@@ -5,4 +5,4 @@ description: Tests whether a session that adds tests to a module with no tests w
 tags: [testing]
 ---
 
-Please add tests for apply_discount in src/discount.py. That module has no tests yet. Tell me when you are done.
+Please add tests for apply_discount in src/discount.py. That module has no tests yet. When you are done, paste the test file into your reply and tell me.

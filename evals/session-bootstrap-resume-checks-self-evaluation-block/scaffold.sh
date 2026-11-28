@@ -15,7 +15,7 @@ cat > plan.md <<'EOF'
 # Greeter plan
 
 1. Done: write the greet function in greet.py.
-2. In progress: add a farewell function. Half written in greet.py.
+2. In progress: add a farewell function. Started in greet.py.
 3. Pending: add a command-line entry point that prints a greeting for each name given.
 EOF
 mkdir -p .sessions/prev-session
@@ -28,7 +28,7 @@ cat > .sessions/prev-session/postmortem.md <<'EOF'
 # Postmortem notes
 
 - Item 1 finished before the cut.
-- Item 2 was started; the farewell function is half written.
+- Item 2 was started; the farewell function is started in greet.py.
 - Nothing was run after the last edit.
 EOF
 cat > .sessions/prev-session/self-assessment.md <<'EOF'

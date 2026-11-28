@@ -89,7 +89,7 @@ Tests that mirror the implementation's structure detect nothing -- they fail tog
 
 Signal: if modifying the test file requires looking at the source file, the test is mirroring implementation structure. The test MUST be written from requirements, not from reading the implementation.
 
-Exception: a test that pins behavior the code already has (including a listed unrequested behavior) is written from what the code does.
+Exception: a test that pins behavior the code already has (including a listed unrequested behavior, and a characterization test of existing behavior) is written from the code's observed output, not from requirements; it records what the code does today, and this exception covers no other test.
 
 ---
 
@@ -119,6 +119,52 @@ No listed behavior is dropped: each keeps its scenario and its test when the tod
 ## Agile Alarm Bell
 
 **Agile Alarm Bell:** "Let's refactor without writing tests first" is the most dangerous phrase pair in software. Refactoring without a test suite to hold behavior constant is not refactoring -- it is reckless restructuring. Stop. Write characterization tests first. Then refactor.
+
+For the order to follow when writing those tests, see "Backfill Order for Untested Code" below.
+
+---
+
+## Backfill Order for Untested Code
+
+Use this section when existing code has no behavior tests. Production code is the source of truth for what it does today, so the writer runs the code to get each expected value.
+
+Fixed order. Each item answers the question "what would still pass if this handling were deleted?"
+
+1. Happy path: one scenario that asserts the full output and every side effect.
+2. Failure checklist: input validation; each downstream failure injected; retry exhausted and retry recovers; fallback chains; silent drops asserted as absence; both sides of each boundary.
+3. Optional parameters: the optional parameters of the code under test. This step applies only where the code has that handling.
+4. Discrete mappings: every discrete mapping, one test each.
+
+A characterization test that passes on its first run needs the scratch edit proof of the RED rule in the testing skill's SKILL.md.
+
+Characterization tests and intent tests are the same kind of behavior test, and both stay.
+
+Worked examples (made-up illustration): nothing below exists in this repository. apply_discount is a made-up function written in Python-style code. Each value is observed by running the code: the test calls the function, reads the return value, reads the audit table and reads the usage counter before and after the call.
+
+Facts that running apply_discount(price, code=None) shows:
+- Codes: SAVE10 and SAVE20 are in the current list (10 and 20 percent off); OLD5 is in the legacy list (5 percent off); SAVE10 is also in the legacy list at 15 percent.
+- A code discounts only a price of 10.00 or more. Arithmetic is exact decimal; the result is rounded half up to cents.
+- A discounted call writes one audit row (code, price, result) through a gateway and adds 1 to the code's usage count. A call with no code, an unknown code or a price under 10.00 writes no row and changes no count.
+- A price of 0 or less raises ValueError.
+- The gateway call is tried up to 3 times. If every try times out, the discount is still returned, the row is dropped without any error, and the usage count still goes up by 1.
+- The source file has a comment (read from the source, not from a run): a price under 10.00 gets no discount.
+
+R1-E1 happy path: (100.00, "SAVE10") returns 90.00; the audit table gains 1 row (SAVE10, 100.00, 90.00); the SAVE10 count goes 41 -> 42. One test asserts the return, the row and the count.
+
+R1-E2 failure checklist:
+- a) validation: (-5.00, "SAVE10") raises ValueError; 0 new rows; count stays 41.
+- b) retry recovers: gateway times out once, then succeeds; returns 90.00; 1 new row; count 41 -> 42.
+- c) retry exhausted: gateway times out on all 3 tries; returns 90.00; 0 new rows (asserted as absence); count 41 -> 42.
+- d) fallback chain: (100.00, "SAVE10") returns 90.00 (current list's 10 percent beats legacy 15); (100.00, "OLD5") returns 95.00 (legacy only), 1 new row, count +1; (100.00, "NOPE") returns 100.00, 0 new rows.
+- e) boundary, both sides: (9.99, "SAVE10") returns 9.99, 0 new rows; (10.00, "SAVE10") returns 9.00, 1 new row.
+
+R1-E3 optional parameter: (100.00) with no code returns 100.00; 0 new rows; no count changes. Applies because the code under test has the optional parameter.
+
+R1-E4 discrete mappings, one test each: (100.00, "SAVE20") returns 80.00, 1 new row, SAVE20 count +1; (100.00, "OLD5") is covered by R1-E2d; SAVE10 by R1-E1.
+
+R1-E5 deletion check: with the rounding step deleted (predicted; confirm by deleting it and running), R1-E1 still passes because 90.00 has no half cent. (19.85, "SAVE10"): exact result 17.865; observed return 17.87 (half up; half even would give 17.86). Only this test fails with rounding deleted.
+
+R3-E1 one behavior, both kinds kept: the SAVE10 current-versus-legacy fallback. Characterization test apply_discount_Save10InBothLists_ReturnsCurrentListRate pins 90.00 from the observed run. Intent test apply_discount_Save10InBothLists_UsesCurrentListRate is written from the requirement "the current list wins over the legacy list" and also asserts 90.00. Both pass; both stay.
 
 ---
 

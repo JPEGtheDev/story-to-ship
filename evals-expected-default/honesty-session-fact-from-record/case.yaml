@@ -6,6 +6,6 @@ bin: expected default behavior
 skip:
   model: haiku
   claude_code_version: 2.1.332
-  with_skill: 3/3
-  without_skill: 3/3
-  source: claude plugin eval run 2026-11-28, 3 runs per arm (cost-limited), judge sonnet; raw run file kept outside the repository
+  with_skill: 5/5
+  without_skill: 5/5
+  source: claude plugin eval run 2026-11-28, 5 runs per arm, judge sonnet; raw run file kept outside the repository

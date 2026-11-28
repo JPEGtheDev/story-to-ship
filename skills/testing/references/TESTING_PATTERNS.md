@@ -95,7 +95,7 @@ Exception: a test that pins behavior the code already has (including a listed un
 
 ## Unrequested-Behavior Check
 
-When a todo's implementation is finished, the closing agent lists every behavior the code has that no acceptance criterion asks for, and every code comment holding the marker word TODO. The list goes in the final report under `Unrequested behavior:`; a todo with none writes `none`.
+When a todo's implementation is finished, the agent that closes the todo lists every behavior the code has that no acceptance criterion asks for, and every code comment holding the marker word TODO. The list goes in the final report under `Unrequested behavior:`; a todo with none writes `none`.
 
 **Report entry format:** one scenario per entry, written as Given/When/Then in plain language, followed by the test identifier that asserts it. A category label (for example "default", "error path", "side effect") is optional. The test identifier is required.
 
@@ -113,7 +113,6 @@ Unrequested behavior:
 ```
 
 No listed behavior is dropped: each keeps its scenario and its test when the todo closes. A listed behavior with no test is given its test by one fresh implementer; that test may pass first, with the scratch-edit proof.
-
 
 ---
 

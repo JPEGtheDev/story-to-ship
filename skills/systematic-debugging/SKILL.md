@@ -61,6 +61,7 @@ Each phase MUST be completed in order.
 Before touching any other tool, write one precise sentence describing the failure: what is failing, what was expected, and what actually happened. If you cannot write the sentence, you do not yet understand the problem well enough to investigate it.
 
 See `references/DEBUGGING_TACTICS.md` for the full Feynman Algorithm and the RubberDucking tactic.
+Tests for untested code before a refactor follow the section "Backfill Order for Untested Code" in `skills/testing/references/TESTING_PATTERNS.md`.
 
 ### Phase 1: Root Cause Investigation
 

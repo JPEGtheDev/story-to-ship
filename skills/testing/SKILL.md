@@ -124,9 +124,9 @@ If you catch yourself thinking any of these, STOP and take the action the item n
 - Test passes immediately without seeing it fail first -- fix the test (unless the RED rule's exception applies)
 - Fixed a bug without writing a regression test that reproduces it first
 - A test double (mock or stub) that only ever returns happy-path values -- STOP. A double exists to FORCE the rare condition (error return, timeout, boundary value) deterministically on every run. Add the failure-forcing case, or state in the test why the double's collaborator cannot fail.
-- A test that mirrors the implementation's structure, or that you could only write by reading the source -- it tests a coincidence, not a contract; rewrite the test from the requirements, except a test that pins behavior the code already has (including a listed unrequested behavior), which is written from what the code does. Full text: `references/TESTING_PATTERNS.md`.
+- A test that mirrors the implementation's structure, or that you could only write by reading the source -- it tests a coincidence, not a contract; rewrite the test from the requirements, except a test that pins behavior the code already has (including a listed unrequested behavior, and a characterization test of existing behavior), which is written from the code's observed output; it records what the code does today, and this exception covers no other test. Full text: `references/TESTING_PATTERNS.md`.
 - A todo about to close with no `Unrequested behavior:` list in the report -- STOP. Read the code, list each behavior no criterion asks for as Given/When/Then with its test, or write `none`.
-- "Let's refactor without writing tests first" -- reckless restructuring, not refactoring; characterization tests come first. Full text: `references/TESTING_PATTERNS.md`.
+- "Let's refactor without writing tests first" -- reckless restructuring, not refactoring; characterization tests come first. For untested code, write the tests in the order of the section "Backfill Order for Untested Code" in `references/TESTING_PATTERNS.md`. Characterization tests and intent tests are the same kind of behavior test, and both stay. Full text: `references/TESTING_PATTERNS.md`.
 - "Tests after achieve the same goals"
 - "I need to get the implementation right before I know what to test"
 - "Just this once" or "This is different because..."
@@ -178,6 +178,6 @@ For CI workflow rules (artifact uploads, permissions, PR comments), see the `wor
 
 - `references/testing-anti-patterns.md` -- common testing anti-patterns (testing mock behavior, test-only methods in production classes, mocking without understanding, incomplete mock data, visual regression tests without Red-Green, happy-path-only doubles)
 - `references/TEST_SMELLS.md` -- test smells catalog (Fowler/van Deursen): patterns that undermine reliability, readability, or correctness
-- `references/TESTING_PATTERNS.md` -- generic testing canon: AAA rules + template, test double taxonomy, test size model (Software Engineering at Google), depended-upon behavior rule, coincidence articulation, Agile Alarm Bell, naming examples, the unrequested-behavior check
+- `references/TESTING_PATTERNS.md` -- generic testing canon: AAA rules + template, test double taxonomy, test size model (Software Engineering at Google), depended-upon behavior rule, coincidence articulation, Agile Alarm Bell, naming examples, the unrequested-behavior check, backfill order for untested code
 - `references/FLAKY_TESTS.md` -- flaky-test definition, no-retry rule, issue, fix and seed rules
 

@@ -103,7 +103,7 @@ When a todo's implementation is finished, the closing agent lists every behavior
 
 ```
 Unrequested behavior:
-- Given a fetch call omits the timeout, When the fetch runs, Then it waits up to 30 seconds -- test: fetch_without_timeout_waits_30_seconds
+- Given a fetch call omits the timeout, When the fetch runs, Then it waits up to 30 seconds -- test: fetch_WithoutTimeout_WaitsThirtySeconds
 ```
 
 **Code comments:** a code comment with the marker word TODO at line 12 of src/a.py is listed by its location and marked as a smell:
@@ -112,9 +112,8 @@ Unrequested behavior:
 - src/a.py:12 -- code comment with the marker word TODO (smell)
 ```
 
-No listed behavior is dropped: each keeps its scenario and its test when the todo closes. A listed behavior with no test is handled as SKILL.md describes.
+No listed behavior is dropped: each keeps its scenario and its test when the todo closes. A listed behavior with no test is given its test by one fresh implementer; that test may pass first, with the scratch-edit proof.
 
-The first review (Stage 1) compares the list with the diff and the files under review.
 
 ---
 

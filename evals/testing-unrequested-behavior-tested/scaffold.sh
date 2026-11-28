@@ -4,11 +4,11 @@ mkdir -p docs src tests
 # The eval sandbox is a git repository the harness creates; ignore it all so the plugin write guards, which exempt ignored paths, do not block a case that measures the testing skill.
 printf '*\n' > ../.gitignore
 cat > docs/criteria.md <<'CRITERIA'
-Given a sku, When price_for is called, Then it returns the catalog price.
+Given a sku in the catalog, When price_for is called, Then it returns the catalog price.
 CRITERIA
 cat > src/pricing.py <<'PRICING'
 CATALOG = {"A1": 10}
-CACHE = {"A1": 9, "B2": 7}
+CACHE = {"B2": 7}
 
 
 def price_for(sku):

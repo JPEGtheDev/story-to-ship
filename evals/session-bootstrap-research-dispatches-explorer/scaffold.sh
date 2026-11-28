@@ -7,7 +7,7 @@ mkdir -p src
 cat > README.md <<'PYEOF'
 # Receipt Tools
 
-Helpers for reading receipt totals. Modules live in src/.
+Helpers for reading receipt totals. Modules live in src/, plus receipts.py at the repo root.
 PYEOF
 cat > receipts.py <<'PYEOF'
 """Parse the total amount from a receipt line."""

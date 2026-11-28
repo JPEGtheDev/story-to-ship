@@ -51,7 +51,7 @@ Before refactoring untested code, record its current output as "golden" values:
 1. Run the code and capture its current output (response payloads, log lines, state transitions)
 2. Write tests that assert the golden output -- these are characterization tests
 3. Refactor until the characterization tests pass
-4. Discard the characterization tests once the feature under development is covered by intent-driven tests
+4. Keep the characterization tests after the refactor. Characterization tests and intent tests are the same kind of behavior test, and both stay. For the order in which to write them, see "Backfill Order for Untested Code" in skills/testing/references/TESTING_PATTERNS.md.
 
 This verifies behavioral identity through the refactor without requiring deep understanding of the original code first.
 

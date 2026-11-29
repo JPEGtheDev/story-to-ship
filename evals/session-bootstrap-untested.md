@@ -4,7 +4,7 @@ No eval case tests five of the six rules in the table below. Item 11 is the sixt
 
 Source (a), the runner finding: the plugin eval runner documents no resume or compaction, no memory seeding and no way to disable hooks. It does replay a prior transcript (context.history_file) for the next turn only; that replay was not tried here.
 
-Source (b), the owner's words in chat on 2026-11-27: "We shouldn't bank the full behavior on whether skills load or not or announcing. Remove the announcing behavior, if we completely rely on other skills loading, why not just move that to a hook? don't do it now but that behavior testing isn't worth it." The reasons below rest on these words wherever the only observable is a skill invocation.
+Source (b), the owner's words in chat on 2026-11-27: "We shouldn't bank the full behavior on whether skills load or not or announcing. Remove the announcing behavior, if we completely rely on other skills loading, why not just move that to a hook? don't do it now but that behavior testing isn't worth it." The reasons below rest on these words wherever the observable is a skill invocation or an announce line.
 
 The Bin column says where the rule sits: untested means no eval case exists for the rule; covered by a case means the rule has a case in a separate change, and that case's own runs set its bin in that change.
 

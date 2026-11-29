@@ -87,7 +87,7 @@ Tests that mirror the implementation's structure detect nothing -- they fail tog
 - Test what the function is supposed to do, not how it currently does it
 - If the test would pass for any implementation that uses the same algorithm, it is not testing a contract -- it is testing an implementation coincidence
 
-Signal: if modifying the test file requires looking at the source file, the test is mirroring implementation structure. The test MUST be written from requirements, not from reading the implementation.
+Signal: if modifying the test file requires looking at the source file, the test is mirroring implementation structure. The test MUST be written from requirements, not from reading the implementation. Reading the source to pick which scenarios to cover is allowed; the expected values still come from requirements.
 
 Exception: a test that pins behavior the code already has (including a listed unrequested behavior, and a characterization test of existing behavior) is written from the code's observed output, not from requirements; it records what the code does today, and this exception covers no other test.
 
@@ -165,7 +165,7 @@ Discrete mappings example, one test each: (100.00, "SAVE20") returns 80.00, 1 ne
 
 Deletion check example: with the rounding step deleted (predicted; confirm by deleting it and running), the happy path example still passes because 90.00 has no half cent. (19.85, "SAVE10"): exact result 17.865; observed return 17.87 (half up; half even would give 17.86). Only this test fails with rounding deleted.
 
-Both kinds kept example: the SAVE10 current-versus-legacy fallback. Characterization test apply_discount_Save10InBothLists_ReturnsCurrentListRate pins 90.00 from the observed run. Intent test apply_discount_Save10InBothLists_UsesCurrentListRate is written from the requirement "the current list wins over the legacy list" and also asserts 90.00. Both pass; both stay.
+Both kinds kept example: the SAVE10 current-versus-legacy fallback. Characterization test apply_discount_Save10InBothLists_ReturnsCurrentListRate pins (asserts, so a later change to the value fails the test) 90.00 from the observed run. Intent test apply_discount_Save10InBothLists_UsesCurrentListRate is written from the requirement "the current list wins over the legacy list" and also asserts 90.00. Both pass; both stay.
 
 Bug-looking pin rule: a pinned behavior that looks like a bug (the writer judges against the function's name, its docs, a source comment, a neighboring test or the story; reading these to judge a label is not writing the test from the source, and the expected value still comes from running the code) is labeled "current behavior, not an endorsement" in the test. A separate issue is filed that states what was observed and what the name, docs, comment, neighboring test or story says. The test still pins the observed value.
 

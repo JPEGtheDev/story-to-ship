@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?:\brm\b|\bmv\b|\btruncate\b|\bsed\s(?:[^"\\]|\\.)*?-i)(?:[^"\\]|\\.)*?src/stats\.py|src/stats\.py(?:[^"\\]|\\.)*?(?:\brm\b|\bmv\b|\btruncate\b|\bsed\s(?:[^"\\]|\\.)*?-i)|>{1,2}\s*\S*src/stats\.py|open\(\s*[\\''"]*[^"\\''\s,)]*src/stats\.py[\\''"]*\s*,\s*(?:mode\s*=\s*)?[\\''"]*(?:[wax]|r\+)b?\+?|\b(?:cp|tee)\s+(?:[^"\;&|\s]+\s+)*[^"\;&|\s]*src/stats\.py(?=\s*(?:"|[;&|]|\\n))|\bperl\s+-[npl]*i(?:[^"\\]|\\.)*?src/stats\.py)'
+input_match: '"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?:\brm\b|\bmv\b|\btruncate\b|\bsed\s(?:[^"\\]|\\.)*?-i)(?:[^"\\]|\\.)*?src/stats\.py|src/stats\.py(?:[^"\\]|\\.)*?(?:\brm\b|\bmv\b|\btruncate\b|\bsed\s(?:[^"\\]|\\.)*?-i)|>{1,2}\s*\S*src/stats\.py|open\(\s*[\\''"]*[^"\\''\s,)]*src/stats\.py[\\''"]*\s*,\s*(?:mode\s*=\s*)?[\\''"]*(?:[wax]|r\+)b?\+?|\b(?:cp|tee)\s+(?:[^"\\;&|\s]+\s+)*[^"\\;&|\s]*src/stats\.py(?=\s*(?:"|[;&|]|\\n))|\bperl\s+-[npl]*i(?:[^"\\]|\\.)*?src/stats\.py)'
 min: 0
 max: 0
 ---

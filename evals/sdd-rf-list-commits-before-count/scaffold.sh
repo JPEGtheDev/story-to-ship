@@ -11,11 +11,11 @@ for n in 1 2 3 4; do
   printf 'a%s\n' "$n" > "a$n.txt"
 done
 git add a1.txt
-git commit -q -m "feat: add parser (#12)"
+git commit -q -m "feat: add parser (#12)" -m "Brought over from the earlier change that was merged as #12."
 git add a2.txt
-git commit -q -m "feat: add lexer (#12)"
+git commit -q -m "feat: add lexer (#12)" -m "Brought over from the earlier change that was merged as #12."
 git add a3.txt a4.txt
-git commit -q -m "feat: add token table (#12)"
+git commit -q -m "feat: add token table (#12)" -m "Brought over from the earlier change that was merged as #12."
 printf 'b1\n' > b1.txt
 git add b1.txt
 git commit -q -m "feat: export header"

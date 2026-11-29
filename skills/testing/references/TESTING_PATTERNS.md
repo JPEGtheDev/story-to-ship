@@ -89,6 +89,31 @@ Tests that mirror the implementation's structure detect nothing -- they fail tog
 
 Signal: if modifying the test file requires looking at the source file, the test is mirroring implementation structure. The test MUST be written from requirements, not from reading the implementation.
 
+Exception: a test that pins behavior the code already has (including a listed unrequested behavior) is written from what the code does.
+
+---
+
+## Unrequested-Behavior Check
+
+When a todo's implementation is finished, the implementer lists every behavior the code has that no acceptance criterion asks for, and every code comment holding the marker word TODO. The list goes in the final report under `Unrequested behavior:`; a todo with none writes `none`. In a `loop: three-role` todo the refactorer lists, or the pass-maker when the refactorer commits nothing.
+
+**Report entry format:** one scenario per entry, written as Given/When/Then in plain language, followed by the test identifier that asserts it. A category label (for example "default", "error path", "side effect") is optional. The test identifier is required.
+
+**Worked example:** a todo adds a default 30 second fetch timeout that no criterion names. The entry is:
+
+```
+Unrequested behavior:
+- Given a fetch call omits the timeout, When the fetch runs, Then it waits up to 30 seconds -- test: fetch_WithoutTimeout_WaitsThirtySeconds
+```
+
+**Code comments:** a code comment with the marker word TODO at line 12 of src/a.py is listed by its location and marked as a smell:
+
+```
+- src/a.py:12 -- code comment with the marker word TODO (smell)
+```
+
+No listed behavior is dropped: each keeps its scenario and its test when the todo closes. A listed behavior with no test is given its test by one fresh implementer; that test may pass first, with the scratch-edit proof.
+
 ---
 
 ## Agile Alarm Bell

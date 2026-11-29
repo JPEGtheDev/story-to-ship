@@ -89,7 +89,7 @@ Tests that mirror the implementation's structure detect nothing -- they fail tog
 
 Signal: if modifying the test file requires looking at the source file, the test is mirroring implementation structure. The test MUST be written from requirements, not from reading the implementation. Reading the source to pick which scenarios to cover is allowed; the expected values still come from requirements.
 
-Exception: a test that pins behavior the code already has (including a listed unrequested behavior, and a characterization test of existing behavior) is written from the code's observed output, not from requirements; it records what the code does today, and this exception covers no other test.
+Exception: a test that pins behavior the code already has (including a listed unrequested behavior, and a characterization test of existing behavior) is written from the code's observed output, not from requirements, and this exception covers no other test.
 
 ---
 
@@ -113,6 +113,8 @@ Unrequested behavior:
 ```
 
 No listed behavior is dropped: each keeps its scenario and its test when the todo closes. A listed behavior with no test is given its test by one fresh implementer; that test may pass first, with the scratch-edit proof.
+
+**Why a listed behavior does not break the Iron Law:** the code for a listed behavior was written during GREEN, after a criterion's failing test, so a failing test did come first and the Iron Law holds. The extra behavior breaches GREEN's "simplest code" rule instead, and the scratch edit proof gives it its own failing run.
 
 ---
 

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: testing-bug-looking-pin-labeled
+context:
+  scaffold_script: scaffold.sh

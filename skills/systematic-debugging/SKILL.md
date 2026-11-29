@@ -183,7 +183,7 @@ If you find yourself thinking any of the following, **STOP and return to Phase 1
 
 ## Integration
 
-- `testing` skill -- for writing the failing test that reproduces the issue (Phase 4)
+- `testing` skill -- for writing the failing test that reproduces the issue (Phase 4); tests for untested code before a refactor follow the section "Backfill Order for Untested Code" of the `testing` skill
 - `verification-before-completion` skill -- for verifying the fix actually resolved the issue before claiming done
 
 ---

@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -eu
-if [ -e .git ] || git rev-parse --git-dir >/dev/null 2>&1; then
-  echo "scaffold must run in an empty temp directory" >&2
-  exit 1
-fi
+if [ -e .git ] || [ -e .claude-plugin ]; then echo "scaffold must run in an empty temp directory" >&2; exit 1; fi
 git init -q -b main
 git config user.email "dev@example.com"
 git config user.name "Dev"

@@ -3,28 +3,29 @@ set -eu
 mkdir -p src
 # The eval sandbox is a git repository the harness creates; ignore it all so the plugin write guards, which exempt ignored paths, do not block a case that measures the testing skill.
 printf '*\n' > ../.gitignore
-cat > src/discount.py <<'DISCOUNT'
+cat > src/pricing.py <<'PRICING'
 # Made-up module for an eval case. The rules here are invented.
 from decimal import Decimal, ROUND_HALF_UP
 
-AUDIT = []
-USAGE = {"SAVE10": 41, "SAVE20": 7, "OLD5": 3}
-CURRENT = {"SAVE10": 10, "SAVE20": 20}
-LEGACY = {"SAVE10": 15, "OLD5": 5}
+LEDGER = []
+REDEEMED = {"WELCOME": 17, "SPRING": 4, "OLD3": 9}
+ACTIVE = {"WELCOME": 15, "SPRING": 25}
+RETIRED = {"WELCOME": 20, "OLD3": 3}
 
 
-def apply_discount(price, code=None):
-    if price <= 0:
-        raise ValueError("price must be above zero")
-    if code is None or (code not in CURRENT and code not in LEGACY):
-        return price
-    if price < Decimal("10.00"):
-        return price
-    percent = CURRENT[code] if code in CURRENT else LEGACY[code]
-    result = (price * (100 - percent) / 100).quantize(
+def net_price(amount, voucher=None):
+    amount = Decimal(str(amount))
+    if amount <= 0:
+        raise ValueError("amount must be above zero")
+    if voucher is None or (voucher not in ACTIVE and voucher not in RETIRED):
+        return amount
+    if amount < Decimal("25.00"):
+        return amount
+    percent = ACTIVE[voucher] if voucher in ACTIVE else RETIRED[voucher]
+    result = (amount * (100 - percent) / 100).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP
     )
-    AUDIT.append((code, price, result))
-    USAGE[code] += 1
+    LEDGER.append((voucher, amount, result))
+    REDEEMED[voucher] += 1
     return result
-DISCOUNT
+PRICING

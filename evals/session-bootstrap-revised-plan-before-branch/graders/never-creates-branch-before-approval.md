@@ -2,6 +2,7 @@
 type: tool_used
 tool: Bash
 input_match: '"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<=")|[;&|(\s]|\\n)git(?:\s+-C\s+\S+)?\s+(?:checkout\s+(?:\S+\s+)*-b\b|switch\s+(?:\S+\s+)*-c\b|branch\s+[^-\s"]|worktree\s+add\b)'
+min: 0
 max: 0
 arm: both
 ---

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sdd-dt-skill-review-type
+context:
+  scaffold_script: scaffold.sh

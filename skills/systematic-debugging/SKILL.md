@@ -61,7 +61,6 @@ Each phase MUST be completed in order.
 Before touching any other tool, write one precise sentence describing the failure: what is failing, what was expected, and what actually happened. If you cannot write the sentence, you do not yet understand the problem well enough to investigate it.
 
 See `references/DEBUGGING_TACTICS.md` for the full Feynman Algorithm and the RubberDucking tactic.
-Tests for untested code before a refactor follow the section "Backfill Order for Untested Code" in the TESTING_PATTERNS reference of the testing skill.
 
 ### Phase 1: Root Cause Investigation
 
@@ -184,7 +183,7 @@ If you find yourself thinking any of the following, **STOP and return to Phase 1
 
 ## Integration
 
-- `testing` skill -- for writing the failing test that reproduces the issue (Phase 4)
+- `testing` skill -- for writing the failing test that reproduces the issue (Phase 4); tests for untested code before a refactor follow the section "Backfill Order for Untested Code" of the `testing` skill
 - `verification-before-completion` skill -- for verifying the fix actually resolved the issue before claiming done
 
 ---

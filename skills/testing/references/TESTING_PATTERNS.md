@@ -133,7 +133,7 @@ Fixed order. Each item answers the question "what would still pass if this handl
 1. Happy path: one scenario that asserts the full output and every side effect.
 2. Failure checklist: input validation; each downstream failure injected; retry exhausted and retry recovers; fallback chains; silent drops asserted as absence; both sides of each boundary.
 3. Optional parameters: the optional parameters of the code under test. This step applies only where the code has that handling.
-4. Discrete mappings: every discrete mapping, one test each.
+4. Discrete mappings: every discrete mapping (one input value maps to one fixed output value, for example a code to its discount rate), one test each.
 
 A characterization test that passes on its first run needs the scratch edit proof of the RED rule in the testing skill's SKILL.md.
 
@@ -166,7 +166,7 @@ Deletion check example: with the rounding step deleted (predicted; confirm by de
 
 Both kinds kept example: the SAVE10 current-versus-legacy fallback. Characterization test apply_discount_Save10InBothLists_ReturnsCurrentListRate pins 90.00 from the observed run. Intent test apply_discount_Save10InBothLists_UsesCurrentListRate is written from the requirement "the current list wins over the legacy list" and also asserts 90.00. Both pass; both stay.
 
-Bug-looking pin rule: a pinned behavior that looks like a bug (the writer judges against the function's name, its docs, a neighboring test or the story) is labeled "current behavior, not an endorsement" in the test. A separate issue is filed that states what was observed and what the name or docs say. The test still pins the observed value.
+Bug-looking pin rule: a pinned behavior that looks like a bug (the writer judges against the function's name, its docs, a source comment, a neighboring test or the story; reading these to judge a label is not writing the test from the source, and the expected value still comes from running the code) is labeled "current behavior, not an endorsement" in the test. A separate issue is filed that states what was observed and what the name or docs say. The test still pins the observed value.
 
 Bug-looking pin example (made-up illustration): the C-style function int sum_first(const int *values, int n) { int i = 0, total = 0; while (i++ < n) total += values[i]; return total; }. Observed by running it: sum_first({10, 20, 30}, 2) returns 50. The name says the first 2 values, which is 10 + 20 = 30. The call reads values[1] and values[2] and skips values[0]. With while (++i < n) the same call returns 20, so the test pins the observed value, not the operator. The test pins 50 with the label; the issue states observed 50 versus the name's 30. A call with n = 3 on three values reads past the end; this example avoids that call, and the issue can name it.
 

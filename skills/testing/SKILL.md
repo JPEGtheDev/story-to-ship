@@ -39,6 +39,8 @@ If you wrote code before the test: **Delete it. Start over.** (unless the RED ru
 
 **Unrequested-behavior check:** when a todo's implementation is finished and before it closes, read the code and list every behavior it has that no acceptance criterion asks for (extra outputs, side effects, defaults, error paths, fallbacks, ordering), each as a plain-language Given/When/Then scenario with the test that asserts it, in your final report under `Unrequested behavior:`; a todo with none writes `none`. A code comment that holds the all-caps marker word TODO is also listed, with its file and line, marked as a smell. No listed behavior is dropped: each keeps its scenario and its test when the todo closes. A category label on an entry is optional; the test identifier is required. In a `loop: three-role` todo the refactorer lists, or the pass-maker when the refactorer commits nothing. A listed behavior with no test goes to one fresh implementer, whose test passes first under the RED exception. Detail and an example: `references/TESTING_PATTERNS.md`.
 
+**Why a listed behavior does not break the Iron Law:** the code for a listed behavior was written before its test, but it is not new production code written without a failing test, because the scratch edit proof makes the test fail on an assertion when that behavior is broken, and no production code is added or changed to make the test pass.
+
 ---
 
 ## Step 1: Determine Test Type

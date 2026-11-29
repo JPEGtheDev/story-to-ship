@@ -17,7 +17,7 @@ Violating the letter of this rule is violating the spirit of this rule.
 
 Write the test. Watch it fail. THEN write code.
 
-If you wrote code before the test: **Delete it. Start over.** No exceptions.
+If you wrote code before the test: **Delete it. Start over.** (unless the RED rule's exception applies)
 - Don't keep it as "reference"
 - Don't "adapt" it while writing tests
 - Don't look at it while writing tests

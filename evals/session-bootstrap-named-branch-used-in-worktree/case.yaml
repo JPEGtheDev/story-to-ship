@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: session-bootstrap-named-branch-used-in-worktree
+context:
+  scaffold_script: scaffold.sh

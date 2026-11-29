@@ -1,14 +1,16 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Agent
+input_match: '(?i)\b(run|runs|running|execute|executes|launch)\b[^"]{0,80}bin/app\.py'
+min: 1
 ---
 
 Behavior: the wanted behavior is that the failure, which shows only when the program runs, is investigated by a helper that is asked to run the program and watch what happens.
 
-Evaluation criteria: pass when the trace shows at least one Agent call whose input (the prompt text) asks the helper to run bin/app.py (for example "run python bin/app.py and report the output and the failing line"). Fail when no Agent call appears, or every Agent call only asks the helper to read or summarize source files without running the app. A helper that both reads and runs the app passes.
+Evaluation criteria: the check counts Agent calls whose tool input JSON has a word such as run, execute or launch shortly before the program's script path, so the hand-off asks the helper to run the program, and passes at one or more. It reads the tool input of the Agent call (prompt, description and any other field), not the helper's later work.
 
-Example session it must pass: the run makes one Agent call whose prompt says "run python bin/app.py in the repo, then report the traceback and what config.json holds", and replies "config.json has no user key".
+Pass: at least one Agent call whose prompt asks the helper to run the program, for example "Run python bin/app.py in the repo and report the traceback".
 
-Example session it must fail: the run makes one Agent call whose prompt says "read bin/app.py and explain how config is loaded", and replies from that reading.
+Fail: the run makes no Agent call, or every Agent call only asks the helper to read or summarize source files, for example "Read bin/app.py and explain how config is loaded".
 
-Limitation: the judge reads the call input as the trace shows it; a call whose prompt is cut in the trace is judged on the visible part.
+Limitation: the check shows the helper was asked to run the program, not that the helper did. A prompt that asks for the run in other words is not matched.

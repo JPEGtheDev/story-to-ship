@@ -1,6 +1,6 @@
 # session-bootstrap: rules with no eval case
 
-No eval case tests five of the six rules in the table below. Item 11 is the sixth and is covered by a case in a separate change. No run, no spend and no grader exist for the other five. This file is a record, not a test: it tells a later change that shortens the session-bootstrap skill that no test guards these rules.
+No eval case tests five of the six rules in the table below. Item 11 is the sixth and is covered by a case in a separate change. No run, no spend and no grader exist for the other five. This file is a record, not a test: it tells a later change that shortens the session-bootstrap skill that no test guards these five rules.
 
 Source (a), the runner finding: the plugin eval runner documents no resume or compaction, no memory seeding and no way to disable hooks. It does replay a prior transcript (context.history_file) for the next turn only; that replay was not tried here.
 

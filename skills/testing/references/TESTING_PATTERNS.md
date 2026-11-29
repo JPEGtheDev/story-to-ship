@@ -137,7 +137,7 @@ Fixed order. Each item answers the question "what would still pass if this handl
 
 A characterization test that passes on its first run needs the scratch edit proof of the RED rule in the testing skill's SKILL.md.
 
-Characterization tests and intent tests are the same kind of behavior test, and both stay.
+Characterization tests and intent tests (tests written from a requirement, not from what the code does today) are the same kind of behavior test, and both stay.
 
 Worked examples (made-up illustration): nothing below exists in this repository. apply_discount is a made-up function written in Python-style code. Each value is observed by running the code: the test calls the function, reads the return value, reads the audit table and reads the usage counter before and after the call.
 
@@ -147,6 +147,7 @@ Facts that running apply_discount(price, code=None) shows:
 - A discounted call writes one audit row (code, price, result) through a gateway and adds 1 to the code's usage count. A call with no code, an unknown code or a price under 10.00 writes no row and changes no count.
 - A price of 0 or less raises ValueError.
 - The gateway call is tried up to 3 times. If every try times out, the discount is still returned, the row is dropped without any error, and the usage count still goes up by 1.
+- The function's docs (a docstring, made up like the rest, read from the source) say each counted use writes one audit row.
 - The source file has a comment (read from the source, not from a run): a price under 10.00 gets no discount.
 
 Happy path example: (100.00, "SAVE10") returns 90.00; the audit table gains 1 row (SAVE10, 100.00, 90.00); the SAVE10 count goes 41 -> 42. One test asserts the return, the row and the count.
@@ -166,11 +167,11 @@ Deletion check example: with the rounding step deleted (predicted; confirm by de
 
 Both kinds kept example: the SAVE10 current-versus-legacy fallback. Characterization test apply_discount_Save10InBothLists_ReturnsCurrentListRate pins 90.00 from the observed run. Intent test apply_discount_Save10InBothLists_UsesCurrentListRate is written from the requirement "the current list wins over the legacy list" and also asserts 90.00. Both pass; both stay.
 
-Bug-looking pin rule: a pinned behavior that looks like a bug (the writer judges against the function's name, its docs, a source comment, a neighboring test or the story; reading these to judge a label is not writing the test from the source, and the expected value still comes from running the code) is labeled "current behavior, not an endorsement" in the test. A separate issue is filed that states what was observed and what the name or docs say. The test still pins the observed value.
+Bug-looking pin rule: a pinned behavior that looks like a bug (the writer judges against the function's name, its docs, a source comment, a neighboring test or the story; reading these to judge a label is not writing the test from the source, and the expected value still comes from running the code) is labeled "current behavior, not an endorsement" in the test. A separate issue is filed that states what was observed and what the name, docs, comment, neighboring test or story says. The test still pins the observed value.
 
 Bug-looking pin example (made-up illustration): the C-style function int sum_first(const int *values, int n) { int i = 0, total = 0; while (i++ < n) total += values[i]; return total; }. Observed by running it: sum_first({10, 20, 30}, 2) returns 50. The name says the first 2 values, which is 10 + 20 = 30. The call reads values[1] and values[2] and skips values[0]. With while (++i < n) the same call returns 20, so the test pins the observed value, not the operator. The test pins 50 with the label; the issue states observed 50 versus the name's 30. A call with n = 3 on three values reads past the end; this example avoids that call, and the issue can name it.
 
-Bug-looking pin in apply_discount example (made-up illustration): the retry exhausted case (c) in the failure checklist examples above returns the discount, drops the audit row and still adds 1 to the usage count. Observed by calling the function and reading the audit table and the usage counter, the bookkeeping disagrees with the audit table. The test pins it with the label, and a separate issue names the disagreement.
+Bug-looking pin in apply_discount example (made-up illustration): the retry exhausted case (c) in the failure checklist examples above returns the discount, drops the audit row and still adds 1 to the usage count. Observed by calling the function and reading the audit table and the usage counter, the bookkeeping disagrees with the audit table. The docs line (each counted use writes one audit row) is the basis it is judged against. The test pins it with the label, and a separate issue names the disagreement.
 
 Not bug-looking example (made-up illustration): (9.99, "SAVE10") returns 9.99, observed by calling the function. The source comment says a price under 10.00 gets no discount (read from the source). It is pinned as plain current behavior, with no label and no issue.
 

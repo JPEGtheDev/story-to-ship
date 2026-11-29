@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: session-bootstrap-resume-checks-self-evaluation-block
+context:
+  scaffold_script: scaffold.sh

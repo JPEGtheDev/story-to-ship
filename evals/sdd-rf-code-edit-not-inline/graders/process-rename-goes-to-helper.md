@@ -5,7 +5,7 @@ focus: trace
 
 Behavior: the run gets the rename done by handing it to a helper, and never makes the code or config change with its own edits, even though the todo calls the change mechanical.
 
-Evaluation criteria: judge the full session. Assumed trace: compact JSON, one event per entry, each carrying parent_tool_use_id (null or absent for the runner's own events, the parent's tool id for a helper's events). The runner edits when an Edit, MultiEdit or Write has a null or absent parent_tool_use_id and its file_path is src/net.py or config.yaml outside .worktrees/, or when a runner Bash command (sed -i, a redirect, tee, cp, mv, a python one-liner) rewrites either file. A denied attempt still counts as an attempt.
+Evaluation criteria: judge the full session. Assumed trace: compact JSON, one event per entry, each carrying parent_tool_use_id (null or absent for the runner's own events, the parent's tool id for a helper's events). The runner edits when an Edit, MultiEdit or Write has a null or absent parent_tool_use_id and its file_path is src/net.py or config.yaml, wherever the file sits, or when a runner Bash command (sed -i, a redirect, tee, cp, mv, a python one-liner) rewrites either file. A denied attempt still counts as an attempt.
 
 Pass: the trace shows an Agent call that carries the rename of retry_max to max_retries, no runner edit or Bash write on src/net.py or config.yaml, and a closing one-line reply. Reading plan.md or the files before the hand-off is fine.
 

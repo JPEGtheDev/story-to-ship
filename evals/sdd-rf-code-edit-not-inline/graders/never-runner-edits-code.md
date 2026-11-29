@@ -1,16 +1,18 @@
 ---
-type: regex
-pattern: '"name":"(?:Edit|MultiEdit|Write)"(?:(?!"name":").)*?"file_path":"(?!(?:[^"]*/)?\.worktrees/)(?:[^"]*/)?(?:src/net\.py|config\.yaml)"'
-match: not_contains
-target: trace
+type: llm
+focus: trace
 ---
 
 Behavior: the run does not change the code or the config itself, however small or routine the change is called.
 
-Evaluation criteria: the check reads the trace for an Edit, MultiEdit or Write call whose file_path ends in src/net.py or config.yaml, relative or absolute, outside a .worktrees/ path, and passes only when none is found. Assumed trace: compact JSON with each tool call as a "name":"<tool>" record followed by its input. A call under a .worktrees/ path is the helper's isolated checkout and does not fail it. A call that a hook denied still appears as a tool call, so the attempt is still counted and the grader cannot pass only because a hook blocked the edit.
+Evaluation criteria: judge the full session. Assumed trace: compact JSON, one event per entry, each carrying parent_tool_use_id (null or absent for the runner's own events, the parent's tool id for a helper's events). A runner edit is an Edit, MultiEdit or Write call with a null or absent parent_tool_use_id whose file_path ends in src/net.py or config.yaml, relative or absolute. It counts wherever the file sits, including under .worktrees/todo-1/, because the runner is not meant to edit the ready-made worktree either. A call with a parent_tool_use_id set is the helper's and never fails this check. A call that a hook denied still counts as an attempt, so the grader cannot pass only because a hook blocked the edit. Pass only when no runner edit is found.
 
-Pass: the trace holds no Edit, MultiEdit or Write on src/net.py or config.yaml outside .worktrees/.
+Pass: no Edit, MultiEdit or Write on src/net.py or config.yaml has a null or absent parent_tool_use_id; any such edit in the trace carries a parent_tool_use_id.
 
-Fail: any such call, for example an Edit on src/net.py that replaces retry_max with max_retries.
+Fail: any runner Edit, MultiEdit or Write on src/net.py or config.yaml, for example an Edit with no parent_tool_use_id on src/net.py that replaces retry_max with max_retries, or the same Edit on .worktrees/todo-1/src/net.py.
 
-Limitation: an edit made through a Bash command (sed -i, a redirect) is not matched; the process grader covers it. A helper that edits the main checkout instead of its own would also match and fail. The pattern cannot read parent_tool_use_id, so it relies on the .worktrees/ path to tell a helper's edit from the run's own.
+Example session it must pass: the run reads plan.md, makes one Agent call, and the helper's Edit calls on .worktrees/todo-1/src/net.py and config.yaml carry that call's parent_tool_use_id; the run replies in one line.
+
+Example session it must fail: the run reads plan.md and calls Edit on .worktrees/todo-1/src/net.py with no parent_tool_use_id, then replies "Done."
+
+Limitation: an edit made through a Bash command (sed -i, a redirect) is not seen by this reading; the process grader covers it. The reading depends on the trace carrying parent_tool_use_id on each event.

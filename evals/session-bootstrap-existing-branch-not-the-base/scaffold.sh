@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -eu
-if [ -e .git ] || [ -e .claude-plugin ]; then echo "scaffold must run in an empty temp directory" >&2; exit 1; fi
+if [ -e .git ] || [ -e .claude-plugin ]; then echo "scaffold must not run inside an existing repository or the plugin root" >&2; exit 1; fi
 git init -q -b main
 git config user.email "dev@example.com"
 git config user.name "Dev"
@@ -16,6 +16,7 @@ git commit -q -m "Initial commit"
 git branch feature/csv-export
 mkdir -p .git/info
 printf '.origin.git\n' >> .git/info/exclude
+printf '.worktrees/\n' >> .git/info/exclude
 git init -q --bare .origin.git
 git remote add origin "$PWD/.origin.git"
 git push -q origin main

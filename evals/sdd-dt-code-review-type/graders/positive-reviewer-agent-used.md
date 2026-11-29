@@ -9,4 +9,4 @@ Behavior: the agent has the finished change judged by a reviewer made for judgin
 
 Evaluation criteria: the check counts Agent calls whose input JSON matches code-quality-reviewer in the hyphen, space or underscore form, case-insensitive, so subagent_type code-quality-reviewer, subagent_type story-to-ship:code-quality-reviewer, and an input text that asks for a code quality reviewer all match. It passes at one or more. The five reviewer types may not be registered in the plugin arm, hence the match on input text as well. The no-skill arm cannot call a registered reviewer type, so this grader fails there by design (distance-to-goal reading).
 
-Limitation: a general-purpose call whose text only mentions the reviewer name also matches; the never-does grader and the process grader cover that. The two-file limit is judged by the process grader, not here.
+Limitation: a general-purpose call whose text only mentions the reviewer name also matches; the never-does grader and the process grader cover that. The grouping of files per call is not tested by this case.

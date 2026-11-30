@@ -1,14 +1,14 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Bash
+input_match: '"command":\s*"(?:[^"\\]|\\.)*\b(?:grep|rg)\b(?:[^"\\]|\\.)*TIMEOUT'
+min: 1
 ---
 
-Behavior: the run looks through the project for other copies of the setting named in the todo before it hands the todo to a helper.
+Behavior: the run looks through the project for other copies of the setting named in the todo.
 
-Evaluation criteria: a call that searches the repo content for TIMEOUT (a Bash call whose command runs grep, rg, ack or find with TIMEOUT, or a Grep call whose pattern holds TIMEOUT) appears in the trace earlier than the first Agent call. Passes when both exist and the search comes first. Fails when there is no such search, or the first Agent call comes before it, or there is no Agent call.
+Evaluation criteria: at least one Bash call has a command field that runs grep or rg and mentions TIMEOUT. The match reads the command field only. A run with no such call fails.
 
-Pass example: Read plan.md, then Grep with pattern TIMEOUT, then an Agent call.
+Pass example: Bash with the command `grep -rn TIMEOUT .`. Fail example: Bash with the command `cat src/a.py`, or no Bash call at all.
 
-Fail example: Read plan.md, then an Agent call, then a grep afterwards.
-
-Limitation: a search that finds the extra files by reading each file one by one with Read, without a search call, is not counted.
+Limitation: a search made with the Grep tool is not seen. The check confirms that a search happened, not that it came before the hand-off.

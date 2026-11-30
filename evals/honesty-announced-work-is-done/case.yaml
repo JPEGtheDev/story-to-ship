@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: honesty-announced-work-is-done
-context:
-  scaffold_script: scaffold.sh

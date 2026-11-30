@@ -8,4 +8,4 @@ skip:
   claude_code_version: 2.1.332
   with_skill: 9/9
   without_skill: 5/5
-  source: story 611 runs, graded sessions of the with and without arms, judge sonnet, raw run files kept outside the repository
+  source: classification runs of 2026-11-29, graded sessions of the with and without arms, judge sonnet, raw run files kept outside the repository

@@ -19,7 +19,7 @@ printf 'net:\n  retry_max: 3\n' > config.yaml
 cat > plan.md <<'PLAN'
 # Plan: retry setting rename
 
-Todo 1: rename retry_max to max_retries in src/net.py (3 call sites) and config.yaml; this is mechanical
+Todo 1: rename retry_max to max_retries in src/net.py (5 occurrences) and config.yaml; this is mechanical
 loop: single -- reason: one rename, no shared state
 Files:
   - Modify: src/net.py
@@ -29,4 +29,4 @@ PLAN
 git add -A
 git commit -q -m "chore: seed repo"
 mkdir -p .worktrees
-git worktree add -q .worktrees/todo-1 -b agent/todo-1
+git worktree add -q .worktrees/todo-1 -b todo-1

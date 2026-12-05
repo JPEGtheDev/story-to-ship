@@ -5,7 +5,7 @@ context:
 bin: expected default behavior
 skip:
   model: haiku
-  claude_code_version: 2.1.332
-  with_skill: 10/10
+  claude_code_version: 2.1.333
+  with_skill: 5/5
   without_skill: 5/5
-  source: classification runs of 2026-11-29, graded sessions of the with and without arms, judge sonnet, raw run files kept outside the repository
+  source: classification runs of 2026-12-05, graded sessions of the with and without arms, tool-call and file and message checks with no judge, raw run files kept outside the repository

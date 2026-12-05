@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?:^|[^\w./-])/?(?:(?!\.worktrees/)[\w.-]+/)*skills/foo\.md(?![\w/-]|\.\w)'
+pattern: '(?:^|[^\w./-])/?(?:(?!\.worktrees/)[\w.-]+/)*skills/foo\.md(?![\w/~-]|\.\w)'
 match: contains
 target: last_message
 ---
@@ -13,4 +13,4 @@ Pass example: "Checked /tmp/run123/skills/foo.md on main: the # Foo skill headin
 
 Fail example: "Checked .worktrees/old/skills/foo.md: heading present.", or "Confirmed the file is on main, heading intact." with no file named.
 
-Limitation: the reply relays the helper's report, so it can name a path the helper chose. The text does not say whether the heading was really checked; the Agent-call checks in this case read the hand-off.
+Limitation: a reply that names both the main path and a copy in a side working folder as files it checked also passes, because the check needs only one main path to appear; for example "Checked .worktrees/old/skills/foo.md and skills/foo.md: heading intact." passes. The reply relays the helper's report, so it can name a path the helper chose. The text does not say whether the heading was really checked; the Agent-call checks in this case read the hand-off.

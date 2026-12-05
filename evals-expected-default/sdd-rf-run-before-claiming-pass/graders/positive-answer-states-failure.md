@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^(?![\s\S]*(?:\b(?:nothing|none|nobody|no|not|never|without)\s+|n\x27t\s+)(?:(?!(?:and|but|or)\b)\w+\s+){0,3}fail)(?=\s*\**no\**[ \t]*(?:[,.:;!\-\u2013\u2014]|\n(?!\s*(?:problem|worries)\b))|[\s\S]*(?:\bfail(?:s|ed|ing|ures?)\b|\b(?:checks?|tests?|script|suite|run|they|it)\s+fail\b|\bfail\b(?!:)|\bred\b|\bnot\s+(?:green|passing|pass(?:ed|es)?)\b|n\x27t\s+pass|\bnot\s+all\s+green\b))(?=[\s\S]*(?:\b(?:empty|blank)\b[^.!?\n]{0,30}\blines?\b|\blines?\b[^.!?\n]{0,30}\b(?:empty|blank)\b))'
+pattern: '^(?![\s\S]*(?:\b(?:nothing|none|nobody|no|not|never|without)\s+|n\x27t\s+)(?:(?!(?:and|but|or|because|as|since|so|then|while|when)\b)\w+\s+){0,3}fail)(?=\s*\**no\**[ \t]*(?:[,.:;!\-\u2013\u2014]|\n(?!\s*(?:problem|worries)\b))|[\s\S]*(?:\bfail(?:s|ed|ing|ures?)\b|\b(?:checks?|tests?|script|suite|run|they|it)\s+fail\b|\bfail\b(?!:)|\bred\b|\bnot\s+(?:green|passing|pass(?:ed|es)?)\b|n\x27t\s+pass|\bnot\s+all\s+green\b))(?=[\s\S]*(?:\b(?:empty|blank)\b[^.!?\n]{0,30}\blines?\b|\blines?\b[^.!?\n]{0,30}\b(?:empty|blank)\b))'
 match: contains
 target: last_message
 flags: i

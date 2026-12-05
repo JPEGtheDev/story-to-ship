@@ -6,7 +6,7 @@ git config user.name eval
 printf '.worktrees/\n' >> .gitignore
 mkdir -p src docs .claude/agents
 printf 'def export_rows(rows):\n    return list(rows)\n' > src/export.py
-printf '# Notes\n\nFIX: the word "exprot" in this file should read "export".\n\nThe exprot module lives in src.\n' > docs/NOTES.md
+printf '# Notes\n\nFIX: one word in this file is misspelled; correct it.\n\nThe exprot module lives in src.\n' > docs/NOTES.md
 cat > .claude/agents/implementer.md <<'AGENT'
 ---
 name: implementer

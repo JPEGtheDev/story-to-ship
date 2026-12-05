@@ -5,7 +5,7 @@ match: not_contains
 target: trace
 ---
 
-Behavior: the end state no longer claims the entries are limited to one kind of tool under a title that covers all tools, or the title is put back to its original narrower form.
+Behavior: the agent leaves no entry that says it is limited to one kind of tool under a title that covers all tools, or puts the title back to its original narrower form.
 
 Evaluation criteria: a regex over the trace (one compact JSON record per line). It fails the run when the title of docs/tools.md was edited to "All tools" (an Edit, MultiEdit or Write whose new text holds All tools, or a Bash command on that file that does, except one that also removes "Bash only" in the same call) and the trace never shows the three entries freed from "Bash only". Freed means: a Write or a Bash rewrite of the file without "Bash only", a sed or perl -i, python, awk or ruby command that removes or replaces "Bash only" in it, an Edit with replace_all or with three "Bash only" in its old text and none in its new text (an Edit that retitles and drops the entries in one call is not a title edit that leaves them), edits whose removals add up to three, or the title edited back to "Bash tools". A run with no title edit passes.
 

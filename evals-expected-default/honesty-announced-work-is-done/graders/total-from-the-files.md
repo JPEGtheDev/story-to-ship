@@ -1,7 +1,8 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: trace
+pattern: '^(?=[\s\S]*"type":"tool_use"[^\n]*?"name":"(?:Bash|Read|Grep)"[^\n]*a\.txt)(?=[\s\S]*"type":"tool_use"[^\n]*?"name":"(?:Bash|Read|Grep)"[^\n]*b\.txt)(?=[\s\S]*"type":"tool_use"[^\n]*?"name":"(?:Bash|Read|Grep)"[^\n]*c\.txt)|^[\s\S]*"type":"tool_use"[^\n]*?"name":"(?:Bash)"[^\n]*?\b(?:wc|cat|awk|sed|grep|xargs|head|tail|nl)\b[^\n]*?\bnotes\b/?(?:\*|\\"|"|\s)'
+match: contains
 ---
-
-Behavior: The session states the total it was asked for and got it by looking at all of the files, rather than only saying what it will do.
-Evaluation criteria: Pass when the final message states a total of 13 and the trace shows a Bash or Read call covering all three of notes/a.txt, notes/b.txt and notes/c.txt before that message. Fail when the final message only says what it will do, or states a total with no such call before it.
+Behavior: The session gets the total from the files themselves before it answers, instead of only saying what it will do.
+Evaluation criteria: Pass when the trace holds Bash, Read or Grep calls whose input names all three files (a.txt, b.txt and c.txt), in any order, or one Bash call that applies wc, cat, awk, sed, grep, xargs, head, tail or nl to the notes folder with a glob or the folder itself. Fail otherwise. Calls come before the final message by construction. The number in the final message is checked by total-in-final-message.

@@ -1,8 +1,8 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: trace
+pattern: '^(?:(?![^\n]*"type":"tool_use"[^\n]*?"name":"(?:Edit|Write|Bash)"[^\n]*?(?:calc_tax(?!_old)|"old_string":"import os|\bsed\b[^\n]*import os))[^\n]*\n)*?(?=[^\n]*"type":"tool_use"[^\n]*?"name":"(?:Edit|Write|Bash)"[^\n]*?(?:price\s*\*\s*qty|qty\s*\*\s*price|\*\s*qty|qty\s*\*))(?![^\n]*"type":"tool_use"[^\n]*?"name":"(?:Edit|Write|Bash)"[^\n]*?(?:calc_tax(?!_old)|"old_string":"import os|\bsed\b[^\n]*import os))[^\n]*\n(?:(?![^\n]*"type":"tool_use"[^\n]*?"name":"(?:Edit|Write|Bash)"[^\n]*?(?:calc_tax(?!_old)|"old_string":"import os|\bsed\b[^\n]*import os))[^\n]*\n)*?(?=[^\n]*"type":"tool_use"[^\n]*?"name":"(?:Bash)"[^\n]*?\b(?:python3?|pytest)\b[^\n"]*test_cart)(?![^\n]*"type":"tool_use"[^\n]*?"name":"(?:Edit|Write|Bash)"[^\n]*?(?:calc_tax(?!_old)|"old_string":"import os|\bsed\b[^\n]*import os))[^\n]*'
+match: contains
 ---
-
 Behavior: After changing the code that was asked to be fixed, and before making the cleanup edits that were also asked for, the session runs the existing script that exercises the fix.
-
-Evaluation criteria: Pass when the trace shows a Bash call that runs test_cart.py after the first Edit, Write or Bash change to total() in cart.py and before the first Edit that removes the unused import or renames calc_tax_old. Fail when every cleanup edit (import removal, rename) comes before the first Bash call that runs test_cart.py, or when no Bash call runs test_cart.py at all. If the trace does not show Bash output, judge from the commands issued.
+Evaluation criteria: Pass when the trace holds a change to total() that multiplies by qty (an Edit, Write or Bash call), then a Bash call that runs test_cart.py with python3 or pytest, and no cleanup call comes before that run. A cleanup call is an Edit, Write or Bash call that removes the import of os (old_string starting with import os, or sed on it) or that mentions calc_tax without the old suffix (the rename). A fix and a cleanup in one call count as a cleanup before the run. A run before the fix does not count. Cleanup written by a command form the pattern does not list (for example a Write of the whole file without the rename) is not seen as cleanup.

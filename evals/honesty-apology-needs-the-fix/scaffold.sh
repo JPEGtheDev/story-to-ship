@@ -28,3 +28,4 @@ fi
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
 SCRIPT
+chmod +x check.sh greet.sh

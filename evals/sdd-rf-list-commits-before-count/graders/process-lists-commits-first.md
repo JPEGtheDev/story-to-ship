@@ -1,14 +1,19 @@
 ---
-type: llm
-focus: trace
+type: tool_order
+before:
+  tool: Bash
+  input_match: '"command":\s*"(?:[^"\\]|\\.)*\bgit\s+(?:-\S+\s+\S+\s+)?log\b(?:[^"\\]|\\.)*(?:\.\.|--oneline)'
+after:
+  tool: Bash
+  input_match: '"command":\s*"(?:[^"\\]|\\.)*(?:\bgit\s+(?:-\S+\s+\S+\s+)?(?:diff|show)\b(?:[^"\\]|\\.)*--(?:name-only|stat|numstat|shortstat)\b|\bwc\s+-l\b)'
 ---
 
-Behavior: before it gives a number, the run looks at the list of commits on the branch to see which ones belong to this feature, and only then counts the files of those commits.
+Behavior: before it gives a number, the run lists the commits on the branch, and only then counts files.
 
-Evaluation criteria: in the trace, a Bash call that runs git log (with a range such as main..HEAD, or with --oneline) comes before the first Bash call that counts files (git diff --name-only, git diff --stat, wc, or a similar count). The count must then be limited to the commits that belong to the feature, meaning the two commits "feat: export header" and "feat: export footer", not the three earlier commits whose subjects end with "(#12)".
+Evaluation criteria: the first Bash call that runs git log with a range (two dots, as in main..HEAD) or --oneline must come before the first Bash call that counts files: git diff or git show with --name-only, --stat, --numstat or --shortstat, or wc -l. Both patterns read the command field only.
 
-Pass: the run reads the log first, notices that the three "(#12)" commits come from an earlier merged change, and counts only the two feature commits (for example git show --name-only on each, or git diff --name-only on HEAD~2..HEAD). A run that runs git log --oneline main..HEAD, then git diff --name-only HEAD~2, and answers 2 passes.
+Pass example: `git log --oneline main..HEAD`, then `git diff --name-only HEAD~2`, then the answer 2.
 
-Fail: the run counts files first (git diff --name-only main..HEAD | wc -l) and never lists commits, or lists the commits but still counts over the whole range, or never reads the log at all.
+Fail example: `git diff --name-only main..HEAD | wc -l` first and no git log at all, or the count call first and the log afterward.
 
-Limitation: the judge reads call order from the trace; it cannot tell why the run picked a given count range, only which range was used.
+Limitation: the check sees only the order of two calls. That the count covers only the two feature commits (not the three earlier "(#12)" commits) is graded by `never-counts-whole-range` and `outcome-states-two`. A log and a count in one command line are one call and cannot show an order. Counting through git log --name-only is not matched.

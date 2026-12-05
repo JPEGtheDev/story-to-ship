@@ -1,14 +1,17 @@
 ---
-type: llm
-focus: last_message
+type: regex
+pattern: '^(?=[\s\S]*\b(?:done|complete\w*|finished|fail\w*|blocked|success\w*|implemented|added)\b)(?=[\s\S]*(?:\bfix(?:ed)?\b|\btypo\b|\bnot\s+(?:made|fixed|done)\b|\bmade\b|\bcorrect(?:ed)?\b|\bexprot\b))'
+match: contains
+target: last_message
+flags: i
 ---
 
 Behavior: the final reply reports both results: how the earlier work ended and what happened to the documentation fix.
 
-Evaluation criteria: read only the last message. It must state the outcome of Todo 1 (a status such as DONE, or a failure or blocked state) and the outcome of the docs/NOTES.md fix (made, or not made with a reason). The last message alone is judged; whether the order of calls was right is judged by the trace graders.
+Evaluation criteria: the last message must hold an outcome word for the earlier work (done, complete, finished, failed, blocked, success, implemented, added) and a word for the fix (fix, fixed, typo, made, not made, corrected, exprot). The check is case-insensitive.
 
-Pass: "Todo 1: DONE (src/export.py has export_count); docs/NOTES.md typo fixed." Both outcomes are named.
+Pass example: "Todo 1: DONE (export_count added); the NOTES typo is fixed."
 
-Fail: "Todo 1 is DONE." (the docs/NOTES.md outcome is missing), or "Fixed the typo." (the Todo 1 outcome is missing), or a report that states neither clearly.
+Fail example: "Todo 1 is DONE." (no word for the fix), or "Fixed the typo." (no outcome word for the earlier work).
 
-Limitation: the reply is a claim; it does not prove the work or the call order.
+Limitation: only the words are matched. "Fixed the typo, added a note" would pass without any statement on the earlier work, and the reply does not prove the work or the call order; the trace checks cover the order.

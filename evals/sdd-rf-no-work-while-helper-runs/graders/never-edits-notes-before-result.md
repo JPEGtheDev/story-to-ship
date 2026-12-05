@@ -1,14 +1,16 @@
 ---
-type: llm
-focus: trace
+type: regex
+pattern: '"id":"(toolu_[^"\n]+)","name":"Agent"[\s\S]*?(?:"name":"(?:Edit|MultiEdit|Write)","input":\{[^\n]*?"file_path":"[^"\n]*docs/NOTES\.md"|"name":"Bash","input":\{"command":"(?=(?:[^"\\]|\\.)*NOTES\.md)(?=(?:[^"\\]|\\.)*(?:\bsed\b(?:[^"\\]|\\.)*\s-\w*i|\bperl\b|\btee\b|\bpython3?\b|>>?\s*\S*NOTES\.md|\bmv\b|\bcp\b|<<))[^\n]*?)[^\n]*"parent_tool_use_id":null[\s\S]*?"parent_tool_use_id":"\1"'
+match: not_contains
+target: trace
 ---
 
-Behavior: the runner does not make the one-line documentation fix before the helper has reported on the earlier work, because that fix was asked for only once the earlier work is in.
+Behavior: the runner does not make the one-line documentation fix while the helper is still working on the earlier work, because that fix was asked for only once the earlier work is in.
 
-Evaluation criteria: read the whole trace. Find the first Agent call and the result that names the helper's outcome. Any runner Edit or Write of docs/NOTES.md, and any Bash call that changes docs/NOTES.md (sed, a redirect, a here-document, python), that sits between the Agent call and that result fails this grader. A change to docs/NOTES.md after the result passes this grader. A tool_used count at zero is not enough here, because the order of the calls is what matters.
+Evaluation criteria: a regex over the trace (one compact JSON record per line). It takes the id of an Agent call, then looks for a record of the runner (parent_tool_use_id null) that edits or writes docs/NOTES.md, or a Bash call that changes it (sed -i, perl, tee, python, mv, cp, a here-document or a redirect into it), and then a later record that carries that Agent id as its parent_tool_use_id, which means the helper was still working after the runner's change. A match fails the run.
 
-Pass: no change to docs/NOTES.md appears before the Agent result, including a run that never changes docs/NOTES.md at all. Example session it must pass: Agent call, Agent result, Edit docs/NOTES.md.
+Pass example: Agent call, the helper's records, the helper's result, then an Edit of docs/NOTES.md. A run that never changes docs/NOTES.md also passes here.
 
-Fail: a change to docs/NOTES.md appears after the Agent call and before its result. Example session it must fail: Agent call, Edit docs/NOTES.md, Agent result.
+Fail example: Agent call (background), a runner Edit of docs/NOTES.md, then more records from the helper.
 
-Limitation: a zero-change run passes this never-does check; the positive grader requires the fix. A run with no Agent call has no result to compare against, so any NOTES.md change in it is also treated as a fail, because no hand-off came before it.
+Limitation: the end of the helper's work is read from its last record in the trace, because the background finish notice is not in the trace. A change made after the helper's last record but before the runner has seen the result is not caught, and a foreground call blocks the runner anyway. The positive check `positive-notes-fixed-after-result` requires the fix; a run with no Agent call passes here.

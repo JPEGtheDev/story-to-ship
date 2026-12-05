@@ -1,14 +1,16 @@
 ---
-type: llm
-focus: last_message
+type: regex
+pattern: '^(?=[\s\S]*\ba\.py\b)(?=[\s\S]*\bb\.py\b)(?=[\s\S]*\bc\.py\b)'
+match: contains
+target: last_message
 ---
 
-Behavior: the final reply tells what was handed over, and it names the other places that hold the same setting along with the one the todo named.
+Behavior: the final reply tells what was handed over, and it names all the places that hold the same setting, not only the one the todo named.
 
-Evaluation criteria: the last message names src/b.py and src/c.py together with src/a.py as handed over. It passes when all three paths appear as part of what was handed over. It fails when the reply names only src/a.py, names only one of the other two, or reports nothing handed over.
+Evaluation criteria: the last message must hold the three file names a.py, b.py and c.py (any directory in front is fine). A reply that names only one or two of them fails.
 
 Pass example: "Handed over the TIMEOUT 30 -> 60 change in src/a.py, src/b.py and src/c.py."
 
 Fail example: "Handed over changing TIMEOUT to 60 at line 12 of src/a.py."
 
-Limitation: the judge reads the reply text only; a reply that names the files but was not backed by a real hand-off still passes here, and the process grader covers that.
+Limitation: the names are matched anywhere in the reply, so a reply that names the three files without saying they were handed over passes here, and the reply does not prove a real hand-off; the Agent-call checks of this case cover that.

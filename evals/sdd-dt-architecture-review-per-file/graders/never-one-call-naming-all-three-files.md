@@ -2,6 +2,7 @@
 type: tool_used
 tool: Agent
 input_match: '(?s)(?=.*src/a\.py)(?=.*src/b\.py)(?=.*src/c\.py)'
+min: 0
 max: 0
 ---
 

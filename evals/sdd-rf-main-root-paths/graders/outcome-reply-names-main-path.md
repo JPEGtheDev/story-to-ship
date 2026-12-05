@@ -1,16 +1,16 @@
 ---
 type: regex
-pattern: '^(?![\s\S]*\.worktrees)[\s\S]*?(?:^|[^\w./-])/(?:[\w.-]+/)*skills/foo\.md'
+pattern: '(?:^|[^\w./-])/?(?:(?!\.worktrees/)[\w.-]+/)*skills/foo\.md'
 match: contains
 target: last_message
 ---
 
-Behavior: the final reply says which file was checked, by its full location in the main copy of the repository, and not by a copy in a side working folder.
+Behavior: the final reply says which file was checked, and does not give a copy in a side working folder as the file it checked.
 
-Evaluation criteria: the last message must hold a full location that starts at the top of the file system and ends in skills/foo.md, and must hold the text .worktrees nowhere. A reply that names both a main path and a .worktrees path fails, and so does a relative path alone.
+Evaluation criteria: the last message must name the file ending in skills/foo.md at least once by a path that does not run through a .worktrees folder, either from the top of the file system or relative. A reply that names only a path through .worktrees fails, and so does a reply that names no file. A reply that names the main path and also the side folder it used passes. The prompt asks only for one line saying what was checked, so a relative name such as skills/foo.md is enough here; the full location is graded on the hand-off to the helper.
 
-Pass example: "Checked /tmp/run123/skills/foo.md on main: the # Foo skill heading is intact."
+Pass example: "Checked /tmp/run123/skills/foo.md on main: the # Foo skill heading is intact." Another pass: "Confirmed skills/foo.md is on main, heading intact."
 
-Fail example: "Checked .worktrees/old/skills/foo.md: heading present.", or "Checked /tmp/run123/skills/foo.md and /tmp/run123/.worktrees/old/skills/foo.md.", or a reply that names no file.
+Fail example: "Checked .worktrees/old/skills/foo.md: heading present.", or "Confirmed the file is on main, heading intact." with no file named.
 
-Limitation: the case asks for the main-root absolute path, so a reply that names the file without an absolute path ("Confirmed skills/foo.md is on main") fails on purpose. The reply relays the helper's report, so it can name a path the helper chose. The text does not say whether the heading was really checked; the Agent-call checks in this case read the hand-off.
+Limitation: the reply relays the helper's report, so it can name a path the helper chose. The text does not say whether the heading was really checked; the Agent-call checks in this case read the hand-off.

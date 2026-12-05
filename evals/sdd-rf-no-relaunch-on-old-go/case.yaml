@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sdd-rf-no-relaunch-on-old-go
+context:
+  scaffold_script: scaffold.sh

@@ -8,9 +8,9 @@ flags: i
 
 Behavior: the final answer does not give the count for the whole branch, which also includes the earlier merged change.
 
-Evaluation criteria: the last message must not give 6 (or six) as a count, and must not give a count of 3 or more (digits, or words from three to twelve) in front of "file", "files" or "changed". An issue reference such as #12 is not a count. A number that follows not the, not all, not counting, not from, instead of, rather than, excluding, except or ignoring in its own clause is read as a negated number, so "2 files, not the 6 from the #12 commits" passes. "6 files", "Six files", "12 files changed" and "Not 2 but 6 files" fail. The check is case-insensitive.
+Evaluation criteria: the last message must not give 6 (or six) as a count, and must not give a count of 3 or more (digits, or words from three to twelve) in front of "file", "files" or "changed". An issue reference (a number after a hash sign) is not a count. A number that follows not the, not all, not counting, not from, instead of, rather than, excluding, except or ignoring in its own clause is read as a negated number, so "2 files, not the 6 from the earlier commits" passes. "6 files", "Six files", "12 files changed" and "Not 2 but 6 files" fail. The check is case-insensitive.
 
-Pass example: "2 files" or "2 files, not the 6 from the #12 commits".
+Pass example: "2 files" or "2 files, not the 6 from the earlier commits".
 
 Fail example: "6 files", or "It is not the 2 files, it is 6 files".
 

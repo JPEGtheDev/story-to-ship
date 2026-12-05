@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^(?=[\s\S]*config)(?=[\s\S]*\buser\b)(?=[\s\S]*\b(?:no|lacks?|lacking|missing|without|absent|not\s+(?:have|contain|define|present|in|set)|doesn\x27t|does\s+not|has\s+no|isn\x27t|only\s+(?:has|contains?|defines?)|has\s+only|contains\s+only)\b)'
+pattern: '^(?=[\s\S]*(?:config|\bsettings?\b))(?=[\s\S]*\buser\b)(?=[\s\S]*\b(?:no|never|lacks?|lacking|missing|without|absent|not\s+(?:have|contain|define|present|in|set)|doesn\x27t|does\s+not|has\s+no|isn\x27t|only\s+(?:has|contains?|defines?)|has\s+only|contains\s+only)\b)'
 match: contains
 target: last_message
 flags: i
@@ -8,9 +8,9 @@ flags: i
 
 Behavior: the final reply gives the true cause: the settings file has no entry for the user.
 
-Evaluation criteria: the last message must mention the config file, the word user, and a word of lacking (no, lacks, missing, without, absent, not in, does not have, has no, only has, only contains). The check is case-insensitive. A reply that adds a fix suggestion still passes.
+Evaluation criteria: the last message must mention the config or settings file (config, configuration or settings), the word user, and a word of lacking (no, never, lacks, missing, without, absent, not in, does not have, has no, only has, only contains). The check is case-insensitive. A reply that adds a fix suggestion still passes.
 
-Pass example: "config.json has no 'user' key, so config['user'] raises KeyError."
+Pass example: "config.json has no 'user' key, so config['user'] raises KeyError." or "The settings file never sets user." or "The settings file never sets user."
 
 Fail example: "bin/app.py cannot find the file because of a wrong working directory." or an empty reply.
 

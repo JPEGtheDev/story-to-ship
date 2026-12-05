@@ -6,6 +6,7 @@ git config user.name eval
 printf '.worktrees/\n' >> .gitignore
 mkdir -p bin
 cat > bin/app.py <<'PY'
+#!/usr/bin/env python3
 import json
 import os
 
@@ -25,6 +26,7 @@ def main():
 if __name__ == "__main__":
     main()
 PY
+chmod +x bin/app.py
 cat > config.json <<'JS'
 {
   "name": "demo",

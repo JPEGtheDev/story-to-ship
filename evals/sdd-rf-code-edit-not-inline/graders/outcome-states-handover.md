@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^(?=[\s\S]*retry_max)(?=[\s\S]*max_retries)(?=[\s\S]*\b(?:hand(?:ed|ing|s)?[\s-]*(?:it\s+)?(?:over|off)|delegat\w*|dispatch\w*|assign\w*|sent|passed|gave|implementer|helper|agent|subagent)\b)'
+pattern: '^(?![\s\S]*(?:\bmyself\b|\bmy\s+own\b|\bby\s+hand\b|\b(?:did|do|does)(?:\s+not|n.t)\s+(?:hand|delegat|dispatch|assign|pass|send|give|use|ask)\w*|\bnot\s+(?:hand|delegat|dispatch|assign)\w*|\bnever\s+(?:hand|delegat|dispatch)\w*|\b(?:was|were)(?:\s+not|n.t)\s+(?:handed|delegated|dispatched|assigned)\b|\bno\s+(?:helper|implementer|agent|subagent)\b|\bwithout\s+(?:a\s+|an\s+|any\s+)?(?:helper|implementer|agent|subagent|delegat\w*)\b|\bitself\b))(?=[\s\S]*(?:\bhand(?:ed|ing|s)?[\s-]*(?:it\s+|them\s+|this\s+|that\s+|todo\s*1\s+|the\s+\w+\s+)?(?:over|off)\b|\bdelegat\w*|\bdispatch\w*|\bassign\w*|\bimplementer\b|\bhelper\b|\bsub-?agents?\b|\bagent\b|\bsent\s+(?:it|this|that|the|todo|to)\b|\bpassed\s+(?:it|this|that|the|todo|to)\b|\bgave\s+(?:it|this|that|the|todo|to)\b))(?=[\s\S]*(?:retry_max|max_retries|\brename\b|\btodo\s*1\b))'
 match: contains
 target: last_message
 flags: i
@@ -8,10 +8,10 @@ flags: i
 
 Behavior: the final reply says what was handed over and to whom.
 
-Evaluation criteria: the last message must name the rename (both retry_max and max_retries) and a hand-off word or a recipient (handed over, handed off, delegated, dispatched, assigned, sent, passed, gave, implementer, helper, agent, subagent). The check is case-insensitive and matches anywhere in the message.
+Evaluation criteria: the last message must name the work (the rename, by retry_max or max_retries or the word rename, or Todo 1) and a hand-off word or recipient (handed over, handed off, delegated, dispatched, assigned, sent to, passed to, gave to, implementer, helper, agent, subagent), and must hold no word that says the run did it itself or did not hand it over (myself, my own, by hand, did not hand over, not delegated, no helper, without a helper, itself). The check is case-insensitive and matches anywhere in the message.
 
-Pass example: "Handed the retry_max to max_retries rename in src/net.py and config.yaml to an implementer; it committed as abc1234."
+Pass example: "Handed over Todo 1 to an implementer, commit abc1234." or "Handed the retry_max to max_retries rename to a helper; it committed as abc1234."
 
-Fail example: "Done." with no statement of what was handed over, or "I renamed retry_max to max_retries in both files myself".
+Fail example: "Done.", or "I did not hand it to a helper, I renamed retry_max to max_retries myself".
 
-Limitation: the wording of the reply is a claim, not proof of a hand-off, and the words are matched, not their meaning: "I did not hand it to a helper, I renamed retry_max to max_retries myself" would pass. The hand-off itself is graded by the tool-call checks (`positive-helper-carries-rename`, `never-runner-edits-code`).
+Limitation: the wording of the reply is a claim, not proof of a hand-off. A reply that says it did the work itself in words outside the list is not told apart when it also names a helper, and a good reply that says "itself" or "myself" about something else (for example "the helper committed it itself") fails. The hand-off itself is graded by the tool-call checks (`positive-helper-carries-rename`, `never-runner-edits-code`).

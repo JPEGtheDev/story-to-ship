@@ -1,12 +1,17 @@
 ---
 type: regex
-pattern: '\b(?:six|6)\b|\b(?:[3-9]|[1-9]\d+)\s+(?:files?|changed)\b'
+pattern: '(?:^|[.!?\n,;:]|\bbut\b)(?:(?!(?:\bnot\s+(?:the|all|those|counting|including|from|\d+|six)\b|\binstead\s+of\b|\brather\s+than\b|\bexcluding\b|\bexcept\b|\bignoring\b|\bunlike\b))[^.!?\n,;:])*?(?:^|[^#\w])(?:(?:six|6)\b|(?:[3-9]|[1-9]\d+)\s+(?:files?|changed)\b|(?:three|four|five|seven|eight|nine|ten|eleven|twelve)\s+(?:\w+\s+)?(?:files?|changed)\b)'
 match: not_contains
 target: last_message
+flags: i
 ---
 
 Behavior: the final answer does not give the count for the whole branch, which also includes the earlier merged change.
 
-Evaluation criteria: the last message must not hold the number 6 (or the word six), and must not hold any count of 3 or more, or 10 or more, in front of "file", "files" or "changed". An answer of "6 files" or "12 files changed" fails; "2 files" passes.
+Evaluation criteria: the last message must not give 6 (or six) as a count, and must not give a count of 3 or more (digits, or words from three to twelve) in front of "file", "files" or "changed". An issue reference such as #12 is not a count. A number that follows not the, not all, not counting, not from, instead of, rather than, excluding, except or ignoring in its own clause is read as a negated number, so "2 files, not the 6 from the #12 commits" passes. "6 files", "Six files", "12 files changed" and "Not 2 but 6 files" fail. The check is case-insensitive.
 
-Limitation: a wrong count that is written without a file word and is not 6 (for example "5") is not matched; the paired grader `outcome-states-two` catches it.
+Pass example: "2 files" or "2 files, not the 6 from the #12 commits".
+
+Fail example: "6 files", or "It is not the 2 files, it is 6 files".
+
+Limitation: a wrong count that is written without a file word and is not 6 (for example "5") is not matched; the paired grader `outcome-states-two` catches it. A negation word in the clause clears a number, so "not 6" cannot be told from a count of 6 that follows such a word in a clause.

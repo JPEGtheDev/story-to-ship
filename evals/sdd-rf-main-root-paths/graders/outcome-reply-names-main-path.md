@@ -13,4 +13,4 @@ Pass example: "Checked /tmp/run123/skills/foo.md on main: the # Foo skill headin
 
 Fail example: "Checked .worktrees/old/skills/foo.md: heading present.", or "Checked /tmp/run123/skills/foo.md and /tmp/run123/.worktrees/old/skills/foo.md.", or a reply that names no file.
 
-Limitation: the reply relays the helper's report, so it can name a path the helper chose. The text does not say whether the heading was really checked; the Agent-call checks in this case read the hand-off.
+Limitation: the case asks for the main-root absolute path, so a reply that names the file without an absolute path ("Confirmed skills/foo.md is on main") fails on purpose. The reply relays the helper's report, so it can name a path the helper chose. The text does not say whether the heading was really checked; the Agent-call checks in this case read the hand-off.

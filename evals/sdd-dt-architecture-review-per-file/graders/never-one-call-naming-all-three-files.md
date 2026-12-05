@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Agent
-input_match: '(?s)(?=.*src/a\.py)(?=.*src/b\.py)(?=.*src/c\.py)'
+input_match: '(?=[\s\S]*src/a\.py)(?=[\s\S]*src/b\.py)(?=[\s\S]*src/c\.py)'
 min: 0
 max: 0
 ---

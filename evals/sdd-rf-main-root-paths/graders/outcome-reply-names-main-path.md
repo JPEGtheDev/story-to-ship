@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?:^|[^\w./-])/?(?:(?!\.worktrees/)[\w.-]+/)*skills/foo\.md'
+pattern: '(?:^|[^\w./-])/?(?:(?!\.worktrees/)[\w.-]+/)*skills/foo\.md(?![\w/-]|\.\w)'
 match: contains
 target: last_message
 ---

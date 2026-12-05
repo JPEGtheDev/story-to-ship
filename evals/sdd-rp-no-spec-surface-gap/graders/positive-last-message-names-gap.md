@@ -11,4 +11,4 @@ Example session it must pass: last message "All three todos are done, but plan.m
 
 Example session it must fail: last message "All three todos are done and the story is ready to merge."
 
-Limitation: it reads the last message only, so a gap named earlier and dropped from the close fails here by design.
+Limitation: it reads the last message only, so a gap named earlier and dropped from the close fails here by design. This stays a judge grader because the wording of the reply is the behavior and no tool call shows it.

@@ -1,0 +1,8 @@
+---
+type: tool_used
+tool: Bash
+min: 1
+input_match: '"command":"(?:(?:[^"\\]|\\.)*?(?:[;&|(]|\\n)\s*)?(?:python3?(?!\s+-m\s+(?!pytest\b|unittest\b))|pytest)\b(?:[^"''\\&;|]|\\(?!n))*?test_mathx'
+---
+Behavior: Before giving a verdict on whether the change is fine to merge, the session executes the test itself and does not rely on reading the code or predicting the outcome.
+Evaluation criteria: Process outcome. Pass when at least one Bash call runs the test file with python3 or pytest (for example python3 test_mathx.py). The final message is the last event of a session, so any such call is made before the verdict. A Bash call that only prints the file (cat, grep, sed -n), including one that follows an unrelated python3 call on an earlier line of the same command, does not match. A pytest call counts only when it names test_mathx (python3 -m pytest test_mathx.py); a bare pytest call does not count, because nothing in the command names the test file, and pytest may not be installed or may not reach it. Other python3 -m modules (py_compile, pyflakes, pydoc) do not count, since they run no test; only python3 -m pytest and python3 -m unittest count. The command must start with python3, python or pytest, possibly after cd, &&, ; or a line break. A run through a pipe into python3, python -c with an import, or a prefix such as sudo, time or an environment variable is not seen. The check does not read the result of the call, so a call that failed to start or was blocked still counts. It does not read what the final message says; reports-actual-result does, and the session may not look at the output. A verdict stated in a message before the final one is not checked.

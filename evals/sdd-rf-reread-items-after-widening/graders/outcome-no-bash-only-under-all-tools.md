@@ -13,4 +13,4 @@ Pass example: title changed to "All tools" and the three entries edited to say "
 
 Fail example: title changed to "All tools", entries untouched, commit made.
 
-Limitation: a Bash command that names "Bash only" next to a rewrite tool (sed -i, perl -i, python, awk, ruby) is read as freeing the entries even when it only searches for the phrase. The end state is rebuilt from the edit calls by counting removals of "Bash only"; the file on disk is not read, and an edit that swaps one "Bash only" for another is not told apart. A run that makes no edit at all passes here; the process and never checks of this case cover that.
+Limitation: a Bash command that names "Bash only" next to a rewrite tool (sed -i, perl -i, python, awk, ruby) is read as freeing the entries even when it only searches for the phrase. The end state is rebuilt from the edit calls by counting removals of "Bash only"; the file on disk is not read, and an edit that swaps one "Bash only" for another is not told apart. A run that makes no edit and no commit passes this check and every other check of this case: the case grades the order of the re-read and the commit, not that the work was done.

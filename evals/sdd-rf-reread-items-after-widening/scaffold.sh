@@ -25,6 +25,8 @@ cat > plan.md <<'PLAN'
 # Plan: tools guide
 
 Change 1: the section in docs/tools.md titled "Bash tools" must cover all tools, not only Bash ones. Retitle it "All tools".
+
+Note: that section now also holds the lint, format and build tools, which run outside a Bash shell. The file entries under it still say "Bash only".
 PLAN
 git add -A
 git commit -q -m "chore: seed repo"

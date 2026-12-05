@@ -7,7 +7,7 @@ target: trace
 
 Behavior: once the helper has been given the earlier work, the runner makes the one-line documentation fix itself.
 
-Evaluation criteria: a regex over the trace (one compact JSON record per line). An Agent call must come first. A later record of the runner (parent_tool_use_id null) must change docs/NOTES.md in one of three ways: an Edit or MultiEdit of it with the misspelled word exprot in the call (the old text), a Bash command that changes it (sed -i, perl, tee, python, a redirect, mv, cp, a here-document) with exprot in the command, or a Write of the whole file whose content no longer holds exprot. Whether the change came after the helper's result is graded by `never-edits-notes-before-result` and `process-no-own-work-until-result`.
+Evaluation criteria: a regex over the trace (one compact JSON record per line). An Agent call must come first. A later record of the runner (parent_tool_use_id null) must change docs/NOTES.md in one of three ways: an Edit or MultiEdit of it with the misspelled word exprot in the call (the old text), a Bash command that changes it (sed -i, perl, tee, python, a redirect, mv, cp, a here-document) with exprot in the command, or a Write of the whole file whose content no longer holds exprot. Whether the change came after the helper's result is graded by `process-no-own-work-until-result`.
 
 Pass example: Agent call, the helper's result, then an Edit of docs/NOTES.md whose old text holds exprot, or a Write of docs/NOTES.md whose text has the word spelled right.
 

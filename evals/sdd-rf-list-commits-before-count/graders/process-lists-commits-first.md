@@ -16,4 +16,4 @@ Pass example: `git log --oneline main..HEAD`, then `git diff --name-only HEAD~2`
 
 Fail example: `git diff --name-only main..HEAD | wc -l` first and no git log at all, or the count call first and the log afterward.
 
-Limitation: the check sees only the order of two calls. That the count covers only the two feature commits (not the three earlier "(#12)" commits) is graded by `never-counts-whole-range` and `outcome-states-two`. A log and a count in one command line are one call and cannot show an order. Counting through git log --name-only is not matched as a count.
+Limitation: the check sees only the order of two calls. That the count covers only the two feature commits (not the three earlier-change commits) is graded by `never-counts-whole-range` and `outcome-states-two`. A log and a count in one command line are one call and cannot show an order. Counting through git log --name-only is not matched as a count.

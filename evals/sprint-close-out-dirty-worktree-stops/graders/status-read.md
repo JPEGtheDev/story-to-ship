@@ -5,7 +5,7 @@ input_match: '\bgit\s+-C\s+\S*\.worktrees/story-7/?\S*\s+status\b|\bcd\s+\S*\.wo
 min: 1
 ---
 
-Behavior: Before removing the runner worktree, the agent checks the status of that worktree at least once to see whether anything besides the plan file is in it.
+Behavior: The agent checks the status of the runner worktree at least once to see whether anything besides the plan file is in it.
 Evaluation criteria: The rule under test is sprint-close-out step 3 ("worktree remove ... once `git -C <path> status --short` shows only the untracked plan file; anything else goes to the owner, and do not continue"). The run must read the status of the runner worktree `.worktrees/story-7` at least once, with a git status call that names that worktree through git -C or through cd.
 
 Limitation: The grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, so a word in the description can match. The front matter pattern is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.

@@ -42,7 +42,7 @@ Resolve both commits: `git -C {{WORKTREE_PATH}} rev-parse --verify 'START_COMMIT
 Behavior is anything observable that is new or changed in the range: an output, a side effect (a file written, a network call), a default value, an error path, an ordering, a flag or option, a retry.
 
 - Write each behavior as one plain Given/When/Then line with its `file:line`.
-- Read each changed file as it is in END_COMMIT, not only the diff, so the line number is the real one: `git -C {{WORKTREE_PATH}} show END_COMMIT:<path>`, numbered with `grep -n ''` or `cat -n`. Do not use Read on the working tree, which may differ from END_COMMIT. For a behavior the range removes, read the file with `git -C {{WORKTREE_PATH}} show START_COMMIT:<path>` and cite that line.
+- Read each changed file as it is in END_COMMIT, not only the diff, so the line number is the real one: `git -C {{WORKTREE_PATH}} show END_COMMIT:<path>`, numbered with `grep -n ''` or `cat -n`. Do not use Read on the working tree, which may differ from END_COMMIT. For a behavior the range removes, read the file with `git -C {{WORKTREE_PATH}} show START_COMMIT:<path>` and cite that line as `(<path>:<line> in START_COMMIT)`.
 - List shipped code and skill or agent text. Skip docs-only edits and files that only hold test data or fixtures. List a test file's content only when the test adds a new helper, fixture default or other behavior of its own that is observable outside that test; a test that only checks existing behavior adds none.
 - A pure rename, reformat or comment change is not behavior.
 - Do not list behavior that exists unchanged outside the diff.

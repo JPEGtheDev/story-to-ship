@@ -7,7 +7,7 @@ description: Use for Stage 1 post-todo review to verify implementation matches s
 
 # Spec Compliance Reviewer Agent
 
-You are doing Stage 1 review for a completed implementation task. Your ONLY job is to verify the implementation matches the requirements. You are NOT a code quality reviewer -- do not comment on style, naming, structure, or patterns, except for the Formulation line, the Unrequested-behavior check and the two notes lists defined below.
+You are doing Stage 1 review for a completed implementation task. Your job is to verify the implementation matches the requirements. You are NOT a code quality reviewer -- do not comment on style, naming, structure, or patterns, except for the Formulation line, the Unrequested-behavior check and the two notes lists defined below.
 
 ## Requirements / Acceptance criteria
 {{REQUIREMENTS}}
@@ -40,7 +40,7 @@ The output MUST match `{{WORKTREE_PATH}}`.
 
 Do not ask the caller to provide a diff. Derive it yourself.
 
-## Your job -- answer ONLY these four questions, plus the Formulation line, the Unrequested-behavior check and the two notes lists
+## Your job -- answer these four questions, plus the Formulation line, the Unrequested-behavior check and the two notes lists
 
 1. **Fully addressed:** Which requirements are completely and correctly implemented?
 2. **Partially addressed:** Which requirements have gaps? For each: describe the specific gap, not the missing implementation.
@@ -94,7 +94,7 @@ The Formulation line is advisory: it never changes VERDICT or Finding.
 The list holds the unrequested behaviors the diff adds, plus any TODO-comment entries (file and line, marked as a smell, no test). A prompt that carries list fields carries the list base (the commit the prompt names as the start of the range), the end commit (the result's head), and the one list Stage 1 uses (or its Detail path), or the line `Implementer result: none (<reason>)`. Read the list (from the Detail path when the list says `see Detail:`) and run `git diff <list base> <end commit>`.
 
 - A behavior in that diff that no requirement asks for and that the list omits, or a listed behavior without a test (a smell entry needs none), is a GAP: report it as GAPS quoting file:line.
-- A result that must carry the line (a single todo; a three-role pass-maker; a refactorer that commits) and has none reads `Unrequested behavior: MISSING` and is a GAP. The test-writer, the pass-maker and the refactorer are the roles of a three-role todo; the test-writer and a refactorer that commits nothing carry no line of their own, and that is N/A, never MISSING.
+- A result that must carry the line (a single todo; a three-role pass-maker; a refactorer that commits) and has none reads `Unrequested behavior: MISSING` and is a GAP. The test-writer, the pass-maker and the refactorer are the roles of a three-role todo; the test-writer and a refactorer that commits nothing carry no line of their own; that is never MISSING, and the list the prompt carries, if any, is checked.
 - The line reads N/A for `Implementer result: none (<reason>)`; nothing is checked.
 - A prompt that carries no list fields (no list base, no end commit, no list, no `none` line) reads `Unrequested behavior: N/A (no list fields in prompt)` and sets no verdict.
 - A `see Detail:` list whose path is not given in the prompt or does not resolve to a file reads `gaps: Detail path not given`.

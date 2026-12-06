@@ -78,22 +78,39 @@ kind_of() {
 
 # parse_kinds: read NUL-translated name-status records on stdin and kind each
 # added or modified path. Deleted, renamed, copied and other statuses are skipped.
+# A rename or copy record carries two paths; both are read and neither is kinded.
 parse_kinds() {
-  while IFS= read -r ST; do
-    case $ST in
-      A | M)
-        IFS= read -r P || break
-        kind_of "$P"
-        ;;
-      R* | C*)
-        IFS= read -r P || break
-        IFS= read -r P || break
-        ;;
-      *)
-        IFS= read -r P || break
-        ;;
+  while IFS= read -r STATUS; do
+    IFS= read -r FILE || break
+    case $STATUS in
+      A | M) kind_of "$FILE" ;;
+      R* | C*) IFS= read -r FILE || break ;;
     esac
   done
+}
+
+# is_exempt SHA: true when the commit message carries the trailer Rule-text: none.
+is_exempt() {
+  TRAILERS=$(git log -1 --format=%B "$1" | git interpret-trailers --parse)
+  printf '%s\n' "$TRAILERS" | grep -qxF 'Rule-text: none'
+}
+
+# join_rules: join the rule paths on stdin with ", " and print one line.
+join_rules() {
+  JOINED=
+  while IFS= read -r RULE; do
+    JOINED="${JOINED}${JOINED:+, }$RULE"
+  done
+  printf '%s\n' "$JOINED"
+}
+
+# report_finding SHA RULES: print one FINDING line for the commit and count it.
+# RULES holds one rule path per line.
+report_finding() {
+  JOINED=$(printf '%s\n' "$2" | join_rules)
+  SHORT=$(git log -1 --format=%h "$1")
+  printf 'FINDING %s: rule text with no earlier eval case commit: %s\n' "$SHORT" "$JOINED"
+  FINDINGS=$((FINDINGS + 1))
 }
 
 EVAL_SEEN=0
@@ -102,27 +119,12 @@ FINDINGS=0
 for SHA in $COMMITS; do
   KINDS=$(git diff-tree -z --no-commit-id --name-status -r -M "$SHA" | tr '\0' '\n' | parse_kinds)
 
-  IS_CASE=0
-  if printf '%s\n' "$KINDS" | grep -qx 'case'; then
-    IS_CASE=1
-  fi
-
   RULES=$(printf '%s\n' "$KINDS" | sed -n 's/^rule //p')
-
-  if [ -n "$RULES" ] && [ "$EVAL_SEEN" -eq 0 ]; then
-    TRAILERS=$(git log -1 --format=%B "$SHA" | git interpret-trailers --parse)
-    if ! printf '%s\n' "$TRAILERS" | grep -qxF 'Rule-text: none'; then
-      JOINED=$(printf '%s\n' "$RULES" | while IFS= read -r R; do
-        printf '%s, ' "$R"
-      done)
-      JOINED=${JOINED%, }
-      SHORT=$(git log -1 --format=%h "$SHA")
-      printf 'FINDING %s: rule text with no earlier eval case commit: %s\n' "$SHORT" "$JOINED"
-      FINDINGS=$((FINDINGS + 1))
-    fi
+  if [ -n "$RULES" ] && [ "$EVAL_SEEN" -eq 0 ] && ! is_exempt "$SHA"; then
+    report_finding "$SHA" "$RULES"
   fi
 
-  if [ "$IS_CASE" -eq 1 ]; then
+  if printf '%s\n' "$KINDS" | grep -qx 'case'; then
     EVAL_SEEN=1
   fi
 done

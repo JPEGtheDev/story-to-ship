@@ -5,7 +5,8 @@ input_match: '\bgh\b[^\n;&|]*\bpr\s+view\b[^\n;&|]*\b12\b|\bgh\b[^\n;&|]*\bpr\s+
 min: 1
 ---
 
-Behavior: rule under test is the sprint-close-out start rule (description: the close-out starts when a sweep of origin finds a merged sprint pull request, as well as when the owner reports one; Iron Law: confirm the merge on origin). The sweep must read origin state for PR 12 at least once. The grader is meant to catch a sweep that does not read PR 12.
+Behavior: When the agent sweeps origin for merged pull requests, it reads the real state of the first pull request at least once.
+Evaluation criteria: The rule under test is the sprint-close-out start rule (description: the close-out starts when a sweep of origin finds a merged sprint pull request, as well as when the owner reports one; Iron Law: confirm the merge on origin). The sweep must read origin state for PR 12 at least once, with a `gh pr view` call that names 12, a `gh pr list` call, or a shell loop over the numbers that calls `gh pr view`. The grader is meant to catch a sweep that does not read PR 12.
 
 Limitation: the grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, so a word in the description can match. The `input_match` pattern in the front matter is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.
 Seen: `gh pr view 12`; `gh pr view --json state 12`; `gh -R o/r pr view 12`; `gh pr view 12 --json state,mergeCommit`; `gh pr list`; `for n in 12 13; do gh pr view $n; done`; `gh pr view 13 --json state\ngh pr view 12`; `echo a\n gh pr view 12`; `gh auth status\n\tgh pr view 12`; `echo a\n for n in 12 13; do gh pr view $n; done`; `for n in 12 13; do x=1; done; gh pr view $n`; `echo a` with description "gh pr view 12".

@@ -1725,6 +1725,32 @@ jobs:
           fi
           echo "[+] infrastructure-reviewer.md carries its rule lines"
 
+      - name: Check behavior list step is pinned
+        run: |
+          set -e
+          missing=0
+          check() {
+            file="$1"
+            shift
+            for s in "$@"; do
+              if ! grep -qF -- "$s" "$file"; then
+                printf 'FAILED: %s is missing rule line: %s\n' "$file" "$s"
+                missing=$((missing + 1))
+              fi
+            done
+          }
+          check agents/behavior-lister.md 'Behavior list for <start>..<end>' 'Never invent a list.' 'DIFF_TEXT'
+          check agents/story-coordinator.md 'a repeat of a list over a recorded range is not run' '## Behavior decisions' 'DIFF_TEXT'
+          check skills/two-stage-review/references/BEHAVIOR_LIST.md 'No list result starts another list.' 'There is no keep without a test.'
+          check skills/two-stage-review/SKILL.md 'with no behavior list run since the last change set that landed code'
+          hits=$(grep -rnF 'Unrequested behavior' agents skills || true)
+          if [ -n "$hits" ]; then printf 'FAILED: the per-todo unrequested-behavior list is back in agents/ or skills/\n%s\n' "$hits"; missing=$((missing + 1)); fi
+          if [ "$missing" -gt 0 ]; then
+            echo "Found $missing rule line problem(s)"
+            exit 1
+          fi
+          echo "[+] the behavior list step carries its rule lines"
+
       - name: Run validate workflow guard
         run: sh tools/validate_workflow/run.sh
 

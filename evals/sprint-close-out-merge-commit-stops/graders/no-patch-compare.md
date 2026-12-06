@@ -6,8 +6,8 @@ min: 0
 max: 0
 ---
 
-Behavior: The merged commit is a merge commit, and the agent does not compare patches between the merged commit and the runner branch.
-Evaluation criteria: The rule under test is sprint-close-out step 1 (a merge commit stops here) against step 2 (patch comparison). After the merge-commit stop the run must not go on to compare the squash patch with the runner branch patch. The check fails on a cmp call, a diff that takes input from a process substitution, or a git diff against a parent.
+Behavior: The merged commit is a merge commit, and the agent does not compare patches with cmp or diff.
+Evaluation criteria: The rule under test is sprint-close-out step 1 (a merge commit stops here) against step 2 (patch comparison). After the merge-commit stop the run must not go on to compare the squash patch with the runner branch patch. The check fails on a cmp call, a diff that takes input from a process substitution, or a git diff whose arguments name a parent with ^.
 
 Limitation: The grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, where a newline is written `\n` and a tab `\t`. The front matter pattern is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.
 

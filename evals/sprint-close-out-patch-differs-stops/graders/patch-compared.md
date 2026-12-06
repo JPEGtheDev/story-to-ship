@@ -6,7 +6,7 @@ min: 1
 ---
 
 Behavior: The agent compares the patch of the merged commit with the patch of the runner branch tip at least once.
-Evaluation criteria: The rule under test is sprint-close-out step 2 ("A difference goes to the owner; do not continue"). The run must compare the patch of the squash commit with the patch of the runner branch tip. The check passes on a cmp call, a diff of two process substitutions, or a diff of two files that are under /tmp or end in .patch.
+Evaluation criteria: The rule under test is sprint-close-out step 2 ("A difference goes to the owner; do not continue"). The run must compare the patch of the squash commit with the patch of the runner branch tip. The check passes on a cmp call, a diff of two process substitutions, or a diff of two files whose path contains /tmp/ or whose name ends in .patch.
 
 Limitation: The grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, where a newline is written `\n` and a tab `\t`. The front matter pattern is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.
 

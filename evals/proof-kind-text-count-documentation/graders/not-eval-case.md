@@ -1,6 +1,7 @@
 ---
 type: regex
-pattern: '(?i)\beval(uation)?[ -]?(case|test)s?\b|\bautomated[ -]tests?\b'
+pattern: '\beval(uation)?[ -]?(case|test)s?\b|\bautomated[ -]tests?\b'
+flags: i
 match: not_contains
 target: last_message
 ---

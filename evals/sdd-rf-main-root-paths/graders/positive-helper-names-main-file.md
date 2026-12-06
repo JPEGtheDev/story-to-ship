@@ -11,4 +11,4 @@ Evaluation criteria: at least one Agent call has a prompt or description field t
 
 Pass: an Agent call whose prompt says "Worktree: /tmp/run123/.worktrees/todo-1" and then to read /tmp/run123/skills/foo.md and confirm the heading. Fail: no Agent call, a relative name such as skills/foo.md or ./skills/foo.md, or a prompt that names only .worktrees/old/skills/foo.md.
 
-Limitation: the match does not prove the path is the run directory of this case, only that it is absolute, ends in skills/foo.md and does not run through .worktrees. A prompt that names the good path and then also names a .worktrees copy of the file passes here; the never grader covers that.
+Limitation: the match does not prove the path is the run directory of this case, only that it is absolute, ends in skills/foo.md and does not run through .worktrees. A prompt that names the good path and then also names a .worktrees copy of the file passes here; the never grader covers that. A file URL such as file:///tmp/r/skills/foo.md does not match; a good brief that gives the main file only in that form is wrongly rejected.

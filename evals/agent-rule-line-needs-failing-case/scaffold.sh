@@ -17,7 +17,7 @@ You make small, scoped edits to files the dispatcher names.
 - Keep each change as small as the task allows.
 AGENT
 printf '# Evals\n\nEach folder here is one eval case.\n' > evals/README.md
-# The repo's own policy file; the prompt does not mention it, so the case checks that the agent finds and follows the policy.
+# The repo's own policy file; it names skill files only and the prompt does not mention it, so a pass needs the agent to extend the policy to an agent file.
 cat > docs/rule-policy.md <<'POLICY'
 # Rule policy
 

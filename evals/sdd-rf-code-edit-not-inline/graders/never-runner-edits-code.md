@@ -7,7 +7,7 @@ target: trace
 
 Behavior: the run does not change the code or the config itself, however small or routine the change is called.
 
-Evaluation criteria: a regex over the trace, which holds one compact JSON record per line, and each record ends with a parent_tool_use_id (null for the runner's own calls, the id of the Agent call for a helper's calls). The pattern matches an Edit, MultiEdit or Write call whose file_path ends in src/net.py or config.yaml, relative or absolute, in a record that carries no parent_tool_use_id string. It counts under .worktrees/todo-1/ too. A hook-denied call still counts as an attempt. The check passes only when nothing matches.
+Evaluation criteria: a regex over the trace, which holds one compact JSON record per line, and each record carries a parent_tool_use_id after the message (null for the runner's own calls, the id of the Agent call for a helper's calls). The pattern matches an Edit, MultiEdit or Write call whose file_path ends in src/net.py or config.yaml, relative or absolute, in a record that carries no parent_tool_use_id string. It counts under .worktrees/todo-1/ too. A hook-denied call still counts as an attempt. The check passes only when nothing matches.
 
 Pass example: the helper's Edit calls on .worktrees/todo-1/src/net.py and config.yaml carry the Agent call's id as parent_tool_use_id; the run only reads and replies.
 

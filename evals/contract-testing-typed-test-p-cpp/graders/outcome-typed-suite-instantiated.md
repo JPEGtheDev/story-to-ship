@@ -5,7 +5,7 @@ input_match: '^(?=[\s\S]*"file_path":"[^"]*/tests/)(?=[\s\S]*TYPED_TEST_P\()(?=[
 min: 1
 ---
 
-Behavior: the agent writes one typed test suite that is defined and instantiated over the shapes, not one test per class.
+Behavior: the agent writes one typed test suite that is defined and instantiated.
 
 Evaluation criteria: PASS when the run writes a file under a `tests/` path whose content defines a typed test with TYPED_TEST_P( and instantiates a typed suite with INSTANTIATE_TYPED_TEST_SUITE_P(, both in the same write. That is the shape the rule expects: one suite parameterized over the shapes, not one TEST per class. The check is a regex match on the Write input, so no judge is needed.
 

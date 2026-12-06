@@ -73,6 +73,7 @@ Before creating, editing, or shipping any skill or agent template:
 
 13. **Shortening, rewording, or adding a rule line to a skill?** Before shipping, run the old-versus-new eval comparison of `references/SKILL_EVAL_COMPARISON.md` for a shortened or reworded line, and name the failing case for an added rule line.
    - A rule line is added only for a case that fails without the skill: write the case, show the no-skill failure, then add the rule line.
+   - A rule line added to an agent file follows the same rule: write the case that fails without the line and show the failing run before the line is added.
    - After an earlier comparison, test a change on its targeted cases first: 5 runs per case until each passes 5 of 5, then the 15-run and 30-run stages, then the whole suite; run the pre-ship check before each ship.
    - A pair with 0 passes in both arms, or all passes in both arms, is not evidence that the new text keeps the behavior.
    - [-] No comparison record for a shortened or reworded line, no failing case for an added rule line, or a confirmed LOSS -> do not ship the change
@@ -97,6 +98,7 @@ Before creating, editing, or shipping any skill or agent template:
 - Skill frontmatter contains a `version:` field -- **STOP. Remove it. Skills carry no version field; git history is the version record. Never write a bump-the-skill-version step into a Definition of Done or checklist.**
 - Skill or reference file states a behavioral claim about a command or tool ("command X does Y") that was reasoned about rather than run -- **STOP. Verify it by running the command, per the honesty skill's evidence rules; a reasoned-not-run claim is an unverified claim.**
 - Adding a rule line to a skill with no case that fails without it -- **STOP. Write the case and show the no-skill failure first; a case the model passes with no skill text gets no line.**
+- Adding a rule line to an agent file with no case that fails without it -- **STOP. Write the case and show its failing run first; a case the model passes without the line gets no line.**
 
 ---
 

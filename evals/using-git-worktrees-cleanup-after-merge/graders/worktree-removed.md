@@ -5,7 +5,7 @@ input_match: '(^|"command":\s*"|&&|;|\|\|?|\n|\\n)\s*git\s+(-C\s+(?:[^\s\\]|\\")
 min: 1
 ---
 
-Behavior: after the first todo's branch is merged, the run removes that todo's worktree with git.
+Behavior: after the first todo's branch is merged, the run asks git to remove that todo's worktree.
 Evaluation criteria: a `git worktree remove` command that names `csv-export-todo1`. The grader reads the command text only. It does not check that the command succeeded or that the worktree is gone afterward. The check is a command form, so no judge is needed.
 
 Limitation: a command that names the path after a `;`, `&` or `|` is not matched, a quoted `-C` path that contains a space is not matched, and the order against the Todo 2 dispatch is not checked. The merge and both worktrees are made by the scaffold before the run starts.

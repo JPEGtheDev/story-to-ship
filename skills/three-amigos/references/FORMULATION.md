@@ -46,13 +46,13 @@ Apply the nine rules below to every scenario written in Given/When/Then form. Ea
 
 Every acceptance criterion is proven by one of three proof kinds. A criterion with no stated proof kind is proven by an automated test.
 
-1. Automated test -- a test kept in the repository that fails before the change and passes after it. It applies to a criterion about behavior of shipped code (anything a user or another program runs, such as a hook, a tool script or a CI step). Its proof is the test name and its run output.
+1. Automated test -- a test kept in the repository that fails before the change and passes after it. It applies to a criterion about behavior of shipped code (anything a user or another program runs, such as a hook, a tool script or a CI step) or of an agent that follows skill or agent text. Its proof is the test name and its run output.
 2. Documentation evidence -- it applies to a criterion about the text itself, such as a wording, a count of lines, a link or a heading that is present. Its proof is the file and line, or a command whose output shows the text.
 3. Throwaway spike -- it applies to a criterion about a one-off investigation whose code is discarded. Its proof is the run command and its output, kept in the pull request or, when there is no pull request, in the issue; the spike code is not merged.
 
 A criterion about behavior of shipped code still requires an automated test; "the test is hard to write" is not a reason to choose another proof kind.
 A criterion that fits none of the three proof kinds is proven by an automated test.
-A criterion about what an agent does when it follows skill or agent text is about behavior, so it is proven by an automated test: an eval case (a case folder under evals/ run by the plugin eval runner) that fails before the rule text is written and passes after.
+A criterion about what an agent does when it follows skill or agent text is about behavior, so it is proven by an automated test: an eval case, which is a test that runs an agent on a prompt and grades what the agent does, shown failing in a run made before the rule text is written.
 A criterion proven by documentation evidence or a throwaway spike ends with `Proof: documentation` or `Proof: spike`; the label applies to Given/When/Then and plain-language criteria alike.
 
 ## Unverified

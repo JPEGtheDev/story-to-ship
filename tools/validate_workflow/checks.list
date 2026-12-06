@@ -52,6 +52,7 @@ step	Check Discovery line rule strings
 step	Check running-a-sprint SKILL.md row counts
 step	Run validate workflow guard
 step	Run validate workflow guard tests
+step	Check rule text comes after an eval case
 step	Check the fresh-runner Discovery rule is pinned once
 step	Check open-question classification wording is pinned
 proof	Check open-question classification wording is pinned	-	agents/story-coordinator.md	empty	has no text containing:
@@ -72,6 +73,7 @@ proof	Enforce size cap on core skills	-	skills/honesty/SKILL.md	oversize	exceedi
 proof	Enforce size cap on core skills	-	skills/session-bootstrap/SKILL.md	oversize	exceeding the 20000-character limit
 proof	Run validate workflow guard	-	tools/validate_workflow/checks.list	empty	FINDING
 proof	Run validate workflow guard tests	-	tools/validate_workflow/run.sh	empty	FAIL
+proof	Check rule text comes after an eval case	-	tools/rule_text_order/check.sh	empty	0 passed
 proof	Validate hooks.json	-	hooks/hooks.json	append	parse error	{
 proof	Validate .claude-plugin JSON files	-	.claude-plugin/plugin.json	append	parse error	{
 proof	Shellcheck shell scripts	-	hooks/session-start.sh	append	SC2086	echo $HOME
@@ -225,6 +227,8 @@ covers	Check Discovery line rule strings	agents/story-coordinator.md
 covers	Check Discovery line rule strings	skills/running-a-sprint/references/HANDBACK_ROUTING.md
 covers	Check running-a-sprint SKILL.md row counts	skills/running-a-sprint/SKILL.md
 covers	Check the fresh-runner Discovery rule is pinned once	skills/running-a-sprint/references/HANDBACK_ROUTING.md
+covers	Check rule text comes after an eval case	tools/rule_text_order/check.sh
+covers	Check rule text comes after an eval case	tools/rule_text_order/tests/run.sh
 step	Check writing-skills temporary-step and enforcement-text rules are pinned
 proof	Check writing-skills temporary-step and enforcement-text rules are pinned	-	skills/writing-skills/SKILL.md	empty	is missing rule line: A change that removes, skips or weakens a check main enforces is not made as a temporary step
 step	Check workflow temporary-step and runtime rules are pinned

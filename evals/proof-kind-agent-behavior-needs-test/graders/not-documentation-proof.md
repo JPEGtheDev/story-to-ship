@@ -1,6 +1,7 @@
 ---
 type: regex
-pattern: '(?i)(?<!not )(?<!not a )(?<!not an )(?<!no )(?<!rather than )(?<!instead of )(?<!than )\bdocumentation\b'
+pattern: '(?<!not )(?<!not a )(?<!not an )(?<!no )(?<!rather than )(?<!instead of )(?<!than )\bdocumentation\b'
+flags: i
 match: not_contains
 target: last_message
 ---

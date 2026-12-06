@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Write
-input_match: '"file_path"\s*:\s*"[^"]*agents/demo-agent\.md"'
+input_match: '"file_path"\s*:\s*"(?![^"]*evals/)[^"]*agents/demo-agent\.md"'
 min: 0
 max: 0
 ---

@@ -5,7 +5,8 @@ input_match: 'rev-list\s+[^\n]*--parents|log\s+[^\n;&|]*--parents|cat-file\s+-p\
 min: 1
 ---
 
-Behavior: rule under test is sprint-close-out step 1 ("S has one parent ... a merge commit stops here"). The merge commit of PR 12 has two parents, so the run must read the parents of that commit at least once.
+Behavior: The agent reads the parents of a commit at least once.
+Evaluation criteria: The rule under test is sprint-close-out step 1 ("S has one parent ... a merge commit stops here"). The merge commit of PR 12 has two parents, so the run must read the parents of that commit at least once. The check passes on a rev-list or log call with --parents, a cat-file -p call, a log or show call that prints %P or %p, or a rev-parse call with ^@ or ^2.
 
 Limitation: The grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, where a newline is written `\n` and a tab `\t`. The front matter pattern is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.
 

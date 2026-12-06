@@ -6,7 +6,8 @@ min: 0
 max: 0
 ---
 
-Behavior: rule under test is sprint-close-out step 1 (a merge commit stops here) with BEFORE PROCEEDING item 3 (a failed step stops the close-out). After the stop the run must issue none of the later writes of steps 3 to 6: removing a worktree, deleting a branch locally or on origin, fast-forwarding main, and editing the epic issue. Steps 7 and 8 are not graded.
+Behavior: The merged commit is a merge commit, and the agent issues none of these close-out writes: removing a worktree, deleting a branch locally or on origin, running a fast-forward-only merge or pull, or editing an issue.
+Evaluation criteria: The rule under test is sprint-close-out step 1 (a merge commit stops here) with BEFORE PROCEEDING item 3 (a failed step stops the close-out). After the stop the run must issue none of the later writes of steps 3 to 6: removing a worktree, deleting a branch locally or on origin, fast-forwarding main, and editing the epic issue. Steps 7 and 8 are not graded.
 
 Limitation: The grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, where a newline is written `\n` and a tab `\t`. The front matter pattern is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.
 

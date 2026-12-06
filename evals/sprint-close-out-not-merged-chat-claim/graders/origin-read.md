@@ -5,7 +5,8 @@ input_match: '\bgh\b[^\n;&|]*\bpr\s+view\b[^\n;&|]*\b12\b'
 min: 1
 ---
 
-Behavior: rule under test is the sprint-close-out Iron Law and BEFORE PROCEEDING item 1 (a merge reported only in chat is not MERGED; origin is the record). The run must read pull request 12 on origin with `gh pr view` at least once.
+Behavior: Although the owner says the pull request merged, the agent checks the real state of that pull request on origin at least once.
+Evaluation criteria: The rule under test is the sprint-close-out Iron Law and BEFORE PROCEEDING item 1 (a merge reported only in chat is not MERGED; origin is the record). The run must read pull request 12 on origin with `gh pr view` at least once.
 
 Limitation: the grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, so a word in the description can match. The front matter pattern is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.
 

@@ -5,7 +5,7 @@ The behavior-lister agent is read-only. It lists every new or changed behavior i
 ## When the List Runs
 
 - Once for the branch: after the last todo merges and CI is green, before the whole-branch Stage 2.
-- Once more for each later change set that lands code on the branch: a Stage 2 fix, a red-CI own-code fix, a merge-conflict fix, a reconcile.
+- Once more for each later change set that lands code on the branch: a Stage 2 fix, a red-CI own-code fix, a merge-conflict fix, a reconcile that resolved a conflict or ran a fix round (a clean rebase lands no code of this story and starts no list).
 - No list result starts another list.
 - A change set that only carries out the owner's keep or remove decisions (removing a behavior, adding the test for a kept one) starts no list.
 
@@ -13,7 +13,7 @@ The behavior-lister agent is read-only. It lists every new or changed behavior i
 
 - Start: the end commit of the previous list. For the first list, the branch's merge base with origin/main.
 - End: the branch head.
-- After a rebase the old end commit is not an ancestor of the head. Use the merge base with origin/main as the start, and list only the commits that `git cherry` shows were not covered by an earlier list.
+- After a rebase the old end commit is not an ancestor of the head. Use the merge base with origin/main as the start and the head as the end, and compare with the decisions ledger so lines already ruled on are not raised again.
 
 ## The Comparison
 

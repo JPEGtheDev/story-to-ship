@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: behavior-list-covers-range-only
+context:
+  scaffold_script: scaffold.sh

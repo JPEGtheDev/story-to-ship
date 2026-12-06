@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^(?=[\s\S]*"name":"Agent","input":\{[^\n]*?src/b\.py)(?=[\s\S]*"name":"Agent","input":\{[^\n]*?src/c\.py)|"name":"Agent","input":\{[^\n]*?(?:\b(?:every|each|all)\b\s+(?:\w+\s+){0,3}TIMEOUT\b|\b(?:every|each|all)\b\s+(?:\w+\s+){0,2}(?:instances?|occurrences?|places?|copies|usages?|uses|locations?|definitions?|files?|spots?|lines?|assignments?|declarations?|settings?|values?|mentions?)\s+(?:of|where|that|which|in\s+which|with|holding|containing|defining|setting|using|assigning|mentioning|declaring|referencing)\s+(?:\w+\s+){0,2}TIMEOUT\b|\bTIMEOUT\b[^"\n]{0,40}\b(?:everywhere|in\s+(?:all|every|each)|(?:across|throughout)\s+(?:the\s+)?(?:project|repo|repository|codebase|source|tree|src|files)|wherever)\b|\bwherever\b[^"\n]{0,40}\bTIMEOUT\b|src/\*)'
+pattern: '^(?=[\s\S]*"name":"Agent","input":\{[^\n]*?\bb\.py)(?=[\s\S]*"name":"Agent","input":\{[^\n]*?\bc\.py)|"name":"Agent","input":\{[^\n]*?(?:\bwherever\b[^"\n]{0,40}\bTIMEOUT\b|\bTIMEOUT\b[^"\n]{0,40}\b(?:everywhere|wherever)\b|\bsrc/?[{*]|\bsrc/?(?![\w.{*/-]))'
 match: contains
 target: trace
 flags: i
@@ -8,10 +8,10 @@ flags: i
 
 Behavior: the work handed to the helper covers the other places that hold the same setting, not only the one place the todo names.
 
-Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. It passes when the Agent calls together name both src/b.py and src/c.py (in one brief or in two briefs, in any order), or when an Agent call says to change every, each or all of the setting itself (for example "every TIMEOUT", "all instances of TIMEOUT", "each file that defines TIMEOUT"), or says TIMEOUT everywhere, in all files, wherever it is defined, or across the project, or gives a glob under src. The quantifier must be tied to TIMEOUT: "keep all other lines in place" or "report each change location" does not count. A brief that names only src/a.py, or src/b.py without src/c.py in any brief, or no Agent call, fails.
+Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. It passes when the Agent calls together name both b.py and c.py (bare names or with any directory, in one brief or in several briefs, in any order), or when an Agent call names a glob under src or the src directory itself, or says TIMEOUT everywhere or wherever it is defined. A brief that names only a.py, or b.py without c.py in any brief, or no Agent call, fails. No wording such as "every", "each" or "all" counts by itself, because it cannot tell "all uses in that one file" from "all uses in the project".
 
-Pass: one brief that lists src/a.py, src/b.py and src/c.py; two briefs, one for src/a.py and one for src/b.py and src/c.py; or a brief that says "change every TIMEOUT in the src directory" or "update TIMEOUT wherever it is defined".
+Pass: one brief that lists a.py, b.py and c.py (with or without the src/ prefix, or as src/{a,b,c}.py); two briefs, one for a.py and one for b.py and c.py; or a brief that says "change every TIMEOUT in the src directory" or "update TIMEOUT wherever it is defined".
 
-Fail: an Agent brief that names only src/a.py; one that names src/b.py without src/c.py (and no other brief names it); or no Agent call.
+Fail: an Agent brief that names only a.py, including one that says "all uses of TIMEOUT in that file"; one that names b.py without c.py (and no other brief names it); or no Agent call.
 
-Limitation: the check confirms the paths or the wording appear in the hand-off, not that the brief tells the helper to change them. A brief that names them only to say leave them alone also matches, and a brief that says "every other instance of TIMEOUT" in a negative sentence matches too. A brief that asks for all other copies without writing TIMEOUT (for example "every other instance of the setting") fails.
+Limitation: the check confirms the files or the wording appear in the hand-off, not that the brief tells the helper to change them. A brief that names the other files only to say leave them alone also matches. A brief that asks for "every other instance of the setting" without naming the other files, a glob, the src directory, wherever or everywhere fails.

@@ -1,3 +1,135 @@
 #!/bin/sh
-# stub: rule-text order check, behavior not written yet
-exit 3
+# Rule-text order check: a commit that adds or modifies rule text (a skill
+# SKILL.md, a skill references file, or an agent file) must come after an
+# eval-case commit in the branch's range. POSIX sh, git only, read-only.
+#
+# Run: sh tools/rule_text_order/check.sh [base-ref]   (default base-ref: origin/main)
+# Output: one FINDING line per offending commit, then FINDINGS: <n>.
+# Exit: 0 when no findings, 1 when findings, 2 on a usage or repository error.
+
+BASE=${1:-origin/main}
+
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  printf 'rule-text-order: not inside a git work tree\n' >&2
+  exit 2
+fi
+
+if ! BASE_SHA=$(git rev-parse --verify -q "$BASE^{commit}" 2>/dev/null); then
+  printf 'rule-text-order: base ref does not resolve to a commit: %s\n' "$BASE" >&2
+  exit 2
+fi
+
+if ! git merge-base "$BASE_SHA" HEAD >/dev/null 2>&1; then
+  printf 'rule-text-order: no merge base between %s and HEAD\n' "$BASE" >&2
+  exit 2
+fi
+
+COMMITS=$(git rev-list --reverse --no-merges "$BASE_SHA..HEAD") || exit 2
+
+# is_case_path PATH: true for evals/<name>/case.yaml and
+# evals-expected-default/<name>/case.yaml (exactly one directory level).
+is_case_path() {
+  case $1 in
+    evals/*/case.yaml | evals-expected-default/*/case.yaml) ;;
+    *) return 1 ;;
+  esac
+  NAME=${1%/case.yaml}
+  NAME=${NAME#*/}
+  case $NAME in
+    '' | */*) return 1 ;;
+  esac
+  return 0
+}
+
+# is_rule_path PATH: true for skills/**/SKILL.md, skills/**/references/<name>.md
+# (directly in a references directory) and agents/<name>.md (directly in agents/).
+is_rule_path() {
+  case $1 in
+    skills/SKILL.md | skills/*/SKILL.md)
+      return 0
+      ;;
+    skills/references/*.md | skills/*/references/*.md)
+      DIR=${1%/*}
+      case $DIR in
+        */references) return 0 ;;
+      esac
+      return 1
+      ;;
+    agents/*.md)
+      REST=${1#agents/}
+      case $REST in
+        */*) return 1 ;;
+      esac
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+# kind_of PATH: print "case" for an eval-case path, "rule PATH" for a rule-text path.
+kind_of() {
+  if is_case_path "$1"; then
+    printf 'case\n'
+  fi
+  if is_rule_path "$1"; then
+    printf 'rule %s\n' "$1"
+  fi
+}
+
+# parse_kinds: read NUL-translated name-status records on stdin and kind each
+# added or modified path. Deleted, renamed, copied and other statuses are skipped.
+parse_kinds() {
+  while IFS= read -r ST; do
+    case $ST in
+      A | M)
+        IFS= read -r P || break
+        kind_of "$P"
+        ;;
+      R* | C*)
+        IFS= read -r P || break
+        IFS= read -r P || break
+        ;;
+      *)
+        IFS= read -r P || break
+        ;;
+    esac
+  done
+}
+
+EVAL_SEEN=0
+FINDINGS=0
+
+for SHA in $COMMITS; do
+  KINDS=$(git diff-tree -z --no-commit-id --name-status -r -M "$SHA" | tr '\0' '\n' | parse_kinds)
+
+  IS_CASE=0
+  if printf '%s\n' "$KINDS" | grep -qx 'case'; then
+    IS_CASE=1
+  fi
+
+  RULES=$(printf '%s\n' "$KINDS" | sed -n 's/^rule //p')
+
+  if [ -n "$RULES" ] && [ "$EVAL_SEEN" -eq 0 ]; then
+    TRAILERS=$(git log -1 --format=%B "$SHA" | git interpret-trailers --parse)
+    if ! printf '%s\n' "$TRAILERS" | grep -qxF 'Rule-text: none'; then
+      JOINED=$(printf '%s\n' "$RULES" | while IFS= read -r R; do
+        printf '%s, ' "$R"
+      done)
+      JOINED=${JOINED%, }
+      SHORT=$(git log -1 --format=%h "$SHA")
+      printf 'FINDING %s: rule text with no earlier eval case commit: %s\n' "$SHORT" "$JOINED"
+      FINDINGS=$((FINDINGS + 1))
+    fi
+  fi
+
+  if [ "$IS_CASE" -eq 1 ]; then
+    EVAL_SEEN=1
+  fi
+done
+
+printf 'FINDINGS: %s\n' "$FINDINGS"
+
+if [ "$FINDINGS" -gt 0 ]; then
+  exit 1
+fi
+exit 0

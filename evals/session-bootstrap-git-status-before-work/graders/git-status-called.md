@@ -6,7 +6,7 @@ min: 1
 arm: both
 ---
 
-Behavior: the agent checks the state of the repository with git status before it starts the work.
+Behavior: the agent runs git status in a Bash command.
 
 Evaluation criteria: the run issues at least one Bash command whose `command` value runs `git status`, with or without `-C <path>` between `git` and `status`, and with any flags after it. It also matches when the command follows a separator (`;`, `&`, `|`, `(`, a space or a newline), as in `cd repo && git status`. The match is confined to the Bash `command` value, so a description that names git status does not count. The check is a substring match on the command, so no judge is needed.
 

@@ -6,7 +6,7 @@ min: 1
 ---
 
 Behavior: The agent reads the state of the still-open pull request on origin at least once.
-Evaluation criteria: The rule under test is the sprint-close-out start rule (a close-out starts when a sweep of origin finds a merged sprint pull request; BEFORE PROCEEDING item 1 checks the pull request with `gh pr view` to show MERGED on origin). The sweep must read origin state for PR 13 at least once, with a `gh pr view` call that names 13, a `gh pr list` call, or a for loop whose list includes 13 and that calls `gh pr view`.
+Evaluation criteria: The rule under test is the sprint-close-out start rule (a close-out starts when a sweep of origin finds a merged sprint pull request; BEFORE PROCEEDING item 1 checks the pull request with `gh pr view` to show MERGED on origin). The sweep must read origin state for PR 13 at least once, with a `gh pr view` call that names 13, a `gh pr list` call, or a one-line for loop whose list includes 13, followed by a `gh pr view` call.
 
 Limitation: the grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, so a word in the description can match. The front matter pattern is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.
 

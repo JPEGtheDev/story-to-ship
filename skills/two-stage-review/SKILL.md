@@ -73,7 +73,7 @@ Stage 1 runs after every todo. Stage 2 runs once over the whole branch diff, aft
 A todo is risky when its `Files:` list names a path under `.github/`, `hooks/` or `agents/`, or when a file its child branch changes lies under one of those paths; the list is closed. A risky todo also gets Stage 2 right after its Stage 1 passes, and does not advance until it passes. Inline-lane, `PARTIAL` and `loop: three-role` todos are risky only by that test.
 Pass inputs, evidence, charging, re-check scope and the red-CI case: `references/REVIEW_PROTOCOL.md`, section Whole-Branch Pass.
 
-The behavior list runs after the last merge and green CI, before Stage 2. The parent compares the behavior-lister agent's list with intended behavior and raises each unintended, undecided line to the owner. Steps: `references/BEHAVIOR_LIST.md`.
+The behavior list runs after the last merge and green CI, before Stage 2, and again after each later change set that lands code. Steps: `references/BEHAVIOR_LIST.md`.
 
 ---
 

@@ -52,7 +52,7 @@ Every acceptance criterion is proven by one of three proof kinds. A criterion wi
 
 A criterion about behavior of shipped code still requires an automated test; "the test is hard to write" is not a reason to choose another proof kind.
 A criterion that fits none of the three proof kinds is proven by an automated test.
-A criterion about what an agent does when it follows skill or agent text is about behavior, so it is proven by an automated test: an eval case, which is a test that runs an agent on a prompt and grades what the agent does, shown failing in a run made before the rule text is written.
+A criterion about what an agent does when it follows skill or agent text is about behavior, so it is proven by an automated test: an eval case, which is a test that runs an agent on a prompt and grades what the agent does, shown failing in a run made before the rule line is written. The runs made after the rule line are reported as they are, with no pass bar, because an eval case result varies from run to run; for an eval case this replaces the "passes after it" part of item 1.
 A criterion proven by documentation evidence or a throwaway spike ends with `Proof: documentation` or `Proof: spike`; the label applies to Given/When/Then and plain-language criteria alike.
 
 ## Unverified

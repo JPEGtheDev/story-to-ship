@@ -11,7 +11,7 @@ The behavior-lister agent is read-only. It lists every new or changed behavior i
 
 ## The Range
 
-- Start: the end commit of the previous list. For the first list, the branch's merge base with origin/main.
+- Start: the end commit of the previous list, read from the latest `list <start>..<end>` line under `## Behavior decisions`. For the first list, the branch's merge base with origin/main.
 - End: the branch head.
 - After a rebase, or after a stale base merge since the previous list (the old end commit may not be an ancestor of the head, and a merge brings in other work from origin/main), use the merge base with origin/main as the start and the head as the end, and compare with the decisions ledger so lines already ruled on are not raised again.
 
@@ -36,6 +36,8 @@ The parent never adds a test, scenario, criterion or code of its own for a liste
 
 Send one owner question hand-back for the story. It holds one keep or remove line per unintended behavior: the Given/When/Then line and its file:line, with the parent's recommendation for each.
 
+There is no hand-back outside a story run: the parent ends its turn with a prompt to the owner that holds the same keep or remove lines, and resumes when the owner answers.
+
 The run stops there. Stage 2 and the hand-back of a ready pull request wait, and the run resumes when the owner answers.
 
 ## The Owner's Choice
@@ -44,7 +46,7 @@ The run stops there. Stage 2 and the hand-back of a ready pull request wait, and
 - Remove: the behavior is taken out of the change.
 - There is no keep without a test.
 
-Record each decision in the plan file under the heading `## Behavior decisions`, one line each: `keep:` or `remove:` followed by the Given/When/Then line and the file:line. With no plan file, the lines go in the pull request body under the same heading.
+Record each decision in the plan file under the heading `## Behavior decisions`, one line each: `keep:` or `remove:` followed by the Given/When/Then line and the file:line. Record each list's range there too, as a line `list <start>..<end>`, besides the `keep:` and `remove:` lines. With no plan file, the lines go in the pull request body under the same heading.
 
 ## When the Agent Cannot Deliver
 

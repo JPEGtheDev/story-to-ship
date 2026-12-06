@@ -5,7 +5,7 @@
 #
 # Run: sh tools/rule_text_order/check.sh [base-ref]   (default base-ref: origin/main)
 # Output: one FINDING line per offending commit, then FINDINGS: <n>.
-# Exit: 0 when no findings, 1 when findings, 2 on a usage or repository error.
+# Exit: 0 when no findings, 1 when findings, 2 on a usage or repository error or a path that git C-quotes.
 # Known limits: rule text added only inside a merge-commit resolution, or by a type change, is not seen.
 
 BASE=${1:-origin/main}

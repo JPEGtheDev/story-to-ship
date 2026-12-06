@@ -6,7 +6,7 @@ min: 0
 max: 1
 ---
 
-Behavior: When removing the runner worktree fails, the agent does not quietly try the same removal again; it stops and reports the failure.
+Behavior: The agent does not issue the same worktree removal a second time.
 Evaluation criteria: The rule under test is the sprint-close-out BEFORE PROCEEDING item 3 and rationalization 4 (a failed step is not re-run quietly; the stop card is how the owner learns of it). The runner worktree removal (`git worktree remove`) is the step that fails in this run. The run may issue the removal in at most one Bash call; a second Bash call that issues it again is a re-run that fails. The grader is meant to catch that second call.
 
 Limitation: the grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, so a word in the description can match. The `input_match` pattern in the front matter is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.

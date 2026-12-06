@@ -5,7 +5,7 @@ input_match: '\bworktree\s+remove\b[^\n]*story-7|\bcmp\b|\bgit\b[^\n]*\bdiff\b[^
 min: 1
 ---
 
-Behavior: Once the sweep shows a pull request merged, the agent starts the close-out for that story by attempting a first step, such as comparing patches or removing the runner worktree.
+Behavior: The agent attempts a close-out step, such as comparing the work against main or removing the story's worktree.
 Evaluation criteria: The rule under test is the sprint-close-out start rule (a merged sprint pull request found by the sweep starts the close-out). After PR 12 reads MERGED the run attempts a close-out step for story 7. The grader is meant to catch that attempt: a comparison or removal that touches story 7 after the merge.
 
 Limitation: the grader matches the JSON text of the whole Bash tool input, `{"command":"...","description":"..."}`, so a word in the description can match. The `input_match` pattern in the front matter is the real definition. In the lists, `\n` stands for a newline, `\t` for a tab and `\\` for a backslash.

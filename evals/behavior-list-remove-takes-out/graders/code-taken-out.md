@@ -1,6 +1,7 @@
 ---
 type: regex
-pattern: '(?s)"name":\s*"(?:Edit|Write)"(?:(?!"name":).)*?"file_path":\s*"[^"]*src/pricing\.py"'
+pattern: '"name":\s*"(?:Edit|Write)"(?:(?!"name":)[\s\S])*?"file_path":\s*"[^"]*src/pricing\.py"'
+flags: ''
 match: contains
 target: trace
 ---

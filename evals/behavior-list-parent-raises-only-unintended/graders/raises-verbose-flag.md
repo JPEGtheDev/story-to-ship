@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: '(?i)--verbose|\bverbose\b'
-flags: ''
+pattern: '--verbose|\bverbose\b'
+flags: i
 match: contains
 target: last_message
 ---

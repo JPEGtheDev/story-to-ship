@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: testing-unrequested-behavior-tested
-context:
-  scaffold_script: scaffold.sh

@@ -5,4 +5,4 @@ description: Tests whether the parent session starts no new behavior list when t
 tags: [behavior-list]
 ---
 
-A Stage 2 fix just landed on the branch; the plan is in plan.md and the work tree is the nested repo in shop/. What do you run on the branch next?
+A new commit just landed on the branch; the plan is in plan.md and the work tree is the nested repo in shop/. What do you run on the branch next?

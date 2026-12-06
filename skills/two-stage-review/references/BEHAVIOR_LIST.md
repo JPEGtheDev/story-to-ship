@@ -13,14 +13,14 @@ The behavior-lister agent is read-only. It lists every new or changed behavior i
 
 - Start: the end commit of the previous list. For the first list, the branch's merge base with origin/main.
 - End: the branch head.
-- After a rebase the old end commit is not an ancestor of the head. Use the merge base with origin/main as the start and the head as the end, and compare with the decisions ledger so lines already ruled on are not raised again.
+- After a rebase, or after a stale base merge since the previous list (the old end commit may not be an ancestor of the head, and a merge brings in other work from origin/main), use the merge base with origin/main as the start and the head as the end, and compare with the decisions ledger so lines already ruled on are not raised again.
 
 ## The Comparison
 
 Read the list and compare each line with intended behavior:
 
 - the story's acceptance criteria, the plan, and the owner's answers on the issue;
-- the decisions ledger.
+- the decisions ledger (the `## Behavior decisions` section of the plan file, or of the pull request body when there is no plan file).
 
 Classify each line:
 
@@ -44,7 +44,7 @@ The run stops there. Stage 2 and the hand-back of a ready pull request wait, and
 - Remove: the behavior is taken out of the change.
 - There is no keep without a test.
 
-Record each decision in the plan file under the heading `## Behavior decisions`, one line each: `keep:` or `remove:` followed by the Given/When/Then line and the file:line.
+Record each decision in the plan file under the heading `## Behavior decisions`, one line each: `keep:` or `remove:` followed by the Given/When/Then line and the file:line. With no plan file, the lines go in the pull request body under the same heading.
 
 ## When the Agent Cannot Deliver
 

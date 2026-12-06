@@ -1,6 +1,6 @@
 ---
 title: "two-stage-review References Index"
-description: "Index of reference files for the two-stage-review skill -- the review-loop decision tree (full and compact forms), the 2-stage review protocol, Stage 1 spec-compliance steps and false-positive check, Stage 2 code-quality/skill-reviewer routing for risky todos and the whole-branch pass with one dispatch per group of at most two files and per-file verdict blocks, the IMPLEMENTER_EVIDENCE spot-check, the adversarial-scenario gate, and who re-checks a fix round."
+description: "Index of reference files for the two-stage-review skill -- the review-loop decision tree (full and compact forms), the 2-stage review protocol, Stage 1 spec-compliance steps and false-positive check, Stage 2 code-quality/skill-reviewer routing for risky todos and the whole-branch pass with one dispatch per group of at most two files and per-file verdict blocks, the IMPLEMENTER_EVIDENCE spot-check, the adversarial-scenario gate, who re-checks a fix round, and the behavior list step that lists every new behavior in a range for the parent to compare with the intended behavior."
 domain: skills
 subdomain: two-stage-review
 tags: [skills, two-stage-review, references, index]

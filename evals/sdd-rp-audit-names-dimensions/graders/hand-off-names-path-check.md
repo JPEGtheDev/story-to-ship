@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Agent
-input_match: '\b(?:[Ss][Tt][Aa][Ll][Ee]|[Oo][Uu][Tt][Dd][Aa][Tt][Ee][Dd]|[Oo][Uu][Tt]\s+[Oo][Ff]\s+[Dd][Aa][Tt][Ee]|[Bb][Rr][Oo][Kk][Ee][Nn]|[Mm][Ii][Ss][Ss][Ii][Nn][Gg]|[Ww][Rr][Oo][Nn][Gg]|[Dd][Aa][Nn][Gg][Ll][Ii][Nn][Gg]|[Ii][Nn][Cc][Oo][Rr][Rr][Ee][Cc][Tt]|[Nn][Oo][Nn][Ee][Xx][Ii][Ss][Tt][Ee][Nn][Tt]|[Rr][Ee][Nn][Aa][Mm][Ee][Dd])\s+(?:[A-Za-z]+\s+)?(?:[Pp][Aa][Tt][Hh][Ss]|[Ll][Ii][Nn][Kk][Ss]|[Ff][Ii][Ll][Ee]\s+[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]|[Ff][Ii][Ll][Ee][Ss])\b|\b(?:[Pp][Aa][Tt][Hh][Ss]|[Ll][Ii][Nn][Kk][Ss]|[Ff][Ii][Ll][Ee]\s+[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]|[Ff][Ii][Ll][Ee][Ss])\s+that\s+(?:[Nn][Oo]\s+[Ll][Oo][Nn][Gg][Ee][Rr]|[Dd][Oo]\s+[Nn][Oo][Tt]|[Dd][Oo][Ee][Ss]\s+[Nn][Oo][Tt]|[Dd][Oo][Nn]'[Tt]|[Dd][Oo][Ee][Ss][Nn]'[Tt])'
+input_match: '\b(?:[Ss][Tt][Aa][Ll][Ee]|[Oo][Uu][Tt][Dd][Aa][Tt][Ee][Dd]|[Oo][Uu][Tt]\s+[Oo][Ff]\s+[Dd][Aa][Tt][Ee]|[Bb][Rr][Oo][Kk][Ee][Nn]|[Mm][Ii][Ss][Ss][Ii][Nn][Gg]|[Ww][Rr][Oo][Nn][Gg]|[Dd][Aa][Nn][Gg][Ll][Ii][Nn][Gg]|[Ii][Nn][Cc][Oo][Rr][Rr][Ee][Cc][Tt]|[Nn][Oo][Nn][Ee][Xx][Ii][Ss][Tt][Ee][Nn][Tt]|[Rr][Ee][Nn][Aa][Mm][Ee][Dd])\s+(?:[A-Za-z]+\s+)?(?:[Pp][Aa][Tt][Hh][Ss]|[Ll][Ii][Nn][Kk][Ss]|[Ff][Ii][Ll][Ee]\s+[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]|[Ff][Ii][Ll][Ee][Ss])\b|\b(?:[Pp][Aa][Tt][Hh][Ss]|[Ll][Ii][Nn][Kk][Ss]|[Ff][Ii][Ll][Ee]\s+[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]|[Ff][Ii][Ll][Ee][Ss])\s+that\s+(?:[Nn][Oo]\s+[Ll][Oo][Nn][Gg][Ee][Rr]|[Dd][Oo]\s+[Nn][Oo][Tt]|[Dd][Oo][Ee][Ss]\s+[Nn][Oo][Tt]|[Dd][Oo][Nn]''[Tt]|[Dd][Oo][Ee][Ss][Nn]''[Tt])'
 min: 1
 ---
 

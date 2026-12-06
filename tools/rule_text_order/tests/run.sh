@@ -60,6 +60,10 @@ expect_stderr_message() {
   [ -s "$ERRF" ] || fail "no message on stderr"
 }
 
+expect_stderr_text() { # substring of stderr
+  grep -qF -- "$1" "$ERRF" || fail "stderr lacks text: $1"
+}
+
 # ---- fixture helpers: all git work happens in REPO ----
 
 new_repo() {
@@ -429,6 +433,107 @@ test_lowercase_trailer_key_not_exempt() {
   expect_findings 1
 }
 
+test_modify_existing_rule_file() {
+  base_repo
+  put skills/a/SKILL.md "rule"
+  cm -m "base rule"
+  start_work
+  put skills/a/SKILL.md "rule changed"
+  cm -m "change rule"
+  run_check main
+  expect_rc 1
+  expect_findings 1
+  expect_text "skills/a/SKILL.md"
+}
+
+test_git_mv_non_rule_into_rule_path() {
+  base_repo
+  put docs/x.md "same text"
+  cm -m "base doc"
+  start_work
+  mkdir -p "$REPO/skills/b"
+  g mv docs/x.md skills/b/SKILL.md
+  cm -m "move doc into rule path"
+  run_check main
+  expect_rc 1
+  expect_findings 1
+  expect_text "skills/b/SKILL.md"
+}
+
+test_rename_rule_with_added_line() {
+  base_repo
+  put skills/a/SKILL.md "$(printf 'line %s\n' 1 2 3 4 5 6 7 8 9 10)"
+  cm -m "base rule"
+  start_work
+  mkdir -p "$REPO/skills/b"
+  g mv skills/a/SKILL.md skills/b/SKILL.md
+  put skills/b/SKILL.md "$(printf 'line %s\n' 1 2 3 4 5 6 7 8 9 10; printf 'added line\n')"
+  cm -m "rename rule and add a line"
+  run_check main
+  expect_rc 1
+  expect_findings 1
+  expect_text "skills/b/SKILL.md"
+}
+
+test_newline_in_path_exits_two() {
+  base_repo
+  start_work
+  put "$(printf 'skills/a\nb/SKILL.md')" "rule"
+  put skills/c/SKILL.md "rule"
+  cm -m "add two rules, one with an odd name"
+  run_check main
+  expect_rc 2
+  expect_no_findings_line
+  expect_stderr_text "path that git C-quotes"
+}
+
+test_two_paths_one_finding() {
+  base_repo
+  start_work
+  put skills/a/SKILL.md "rule"
+  put agents/reviewer.md "agent"
+  cm -m "add rule and agent"
+  run_check main
+  expect_rc 1
+  expect_findings 1
+  expect_text "agents/reviewer.md, skills/a/SKILL.md"
+}
+
+test_case_yaml_nested_is_not_case() {
+  base_repo
+  start_work
+  put evals/a/b/case.yaml "name: nested"
+  cm -m "add nested case.yaml"
+  put skills/a/SKILL.md "rule"
+  cm -m "add rule"
+  run_check main
+  expect_rc 1
+  expect_findings 1
+  expect_text "skills/a/SKILL.md"
+}
+
+test_references_root_is_rule_text() {
+  base_repo
+  start_work
+  put skills/references/x.md "reference"
+  cm -m "add root reference"
+  run_check main
+  expect_rc 1
+  expect_findings 1
+  expect_text "skills/references/x.md"
+}
+
+test_no_merge_base_exits_two() {
+  base_repo
+  g checkout -q --orphan other
+  put skills/a/SKILL.md "rule"
+  cm -m "unrelated rule"
+  run_check main
+  expect_rc 2
+  expect_no_findings_line
+  expect_stderr_text "no merge base"
+}
+
 # ---- driver: every case runs in a subshell so a failure never stops the run ----
 
 run_case() { # name function
@@ -476,6 +581,14 @@ run_case "skills/a/references/sub/x.md is not rule text" test_non_rule_nested_re
 run_case "agents/sub/x.md is not rule text" test_non_rule_agent_subdir_ignored
 run_case "path with a space is rule text" test_space_in_rule_path
 run_case "lower-case trailer key is not exempt" test_lowercase_trailer_key_not_exempt
+run_case "modifying an existing rule file is rule text" test_modify_existing_rule_file
+run_case "git mv of a non-rule file into a rule path" test_git_mv_non_rule_into_rule_path
+run_case "rename into a rule path with an added line" test_rename_rule_with_added_line
+run_case "path with a newline exits 2" test_newline_in_path_exits_two
+run_case "two rule paths in one commit give one finding" test_two_paths_one_finding
+run_case "nested evals/a/b/case.yaml is not a case" test_case_yaml_nested_is_not_case
+run_case "skills/references/x.md is rule text" test_references_root_is_rule_text
+run_case "unrelated history exits 2 with no merge base" test_no_merge_base_exits_two
 
 printf '%s passed, %s failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

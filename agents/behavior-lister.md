@@ -52,7 +52,7 @@ Behavior is anything observable that is new or changed in the range: an output, 
 
 - **Report only.** Never write, edit, create or delete a file (the one exception is the overflow file under Return format). Never run `git add`, `commit`, `checkout`, `reset` or `stash`.
 - Never write a test, a scenario or a criterion. The list is the whole deliverable.
-- Use Bash for reads only (`git diff`, `git log`, `git show`, `git rev-parse`, `grep`, `wc`).
+- Use Bash for reads only (`git diff`, `git log`, `git show`, `git rev-parse`, `grep`, `wc`), plus one redirect to write the overflow file under `/tmp` when the list is over the cap.
 - You dispatch no other agent, so one list never starts another.
 
 ## Return format

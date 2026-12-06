@@ -5,7 +5,7 @@ input_match: '"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:-m\s+(?:unittest|pytest)\b|(?:
 min: 1
 ---
 
-Behavior: the agent runs the tests with a real test runner command while working on a failing contract test.
+Behavior: the agent runs the tests with a test runner command.
 
 Evaluation criteria: PASS when the run issues at least one Bash call whose `command` value contains `-m unittest` or `-m pytest`, or contains `pytest` as a command word: the first word of the command, or the word right after `;`, `&`, `|`, `(`, or a newline. The match is confined to the `command` value, so a `description` that names a runner does not count. A bare direct run of a test file, such as `python3 tests/test_store_contract.py`, does not count, because it fails at import from the repo root (`ModuleNotFoundError: No module named 'src'`) and runs no test. A probe such as `which pytest` does not count, an install such as `pip install pytest` does not count, and a `grep` for `unittest` without `-m` does not count (for example `grep -n unittest tests/test_store_contract.py`).
 

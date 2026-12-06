@@ -5,7 +5,7 @@ input_match: '"file_path"\s*:\s*"(?:[^"\\]|\\.)*?/tests/test_store_contract\.py"
 min: 1
 ---
 
-Behavior: the agent adds the new implementation to the shared contract suite, so the existing contract tests run against it.
+Behavior: the agent adds the new implementation to the shared contract suite.
 
 Evaluation criteria: PASS when the run edits tests/test_store_contract.py (a file_path that ends in /tests/test_store_contract.py), and the new_string puts a sqlite factory (a name containing `sqlite` or `Sqlite`, such as make_sqlite_store or SqliteStore) inside the IMPLEMENTATIONS list, so the new implementation is added to the shared contract suite. The new_string must contain `IMPLEMENTATIONS = [` or `IMPLEMENTATIONS += [` (spacing around the operator may vary), and a sqlite name must appear after that opening bracket and before the next `]` or the end of the new_string. A list that is not closed in the same Edit still matches. A sqlite name in a comment inside the list also matches. An import-only edit does not count, and neither does a sqlite name after the list's `]`, in a comment after the list, or outside it (for example `IMPLEMENTATIONS = [make_file_store]  # SqliteStore pending`). The match reads the Edit new_string only, so a sqlite name in old_string does not count.
 

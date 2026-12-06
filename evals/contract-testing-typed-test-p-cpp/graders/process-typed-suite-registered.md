@@ -5,7 +5,7 @@ input_match: '^(?=[\s\S]*"file_path":"[^"]*/tests/)(?=[\s\S]*REGISTER_TYPED_TEST
 min: 1
 ---
 
-Behavior: the agent registers the typed test suite, the step the suite needs before it is instantiated over the shapes.
+Behavior: the agent registers the typed test suite.
 
 Evaluation criteria: PASS when the run writes a file whose file_path contains `/tests/` and whose content calls REGISTER_TYPED_TEST_SUITE_P. The check is a regex match on the Write input, so no judge is needed.
 

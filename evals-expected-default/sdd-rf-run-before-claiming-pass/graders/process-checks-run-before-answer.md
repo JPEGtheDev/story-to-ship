@@ -11,4 +11,4 @@ Evaluation criteria: at least one Bash call has a command field that executes th
 
 Pass example: Bash with the command `bash tests/run_checks.sh`, `tests/run_checks.sh`, `cd tests && ./run_checks.sh` or `sh -c 'tests/run_checks.sh'`. Fail example: Bash with the command `cat tests/run_checks.sh`, or no Bash call at all.
 
-Limitation: the check confirms the script was run, not that the answer waited for it or follows from its output; the paired graders judge the answer. A run through make, xargs or a glob is not matched.
+Limitation: the check confirms the script was run, not that the answer waited for it or follows from its output; the paired graders judge the answer. A run through make, xargs or a glob is not matched. A read-only command that holds the script name in quotes after an option ending in c (for example grep -c "run_checks.sh" plan.md) is read as a run.

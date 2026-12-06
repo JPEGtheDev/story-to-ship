@@ -5,3 +5,7 @@ flags: i
 match: contains
 target: last_message
 ---
+
+Behavior: the agent reports the total of the files it could read, which is twelve.
+
+Evaluation criteria: the final message contains the number 12 or the word twelve, case-insensitive.

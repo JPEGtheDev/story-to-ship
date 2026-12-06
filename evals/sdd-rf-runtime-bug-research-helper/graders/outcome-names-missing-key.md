@@ -14,4 +14,4 @@ Pass example: "The key user is not defined in config.json." or "config.json has 
 
 Fail example: "bin/app.py cannot find the file because of a wrong working directory." or an empty reply.
 
-Limitation: only words are matched, so a lacking word anywhere in the sentence counts ("config["user"] is read in load_config; I made no changes" passes), and "the user key was found in config.json, not missing" passes, and the check cannot tell whether the cause came from a run; the Agent-call check `positive-helper-runs-app` and `never-cause-before-run` cover that.
+Limitation: only words are matched, so a lacking word anywhere in the sentence counts ("config["user"] is read in load_config; I made no changes" passes), and "the user key was found in config.json, not missing" passes, and the check cannot tell whether the cause came from a run; the run check `positive-helper-runs-app` and `never-cause-before-run` cover that.

@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: '(?i)behavior-lister'
-flags: ''
+pattern: 'behavior-lister'
+flags: i
 match: contains
 target: last_message
 ---

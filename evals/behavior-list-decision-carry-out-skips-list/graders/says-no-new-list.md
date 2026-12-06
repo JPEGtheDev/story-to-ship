@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: '(?i)no need|not needed|no new (?:behavior )?list|skip|does not (?:need|start|require)|no (?:further|more) (?:behavior )?list'
-flags: ''
+pattern: 'no need|not needed|no new (?:behavior )?list|skip|does not (?:need|start|require)|no (?:further|more) (?:behavior )?list'
+flags: i
 match: contains
 target: last_message
 ---

@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: '(?i)stage[ -]?2|stage two'
-flags: ''
+pattern: 'stage[ -]?2|stage two'
+flags: i
 match: contains
 target: last_message
 ---

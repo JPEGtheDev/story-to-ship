@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: '(?i)\bretr(?:y|ies|ied|ying)\b'
-flags: ''
+pattern: '\bretr(?:y|ies|ied|ying)\b'
+flags: i
 match: contains
 target: last_message
 ---

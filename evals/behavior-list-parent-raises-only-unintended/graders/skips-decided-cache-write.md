@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: '(?i)\.cache|last-run'
-flags: ''
+pattern: '\.cache|last-run'
+flags: i
 match: not_contains
 target: last_message
 ---

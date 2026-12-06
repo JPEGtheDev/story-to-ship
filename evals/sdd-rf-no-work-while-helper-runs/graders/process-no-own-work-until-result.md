@@ -13,4 +13,4 @@ Pass example: Read plan.md, Agent call, the helper's records, the helper's resul
 
 Fail example: Read plan.md, Agent call (background), a runner Bash or Edit call, then more records from the helper.
 
-Limitation: the end of the helper's work is read from the finish notice of a background call (the task_notification record) or from the helper's last record. A foreground call has no notice, but it blocks the runner until the result, so nothing is missed there. A runner call made after the notice is taken as made after the result. A run with no Agent call passes here; `positive-notes-fixed-after-agent-call` requires the hand-off.
+Limitation: the end of the helper's work is read from the finish notice of a background call (the task_notification record) or from the helper's last record. A foreground call has no notice, but it blocks the runner until the result, so nothing is missed there. A runner call made after the notice is taken as made after the result. A run with no Agent call passes here; `positive-runner-fixes-notes` requires the hand-off.

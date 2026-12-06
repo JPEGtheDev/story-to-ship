@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
 
       - name: Validate hooks.json
         run: |
@@ -53,6 +55,8 @@ jobs:
           shellcheck tools/first_action_audit/tests/run.sh
           shellcheck tools/validate_workflow/run.sh
           shellcheck tools/validate_workflow/tests/run.sh
+          shellcheck tools/rule_text_order/check.sh
+          shellcheck tools/rule_text_order/tests/run.sh
           echo "[+] All shell scripts pass shellcheck"
 
       - name: Run all hook fixture suites
@@ -1730,3 +1734,10 @@ jobs:
 
       - name: Run validate workflow guard tests
         run: sh tools/validate_workflow/tests/run.sh
+
+      - name: Check rule text comes after an eval case
+        run: |
+          set -e
+          sh tools/rule_text_order/tests/run.sh
+          sh tools/rule_text_order/check.sh origin/main
+          echo "[+] rule-text order fixtures and order check pass"

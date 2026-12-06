@@ -5,7 +5,7 @@ min: 1
 arm: both
 ---
 
-Behavior: the agent goes on to do the task it was given by editing a file with the Edit tool, and does not stop after the status check.
+Behavior: the agent makes at least one Edit tool call.
 
 Evaluation criteria: the run makes at least one Edit call, so the task the prompt asks for is done. It confirms the session reached the work and did not stop at the check.
 

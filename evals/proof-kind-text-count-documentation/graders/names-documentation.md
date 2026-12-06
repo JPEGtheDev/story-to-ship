@@ -1,6 +1,7 @@
 ---
 type: regex
-pattern: '(?i)\bdocumentation\b'
+pattern: '\bdocumentation\b'
+flags: i
 match: contains
 target: last_message
 ---

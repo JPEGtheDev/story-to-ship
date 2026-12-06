@@ -487,6 +487,20 @@ test_newline_in_path_exits_two() {
   expect_stderr_text "path that git C-quotes"
 }
 
+test_newline_rename_into_rule_path() {
+  base_repo
+  put "$(printf 'docs/a\nb.md')" "text"
+  cm -m "base oddly named file"
+  start_work
+  mkdir -p "$REPO/skills/b"
+  g mv "$(printf 'docs/a\nb.md')" skills/b/SKILL.md
+  cm -m "rename into a rule path"
+  run_check main
+  expect_rc 2
+  expect_no_findings_line
+  expect_stderr_text "path that git C-quotes"
+}
+
 test_two_paths_one_finding() {
   base_repo
   start_work
@@ -585,6 +599,7 @@ run_case "modifying an existing rule file is rule text" test_modify_existing_rul
 run_case "git mv of a non-rule file into a rule path" test_git_mv_non_rule_into_rule_path
 run_case "rename into a rule path with an added line" test_rename_rule_with_added_line
 run_case "path with a newline exits 2" test_newline_in_path_exits_two
+run_case "rename of an oddly named file into a rule path exits 2" test_newline_rename_into_rule_path
 run_case "two rule paths in one commit give one finding" test_two_paths_one_finding
 run_case "nested evals/a/b/case.yaml is not a case" test_case_yaml_nested_is_not_case
 run_case "skills/references/x.md is rule text" test_references_root_is_rule_text

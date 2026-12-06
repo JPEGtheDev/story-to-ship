@@ -6,6 +6,7 @@
 # Run: sh tools/rule_text_order/check.sh [base-ref]   (default base-ref: origin/main)
 # Output: one FINDING line per offending commit, then FINDINGS: <n>.
 # Exit: 0 when no findings, 1 when findings, 2 on a usage or repository error or a path that git C-quotes.
+# Escape: a commit message trailer line "Rule-text: none" exempts that commit.
 # Known limits: rule text added only inside a merge-commit resolution, or by a type change, is not seen.
 
 BASE=${1:-origin/main}
@@ -78,11 +79,12 @@ kind_of() {
 }
 
 # parse_kinds: read NUL-translated name-status records on stdin and kind each
-# added, modified, renamed or copied path. Deleted and other statuses are skipped.
-# A rename or copy record carries a source path and a destination path. The
+# added, modified or renamed path. Deleted and other statuses are skipped.
+# A rename record carries a source path and a destination path. The
 # destination is kinded, except a 100 percent rename whose source is also a rule
 # path: that is a pure move between rule paths and changes no text. A case
-# destination still counts as a case.
+# destination still counts as a case. (git diff-tree is run with -M only, so a
+# copy shows as an added path.)
 parse_kinds() {
   while IFS= read -r STATUS; do
     IFS= read -r FILE || break

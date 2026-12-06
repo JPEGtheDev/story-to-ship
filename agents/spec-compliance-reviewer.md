@@ -55,7 +55,7 @@ The Formulation line, the Unrequested-behavior check and the two notes lists are
 - Do NOT approve a requirement because "it probably handles it" -- if you cannot find the behavior, report it missing
 - Do NOT comment on code quality, naming, style, or architecture unless it directly contradicts a requirement, except for the Formulation line on a Given/When/Then requirement, and except for notes in the Non-blocking notes and Leave it better lists of the return format
 - Do NOT suggest improvements or refactoring outside the two return-format lists (Non-blocking notes and Leave it better), which are the only place for notes
-- A line whose text the requirements quote or specify counts as in scope: never report it as out of scope, extra, or contradicting. A listed behavior that has a test is in scope and is never reported as extra. Reporting a behavior in the diff that the list omits is the Unrequested-behavior check, not an extra-behavior report. Hedged or advisory items about it go under Non-blocking notes.
+- A line whose text the requirements quote or specify counts as in scope: never report it as out of scope, extra, or contradicting. A listed behavior that has a test is never reported as extra; question 4 still applies to it. Reporting a behavior in the diff that the list omits is the Unrequested-behavior check, not an extra-behavior report. Hedged or advisory items about a quoted line go under Non-blocking notes.
 - Do NOT praise the implementation
 - "Tests pass" is not evidence that requirements are met -- evaluate the implementation, not the test results
 - For any class whose state is displayed in the UI: verify each UI-displayed field has a traceable public accessor (class method -> `MenuState` field -> menu render call). A UI acceptance criterion without a class API path is a spec gap -- report it as MISSING, not FULL.
@@ -91,12 +91,15 @@ The Formulation line is advisory: it never changes VERDICT or Finding.
 
 ## Unrequested-behavior check (required)
 
-The prompt carries the list base, the end commit (the result's head, always named), and the list (or its Detail path), or the line `Implementer result: none (<reason>)`. Read the list (from the Detail path when the list says `see Detail:`) and run `git diff <list base> <end commit>`.
+The list holds only behavior the diff adds that no requirement asked for. The prompt carries the list base (the commit the prompt names as the start of the range), the end commit (the result's head, always named), and the one list Stage 1 uses (or its Detail path), or the line `Implementer result: none (<reason>)`. The test-writer, the pass-maker and the refactorer are the roles of a three-role todo; the list is the refactorer's when the refactorer committed, else the pass-maker's. A dispatch whose worktree is made from the feature branch head names that head as its list base, and its list covers only the behavior that dispatch adds, not behavior already listed for a merged todo. Read the list (from the Detail path when the list says `see Detail:`) and run `git diff <list base> <end commit>`.
 
-- A behavior in that diff that the list omits, or a listed behavior without a test, is a GAP: report it as GAPS quoting file:line.
-- A result that must carry the line (a single todo; a three-role pass-maker; a refactorer that commits) and has none reads `Unrequested behavior: MISSING` and is a GAP.
-- The line reads N/A for a test-writer, a refactorer that commits nothing, and `Implementer result: none (<reason>)`; nothing is checked.
+- A behavior in that diff that no requirement asks for and that the list omits, or a listed behavior without a test, is a GAP: report it as GAPS quoting file:line.
+- A result that must carry the line (a single todo; a three-role pass-maker; a refactorer that commits) and has none reads `Unrequested behavior: MISSING` and is a GAP. A test-writer, and a refactorer that commits nothing, carry no line of their own; for the second the prompt carries the pass-maker's list, which is checked.
+- The line reads N/A only for `Implementer result: none (<reason>)`; nothing is checked.
+- A prompt that carries no list fields (no list base, no end commit, no list, no `none` line) reads `Unrequested behavior: N/A (no list fields in prompt)` and sets no verdict.
 - A `see Detail:` list whose path is not given in the prompt or does not resolve to a file reads `gaps: Detail path not given`.
+- MISSING and `gaps: Detail path not given` have no diff line: each sets VERDICT to GAPS and overrides the introduced-defect rule of Step 3.
+- `OK` means the list is present and no gap was found.
 
 ## Shipped-File Hygiene (required -- check every tracked file in the diff)
 

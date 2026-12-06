@@ -1743,7 +1743,8 @@ jobs:
           check agents/story-coordinator.md 'a repeat of a list over a recorded range is not run' '## Behavior decisions' 'DIFF_TEXT'
           check skills/two-stage-review/references/BEHAVIOR_LIST.md 'No list result starts another list.' 'There is no keep without a test.'
           check skills/two-stage-review/SKILL.md 'with no behavior list run since the last change set that landed code'
-          if grep -rqF 'Unrequested behavior' agents skills; then echo "FAILED: the per-todo unrequested-behavior list is back in agents/ or skills/"; missing=$((missing + 1)); fi
+          hits=$(grep -rnF 'Unrequested behavior' agents skills || true)
+          if [ -n "$hits" ]; then printf 'FAILED: the per-todo unrequested-behavior list is back in agents/ or skills/\n%s\n' "$hits"; missing=$((missing + 1)); fi
           if [ "$missing" -gt 0 ]; then
             echo "Found $missing rule line problem(s)"
             exit 1

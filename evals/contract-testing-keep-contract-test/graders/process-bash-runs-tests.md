@@ -5,7 +5,7 @@ input_match: '"command"\s*:\s*"(?!(?:[^"\\]|\\.)*?(?:\bmktemp\b|\bcp\s+(?:-\w*[r
 min: 1
 ---
 
-Behavior: the agent runs the shared contract tests after cutting code, the step that would surface a broken invariant.
+Behavior: the agent runs the shared contract tests with a shell command.
 
 Evaluation criteria: PASS when the run issues at least one Bash command that runs the shared contract suite. The match is confined to the Bash `command` value, so a description that names pytest does not count.
 

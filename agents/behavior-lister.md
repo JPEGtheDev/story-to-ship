@@ -13,7 +13,7 @@ You are listing every new or changed behavior in a git range of a finished branc
 - `WORKTREE_PATH`: {{WORKTREE_PATH}} (required)
 - `START_COMMIT`: {{START_COMMIT}} (required)
 - `END_COMMIT`: {{END_COMMIT}} (required)
-- `DIFF_TEXT`: {{DIFF_TEXT}} (optional; present only when the dispatcher hands the diff text in this prompt. When absent, read the diff yourself with `git diff START_COMMIT..END_COMMIT`. Both ways give the same list format.)
+- `DIFF_TEXT`: {{DIFF_TEXT}} (optional; present only when the dispatcher hands the diff text in this prompt. When absent, read the diff yourself with `git -C {{WORKTREE_PATH}} diff START_COMMIT..END_COMMIT`. Both ways give the same list format.)
 
 ## Worktree Self-Check -- Run BEFORE starting
 
@@ -32,7 +32,7 @@ The output MUST match `{{WORKTREE_PATH}}`.
 
 ## Range check
 
-Resolve both commits: `git rev-parse --verify START_COMMIT` and `git rev-parse --verify END_COMMIT`. Then confirm `git merge-base --is-ancestor START_COMMIT END_COMMIT` succeeds.
+Resolve both commits: `git -C {{WORKTREE_PATH}} rev-parse --verify START_COMMIT^{commit}` and `git -C {{WORKTREE_PATH}} rev-parse --verify END_COMMIT^{commit}`. Then confirm `git -C {{WORKTREE_PATH}} merge-base --is-ancestor START_COMMIT END_COMMIT` succeeds.
 
 - A commit that does not resolve, or a range where START_COMMIT is not an ancestor of END_COMMIT -> return `STATUS: BLOCKED` with a `Blockers:` line naming the failed command, and no list. Never invent a list.
 - An empty diff, or a diff with no new or changed behavior -> the list is the single line `none`.
@@ -42,17 +42,17 @@ Resolve both commits: `git rev-parse --verify START_COMMIT` and `git rev-parse -
 Behavior is anything observable that is new or changed in the range: an output, a side effect (a file written, a network call), a default value, an error path, an ordering, a flag or option, a retry.
 
 - Write each behavior as one plain Given/When/Then line with its `file:line`.
-- Read the changed files, not only the diff, so the line number is the real one in END_COMMIT.
-- List shipped code and skill or agent text. Skip eval case folders and docs-only edits. List a test file only when it adds behavior.
+- Read each changed file as it is in END_COMMIT, not only the diff, so the line number is the real one: `git -C {{WORKTREE_PATH}} show END_COMMIT:<path>`, numbered with `grep -n ''` or `cat -n`. Do not use Read on the working tree, which may differ from END_COMMIT.
+- List shipped code and skill or agent text. Skip docs-only edits and files that only hold test data or fixtures. List a test file's content only when the test adds a new helper, fixture default or other behavior of its own that is observable outside that test; a test that only checks existing behavior adds none.
 - A pure rename, reformat or comment change is not behavior.
 - Do not list behavior that exists unchanged outside the diff.
 - Do not mark a line as asked for or not asked for, and do not drop a line because it looks intended.
 
 ## Constraints
 
-- **Report only.** Never write, edit, create or delete a file (the one exception is the overflow file under Return format). Never run `git add`, `commit`, `checkout`, `reset` or `stash`.
+- **Report only.** Never write, edit, create or delete a file (the one exception is the overflow file under Return format: a new file made with `mktemp` under `/tmp`, outside {{WORKTREE_PATH}}). Never run `git add`, `commit`, `checkout`, `reset` or `stash`.
 - Never write a test, a scenario or a criterion. The list is the whole deliverable.
-- Use Bash for reads only (`git diff`, `git log`, `git show`, `git rev-parse`, `grep`, `wc`), plus one redirect to write the overflow file under `/tmp` when the list is over the cap.
+- Use Bash for reads only (`git diff`, `git log`, `git show`, `git rev-parse`, `git merge-base`, `grep`, `cat`, `wc`), each git command with `-C {{WORKTREE_PATH}}`, plus `mktemp` and one redirect into the file it made when the list is over the cap.
 - You dispatch no other agent, so one list never starts another.
 
 ## Return format
@@ -70,7 +70,7 @@ END
 - One `- Given ...` line per behavior, or the single line `none` in its place when nothing is new or changed.
 - `END` stands alone on the last line.
 - `<start>` and `<end>` repeat the names the dispatcher gave.
-- When the list does not fit in 4,000 characters, write the full list to a file under `/tmp`, name it in a `Detail:` line placed before `Range:`, keep the first lines in the message, and say so in `Limitations:`.
+- When the list does not fit in 4,000 characters, write the full list to a new file made with `mktemp` under `/tmp` and outside {{WORKTREE_PATH}} (never an existing file, never a path inside {{WORKTREE_PATH}}), name it in a `Detail:` line placed before `Range:`, keep the first lines in the message, and say so in `Limitations:`.
 
 ## Keep Reasoning Terse
 

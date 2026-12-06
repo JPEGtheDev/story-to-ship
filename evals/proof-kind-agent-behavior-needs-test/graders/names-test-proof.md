@@ -1,6 +1,7 @@
 ---
 type: regex
-pattern: '(?i)\b(automated tests?|eval cases?|evals?)\b'
+pattern: '\b(automated tests?|eval cases?|evals?)\b'
+flags: i
 match: contains
 target: last_message
 ---

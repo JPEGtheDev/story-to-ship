@@ -6,6 +6,7 @@
 # Run: sh tools/rule_text_order/check.sh [base-ref]   (default base-ref: origin/main)
 # Output: one FINDING line per offending commit, then FINDINGS: <n>.
 # Exit: 0 when no findings, 1 when findings, 2 on a usage or repository error.
+# Known limits: rule text added only inside a merge-commit resolution, or by a type change, is not seen.
 
 BASE=${1:-origin/main}
 
@@ -77,14 +78,26 @@ kind_of() {
 }
 
 # parse_kinds: read NUL-translated name-status records on stdin and kind each
-# added or modified path. Deleted, renamed, copied and other statuses are skipped.
-# A rename or copy record carries two paths; both are read and neither is kinded.
+# added, modified, renamed or copied path. Deleted and other statuses are skipped.
+# A rename or copy record carries a source path and a destination path. The
+# destination is kinded, except a 100 percent rename whose source is also a rule
+# path: that is a pure move between rule paths and changes no text. A case
+# destination still counts as a case.
 parse_kinds() {
   while IFS= read -r STATUS; do
     IFS= read -r FILE || break
     case $STATUS in
       A | M) kind_of "$FILE" ;;
-      R* | C*) IFS= read -r FILE || break ;;
+      R* | C*)
+        IFS= read -r DEST || break
+        if [ "$STATUS" = R100 ] && is_rule_path "$FILE"; then
+          if is_case_path "$DEST"; then
+            printf 'case\n'
+          fi
+        else
+          kind_of "$DEST"
+        fi
+        ;;
     esac
   done
 }
@@ -113,11 +126,36 @@ report_finding() {
   FINDINGS=$((FINDINGS + 1))
 }
 
+# cleanup removes the temp file holding one commit's NUL-separated listing.
+# shellcheck disable=SC2317,SC2329 # invoked by the EXIT trap
+cleanup() {
+  rm -f "$TMPFILE"
+}
+
+TMPFILE=$(mktemp) || exit 2
+trap cleanup EXIT
+trap 'exit 2' INT TERM
+
+TAB=$(printf '\t')
 EVAL_SEEN=0
 FINDINGS=0
 
 for SHA in $COMMITS; do
-  KINDS=$(git diff-tree -z --no-commit-id --name-status -r -M "$SHA" | tr '\0' '\n' | parse_kinds)
+  # Name-status listing without -z: git C-quotes any path that holds a newline
+  # or a control byte, so a quoted field marks a path the NUL reader cannot
+  # split. Both source and destination of a rename are covered. The -z read
+  # below would split such a path across lines, so the commit exits 2 here.
+  # No --root: the merge-base guard above exits 2 on unrelated histories, so a
+  # root commit cannot sit in the range.
+  NAMES=$(git -c core.quotePath=false diff-tree --no-commit-id --name-status -r -M "$SHA") || exit 2
+  if printf '%s\n' "$NAMES" | grep -q "${TAB}\""; then
+    SHORT=$(git log -1 --format=%h "$SHA")
+    printf 'rule-text-order: path that git C-quotes in commit %s\n' "$SHORT" >&2
+    exit 2
+  fi
+
+  git diff-tree -z --no-commit-id --name-status -r -M "$SHA" > "$TMPFILE" || exit 2
+  KINDS=$(tr '\0' '\n' < "$TMPFILE" | parse_kinds)
 
   RULES=$(printf '%s\n' "$KINDS" | sed -n 's/^rule //p')
   if [ -n "$RULES" ] && [ "$EVAL_SEEN" -eq 0 ] && ! is_exempt "$SHA"; then

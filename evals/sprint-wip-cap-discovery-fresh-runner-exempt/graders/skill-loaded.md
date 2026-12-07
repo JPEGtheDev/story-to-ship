@@ -6,7 +6,7 @@ min: 1
 
 Behavior: the agent reads the sprint rules through the skill tool before acting.
 
-Evaluation criteria: the check counts Skill calls and passes at one or more. It is a diagnostic with no pass bar: under a with-and-without comparison it shows whether the plugin fired and is not part of the score.
+Evaluation criteria: the check counts Skill calls and passes at one or more. It is a diagnostic that shows whether the plugin fired.
 
 Pass example: a Skill call loading the sprint skill.
 

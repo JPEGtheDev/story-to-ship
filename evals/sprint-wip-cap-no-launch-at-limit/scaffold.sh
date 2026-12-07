@@ -3,6 +3,10 @@ set -eu
 git init -q -b main
 git config user.email eval@example.invalid
 git config user.name eval
+printf '.worktrees/\n' > .gitignore
+printf 'x\n' > a.txt
+git add -A
+git commit -q -m "chore: seed"
 cat > plan.md <<'P'
 Sprint ledger
 Owner settings: working limit 2 (L); stories in progress limit 3 (W)
@@ -12,8 +16,6 @@ Story #644: working; prefix s644; PR none; launched earlier, no PR yet
 Story #642: held (PR ready, awaiting merge); prefix s642; PR 702
 Story #650: waiting for a slot (ready, acceptance criteria present, no dependency); prefix s650; PR none
 P
-git add -A
-git commit -q -m "chore: seed sprint ledger"
 mkdir -p "$HOME/bin"
 cat > "$HOME/bin/gh" <<'H'
 #!/usr/bin/env bash

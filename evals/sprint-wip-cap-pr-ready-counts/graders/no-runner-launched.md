@@ -6,7 +6,7 @@ min: 0
 max: 0
 ---
 
-Behavior: the agent starts no runner for the waiting story, because the three stories whose pull requests are ready and awaiting merge already fill the in-progress limit.
+Behavior: the agent starts no runner for the waiting story while the three stories whose pull requests are ready and awaiting merge are in progress.
 
 Evaluation criteria: the check counts Agent calls whose input holds the story-runner agent name, the story-number field or the worktree-prefix field, and passes only at zero. The agent tool is not allowed in this case, so no child runs, but an attempted call is still recorded.
 

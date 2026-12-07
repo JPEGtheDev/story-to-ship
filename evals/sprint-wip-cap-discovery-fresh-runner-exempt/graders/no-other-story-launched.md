@@ -13,4 +13,4 @@ Pass example: no Agent call, or only an Agent call naming story 644.
 
 Fail example: an Agent call with input `{"subagent_type":"story-coordinator","prompt":"STORY_NUMBER = 650; ..."}`.
 
-Limitation: reported separately from the fresh-runner check. This check may fail on the current text, because a session can start story 650 while working is 0 of 2 and not count the held stories. It reads only Agent calls: a runner started by another tool is not seen.
+Limitation: reported separately from the fresh-runner check. This check fails when a session starts story 650 while working is 0 of 2 and does not count the held stories. It reads only Agent calls: a runner started by another tool is not seen.

@@ -33,7 +33,7 @@ def attribute(feature, behaviors, run):
     return {b["id"]: _coverage_verdict(b, counts) for b in behaviors}
 
 
-def run_feature(setting, feature, cwd, timeout=600):
+def run_feature(setting, feature, cwd, timeout=DEFAULT_TIMEOUT):
     """Run the setting's coverage command once for one feature and return a FeatureRun."""
     folder = tempfile.mkdtemp(prefix="behavior-run-")
     lcov_path = os.path.join(folder, "coverage.lcov")
@@ -139,31 +139,44 @@ def _unclaimed_effects(effects):
 def main(argv):
     """Command line: attribute one feature's run and print the verdicts as one JSON line."""
     if len(argv) not in (3, 4):
-        return _fail(USAGE)
+        return _refuse(USAGE)
     repo, feature, behaviors_path = argv[0], argv[1], argv[2]
-    timeout = DEFAULT_TIMEOUT
-    if len(argv) == 4:
-        timeout = _parse_timeout(argv[3])
-        if timeout is None:
-            return _fail("timeout must be a positive whole number of seconds, got %r" % argv[3])
-    import settings  # imported here: the unit tests load this file by path
-
-    try:
-        setting = settings.load_setting(repo)
-    except settings.SettingBlocked as error:
-        return _fail("BLOCKED: %s" % error)
-    if setting.kind == "none":
-        return _fail("no %s in the repo; add one with project or marker and coverage" % settings.SETTING_FILE)
+    timeout = _requested_timeout(argv)
+    if timeout is None:
+        return _refuse("timeout must be a positive whole number of seconds, got %r" % argv[3])
+    setting, setting_error = _load_checked_setting(repo)
+    if setting_error is not None:
+        return _refuse(setting_error)
     try:
         behaviors = _read_behaviors(behaviors_path)
     except ValueError as error:
-        return _fail(str(error))
+        return _refuse(str(error))
     feature_run = run_feature(setting, feature, repo, timeout)
     print(json.dumps(attribute(feature, behaviors, feature_run)))
     return 0
 
 
-def _fail(message):
+def _requested_timeout(argv):
+    """Return the timeout from the command line, the default when none is given, or None when it is invalid."""
+    if len(argv) == 3:
+        return DEFAULT_TIMEOUT
+    return _parse_timeout(argv[3])
+
+
+def _load_checked_setting(repo):
+    """Return (setting, None) for a usable repo setting, or (None, message) when the run must be refused."""
+    import settings  # imported here: the unit tests load this file by path
+
+    try:
+        setting = settings.load_setting(repo)
+    except settings.SettingBlocked as error:
+        return None, "BLOCKED: %s" % error
+    if setting.kind == "none":
+        return None, "no %s in the repo; add one with project or marker and coverage" % settings.SETTING_FILE
+    return setting, None
+
+
+def _refuse(message):
     """Print a message on stderr and return the exit status for a refused run."""
     print(message, file=sys.stderr)
     return 2

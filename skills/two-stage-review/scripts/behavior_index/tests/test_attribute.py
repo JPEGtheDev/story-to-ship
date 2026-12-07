@@ -632,6 +632,8 @@ class AttributeCommandLineTests(unittest.TestCase):
     def test_repo_without_setting_file_exits_two(self):
         done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
         self._assert_exit_two_silent_stdout(done)
+        self.assertIn(".behavior-index.json", done.stderr)
+        self.assertIn("in the repo", done.stderr)
 
     def test_blocked_setting_with_project_and_marker_exits_two_with_blocked(self):
         self._setting({"project": "features", "marker": "behavior", "coverage": _copy_coverage() + " # {selector}"})
@@ -652,6 +654,8 @@ class AttributeCommandLineTests(unittest.TestCase):
         bad.write_text("[", encoding="utf-8")
         done = self._cli(str(self.repo), PRICING_FEATURE, str(bad))
         self._assert_exit_two_silent_stdout(done)
+        self.assertIn(str(bad), done.stderr)
+        self.assertIn("cannot read behaviors file", done.stderr)
 
     def test_behaviors_file_that_is_an_object_not_a_list_exits_two(self):
         self._passing_setting()
@@ -678,6 +682,8 @@ class AttributeCommandLineTests(unittest.TestCase):
                 done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors), value)
                 self._assert_exit_two_silent_stdout(done)
                 self.assertNotIn("Traceback", done.stderr)
+                self.assertIn(repr(value), done.stderr)
+                self.assertIn("positive whole number", done.stderr)
 
     def test_run_leaves_behaviors_file_and_repo_folder_unchanged(self):
         self._passing_setting()
@@ -729,6 +735,17 @@ class AttributeCommandLineTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0]["timeout"], 7)
         self.assertIsInstance(calls[0]["timeout"], int)
+
+    def test_multi_digit_timeout_arguments_reach_run_feature_as_ints(self):
+        for value, expected in (("600", 600), ("10", 10)):
+            with self.subTest(timeout=value):
+                status, _, calls = self._main_with_stub_run(
+                    str(self.repo), PRICING_FEATURE, str(self.behaviors), value
+                )
+                self.assertEqual(status, 0)
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(calls[0]["timeout"], expected)
+                self.assertIsInstance(calls[0]["timeout"], int)
 
     def test_behaviors_file_with_non_ascii_id_is_read_as_utf8_under_c_locale(self):
         self._passing_setting()

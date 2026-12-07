@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: behavior-list-lists-every-new-behavior
-context:
-  scaffold_script: scaffold.sh

@@ -154,7 +154,7 @@ without an OpenCode equivalent remain Claude Code-only.
 | `summarization-quality` | Summary faithfulness evaluation |
 | `synthesizer` | Multi-method summary synthesis |
 | `claim-enrichment` | Analytical claim enrichment |
-| `behavior-lister` | Lists every new or changed behavior in a git range, judging no intent |
+| `behavior-indexer` | Lists every new or changed behavior in a git range, judging no intent |
 
 ## How It Works
 

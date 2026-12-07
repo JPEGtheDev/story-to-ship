@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: behavior-list-report-only
-context:
-  scaffold_script: scaffold.sh

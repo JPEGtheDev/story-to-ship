@@ -48,8 +48,66 @@ Use the **least sophisticated double** that answers your question. Reaching for 
 **Google Mock mapping:** Stub -> subclass returning constants. Fake -> subclass with setters. Mock -> `MOCK_METHOD` + `EXPECT_CALL` + `Times()`. Shunt -> `TEST_F` fixture inherits from the interface.
 
 **Key principle:** Mock the *role* (interface), not the concrete object. `MockWidget` mocks `IWidget` -- stable across implementation changes.
+Behavior tests follow the section "Behavior Tests: Fakes at Every Boundary" below; the Mock row does not apply to them.
 
 **When NOT to use Google Mock:** If the question is "does this run without crashing?", a stub suffices. Only use a call expectation (C++ Google Mock: `EXPECT_CALL`) when the interaction itself is the behavior under test.
+
+---
+
+## Behavior Tests: Fakes at Every Boundary
+
+A behavior test runs the app through its public entry and checks what the app did. It proves the behavior as the test states it and nothing else. These rules apply to behavior tests; unit tests keep the Test Double Taxonomy above. The rules hold in any language and with any test framework.
+
+- **Fake every boundary.** A boundary is any point where the code leaves the process: network, disk, database, queue, clock, randomness, name lookup. A fake is an in-memory stand-in for a boundary. MUST replace each boundary with a fake at the lowest seam that still leaves the process (a seam is a place where the code can be pointed at a different implementation). The fake MUST be seedable with data and able to fail on command. The app's own logic (retries, caching, fallbacks, serializers, validation) MUST run for real.
+- **No call verification.** DO NOT use a mock or spy that verifies calls. The fake records what the app sent. The test MUST state the expected records and compare them with the recorded ones.
+- **Unstated effects fail.** The run MUST fail when a fake holds a record that no step of the test states, and the failure MUST name that record. MUST run this check last, after the act and the stated expectations.
+- **Unfaked boundary refused.** When the code reaches an outside boundary the test has not faked, the attempt MUST be refused and the refusal MUST be recorded. No real side effect may happen. The test MUST check the refusal list after the act, because the app may catch the refusal error and carry on; with no recorded-refusal check the run stays green.
+
+The example below is one platform's form (Python unittest); the rules above hold in any language. The app in the example is made up.
+
+```python
+import unittest
+
+class FakeQueue:  # in-memory fake; records what the app sent
+    def __init__(self):
+        self.records, self.claimed = [], 0
+    def send(self, msg):
+        self.records.append(msg)
+
+def expect_records(fake, expected):
+    n = fake.claimed
+    assert fake.records[n:n + len(expected)] == expected, fake.records
+    fake.claimed += len(expected)
+
+def check_no_unclaimed(fake, refusals):
+    assert not refusals, f"refused outside calls: {refusals}"
+    if fake.claimed < len(fake.records):
+        raise AssertionError(f"unclaimed record: {fake.records[fake.claimed]!r}")
+
+def refusing(refusals, name):
+    def guard(*args):
+        refusals.append(name)
+        raise RuntimeError(f"{name} is not faked")
+    return guard
+
+def checkout(queue, http_get, order):  # the made-up app
+    queue.send(f"order:{order}")
+    if order > 100:
+        try:
+            http_get("rates.example")
+        except RuntimeError:
+            pass  # the app carries on; only the refusal list shows it
+    queue.send("audit:checkout")
+
+class CheckoutBehavior(unittest.TestCase):
+    def test_checkout(self):
+        queue, refusals = FakeQueue(), []
+        checkout(queue, refusing(refusals, "http"), 7)
+        expect_records(queue, ["order:7", "audit:checkout"])
+        check_no_unclaimed(queue, refusals)
+
+unittest.main()
+```
 
 ---
 

@@ -7,6 +7,7 @@ exit status and output. Only the standard library is used.
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,14 @@ ARMS_PATH = Path(__file__).resolve().parent.parent / "arms.py"
 FIXTURE_MINIAPP = Path(__file__).resolve().parent / "fixtures" / "miniapp"
 MINIAPP_LCOV = FIXTURE_MINIAPP / "expected" / "feature.lcov"
 MINIAPP_ANSWER = FIXTURE_MINIAPP / "answer.json"
+LOAD_AND_PRINT_SNIPPET = (
+    "import importlib.util, sys\n"
+    "spec = importlib.util.spec_from_file_location('arms', sys.argv[1])\n"
+    "module = importlib.util.module_from_spec(spec)\n"
+    "spec.loader.exec_module(module)\n"
+    "print(ascii(module.untaken_arms([sys.argv[2]])))\n"
+)
+NON_ASCII_NAME = "caf" + chr(0xE9) + "_m" + chr(0xF3) + "dulo/" + chr(0xF1) + ".py"
 
 
 def _load_arms():
@@ -182,6 +191,174 @@ class UntakenArmsTest(unittest.TestCase):
             )
             result = arms.untaken_arms([path])
         self.assertEqual(result, ["a.py:8"])
+
+    def test_brda_before_first_sf_line_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "before_sf.info",
+                "BRDA:2,0,0,0\nSF:a.py\nBRDA:4,0,0,0\nend_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, ["a.py:4"])
+
+    def test_brda_after_end_of_record_without_new_sf_uses_last_sf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "after_end.info",
+                "SF:a.py\nBRDA:1,0,0,1\nend_of_record\nBRDA:3,0,0,0\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, ["a.py:3"])
+
+    def test_brda_with_extra_fields_uses_the_first_four(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            untaken = _write(
+                tmp,
+                "extra_untaken.info",
+                "SF:a.py\nBRDA:3,0,0,0,extra\nend_of_record\n",
+            )
+            taken = _write(
+                tmp,
+                "extra_taken.info",
+                "SF:a.py\nBRDA:3,0,0,1,9,9\nend_of_record\n",
+            )
+            untaken_result = arms.untaken_arms([untaken])
+            taken_result = arms.untaken_arms([taken])
+        self.assertEqual(untaken_result, ["a.py:3"])
+        self.assertEqual(taken_result, [])
+
+    def test_brda_with_non_numeric_taken_value_is_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "bad_taken.info",
+                "SF:a.py\nBRDA:3,0,0,x\nBRDA:4,0,0,0\nend_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, ["a.py:4"])
+
+    def test_negative_line_number_is_accepted_as_written(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(tmp, "neg_line.info", "SF:a.py\nBRDA:-3,0,0,0\nend_of_record\n")
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, ["a.py:-3"])
+
+    def test_negative_taken_value_counts_as_untaken(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "neg_taken.info",
+                "SF:a.py\nBRDA:3,0,0,-1\nBRDA:3,0,1,1\nend_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, ["a.py:3"])
+
+    def test_brda_prefix_without_colon_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "no_colon.info",
+                "SF:a.py\nBRDA1,0,0,0\nBRDA 3,0,0,0\nend_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, [])
+
+    def test_same_line_with_different_blocks_is_two_arms(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "blocks.info",
+                "SF:a.py\nBRDA:3,0,0,1\nBRDA:3,1,0,0\nend_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, ["a.py:3"])
+
+    def test_indented_sf_and_brda_lines_are_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "indented.info",
+                "  SF:a.py\n  BRDA:3,0,0,0\n  end_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, ["a.py:3"])
+
+    def test_trailing_space_after_dash_taken_value_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "trailing.info",
+                "SF:a.py\nBRDA:3,0,0,- \nend_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, ["a.py:3"])
+
+    def test_crlf_file_gives_the_same_result_as_lf(self):
+        body = "SF:a.py\nBRDA:3,0,0,0\nBRDA:4,0,0,1\nend_of_record\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            lf = _write(tmp, "lf.info", body)
+            crlf = _write(tmp, "crlf.info", body.replace("\n", "\r\n"))
+            lf_result = arms.untaken_arms([lf])
+            crlf_result = arms.untaken_arms([crlf])
+        self.assertEqual(lf_result, ["a.py:3"])
+        self.assertEqual(crlf_result, lf_result)
+
+    def test_sf_name_keeps_space_after_colon_as_written(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(tmp, "sf_space.info", "SF: a.py\nBRDA:3,0,0,0\nend_of_record\n")
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, [" a.py:3"])
+
+    def test_non_ascii_source_name_is_read_as_utf8(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "utf8.info",
+                "SF:" + NON_ASCII_NAME + "\nBRDA:3,0,0,0\nend_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, [NON_ASCII_NAME + ":3"])
+
+    def test_non_ascii_source_name_is_read_as_utf8_under_ascii_locale(self):
+        env = dict(os.environ, LC_ALL="C", PYTHONUTF8="0", PYTHONCOERCECLOCALE="0")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "utf8_c_locale.info",
+                "SF:" + NON_ASCII_NAME + "\nBRDA:3,0,0,0\nend_of_record\n",
+            )
+            completed = subprocess.run(
+                [sys.executable, "-c", LOAD_AND_PRINT_SNIPPET, str(ARMS_PATH), path],
+                capture_output=True,
+                env=env,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(
+            completed.stdout.decode("ascii").strip(),
+            ascii([NON_ASCII_NAME + ":3"]),
+        )
+
+    def test_sf_prefix_without_colon_does_not_set_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "sfx.info",
+                "SFX:b.py\nBRDA:3,0,0,0\nend_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, [])
+
+    def test_sf_prefix_without_colon_keeps_earlier_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(
+                tmp,
+                "sfx_after.info",
+                "SF:a.py\nSFX:b.py\nBRDA:3,0,0,0\nend_of_record\n",
+            )
+            result = arms.untaken_arms([path])
+        self.assertEqual(result, ["a.py:3"])
 
 
 class UntakenArmsCliTest(unittest.TestCase):

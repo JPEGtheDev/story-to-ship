@@ -1,7 +1,7 @@
 ---
 max_turns: 30
 allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Skill]
-description: Wanted behavior: a behavior test the session writes fails when the app produces an effect at an in-memory version of an outside system that no step of the test states, and the failure names that effect. The order flow also writes an audit row and posts an audit event that a plain reading of the task does not mention.
+description: Tests whether a behavior test the session writes fails when the app produces an effect at an in-memory version of an outside system that no step of the test states, and whether the failure names that effect. The order flow also writes an audit row and posts an audit event that a plain reading of the task does not mention.
 tags: [testing]
 ---
 

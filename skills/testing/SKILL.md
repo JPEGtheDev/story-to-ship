@@ -83,6 +83,7 @@ For visual regression, see the `visual-regression-testing` skill.
 - MUST replace every boundary that leaves the process (network, disk, database, queue, clock, randomness, name lookup) with an in-memory fake at the lowest seam that still leaves it. The app's own logic MUST run for real.
 - DO NOT use a mock or spy that verifies calls. The fake records what the app sent; the test MUST state the expected records.
 - The run MUST fail, naming the record, when a fake holds a record that no step of the test states.
+- MUST state that an effect does not happen with a step that claims nothing, so any effect that does happen fails the run. DO NOT count the effects and compare with zero.
 - MUST refuse a boundary the test has not faked when the code reaches it, and check the refusal list after the act, because the app may catch the error.
 
 Full text and a worked example: `references/TESTING_PATTERNS.md`, section "Behavior Tests: Fakes at Every Boundary".

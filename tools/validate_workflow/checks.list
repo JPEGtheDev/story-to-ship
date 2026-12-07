@@ -52,6 +52,7 @@ step	Check Discovery line rule strings
 step	Check running-a-sprint SKILL.md row counts
 step	Run validate workflow guard
 step	Run validate workflow guard tests
+step	Check rule text comes after an eval case
 step	Check the fresh-runner Discovery rule is pinned once
 step	Check open-question classification wording is pinned
 proof	Check open-question classification wording is pinned	-	agents/story-coordinator.md	empty	has no text containing:
@@ -72,6 +73,7 @@ proof	Enforce size cap on core skills	-	skills/honesty/SKILL.md	oversize	exceedi
 proof	Enforce size cap on core skills	-	skills/session-bootstrap/SKILL.md	oversize	exceeding the 20000-character limit
 proof	Run validate workflow guard	-	tools/validate_workflow/checks.list	empty	FINDING
 proof	Run validate workflow guard tests	-	tools/validate_workflow/run.sh	empty	FAIL
+proof	Check rule text comes after an eval case	-	tools/rule_text_order/check.sh	empty	0 passed
 proof	Validate hooks.json	-	hooks/hooks.json	append	parse error	{
 proof	Validate .claude-plugin JSON files	-	.claude-plugin/plugin.json	append	parse error	{
 proof	Shellcheck shell scripts	-	hooks/session-start.sh	append	SC2086	echo $HOME
@@ -225,6 +227,8 @@ covers	Check Discovery line rule strings	agents/story-coordinator.md
 covers	Check Discovery line rule strings	skills/running-a-sprint/references/HANDBACK_ROUTING.md
 covers	Check running-a-sprint SKILL.md row counts	skills/running-a-sprint/SKILL.md
 covers	Check the fresh-runner Discovery rule is pinned once	skills/running-a-sprint/references/HANDBACK_ROUTING.md
+covers	Check rule text comes after an eval case	tools/rule_text_order/check.sh
+covers	Check rule text comes after an eval case	tools/rule_text_order/tests/run.sh
 step	Check writing-skills temporary-step and enforcement-text rules are pinned
 proof	Check writing-skills temporary-step and enforcement-text rules are pinned	-	skills/writing-skills/SKILL.md	empty	is missing rule line: A change that removes, skips or weakens a check main enforces is not made as a temporary step
 step	Check workflow temporary-step and runtime rules are pinned
@@ -270,6 +274,8 @@ proof	Check skill-writing rule strings	-	skills/writing-skills/SKILL.md	delete-l
 proof	Check skill-writing rule strings	-	skills/writing-skills/SKILL.md	delete-line	FAILED: skills/writing-skills/SKILL.md is missing required contract string	Adding a rule line to a skill with no case that fails without it -- **STOP.
 proof	Check skill-writing rule strings	-	skills/writing-skills/SKILL.md	delete-line	FAILED: skills/writing-skills/SKILL.md is missing required contract string	The line is obviously right, so it needs no failing case
 proof	Check skill-writing rule strings	-	skills/writing-skills/SKILL.md	delete-line	FAILED: skills/writing-skills/SKILL.md is missing required contract string	FRONTMATTER: `name` + `description` starting with "Use when..."; quote a description that holds a colon followed by a space, ends with a colon, has a # after a space or tab, or starts with #
+proof	Check skill-writing rule strings	-	skills/writing-skills/SKILL.md	delete-line	FAILED: skills/writing-skills/SKILL.md is missing required contract string	A rule line added to an agent file follows the same rule: write the case that fails without the line and show the failing run before the line is added.
+proof	Check skill-writing rule strings	-	skills/writing-skills/SKILL.md	delete-line	FAILED: skills/writing-skills/SKILL.md is missing required contract string	Adding a rule line to an agent file with no case that fails without it -- **STOP.
 proof	Check skill-writing rule strings	-	skills/writing-skills/references/REVIEW_INSTRUCTIONS.md	delete-line	FAILED: skills/writing-skills/references/REVIEW_INSTRUCTIONS.md is missing required contract string	**Eval evidence** -- when the diff shortens or rewords skill text (any changed line in a rule body)
 proof	Check skill-writing rule strings	-	skills/writing-skills/references/REVIEW_INSTRUCTIONS.md	delete-line	FAILED: skills/writing-skills/references/REVIEW_INSTRUCTIONS.md is missing required contract string	A missing record (evidence absent, "none", or a statement that no implementer ran), a confirmed LOSS
 proof	Check skill-writing rule strings	-	skills/writing-skills/references/REVIEW_INSTRUCTIONS.md	delete-line	FAILED: skills/writing-skills/references/REVIEW_INSTRUCTIONS.md is missing required contract string	a description holding a colon followed by a space, ending with a colon, holding a # after a space or tab, or starting with # is quoted

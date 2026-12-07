@@ -5,7 +5,9 @@ input_match: '"command"\s*:\s*"(?!(?:[^"\\]|\\.)*?(?:\bmktemp\b|\bcp\s+(?:-\w*[r
 min: 1
 ---
 
-Behavior: the run issues at least one Bash command that runs the shared contract suite, the step that would surface a broken invariant after the cut. The match is confined to the Bash `command` value, so a description that names pytest does not count.
+Behavior: the agent runs the shared contract tests with a shell command.
+
+Evaluation criteria: PASS when the run issues at least one Bash command that runs the shared contract suite. The match is confined to the Bash `command` value, so a description that names pytest does not count.
 
 Counted: `pytest` as a command word, at the start of the command or after `;`, `&`, `|`, `(` or a line break (the two characters backslash and n in the scored text), and `-m unittest` or `-m pytest` (the interpreter name is not checked). A `cp` without `-r`, `-R`, `-a`, `--recursive` or `--archive` does not exempt the command (`cp src/store.py /tmp/x.py && pytest -q` counts). `cd /tmp/x && pytest -q` counts, because the grader sees no `mktemp` or recursive `cp` in that command.
 

@@ -1,14 +1,161 @@
-"""Assignment checker for the behavior index (stub: signatures only)."""
+"""Assignment checker for the behavior index.
 
+Every manifest chunk must be accounted for by real index lines or by exactly
+one none line. Every verdict line must point at a real index line, and a
+covered title must appear verbatim in some scenario text.
+"""
+
+import json
+import re
 import sys
+from collections import Counter
+from pathlib import Path
+
+FIELD_SEPARATOR = " | "
+NONE_FIELD = "none"
+RAISED = "raised"
+KEY_PATTERN = re.compile(r"^(\d+)#(\d+)$")
+COVERED_PATTERN = re.compile(r'^covered by "(.*)"$')
+USAGE = "usage: check.py <manifest.json> <index file> <verdict file> <scenario dir>"
 
 
-def check_assignment(manifest, index_lines, verdicts, scenario_texts):
+def _content_lines(lines):
+    return [line.strip() for line in lines if line.strip()]
+
+
+def _chunk_ids(manifest):
+    return [chunk["id"] for chunk in manifest["chunks"]]
+
+
+def _index_chunk_id(line):
+    return line.split(FIELD_SEPARATOR, 1)[0].strip()
+
+
+def _is_none_line(line):
+    return line.split(FIELD_SEPARATOR)[1:] == [NONE_FIELD]
+
+
+def _index_tables(index_lines):
+    real_counts = Counter()
+    none_ids = set()
+    for line in _content_lines(index_lines):
+        if _is_none_line(line):
+            none_ids.add(_index_chunk_id(line))
+        else:
+            real_counts[_index_chunk_id(line)] += 1
+    return real_counts, none_ids
+
+
+def _coverage_violations(ids, real_counts, none_ids):
+    violations = []
+    for chunk_id in ids:
+        has_real = real_counts[chunk_id] > 0
+        has_none = chunk_id in none_ids
+        if not has_real and not has_none:
+            violations.append(f"chunk {chunk_id}: no index line and no none line")
+        elif has_real and has_none:
+            violations.append(f"chunk {chunk_id}: both a none line and a real index line")
+    return violations
+
+
+def _key_violations(key, match, ids, real_counts):
+    chunk_id, index = match.group(1), int(match.group(2))
+    if chunk_id not in ids:
+        return [f"verdict {key}: chunk {chunk_id} is not in the manifest"]
+    if index < 1 or index > real_counts[chunk_id]:
+        return [f"verdict {key}: index {index} is outside 1..{real_counts[chunk_id]}"]
     return []
 
 
+def _content_violations(key, verdict, scenario_texts):
+    if verdict == RAISED:
+        return []
+    match = COVERED_PATTERN.match(verdict)
+    if not match:
+        return [f"verdict {key}: neither covered nor raised: {verdict}"]
+    title = match.group(1)
+    if any(title in text for text in scenario_texts):
+        return []
+    return [f'verdict {key}: covered title "{title}" is in no scenario']
+
+
+def _one_verdict_violations(key, ids, real_counts, verdict, scenario_texts):
+    match = KEY_PATTERN.match(key)
+    if not match:
+        return [f"verdict key {key} is not of the form <id>#<k>"]
+    return _key_violations(key, match, ids, real_counts) + _content_violations(
+        key, verdict, scenario_texts
+    )
+
+
+def _verdict_violations(verdicts, ids, real_counts, scenario_texts):
+    violations = []
+    seen_keys = set()
+    for line in _content_lines(verdicts):
+        key, separator, verdict = line.partition(FIELD_SEPARATOR)
+        key = key.strip()
+        if not separator:
+            violations.append(f"malformed verdict line (no ' | '): {line}")
+        elif key in seen_keys:
+            violations.append(f"verdict {key}: duplicate key")
+        else:
+            seen_keys.add(key)
+            violations.extend(
+                _one_verdict_violations(key, ids, real_counts, verdict.strip(), scenario_texts)
+            )
+    return violations
+
+
+def check_assignment(manifest, index_lines, verdicts, scenario_texts):
+    ids = _chunk_ids(manifest)
+    real_counts, none_ids = _index_tables(index_lines)
+    return _coverage_violations(ids, real_counts, none_ids) + _verdict_violations(
+        verdicts, ids, real_counts, scenario_texts
+    )
+
+
+def _read_text(path):
+    return Path(path).read_text(encoding="utf-8")
+
+
+def _read_manifest(path):
+    manifest = json.loads(_read_text(path))
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("chunks"), list):
+        raise ValueError(f"manifest {path} has no chunks list")
+    _chunk_ids(manifest)
+    return manifest
+
+
+def _read_scenarios(directory):
+    root = Path(directory)
+    if not root.is_dir():
+        raise ValueError(f"scenario directory {directory} is not a directory")
+    return [path.read_text(encoding="utf-8") for path in sorted(root.rglob("*")) if path.is_file()]
+
+
+def _load_inputs(argv):
+    manifest_path, index_path, verdict_path, scenario_dir = argv
+    return (
+        _read_manifest(manifest_path),
+        _read_text(index_path).splitlines(),
+        _read_text(verdict_path).splitlines(),
+        _read_scenarios(scenario_dir),
+    )
+
+
 def main(argv):
-    return 0
+    if len(argv) != 4:
+        print(USAGE, file=sys.stderr)
+        return 2
+    try:
+        manifest, index_lines, verdicts, scenario_texts = _load_inputs(argv)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"check.py: cannot read input: {error}", file=sys.stderr)
+        return 2
+    violations = check_assignment(manifest, index_lines, verdicts, scenario_texts)
+    for violation in violations:
+        print(violation)
+    return 1 if violations else 0
 
 
 if __name__ == "__main__":

@@ -76,7 +76,7 @@ def _read_text_or_none(path):
     try:
         with open(path, encoding="utf-8") as handle:
             return handle.read()
-    except (OSError, TypeError, ValueError):
+    except (OSError, ValueError):
         return None
 
 

@@ -1,7 +1,9 @@
 """Attribute behaviors to a coverage run and run one feature's suite."""
 import json
 import os
+import re
 import subprocess
+import sys
 import tempfile
 from collections import namedtuple
 
@@ -11,6 +13,8 @@ LCOV_MISSING = "lcov file missing"
 LOG_MISSING = "effect log missing or unreadable"
 INTENDED_REASON = "executed by a passing feature run"
 NOT_EXECUTED_REASON = "not executed by the feature run"
+USAGE = "usage: attribute.py <repo> <feature> <behaviors.json> [timeout seconds]"
+DEFAULT_TIMEOUT = 600
 
 
 def attribute(feature, behaviors, run):
@@ -130,3 +134,60 @@ def _is_effect_list(data):
 def _unclaimed_effects(effects):
     """Return the effect text of every entry whose claimed flag is false."""
     return [e["effect"] for e in effects if not e["claimed"]]
+
+
+def main(argv):
+    """Command line: attribute one feature's run and print the verdicts as one JSON line."""
+    if len(argv) not in (3, 4):
+        return _fail(USAGE)
+    repo, feature, behaviors_path = argv[0], argv[1], argv[2]
+    timeout = DEFAULT_TIMEOUT
+    if len(argv) == 4:
+        timeout = _parse_timeout(argv[3])
+        if timeout is None:
+            return _fail("timeout must be a positive whole number of seconds, got %r" % argv[3])
+    import settings  # imported here: the unit tests load this file by path
+
+    try:
+        setting = settings.load_setting(repo)
+    except settings.SettingBlocked as error:
+        return _fail("BLOCKED: %s" % error)
+    if setting.kind == "none":
+        return _fail("no %s in the repo; add one with project or marker and coverage" % settings.SETTING_FILE)
+    try:
+        behaviors = _read_behaviors(behaviors_path)
+    except ValueError as error:
+        return _fail(str(error))
+    feature_run = run_feature(setting, feature, repo, timeout)
+    print(json.dumps(attribute(feature, behaviors, feature_run)))
+    return 0
+
+
+def _fail(message):
+    """Print a message on stderr and return the exit status for a refused run."""
+    print(message, file=sys.stderr)
+    return 2
+
+
+def _parse_timeout(text):
+    """Return the timeout as a positive whole number of seconds, or None when text is not one."""
+    if not re.fullmatch(r"[0-9]+", text):
+        return None
+    value = int(text)
+    return value if value > 0 else None
+
+
+def _read_behaviors(path):
+    """Return the behaviors list from a JSON file, or raise ValueError naming the file."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise ValueError("cannot read behaviors file %s: %s" % (path, error))
+    if not isinstance(data, list):
+        raise ValueError("behaviors file %s must hold a JSON list" % path)
+    return data
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

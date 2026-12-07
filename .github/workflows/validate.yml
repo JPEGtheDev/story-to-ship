@@ -574,7 +574,7 @@ jobs:
           check skills/running-a-sprint/references/MOVED_RATIONALE.md '"in progress K of W"' 'or K is at or above W'
           check skills/running-a-sprint/references/OWNER_QUESTIONS.md 'in progress K of W' 'waits on the working limit (L), the in-progress limit (W) or a dependency'
           check skills/running-a-sprint/references/RECONCILE.md 'adds no story to the in-progress count' 'exempt from both limits and the dependency rule'
-          check skills/sprint-close-out/SKILL.md 'under both limits' 'does not count as in progress when this step reads the count'
+          check skills/sprint-close-out/SKILL.md 'under both limits' 'counts as in progress when this step reads the count, this one included'
           if [ "$missing" -gt 0 ]; then
             echo "Found $missing missing scope contract string(s)"
             exit 1

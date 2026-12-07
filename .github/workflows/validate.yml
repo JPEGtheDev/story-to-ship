@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
 
       - name: Validate hooks.json
         run: |
@@ -53,6 +55,8 @@ jobs:
           shellcheck tools/first_action_audit/tests/run.sh
           shellcheck tools/validate_workflow/run.sh
           shellcheck tools/validate_workflow/tests/run.sh
+          shellcheck tools/rule_text_order/check.sh
+          shellcheck tools/rule_text_order/tests/run.sh
           echo "[+] All shell scripts pass shellcheck"
 
       - name: Run all hook fixture suites
@@ -1008,6 +1012,7 @@ jobs:
             '3. Throwaway spike -- it applies to a criterion about a one-off investigation whose code is discarded. Its proof is the run command and its output, kept in the pull request or, when there is no pull request, in the issue; the spike code is not merged.' \
             'A criterion about behavior of shipped code still requires an automated test; "the test is hard to write" is not a reason to choose another proof kind.' \
             'A criterion that fits none of the three proof kinds is proven by an automated test.' \
+            'A criterion about what an agent does when it follows skill or agent text is about the agent'"'"'s behavior and not about the text, so the sentence that skill and prompt text is documentation does not apply to it. Such a criterion is proven by an automated test: an eval case, which is a test that runs an agent on a prompt and grades what the agent does, shown failing in a run made before the line of skill or agent text it asks for is written. The runs made after are reported as they are, with no pass bar, because an eval case result varies from run to run; for an eval case this replaces the "passes after it" part of item 1.' \
             'A criterion proven by documentation evidence or a throwaway spike ends with `Proof: documentation` or `Proof: spike`; the label applies to Given/When/Then and plain-language criteria alike.'
           do
             if ! grep -qxF -- "$s" "$f"; then
@@ -1401,7 +1406,7 @@ jobs:
               fi
             done
           }
-          check skills/writing-skills/SKILL.md 'A rule line is added only for a case that fails without the skill: write the case, show the no-skill failure, then add the rule line.' 'After an earlier comparison, test a change on its targeted cases first: 5 runs per case until each passes 5 of 5, then the 15-run and 30-run stages, then the whole suite; run the pre-ship check before each ship.' 'A pair with 0 passes in both arms, or all passes in both arms, is not evidence that the new text keeps the behavior.' 'Adding a rule line to a skill with no case that fails without it -- **STOP.' 'The line is obviously right, so it needs no failing case' 'FRONTMATTER: `name` + `description` starting with "Use when..."; quote a description that holds a colon followed by a space, ends with a colon, has a # after a space or tab, or starts with #'
+          check skills/writing-skills/SKILL.md 'A rule line is added only for a case that fails without the skill: write the case, show the no-skill failure, then add the rule line.' 'After an earlier comparison, test a change on its targeted cases first: 5 runs per case until each passes 5 of 5, then the 15-run and 30-run stages, then the whole suite; run the pre-ship check before each ship.' 'A pair with 0 passes in both arms, or all passes in both arms, is not evidence that the new text keeps the behavior.' 'Adding a rule line to a skill with no case that fails without it -- **STOP.' 'The line is obviously right, so it needs no failing case' 'FRONTMATTER: `name` + `description` starting with "Use when..."; quote a description that holds a colon followed by a space, ends with a colon, has a # after a space or tab, or starts with #' 'A rule line added to an agent file follows the same rule: write the case that fails without the line and show the failing run before the line is added.' 'Adding a rule line to an agent file with no case that fails without it -- **STOP.'
           check skills/writing-skills/references/REVIEW_INSTRUCTIONS.md '**Eval evidence** -- when the diff shortens or rewords skill text (any changed line in a rule body)' 'A missing record (evidence absent, "none", or a statement that no implementer ran), a confirmed LOSS' 'a description holding a colon followed by a space, ending with a colon, holding a # after a space or tab, or starting with # is quoted' '| Eval evidence | [+]/[-]/N/A | file:line |' '**Eval evidence** -- same test as the Step 2 item of that name' '| Eval evidence (reference file) | [+]/[-]/N/A | file:line or "no rule-line change" |'
           check agents/skill-reviewer.md 'with no eval evidence as the Eval evidence item of the Step 2 checklist in the Review Process requires is an introduced defect'
           check skills/writing-skills/references/DISPATCH_PATTERN.md 'for a diff that adds a rule line, the name of the case that fails without the skill'
@@ -1730,3 +1735,10 @@ jobs:
 
       - name: Run validate workflow guard tests
         run: sh tools/validate_workflow/tests/run.sh
+
+      - name: Check rule text comes after an eval case
+        run: |
+          set -e
+          sh tools/rule_text_order/tests/run.sh
+          sh tools/rule_text_order/check.sh origin/main
+          echo "[+] rule-text order fixtures and order check pass"

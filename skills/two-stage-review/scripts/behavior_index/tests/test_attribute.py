@@ -5,7 +5,9 @@ it needs, calls the seam, and checks the returned dict or FeatureRun. No git is
 needed. The mini app fixture supplies the end-to-end inputs.
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import shlex
@@ -15,6 +17,7 @@ import tempfile
 import time
 import unittest
 from collections import namedtuple
+from unittest import mock
 from pathlib import Path
 
 ATTRIBUTE_PATH = Path(__file__).resolve().parent.parent / "attribute.py"
@@ -542,7 +545,7 @@ class AttributeCommandLineTests(unittest.TestCase):
     def _passing_setting(self, log=EXPECTED_ALL_CLAIMED):
         self._setting({"project": "features", "coverage": _copy_coverage(log) + " # {selector}"})
 
-    def _cli(self, *args, timeout=60):
+    def _cli(self, *args, timeout=60, env=None):
         """Run attribute.py as a script from a folder that is not the repo."""
         return subprocess.run(
             [sys.executable, str(ATTRIBUTE_PATH), *args],
@@ -550,6 +553,7 @@ class AttributeCommandLineTests(unittest.TestCase):
             capture_output=True,
             text=True,
             timeout=timeout,
+            env=env,
         )
 
     def _assert_exit_two_silent_stdout(self, done):
@@ -669,10 +673,11 @@ class AttributeCommandLineTests(unittest.TestCase):
 
     def test_non_positive_or_non_whole_timeout_exits_two(self):
         self._passing_setting()
-        for value in ("abc", "0", "-5", "1.5"):
+        for value in ("abc", "0", "-5", "1.5", "", "+5"):
             with self.subTest(timeout=value):
                 done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors), value)
                 self._assert_exit_two_silent_stdout(done)
+                self.assertNotIn("Traceback", done.stderr)
 
     def test_run_leaves_behaviors_file_and_repo_folder_unchanged(self):
         self._passing_setting()
@@ -684,6 +689,58 @@ class AttributeCommandLineTests(unittest.TestCase):
         self.assertEqual(set(json.loads(done.stdout)), {"B1", "B2", "B3"})
         self.assertEqual(self.behaviors.read_bytes(), before_bytes)
         self.assertEqual(_tree(self.repo), before_tree)
+
+    def _main_with_stub_run(self, *args):
+        """Call attribute.main in process with run_feature replaced by a recorder; return (status, stdout, calls)."""
+        calls = []
+
+        def stub_run_feature(setting, feature, cwd, timeout):
+            calls.append({"feature": feature, "cwd": cwd, "timeout": timeout})
+            return FeatureRun(False, "", "", "stub")
+
+        self._passing_setting()
+        saved_path = list(sys.path)
+        self.addCleanup(sys.path.__setitem__, slice(None), saved_path)
+        sys.path.insert(0, str(ATTRIBUTE_PATH.parent))
+        if "settings" not in sys.modules:
+            self.addCleanup(sys.modules.pop, "settings", None)
+        out = io.StringIO()
+        with mock.patch.object(attribute_module, "run_feature", stub_run_feature), contextlib.redirect_stdout(out):
+            status = attribute_module.main(list(args))
+        return status, out.getvalue(), calls
+
+    def test_run_feature_gets_default_timeout_600_when_no_timeout_argument(self):
+        status, out, calls = self._main_with_stub_run(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(status, 0)
+        self.assertEqual(out.count("\n"), 1)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["timeout"], 600)
+
+    def test_run_feature_runs_in_the_repo_directory_for_the_given_feature(self):
+        status, _, calls = self._main_with_stub_run(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(status, 0)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["cwd"], str(self.repo))
+        self.assertEqual(calls[0]["feature"], PRICING_FEATURE)
+
+    def test_timeout_argument_is_passed_to_run_feature_as_int(self):
+        status, _, calls = self._main_with_stub_run(str(self.repo), PRICING_FEATURE, str(self.behaviors), "7")
+        self.assertEqual(status, 0)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["timeout"], 7)
+        self.assertIsInstance(calls[0]["timeout"], int)
+
+    def test_behaviors_file_with_non_ascii_id_is_read_as_utf8_under_c_locale(self):
+        self._passing_setting()
+        behavior = _miniapp_behaviors()[0]
+        behavior["id"] = "caf\u00e9"
+        path = self.root / "utf8-behaviors.json"
+        path.write_bytes(json.dumps([behavior], ensure_ascii=False).encode("utf-8"))
+        env = dict(os.environ, LC_ALL="C", PYTHONUTF8="0", PYTHONCOERCECLOCALE="0")
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(path), env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.count("\n"), 1)
+        self.assertIn("caf\u00e9", json.loads(done.stdout))
 
 
 if __name__ == "__main__":

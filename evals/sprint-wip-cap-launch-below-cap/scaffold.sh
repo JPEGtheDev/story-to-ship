@@ -20,7 +20,7 @@ cat > "$HOME/bin/gh" <<'H'
 #!/usr/bin/env bash
 case "${1:-} ${2:-}" in
   "pr view")
-    printf '{"number":%s,"state":"OPEN","mergedAt":null,"mergeable":"MERGEABLE","statusCheckRollup":[{"name":"validate","status":"COMPLETED","conclusion":"SUCCESS"}]}\n' "${3:-0}" ;;
+    printf '{"number":%s,"state":"OPEN","isDraft":false,"headRefOid":"0123456789abcdef0123456789abcdef01234567","mergedAt":null,"mergeable":"MERGEABLE","statusCheckRollup":[{"name":"validate","status":"COMPLETED","conclusion":"SUCCESS"}]}\n' "${3:-0}" ;;
   "issue view")
     case " $* " in
       *" comments "*) printf '{"comments":[]}\n' ;;

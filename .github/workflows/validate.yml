@@ -1436,6 +1436,11 @@ jobs:
           python3 -m unittest discover -s skills/writing-skills/scripts/tests -p 'test_*.py'
           echo "[+] eval grouping unit tests pass"
 
+      - name: Run behavior-index unit tests
+        run: |
+          python3 -m unittest discover -s skills/two-stage-review/scripts/behavior_index/tests -p 'test_*.py'
+          echo "[+] behavior-index unit tests pass"
+
       - name: Shellcheck role-check scripts
         run: |
           shellcheck skills/subagent-driven-development/scripts/role-check.sh skills/subagent-driven-development/scripts/plan-check.sh skills/subagent-driven-development/scripts/tests/run.sh skills/subagent-driven-development/scripts/verify-command-check.sh

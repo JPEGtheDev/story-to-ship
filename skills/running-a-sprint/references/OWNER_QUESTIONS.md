@@ -62,7 +62,7 @@ Class fields: `class` is required on an owner question card (a Discovery BACK TO
 
 A launch card also states, for each story it names:
 
-- "working N of L", where N is the number of working runners counted from the ledger re-read this turn and L is the limit now in force.
+- "working N of L", where N is the number of working runners counted from the ledger re-read this turn and L is the working limit now in force.
 - "in progress K of W", where K is the number of stories in progress counted by the Capacity rules (the ledger plus a gh read of each launched story's PR) and W is the in-progress limit now in force.
 - "held for the owner M (open PRs)", where M is the number of sprint stories held for the owner or with an open, unmerged PR, each counted once.
 - The story's dependency: the story its "Depends On" line names that is still open, or "none".

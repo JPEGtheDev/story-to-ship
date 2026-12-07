@@ -51,10 +51,10 @@ def _collect(lcov_paths):
     known = {}
     taken = set()
     for path in lcov_paths:
-        for source, line, block, arm, count in _read_records(path):
+        for source, line, block, arm, taken_count in _read_records(path):
             key = (source, line, block, arm)
             known[key] = (source, line)
-            if count >= 1:
+            if taken_count >= 1:
                 taken.add(key)
     return known, taken
 

@@ -80,6 +80,23 @@ class MissingAndNoneRules(unittest.TestCase):
         self.assertTrue(violations, "chunk 002 has both none and a real line")
         self.assertTrue(_mentions(violations, "002"))
 
+    def test_index_line_without_separator_is_a_real_line(self):
+        violations = check.check_assignment(ONE_CHUNK, ["001"], [], SCENARIOS)
+        self.assertEqual(violations, [])
+
+    def test_extra_field_line_is_one_real_line(self):
+        violations = check.check_assignment(
+            ONE_CHUNK, ["001 | none | extra"], ["001#1 | raised"], SCENARIOS
+        )
+        self.assertEqual(violations, [])
+
+    def test_extra_field_line_mixed_with_none_line_is_named(self):
+        violations = check.check_assignment(
+            ONE_CHUNK, ["001 | none | extra", "001 | none"], [], SCENARIOS
+        )
+        self.assertTrue(violations)
+        self.assertTrue(_mentions(violations, "001"))
+
     def test_none_line_alone_for_chunk_is_accepted(self):
         violations = check.check_assignment(
             ONE_CHUNK, ["001 | none"], [], SCENARIOS
@@ -112,6 +129,14 @@ class CoveredQuoteRules(unittest.TestCase):
             TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, verdicts, SCENARIOS
         )
         self.assertTrue(violations, "quote must match verbatim, not case-folded")
+        self.assertTrue(_mentions(violations, "001#1"))
+
+    def test_empty_covered_title_is_named(self):
+        verdicts = ['001#1 | covered by ""', "001#2 | raised"]
+        violations = check.check_assignment(
+            TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, verdicts, SCENARIOS
+        )
+        self.assertTrue(violations, "an empty title names no scenario")
         self.assertTrue(_mentions(violations, "001#1"))
 
 
@@ -164,6 +189,12 @@ class VerdictShapeRules(unittest.TestCase):
         violations = self._check_with_verdicts(verdicts)
         self.assertTrue(violations)
         self.assertTrue(_mentions(violations, "002#1"))
+
+    def test_duplicate_key_second_occurrence_gives_one_violation(self):
+        verdicts = ["001#1 | raised", '001#1 | covered by "nowhere"', "001#2 | raised"]
+        violations = self._check_with_verdicts(verdicts)
+        self.assertEqual(len(violations), 1, violations)
+        self.assertTrue(_mentions(violations, "001#1"))
 
     def test_verdict_on_chunk_with_no_index_lines_is_named(self):
         violations = check.check_assignment(
@@ -265,6 +296,95 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertTrue(result.stderr.strip(), "stderr must explain the unreadable manifest")
         self.assertEqual(result.stdout, "")
+
+    def _assert_input_error(self, result):
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertTrue(result.stderr.strip(), "stderr must explain the bad input")
+        self.assertEqual(result.stdout, "")
+
+    def test_cli_scenario_file_in_subdirectory_is_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            scenario_dir = paths[3]
+            (scenario_dir / "pricing.feature").unlink()
+            nested = scenario_dir / "nested"
+            nested.mkdir()
+            (nested / "pricing.feature").write_text(SCENARIO, encoding="utf-8")
+            result = self._run(*paths)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_cli_wrong_argument_count_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            result = self._run(paths[0], paths[1], paths[2])
+        self._assert_input_error(result)
+
+    def test_cli_manifest_that_is_a_list_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, [{"id": "001"}], INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            result = self._run(*paths)
+        self._assert_input_error(result)
+
+    def test_cli_manifest_with_chunks_string_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, {"chunks": "001"}, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            result = self._run(*paths)
+        self._assert_input_error(result)
+
+    def test_cli_chunk_without_id_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp,
+                {"chunks": [{"name": "001"}]},
+                INDEX_001_TWO_LINES + INDEX_002_NONE,
+                VERDICTS_OK,
+            )
+            result = self._run(*paths)
+        self._assert_input_error(result)
+
+    def test_cli_invalid_json_manifest_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            paths[0].write_text("{not json", encoding="utf-8")
+            result = self._run(*paths)
+        self._assert_input_error(result)
+
+    def test_cli_scenario_dir_that_is_a_file_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            not_a_dir = Path(tmp) / "scenarios-file.txt"
+            not_a_dir.write_text(SCENARIO, encoding="utf-8")
+            result = self._run(paths[0], paths[1], paths[2], not_a_dir)
+        self._assert_input_error(result)
+
+    def test_cli_missing_index_file_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            result = self._run(paths[0], Path(tmp) / "no-such-index.txt", paths[2], paths[3])
+        self._assert_input_error(result)
+
+    def test_cli_missing_verdict_file_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            result = self._run(paths[0], paths[1], Path(tmp) / "no-such-verdicts.txt", paths[3])
+        self._assert_input_error(result)
 
 
 if __name__ == "__main__":

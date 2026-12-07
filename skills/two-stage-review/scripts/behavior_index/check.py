@@ -74,6 +74,8 @@ def _content_violations(key, verdict, scenario_texts):
     if not match:
         return [f"verdict {key}: neither covered nor raised: {verdict}"]
     title = match.group(1)
+    if not title:
+        return [f"verdict {key}: covered title is empty and names no scenario"]
     if any(title in text for text in scenario_texts):
         return []
     return [f'verdict {key}: covered title "{title}" is in no scenario']

@@ -48,7 +48,7 @@ Use the **least sophisticated double** that answers your question. Reaching for 
 **Google Mock mapping:** Stub -> subclass returning constants. Fake -> subclass with setters. Mock -> `MOCK_METHOD` + `EXPECT_CALL` + `Times()`. Shunt -> `TEST_F` fixture inherits from the interface.
 
 **Key principle:** Mock the *role* (interface), not the concrete object. `MockWidget` mocks `IWidget` -- stable across implementation changes.
-Behavior tests follow the section "Behavior Tests: Fakes at Every Boundary" below; the Mock row does not apply to them.
+Behavior tests follow the section "Behavior Tests: Fakes at Every Boundary" below; they do not use the taxonomy rows above.
 
 **When NOT to use Google Mock:** If the question is "does this run without crashing?", a stub suffices. Only use a call expectation (C++ Google Mock: `EXPECT_CALL`) when the interaction itself is the behavior under test.
 
@@ -58,7 +58,7 @@ Behavior tests follow the section "Behavior Tests: Fakes at Every Boundary" belo
 
 A behavior test runs the app through its public entry and checks what the app did. It proves the behavior as the test states it and nothing else. These rules apply to behavior tests; unit tests keep the Test Double Taxonomy above. The rules hold in any language and with any test framework.
 
-- **Fake every boundary.** A boundary is any point where the code leaves the process: network, disk, database, queue, clock, randomness, name lookup. A fake is an in-memory stand-in for a boundary. MUST replace each boundary with a fake at the lowest seam that still leaves the process (a seam is a place where the code can be pointed at a different implementation). The fake MUST be seedable with data and able to fail on command. The app's own logic (retries, caching, fallbacks, serializers, validation) MUST run for real.
+- **Fake every boundary.** A boundary is any point where the code leaves the process: network, disk, database, queue, clock, randomness, name lookup. A fake is an in-memory stand-in for a boundary. MUST replace each boundary with a fake at the lowest seam that still leaves the process (a seam is a place where the code can be pointed at a different implementation). The fake MUST hold what the app sent in memory. The app's own logic (retries, caching, fallbacks, serializers, validation) MUST run for real.
 - **No call verification.** DO NOT use a mock or spy that verifies calls. The fake records what the app sent. The test MUST state the expected records and compare them with the recorded ones.
 - **Unstated effects fail.** The run MUST fail when a fake holds a record that no step of the test states, and the failure MUST name that record. MUST run this check last, after the act and the stated expectations.
 - **State absence by claiming nothing.** When the point of a behavior is that an effect does not happen, the test MUST state it with a step that claims nothing (the same final check that fails on an unstated effect), so any effect that does happen fails the run and the failure names it. DO NOT count the recorded effects and compare the count with zero, and DO NOT use an assertion that a list is empty or false for this purpose.
@@ -101,10 +101,14 @@ def checkout(queue, http_get, order):  # the made-up app
     queue.send("audit:checkout")
 
 class CheckoutBehavior(unittest.TestCase):
-    def test_checkout(self):
+    def test_Checkout_SmallOrder_SendsOrderAndAuditRecords(self):
+        # Arrange
         queue, refusals = FakeQueue(), []
+        expected = ["order:7", "audit:checkout"]
+        # Act
         checkout(queue, refusing(refusals, "http"), 7)
-        expect_records(queue, ["order:7", "audit:checkout"])
+        # Assert
+        expect_records(queue, expected)
         check_no_unclaimed(queue, refusals)
 
 unittest.main()
@@ -214,13 +218,13 @@ Facts that running apply_discount(price, code=None) shows:
 Happy path example: (100.00, "SAVE10") returns 90.00; the audit table gains 1 row (SAVE10, 100.00, 90.00); the SAVE10 count goes 41 -> 42. One test asserts the return, the row and the count.
 
 Failure checklist examples:
-- a) validation: (-5.00, "SAVE10") raises ValueError; no row is added (the ledger fake claims nothing at the end); count stays 41.
+- a) validation: (-5.00, "SAVE10") raises ValueError; no row is added (the gateway fake, the in-memory stand-in for the gateway that records the audit rows, claims nothing at the end); count stays 41.
 - b) retry recovers: gateway times out once, then succeeds; returns 90.00; 1 new row; count 41 -> 42.
-- c) retry exhausted: gateway times out on all 3 tries; returns 90.00; no row is added (stated as absence by the claim-nothing step: the ledger fake claims nothing at the end); count 41 -> 42.
-- d) fallback chain: (100.00, "SAVE10") returns 90.00 (current list's 10 percent beats legacy 15); (100.00, "OLD5") returns 95.00 (legacy only), 1 new row, count +1; (100.00, "NOPE") returns 100.00, no row is added (the ledger fake claims nothing at the end).
-- e) boundary, both sides: (9.99, "SAVE10") returns 9.99, no row is added (the ledger fake claims nothing at the end); (10.00, "SAVE10") returns 9.00, 1 new row.
+- c) retry exhausted: gateway times out on all 3 tries; returns 90.00; no row is added (stated as absence by the claim-nothing step: the gateway fake claims nothing at the end); count 41 -> 42.
+- d) fallback chain: (100.00, "SAVE10") returns 90.00 (current list's 10 percent beats legacy 15); (100.00, "OLD5") returns 95.00 (legacy only), 1 new row, count +1; (100.00, "NOPE") returns 100.00, no row is added (the gateway fake claims nothing at the end).
+- e) boundary, both sides: (9.99, "SAVE10") returns 9.99, no row is added (the gateway fake claims nothing at the end); (10.00, "SAVE10") returns 9.00, 1 new row.
 
-Optional parameter example: (100.00) with no code returns 100.00; no row is added (the ledger fake claims nothing at the end); no count changes. Applies because the code under test has the optional parameter.
+Optional parameter example: (100.00) with no code returns 100.00; no row is added (the gateway fake claims nothing at the end); no count changes. Applies because the code under test has the optional parameter.
 
 Discrete mappings example, one test each: (100.00, "SAVE20") returns 80.00, 1 new row, SAVE20 count +1; (100.00, "OLD5") is covered by the fallback chain example; SAVE10 by the happy path example.
 

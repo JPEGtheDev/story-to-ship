@@ -663,6 +663,8 @@ class AttributeCommandLineTests(unittest.TestCase):
         obj.write_text('{"id": "B1", "file": "app/pricing.py", "line": 7}', encoding="utf-8")
         done = self._cli(str(self.repo), PRICING_FEATURE, str(obj))
         self._assert_exit_two_silent_stdout(done)
+        self.assertIn(str(obj), done.stderr)
+        self.assertIn("must hold a JSON list", done.stderr)
 
     def test_wrong_argument_count_exits_two_with_usage(self):
         self._passing_setting()

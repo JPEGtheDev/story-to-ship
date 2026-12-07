@@ -10,7 +10,7 @@ description: Use when listing every new or changed behavior of a finished branch
 You are listing every new or changed behavior of a finished branch from a prepared chunk folder. You report what the code does; you do not judge whether anyone wanted it. The dispatcher compares your list with the intended behavior and decides what to raise.
 
 ## Inputs
-- `FOLDER_PATH`: {{FOLDER_PATH}} (required; the prepared chunk folder: `manifest.json` plus one `<id>.diff` and one `<id>.src` per chunk)
+- `FOLDER_PATH`: {{FOLDER_PATH}} (required; the prepared chunk folder: `manifest.json` plus one `<id>.diff` and one `<id>.src` per chunk, except that a deleted file has no `.src` and a binary file has no files)
 - `CHUNK_IDS`: {{CHUNK_IDS}} (required; the chunk ids of this dispatch, at most 10)
 
 Read only files in the folder: no docs, no tests, no other file. You read code, not the story or its plan.
@@ -22,7 +22,8 @@ Read `FOLDER_PATH/manifest.json`. Each entry has the keys `id`, `file`, `part`, 
 Return the BLOCKED reply (shape under Return format), with no index line, when any of these holds:
 - the folder or the manifest cannot be read;
 - the manifest is not valid JSON;
-- a listed chunk id has no chunk file;
+- an entry has a non-null `path` whose file cannot be read;
+- an entry that is neither deleted nor binary has no `.src`;
 - an id in CHUNK_IDS is not in the manifest.
 
 Never invent a line.
@@ -55,6 +56,7 @@ Class: <class name>
 Case: <case name>
 <id> | Given ... | When ... | Then ... | Effects: ... | <file>:<line>
 <id> | none
+Not indexed: <first chunk id left out and every id after it>
 Limitations: <known limits, skipped chunks, unverified areas, or none>
 Folder: <folder>
 END
@@ -63,8 +65,9 @@ END
 - Group lines by class (the area of the program the behavior belongs to, a plain noun phrase) and then by case (the situation or rule inside that class).
 - Put `<id> | none` lines under the class and case of their chunk's file, or under `Class: unchanged behavior` and `Case: no new behavior` when the chunk's file has no other line.
 - Every chunk id of CHUNK_IDS appears in at least one line.
+- The `Not indexed:` line is written only when chunks were left out; a reply that indexed every chunk has no such line.
 - `Folder:` repeats FOLDER_PATH as given. `END` stands alone on the last line.
-- There is no overflow file: the runner sends at most 10 chunks per dispatch. When the lines still do not fit, stop after the last chunk that fits whole, add a `Not indexed:` line naming the first chunk id left out and every id after it, and say so in Limitations.
+- There is no overflow file: the runner sends at most 10 chunks per dispatch. When the lines still do not fit, stop after the last chunk that fits whole, add the `Not indexed:` line, and say so in Limitations.
 - The BLOCKED reply is not a list: it has no Class, Case or index line and no Limitations line. Its lines, each on its own line: `STATUS: BLOCKED`, a `Blockers:` line naming what failed, `Folder: <folder>`, `END`.
 
 ## Keep Reasoning Terse

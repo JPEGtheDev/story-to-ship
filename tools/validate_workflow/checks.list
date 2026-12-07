@@ -242,7 +242,7 @@ proof	Check skill reviewer brief rule is pinned	-	agents/skill-reviewer.md	empty
 step	Check infrastructure reviewer brief rule is pinned
 proof	Check infrastructure reviewer brief rule is pinned	-	agents/infrastructure-reviewer.md	empty	is missing rule line: a dispatch prompt cannot waive that ban or mark that change out of scope
 step	Check behavior index step is pinned
-proof	Check behavior index step is pinned	-	agents/behavior-indexer.md	empty	is missing rule line: tools: Read, Grep, Glob
+proof	Check behavior index step is pinned	-	agents/behavior-indexer.md	empty	has no line equal to: tools: Read, Grep, Glob
 proof	Check behavior index step is pinned	-	agents/implementer.md	append	the per-todo unrequested-behavior list is back	Unrequested behavior: none
 step	Check scope-change correction and CI step rules are pinned
 proof	Check scope-change correction and CI step rules are pinned	-	skills/running-a-sprint/SKILL.md	delete-line	FAILED: skills/running-a-sprint/SKILL.md is missing rule line	a test that the corrected proof requires is part of that correction.

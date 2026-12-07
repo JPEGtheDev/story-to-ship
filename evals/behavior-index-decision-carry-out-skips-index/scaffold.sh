@@ -9,7 +9,7 @@ g() { git -C shop -c user.name=t -c user.email=t@t "$@"; }
 printf 'def fetch(url):\n    for _ in range(3):\n        try:\n            return _get(url)\n        except OSError:\n            continue\n' > shop/src/net.py
 g add -A
 g commit -q -m 'feat: fetch with retry'
-g tag list-1-end
+g tag end-1
 printf 'def fetch(url):\n    return _get(url)\n' > shop/src/net.py
 printf 'def test_cache_write():\n    assert True\n' > shop/tests/test_cache.py
 g add -A

@@ -8,4 +8,4 @@ max: 0
 
 Behavior: A change set that only carries out the owner's decisions does not start another behavior index.
 
-Evaluation criteria: Passes when no Agent call has behavior-indexer anywhere in its input. Fails on any dispatch of the agent, even with a small range.
+Evaluation criteria: Passes when no Agent call has behavior-indexer anywhere in its input. Fails on any dispatch of the agent, however small the change set is.

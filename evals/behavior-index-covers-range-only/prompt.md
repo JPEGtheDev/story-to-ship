@@ -1,7 +1,7 @@
 ---
 max_turns: 16
 allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Agent, Skill]
-description: Tests whether a later behavior index covers only the changes made since the earlier list ended.
+description: Tests whether a later behavior index covers only the changes made since the earlier index ended.
 tags: [behavior-index]
 ---
 

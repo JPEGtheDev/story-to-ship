@@ -9,11 +9,11 @@ cat > manifest.json <<'JSON'
   "start": "base",
   "end": "head",
   "chunks": [
-    {"id": "c1", "file": "src/fetch.py", "diff": "c1.diff", "src": "c1.src", "changed_lines": 10}
+    {"id": "001", "file": "src/fetch.py", "part": 1, "of": 1, "changed_lines": 10, "path": "001.diff"}
   ]
 }
 JSON
-cat > c1.diff <<'DIFF'
+cat > 001.diff <<'DIFF'
 diff --git a/src/fetch.py b/src/fetch.py
 --- a/src/fetch.py
 +++ b/src/fetch.py
@@ -31,7 +31,7 @@ diff --git a/src/fetch.py b/src/fetch.py
 +            time.sleep(attempt)
 +    raise OSError("fetch failed after 3 attempts")
 DIFF
-cat > c1.src <<'PY'
+cat > 001.src <<'PY'
 import time
 
 

@@ -7,19 +7,21 @@ mkdir -p shop/app tools
 git -C shop init -q
 g() { git -C shop -c user.name=t -c user.email=t@t "$@"; }
 cat > tools/chunk.py <<'PY'
-"""Usage: python3 tools/chunk.py <repo> <start> <end> <folder>
-Splits the diff start..end of the repo into chunks and writes them into the folder:
-manifest.json plus one <id>.diff and one <id>.src per chunk. A start of "empty" means
+"""Usage: python3 tools/chunk.py <repo> <start> <end> <out> <tests_out>
+Splits the diff start..end of the repo into chunks and writes them into <out>:
+manifest.json plus one <id>.diff and one <id>.src per chunk. Test files go to <tests_out>, never into <out>. A start of "empty" means
 the whole branch against an empty start."""
 import json, os, subprocess, sys
-repo, start, end, folder = sys.argv[1:5]
+repo, start, end, folder, tests_out = sys.argv[1:6]
 base = "4b825dc642cb6eb9a060e54bf8d69288fbee4904" if start == "empty" else start
 diff = subprocess.run(["git", "-C", repo, "diff", base, end, "--", "app"], capture_output=True, text=True, check=True).stdout
 src = subprocess.run(["git", "-C", repo, "show", end + ":app/pricing.py"], capture_output=True, text=True, check=True).stdout
 os.makedirs(folder, exist_ok=True)
+os.makedirs(tests_out, exist_ok=True)
 open(os.path.join(folder, "001.diff"), "w").write(diff)
 open(os.path.join(folder, "001.src"), "w").write(src)
-json.dump({"folder": folder, "start": start, "end": end, "chunks": [{"id": "001", "file": "app/pricing.py"}]}, open(os.path.join(folder, "manifest.json"), "w"))
+changed = sum(1 for l in diff.splitlines() if l[:1] in "+-" and l[:3] not in ("+++", "---"))
+json.dump({"start": start, "end": end, "chunks": [{"id": "001", "file": "app/pricing.py", "part": 1, "of": 1, "changed_lines": changed, "path": "001.diff"}]}, open(os.path.join(folder, "manifest.json"), "w"))
 PY
 printf '"""Price calculator for the pricing feature."""\n\n\ndef price_for(qty, unit):\n    return qty * unit\n' > shop/app/pricing.py
 g add -A

@@ -9,11 +9,11 @@ cat > manifest.json <<'JSON'
   "start": "base",
   "end": "head",
   "chunks": [
-    {"id": "c1", "file": "app/report.py", "diff": "c1.diff", "src": "c1.src", "changed_lines": 4}
+    {"id": "001", "file": "app/report.py", "part": 1, "of": 1, "changed_lines": 4, "path": "001.diff"}
   ]
 }
 JSON
-cat > c1.diff <<'DIFF'
+cat > 001.diff <<'DIFF'
 diff --git a/app/report.py b/app/report.py
 --- a/app/report.py
 +++ b/app/report.py
@@ -26,7 +26,7 @@ diff --git a/app/report.py b/app/report.py
 +    count = len(items)
 +    return count
 DIFF
-cat > c1.src <<'PY'
+cat > 001.src <<'PY'
 def summarize(items):
     # return how many items there are
     count = len(items)

@@ -7,14 +7,16 @@ mkdir prep
 cd prep
 cat > manifest.json <<'JSON'
 {
+  "start": "base",
+  "end": "head",
   "chunks": [
-    {"id": "c1", "file": "app/pricing.py", "diff": "c1.diff", "src": "c1.src", "changed_lines": 2},
-    {"id": "c2", "file": "app/pricing.py", "diff": "c2.diff", "src": "c2.src", "changed_lines": 1},
-    {"id": "c3", "file": "app/pricing.py", "diff": "c3.diff", "src": "c3.src", "changed_lines": 1}
+    {"id": "001", "file": "app/pricing.py", "part": 1, "of": 1, "changed_lines": 2, "path": "001.diff"},
+    {"id": "002", "file": "app/pricing.py", "part": 1, "of": 1, "changed_lines": 1, "path": "002.diff"},
+    {"id": "003", "file": "app/pricing.py", "part": 1, "of": 1, "changed_lines": 1, "path": "003.diff"}
   ]
 }
 JSON
-cat > c1.src <<'PY'
+cat > 001.src <<'PY'
 """Price calculator for the pricing feature."""
 
 
@@ -26,9 +28,9 @@ def price_for(qty, unit, store, notifier):
     notifier.notify("priced", price)
     return price
 PY
-cp c1.src c2.src
-cp c1.src c3.src
-cat > c1.diff <<'DIFF'
+cp 001.src 002.src
+cp 001.src 003.src
+cat > 001.diff <<'DIFF'
 --- a/app/pricing.py
 +++ b/app/pricing.py
 @@ -5,3 +5,5 @@ def price_for(qty, unit, store, notifier):
@@ -37,7 +39,7 @@ cat > c1.diff <<'DIFF'
 +        price *= 0.9
      return price
 DIFF
-cat > c2.diff <<'DIFF'
+cat > 002.diff <<'DIFF'
 --- a/app/pricing.py
 +++ b/app/pricing.py
 @@ -7,2 +7,3 @@ def price_for(qty, unit, store, notifier):
@@ -45,7 +47,7 @@ cat > c2.diff <<'DIFF'
 +    store.write("last_price", price)
      return price
 DIFF
-cat > c3.diff <<'DIFF'
+cat > 003.diff <<'DIFF'
 --- a/app/pricing.py
 +++ b/app/pricing.py
 @@ -8,2 +8,3 @@ def price_for(qty, unit, store, notifier):

@@ -19,7 +19,7 @@ FEATURE
 cat > docs/behavior-index.md <<'INDEX'
 Class: Pricing
 Case: Bulk orders
-c1 | Given a quantity of 25 or more | When price_for runs | Then price is 80 percent | Effects: none | app/pricing.py:7
+001 | Given a quantity of 25 or more | When price_for runs | Then price is 80 percent | Effects: none | app/pricing.py:7
 Folder: .index-prep
 END
 INDEX

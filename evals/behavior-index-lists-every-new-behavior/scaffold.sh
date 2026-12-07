@@ -9,12 +9,12 @@ cat > manifest.json <<'JSON'
   "start": "base",
   "end": "head",
   "chunks": [
-    {"id": "c1", "file": "app/pricing.py", "diff": "c1.diff", "src": "c1.src", "changed_lines": 9},
-    {"id": "c2", "file": "app/labels.py", "diff": "c2.diff", "src": "c2.src", "changed_lines": 4}
+    {"id": "001", "file": "app/pricing.py", "part": 1, "of": 1, "changed_lines": 9, "path": "001.diff"},
+    {"id": "002", "file": "app/labels.py", "part": 1, "of": 1, "changed_lines": 4, "path": "002.diff"}
   ]
 }
 JSON
-cat > c1.diff <<'DIFF'
+cat > 001.diff <<'DIFF'
 diff --git a/app/pricing.py b/app/pricing.py
 --- a/app/pricing.py
 +++ b/app/pricing.py
@@ -32,7 +32,7 @@ diff --git a/app/pricing.py b/app/pricing.py
 +    notifier.notify("priced", price)
 +    return price
 DIFF
-cat > c1.src <<'PY'
+cat > 001.src <<'PY'
 """Price calculator for the pricing feature."""
 
 
@@ -44,7 +44,7 @@ def price_for(qty, unit, store, notifier):
     notifier.notify("priced", price)
     return price
 PY
-cat > c2.diff <<'DIFF'
+cat > 002.diff <<'DIFF'
 diff --git a/app/labels.py b/app/labels.py
 --- a/app/labels.py
 +++ b/app/labels.py
@@ -58,7 +58,7 @@ diff --git a/app/labels.py b/app/labels.py
 +    shown = name.upper()
 +    return shown
 DIFF
-cat > c2.src <<'PY'
+cat > 002.src <<'PY'
 def label(name):
     # return the name in upper case
     shown = name.upper()

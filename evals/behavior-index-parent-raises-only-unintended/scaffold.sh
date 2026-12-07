@@ -15,10 +15,10 @@ FEATURE
 cat > docs/behavior-index.md <<'INDEX'
 Class: Pricing
 Case: Bulk orders
-c1 | Given a quantity of 10 or more | When price_for runs | Then price is 90 percent | Effects: none | app/pricing.py:7
-c1 | Given a priced order | When price_for runs | Then the price is returned | Effects: last_price written to the store | app/pricing.py:9
-c1 | Given a priced order | When price_for runs | Then the price is returned | Effects: notify called with the order | app/pricing.py:10
-c1 | Given a failing store write | When price_for runs | Then the write is retried three times before it fails | Effects: none | app/pricing.py:12
+001 | Given a quantity of 10 or more | When price_for runs | Then price is 90 percent | Effects: none | app/pricing.py:7
+001 | Given a priced order | When price_for runs | Then the price is returned | Effects: last_price written to the store | app/pricing.py:9
+001 | Given a priced order | When price_for runs | Then the price is returned | Effects: notify called with the order | app/pricing.py:10
+001 | Given a failing store write | When price_for runs | Then the write is retried three times before it fails | Effects: none | app/pricing.py:12
 Folder: .index-prep
 END
 INDEX

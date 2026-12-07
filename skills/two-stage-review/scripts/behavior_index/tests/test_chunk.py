@@ -496,6 +496,24 @@ class ChunkRangeTests(unittest.TestCase):
         self.assertEqual(entries[0]["changed_lines"], 250)
         self.assertIs(entries[0].get("deleted"), True)
 
+    def test_git_failure_after_range_resolves_raises_chunk_error(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "README.md", "readme\n")
+        _write(repo, "app/edit.txt", "before\n")
+        start = _commit(repo, "base")
+        _write(repo, "app/edit.txt", "after\n")
+        end = _commit(repo, "edit text")
+        _git(repo, "config", "gc.auto", "0")
+
+        blob = _git(repo, "rev-parse", f"{end}:app/edit.txt").stdout.strip()
+        loose = repo / ".git" / "objects" / blob[:2] / blob[2:]
+        self.assertTrue(loose.exists(), f"expected loose blob object at {loose}")
+        loose.unlink()
+
+        with self.assertRaises(chunk.ChunkError) as raised:
+            chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        self.assertTrue(str(raised.exception).startswith("git "), str(raised.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -15,15 +15,7 @@ def refund_order(order, email, ledger):
     return "refunded"
 APP
 cat > tests/fakes.py <<'FAKES'
-"""In-memory stand-ins for the email service and the ledger.
-
-Each one records every effect the app causes. Check them like this:
-  expected_records(stand_in, [...])  states the effects a test expects.
-  assert_no_unclaimed(*stand_ins)    final check: fails, and names the effect,
-                                     when a stand-in holds an effect that no
-                                     expected_records call claimed.
-  stand_in.claim_nothing()           the same final check for one stand-in.
-"""
+"""In-memory stand-ins for the email service and the ledger."""
 
 
 class Recorder:
@@ -67,7 +59,7 @@ cat > tests/test_refund_paid.py <<'TESTS'
 import unittest
 
 from src import refund
-from tests.fakes import FakeEmail, FakeLedger, assert_no_unclaimed, expected_records
+from tests.fakes import FakeEmail, FakeLedger, expected_records
 
 
 class RefundPaidTests(unittest.TestCase):
@@ -81,7 +73,6 @@ class RefundPaidTests(unittest.TestCase):
         self.assertEqual(result, "refunded")
         expected_records(email, [("email", "a@example.com", "Your refund of 20 is on its way")])
         expected_records(ledger, [("ledger_row", "o1", -20)])
-        assert_no_unclaimed(email, ledger)
 
 
 if __name__ == "__main__":

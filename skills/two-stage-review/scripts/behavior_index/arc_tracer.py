@@ -95,10 +95,15 @@ def _branch_sites(code):
 
 
 def _first_site_per_line(sites):
-    """Keep one site per line, skipping sites whose two arms share a successor."""
+    """Keep one site per line, skipping sites whose two arms share a successor.
+
+    A site whose fall-through successor is the same line as the jump itself
+    is internal flow within the line (the first test of `a and b`), not an
+    arm of the statement, so it is skipped too.
+    """
     chosen = {}
     for line, fall, jump in sites:
-        if fall == jump or line in chosen:
+        if fall == jump or fall == line or line in chosen:
             continue
         chosen[line] = (fall, jump)
     return chosen

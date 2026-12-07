@@ -265,6 +265,56 @@ class ArcTracerTest(unittest.TestCase):
         self.assertIn(ternary_line, da)
         self.assertEqual([key for key in brda if key[0] == ternary_line], [])
 
+    def test_and_condition_on_one_line_reports_both_arms_once(self):
+        root = _make_tree(self)
+        name = _unique("and_arms")
+        src = """\
+            def both(x):
+                if x > 0 and x < 5:
+                    return 1
+                return 2
+            """
+        _write_files(root, {name + ".py": src})
+
+        def call_both(mods):
+            mods[0].both(1)
+            mods[0].both(9)
+
+        entry = _make_entry(self, [root], [name], call_both)
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        if_line = _lineno(src, "if x > 0 and x < 5:")
+        brda = records[name + ".py"]["brda"]
+        arms = [key for key in brda if key[0] == if_line]
+        self.assertEqual(len(arms), 2, arms)
+        self.assertEqual(brda.get((if_line, 0)), "1")
+        self.assertEqual(brda.get((if_line, 1)), "1")
+
+    def test_or_condition_on_one_line_reports_both_arms_once(self):
+        root = _make_tree(self)
+        name = _unique("or_arms")
+        src = """\
+            def either(x):
+                if x < 0 or x > 5:
+                    return 1
+                return 2
+            """
+        _write_files(root, {name + ".py": src})
+
+        def call_both(mods):
+            mods[0].either(9)
+            mods[0].either(3)
+
+        entry = _make_entry(self, [root], [name], call_both)
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        if_line = _lineno(src, "if x < 0 or x > 5:")
+        brda = records[name + ".py"]["brda"]
+        arms = [key for key in brda if key[0] == if_line]
+        self.assertEqual(len(arms), 2, arms)
+        self.assertEqual(brda.get((if_line, 0)), "1")
+        self.assertEqual(brda.get((if_line, 1)), "1")
+
     def test_if_with_separate_body_line_writes_brda_arms(self):
         root = _make_tree(self)
         name = _unique("split_arms")

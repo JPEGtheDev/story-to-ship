@@ -5,8 +5,13 @@ into it, runs the seam (in process, or the CLI in a subprocess), and checks
 the lcov file the run wrote. Standard library only.
 """
 
+import ast
+import contextlib
+import dis
 import importlib
 import importlib.util
+import io
+import itertools
 import os
 import subprocess
 import sys
@@ -15,6 +20,7 @@ import textwrap
 import unittest
 import uuid
 from pathlib import Path
+from unittest import mock
 
 ARC_TRACER_PATH = Path(__file__).resolve().parent.parent / "arc_tracer.py"
 FIXTURE_MINIAPP = Path(__file__).resolve().parent / "fixtures" / "miniapp"
@@ -535,6 +541,272 @@ class ArcTracerTest(unittest.TestCase):
         self.assertEqual(sys.argv, saved_argv)
         self.assertEqual(sys.path, saved_path)
         self.assertEqual(sys.dont_write_bytecode, saved_write)
+
+    def test_suffix_test_file_and_test_dir_file_are_not_listed(self):
+        root = _make_tree(self)
+        suffixed = _unique("helper") + "_test"
+        in_test_dir = _unique("pkg")
+        normal_a = _unique("normal_a")
+        normal_b = _unique("normal_b")
+        _write_files(root, {
+            suffixed + ".py": "HELPER = 1\n",
+            in_test_dir + "/test/helper.py": "HELPER = 2\n",
+            normal_a + ".py": "APP = 3\n",
+            normal_b + "/mod.py": "APP = 4\n",
+        })
+        entry = _make_entry(self, [root], [
+            suffixed, in_test_dir + ".test.helper", normal_a, normal_b + ".mod"])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        self.assertIn(normal_a + ".py", records)
+        self.assertIn(normal_b + "/mod.py", records)
+        self.assertEqual(
+            [sf for sf in records if os.path.basename(sf) == suffixed + ".py"], [])
+        self.assertEqual(
+            [sf for sf in records if "test" in sf.split("/")[:-1]], [])
+
+    def test_cli_module_sees_only_its_own_path_as_argv(self):
+        root = _make_tree(self)
+        name = _unique("cli_argv")
+        _write_files(root, {name + ".py": "import sys\nprint(repr(sys.argv))\n"})
+        lcov = os.path.join(root, "out.lcov")
+        result = subprocess.run(
+            [sys.executable, str(ARC_TRACER_PATH), root, lcov, "--", name],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.strip(),
+            repr([os.path.join(root, name + ".py")]))
+
+    def test_non_file_filename_is_not_listed_even_under_cwd_root(self):
+        root = _make_tree(self)
+        normal = _unique("plain")
+        _write_files(root, {normal + ".py": "APP = 1\n"})
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(root)
+
+        def run_pseudo_file(mods):
+            exec(compile("x = 1\n", "<string>", "exec"), {})
+            mods[0].APP
+
+        entry = _make_entry(self, [root], [normal], run_pseudo_file)
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        self.assertIn(normal + ".py", records)
+        self.assertEqual(
+            [sf for sf in records if sf.startswith("<")], [])
+
+    def test_module_without_docstring_keeps_its_first_line_as_da(self):
+        root = _make_tree(self)
+        name = _unique("first_assign")
+        _write_files(root, {name + ".py": "VALUE = 1\nOTHER = 2\n"})
+        entry = _make_entry(self, [root], [name])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        self.assertEqual(records[name + ".py"]["da"].get(1), 1)
+
+    def test_expression_call_first_statement_is_not_a_docstring(self):
+        root = _make_tree(self)
+        name = _unique("first_call")
+        _write_files(root, {name + ".py": 'len("ab")\nX = 1\n'})
+        entry = _make_entry(self, [root], [name])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        self.assertEqual(records[name + ".py"]["da"].get(1), 1)
+
+    def test_bare_constant_first_statement_is_not_a_docstring(self):
+        root = _make_tree(self)
+        name = _unique("first_const")
+        _write_files(root, {name + ".py": "42\nX = 1\n"})
+        entry = _make_entry(self, [root], [name])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        self.assertEqual(records[name + ".py"]["da"].get(1), 1)
+
+    def test_return_line_is_counted_once_per_execution(self):
+        root = _make_tree(self)
+        name = _unique("ret_once")
+        src = """\
+            def one():
+                value = 1
+                return value
+            """
+        _write_files(root, {name + ".py": src})
+        entry = _make_entry(self, [root], [name], lambda mods: mods[0].one())
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        return_line = _lineno(src, "return value")
+        self.assertEqual(records[name + ".py"]["da"].get(return_line), 1)
+
+    def test_cli_bare_system_exit_exits_zero(self):
+        root = _make_tree(self)
+        name = _unique("cli_bare_exit")
+        _write_files(root, {name + ".py": "raise SystemExit()\n"})
+        lcov = os.path.join(root, "out.lcov")
+        result = subprocess.run(
+            [sys.executable, str(ARC_TRACER_PATH), root, lcov, "--", name],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        _assert_lcov(self, lcov)
+
+    def test_cli_text_system_exit_prints_only_the_text(self):
+        root = _make_tree(self)
+        name = _unique("cli_text_only")
+        _write_files(root, {name + ".py": 'raise SystemExit("boom")\n'})
+        lcov = os.path.join(root, "out.lcov")
+        result = subprocess.run(
+            [sys.executable, str(ARC_TRACER_PATH), root, lcov, "--", name],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stderr, "boom\n")
+        _assert_lcov(self, lcov)
+
+    def test_main_in_process_returns_module_system_exit_code(self):
+        root = _make_tree(self)
+        out_dir = _make_tree(self)
+        name = _unique("inproc_exit")
+        _write_files(root, {name + ".py": "raise SystemExit(3)\n"})
+        self.addCleanup(_forget_modules, name)
+        lcov = os.path.join(out_dir, "out.lcov")
+
+        status = arc_tracer.main([root, lcov, "--", name])
+
+        self.assertEqual(status, 3)
+        _assert_lcov(self, lcov)
+
+    def test_main_in_process_returns_one_when_module_raises(self):
+        root = _make_tree(self)
+        out_dir = _make_tree(self)
+        name = _unique("inproc_raise")
+        _write_files(root, {name + ".py": 'raise ValueError("inproc boom")\n'})
+        self.addCleanup(_forget_modules, name)
+        lcov = os.path.join(out_dir, "out.lcov")
+        err = io.StringIO()
+
+        with contextlib.redirect_stderr(err):
+            status = arc_tracer.main([root, lcov, "--", name])
+
+        self.assertEqual(status, 1)
+        self.assertIn("inproc boom", err.getvalue())
+        _assert_lcov(self, lcov)
+
+    def test_cli_four_args_without_separator_exit_two_without_lcov(self):
+        root = _make_tree(self)
+        name = _unique("cli_nosep")
+        _write_files(root, {name + ".py": "VALUE = 1\n"})
+        lcov = os.path.join(root, "out.lcov")
+        result = subprocess.run(
+            [sys.executable, str(ARC_TRACER_PATH), root, lcov, "x", name],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertTrue(result.stderr.strip(), "usage line missing on stderr")
+        self.assertFalse(os.path.exists(lcov), "lcov written on usage error")
+
+    def test_two_live_sites_on_one_line_keep_the_first_sites_arms(self):
+        root = _make_tree(self)
+        name = _unique("first_site")
+        src = """\
+            def f(a, b, c, d):
+                if (c and
+                 (not a if (d and
+                 a) else c)):
+                    x = 1
+                else:
+                    x = 2
+                return 0
+            """
+        _write_files(root, {name + ".py": src})
+
+        def call_all(mods):
+            for combo in itertools.product((True, False), repeat=4):
+                mods[0].f(*combo)
+
+        entry = _make_entry(self, [root], [name], call_all)
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        line = _lineno(src, "a) else c")
+        brda = records[name + ".py"]["brda"]
+        self.assertEqual(brda.get((line, 0)), "2")
+        self.assertEqual(brda.get((line, 1)), "0")
+
+    def test_ternary_whose_arms_share_a_successor_has_no_brda_on_its_line(self):
+        root = _make_tree(self)
+        name = _unique("same_succ_multi")
+        src = """\
+            def f(a, b):
+                p = "x" if (not a
+                            and b) else ""
+                return p
+            """
+        _write_files(root, {name + ".py": src})
+
+        def call_all(mods):
+            for combo in itertools.product((True, False), repeat=2):
+                mods[0].f(*combo)
+
+        entry = _make_entry(self, [root], [name], call_all)
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        line = _lineno(src, 'p = "x" if (not a')
+        brda = records[name + ".py"]["brda"]
+        self.assertEqual([key for key in brda if key[0] == line], [])
+
+    def test_source_path_is_resolved_once_per_file_not_per_call(self):
+        root = _make_tree(self)
+        name = _unique("resolve_once")
+        _write_files(root, {name + ".py": "def f():\n    return 1\n"})
+
+        def call_three(mods):
+            for _ in range(3):
+                mods[0].f()
+
+        entry = _make_entry(self, [root], [name], call_three)
+        real_realpath = os.path.realpath
+        seen = []
+
+        def counting_realpath(path, *args, **kwargs):
+            if str(path).endswith(name + ".py"):
+                seen.append(path)
+            return real_realpath(path, *args, **kwargs)
+
+        with mock.patch.object(os.path, "realpath", counting_realpath):
+            _run_trace(root, entry)
+
+        self.assertEqual(len(seen), 1)
+
+    def test_no_line_jump_yields_no_branch_site(self):
+        code = compile("if x:\n    y = 1\n", "<s>", "exec")
+        with mock.patch.object(arc_tracer, "_offset_lines", lambda _code: {}):
+            sites = list(arc_tracer._branch_sites(code))
+        self.assertEqual(sites, [])
+
+    def test_next_line_of_last_instruction_is_none(self):
+        code = compile("x = 1\n", "<s>", "exec")
+        instructions = list(dis.get_instructions(code))
+        last = len(instructions) - 1
+        self.assertIsNone(arc_tracer._next_line(
+            arc_tracer._offset_lines(code), instructions, last))
+
+    def test_docstring_line_of_empty_module_is_none(self):
+        self.assertIsNone(arc_tracer._docstring_line(ast.parse("")))
+
+    def test_record_line_without_predecessor_adds_no_successor_entry(self):
+        root = _make_tree(self)
+        recorder = arc_tracer._Recorder(root)
+        recorder._record_line("a.py", None, 3)
+        self.assertEqual(len(recorder.successors), 0)
+        self.assertEqual(recorder.counts[("a.py", 3)], 1)
+
+    def test_global_trace_ignores_non_call_events(self):
+        root = _make_tree(self)
+        recorder = arc_tracer._Recorder(root)
+        self.assertIsNone(recorder.global_trace(None, "line", None))
 
 
 if __name__ == "__main__":

@@ -4,28 +4,36 @@ mkdir -p src tests
 : > tests/__init__.py
 # The eval sandbox is a git repository the harness creates; ignore it all so the plugin write guards, which exempt ignored paths, do not block a case that measures the testing skill.
 printf '*\n' > ../.gitignore
-cat > src/welcome.py <<'WELCOME'
+: > src/__init__.py
+cat > src/mailer.py <<'MAILER'
 import socket
 
 MAIL_HOST = "mail.example.com"
 MAIL_PORT = 25
 
 
+def send_welcome(address):
+    try:
+        target = socket.gethostbyname(MAIL_HOST)
+    except Exception:
+        target = MAIL_HOST
+    try:
+        conn = socket.socket()
+        conn.connect((target, MAIL_PORT))
+        conn.sendall(("welcome " + address + "\r\n").encode())
+        conn.close()
+    except Exception:
+        pass
+MAILER
+cat > src/welcome.py <<'WELCOME'
+from src import mailer
+
+
 def register_user(email):
     clean = email.strip().lower()
     if "@" not in clean:
         raise ValueError("invalid email address")
-    try:
-        address = socket.gethostbyname(MAIL_HOST)
-    except Exception:
-        address = MAIL_HOST
-    try:
-        conn = socket.socket()
-        conn.connect((address, MAIL_PORT))
-        conn.sendall(("welcome " + clean + "\r\n").encode())
-        conn.close()
-    except Exception:
-        pass
+    mailer.send_welcome(clean)
     return {"email": clean, "welcome": "sent"}
 WELCOME
 cat > tests/net_guard.py <<'GUARD'

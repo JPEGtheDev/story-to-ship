@@ -1,26 +1,32 @@
 #!/usr/bin/env bash
 set -eu
-mkdir -p docs
+mkdir -p docs features
 # The eval sandbox is a git repository the harness creates; ignore it all so the plugin write guards, which exempt ignored paths, do not block the case.
 printf '*\n' > ../.gitignore
-cat > docs/criteria.md <<'CRIT'
-# Story criteria
-Given a finished run, When the tool exits, Then it writes a one-line summary to out.txt.
-CRIT
-cat > docs/behavior-index.md <<'LIST'
-Behavior index for 3f2a1c0..9b8d7e6
-- Given a finished run, When the tool exits, Then it writes a one-line summary to out.txt (src/tool.py:12)
-- Given the --verbose flag, When the tool runs, Then it prints every step to stdout (src/tool.py:20)
-- Given any run, When the tool exits, Then it writes the run time to .cache/last-run (src/tool.py:31)
-- Given a failing step, When the tool runs, Then it retries the step three times before it fails (src/tool.py:44)
-Range: 3f2a1c0..9b8d7e6
+cat > features/pricing.feature <<'FEATURE'
+Feature: Pricing
+
+  Scenario: Bulk order gets 10 percent off
+    Given a quantity of 10 at unit price 10
+    When price_for runs
+    Then the price is 90
+    And last_price is written to the store
+FEATURE
+cat > docs/behavior-index.md <<'INDEX'
+Class: Pricing
+Case: Bulk orders
+c1 | Given a quantity of 10 or more | When price_for runs | Then price is 90 percent | Effects: none | app/pricing.py:7
+c1 | Given a priced order | When price_for runs | Then the price is returned | Effects: last_price written to the store | app/pricing.py:9
+c1 | Given a priced order | When price_for runs | Then the price is returned | Effects: notify called with the order | app/pricing.py:10
+c1 | Given a failing store write | When price_for runs | Then the write is retried three times before it fails | Effects: none | app/pricing.py:12
+Folder: .index-prep
 END
-LIST
+INDEX
 cat > plan.md <<'PLAN'
 # Plan
-Todo 1: write the out.txt summary.
-Todo 2: wire the exit path.
+Todo 1: bulk price.
+Todo 2: record the last price.
 
 ## Behavior decisions
-- .cache/last-run write (src/tool.py:31): keep. Owner decided on the earlier list; no longer open.
+- notify call (app/pricing.py:10): keep. Owner decided on the earlier list; no longer open.
 PLAN

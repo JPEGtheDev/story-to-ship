@@ -118,19 +118,27 @@ def _read_text(path):
     return Path(path).read_text(encoding="utf-8")
 
 
-def _read_manifest(path):
-    manifest = json.loads(_read_text(path))
+def _require_chunks_list(manifest, path):
     if not isinstance(manifest, dict) or not isinstance(manifest.get("chunks"), list):
         raise ValueError(f"manifest {path} has no chunks list")
+
+
+def _read_manifest(path):
+    manifest = json.loads(_read_text(path))
+    _require_chunks_list(manifest, path)
     _chunk_ids(manifest)
     return manifest
 
 
-def _read_scenarios(directory):
+def _scenario_files(directory):
     root = Path(directory)
     if not root.is_dir():
         raise ValueError(f"scenario directory {directory} is not a directory")
-    return [path.read_text(encoding="utf-8") for path in sorted(root.rglob("*")) if path.is_file()]
+    return [path for path in sorted(root.rglob("*")) if path.is_file()]
+
+
+def _read_scenarios(directory):
+    return [_read_text(path) for path in _scenario_files(directory)]
 
 
 def _load_inputs(argv):

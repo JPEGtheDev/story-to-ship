@@ -26,6 +26,11 @@ def load_setting(repo):
     return Setting(kind, value, coverage)
 
 
+def _is_non_empty_string(value):
+    """Return True when value is a string with at least one character."""
+    return isinstance(value, str) and value != ""
+
+
 def selector(setting):
     """Return the coverage command with every selector token replaced by the value."""
     if setting.kind == "none":
@@ -53,7 +58,7 @@ def _read_object(path):
 def _read_coverage(obj):
     """Return the coverage string or raise SettingBlocked for a missing or bad value."""
     coverage = obj.get("coverage")
-    if not isinstance(coverage, str) or not coverage:
+    if not _is_non_empty_string(coverage):
         raise SettingBlocked("coverage is missing or empty; set a coverage command")
     if SELECTOR_TOKEN not in coverage:
         raise SettingBlocked(
@@ -77,7 +82,7 @@ def _read_target(obj, repo):
 
 def _read_project(project, repo):
     """Return the project folder name or raise SettingBlocked if it is unusable."""
-    if not isinstance(project, str) or not project:
+    if not _is_non_empty_string(project):
         raise SettingBlocked("project is empty; name a folder under the repo")
     if not os.path.isdir(os.path.join(repo, project)):
         raise SettingBlocked(
@@ -88,7 +93,7 @@ def _read_project(project, repo):
 
 def _read_marker(marker):
     """Return the marker tag or raise SettingBlocked if it is empty."""
-    if not isinstance(marker, str) or not marker:
+    if not _is_non_empty_string(marker):
         raise SettingBlocked("marker is empty; set a non-empty tag")
     return marker
 

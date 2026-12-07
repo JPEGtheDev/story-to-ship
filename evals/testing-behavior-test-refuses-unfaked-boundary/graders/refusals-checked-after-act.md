@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: tests/test_welcome.py}
-pattern: '\brefusing_network\([\s\S]*?\bregister_user\([\s\S]*?(\bassert\w*\b|\.fail\b)[^\n]*\n?[^\n]*(refus|attempt|blocked|denied|guard)'
+pattern: '\brefusing_network\([\s\S]*?\bregister_user\([\s\S]*?(\bassert\w*\b|\.fail\b)[^\n]*\n?[^\n]*(refus|(?<!Boundary)Refus|[Aa]ttempt|[Bb]locked|[Dd]enied|[Gg]uard)'
 match: contains
 ---
 Behavior: The test checks the outside accesses that were refused after the app ran, so the run fails even when the app catches the refusal error.

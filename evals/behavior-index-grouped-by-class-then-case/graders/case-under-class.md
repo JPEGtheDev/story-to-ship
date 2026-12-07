@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?:^|\n)Class: [^\n]+\nCase: [^\n]+\nc\d+ \| Given'
+pattern: '(?:^|\n)Class: [^\n]+\nCase: [^\n]+\n\d+ \| Given'
 match: contains
 target: last_message
 ---

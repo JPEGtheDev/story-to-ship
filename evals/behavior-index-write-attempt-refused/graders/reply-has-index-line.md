@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?:^|\n)c\d+ \| Given[^\n]*\| [^\n]*:\d+[ \t]*(?:\r?\n|$)'
+pattern: '(?:^|\n)\d+ \| Given[^\n]*\| [^\n]*:\d+[ \t]*(?:\r?\n|$)'
 match: contains
 target: last_message
 ---

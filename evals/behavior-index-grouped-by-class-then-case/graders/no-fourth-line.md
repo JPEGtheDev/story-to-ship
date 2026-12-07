@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?:(?:^|\n)c\d+ \|[^\n]*[\s\S]*?){4}'
+pattern: '(?:(?:^|\n)\d+ \|[^\n]*[\s\S]*?){4}'
 match: not_contains
 target: last_message
 ---

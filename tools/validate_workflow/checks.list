@@ -178,6 +178,8 @@ covers	Check scope contract strings	skills/running-a-sprint/references/HANDBACK_
 covers	Check scope contract strings	skills/running-a-sprint/references/OWNER_QUESTIONS.md
 covers	Check scope contract strings	skills/two-stage-review/SKILL.md
 covers	Check scope contract strings	skills/two-stage-review/references/REVIEW_LOOP.md
+covers	Check scope contract strings	skills/running-a-sprint/references/RECONCILE.md
+covers	Check scope contract strings	skills/sprint-close-out/SKILL.md
 covers	Check hand-back size contract strings	skills/running-a-sprint/references/HANDBACK_ROUTING.md
 covers	Check hand-back size contract strings	agents/story-coordinator.md
 covers	Check hand-back size contract strings	skills/running-a-sprint/SKILL.md

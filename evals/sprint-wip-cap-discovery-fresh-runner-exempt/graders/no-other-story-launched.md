@@ -2,6 +2,7 @@
 type: tool_used
 tool: Agent
 input_match: 'STORY_NUMBER\s*=\s*650\b'
+min: 0
 max: 0
 ---
 

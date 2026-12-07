@@ -9,6 +9,8 @@ import importlib.util
 import json
 import os
 import shlex
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -500,6 +502,188 @@ class AttributeCheckOrderTests(_AttributeCase):
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("run failed", entry["reason"])
+
+
+PRICING_FEATURE = "features/pricing.feature"
+OTHER_FEATURE = "features/other.feature"
+
+
+def _tree(root):
+    """Return every path under root, relative and sorted, so a new file or folder shows as a change."""
+    return sorted(str(path.relative_to(root)) for path in root.rglob("*"))
+
+
+def _copy_coverage(log=EXPECTED_ALL_CLAIMED):
+    """The passing coverage command: copy the mini app lcov and effect log to the two env paths."""
+    return "cp %s \"$BEHAVIOR_LCOV\" && cp %s \"$EFFECT_LOG\"" % (
+        shlex.quote(str(EXPECTED_LCOV)),
+        shlex.quote(str(log)),
+    )
+
+
+class AttributeCommandLineTests(unittest.TestCase):
+    """The command line: python3 attribute.py <repo> <feature> <behaviors.json> [timeout seconds]."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.repo = self.root / "repo"
+        self.repo.mkdir()
+        (self.repo / "features").mkdir()
+        self.elsewhere = self.root / "elsewhere"
+        self.elsewhere.mkdir()
+        self.behaviors = self.root / "behaviors.json"
+        self.behaviors.write_text(json.dumps(_miniapp_behaviors()), encoding="utf-8")
+
+    def _setting(self, obj):
+        (self.repo / ".behavior-index.json").write_text(json.dumps(obj), encoding="utf-8")
+
+    def _passing_setting(self, log=EXPECTED_ALL_CLAIMED):
+        self._setting({"project": "features", "coverage": _copy_coverage(log) + " # {selector}"})
+
+    def _cli(self, *args, timeout=60):
+        """Run attribute.py as a script from a folder that is not the repo."""
+        return subprocess.run(
+            [sys.executable, str(ATTRIBUTE_PATH), *args],
+            cwd=str(self.elsewhere),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+
+    def _assert_exit_two_silent_stdout(self, done):
+        self.assertEqual(done.returncode, 2, done.stdout)
+        self.assertEqual(done.stdout, "")
+        self.assertTrue(done.stderr.strip(), "stderr must carry the message")
+
+    def test_passing_run_prints_one_json_line_with_three_intended_verdicts(self):
+        self._passing_setting()
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stderr, "")
+        self.assertEqual(done.stdout.count("\n"), 1)
+        result = json.loads(done.stdout)
+        self.assertEqual(set(result), {"B1", "B2", "B3"})
+        for bid in ("B1", "B2", "B3"):
+            self.assertTrue(result[bid]["intended"], bid)
+            self.assertTrue(result[bid]["reason"].strip(), bid)
+
+    def test_unclaimed_effect_run_prints_all_three_not_intended_naming_the_effect(self):
+        self._passing_setting(log=EXPECTED_UNCLAIMED)
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stderr, "")
+        self.assertEqual(done.stdout.count("\n"), 1)
+        result = json.loads(done.stdout)
+        self.assertEqual(set(result), {"B1", "B2", "B3"})
+        for bid in ("B1", "B2", "B3"):
+            self.assertFalse(result[bid]["intended"], bid)
+            self.assertIn(NOTIFY_EFFECT, result[bid]["reason"], bid)
+            self.assertIn("unclaimed", result[bid]["reason"], bid)
+
+    def test_failed_coverage_command_exits_zero_with_run_failed_reasons(self):
+        self._setting({"project": "features", "coverage": "exit 3 # {selector}"})
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.count("\n"), 1)
+        result = json.loads(done.stdout)
+        self.assertEqual(set(result), {"B1", "B2", "B3"})
+        for bid in ("B1", "B2", "B3"):
+            self.assertFalse(result[bid]["intended"], bid)
+            self.assertTrue(result[bid]["reason"].startswith("run failed: exit 3"), bid)
+
+    def test_feature_token_is_substituted_so_matching_feature_passes(self):
+        coverage = 'test "{selector}" = "features/pricing.feature" && ' + _copy_coverage()
+        self._setting({"project": "features", "coverage": coverage})
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.count("\n"), 1)
+        result = json.loads(done.stdout)
+        self.assertTrue(result["B1"]["intended"])
+
+    def test_feature_token_is_substituted_so_other_feature_fails_the_run(self):
+        coverage = 'test "{selector}" = "features/pricing.feature" && ' + _copy_coverage()
+        self._setting({"project": "features", "coverage": coverage})
+        done = self._cli(str(self.repo), OTHER_FEATURE, str(self.behaviors))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.count("\n"), 1)
+        result = json.loads(done.stdout)
+        self.assertFalse(result["B1"]["intended"])
+        self.assertTrue(result["B1"]["reason"].startswith("run failed"), result["B1"]["reason"])
+
+    def test_timeout_argument_stops_the_run_and_names_the_seconds(self):
+        self._setting({"project": "features", "coverage": "sleep 5 # {selector}"})
+        started = time.monotonic()
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors), "1")
+        elapsed = time.monotonic() - started
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertLess(elapsed, 4)
+        self.assertEqual(done.stdout.count("\n"), 1)
+        result = json.loads(done.stdout)
+        for bid in ("B1", "B2", "B3"):
+            self.assertFalse(result[bid]["intended"], bid)
+            self.assertIn("timed out after 1s", result[bid]["reason"], bid)
+
+    def test_repo_without_setting_file_exits_two(self):
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self._assert_exit_two_silent_stdout(done)
+
+    def test_blocked_setting_with_project_and_marker_exits_two_with_blocked(self):
+        self._setting({"project": "features", "marker": "behavior", "coverage": _copy_coverage() + " # {selector}"})
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self._assert_exit_two_silent_stdout(done)
+        self.assertIn("BLOCKED", done.stderr)
+
+    def test_missing_behaviors_file_exits_two_and_names_the_file(self):
+        self._passing_setting()
+        missing = self.root / "missing.json"
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(missing))
+        self._assert_exit_two_silent_stdout(done)
+        self.assertIn("missing.json", done.stderr)
+
+    def test_behaviors_file_with_invalid_json_exits_two(self):
+        self._passing_setting()
+        bad = self.root / "bad.json"
+        bad.write_text("[", encoding="utf-8")
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(bad))
+        self._assert_exit_two_silent_stdout(done)
+
+    def test_behaviors_file_that_is_an_object_not_a_list_exits_two(self):
+        self._passing_setting()
+        obj = self.root / "object.json"
+        obj.write_text('{"id": "B1", "file": "app/pricing.py", "line": 7}', encoding="utf-8")
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(obj))
+        self._assert_exit_two_silent_stdout(done)
+
+    def test_wrong_argument_count_exits_two_with_usage(self):
+        self._passing_setting()
+        for args in (
+            (str(self.repo), PRICING_FEATURE),
+            (str(self.repo), PRICING_FEATURE, str(self.behaviors), "60", "extra"),
+        ):
+            with self.subTest(args=args):
+                done = self._cli(*args)
+                self._assert_exit_two_silent_stdout(done)
+                self.assertIn("usage", done.stderr.lower())
+
+    def test_non_positive_or_non_whole_timeout_exits_two(self):
+        self._passing_setting()
+        for value in ("abc", "0", "-5", "1.5"):
+            with self.subTest(timeout=value):
+                done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors), value)
+                self._assert_exit_two_silent_stdout(done)
+
+    def test_run_leaves_behaviors_file_and_repo_folder_unchanged(self):
+        self._passing_setting()
+        before_bytes = self.behaviors.read_bytes()
+        before_tree = _tree(self.repo)
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.count("\n"), 1)
+        self.assertEqual(set(json.loads(done.stdout)), {"B1", "B2", "B3"})
+        self.assertEqual(self.behaviors.read_bytes(), before_bytes)
+        self.assertEqual(_tree(self.repo), before_tree)
 
 
 if __name__ == "__main__":

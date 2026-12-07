@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 from collections import namedtuple
 
 Setting = namedtuple("Setting", ["kind", "value", "coverage"])
@@ -90,3 +91,21 @@ def _read_marker(marker):
     if not isinstance(marker, str) or not marker:
         raise SettingBlocked("marker is empty; set a non-empty tag")
     return marker
+
+
+def main(argv):
+    """Print the setting for the one repo argument as JSON; return the exit status."""
+    if len(argv) != 1:
+        sys.stderr.write("usage: settings.py <repo>\n")
+        return 2
+    try:
+        setting = load_setting(argv[0])
+    except SettingBlocked as error:
+        sys.stderr.write("BLOCKED: %s\n" % error)
+        return 2
+    sys.stdout.write(json.dumps(setting._asdict()) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

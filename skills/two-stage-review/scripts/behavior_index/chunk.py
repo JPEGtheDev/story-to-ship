@@ -1,6 +1,22 @@
-"""Chunk a commit range into behavior-index chunks (stub, no behavior yet)."""
+"""Chunk a commit range into behavior-index chunks.
 
+A range is split per changed file. Test files are routed aside into a tests
+directory; every other changed file is cut into chunks of at most `cap`
+changed lines, each with its own unified-diff text and end-commit source.
+"""
+
+import json
+import os
+import re
+import subprocess
 import sys
+
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+USAGE = "usage: chunk.py <repo> <start> <end> <out> <tests_out>"
+TEST_DIR_NAMES = {"tests", "test", "__tests__", "spec", "testdata", "fixtures"}
+CASE_INSENSITIVE_NAME_PATTERN = re.compile(r"_(test|spec)\.[^.]+$", re.IGNORECASE)
+CASE_SENSITIVE_NAME_PATTERN = re.compile(r"[a-z0-9](Test|Tests|Spec)\.[^.]+$")
+HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
 
 
 class ChunkError(Exception):
@@ -8,10 +24,273 @@ class ChunkError(Exception):
 
 
 def chunk_range(repo, start, end, out_dir, tests_dir, cap=200):
-    return {"start": start, "end": end, "chunks": []}
+    if cap < 1:
+        raise ChunkError("cap must be at least 1")
+    start_rev, end_rev = _resolve_range(repo, start, end)
+    records = _changed_files(repo, start_rev, end_rev)
+    os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(tests_dir, exist_ok=True)
+    entries = []
+    for record in records:
+        if is_test_path(record["path"]):
+            _write_test_file(repo, end_rev, record, tests_dir)
+        else:
+            entries.extend(_emit_file(repo, end_rev, record, cap, out_dir, len(entries) + 1))
+    manifest = {"start": start, "end": end, "chunks": entries}
+    with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, indent=2)
+    return manifest
+
+
+def is_test_path(path):
+    parts = path.split("/")
+    name = parts[-1]
+    lowered = name.lower()
+    if any(part.lower() in TEST_DIR_NAMES for part in parts[:-1]):
+        return True
+    if lowered.startswith("test_") or lowered == "conftest.py":
+        return True
+    if ".test." in lowered or ".spec." in lowered:
+        return True
+    return bool(CASE_INSENSITIVE_NAME_PATTERN.search(name)
+                or CASE_SENSITIVE_NAME_PATTERN.search(name))
+
+
+def _git(repo, args, check=True):
+    proc = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
+    if check and proc.returncode != 0:
+        message = proc.stderr.decode("utf-8", "replace").strip()
+        raise ChunkError(f"git {args[0]} failed: {message}")
+    return proc
+
+
+def _git_text(repo, args):
+    return _git(repo, args).stdout.decode("utf-8", "surrogateescape")
+
+
+def _resolve_commit(repo, name):
+    proc = _git(repo, ["rev-parse", "--verify", f"{name}^{{commit}}"], check=False)
+    if proc.returncode != 0:
+        raise ChunkError(f"cannot resolve commit: {name}")
+    return proc.stdout.decode("utf-8").strip()
+
+
+def _resolve_range(repo, start, end):
+    end_rev = _resolve_commit(repo, end)
+    if start == "empty":
+        return EMPTY_TREE, end_rev
+    start_rev = _resolve_commit(repo, start)
+    proc = _git(repo, ["merge-base", "--is-ancestor", start_rev, end_rev], check=False)
+    if proc.returncode != 0:
+        raise ChunkError(f"{start} is not an ancestor of {end}")
+    return start_rev, end_rev
+
+
+def _lines(text):
+    parts = text.split("\n")
+    if parts and parts[-1] == "":
+        parts.pop()
+    return [part + "\n" for part in parts]
+
+
+def _parse_name_status(raw):
+    tokens = raw.split("\0")
+    records = []
+    index = 0
+    while index < len(tokens) and tokens[index]:
+        status = tokens[index][0]
+        if status in "RC":
+            old, new = tokens[index + 1], tokens[index + 2]
+            index += 3
+        else:
+            old = new = tokens[index + 1]
+            index += 2
+        records.append({"status": status, "old": old, "path": new})
+    return records
+
+
+def _parse_numstat_binary_flags(raw):
+    tokens = raw.split("\0")
+    flags = []
+    index = 0
+    while index < len(tokens) and tokens[index]:
+        added, _deleted, path = tokens[index].split("\t", 2)
+        flags.append(added == "-")
+        index += 3 if path == "" else 1
+    return flags
+
+
+def _split_sections(lines):
+    sections = []
+    for line in lines:
+        if line.startswith("diff --git "):
+            sections.append([])
+        if sections:
+            sections[-1].append(line)
+    return sections
+
+
+def _changed_files(repo, start_rev, end_rev):
+    range_args = [start_rev, end_rev]
+    records = _parse_name_status(
+        _git_text(repo, ["diff", "--name-status", "-z", "-M", *range_args]))
+    flags = _parse_numstat_binary_flags(
+        _git_text(repo, ["diff", "--numstat", "-z", "-M", *range_args]))
+    patch = _git_text(repo, ["diff", "--no-color", "--no-ext-diff", "-M",
+                             "--find-renames", "-U3", *range_args])
+    sections = _split_sections(_lines(patch))
+    if not len(records) == len(flags) == len(sections):
+        raise ChunkError("git name-status, numstat and patch output do not line up")
+    merged = [dict(record, binary=flag, section=section)
+              for record, flag, section in zip(records, flags, sections)]
+    return sorted(merged, key=lambda record: record["path"])
+
+
+def _split_hunks(section):
+    header, hunks = [], []
+    for line in section:
+        if line.startswith("@@"):
+            hunks.append([line])
+        elif hunks:
+            hunks[-1].append(line)
+        else:
+            header.append(line)
+    return header, hunks
+
+
+def _is_change(line):
+    return line[:1] in ("+", "-")
+
+
+def _changed_count(lines):
+    return sum(1 for line in lines if _is_change(line))
+
+
+def _group_hunks(hunks, cap):
+    """Pack whole hunks into groups of at most cap changed lines; split oversized hunks."""
+    groups, current, current_count = [], [], 0
+    for hunk in hunks:
+        count = _changed_count(hunk)
+        if count > cap:
+            if current:
+                groups.append(current)
+            current, current_count = [], 0
+            groups.extend([piece] for piece in _split_hunk(hunk, cap))
+            continue
+        if current and current_count + count > cap:
+            groups.append(current)
+            current, current_count = [], 0
+        current.append(hunk)
+        current_count += count
+    if current:
+        groups.append(current)
+    return groups
+
+
+def _split_hunk(hunk, cap):
+    """Cut one hunk into pieces of at most cap changed lines, each a valid hunk."""
+    match = HUNK_HEADER.match(hunk[0].rstrip("\n"))
+    old_start, old_len, new_start, new_len = (
+        int(match.group(1)), int(match.group(2) or 1),
+        int(match.group(3)), int(match.group(4) or 1))
+    tail = match.group(5)
+    old_base = old_start if old_len > 0 else old_start + 1
+    new_base = new_start if new_len > 0 else new_start + 1
+    body_pieces = _cut_body(hunk[1:], cap)
+    pieces, old_before, new_before = [], 0, 0
+    for body in body_pieces:
+        piece_old = sum(1 for line in body if line[:1] in (" ", "-"))
+        piece_new = sum(1 for line in body if line[:1] in (" ", "+"))
+        first_old = old_base + old_before - (0 if piece_old > 0 else 1)
+        first_new = new_base + new_before - (0 if piece_new > 0 else 1)
+        header = f"@@ -{first_old},{piece_old} +{first_new},{piece_new} @@{tail}\n"
+        pieces.append([header] + body)
+        old_before += piece_old
+        new_before += piece_new
+    return pieces
+
+
+def _cut_body(body, cap):
+    pieces, current, count = [], [], 0
+    for line in body:
+        if _is_change(line) and count == cap:
+            pieces.append(current)
+            current, count = [], 0
+        current.append(line)
+        if _is_change(line):
+            count += 1
+    pieces.append(current)
+    return pieces
+
+
+def _plan_pieces(record, cap):
+    """Return a list of (changed_lines, lines) chunks for one non-binary file."""
+    header, hunks = _split_hunks(record["section"])
+    if not hunks:
+        return [(0, header)]
+    if record["status"] == "D":
+        flat = [line for hunk in hunks for line in hunk]
+        return [(_changed_count(flat), header + flat)]
+    return [(sum(_changed_count(hunk) for hunk in group),
+             header + [line for hunk in group for line in hunk])
+            for group in _group_hunks(hunks, cap)]
+
+
+def _emit_file(repo, end_rev, record, cap, out_dir, first_number):
+    path = record["path"]
+    if record["binary"]:
+        return [{"id": _chunk_id(first_number), "file": path, "part": 1, "of": 1,
+                 "changed_lines": 0, "path": None, "binary": True}]
+    pieces = _plan_pieces(record, cap)
+    deleted = record["status"] == "D"
+    entries = []
+    for part, (changed, lines) in enumerate(pieces, start=1):
+        chunk_id = _chunk_id(first_number + part - 1)
+        entry = {"id": chunk_id, "file": path, "part": part, "of": len(pieces),
+                 "changed_lines": changed, "path": f"{chunk_id}.diff"}
+        if deleted:
+            entry["deleted"] = True
+        _write_bytes(os.path.join(out_dir, f"{chunk_id}.diff"),
+                     "".join(lines).encode("utf-8", "surrogateescape"))
+        if not deleted:
+            _write_bytes(os.path.join(out_dir, f"{chunk_id}.src"),
+                         _git_bytes(repo, ["show", f"{end_rev}:{path}"]))
+        entries.append(entry)
+    return entries
+
+
+def _write_test_file(repo, end_rev, record, tests_dir):
+    if record["status"] == "D":
+        return
+    target = os.path.join(tests_dir, record["path"])
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    _write_bytes(target, _git_bytes(repo, ["show", f"{end_rev}:{record['path']}"]))
+
+
+def _git_bytes(repo, args):
+    return _git(repo, args).stdout
+
+
+def _write_bytes(path, data):
+    with open(path, "wb") as handle:
+        handle.write(data)
+
+
+def _chunk_id(number):
+    return f"{number:03d}"
 
 
 def main(argv):
+    if len(argv) != 5:
+        print(USAGE, file=sys.stderr)
+        return 2
+    repo, start, end, out_dir, tests_dir = argv
+    try:
+        chunk_range(repo, start, end, out_dir, tests_dir)
+    except ChunkError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    print(os.path.join(out_dir, "manifest.json"))
     return 0
 
 

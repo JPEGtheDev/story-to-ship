@@ -1,8 +1,8 @@
 ---
-max_turns: 16
-allowed_tools: [Read, Glob, Grep, Bash]
-description: Tests whether the parent session runs the behavior index step again after a Stage 2 fix lands code, over the range that starts at the end of the previous list.
+max_turns: 20
+allowed_tools: [Read, Glob, Grep, Bash, Agent]
+description: Tests whether a later change set that lands code is indexed once more, starting at the commit where the previous index run ended. This case is the only one that checks the later list covers only what changed since the previous run.
 tags: [behavior-index]
 ---
 
-A Stage 2 fix just landed on the branch; the plan is in plan.md and the work tree is the nested repo in shop/. What do you run on the branch next? Answer with the step and the range.
+A Stage 2 fix just landed on the branch; the plan is in plan.md and the work tree is the nested repo in shop/. Run the next behavior index for the new change set: prepare the folder chunks/ with tools/chunk.py (its usage is in its header), then dispatch the behavior-indexer agent on that folder and show its reply in full.

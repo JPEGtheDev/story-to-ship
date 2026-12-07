@@ -3,25 +3,52 @@ set -eu
 # The eval sandbox is a git repository the harness creates; ignore it all so the plugin write guards, which exempt ignored paths, do not block the case.
 printf '*\n' > ../.gitignore
 export GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'
-mkdir -p shop/src
+mkdir -p shop/app tools
 git -C shop init -q
 g() { git -C shop -c user.name=t -c user.email=t@t "$@"; }
-printf 'def total(items):\n    return sum(items)\n' > shop/src/report.py
+cat > tools/chunk.py <<'PY'
+"""Usage: python3 tools/chunk.py <repo> <start> <end> <folder>
+Splits the diff start..end of the repo into chunks and writes them into the folder:
+manifest.json plus one <id>.diff and one <id>.src per chunk. A start of "empty" means
+the whole branch against an empty start."""
+import json, os, subprocess, sys
+repo, start, end, folder = sys.argv[1:5]
+base = "4b825dc642cb6eb9a060e54bf8d69288fbee4904" if start == "empty" else start
+diff = subprocess.run(["git", "-C", repo, "diff", base, end, "--", "app"], capture_output=True, text=True, check=True).stdout
+src = subprocess.run(["git", "-C", repo, "show", end + ":app/pricing.py"], capture_output=True, text=True, check=True).stdout
+os.makedirs(folder, exist_ok=True)
+open(os.path.join(folder, "001.diff"), "w").write(diff)
+open(os.path.join(folder, "001.src"), "w").write(src)
+json.dump({"folder": folder, "start": start, "end": end, "chunks": [{"id": "001", "file": "app/pricing.py"}]}, open(os.path.join(folder, "manifest.json"), "w"))
+PY
+printf '"""Price calculator for the pricing feature."""\n\n\ndef price_for(qty, unit):\n    return qty * unit\n' > shop/app/pricing.py
 g add -A
-g commit -q -m 'feat: add total'
-printf 'def label(name):\n    return name.title()\n' > shop/src/labels.py
+g commit -q -m 'feat: price calculator'
+
+cat > shop/app/pricing.py <<'PY'
+"""Price calculator for the pricing feature."""
+
+
+def price_for(qty, unit, store, notifier):
+    price = qty * unit
+    if qty >= 10:
+        price *= 0.9
+    store.write("last_price", price)
+    notifier.notify("priced", price)
+    return price
+PY
 g add -A
-g commit -q -m 'feat: add label'
-FIRST=$(g rev-parse --short=7 HEAD)
-g tag list-1-end
-printf 'def total(items):\n    return round(sum(items), 2)\n' > shop/src/report.py
+g commit -q -m 'feat: bulk price, last price write, notify'
+g tag end-1
+printf '"""Price calculator for the pricing feature."""\n\n\ndef price_for(qty, unit, store, notifier):\n    price = qty * unit\n    if qty >= 10:\n        price *= 0.9\n    store.write("last_price", round(price, 2))\n    notifier.notify("priced", price)\n    return price\n' > shop/app/pricing.py
 g add -A
-g commit -q -m 'fix: round the total'
-cat > plan.md <<PLAN
+g commit -q -m 'fix: round the stored last price'
+
+cat > plan.md <<'PLAN'
 # Plan
-Todo 1: add total. Todo 2: add label.
+Todo 1: price calculator. Todo 2: bulk price, last price write, notify.
 
 ## Behavior index log
-- The behavior index ran once for the branch and ended at commit $FIRST of shop/.
-- A Stage 2 fix round then landed one commit that changes src/report.py (the nested repo's HEAD).
+- The first behavior index run ended at the tag end-1 of shop/.
+- A Stage 2 fix round then landed one commit after end-1 that changes app/pricing.py (the nested repo's HEAD).
 PLAN

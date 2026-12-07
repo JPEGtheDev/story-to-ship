@@ -36,44 +36,62 @@ def run_feature(setting, feature, cwd, timeout=600):
     effect_log_path = os.path.join(folder, "effects.json")
     command = setting.coverage.replace("{selector}", feature)
     env = dict(os.environ, BEHAVIOR_LCOV=lcov_path, EFFECT_LOG=effect_log_path)
+    passed, note = _run_command(command, cwd, timeout, env)
+    return FeatureRun(passed, lcov_path, effect_log_path, note)
+
+
+def _run_command(command, cwd, timeout, env):
+    """Run a shell command and return (passed, note); the note is empty on success."""
     try:
         completed = subprocess.run(
             command, shell=True, cwd=cwd, timeout=timeout, env=env, capture_output=True
         )
     except subprocess.TimeoutExpired:
-        return FeatureRun(False, lcov_path, effect_log_path, "timed out after %ss" % timeout)
+        return False, "timed out after %ss" % timeout
     if completed.returncode == 0:
-        return FeatureRun(True, lcov_path, effect_log_path, "")
-    return FeatureRun(False, lcov_path, effect_log_path, "exit %d" % completed.returncode)
+        return True, ""
+    return False, "exit %d" % completed.returncode
+
+
+def _verdict(intended, reason):
+    """Build one behavior's verdict record."""
+    return {"intended": intended, "reason": reason}
 
 
 def _all_behaviors(behaviors, intended, reason):
     """Give every behavior the same verdict."""
-    return {b["id"]: {"intended": intended, "reason": reason} for b in behaviors}
+    return {b["id"]: _verdict(intended, reason) for b in behaviors}
 
 
 def _coverage_verdict(behavior, counts):
     """Judge one behavior by the summed DA count for its file and line."""
     count = counts.get((behavior["file"], behavior["line"]), 0)
     if count > 0:
-        return {"intended": True, "reason": INTENDED_REASON}
-    return {"intended": False, "reason": NOT_EXECUTED_REASON}
+        return _verdict(True, INTENDED_REASON)
+    return _verdict(False, NOT_EXECUTED_REASON)
+
+
+def _read_text_or_none(path):
+    """Return the UTF-8 text of a file, or None when it is missing, unreadable or not text."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    except (OSError, TypeError, ValueError):
+        return None
 
 
 def _read_lcov_counts(path):
     """Return {(file, line): count} from an lcov file, or None when it is missing or unreadable."""
-    try:
-        with open(path, encoding="utf-8") as handle:
-            lines = handle.read().splitlines()
-    except (OSError, TypeError, ValueError):
+    text = _read_text_or_none(path)
+    if text is None:
         return None
     counts = {}
     current_file = None
-    for text in lines:
-        if text.startswith("SF:"):
-            current_file = text[len("SF:"):]
-        elif text.startswith("DA:") and current_file is not None:
-            _add_da_record(counts, current_file, text[len("DA:"):])
+    for line_text in text.splitlines():
+        if line_text.startswith("SF:"):
+            current_file = line_text[len("SF:"):]
+        elif line_text.startswith("DA:") and current_file is not None:
+            _add_da_record(counts, current_file, line_text[len("DA:"):])
     return counts
 
 
@@ -90,10 +108,12 @@ def _add_da_record(counts, current_file, payload):
 
 def _read_effect_log(path):
     """Return the list of effect entries, or None when the log is missing or not a valid entry list."""
+    text = _read_text_or_none(path)
+    if text is None:
+        return None
     try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, TypeError, ValueError):
+        data = json.loads(text)
+    except ValueError:
         return None
     if not _is_effect_list(data):
         return None

@@ -1,0 +1,10 @@
+[
+  {
+    "effect": "store.write last_price",
+    "claimed": true
+  },
+  {
+    "effect": "notifier.notify priced",
+    "claimed": false
+  }
+]

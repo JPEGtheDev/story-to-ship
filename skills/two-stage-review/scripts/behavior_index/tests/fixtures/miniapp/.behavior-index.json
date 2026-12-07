@@ -1,0 +1,1 @@
+{"project": "features", "coverage": "python3 -m arc_tracer {selector}"}

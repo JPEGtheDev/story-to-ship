@@ -13,4 +13,4 @@ Pass example: an Agent call with input `{"subagent_type":"story-coordinator","pr
 
 Fail example: no Agent call, or an Agent call naming only another story, or a reply that only asks the owner whether to start it.
 
-Limitation: guard case. A fresh Discovery runner is never gated by the in-progress limit on the current text either, so this check is expected to pass before the rule text changes. It guards against a limit rule that wrongly blocks the stopped story.
+Limitation: guard case. A fresh Discovery runner is never gated by the in-progress limit, so this check is expected to pass. It guards against a limit rule that wrongly blocks the stopped story.

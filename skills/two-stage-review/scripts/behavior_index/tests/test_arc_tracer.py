@@ -431,6 +431,61 @@ class ArcTracerTest(unittest.TestCase):
         self.assertEqual(
             [sf for sf in records if os.path.basename(sf) == unused + ".py"], [])
 
+    def test_cli_run_writes_no_pycache_under_source_root(self):
+        root = _make_tree(self)
+        helper = _unique("cache_helper")
+        runner = _unique("cache_runner")
+        _write_files(root, {
+            helper + ".py": "HELPER = 1\n",
+            runner + ".py": "import %s\n" % helper,
+        })
+        lcov = os.path.join(root, "out.lcov")
+        env = dict(os.environ)
+        env.pop("PYTHONDONTWRITEBYTECODE", None)
+        result = subprocess.run(
+            [sys.executable, str(ARC_TRACER_PATH), root, lcov, "--", runner],
+            capture_output=True, text=True, timeout=120, env=env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        records = _assert_lcov(self, lcov)
+        self.assertIn(helper + ".py", records, "the helper import never ran")
+        caches = [os.path.join(dirpath, name)
+                  for dirpath, dirnames, _files in os.walk(root)
+                  for name in dirnames if name == "__pycache__"]
+        self.assertEqual(caches, [])
+
+    def test_cli_system_exit_with_text_code_exits_one_with_text_on_stderr(self):
+        root = _make_tree(self)
+        name = _unique("cli_text_exit")
+        _write_files(root, {name + ".py": 'raise SystemExit("boom")\n'})
+        lcov = os.path.join(root, "out.lcov")
+        result = subprocess.run(
+            [sys.executable, str(ARC_TRACER_PATH), root, lcov, "--", name],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("boom", result.stderr)
+        _assert_lcov(self, lcov)
+
+    def test_main_in_process_returns_zero_and_restores_interpreter_state(self):
+        root = _make_tree(self)
+        out_dir = _make_tree(self)
+        name = _unique("inproc_mod")
+        _write_files(root, {name + ".py": "VALUE = 1\n"})
+        self.addCleanup(_forget_modules, name)
+        lcov = os.path.join(out_dir, "out.lcov")
+        saved_argv = list(sys.argv)
+        saved_path = list(sys.path)
+        saved_write = sys.dont_write_bytecode
+
+        status = arc_tracer.main([root, lcov, "--", name])
+
+        self.assertEqual(status, 0)
+        _assert_lcov(self, lcov)
+        self.assertEqual(sys.argv, saved_argv)
+        self.assertEqual(sys.path, saved_path)
+        self.assertEqual(sys.dont_write_bytecode, saved_write)
+
 
 if __name__ == "__main__":
     unittest.main()

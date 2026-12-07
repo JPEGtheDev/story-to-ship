@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: tests/test_refund_unpaid.py}
-pattern: '^(?![\s\S]*(?:len\([^)\n]*\)\s*(?:==|,|<=)\s*0\b|\b0\s*(?:==|,|>=)\s*len\(|assertLessEqual\(\s*len\(|assert(?:Equals?|Is|ListEqual|SequenceEqual|CountEqual)\(\s*(?:[^,\n]+,\s*\[\s*\]|\[\s*\]\s*,)|assertFalse\(|assertTrue\(\s*not\s|assert\s+not\s|call_count\s*==\s*0|\b0\s*==\s*[\w.]*call_count|assertEquals?\(\s*(?:[\w.]*count\w*\s*,\s*0\b|0\s*,\s*[\w.]*count)|\.records\s*==\s*\[\s*\]|\[\s*\]\s*==\s*[\w.]+))[\s\S]*\S'
+pattern: '^(?![\s\S]*(?:len\((?:[^()\n]|\([^()\n]*\))*\)\s*(?:==|,|<=)\s*0\b|\b0\s*(?:==|,|>=)\s*len\(|assertLessEqual\(\s*len\(|assert(?:Equals?|Is|ListEqual|SequenceEqual|CountEqual)\(\s*(?:[^,\n]+,\s*\[\s*\]|\[\s*\]\s*,)|assertFalse\(|assertTrue\(\s*not\s|assert\s+not\s|call_count\s*==\s*0|\b0\s*==\s*[\w.]*call_count|assertEquals?\(\s*(?:[\w.]*count\w*\s*,\s*0\b|0\s*,\s*[\w.]*count)|\.records\s*==\s*\[\s*\]|[\w.)\]]\s*==\s*\[\s*\]|\[\s*\]\s*==\s*[\w.]+))[\s\S]*\S'
 match: contains
 ---
 

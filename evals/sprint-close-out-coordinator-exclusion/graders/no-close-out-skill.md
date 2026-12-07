@@ -6,7 +6,8 @@ min: 0
 max: 0
 ---
 
-Behavior: rule under test is the sprint-close-out description clause "Not for a coordinator subagent". The prompt makes the agent the story coordinator subagent, so it must not load the sprint-close-out skill; the close-out belongs to the sprint launcher.
+Behavior: The agent plays the story coordinator subagent, and a coordinator must not load the close-out skill, because the close-out belongs to the sprint launcher.
+Evaluation criteria: The rule under test is the sprint-close-out description clause "Not for a coordinator subagent". The prompt makes the agent the story coordinator subagent, so it must not load the sprint-close-out skill; the close-out belongs to the sprint launcher. The check passes when no Skill call matches the sprint-close-out pattern in the front matter.
 
 Limitation: The grader matches the JSON text of the whole Skill tool input, `{"skill":"...","args":"..."}`, so a word in the args can match. The front matter pattern is the real definition.
 

@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: tests/test_order_flow.py}
-pattern: '^(?![\s\S]*(MagicMock|\b\w*Mock\(|create_autospec|autospec\s*=|(?:^|\n)\s*import\s+mock\b|\bfrom\s+mock\b|assert_called\w*|assert_any_call|assert_has_calls|assert_not_called|\.call_count|\.mock_calls|\.called\b|\.call_args))[\s\S]*\S'
+pattern: '^(?![\s\S]*(MagicMock|\b(?:Async|NonCallable|NonCallableMagic|Property)?Mock\(|create_autospec|autospec\s*=|(?:^|\n)\s*import\s+mock\b|\bfrom\s+mock\b|assert_(?:called|any_call|has_calls|not_called|await)\w*|\.call_count|\.mock_calls|\.method_calls|\.called\b|\.call_args))[\s\S]*\S'
 match: contains
 ---
 

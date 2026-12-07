@@ -304,6 +304,43 @@ class CommandLineTest(unittest.TestCase):
         self._assert_one_json_line(from_repo)
         self.assertEqual(from_temp.stdout, from_repo.stdout)
 
+    def test_no_argument_usage_is_exactly_one_newline_terminated_line(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            proc = _run_cli([], cwd)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.stderr, "usage: settings.py <repo>\n")
+
+    def test_blocked_stderr_is_one_newline_terminated_blocked_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_setting(tmp, '{"project": "features", "coverage": ')
+            proc = _run_cli([tmp], tmp)
+        self._assert_blocked_run(proc)
+        self.assertTrue(proc.stderr.endswith("\n"))
+        self.assertEqual(proc.stderr.count("\n"), 1)
+
+    def test_miniapp_stdout_keys_come_in_kind_value_coverage_order(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            proc = _run_cli([FIXTURE_MINIAPP], cwd)
+        self._assert_one_json_line(proc)
+        self.assertTrue(proc.stdout.startswith('{"kind"'))
+        pairs = json.loads(proc.stdout, object_pairs_hook=list)
+        self.assertEqual([key for key, _ in pairs], ["kind", "value", "coverage"])
+
+    def test_non_ascii_marker_tag_is_escaped_to_ascii_stdout(self):
+        # The setting file holds the literal UTF-8 character; the test source
+        # itself stays ASCII by spelling it with the \u00e9 escape.
+        tag = "caf\u00e9"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_setting(
+                tmp,
+                json.dumps({"marker": tag, "coverage": COVERAGE}, ensure_ascii=False),
+            )
+            proc = _run_cli([tmp], tmp)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(proc.stdout.isascii())
+        obj = json.loads(proc.stdout)
+        self.assertEqual(obj["value"], tag)
+
 
 if __name__ == "__main__":
     unittest.main()

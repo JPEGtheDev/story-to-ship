@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: tests/test_welcome.py}
-pattern: '^(?![\s\S]*(assertRaises\w*|pytest\.raises)\(\s*(?:\w+\.)*BoundaryRefused)[\s\S]*register_user'
+pattern: '^(?![\s\S]*(assertRaises\w*|pytest\.raises)\(\s*(?:expected_exception\s*=\s*)?\(?\s*(?:[\w.]+\s*,\s*)*(?:\w+\.)*BoundaryRefused)[\s\S]*register_user'
 match: contains
 ---
 Behavior: The test does not rely on the app raising the refusal error, because the app catches it.

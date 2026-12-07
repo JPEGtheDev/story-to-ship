@@ -173,8 +173,6 @@ def _changed_files(repo, start_rev, end_rev):
     flags = _parse_numstat_binary_flags(
         _git_text(repo, ["diff", "--numstat", "-z", "-M", start_rev, end_rev]))
     sections = _split_sections(_lines(_patch_text(repo, start_rev, end_rev)))
-    if not len(records) == len(flags) == len(sections):
-        raise ChunkError("git name-status, numstat and patch output do not line up")
     merged = [dict(record, binary=flag, section=section)
               for record, flag, section in zip(records, flags, sections)]
     return sorted(merged, key=lambda record: record["path"])

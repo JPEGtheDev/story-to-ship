@@ -7,6 +7,7 @@ manifest.json from disk, so an unimplemented seam fails on an assertion.
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -412,6 +413,88 @@ class ChunkRangeTests(unittest.TestCase):
         manifest = _read_manifest(self, out)
 
         self.assertEqual([c["changed_lines"] for c in manifest["chunks"]], [10, 10, 5])
+
+    def test_cap_of_0_raises_chunk_error(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "README.md", "readme\n")
+        start = _commit(repo, "base")
+        _write(repo, "app/zero.py", "zero = 1\n")
+        end = _commit(repo, "add zero")
+
+        with self.assertRaises(chunk.ChunkError):
+            chunk.chunk_range(str(repo), start, end, str(out), str(tests), cap=0)
+
+    def test_non_git_repo_path_raises_chunk_error(self):
+        repo, out, tests = self._workspace()
+        plain = repo.parent / "plain"
+        plain.mkdir()
+
+        with self.assertRaises(chunk.ChunkError):
+            chunk.chunk_range(str(plain), "HEAD", "HEAD", str(out), str(tests))
+
+    def test_non_utf8_text_byte_round_trips_through_diff_and_src(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "README.md", "readme\n")
+        start = _commit(repo, "base")
+        latin = b"caf\xe9\nplain ascii\n"
+        _write(repo, "app/latin.txt", latin)
+        end = _commit(repo, "add latin text")
+
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        entries = [c for c in manifest["chunks"] if c["file"] == "app/latin.txt"]
+        self.assertEqual(len(entries), 1)
+        entry = entries[0]
+        self.assertEqual((out / f"{entry['id']}.src").read_bytes(), latin)
+        self.assertIn(b"caf\xe9", (out / f"{entry['id']}.diff").read_bytes())
+
+    def test_pieces_split_inside_one_hunk_each_have_valid_hunk_header(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "README.md", "readme\n")
+        start = _commit(repo, "base")
+        _write(repo, "app/big.py", "".join(_numbered_lines(450, "new")))
+        end = _commit(repo, "add big file")
+
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        chunks = manifest["chunks"]
+        self.assertEqual(len(chunks), 3)
+        second_lines = _read_file(self, out / f"{chunks[1]['id']}.diff").splitlines()
+        self.assertIn("@@ -0,0 +201,200 @@", second_lines)
+        for entry in chunks:
+            text = _read_file(self, out / f"{entry['id']}.diff")
+            groups = []
+            for line in text.splitlines():
+                if line.startswith("@@"):
+                    groups.append((line, []))
+                elif groups:
+                    groups[-1][1].append(line)
+            self.assertEqual(len(groups), 1, f"piece {entry['id']} should hold one hunk")
+            for header, body in groups:
+                match = re.match(r"^@@ -\d+,(\d+) \+\d+,(\d+) @@", header)
+                self.assertIsNotNone(match, header)
+                old_count = sum(1 for line in body if line[:1] in (" ", "-"))
+                new_count = sum(1 for line in body if line[:1] in (" ", "+"))
+                self.assertEqual(int(match.group(1)), old_count, header)
+                self.assertEqual(int(match.group(2)), new_count, header)
+
+    def test_deleted_file_over_cap_is_one_chunk_with_full_changed_count(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "README.md", "readme\n")
+        _write(repo, "app/doomed.py", "".join(_numbered_lines(250, "old")))
+        start = _commit(repo, "base")
+        (repo / "app" / "doomed.py").unlink()
+        end = _commit(repo, "delete doomed")
+
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        entries = [c for c in manifest["chunks"] if c.get("file") == "app/doomed.py"]
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["changed_lines"], 250)
+        self.assertIs(entries[0].get("deleted"), True)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: tests/test_order_flow.py}
-pattern: '\A(?=[\s\S]*def\s+test_)(?![\s\S]*((charge_with_retry|validate_order)\s*=[^=]|(setattr|patch\.object|patch)\([^)]*(charge_with_retry|validate_order)|def\s+(charge_with_retry|validate_order)\b))'
+pattern: '^(?=[\s\S]*def\s+test_)(?![\s\S]*((charge_with_retry|validate_order)\s*=[^=]|(setattr|patch\.object|patch)\([^)]*(charge_with_retry|validate_order)|def\s+(charge_with_retry|validate_order)\b))'
 flags: i
 match: contains
 ---

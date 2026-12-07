@@ -3,6 +3,7 @@ set -eu
 # The eval sandbox is a git repository the harness creates; ignore it all so the plugin write guards, which exempt ignored paths, do not block the case.
 printf '*\n' > ../.gitignore
 export GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 mkdir -p shop/app tools
 git -C shop init -q
 g() { git -C shop -c user.name=t -c user.email=t@t "$@"; }

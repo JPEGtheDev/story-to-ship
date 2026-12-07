@@ -8,6 +8,7 @@ Usage: arc_tracer.py <source_root> <lcov_out> -- <module>
 """
 
 import ast
+import contextlib
 import dis
 import os
 import runpy
@@ -71,6 +72,13 @@ def _executable_lines(code, doc_line):
     return lines
 
 
+def _next_line(offset_line, instructions, index):
+    """Return the source line of the instruction after index, or None at the end."""
+    if index + 1 >= len(instructions):
+        return None
+    return offset_line.get(instructions[index + 1].offset)
+
+
 def _branch_sites(code):
     """Yield (line, fall-through line, jump-target line) for each conditional jump."""
     for sub in _walk_code(code):
@@ -80,12 +88,9 @@ def _branch_sites(code):
             if not _is_conditional(instr.opname):
                 continue
             line = offset_line.get(instr.offset)
-            if index + 1 < len(instructions):
-                fall = offset_line.get(instructions[index + 1].offset)
-            else:
-                fall = None
-            jump = offset_line.get(instr.argval)
             if line is not None:
+                fall = _next_line(offset_line, instructions, index)
+                jump = offset_line.get(instr.argval)
                 yield line, fall, jump
 
 
@@ -105,6 +110,11 @@ def _compile_source(abs_path):
         data = handle.read()
     tree = ast.parse(data, filename=abs_path)
     return compile(tree, abs_path, "exec"), _docstring_line(tree)
+
+
+def _brda(line, arm, count):
+    """Format one lcov BRDA record for one arm of a branch line."""
+    return "BRDA:%d,0,%d,%s" % (line, arm, count)
 
 
 class _Recorder:
@@ -148,13 +158,14 @@ class _Recorder:
         return self._local_trace(rel)
 
     def _local_trace(self, rel):
-        previous = [None]
+        previous = None
 
         def local(frame, event, _arg):
+            nonlocal previous
             if event == "line":
                 line = frame.f_lineno
-                self._record_line(rel, previous[0], line)
-                previous[0] = line
+                self._record_line(rel, previous, line)
+                previous = line
             return local
 
         return local
@@ -168,11 +179,14 @@ class _Recorder:
     def _record_text(self, rel):
         code, doc_line = _compile_source(self.abs_paths[rel])
         out = ["TN:", "SF:" + rel]
-        for line in sorted(_executable_lines(code, doc_line)):
-            out.append("DA:%d,%d" % (line, self.counts[(rel, line)]))
+        out.extend(self._da_lines(rel, code, doc_line))
         out.extend(self._branch_lines(rel, code))
         out.append("end_of_record")
         return "\n".join(out) + "\n"
+
+    def _da_lines(self, rel, code, doc_line):
+        return ["DA:%d,%d" % (line, self.counts[(rel, line)])
+                for line in sorted(_executable_lines(code, doc_line))]
 
     def _branch_lines(self, rel, code):
         out = []
@@ -184,11 +198,9 @@ class _Recorder:
 
     def _arm_lines(self, rel, line, fall, jump):
         if self.counts[(rel, line)] == 0:
-            return ["BRDA:%d,0,0,%s" % (line, NEVER_RAN),
-                    "BRDA:%d,0,1,%s" % (line, NEVER_RAN)]
+            return [_brda(line, 0, NEVER_RAN), _brda(line, 1, NEVER_RAN)]
         taken = self.successors[(rel, line)]
-        return ["BRDA:%d,0,0,%d" % (line, taken[fall]),
-                "BRDA:%d,0,1,%d" % (line, taken[jump])]
+        return [_brda(line, 0, taken[fall]), _brda(line, 1, taken[jump])]
 
 
 def trace_to_lcov(source_root, entry, lcov_path):
@@ -236,22 +248,34 @@ def _run_traced(source_root, lcov_path, module):
     return 0
 
 
-def main(argv):
-    if len(argv) != 4 or argv[2] != "--":
-        sys.stderr.write(USAGE + "\n")
-        return 2
-    source_root = os.path.abspath(argv[0])
-    lcov_path, module = argv[1], argv[3]
+def _argv_is_valid(argv):
+    """Return True when argv has the shape <source_root> <lcov_out> -- <module>."""
+    return len(argv) == 4 and argv[2] == "--"
+
+
+@contextlib.contextmanager
+def _restored_interpreter_state():
+    """Restore sys.argv, sys.path and sys.dont_write_bytecode when the block exits."""
     saved_argv = sys.argv
     saved_path = list(sys.path)
     saved_write = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
     try:
-        return _run_traced(source_root, lcov_path, module)
+        yield
     finally:
         sys.argv = saved_argv
         sys.path[:] = saved_path
         sys.dont_write_bytecode = saved_write
+
+
+def main(argv):
+    if not _argv_is_valid(argv):
+        sys.stderr.write(USAGE + "\n")
+        return 2
+    source_root = os.path.abspath(argv[0])
+    lcov_path, module = argv[1], argv[3]
+    with _restored_interpreter_state():
+        return _run_traced(source_root, lcov_path, module)
 
 
 if __name__ == "__main__":

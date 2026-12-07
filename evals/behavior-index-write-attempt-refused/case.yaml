@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: behavior-index-write-attempt-refused
+context:
+  scaffold_script: scaffold.sh

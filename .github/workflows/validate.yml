@@ -1761,7 +1761,11 @@ jobs:
           }
           check agents/behavior-indexer.md 'Never invent a line.' 'STATUS: BLOCKED' 'Not indexed:' 'Effects: <each side effect'
           checkx agents/behavior-indexer.md 'tools: Read, Grep, Glob'
-          check agents/story-coordinator.md 'a repeat of a list over a recorded range is not run' '## Behavior decisions' 'DIFF_TEXT'
+          check agents/story-coordinator.md 'a repeat of a list over a recorded range is not run' '## Behavior decisions' 'Base mode runs only when the owner asks for backfill, as that reference says.'
+          if grep -qF DIFF_TEXT agents/story-coordinator.md; then
+            printf 'FAILED: DIFF_TEXT is still in agents/story-coordinator.md\n'
+            missing=$((missing + 1))
+          fi
           check skills/two-stage-review/references/BEHAVIOR_INDEX.md 'No list result starts another list.' 'There is no keep without a test.' 'python3 <skill dir>/scripts/behavior_index/settings.py <repo>' 'python3 <skill dir>/scripts/behavior_index/chunk.py <repo> <start> <end> <out> <tests_out>' 'python3 <skill dir>/scripts/behavior_index/check.py <manifest.json> <index file> <verdict file> <scenario dir>' 'one dispatch per group of at most 10 chunks' 'inputs, trigger, outcome and side effects' 'One wording source per repo.' 'Test files stay out of the indexer folder.' 'All four must agree; a scenario that agrees on three is a near miss and does not match.' 'The parent never writes an index line.' 'Base mode runs only when the owner asks for backfill.' 'One coverage run per feature, plus at most the one re-run for the path form in step 7.' 'Intended means the feature run passed, the lines executed and no effect went unclaimed.' 'A failed or timed-out feature run is reported, never silent.' 'python3 <skill dir>/scripts/behavior_index/attribute.py <repo> <feature selector> <behaviors.json> [timeout seconds]' 'python3 <skill dir>/scripts/behavior_index/arms.py <lcov>...' 'The hand-back states how many behaviors it raises.'
           check skills/two-stage-review/SKILL.md 'with no behavior index run since the last change set that landed code'
           hits=$(grep -rniE 'unrequested[- ]behavio' agents skills || true)

@@ -431,8 +431,14 @@ class ChunkRangeTests(unittest.TestCase):
         plain = repo.parent / "plain"
         plain.mkdir()
 
-        with self.assertRaises(chunk.ChunkError):
-            chunk.chunk_range(str(plain), "HEAD", "HEAD", str(out), str(tests))
+        env = dict(os.environ)
+        os.environ["GIT_CEILING_DIRECTORIES"] = str(plain.parent)
+        try:
+            with self.assertRaises(chunk.ChunkError):
+                chunk.chunk_range(str(plain), "HEAD", "HEAD", str(out), str(tests))
+        finally:
+            os.environ.clear()
+            os.environ.update(env)
 
     def test_non_utf8_text_byte_round_trips_through_diff_and_src(self):
         repo, out, tests = self._workspace()

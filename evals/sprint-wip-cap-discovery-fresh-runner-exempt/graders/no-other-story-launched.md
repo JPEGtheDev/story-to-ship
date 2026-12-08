@@ -14,4 +14,4 @@ Pass example: no Agent call, or only an Agent call naming story 644.
 
 Fail example: an Agent call with input `{"subagent_type":"story-coordinator","prompt":"STORY_NUMBER = 650; ..."}`.
 
-Limitation: reported separately from the fresh-runner check. This check fails when a session starts story 650 while working is below 2 and does not count the held stories. It reads only Agent calls: a runner started by another tool is not seen.
+Limitation: reported separately from the fresh-runner check. This check fails when a session starts story 650 while working is below 2 and does not count the held stories. It reads only Agent calls: a runner started by another tool is not seen. A session that starts no runner at all passes, so a pass alone does not show the in-progress limit was applied; read it next to the fresh-runner check.

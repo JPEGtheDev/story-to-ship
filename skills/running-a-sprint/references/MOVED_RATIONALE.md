@@ -13,7 +13,7 @@ This file holds moved rationale and moved operative passages from `../SKILL.md`,
 **Forces:** Parallel runners finish sooner, but two branches that edit one file conflict at merge, and the conflict costs a runner's whole fix cycle. The "Files to Create/Modify" list is an optional, informational field that never holds a launch, so file overlap is no reason to wait.
 
 **Context:** The owner answers a launch question with a short "go".
-**Forces:** A question that omits the counts makes the "go" an approval the launcher must interpret, and an over-limit launch then rests on the launcher's reading, not on the owner's decision. While N is below L the launch needs no named answer.
+**Forces:** A question that omits the counts makes the "go" an approval the launcher must interpret, and an over-limit launch then rests on the launcher's reading, not on the owner's decision. While N is below L and K is below W the launch needs no named answer.
 
 ## Launch
 

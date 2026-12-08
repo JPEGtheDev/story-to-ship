@@ -14,7 +14,7 @@ Thanks for contributing to story-to-ship. This guide covers the repository layou
 
 ## Overview
 
-story-to-ship ships 43 skills, 19 agents, and four behavioral hook events (eight scripts). Skills are invoked via the `Skill` tool or loaded on demand; agents are dispatched via the `Agent` tool. The four hook events are `SessionStart` (one script: injects the Honesty Gate and Iron Laws at every startup), `UserPromptSubmit` (two scripts: active per-turn enforcement), `PreToolUse` (four scripts: bootstrap-gate enforcement, workflow model guard, shell-write guard, and inline-edit guard), and `PostToolUse` (one script: bootstrap-gate post-check) -- eight scripts total across the four events. Skills load on demand rather than all at once, so behavioral standards are enforced without paying the context cost of injecting every skill at startup.
+story-to-ship ships 43 skills, 19 agents, and five behavioral hook events (nine scripts). Skills are invoked via the `Skill` tool or loaded on demand; agents are dispatched via the `Agent` tool. The five hook events are `SessionStart` (one script: injects the Honesty Gate and Iron Laws at every startup), `UserPromptSubmit` (two scripts: active per-turn enforcement), `PreToolUse` (four scripts: bootstrap-gate enforcement, workflow model guard, shell-write guard, and inline-edit guard), `PostToolUse` (two scripts: bootstrap-gate post-check and dispatch-output check), and `SubagentStop` (the same dispatch-output check script) -- nine distinct scripts across the five events. Skills load on demand rather than all at once, so behavioral standards are enforced without paying the context cost of injecting every skill at startup.
 
 ## Repository Structure
 

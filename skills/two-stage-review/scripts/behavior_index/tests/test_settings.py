@@ -97,8 +97,7 @@ class SettingsLoadTest(unittest.TestCase):
                 {"project": "features", "marker": "behavior", "coverage": COVERAGE},
             )
             message = self._assert_blocked(tmp)
-        self.assertIn("project", message.lower())
-        self.assertIn("marker", message.lower())
+        self.assertEqual(message, "both project and marker are set; use one")
 
     def test_neither_project_nor_marker_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -129,7 +128,7 @@ class SettingsLoadTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             _write_object(tmp, {"project": "features", "coverage": COVERAGE})
             message = self._assert_blocked(tmp)
-        self.assertIn("features", message)
+        self.assertEqual(message, "project folder features does not exist under the repo")
 
     def test_empty_project_string_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -148,14 +147,16 @@ class SettingsLoadTest(unittest.TestCase):
             _make_features(tmp)
             _write_object(tmp, {"project": "features"})
             message = self._assert_blocked(tmp)
-        self.assertIn("coverage", message.lower())
+        self.assertEqual(message, "coverage is missing or empty; set a coverage command")
 
     def test_coverage_without_selector_token_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
             _make_features(tmp)
             _write_object(tmp, {"project": "features", "coverage": "python3 -m arc_tracer"})
             message = self._assert_blocked(tmp)
-        self.assertIn("selector", message.lower())
+        self.assertEqual(
+            message, "coverage has no {selector} token; add {selector} where the selector goes"
+        )
 
 
 class SelectorTest(unittest.TestCase):

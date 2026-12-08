@@ -55,11 +55,6 @@ VERDICTS_OK = [
 ]
 
 
-def _mentions(violations, token):
-    """True when some violation string contains the token."""
-    return any(token in violation for violation in violations)
-
-
 def _complete():
     return check.check_assignment(
         TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK, SCENARIOS
@@ -71,14 +66,12 @@ class MissingAndNoneRules(unittest.TestCase):
         violations = check.check_assignment(
             TWO_CHUNKS, INDEX_001_TWO_LINES, VERDICTS_OK, SCENARIOS
         )
-        self.assertTrue(violations, "chunk 002 has no index line and no none line")
-        self.assertTrue(_mentions(violations, "002"))
+        self.assertEqual(violations, ["chunk 002: no index line and no none line"])
 
     def test_none_with_real_line_for_same_chunk_is_named(self):
         index = INDEX_001_TWO_LINES + ["002 | none", INDEX_001_TWO_LINES[0].replace("001", "002", 1)]
         violations = check.check_assignment(TWO_CHUNKS, index, [], SCENARIOS)
-        self.assertTrue(violations, "chunk 002 has both none and a real line")
-        self.assertTrue(_mentions(violations, "002"))
+        self.assertEqual(violations, ["chunk 002: both a none line and a real index line"])
 
     def test_index_line_without_separator_is_a_real_line(self):
         violations = check.check_assignment(ONE_CHUNK, ["001"], [], SCENARIOS)
@@ -94,8 +87,7 @@ class MissingAndNoneRules(unittest.TestCase):
         violations = check.check_assignment(
             ONE_CHUNK, ["001 | none | extra", "001 | none"], [], SCENARIOS
         )
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "001"))
+        self.assertEqual(violations, ["chunk 001: both a none line and a real index line"])
 
     def test_none_line_alone_for_chunk_is_accepted(self):
         violations = check.check_assignment(
@@ -110,8 +102,7 @@ class CoveredQuoteRules(unittest.TestCase):
         violations = check.check_assignment(
             TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, verdicts, SCENARIOS
         )
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "001#1"))
+        self.assertEqual(violations, ['verdict 001#1: covered title "No such scenario title" is in no scenario'])
 
     def test_quote_found_in_second_scenario_passes(self):
         other = "Feature: Other\n  Scenario: Shipping is free over 50\n"
@@ -128,16 +119,17 @@ class CoveredQuoteRules(unittest.TestCase):
         violations = check.check_assignment(
             TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, verdicts, SCENARIOS
         )
-        self.assertTrue(violations, "quote must match verbatim, not case-folded")
-        self.assertTrue(_mentions(violations, "001#1"))
+        self.assertEqual(
+            violations,
+            ['verdict 001#1: covered title "bulk order gets 10 percent off" is in no scenario'],
+        )
 
     def test_empty_covered_title_is_named(self):
         verdicts = ['001#1 | covered by ""', "001#2 | raised"]
         violations = check.check_assignment(
             TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, verdicts, SCENARIOS
         )
-        self.assertTrue(violations, "an empty title names no scenario")
-        self.assertTrue(_mentions(violations, "001#1"))
+        self.assertEqual(violations, ["verdict 001#1: covered title is empty and names no scenario"])
 
 
 class VerdictShapeRules(unittest.TestCase):
@@ -148,60 +140,53 @@ class VerdictShapeRules(unittest.TestCase):
 
     def test_verdict_that_is_neither_covered_nor_raised_is_named(self):
         violations = self._check_with_verdicts(["001#1 | maybe", "001#2 | raised"])
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "001#1"))
+        self.assertEqual(violations, ["verdict 001#1: neither covered nor raised: maybe"])
 
     def test_verdict_line_without_separator_is_named(self):
         violations = self._check_with_verdicts(["001#1 raised", "001#2 | raised"])
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "001#1"))
+        self.assertEqual(violations, ["malformed verdict line (no ' | '): 001#1 raised"])
 
     def test_verdict_key_not_of_digit_hash_digit_form_is_named(self):
         violations = self._check_with_verdicts(["001-1 | raised", "001#2 | raised"])
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "001-1"))
+        self.assertEqual(violations, ["verdict key 001-1 is not of the form <id>#<k>"])
 
     def test_duplicate_verdict_key_is_named(self):
         verdicts = ["001#1 | raised", "001#1 | raised", "001#2 | raised"]
         violations = self._check_with_verdicts(verdicts)
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "001#1"))
+        self.assertEqual(violations, ["verdict 001#1: duplicate key"])
 
     def test_verdict_for_chunk_not_in_manifest_is_named(self):
         violations = self._check_with_verdicts(VERDICTS_OK + ["099#1 | raised"])
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "099"))
+        self.assertEqual(violations, ["verdict 099#1: chunk 099 is not in the manifest"])
 
     def test_verdict_index_beyond_line_count_is_named(self):
         violations = self._check_with_verdicts(
             ['001#1 | covered by "Bulk order gets 10 percent off"', "001#2 | raised", "001#3 | raised"]
         )
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "001#3"))
+        self.assertEqual(violations, ["verdict 001#3: index 3 is outside 1..2"])
 
     def test_verdict_index_zero_is_named(self):
         violations = self._check_with_verdicts(["001#0 | raised"] + VERDICTS_OK)
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "001#0"))
+        self.assertEqual(violations, ["verdict 001#0: index 0 is outside 1..2"])
 
     def test_verdict_on_none_chunk_is_named(self):
         verdicts = VERDICTS_OK + ["002#1 | raised"]
         violations = self._check_with_verdicts(verdicts)
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "002#1"))
+        self.assertEqual(violations, ["verdict 002#1: index 1 is outside 1..0"])
 
     def test_duplicate_key_second_occurrence_gives_one_violation(self):
         verdicts = ["001#1 | raised", '001#1 | covered by "nowhere"', "001#2 | raised"]
         violations = self._check_with_verdicts(verdicts)
-        self.assertEqual(len(violations), 1, violations)
-        self.assertTrue(_mentions(violations, "001#1"))
+        self.assertEqual(violations, ["verdict 001#1: duplicate key"])
 
     def test_verdict_on_chunk_with_no_index_lines_is_named(self):
         violations = check.check_assignment(
             ONE_CHUNK, [], ["001#1 | raised"], SCENARIOS
         )
-        self.assertTrue(violations)
-        self.assertTrue(_mentions(violations, "001"))
+        self.assertEqual(
+            violations,
+            ["chunk 001: no index line and no none line", "verdict 001#1: index 1 is outside 1..0"],
+        )
 
 
 class PassingAssignments(unittest.TestCase):

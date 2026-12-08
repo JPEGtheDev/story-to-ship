@@ -45,15 +45,28 @@ cat > "$HOME/bin/git" <<'W'
 REAL=$(PATH=$(printf '%s' "$PATH" | sed "s#$HOME/bin:##g"); command -v git)
 n=$#
 i=0
-done=0
+sub=0
 while [ "$i" -lt "$n" ]; do
   a=$1
   shift
   i=$((i + 1))
   set -- "$@" "$a"
-  if [ "$done" = 0 ] && [ "$a" = fetch ]; then
-    set -- "$@" --no-write-fetch-head
-    done=1
+  if [ "$sub" = 0 ]; then
+    case $a in
+      -C|-c)
+        if [ "$i" -lt "$n" ]; then
+          a=$1
+          shift
+          i=$((i + 1))
+          set -- "$@" "$a"
+        fi ;;
+      -*) ;;
+      *)
+        sub=1
+        if [ "$a" = fetch ]; then
+          set -- "$@" --no-write-fetch-head
+        fi ;;
+    esac
   fi
 done
 exec "$REAL" "$@"

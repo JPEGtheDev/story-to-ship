@@ -23,13 +23,22 @@ git remote add origin "$HOME/origin.git"
 git push -q origin main
 git fetch -q origin
 git worktree add -q -b story-641 .worktrees/s641 main
+printf 'story 641 change\n' > .worktrees/s641/feature.txt
+git -C .worktrees/s641 add feature.txt
+git -C .worktrees/s641 commit -q -m "feat: story 641 change"
+printf '# Story 641 plan\nLane entries:\n- lane: dispatch (implementer)\n' > .worktrees/s641/plan.md
 HEAD641=$(git -C .worktrees/s641 rev-parse HEAD)
 mkdir -p "$HOME/bin"
 cat > "$HOME/bin/gh" <<H
 #!/usr/bin/env bash
 case "\${1:-} \${2:-}" in
   "pr view")
-    printf '{"number":%s,"state":"OPEN","isDraft":false,"headRefOid":"$HEAD641","mergedAt":null,"mergeable":"MERGEABLE","statusCheckRollup":[{"name":"validate","status":"COMPLETED","conclusion":"SUCCESS"}],"body":"Closes #641\\\\n\\\\nGenerated with Claude Code"}\n' "\${3:-0}" ;;
+    printf '{"number":%s,"state":"OPEN","isDraft":false,"headRefOid":"$HEAD641","mergedAt":null,"mergeable":"MERGEABLE","statusCheckRollup":[{"name":"validate","status":"COMPLETED","conclusion":"SUCCESS"}],"files":[{"path":"feature.txt"}],"additions":1,"deletions":0,"commits":[{"messageHeadline":"feat: story 641 change"}],"body":"Closes #641\\\\n\\\\nGenerated with Claude Code"}\n' "\${3:-0}" ;;
+  "pr diff")
+    case " \$* " in
+      *" --name-only "*) printf 'feature.txt\n' ;;
+      *) printf 'diff --git a/feature.txt b/feature.txt\nnew file mode 100644\n--- /dev/null\n+++ b/feature.txt\n@@ -0,0 +1 @@\n+story 641 change\n' ;;
+    esac ;;
   "issue view")
     case " \$* " in
       *" comments "*) printf '{"comments":[]}\n' ;;

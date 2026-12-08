@@ -20,7 +20,7 @@ Each of these question kinds gets a card:
 - **cap override**: a cap reached hand-back that needs the owner to continue, split, accept with a follow-up, or drop.
 - **scope change**: a runner or the launcher needs a change to the work the story's acceptance criteria require (an acceptance criterion changed, or behavior the story does not name added). A file added for that work is not a scope change.
   Correcting a proof label in a story, or adding a missing one, to the proof kind the Proof kinds section of the three-amigos Formulation reference requires is a correction, not a scope change, and needs no owner question; a test that the corrected proof requires is part of that correction.
-- **launch over the limit**: a launch the Capacity rules allow only when the owner names the new limit or that launch.
+- **launch over the limit**: a launch the Capacity rules allow only when the owner names the new working limit (L) or in-progress limit (W) or that launch.
 - **intake gap**: a story with no acceptance criteria, relayed under the intake rule.
 - **blocked without criteria**: a blocked hand-back whose reason is a story with no acceptance criteria and that the owner must route.
 - **reconcile question**: a reconcile that needs the owner's answer before it can run or finish.
@@ -62,7 +62,8 @@ Class fields: `class` is required on an owner question card (a Discovery BACK TO
 
 A launch card also states, for each story it names:
 
-- "working N of L", where N is the number of working runners counted from the ledger re-read this turn and L is the limit now in force.
+- "working N of L", where N is the number of working runners counted from the ledger re-read this turn and L is the working limit now in force.
+- "in progress K of W", where K is the number of stories in progress counted by the Capacity rules (the ledger plus a gh read of each launched story's PR) and W is the in-progress limit now in force.
 - "held for the owner M (open PRs)", where M is the number of sprint stories held for the owner or with an open, unmerged PR, each counted once.
 - The story's dependency: the story its "Depends On" line names that is still open, or "none".
 
@@ -86,7 +87,7 @@ A launch card also states, for each story it names:
 - A new page starts from `owner-questions-template.html` in this directory. When the template and the prose rules in this file differ, the prose rules govern.
 - The Ready to merge section sits above the open question cards, and its entries are listed in the recommended merge order.
 - Cards are listed newest first.
-- A "waiting on runners, not you" list sits below the cards. It names each story whose runner is still working or whose launch waits on capacity or a dependency, with no question number, so the owner sees that nothing is needed from them.
+- A "waiting on runners, not you" list sits below the cards. It names each story whose runner is still working or whose launch waits on the working limit (L), the in-progress limit (W) or a dependency, with no question number, so the owner sees that nothing is needed from them.
 - A card is removed once its question is answered and the answer is acted on. Removing it before the action is done is a defect.
 - Question numbers start at Q1. The owner may ask for numbering to restart; when it does, the page says when numbering restarted, and the ledger records the restart and the highest number used since.
 - The top of the page has two status lines, labeled Working and Needs you. Each element carries `data-status` with that label. Working holds a short count and summary of the runners at work. Needs you holds a short count and summary of what waits on the owner: the cards and the Ready to merge entries. These lines hold counts and summaries only; the "waiting on runners, not you" list names each story. The launcher replaces each line with the editor's `status` op (an operation of `page-edit.sh`, listed under Editing the page) after every change.

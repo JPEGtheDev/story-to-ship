@@ -13,7 +13,7 @@ This file holds moved rationale and moved operative passages from `../SKILL.md`,
 **Forces:** Parallel runners finish sooner, but two branches that edit one file conflict at merge, and the conflict costs a runner's whole fix cycle. The "Files to Create/Modify" list is an optional, informational field that never holds a launch, so file overlap is no reason to wait.
 
 **Context:** The owner answers a launch question with a short "go".
-**Forces:** A question that omits the counts makes the "go" an approval the launcher must interpret, and an over-limit launch then rests on the launcher's reading, not on the owner's decision. While N is below L the launch needs no named answer.
+**Forces:** A question that omits the counts makes the "go" an approval the launcher must interpret, and an over-limit launch then rests on the launcher's reading, not on the owner's decision. While N is below L and K is below W the launch needs no named answer.
 
 ## Launch
 
@@ -37,7 +37,7 @@ This file holds moved rationale and moved operative passages from `../SKILL.md`,
 
 Note: "the rule below" in the paragraph that follows means the dependency paragraph in the Capacity section of `../SKILL.md`, which stayed in SKILL.md.
 
-Every launch question to the owner states, for each story it names, "working N of L" (N the working runners counted from the ledger re-read this turn, L the limit now in force), "held for the owner M (open PRs)" (M the sprint stories held for the owner or with an open, unmerged pull request, each counted once), and the story's dependency under the rule below (the open story its Depends On line names, or "none"). A launch while N is at or above L happens only when the owner's answer names the new limit or names that over-limit launch for that story; "go", "launch it", silence and an answer to an intake gap do not. A named new limit is a ceiling, not a count of launches; record it in the ledger and state it as L in later questions.
+Every launch question to the owner states, for each story it names, "working N of L" (N the working runners counted from the ledger re-read this turn, L the working limit now in force), "in progress K of W" (K the stories in progress counted from the ledger plus a gh read of each launched story's PR as Capacity says, W the in-progress limit now in force), "held for the owner M (open PRs)" (M the sprint stories held for the owner or with an open, unmerged pull request, each counted once), and the story's dependency under the rule below (the open story its Depends On line names, or "none"). A launch while N is at or above L, or K is at or above W, happens only when the owner's answer names that over-limit launch for that story (it passes both limits) or a new limit for the count at or above its limit (a new L passes only the working limit, a new W only the in-progress limit); "go", "launch it", silence and an answer to an intake gap do not. A named new limit is a ceiling, not a count of launches; record it in the ledger and state it as L (or W, for a new in-progress limit) in later questions.
 
 ## Moved from SKILL.md: launcher role
 

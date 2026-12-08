@@ -1,6 +1,6 @@
 # Behavior Index -- Comparing Observed Behavior With Intended Behavior
 
-The behavior-indexer agent is read-only. It lists every new or changed behavior in a git range as Given/When/Then lines with file:line, judges no intent and writes nothing. The coordinator (the parent) dispatches it and owns the comparison below. How the input reaches the agent (diff text in the prompt, or only the start and end commits) is stated by the coordinator's behavior-index step, not here.
+The behavior-indexer agent is read-only. It reads only a prepared chunk folder and lists every new or changed behavior in code terms, judges no intent and writes nothing. The coordinator (the parent) prepares the folder, dispatches the agent, merges the lists, matches them against the repo's scenarios and owns the steps below.
 
 ## When the List Runs
 
@@ -15,22 +15,23 @@ The behavior-indexer agent is read-only. It lists every new or changed behavior 
 - End: the branch head.
 - After a rebase, or after a stale base merge since the previous list (the old end commit may not be an ancestor of the head, and a merge brings in other work from origin/main), use the merge base with origin/main as the start and the head as the end, and compare with the decisions ledger so lines already ruled on are not raised again.
 
-## The Comparison
+## The Steps
 
-Read the list and compare each line with intended behavior:
-
-- the story's acceptance criteria, the plan, and the owner's answers on the issue;
-- the decisions ledger (the `## Behavior decisions` section of the plan file, or of the pull request body when there is no plan file).
-
-Classify each line:
-
-| The line | Result |
-|----------|--------|
-| Matches an acceptance criterion or the plan | Intended. Not raised. |
-| Matches a recorded decision | Decided. Not raised again. |
-| Matches neither | Unintended and undecided. Raise it. |
-
-The parent never adds a test, scenario, criterion or code of its own for a listed behavior. Only the owner's choice (below) leads to either.
+1. Read the setting: `python3 <skill dir>/scripts/behavior_index/settings.py <repo>` prints one JSON line with kind, value and coverage and exits 0. Kind none (no `.behavior-index.json`) means the repo has no behavior test project: nothing is intended and every behavior is raised. Exit 2 with `BLOCKED: <message>` on stderr means the setting is malformed (both a project path and a marker, or neither with a coverage command, and so on): raise it to the owner as blocked and never guess a layout. The layout is declared in the one setting, a project path or a marker, not both.
+2. Prepare the chunk folder. First make one working folder per manifest (the working folder), outside `<repo>`, for example with `mktemp -d`. `<out>`, `<tests_out>`, the index file, the verdict file, `left-out.txt` and any scenario copies all go inside it. Then run `python3 <skill dir>/scripts/behavior_index/chunk.py <repo> <start> <end> <out> <tests_out>`, which prints the manifest path and exits 0. Exit 2 with a message on stderr is an unresolvable range: stop the step and raise it. Chunks hold at most 200 changed lines. Test files stay out of the indexer folder. The script writes them to `<tests_out>`, and the indexer is never pointed at it.
+3. Dispatch the indexer: one dispatch per group of at most 10 chunks, each with FOLDER_PATH and CHUNK_IDS.
+   - A BLOCKED reply stops the step and is raised to the owner, never retried.
+   - A reply with a `Not indexed:` line gets one more dispatch for the ids it left out. The parent keeps them in `left-out.txt` in the working folder, one line per id: `<id> pending` while the id waits for its retry and `<id> retried` once its retry has been dispatched. A line is never deleted. An id that is left out again (a `Not indexed:` line, or one of the two `chunk <id>:` violations of step 6) while its line says `retried` is not dispatched again: raise it to the owner as blocked. The retry reply's lines for a chunk replace that chunk's old lines in the index file.
+   - There is no overflow file.
+4. Merge the groups into one branch list: every index line kept word for word, grouped by class and case, with one `<id> | none` line or the real lines per chunk. Write the merged lines to a file (the index file) in the working folder.
+5. Match each real index line against the repo's scenarios by inputs, trigger, outcome and side effects. All four must agree; a scenario that agrees on three is a near miss and does not match. Write one verdict line per behavior to a file (the verdict file) in the working folder: `<id>#<k> | covered by "<scenario title>"` (the title quoted word for word from a scenario) or `<id>#<k> | raised`, where k is the 1-based position among that chunk's real lines.
+   - A match is covered and takes the scenario's wording.
+   - A behavior with no match is raised, with a new scenario drafted in the existing step wording of the repo's behavior tests, or, with no behavior test project, in the wording of the docs read as a whole. One wording source per repo.
+   - The drafted scenario appears only in what is raised. The parent writes nothing to the repo for it and never adds a test, criterion or code of its own for a listed behavior.
+6. Run `python3 <skill dir>/scripts/behavior_index/check.py <manifest.json> <index file> <verdict file> <scenario dir>`. `<scenario dir>` is a folder holding the scenario files: the project path; for a marker layout, a folder inside the working folder that the parent fills by running two commands from inside `<repo>`: first `grep -rlF --exclude-dir=.git --exclude=.behavior-index.json -- <marker> .` to find the files that carry the marker, then a copy that keeps their relative paths (for example `cp --parents`) into that folder; for no layout, an empty folder. The parent copies a file only if it is a test or scenario file; it leaves out docs, source code and plan files that merely contain the marker word.
+   - Exit 0: every chunk is accounted for and every title is real.
+   - Exit 1: one violation per line. A violation `chunk <id>: no index line and no none line` means the reply left that chunk out. A violation `chunk <id>: both a none line and a real index line` means the reply is unreliable for that chunk. For either, set the id to `<id> pending` in `left-out.txt` and take the step 3 retry, once; an id whose line already says `retried` is raised to the owner as blocked instead. After the retry, merge its reply into the index file (step 4), match its lines (step 5), replacing that chunk's old verdict lines, then run step 6 again. Fix any other violation (a verdict line) in the verdict file and run it again. The parent never writes an index line.
+   - Exit 2: an input could not be read. Fix the input and run it again.
 
 ## Raising
 
@@ -50,5 +51,6 @@ Record each decision in the plan file under the heading `## Behavior decisions`,
 
 ## When the Agent Cannot Deliver
 
-- BLOCKED (an unresolvable range): stop the step and raise the blocked range to the owner. Never invent a list.
-- A list over the 4,000-character cap goes to a /tmp file named on a `Detail:` line: read that file in full before comparing.
+- BLOCKED reply (the folder or manifest cannot be read, or an id is not in the manifest): stop the step and raise it to the owner. Never retry it and never invent a list.
+- A `Not indexed:` line: one more dispatch for the ids it left out, as in step 3. An id that is left out again while its `left-out.txt` line says `retried` is raised to the owner as blocked.
+- A reply is at most 4,000 characters and there is no overflow file: the agent leaves out whole chunks and names them on the `Not indexed:` line.

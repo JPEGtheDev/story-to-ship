@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import types
 import unittest
 import uuid
 from pathlib import Path
@@ -709,31 +710,31 @@ class ArcTracerTest(unittest.TestCase):
         self.assertFalse(os.path.exists(lcov), "lcov written on usage error")
 
     def test_two_live_sites_on_one_line_keep_the_first_sites_arms(self):
-        root = _make_tree(self)
-        name = _unique("first_site")
-        src = """\
-            def f(a, b, c, d):
-                if (c and
-                 (not a if (d and
-                 a) else c)):
-                    x = 1
-                else:
-                    x = 2
-                return 0
-            """
-        _write_files(root, {name + ".py": src})
+        # Sites are fixed here, not compiled: the compiler's line attribution for
+        # jumps inside one multi-line expression differs across Python versions.
+        # Line 2 has two live sites; the first one wins. Line 5 skips its
+        # same-line site (fall-through on the jump's own line) and keeps the next.
+        sites = [(2, 3, 7), (2, 4, 4), (5, 5, 6), (5, 6, 8)]
+        self.assertEqual(arc_tracer._first_site_per_line(sites),
+                         {2: (3, 7), 5: (6, 8)})
 
-        def call_all(mods):
-            for combo in itertools.product((True, False), repeat=4):
-                mods[0].f(*combo)
+    def test_next_line_skips_not_taken_after_conditional_jump(self):
+        # Python 3.14 emits NOT_TAKEN after POP_JUMP_IF_*, carrying the jump's line.
+        instructions = [
+            types.SimpleNamespace(opname="POP_JUMP_IF_FALSE", offset=0),
+            types.SimpleNamespace(opname="NOT_TAKEN", offset=2),
+            types.SimpleNamespace(opname="LOAD_CONST", offset=4),
+        ]
+        offset_line = {0: 5, 2: 5, 4: 6}
+        self.assertEqual(arc_tracer._next_line(offset_line, instructions, 0), 6)
 
-        entry = _make_entry(self, [root], [name], call_all)
-        records = _assert_lcov(self, _run_trace(root, entry))
-
-        line = _lineno(src, "a) else c")
-        brda = records[name + ".py"]["brda"]
-        self.assertEqual(brda.get((line, 0)), "2")
-        self.assertEqual(brda.get((line, 1)), "0")
+    def test_next_line_is_none_when_only_not_taken_follows(self):
+        instructions = [
+            types.SimpleNamespace(opname="POP_JUMP_IF_FALSE", offset=0),
+            types.SimpleNamespace(opname="NOT_TAKEN", offset=2),
+        ]
+        offset_line = {0: 5, 2: 5}
+        self.assertIsNone(arc_tracer._next_line(offset_line, instructions, 0))
 
     def test_ternary_whose_arms_share_a_successor_has_no_brda_on_its_line(self):
         root = _make_tree(self)

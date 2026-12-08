@@ -73,10 +73,15 @@ def _executable_lines(code, doc_line):
 
 
 def _next_line(offset_line, instructions, index):
-    """Return the source line of the instruction after index, or None at the end."""
-    if index + 1 >= len(instructions):
-        return None
-    return offset_line.get(instructions[index + 1].offset)
+    """Return the source line of the instruction after index, or None at the end.
+
+    Python 3.14 puts a NOT_TAKEN instruction after each conditional jump, and it
+    carries the jump's own line, so NOT_TAKEN is skipped as a fall-through.
+    """
+    for later in instructions[index + 1:]:
+        if later.opname != "NOT_TAKEN":
+            return offset_line.get(later.offset)
+    return None
 
 
 def _branch_sites(code):

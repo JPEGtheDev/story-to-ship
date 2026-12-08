@@ -9,10 +9,10 @@ The behavior-indexer agent is read-only. It reads only a prepared chunk folder a
 - No list result starts another list.
 - A change set that only carries out the owner's keep or remove decisions (removing a behavior, adding the test for a kept one) starts no list.
 
-## The Range
+## The Range and the Modes
 
-- Start: the end commit of the previous list, read from the latest `list <start>..<end>` line under `## Behavior decisions`. For the first list, the branch's merge base with origin/main.
-- End: the branch head.
+- Since mode is the default. Start: the end commit of the previous list, read from the latest `list <start>..<end>` line under `## Behavior decisions`; for the first list of a branch, the branch's merge base with origin/main. End: the branch head.
+- Base mode indexes the whole branch against an empty start: pass the word `empty` as `<start>` to chunk.py (it means the empty tree). Base mode runs only when the owner asks for backfill. It never runs on its own and never from the story's own run.
 - After a rebase, or after a stale base merge since the previous list (the old end commit may not be an ancestor of the head, and a merge brings in other work from origin/main), use the merge base with origin/main as the start and the head as the end, and compare with the decisions ledger so lines already ruled on are not raised again.
 
 ## The Steps
@@ -33,9 +33,20 @@ The behavior-indexer agent is read-only. It reads only a prepared chunk folder a
    - Exit 1: one violation per line. A violation `chunk <id>: no index line and no none line` means the reply left that chunk out. A violation `chunk <id>: both a none line and a real index line` means the reply is unreliable for that chunk. For either, set the id to `<id> pending` in `left-out.txt` and take the step 3 retry, once; an id whose line already says `retried` is raised to the owner as blocked instead. After the retry, merge its reply into the index file (step 4), match its lines (step 5), replacing that chunk's old verdict lines, then run step 6 again. Fix any other violation (a verdict line) in the verdict file and run it again. The parent never writes an index line.
    - Exit 2: an input could not be read. Fix the input and run it again.
 
+7. Attribute intent. Run this step only when step 1 returned kind project or marker. With kind none nothing is intended: no coverage run starts and every behavior is raised. Group the behaviors the parent marked covered by the feature that holds the matched scenario: the feature file for a project layout, the marker tag for a marker layout. That text is the selector the coverage command takes in place of {selector}. For each feature write a behaviors file in the working folder, a JSON list of objects with id, file and line, where id is the verdict key `<chunk id>#<k>` and file and line come from the index line. Then run `python3 <skill dir>/scripts/behavior_index/attribute.py <repo> <feature selector> <behaviors.json> [timeout seconds]`. It runs the repo's coverage command once for that feature, prints one JSON line on stdout (behavior id -> {"intended": true or false, "reason": text}) and one line `lcov: <path>` on stderr. It exits 0 even when the feature run failed, and the reasons say so. Exit 2 with a message on stderr is a refusal (no setting, a blocked setting, an unreadable behaviors file or a bad argument): stop and raise it. The coverage command is the repo's own: it writes the run's lcov to $BEHAVIOR_LCOV and its effect log, a JSON list of {"effect": text, "claimed": true or false}, to $EFFECT_LOG.
+   - One coverage run per feature. Never one per behavior.
+   - Intended means the feature run passed, the lines executed and no effect went unclaimed.
+   - A failed or timed-out feature run is reported, never silent. The reason goes on the raised line.
+   - A covered behavior that is not intended is raised with its reason.
+   - A behavior already raised stays raised.
+   - The parent never decides intent itself and never reads the code to decide.
+8. Arms (base mode only). Run `python3 <skill dir>/scripts/behavior_index/arms.py <lcov>...` with the lcov paths from the `lcov:` lines of every attribution run. It prints one `<file>:<line>` per branch arm that no test takes. These are the places to backfill tests.
+
 ## Raising
 
-Send one owner question hand-back for the story. It holds one keep or remove line per unintended behavior: the Given/When/Then line and its file:line, with the parent's recommendation for each.
+Send one owner question hand-back for the story. It holds one keep or remove line per unintended behavior: the Given/When/Then line and its file:line, with the parent's recommendation for each. The hand-back states how many behaviors it raises.
+
+In base mode the parent writes the full list of raised behaviors and the untaken arms to a file in the working folder. The hand-back names that file's path and the count only, with no long list in it.
 
 There is no hand-back outside a story run: the parent ends its turn with a prompt to the owner that holds the same keep or remove lines, and resumes when the owner answers.
 

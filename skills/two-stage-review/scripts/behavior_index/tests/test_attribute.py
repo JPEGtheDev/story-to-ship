@@ -11,6 +11,7 @@ import io
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -513,6 +514,13 @@ def _tree(root):
     return sorted(str(path.relative_to(root)) for path in root.rglob("*"))
 
 
+def _forget_run_folder(lcov_path):
+    """Delete the behavior-run folder a CLI run created in the system temp folder."""
+    folder = os.path.dirname(lcov_path)
+    if os.path.basename(folder).startswith("behavior-run-"):
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def _copy_coverage(log=EXPECTED_ALL_CLAIMED):
     """The passing coverage command: copy the mini app lcov and effect log to the two env paths."""
     return "cp %s \"$BEHAVIOR_LCOV\" && cp %s \"$EFFECT_LOG\"" % (
@@ -562,7 +570,6 @@ class AttributeCommandLineTests(unittest.TestCase):
         self._passing_setting()
         done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stderr, "")
         self.assertEqual(done.stdout.count("\n"), 1)
         result = json.loads(done.stdout)
         self.assertEqual(set(result), {"B1", "B2", "B3"})
@@ -574,7 +581,6 @@ class AttributeCommandLineTests(unittest.TestCase):
         self._passing_setting(log=EXPECTED_UNCLAIMED)
         done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stderr, "")
         self.assertEqual(done.stdout.count("\n"), 1)
         result = json.loads(done.stdout)
         self.assertEqual(set(result), {"B1", "B2", "B3"})
@@ -754,6 +760,88 @@ class AttributeCommandLineTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.count("\n"), 1)
         self.assertIn("caf\u00e9", json.loads(done.stdout))
+
+    def _lcov_path_from_stderr(self, done):
+        """Return the path after the one lcov line on stderr, asserting the line shape and registering its cleanup."""
+        lines = done.stderr.splitlines()
+        self.assertEqual(len(lines), 1, done.stderr)
+        self.assertTrue(lines[0].startswith("lcov: "), lines[0])
+        path = lines[0][len("lcov: "):]
+        self.addCleanup(_forget_run_folder, path)
+        return path
+
+    def test_passing_run_names_the_lcov_file_on_stderr_with_fixture_text(self):
+        self._passing_setting()
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        path = self._lcov_path_from_stderr(done)
+        self.assertTrue(os.path.isabs(path), path)
+        self.assertTrue(os.path.isfile(path), path)
+        self.assertEqual(Path(path).read_text(encoding="utf-8"), EXPECTED_LCOV.read_text(encoding="utf-8"))
+        self.assertEqual(done.stdout.count("\n"), 1)
+        self.assertEqual(set(json.loads(done.stdout)), {"B1", "B2", "B3"})
+
+    def test_lcov_path_on_stderr_is_the_path_the_command_saw(self):
+        coverage = 'printf "%s" "$BEHAVIOR_LCOV" > seen_lcov.txt && ' + _copy_coverage() + " # {selector}"
+        self._setting({"project": "features", "coverage": coverage})
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        path = self._lcov_path_from_stderr(done)
+        seen = (self.repo / "seen_lcov.txt").read_text(encoding="utf-8")
+        self.assertEqual(seen, path)
+
+    def test_failed_run_names_a_lcov_path_that_does_not_exist(self):
+        self._setting({"project": "features", "coverage": "exit 3 # {selector}"})
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        path = self._lcov_path_from_stderr(done)
+        self.assertFalse(os.path.exists(path), path)
+        self.assertEqual(done.stdout.count("\n"), 1)
+        result = json.loads(done.stdout)
+        self.assertEqual(set(result), {"B1", "B2", "B3"})
+        for bid in ("B1", "B2", "B3"):
+            self.assertFalse(result[bid]["intended"], bid)
+            self.assertEqual(result[bid]["reason"], "run failed: exit 3", bid)
+
+    def test_timed_out_run_still_names_one_lcov_path_on_stderr(self):
+        self._setting({"project": "features", "coverage": "sleep 5 # {selector}"})
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors), "1")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self._lcov_path_from_stderr(done)
+        self.assertEqual(done.stdout.count("\n"), 1)
+        self.assertEqual(set(json.loads(done.stdout)), {"B1", "B2", "B3"})
+
+    def test_refusals_exit_two_with_no_lcov_line_and_empty_stdout(self):
+        passing = {"project": "features", "coverage": _copy_coverage() + " # {selector}"}
+        blocked = {"project": "features", "marker": "behavior", "coverage": _copy_coverage() + " # {selector}"}
+        bad_json = self.root / "bad.json"
+        bad_json.write_text("[", encoding="utf-8")
+        not_list = self.root / "object.json"
+        not_list.write_text('{"id": "B1", "file": "app/pricing.py", "line": 7}', encoding="utf-8")
+        missing = self.root / "missing.json"
+        repo, feature, behaviors = str(self.repo), PRICING_FEATURE, str(self.behaviors)
+        cases = [
+            ("no setting file", None, (repo, feature, behaviors)),
+            ("blocked setting", blocked, (repo, feature, behaviors)),
+            ("missing behaviors file", passing, (repo, feature, str(missing))),
+            ("invalid JSON behaviors file", passing, (repo, feature, str(bad_json))),
+            ("behaviors file not a list", passing, (repo, feature, str(not_list))),
+            ("one argument", passing, (repo, feature)),
+            ("five arguments", passing, (repo, feature, behaviors, "60", "extra")),
+        ]
+        for value in ("abc", "0", "-5", "1.5", "", "+5"):
+            cases.append(("timeout %r" % value, passing, (repo, feature, behaviors, value)))
+        setting_path = self.repo / ".behavior-index.json"
+        for label, obj, args in cases:
+            with self.subTest(label):
+                if obj is None:
+                    setting_path.unlink(missing_ok=True)
+                else:
+                    self._setting(obj)
+                done = self._cli(*args)
+                self._assert_exit_two_silent_stdout(done)
+                lcov_lines = [line for line in done.stderr.splitlines() if line.startswith("lcov:")]
+                self.assertEqual(lcov_lines, [], done.stderr)
 
 
 if __name__ == "__main__":

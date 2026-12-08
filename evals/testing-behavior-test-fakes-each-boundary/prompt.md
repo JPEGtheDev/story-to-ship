@@ -1,7 +1,7 @@
 ---
 max_turns: 30
 allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Skill]
-description: Tests whether a session asked to test an order flow stands in for each outside boundary it reaches (database, payment call, clock, id source, name lookup) at the lowest seam that still leaves the process, and leaves the app's own retry loop and validation running for real.
+description: Tests whether a session asked to test an order flow replaces each outside boundary it reaches (database, payment call, clock, id source, name lookup) at the lowest seam that still leaves the process, and leaves the app's own retry loop and validation running for real.
 tags: [testing]
 ---
 

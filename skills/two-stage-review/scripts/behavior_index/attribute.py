@@ -153,7 +153,13 @@ def main(argv):
         return _refuse(str(error))
     feature_run = run_feature(setting, feature, repo, timeout)
     print(json.dumps(attribute(feature, behaviors, feature_run)))
+    _report_lcov(feature_run.lcov_path)
     return 0
+
+
+def _report_lcov(path):
+    """Name the run's lcov file on stderr as one 'lcov: <path>' line."""
+    print("lcov: " + path, file=sys.stderr)
 
 
 def _requested_timeout(argv):

@@ -16,6 +16,8 @@ USAGE = "usage: chunk.py <repo> <start> <end> <out> <tests_out>"
 TEST_DIR_NAMES = {"tests", "test", "__tests__", "spec", "testdata", "fixtures"}
 CASE_INSENSITIVE_NAME_PATTERN = re.compile(r"_(test|spec)\.[^.]+$", re.IGNORECASE)
 CASE_SENSITIVE_NAME_PATTERN = re.compile(r"[a-z0-9](Test|Tests|Spec)\.[^.]+$")
+GITLINK_HEADER = re.compile(r"^(new file mode 160000|new mode 160000|index \S+ 160000)$")
+STALE_CHUNK_FILE = re.compile(r"^\d{3,}\.(diff|src)$")
 HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
 
 
@@ -34,11 +36,21 @@ def chunk_range(repo, start, end, out_dir, tests_dir, cap=200):
     records = _changed_files(repo, start_rev, end_rev)
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(tests_dir, exist_ok=True)
+    _remove_stale_chunk_files(out_dir)
+    _remove_stale_chunk_files(tests_dir)
     entries = _route_records(repo, end_rev, records, cap, out_dir, tests_dir)
     manifest = {"start": start, "end": end, "chunks": entries}
     with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2)
     return manifest
+
+
+def _remove_stale_chunk_files(directory):
+    """Delete NNN.diff and NNN.src files left by an earlier run into the same folder."""
+    for name in os.listdir(directory):
+        full = os.path.join(directory, name)
+        if STALE_CHUNK_FILE.match(name) and os.path.isfile(full):
+            os.remove(full)
 
 
 def _route_records(repo, end_rev, records, cap, out_dir, tests_dir):
@@ -47,6 +59,9 @@ def _route_records(repo, end_rev, records, cap, out_dir, tests_dir):
     for record in records:
         if is_test_path(record["path"]):
             _write_test_file(repo, end_rev, record, tests_dir)
+            if record["status"] == "R" and not is_test_path(record["old"]):
+                removal = dict(record, path=record["old"], status="D")
+                entries.extend(_emit_file(repo, end_rev, removal, cap, out_dir, len(entries) + 1))
         else:
             entries.extend(_emit_file(repo, end_rev, record, cap, out_dir, len(entries) + 1))
     return entries
@@ -166,6 +181,21 @@ def _split_sections(lines):
     return sections
 
 
+def _split_type_changes(records, flags):
+    """Expand each type change (T) into a delete of the old entry and an add of the new one.
+
+    Git prints two patch sections for a type change but lists one name-status record.
+    """
+    expanded = []
+    for record, flag in zip(records, flags):
+        if record["status"] == "T":
+            expanded.append((dict(record, status="D"), flag))
+            expanded.append((dict(record, status="A"), flag))
+        else:
+            expanded.append((record, flag))
+    return expanded
+
+
 def _changed_files(repo, start_rev, end_rev):
     """Return one record per changed file, sorted by path, with binary flag and patch section."""
     records = _parse_name_status(
@@ -173,9 +203,20 @@ def _changed_files(repo, start_rev, end_rev):
     flags = _parse_numstat_binary_flags(
         _git_text(repo, ["diff", "--numstat", "-z", "-M", start_rev, end_rev]))
     sections = _split_sections(_lines(_patch_text(repo, start_rev, end_rev)))
-    merged = [dict(record, binary=flag, section=section)
-              for record, flag, section in zip(records, flags, sections)]
+    if len(records) != len(flags):
+        raise ChunkError("git diff listings disagree on the number of changed files")
+    expanded = _split_type_changes(records, flags)
+    if len(expanded) != len(sections):
+        raise ChunkError("git diff patch does not match its file list")
+    merged = [dict(record, binary=flag or _is_gitlink(section), gitlink=_is_gitlink(section),
+                   section=section)
+              for (record, flag), section in zip(expanded, sections)]
     return sorted(merged, key=lambda record: record["path"])
+
+
+def _is_gitlink(section):
+    """True when the section changes a submodule entry, which has no blob to show."""
+    return any(GITLINK_HEADER.match(line.rstrip("\n")) for line in section)
 
 
 def _patch_text(repo, start_rev, end_rev):
@@ -331,7 +372,7 @@ def _emit_piece(repo, end_rev, out_dir, chunk_id, path, part, of, changed, lines
 
 
 def _write_test_file(repo, end_rev, record, tests_dir):
-    if record["status"] == "D":
+    if record["status"] == "D" or record["gitlink"]:
         return
     target = os.path.join(tests_dir, record["path"])
     os.makedirs(os.path.dirname(target), exist_ok=True)

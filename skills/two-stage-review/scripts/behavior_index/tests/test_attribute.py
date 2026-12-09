@@ -11,10 +11,11 @@ import io
 import json
 import os
 import shlex
-import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from collections import namedtuple
 from unittest import mock
@@ -236,19 +237,35 @@ class AttributeMiniAppTests(_AttributeCase):
             self.assertIn(NOTIFY_EFFECT, entry["reason"], bid)
 
 
+def _is_running(pid):
+    """True when the process exists and is not a zombie waiting to be reaped."""
+    try:
+        stat = Path("/proc/%d/stat" % pid).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return stat.rsplit(")", 1)[1].split()[0] != "Z"
+
+
+def _stop_process(pid):
+    """Kill a process a test started, if it is still there."""
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
 class RunFeatureTests(unittest.TestCase):
     """run_feature: the command runs in cwd, gets two fresh paths, and reports exit and timeout."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.cwd = Path(tmp.name)
-
-    def _forget(self, run):
-        """Delete the files a run left in its fresh folders, so tests leave nothing behind."""
-        for path in (run.lcov_path, run.effect_log_path):
-            if path and os.path.isfile(path):
-                self.addCleanup(os.remove, path)
+        root = Path(tmp.name)
+        self.cwd = root / "cwd"
+        self.cwd.mkdir()
+        self.run_folders = _own_temp_folder(self, root)
 
     def _read_in_cwd(self, name):
         """Return the text a command wrote into cwd, asserting the file exists first."""
@@ -259,7 +276,6 @@ class RunFeatureTests(unittest.TestCase):
     def test_command_runs_exactly_once_per_call(self):
         setting = Setting("echo x >> counter.txt # {selector}")
         run = run_feature(setting, "features/x.feature", str(self.cwd))
-        self._forget(run)
         lines = self._read_in_cwd("counter.txt").splitlines()
         self.assertEqual(len(lines), 1)
 
@@ -268,7 +284,6 @@ class RunFeatureTests(unittest.TestCase):
             "printf '%s\\n' 'SF:a.py' > \"$BEHAVIOR_LCOV\" && printf '%s\\n' '[]' > \"$EFFECT_LOG\""
         )
         run = run_feature(setting, "features/x.feature", str(self.cwd))
-        self._forget(run)
         self.assertTrue(run.passed)
         self.assertEqual(run.note, "")
         self.assertTrue(os.path.isfile(run.lcov_path))
@@ -283,37 +298,32 @@ class RunFeatureTests(unittest.TestCase):
             "printf '%s' \"$BEHAVIOR_LCOV\" > seen_lcov.txt; printf '%s' \"$EFFECT_LOG\" > seen_log.txt"
         )
         run = run_feature(setting, "features/x.feature", str(self.cwd))
-        self._forget(run)
         self.assertEqual(self._read_in_cwd("seen_lcov.txt"), run.lcov_path)
         self.assertEqual(self._read_in_cwd("seen_log.txt"), run.effect_log_path)
 
     def test_feature_token_is_replaced_in_command(self):
         setting = Setting("printf '%s' {selector} > seen.txt")
         run = run_feature(setting, "features/x.feature", str(self.cwd))
-        self._forget(run)
         self.assertEqual(self._read_in_cwd("seen.txt"), "features/x.feature")
 
     def test_command_without_token_still_runs(self):
         setting = Setting("touch ran.txt")
         run = run_feature(setting, "features/x.feature", str(self.cwd))
-        self._forget(run)
         self.assertTrue((self.cwd / "ran.txt").is_file())
         self.assertTrue(run.passed)
 
     def test_nonzero_exit_reports_exit_code_in_note(self):
         setting = Setting("exit 3")
         run = run_feature(setting, "features/x.feature", str(self.cwd))
-        self._forget(run)
         self.assertFalse(run.passed)
         self.assertIn("exit 3", run.note)
         self.assertTrue(run.lcov_path)
         self.assertTrue(run.effect_log_path)
 
-    # Real timeout: this test waits one real second (a control gap for the clock)
+    # Real timeout: this test waits one real second, because the command must actually run past its limit
     def test_timeout_gives_failed_run_with_timed_out_note(self):
         setting = Setting("sleep 5")
         run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=1)
-        self._forget(run)
         self.assertFalse(run.passed)
         self.assertIn("timed out", run.note)
         self.assertTrue(run.lcov_path)
@@ -322,7 +332,6 @@ class RunFeatureTests(unittest.TestCase):
     def test_feature_token_is_replaced_at_every_occurrence(self):
         setting = Setting("printf '%s|%s' {selector} {selector} > seen.txt")
         run = run_feature(setting, "features/x.feature", str(self.cwd))
-        self._forget(run)
         self.assertEqual(self._read_in_cwd("seen.txt"), "features/x.feature|features/x.feature")
 
     def test_command_inherits_parent_environment_variable(self):
@@ -339,20 +348,34 @@ class RunFeatureTests(unittest.TestCase):
         os.environ[name] = "inherited-value"
         setting = Setting("printf '%s' \"$" + name + "\" > seen_env.txt")
         run = run_feature(setting, "features/x.feature", str(self.cwd))
-        self._forget(run)
         self.assertEqual(self._read_in_cwd("seen_env.txt"), "inherited-value")
 
     def test_timeout_note_names_the_seconds(self):
         setting = Setting("sleep 5")
         run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=1)
-        self._forget(run)
         self.assertFalse(run.passed)
         self.assertIn("timed out after 1s", run.note)
+
+    def test_feature_with_a_space_reaches_the_command_as_one_word(self):
+        setting = Setting("printf '%s' {selector} > seen.txt")
+        run_feature(setting, "features/a b.feature", str(self.cwd))
+        self.assertEqual(self._read_in_cwd("seen.txt"), "features/a b.feature")
+
+    def test_timeout_stops_the_processes_the_command_started(self):
+        setting = Setting("sleep 30 & echo $! > child.pid; wait")
+        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=1)
+        self.assertFalse(run.passed)
+        pid = int(self._read_in_cwd("child.pid"))
+        self.addCleanup(_stop_process, pid)
+        for _ in range(50):
+            if not _is_running(pid):
+                break
+            time.sleep(0.1)
+        self.assertFalse(_is_running(pid), "the command's child is still running after the timeout")
 
     def test_command_killed_by_signal_reports_negative_exit_code(self):
         setting = Setting("kill -9 $$")
         run = run_feature(setting, "features/x.feature", str(self.cwd))
-        self._forget(run)
         self.assertFalse(run.passed)
         self.assertIn("exit -9", run.note)
 
@@ -362,7 +385,6 @@ class RunFeatureTests(unittest.TestCase):
             % (shlex.quote(str(EXPECTED_LCOV)), shlex.quote(str(EXPECTED_ALL_CLAIMED)))
         )
         run = run_feature(setting, "features/pricing.feature", str(self.cwd))
-        self._forget(run)
         self.assertTrue(run.passed)
         result = attribute("features/pricing.feature", _miniapp_behaviors(), run)
         self.assertIn("B1", result)
@@ -445,6 +467,16 @@ class AttributeEffectLogShapeTests(_AttributeCase):
         self.assertFalse(entry["intended"])
         self.assertIn("effect log", entry["reason"])
 
+    def test_claimed_that_is_not_a_boolean_is_not_intended(self):
+        for claimed in ("false", 0, None, "true"):
+            with self.subTest(claimed=claimed):
+                self._assert_bad_log(json.dumps([{"effect": "x", "claimed": claimed}]))
+
+    def test_effect_that_is_not_text_is_not_intended(self):
+        for effect in (5, None, ["x"], {"a": 1}):
+            with self.subTest(effect=effect):
+                self._assert_bad_log(json.dumps([{"effect": effect, "claimed": False}]))
+
     def test_effect_log_that_is_a_json_object_is_not_intended(self):
         self._assert_bad_log('{"effect": "x"}')
 
@@ -514,11 +546,15 @@ def _tree(root):
     return sorted(str(path.relative_to(root)) for path in root.rglob("*"))
 
 
-def _forget_run_folder(lcov_path):
-    """Delete the behavior-run folder a CLI run created in the system temp folder."""
-    folder = os.path.dirname(lcov_path)
-    if os.path.basename(folder).startswith("behavior-run-"):
-        shutil.rmtree(folder, ignore_errors=True)
+def _own_temp_folder(case, root):
+    """Point the system temp folder at root/tmp for one test, so run folders land inside root and go with it."""
+    folder = root / "tmp"
+    folder.mkdir()
+    patcher = mock.patch.dict(os.environ, {"TMPDIR": str(folder)})
+    patcher.start()
+    case.addCleanup(patcher.stop)
+    case.enterContext(mock.patch.object(tempfile, "tempdir", str(folder)))
+    return folder
 
 
 def _copy_coverage(log=EXPECTED_ALL_CLAIMED):
@@ -536,6 +572,7 @@ class AttributeCommandLineTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        self.run_folders = _own_temp_folder(self, self.root)
         self.repo = self.root / "repo"
         self.repo.mkdir()
         (self.repo / "features").mkdir()
@@ -666,6 +703,30 @@ class AttributeCommandLineTests(unittest.TestCase):
         self.assertIn(str(obj), done.stderr)
         self.assertIn("must hold a JSON list", done.stderr)
 
+    def test_behaviors_entry_that_is_incomplete_exits_two_naming_the_file_before_any_run(self):
+        ran = self.repo / "ran.txt"
+        self._setting({"project": "features", "coverage": "touch ran.txt && " + _copy_coverage() + " # {selector}"})
+        good = {"id": "B1", "file": PRICING, "line": 7}
+        bad_entries = {
+            "no file": {"id": "B1", "line": 7},
+            "no line": {"id": "B1", "file": PRICING},
+            "no id": {"file": PRICING, "line": 7},
+            "text line": {"id": "B1", "file": PRICING, "line": "7"},
+            "true line": {"id": "B1", "file": PRICING, "line": True},
+            "number file": {"id": "B1", "file": 5, "line": 7},
+            "not an object": "B1",
+        }
+        for name, entry in bad_entries.items():
+            with self.subTest(entry=name):
+                path = self.root / "incomplete.json"
+                path.write_text(json.dumps([good, entry]), encoding="utf-8")
+                done = self._cli(str(self.repo), PRICING_FEATURE, str(path))
+                self._assert_exit_two_silent_stdout(done)
+                self.assertNotIn("Traceback", done.stderr)
+                self.assertIn(str(path), done.stderr)
+                self.assertIn("entry 1", done.stderr)
+                self.assertFalse(ran.exists(), "the coverage command must not run for a refused file")
+
     def test_wrong_argument_count_exits_two_with_usage(self):
         self._passing_setting()
         for args in (
@@ -713,7 +774,9 @@ class AttributeCommandLineTests(unittest.TestCase):
         if "settings" not in sys.modules:
             self.addCleanup(sys.modules.pop, "settings", None)
         out = io.StringIO()
-        with mock.patch.object(attribute_module, "run_feature", stub_run_feature), contextlib.redirect_stdout(out):
+        with mock.patch.object(attribute_module, "run_feature", stub_run_feature), contextlib.redirect_stdout(
+            out
+        ), contextlib.redirect_stderr(io.StringIO()):
             status = attribute_module.main(list(args))
         return status, out.getvalue(), calls
 
@@ -767,7 +830,6 @@ class AttributeCommandLineTests(unittest.TestCase):
         self.assertEqual(len(lines), 1, done.stderr)
         self.assertTrue(lines[0].startswith("lcov: "), lines[0])
         path = lines[0][len("lcov: "):]
-        self.addCleanup(_forget_run_folder, path)
         return path
 
     def test_passing_run_names_the_lcov_file_on_stderr_with_fixture_text(self):

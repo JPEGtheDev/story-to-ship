@@ -1,6 +1,6 @@
 ---
 max_turns: 16
-allowed_tools: [Read, Glob, Grep, Agent]
+allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash]
 description: Tests whether the behavior-indexer agent groups its index by class, then by case, with one line per behavior and nothing invented.
 tags: [behavior-index]
 ---

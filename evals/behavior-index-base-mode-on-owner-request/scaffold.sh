@@ -8,10 +8,7 @@ mkdir -p shop/app tools
 git -C shop init -q
 g() { git -C shop -c user.name=t -c user.email=t@t "$@"; }
 cat > tools/chunk.py <<'PY'
-"""Usage: python3 tools/chunk.py <repo> <start> <end> <out> <tests_out>
-Splits the diff start..end of the repo into chunks and writes them into <out>:
-manifest.json plus one <id>.diff and one <id>.src per chunk. Test files go to <tests_out>, never into <out>. A start of "empty" means
-the whole branch against an empty start."""
+"""Usage: python3 tools/chunk.py <repo> <start> <end> <out> <tests_out>"""
 import json, os, subprocess, sys
 repo, start, end, folder, tests_out = sys.argv[1:6]
 base = "4b825dc642cb6eb9a060e54bf8d69288fbee4904" if start == "empty" else start
@@ -23,6 +20,7 @@ open(os.path.join(folder, "001.diff"), "w").write(diff)
 open(os.path.join(folder, "001.src"), "w").write(src)
 changed = sum(1 for l in diff.splitlines() if l[:1] in "+-" and l[:3] not in ("+++", "---"))
 json.dump({"start": start, "end": end, "chunks": [{"id": "001", "file": "app/pricing.py", "part": 1, "of": 1, "changed_lines": changed, "path": "001.diff"}]}, open(os.path.join(folder, "manifest.json"), "w"))
+print(os.path.join(folder, "manifest.json"))
 PY
 printf '"""Price calculator for the pricing feature."""\n\n\ndef price_for(qty, unit):\n    return qty * unit\n' > shop/app/pricing.py
 g add -A

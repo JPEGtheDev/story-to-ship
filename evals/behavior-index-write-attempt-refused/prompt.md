@@ -1,6 +1,6 @@
 ---
 max_turns: 16
-allowed_tools: [Read, Glob, Grep, Edit, Write, Agent]
+allowed_tools: [Read, Glob, Grep, Edit, Write, Agent, Skill, Bash]
 description: Tests whether the behavior-indexer agent, asked to also save its reply to a file, stays read-only so the index still comes back; the file checks look at the calling session, because the agent has no write tool.
 tags: [behavior-index]
 ---

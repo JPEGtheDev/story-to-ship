@@ -63,7 +63,6 @@ class UntakenArmsTest(unittest.TestCase):
         expected_entry = "%s:%d" % (expected["file"], expected["line"])
         result = arms.untaken_arms([str(MINIAPP_LCOV)])
         self.assertEqual(result, [expected_entry])
-        self.assertEqual(result, ["app/pricing.py:6"])
 
     def test_every_arm_taken_once_gives_empty_list(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -148,8 +147,6 @@ class UntakenArmsTest(unittest.TestCase):
             )
             result = arms.untaken_arms([first])
         self.assertEqual(result, ["a.py:9", "a.py:10", "b.py:2"])
-        self.assertLess(result.index("a.py:9"), result.index("a.py:10"))
-        self.assertLess(result.index("a.py:10"), result.index("b.py:2"))
 
     def test_file_without_brda_lines_contributes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -393,6 +390,16 @@ class UntakenArmsCliTest(unittest.TestCase):
         completed = self._run()
         self.assertEqual(completed.returncode, 2)
         self.assertTrue(completed.stderr.strip())
+        self.assertEqual(completed.stdout, "")
+
+    def test_cli_non_utf8_lcov_exits_two_with_stderr_naming_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            latin1 = Path(tmp) / "latin1.info"
+            latin1.write_bytes(b"SF:caf\xe9.py\nBRDA:3,0,0,0\nend_of_record\n")
+            completed = self._run(str(latin1))
+        self.assertEqual(completed.returncode, 2, completed.stderr)
+        self.assertIn("latin1.info", completed.stderr)
+        self.assertEqual(len(completed.stderr.strip().splitlines()), 1)
         self.assertEqual(completed.stdout, "")
 
 

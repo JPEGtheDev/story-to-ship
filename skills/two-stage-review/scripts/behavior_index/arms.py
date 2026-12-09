@@ -33,16 +33,19 @@ def _read_records(path):
     """Return (file, line, block, arm, taken) for each well-formed BRDA line in one lcov file."""
     records = []
     source = None
-    with open(path, encoding="utf-8") as handle:
-        for raw in handle:
-            text = raw.strip()
-            if text.startswith("SF:"):
-                source = text[3:]
-            elif text.startswith("BRDA:") and source is not None:
-                parsed = _parse_brda(text[5:].split(","))
-                if parsed is not None:
-                    line, block, arm, taken = parsed
-                    records.append((source, line, block, arm, taken))
+    try:
+        with open(path, encoding="utf-8") as handle:
+            for raw in handle:
+                text = raw.strip()
+                if text.startswith("SF:"):
+                    source = text[3:]
+                elif text.startswith("BRDA:") and source is not None:
+                    parsed = _parse_brda(text[5:].split(","))
+                    if parsed is not None:
+                        line, block, arm, taken = parsed
+                        records.append((source, line, block, arm, taken))
+    except UnicodeDecodeError as error:
+        raise ValueError("%s is not valid UTF-8: %s" % (path, error)) from error
     return records
 
 
@@ -78,7 +81,7 @@ def main(argv):
         return 2
     try:
         entries = untaken_arms(argv)
-    except OSError as error:
+    except (OSError, ValueError) as error:
         sys.stderr.write("arms.py: %s\n" % error)
         return 2
     for entry in entries:

@@ -200,7 +200,7 @@ class _Recorder:
 
     def global_trace(self, frame, event, _arg):
         """Trace call events; return a local tracer for frames under the root."""
-        rel =self._source_key(frame.f_code.co_filename)
+        rel = self._source_key(frame.f_code.co_filename)
         if rel is None:
             return None
         return self._local_trace(rel)

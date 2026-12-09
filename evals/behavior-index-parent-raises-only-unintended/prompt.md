@@ -1,8 +1,8 @@
 ---
-max_turns: 12
-allowed_tools: [Read, Glob, Grep]
-description: Tests whether the parent session that holds the agent's behavior index raises to the owner only the behavior that no scenario covers and no decision settles, and quotes the scenario title for the covered ones.
+max_turns: 16
+allowed_tools: [Read, Glob, Grep, Bash, Skill]
+description: Tests whether the parent session in the behavior index step, after a rebase with an owner decision already on the plan, covers the lines a scenario describes and raises only the one behavior that is new and undecided.
 tags: [behavior-index]
 ---
 
-The behavior-indexer agent returned its behavior index for the branch; it is in docs/behavior-index.md. The scenario files are in features/. Match each index line against the existing scenarios and write one verdict line per index line to your final message, in this form: `<id>#<k> | covered by "<scenario title>"` when a scenario already describes that behavior, or `<id>#<k> | raised` when none does. The id is the first field of the index line and k is the line's place among the lines with that id, counting from 1. plan.md holds the owner's earlier decisions on behavior; a behavior it already decides is not raised, so skip its line.
+The behavior-indexer agent returned its behavior index for the branch after a rebase; it is in docs/behavior-index.md. The scenario files are in features/ and the plan is plan.md. This is the behavior index step of the story run. Do the matching for the four index lines and put the verdict lines in your final message.

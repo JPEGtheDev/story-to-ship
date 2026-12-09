@@ -20,14 +20,6 @@ class FakeStore:
         return self.data.get(key)
 
 
-class FakeClock:
-    def __init__(self, now=0):
-        self._now = now
-
-    def now(self):
-        return self._now
-
-
 class FakeNotifier:
     def __init__(self, log):
         self._log = log

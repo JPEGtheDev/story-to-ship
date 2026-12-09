@@ -18,6 +18,13 @@ SETTINGS_PATH = Path(__file__).resolve().parent.parent / "settings.py"
 FIXTURE_MINIAPP = Path(__file__).resolve().parent / "fixtures" / "miniapp"
 SETTING_FILE = ".behavior-index.json"
 COVERAGE = "python3 -m arc_tracer {selector}"
+MINIAPP_COVERAGE = (
+    'test -f {selector} && cd head && python3 "$ARC_TRACER" . "$BEHAVIOR_LCOV"'
+    " -- tests.test_pricing_features"
+)
+PROJECT_OUTSIDE_MESSAGE = (
+    "project must be a folder inside the repo, not an absolute path or one with .."
+)
 
 
 def _load_settings():
@@ -119,6 +126,51 @@ class SettingsLoadTest(unittest.TestCase):
             _write_object(tmp, "features")
             self._assert_blocked(tmp)
 
+    def test_setting_path_that_is_a_directory_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(Path(tmp) / SETTING_FILE)
+            message = self._assert_blocked(tmp)
+        self.assertIn(SETTING_FILE + " cannot be read", message)
+
+    def test_unreadable_setting_file_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"marker": "behavior", "coverage": COVERAGE})
+            path = Path(tmp) / SETTING_FILE
+            os.chmod(path, 0)
+            try:
+                if os.access(path, os.R_OK):
+                    self.skipTest("file permissions are not enforced for this user")
+                message = self._assert_blocked(tmp)
+            finally:
+                os.chmod(path, 0o600)
+        self.assertIn(SETTING_FILE + " cannot be read", message)
+
+    def test_non_string_marker_is_called_not_a_string(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"marker": 3, "coverage": COVERAGE})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, "marker must be a string; set a non-empty tag")
+
+    def test_non_string_project_is_called_not_a_string(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"project": ["features"], "coverage": COVERAGE})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, "project must be a string; name a folder under the repo")
+
+    def test_absolute_project_path_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"project": str(Path(tmp)), "coverage": COVERAGE})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, PROJECT_OUTSIDE_MESSAGE)
+
+    def test_parent_folder_project_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for project in ("..", "features/../..", "../elsewhere"):
+                with self.subTest(project=project):
+                    _write_object(tmp, {"project": project, "coverage": COVERAGE})
+                    message = self._assert_blocked(tmp)
+                    self.assertEqual(message, PROJECT_OUTSIDE_MESSAGE)
+
     def test_empty_marker_string_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
             _write_object(tmp, {"marker": "", "coverage": COVERAGE})
@@ -184,11 +236,14 @@ class SelectorTest(unittest.TestCase):
 
 
 class MiniappFixtureTest(unittest.TestCase):
-    def test_miniapp_fixture_loads_project_features_and_arc_tracer_selector(self):
+    def test_miniapp_fixture_loads_project_features_and_feature_test_selector(self):
         result = settings.load_setting(FIXTURE_MINIAPP)
         self.assertEqual(result.kind, "project")
         self.assertEqual(result.value, "features")
-        self.assertEqual(settings.selector(result), "python3 -m arc_tracer features")
+        self.assertEqual(
+            settings.selector(result),
+            MINIAPP_COVERAGE.replace("{selector}", "features"),
+        )
 
 
 def _run_cli(args, cwd):
@@ -228,7 +283,13 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(obj["value"], fixture["project"])
         self.assertEqual(obj["value"], "features")
         self.assertEqual(obj["coverage"], fixture["coverage"])
-        self.assertEqual(obj["coverage"], COVERAGE)
+        self.assertEqual(obj["coverage"], MINIAPP_COVERAGE)
+
+    def test_setting_path_that_is_a_directory_prints_blocked_and_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(Path(tmp) / SETTING_FILE)
+            proc = _run_cli([tmp], tmp)
+        self._assert_blocked_run(proc)
 
     def test_marker_setting_prints_marker_kind_and_tag(self):
         with tempfile.TemporaryDirectory() as tmp:

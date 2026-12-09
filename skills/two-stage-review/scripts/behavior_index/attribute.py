@@ -2,6 +2,8 @@
 import json
 import os
 import re
+import shlex
+import signal
 import subprocess
 import sys
 import tempfile
@@ -34,27 +36,50 @@ def attribute(feature, behaviors, run):
 
 
 def run_feature(setting, feature, cwd, timeout=DEFAULT_TIMEOUT):
-    """Run the setting's coverage command once for one feature and return a FeatureRun."""
+    """Run the setting's coverage command once for one feature and return a FeatureRun.
+
+    The run folder holding the lcov file and effect log is left in place; the caller deletes it.
+    """
     folder = tempfile.mkdtemp(prefix="behavior-run-")
     lcov_path = os.path.join(folder, "coverage.lcov")
     effect_log_path = os.path.join(folder, "effects.json")
-    command = setting.coverage.replace("{selector}", feature)
+    command = setting.coverage.replace("{selector}", shlex.quote(feature))
     env = dict(os.environ, BEHAVIOR_LCOV=lcov_path, EFFECT_LOG=effect_log_path)
     passed, note = _run_command(command, cwd, timeout, env)
     return FeatureRun(passed, lcov_path, effect_log_path, note)
 
 
 def _run_command(command, cwd, timeout, env):
-    """Run a shell command and return (passed, note); the note is empty on success."""
+    """Run a shell command and return (passed, note); the note is empty on success.
+
+    The command gets its own process group so a timeout can stop the shell and everything it started.
+    """
+    process = subprocess.Popen(
+        command,
+        shell=True,
+        cwd=cwd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
     try:
-        completed = subprocess.run(
-            command, shell=True, cwd=cwd, timeout=timeout, env=env, capture_output=True
-        )
+        process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
+        _kill_group(process)
         return False, "timed out after %ss" % timeout
-    if completed.returncode == 0:
+    if process.returncode == 0:
         return True, ""
-    return False, "exit %d" % completed.returncode
+    return False, "exit %d" % process.returncode
+
+
+def _kill_group(process):
+    """Kill the process group the command started in and collect the shell's exit."""
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.communicate()
 
 
 def _verdict(intended, reason):
@@ -125,10 +150,19 @@ def _read_effect_log(path):
 
 
 def _is_effect_list(data):
-    """True when data is a list of objects that each carry 'effect' and 'claimed'."""
+    """True when data is a list of objects with a text 'effect' and a true or false 'claimed'."""
     if not isinstance(data, list):
         return False
-    return all(isinstance(e, dict) and "effect" in e and "claimed" in e for e in data)
+    return all(_is_effect_entry(e) for e in data)
+
+
+def _is_effect_entry(entry):
+    """True when entry is an object with a string 'effect' and a boolean 'claimed'."""
+    return (
+        isinstance(entry, dict)
+        and isinstance(entry.get("effect"), str)
+        and isinstance(entry.get("claimed"), bool)
+    )
 
 
 def _unclaimed_effects(effects):
@@ -205,7 +239,24 @@ def _read_behaviors(path):
         raise ValueError("cannot read behaviors file %s: %s" % (path, error))
     if not isinstance(data, list):
         raise ValueError("behaviors file %s must hold a JSON list" % path)
+    for position, entry in enumerate(data):
+        if not _is_behavior(entry):
+            raise ValueError(
+                "behaviors file %s: entry %d needs a string id, a string file and a whole-number line"
+                % (path, position)
+            )
     return data
+
+
+def _is_behavior(entry):
+    """True when entry is an object with a string 'id', a string 'file' and an integer 'line'."""
+    return (
+        isinstance(entry, dict)
+        and isinstance(entry.get("id"), str)
+        and isinstance(entry.get("file"), str)
+        and isinstance(entry.get("line"), int)
+        and not isinstance(entry.get("line"), bool)
+    )
 
 
 if __name__ == "__main__":

@@ -97,7 +97,7 @@ class AttributeRunFailureTests(_AttributeCase):
     def test_failed_run_marks_every_behavior_not_intended_with_note(self):
         folder = self._tmp()
         run = self._run(folder, _lcov([(PRICING, [(7, 1)])]), "[]", passed=False, note="exit 3")
-        result = attribute("features/pricing.feature", [_behavior("B1"), _behavior("B2", line=8)], run)
+        result = attribute([_behavior("B1"), _behavior("B2", line=8)], run)
         self.assertEqual(set(result), {"B1", "B2"})
         for bid in ("B1", "B2"):
             entry = self._entry(result, bid)
@@ -109,7 +109,7 @@ class AttributeRunFailureTests(_AttributeCase):
         folder = self._tmp()
         unclaimed = '[{"effect": "%s", "claimed": false}]' % NOTIFY_EFFECT
         run = self._run(folder, _lcov([(PRICING, [(7, 1)])]), unclaimed, passed=False, note="exit 1")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("run failed", entry["reason"])
@@ -119,7 +119,7 @@ class AttributeRunFailureTests(_AttributeCase):
         folder = self._tmp()
         log = self._write(folder, "effects.json", "[]")
         run = FeatureRun(True, str(folder / "missing.lcov"), log, "")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("lcov", entry["reason"])
@@ -128,7 +128,7 @@ class AttributeRunFailureTests(_AttributeCase):
         folder = self._tmp()
         lcov = self._write(folder, "behavior.lcov", _lcov([(PRICING, [(7, 1)])]))
         run = FeatureRun(True, lcov, str(folder / "missing.json"), "")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("effect log", entry["reason"])
@@ -136,7 +136,7 @@ class AttributeRunFailureTests(_AttributeCase):
     def test_effect_log_that_is_not_json_is_not_intended(self):
         folder = self._tmp()
         run = self._run(folder, _lcov([(PRICING, [(7, 1)])]), "this is not json")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("effect log", entry["reason"])
@@ -147,7 +147,7 @@ class AttributeUnclaimedEffectTests(_AttributeCase):
         folder = self._tmp()
         log = '[{"effect": "%s", "claimed": false}]' % NOTIFY_EFFECT
         run = self._run(folder, _lcov([(PRICING, [(7, 1), (8, 1)])]), log)
-        result = attribute("features/pricing.feature", [_behavior("B1"), _behavior("B2", line=8)], run)
+        result = attribute([_behavior("B1"), _behavior("B2", line=8)], run)
         for bid in ("B1", "B2"):
             entry = self._entry(result, bid)
             self.assertFalse(entry["intended"])
@@ -162,7 +162,7 @@ class AttributeUnclaimedEffectTests(_AttributeCase):
             ' {"effect": "store.write audit", "claimed": true}]' % NOTIFY_EFFECT
         )
         run = self._run(folder, _lcov([(PRICING, [(7, 1)])]), log)
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn(NOTIFY_EFFECT, entry["reason"])
@@ -174,7 +174,7 @@ class AttributeCoverageTests(_AttributeCase):
     def test_behavior_on_line_with_positive_count_is_intended_with_reason(self):
         folder = self._tmp()
         run = self._run(folder, _lcov([(PRICING, [(7, 3)])]), "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertTrue(entry["intended"])
         self.assertTrue(entry["reason"].strip())
@@ -182,7 +182,7 @@ class AttributeCoverageTests(_AttributeCase):
     def test_behavior_on_line_with_zero_count_is_not_executed(self):
         folder = self._tmp()
         run = self._run(folder, _lcov([(PRICING, [(7, 0)])]), "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("not executed", entry["reason"])
@@ -190,7 +190,7 @@ class AttributeCoverageTests(_AttributeCase):
     def test_line_with_no_da_record_is_not_executed(self):
         folder = self._tmp()
         run = self._run(folder, _lcov([(PRICING, [(6, 1), (8, 1)])]), "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1", line=7)], run)
+        result = attribute([_behavior("B1", line=7)], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("not executed", entry["reason"])
@@ -198,7 +198,7 @@ class AttributeCoverageTests(_AttributeCase):
     def test_file_with_no_sf_record_is_not_executed(self):
         folder = self._tmp()
         run = self._run(folder, _lcov([("app/other.py", [(7, 1)])]), "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("not executed", entry["reason"])
@@ -207,20 +207,20 @@ class AttributeCoverageTests(_AttributeCase):
         folder = self._tmp()
         lcov = _lcov([("app/other.py", [(7, 4)]), (PRICING, [(8, 2)])])
         run = self._run(folder, lcov, "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1", line=7)], run)
+        result = attribute([_behavior("B1", line=7)], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
 
     def test_empty_behaviors_list_gives_empty_dict(self):
         folder = self._tmp()
         run = self._run(folder, _lcov([(PRICING, [(7, 1)])]), "[]")
-        self.assertEqual(attribute("features/pricing.feature", [], run), {})
+        self.assertEqual(attribute([], run), {})
 
 
 class AttributeMiniAppTests(_AttributeCase):
     def test_miniapp_all_claimed_log_intends_b1_b2_and_b3(self):
         run = FeatureRun(True, str(EXPECTED_LCOV), str(EXPECTED_ALL_CLAIMED), "")
-        result = attribute("features/pricing.feature", _miniapp_behaviors(), run)
+        result = attribute(_miniapp_behaviors(), run)
         self.assertEqual(set(result), {"B1", "B2", "B3"})
         for bid in ("B1", "B2", "B3"):
             entry = self._entry(result, bid)
@@ -229,7 +229,7 @@ class AttributeMiniAppTests(_AttributeCase):
 
     def test_miniapp_unclaimed_notify_marks_all_three_not_intended(self):
         run = FeatureRun(True, str(EXPECTED_LCOV), str(EXPECTED_UNCLAIMED), "")
-        result = attribute("features/pricing.feature", _miniapp_behaviors(), run)
+        result = attribute(_miniapp_behaviors(), run)
         self.assertEqual(set(result), {"B1", "B2", "B3"})
         for bid in ("B1", "B2", "B3"):
             entry = self._entry(result, bid)
@@ -373,6 +373,32 @@ class RunFeatureTests(unittest.TestCase):
             time.sleep(0.1)
         self.assertFalse(_is_running(pid), "the command's child is still running after the timeout")
 
+    def test_timeout_returns_promptly_when_the_group_is_killed(self):
+        setting = Setting("sleep 30 & echo $! > child.pid; wait")
+        started = time.monotonic()
+        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=1)
+        elapsed = time.monotonic() - started
+        pid = int(self._read_in_cwd("child.pid"))
+        self.addCleanup(_stop_process, pid)
+        self.assertFalse(run.passed)
+        self.assertLess(elapsed, 10, "the timeout waited for the command's child to exit on its own")
+        for _ in range(50):
+            if not _is_running(pid):
+                break
+            time.sleep(0.1)
+        self.assertFalse(_is_running(pid), "the command's child is still running after the timeout")
+
+    def test_timeout_returns_promptly_when_a_child_leaves_the_process_group(self):
+        setting = Setting("setsid sleep 8 & echo $! > child.pid; wait")
+        started = time.monotonic()
+        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=1)
+        elapsed = time.monotonic() - started
+        pid = int(self._read_in_cwd("child.pid"))
+        self.addCleanup(_stop_process, pid)
+        self.assertFalse(run.passed)
+        self.assertLess(elapsed, 4, "the timeout waited for a child that left the process group")
+        self.assertTrue(run.note.startswith("timed out after 1s"), run.note)
+
     def test_command_killed_by_signal_reports_negative_exit_code(self):
         setting = Setting("kill -9 $$")
         run = run_feature(setting, "features/x.feature", str(self.cwd))
@@ -386,7 +412,7 @@ class RunFeatureTests(unittest.TestCase):
         )
         run = run_feature(setting, "features/pricing.feature", str(self.cwd))
         self.assertTrue(run.passed)
-        result = attribute("features/pricing.feature", _miniapp_behaviors(), run)
+        result = attribute(_miniapp_behaviors(), run)
         self.assertIn("B1", result)
         self.assertIn("B2", result)
         self.assertTrue(result["B1"]["intended"])
@@ -398,21 +424,21 @@ class AttributeLcovRecordTests(_AttributeCase):
         folder = self._tmp()
         lcov = _lcov([(PRICING, [(7, 0)]), (PRICING, [(7, 1)])])
         run = self._run(folder, lcov, "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         self.assertTrue(self._entry(result, "B1")["intended"])
 
     def test_duplicate_sf_records_sum_counts_one_then_zero(self):
         folder = self._tmp()
         lcov = _lcov([(PRICING, [(7, 1)]), (PRICING, [(7, 0)])])
         run = self._run(folder, lcov, "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         self.assertTrue(self._entry(result, "B1")["intended"])
 
     def test_malformed_da_payloads_are_skipped_and_good_line_is_kept(self):
         folder = self._tmp()
         lcov = "SF:%s\nDA:abc,1\nDA:7\nDA:7,x\nDA:8,2\nend_of_record\n" % PRICING
         run = self._run(folder, lcov, "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1", line=7), _behavior("B2", line=8)], run)
+        result = attribute([_behavior("B1", line=7), _behavior("B2", line=8)], run)
         bad = self._entry(result, "B1")
         self.assertFalse(bad["intended"])
         self.assertIn("not executed", bad["reason"])
@@ -422,7 +448,7 @@ class AttributeLcovRecordTests(_AttributeCase):
         folder = self._tmp()
         lcov = "SF:%s\nFN:7,4\nend_of_record\n" % PRICING
         run = self._run(folder, lcov, "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1", line=7)], run)
+        result = attribute([_behavior("B1", line=7)], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("not executed", entry["reason"])
@@ -431,7 +457,7 @@ class AttributeLcovRecordTests(_AttributeCase):
         folder = self._tmp()
         lcov = "DA:7,5\nSF:%s\nend_of_record\n" % PRICING
         run = self._run(folder, lcov, "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("not executed", entry["reason"])
@@ -440,7 +466,7 @@ class AttributeLcovRecordTests(_AttributeCase):
         folder = self._tmp()
         lcov = "DA:7,5\nSF:%s\nend_of_record\n" % PRICING
         run = self._run(folder, lcov, "[]")
-        result = attribute("features/pricing.feature", [_behavior("B1", file=None, line=7)], run)
+        result = attribute([_behavior("B1", file=None, line=7)], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("not executed", entry["reason"])
@@ -451,7 +477,7 @@ class AttributeLcovRecordTests(_AttributeCase):
         lcov_path.write_bytes(b"\xff\xfe")
         log = self._write(folder, "effects.json", "[]")
         run = FeatureRun(True, str(lcov_path), log, "")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("lcov", entry["reason"])
@@ -462,7 +488,7 @@ class AttributeEffectLogShapeTests(_AttributeCase):
         """A log that is valid JSON but not a list of effect objects is not intended with an effect-log reason."""
         folder = self._tmp()
         run = self._run(folder, _lcov([(PRICING, [(7, 1)])]), log_text)
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("effect log", entry["reason"])
@@ -504,7 +530,7 @@ class AttributeEffectLogShapeTests(_AttributeCase):
         log_path.write_bytes(b"\xff\xfe")
         lcov = self._write(folder, "behavior.lcov", _lcov([(PRICING, [(7, 1)])]))
         run = FeatureRun(True, lcov, str(log_path), "")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("effect log", entry["reason"])
@@ -514,7 +540,7 @@ class AttributeCheckOrderTests(_AttributeCase):
     def test_both_files_missing_reports_lcov_first(self):
         folder = self._tmp()
         run = FeatureRun(True, str(folder / "missing.lcov"), str(folder / "missing.json"), "")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("lcov", entry["reason"])
@@ -523,7 +549,7 @@ class AttributeCheckOrderTests(_AttributeCase):
         folder = self._tmp()
         log = self._write(folder, "effects.json", '[{"effect": "%s", "claimed": false}]' % NOTIFY_EFFECT)
         run = FeatureRun(True, str(folder / "missing.lcov"), log, "")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertIn("lcov", entry["reason"])
         self.assertNotIn("unclaimed", entry["reason"])
@@ -531,7 +557,7 @@ class AttributeCheckOrderTests(_AttributeCase):
     def test_failed_run_with_both_files_missing_reports_run_failed(self):
         folder = self._tmp()
         run = FeatureRun(False, str(folder / "missing.lcov"), str(folder / "missing.json"), "exit 2")
-        result = attribute("features/pricing.feature", [_behavior("B1")], run)
+        result = attribute([_behavior("B1")], run)
         entry = self._entry(result, "B1")
         self.assertFalse(entry["intended"])
         self.assertIn("run failed", entry["reason"])
@@ -718,6 +744,8 @@ class AttributeCommandLineTests(unittest.TestCase):
         }
         for name, entry in bad_entries.items():
             with self.subTest(entry=name):
+                if ran.exists():
+                    ran.unlink()
                 path = self.root / "incomplete.json"
                 path.write_text(json.dumps([good, entry]), encoding="utf-8")
                 done = self._cli(str(self.repo), PRICING_FEATURE, str(path))
@@ -825,7 +853,7 @@ class AttributeCommandLineTests(unittest.TestCase):
         self.assertIn("caf\u00e9", json.loads(done.stdout))
 
     def _lcov_path_from_stderr(self, done):
-        """Return the path after the one lcov line on stderr, asserting the line shape and registering its cleanup."""
+        """Return the path after the one lcov line on stderr, asserting the line shape."""
         lines = done.stderr.splitlines()
         self.assertEqual(len(lines), 1, done.stderr)
         self.assertTrue(lines[0].startswith("lcov: "), lines[0])

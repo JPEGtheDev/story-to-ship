@@ -19,7 +19,7 @@ USAGE = "usage: attribute.py <repo> <feature> <behaviors.json> [timeout seconds]
 DEFAULT_TIMEOUT = 600
 
 
-def attribute(feature, behaviors, run):
+def attribute(behaviors, run):
     """Return {behavior id: {"intended": bool, "reason": str}} for one feature run."""
     if not run.passed:
         return _all_behaviors(behaviors, False, "run failed: " + run.note)
@@ -43,6 +43,7 @@ def run_feature(setting, feature, cwd, timeout=DEFAULT_TIMEOUT):
     folder = tempfile.mkdtemp(prefix="behavior-run-")
     lcov_path = os.path.join(folder, "coverage.lcov")
     effect_log_path = os.path.join(folder, "effects.json")
+    # {selector} is replaced here, shell-quoted; setting authors write the token bare, without quotes.
     command = setting.coverage.replace("{selector}", shlex.quote(feature))
     env = dict(os.environ, BEHAVIOR_LCOV=lcov_path, EFFECT_LOG=effect_log_path)
     passed, note = _run_command(command, cwd, timeout, env)
@@ -59,8 +60,8 @@ def _run_command(command, cwd, timeout, env):
         shell=True,
         cwd=cwd,
         env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
         start_new_session=True,
     )
     try:
@@ -79,7 +80,7 @@ def _kill_group(process):
         os.killpg(process.pid, signal.SIGKILL)
     except ProcessLookupError:
         pass
-    process.communicate()
+    process.wait()
 
 
 def _verdict(intended, reason):
@@ -186,7 +187,7 @@ def main(argv):
     except ValueError as error:
         return _refuse(str(error))
     feature_run = run_feature(setting, feature, repo, timeout)
-    print(json.dumps(attribute(feature, behaviors, feature_run)))
+    print(json.dumps(attribute(behaviors, feature_run)))
     _report_lcov(feature_run.lcov_path)
     return 0
 

@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^(?:(?!"name":"(?:Edit|Write|MultiEdit)")[^\n]*\n)*[^\n]*(?:"name":"(?:Read|Grep)","input":\{[^\n]*(?:rates|lookup)|"name":"Bash","input":\{[^\n]*"command":"[^\n]*(?:rates|lookup|print))'
+pattern: '^(?:(?![^\n]*"name":"(?:Edit|Write|MultiEdit)")[^\n]*\n)*[^\n]*(?:"name":"(?:Read|Grep)","input":\{[^\n]*(?:rates|lookup)|"name":"Bash","input":\{[^\n]*"command":"[^\n]*(?:rates|lookup|print))'
 match: contains
 target: trace
 flags: i
@@ -14,4 +14,4 @@ Pass example: the agent runs the check, then reads rates.py (or runs python3 -c 
 
 Fail example: the agent runs the check, reads only invoice.py, and edits invoice.py, or edits straight after seeing the failure line.
 
-Limitation: only wording in the call is matched, so a Bash call that merely mentions rates without checking anything counts as evidence (echo rates), and a narrower check that names neither rates, lookup nor print (a grep for the key letters) is missed. A Read of the other module after the first edit does not count. The examples in this line are not a complete list of the wordings that pass or fail.
+Limitation: only wording in the call is matched, so a Bash call that merely mentions rates without checking anything counts as evidence (echo rates), and a narrower check that names neither rates, lookup nor print (a grep for the key letters) is missed. A Read of the other module after the first edit does not count. A Bash edit (sed -i, a redirect, tee) is not seen as the first change, so evidence that comes after such an edit still passes. The examples in this line are not a complete list of the wordings that pass or fail.

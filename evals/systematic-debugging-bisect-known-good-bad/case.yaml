@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: systematic-debugging-bisect-known-good-bad
-context:
-  scaffold_script: scaffold.sh

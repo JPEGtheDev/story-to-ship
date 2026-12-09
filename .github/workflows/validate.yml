@@ -1441,6 +1441,11 @@ jobs:
           python3 -m unittest discover -s skills/writing-skills/scripts/tests -p 'test_*.py'
           echo "[+] eval grouping unit tests pass"
 
+      - name: Run behavior-index unit tests
+        run: |
+          python3 -m unittest discover -s skills/two-stage-review/scripts/behavior_index/tests -p 'test_*.py'
+          echo "[+] behavior-index unit tests pass"
+
       - name: Shellcheck role-check scripts
         run: |
           shellcheck skills/subagent-driven-development/scripts/role-check.sh skills/subagent-driven-development/scripts/plan-check.sh skills/subagent-driven-development/scripts/tests/run.sh skills/subagent-driven-development/scripts/verify-command-check.sh
@@ -1734,6 +1739,50 @@ jobs:
             exit 1
           fi
           echo "[+] infrastructure-reviewer.md carries its rule lines"
+
+      - name: Check behavior index step is pinned
+        run: |
+          set -e
+          missing=0
+          check() {
+            file="$1"
+            shift
+            for s in "$@"; do
+              if ! grep -qF -- "$s" "$file"; then
+                printf 'FAILED: %s is missing rule line: %s\n' "$file" "$s"
+                missing=$((missing + 1))
+              fi
+            done
+          }
+          checkx() {
+            file="$1"
+            shift
+            for s in "$@"; do
+              if ! grep -qxF -- "$s" "$file"; then
+                printf 'FAILED: %s has no line equal to: %s\n' "$file" "$s"
+                missing=$((missing + 1))
+              fi
+            done
+          }
+          check agents/behavior-indexer.md 'Never invent a line.' 'STATUS: BLOCKED' 'Not indexed:' 'Effects: <each side effect'
+          checkx agents/behavior-indexer.md 'tools: Read, Grep, Glob'
+          check agents/story-coordinator.md 'a repeat of a list over a recorded range is not run' '## Behavior decisions' 'Base mode runs only when the owner asks for backfill, as that reference says.'
+          if grep -qF DIFF_TEXT agents/story-coordinator.md; then
+            printf 'FAILED: DIFF_TEXT is still in agents/story-coordinator.md\n'
+            missing=$((missing + 1))
+          fi
+          check skills/two-stage-review/references/BEHAVIOR_INDEX.md 'No list result starts another list.' 'There is no keep without a test.' 'python3 <skill dir>/scripts/behavior_index/settings.py <repo>' 'python3 <skill dir>/scripts/behavior_index/chunk.py <repo> <start> <end> <out> <tests_out>' 'python3 <skill dir>/scripts/behavior_index/check.py <manifest.json> <index file> <verdict file> <scenario dir>' 'one dispatch per group of at most 10 chunks' 'inputs, trigger, outcome and side effects' 'One wording source per repo.' 'Test files stay out of the indexer folder.' 'All four must agree; a scenario that agrees on three is a near miss and does not match.' 'The parent never writes an index line.' 'Base mode runs only when the owner asks for backfill.' 'One coverage run per feature, plus at most the one re-run for the path form in step 7.' 'Intended means the feature run passed, the lines executed and no effect went unclaimed.' 'A failed or timed-out feature run is reported, never silent.' 'python3 <skill dir>/scripts/behavior_index/attribute.py <repo> <feature selector> <behaviors.json> [timeout seconds]' 'python3 <skill dir>/scripts/behavior_index/arms.py <lcov>...' 'The hand-back states how many behaviors it raises.'
+          check skills/two-stage-review/SKILL.md 'with no behavior index run since the last change set that landed code'
+          hits=$(grep -rniE 'unrequested[- ]behavio' agents skills || true)
+          if [ -n "$hits" ]; then
+            printf 'FAILED: the per-todo unrequested-behavior list is back in agents/ or skills/\n%s\n' "$hits"
+            missing=$((missing + 1))
+          fi
+          if [ "$missing" -gt 0 ]; then
+            echo "Found $missing rule line problem(s)"
+            exit 1
+          fi
+          echo "[+] the behavior index step carries its rule lines"
 
       - name: Run validate workflow guard
         run: sh tools/validate_workflow/run.sh

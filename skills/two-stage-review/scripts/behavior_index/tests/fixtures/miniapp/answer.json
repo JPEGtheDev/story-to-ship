@@ -1,0 +1,8 @@
+{
+  "behaviors": [
+    {"id": "B1", "text": "bulk order of 10 or more prices at 90 percent", "file": "app/pricing.py", "line": 7},
+    {"id": "B2", "text": "last_price written to the store", "file": "app/pricing.py", "line": 8},
+    {"id": "B3", "text": "notify call", "file": "app/pricing.py", "line": 9}
+  ],
+  "untaken_arm": {"file": "app/pricing.py", "line": 6, "side": "qty below 10"}
+}

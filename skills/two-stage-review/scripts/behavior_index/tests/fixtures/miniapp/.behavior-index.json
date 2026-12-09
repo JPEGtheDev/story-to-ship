@@ -1,0 +1,1 @@
+{"project": "features", "coverage": "test -f {selector} && cd head && python3 \"$ARC_TRACER\" . \"$BEHAVIOR_LCOV\" -- tests.test_pricing_features"}

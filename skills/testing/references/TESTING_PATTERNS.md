@@ -152,32 +152,7 @@ Tests that mirror the implementation's structure detect nothing -- they fail tog
 
 Signal: if modifying the test file requires looking at the source file, the test is mirroring implementation structure. The test MUST be written from requirements, not from reading the implementation. Reading the source to pick which scenarios to cover is allowed; the expected values still come from requirements.
 
-Exception: a test that pins behavior the code already has (including a listed unrequested behavior, and a characterization test of existing behavior) is written from the code's observed output, not from requirements, and this exception covers no other test.
-
----
-
-## Unrequested-Behavior Check
-
-When a todo's implementation is finished, the implementer lists every behavior the code has that no acceptance criterion asks for, and every code comment holding the marker word TODO. The list goes in the final report under `Unrequested behavior:`; a todo with none writes `none`. In a `loop: three-role` todo the refactorer lists, or the pass-maker when the refactorer commits nothing.
-
-**Report entry format:** one scenario per entry, written as Given/When/Then in plain language, followed by the test identifier that asserts it. A category label (for example "default", "error path", "side effect") is optional. The test identifier is required.
-
-**Worked example:** a todo adds a default 30 second fetch timeout that no criterion names. The entry is:
-
-```
-Unrequested behavior:
-- Given a fetch call omits the timeout, When the fetch runs, Then it waits up to 30 seconds -- test: fetch_WithoutTimeout_WaitsThirtySeconds
-```
-
-**Code comments:** a code comment with the marker word TODO at line 12 of src/a.py is listed by its location and marked as a smell:
-
-```
-- src/a.py:12 -- code comment with the marker word TODO (smell)
-```
-
-No listed behavior is dropped: each keeps its scenario and its test when the todo closes. A listed behavior with no test is given its test by one fresh implementer; that test may pass first, with the scratch-edit proof.
-
-**Why a listed behavior does not break the Iron Law:** the code for a listed behavior was written during GREEN, after a criterion's failing test, so a failing test did come first and the Iron Law holds. The extra behavior breaches GREEN's "simplest code" rule instead, and the scratch edit proof gives it its own failing run.
+Exception: a characterization test of behavior the code already had before this todo began is written from the code's observed output, not from requirements. A test of behavior the owner chose to keep after a behavior index review (see the behavior index step of the two-stage-review skill) is written the same way; this exception covers no other test, and not behavior an earlier todo added that no criterion of the story asks for, until the owner chooses to keep it.
 
 ---
 

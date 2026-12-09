@@ -1,0 +1,380 @@
+"""Tests for behavior_index settings.py: parse .behavior-index.json for the index.
+
+Every test builds its own temporary repo folder, writes (or omits) the setting
+file, runs the seam, and checks the returned Setting or the raised
+SettingBlocked. No git is needed.
+"""
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SETTINGS_PATH = Path(__file__).resolve().parent.parent / "settings.py"
+FIXTURE_MINIAPP = Path(__file__).resolve().parent / "fixtures" / "miniapp"
+SETTING_FILE = ".behavior-index.json"
+COVERAGE = "python3 -m arc_tracer {selector}"
+MINIAPP_COVERAGE = (
+    'test -f {selector} && cd head && python3 "$ARC_TRACER" . "$BEHAVIOR_LCOV"'
+    " -- tests.test_pricing_features"
+)
+PROJECT_OUTSIDE_MESSAGE = (
+    "project must be a folder inside the repo, not an absolute path or one with .."
+)
+
+
+def _load_settings():
+    """Load settings.py by file path, independent of the current directory."""
+    spec = importlib.util.spec_from_file_location("settings", SETTINGS_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+settings = _load_settings()
+
+
+def _write_setting(repo, text):
+    (Path(repo) / SETTING_FILE).write_text(text, encoding="utf-8")
+
+
+def _write_object(repo, obj):
+    _write_setting(repo, json.dumps(obj))
+
+
+def _make_features(repo):
+    os.makedirs(Path(repo) / "features", exist_ok=True)
+
+
+class SettingsLoadTest(unittest.TestCase):
+    def test_project_setting_loads_kind_value_and_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, {"project": "features", "coverage": COVERAGE})
+            result = settings.load_setting(Path(tmp))
+        self.assertEqual(result.kind, "project")
+        self.assertEqual(result.value, "features")
+        self.assertEqual(result.coverage, COVERAGE)
+
+    def test_marker_setting_loads_marker_kind_and_tag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"marker": "behavior", "coverage": COVERAGE})
+            result = settings.load_setting(Path(tmp))
+        self.assertEqual(result.kind, "marker")
+        self.assertEqual(result.value, "behavior")
+        self.assertEqual(result.coverage, COVERAGE)
+
+    def test_absent_setting_file_gives_none_setting_without_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            self.assertFalse((Path(tmp) / SETTING_FILE).exists())
+            result = settings.load_setting(Path(tmp))
+        self.assertEqual(result.kind, "none")
+        self.assertEqual(result.value, "")
+        self.assertEqual(result.coverage, "")
+
+    def test_unknown_extra_keys_are_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(
+                tmp,
+                {"project": "features", "coverage": COVERAGE, "owner": "team-x", "retries": 3},
+            )
+            result = settings.load_setting(Path(tmp))
+        self.assertEqual(result.kind, "project")
+        self.assertEqual(result.value, "features")
+        self.assertEqual(result.coverage, COVERAGE)
+
+    def _assert_blocked(self, repo):
+        with self.assertRaises(settings.SettingBlocked) as ctx:
+            settings.load_setting(Path(repo))
+        message = str(ctx.exception).strip()
+        self.assertTrue(message, "SettingBlocked must carry a plain-words message")
+        return message
+
+    def test_project_and_marker_together_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(
+                tmp,
+                {"project": "features", "marker": "behavior", "coverage": COVERAGE},
+            )
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, "both project and marker are set; use one")
+
+    def test_neither_project_nor_marker_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"coverage": COVERAGE})
+            self._assert_blocked(tmp)
+
+    def test_malformed_json_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_setting(tmp, '{"project": "features", "coverage": ')
+            self._assert_blocked(tmp)
+
+    def test_json_list_instead_of_object_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, ["project", "features", COVERAGE])
+            self._assert_blocked(tmp)
+
+    def test_json_string_instead_of_object_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, "features")
+            self._assert_blocked(tmp)
+
+    def test_setting_path_that_is_a_directory_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(Path(tmp) / SETTING_FILE)
+            message = self._assert_blocked(tmp)
+        self.assertIn(SETTING_FILE + " cannot be read", message)
+
+    def test_unreadable_setting_file_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"marker": "behavior", "coverage": COVERAGE})
+            path = Path(tmp) / SETTING_FILE
+            os.chmod(path, 0)
+            try:
+                if os.access(path, os.R_OK):
+                    self.skipTest("file permissions are not enforced for this user")
+                message = self._assert_blocked(tmp)
+            finally:
+                os.chmod(path, 0o600)
+        self.assertIn(SETTING_FILE + " cannot be read", message)
+
+    def test_non_string_marker_is_called_not_a_string(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"marker": 3, "coverage": COVERAGE})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, "marker must be a string; set a non-empty tag")
+
+    def test_non_string_project_is_called_not_a_string(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"project": ["features"], "coverage": COVERAGE})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, "project must be a string; name a folder under the repo")
+
+    def test_absolute_project_path_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"project": str(Path(tmp)), "coverage": COVERAGE})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, PROJECT_OUTSIDE_MESSAGE)
+
+    def test_parent_folder_project_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for project in ("..", "features/../..", "../elsewhere"):
+                with self.subTest(project=project):
+                    _write_object(tmp, {"project": project, "coverage": COVERAGE})
+                    message = self._assert_blocked(tmp)
+                    self.assertEqual(message, PROJECT_OUTSIDE_MESSAGE)
+
+    def test_empty_marker_string_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"marker": "", "coverage": COVERAGE})
+            self._assert_blocked(tmp)
+
+    def test_project_naming_missing_folder_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"project": "features", "coverage": COVERAGE})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, "project folder features does not exist under the repo")
+
+    def test_empty_project_string_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, {"project": "", "coverage": COVERAGE})
+            self._assert_blocked(tmp)
+
+    def test_empty_coverage_string_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, {"project": "features", "coverage": ""})
+            self._assert_blocked(tmp)
+
+    def test_missing_coverage_key_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, {"project": "features"})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, "coverage is missing or empty; set a coverage command")
+
+    def test_coverage_without_selector_token_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, {"project": "features", "coverage": "python3 -m arc_tracer"})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(
+            message, "coverage has no {selector} token; add {selector} where the selector goes"
+        )
+
+
+class MiniappFixtureTest(unittest.TestCase):
+    def test_miniapp_fixture_loads_project_kind_and_features_value(self):
+        result = settings.load_setting(FIXTURE_MINIAPP)
+        self.assertEqual(result.kind, "project")
+        self.assertEqual(result.value, "features")
+
+
+def _run_cli(args, cwd):
+    """Run settings.py as a script with args from cwd; return the completed process."""
+    return subprocess.run(
+        [sys.executable, str(SETTINGS_PATH)] + [str(arg) for arg in args],
+        cwd=str(cwd),
+        capture_output=True,
+        text=True,
+    )
+
+
+class CommandLineTest(unittest.TestCase):
+    def _assert_one_json_line(self, proc):
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stderr, "")
+        self.assertTrue(proc.stdout.endswith("\n"))
+        self.assertEqual(proc.stdout.count("\n"), 1, "stdout must be one line")
+        return json.loads(proc.stdout)
+
+    def _assert_blocked_run(self, proc):
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.stdout, "")
+        self.assertTrue(
+            proc.stderr.startswith("BLOCKED: "),
+            "stderr must start with BLOCKED: but was %r" % proc.stderr,
+        )
+
+    def test_miniapp_fixture_prints_project_kind_with_fixture_values(self):
+        fixture = json.loads(
+            (FIXTURE_MINIAPP / SETTING_FILE).read_text(encoding="utf-8")
+        )
+        with tempfile.TemporaryDirectory() as cwd:
+            proc = _run_cli([FIXTURE_MINIAPP], cwd)
+        obj = self._assert_one_json_line(proc)
+        self.assertEqual(obj["kind"], "project")
+        self.assertEqual(obj["value"], fixture["project"])
+        self.assertEqual(obj["value"], "features")
+        self.assertEqual(obj["coverage"], fixture["coverage"])
+        self.assertEqual(obj["coverage"], MINIAPP_COVERAGE)
+
+    def test_setting_path_that_is_a_directory_prints_blocked_and_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(Path(tmp) / SETTING_FILE)
+            proc = _run_cli([tmp], tmp)
+        self._assert_blocked_run(proc)
+
+    def test_marker_setting_prints_marker_kind_and_tag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"marker": "behavior", "coverage": COVERAGE})
+            proc = _run_cli([tmp], tmp)
+        obj = self._assert_one_json_line(proc)
+        self.assertEqual(obj, {"kind": "marker", "value": "behavior", "coverage": COVERAGE})
+
+    def test_absent_setting_file_prints_none_kind_with_empty_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            proc = _run_cli([tmp], tmp)
+        obj = self._assert_one_json_line(proc)
+        self.assertEqual(obj, {"kind": "none", "value": "", "coverage": ""})
+
+    def test_project_and_marker_together_prints_blocked_and_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(
+                tmp,
+                {"project": "features", "marker": "behavior", "coverage": COVERAGE},
+            )
+            proc = _run_cli([tmp], tmp)
+        self._assert_blocked_run(proc)
+
+    def test_malformed_json_prints_blocked_and_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_setting(tmp, '{"project": "features", "coverage": ')
+            proc = _run_cli([tmp], tmp)
+        self._assert_blocked_run(proc)
+
+    def test_empty_coverage_string_prints_blocked_and_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, {"project": "features", "coverage": ""})
+            proc = _run_cli([tmp], tmp)
+        self._assert_blocked_run(proc)
+
+    def test_project_naming_missing_folder_prints_blocked_and_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"project": "features", "coverage": COVERAGE})
+            proc = _run_cli([tmp], tmp)
+        self._assert_blocked_run(proc)
+
+    def test_no_argument_prints_usage_to_stderr_and_exits_two(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            proc = _run_cli([], cwd)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.stdout, "")
+        self.assertIn("usage", proc.stderr.lower())
+
+    def test_two_arguments_print_usage_to_stderr_and_exit_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = _run_cli([tmp, tmp], tmp)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.stdout, "")
+        self.assertIn("usage", proc.stderr.lower())
+
+    def test_blocked_stderr_is_prefix_plus_load_setting_message(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_setting(tmp, '{"project": "features", "coverage": ')
+            with self.assertRaises(settings.SettingBlocked) as ctx:
+                settings.load_setting(Path(tmp))
+            expected_message = str(ctx.exception)
+            proc = _run_cli([tmp], tmp)
+        self._assert_blocked_run(proc)
+        self.assertEqual(proc.stderr.rstrip("\n"), "BLOCKED: " + expected_message)
+
+    def test_output_does_not_depend_on_current_directory(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            from_temp = _run_cli([FIXTURE_MINIAPP], cwd)
+        from_repo = _run_cli([FIXTURE_MINIAPP], FIXTURE_MINIAPP)
+        self._assert_one_json_line(from_temp)
+        self._assert_one_json_line(from_repo)
+        self.assertEqual(from_temp.stdout, from_repo.stdout)
+
+    def test_no_argument_usage_is_exactly_one_newline_terminated_line(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            proc = _run_cli([], cwd)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.stderr, "usage: settings.py <repo>\n")
+
+    def test_blocked_stderr_is_one_newline_terminated_blocked_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_setting(tmp, '{"project": "features", "coverage": ')
+            proc = _run_cli([tmp], tmp)
+        self._assert_blocked_run(proc)
+        self.assertTrue(proc.stderr.endswith("\n"))
+        self.assertEqual(proc.stderr.count("\n"), 1)
+
+    def test_miniapp_stdout_keys_come_in_kind_value_coverage_order(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            proc = _run_cli([FIXTURE_MINIAPP], cwd)
+        self._assert_one_json_line(proc)
+        self.assertTrue(proc.stdout.startswith('{"kind"'))
+        pairs = json.loads(proc.stdout, object_pairs_hook=list)
+        self.assertEqual([key for key, _ in pairs], ["kind", "value", "coverage"])
+
+    def test_non_ascii_marker_tag_is_escaped_to_ascii_stdout(self):
+        # The setting file holds the literal UTF-8 character; the test source
+        # itself stays ASCII by spelling it with the \u00e9 escape.
+        tag = "caf\u00e9"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_setting(
+                tmp,
+                json.dumps({"marker": tag, "coverage": COVERAGE}, ensure_ascii=False),
+            )
+            proc = _run_cli([tmp], tmp)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(proc.stdout.isascii())
+        obj = json.loads(proc.stdout)
+        self.assertEqual(obj["value"], tag)
+
+
+if __name__ == "__main__":
+    unittest.main()

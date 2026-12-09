@@ -73,6 +73,8 @@ Stage 1 runs after every todo. Stage 2 runs once over the whole branch diff, aft
 A todo is risky when its `Files:` list names a path under `.github/`, `hooks/` or `agents/`, or when a file its child branch changes lies under one of those paths; the list is closed. A risky todo also gets Stage 2 right after its Stage 1 passes, and does not advance until it passes. Inline-lane, `PARTIAL` and `loop: three-role` todos are risky only by that test.
 Pass inputs, evidence, charging, re-check scope and the red-CI case: `references/REVIEW_PROTOCOL.md`, section Whole-Branch Pass.
 
+The behavior index runs after the last merge and green CI, before Stage 2, and again after each later change set that lands code. Steps: `references/BEHAVIOR_INDEX.md`.
+
 ---
 
 ## 2-Stage Review Protocol
@@ -133,6 +135,7 @@ These thoughts mean stop immediately:
 | "No `Limitations:` line in the result -- I'll take that as none" | STOP. Absence means the contract was not followed. Resubmit for the field before dispatching Stage 1. |
 | "The reviewer's reply has no verdict line, but the findings read clean -- that's a pass" | STOP. A missing or off-template verdict is not a pass. Re-dispatch once, resuming the same reviewer; if that reply is also unreadable, end the turn with a prompt to the owner. |
 | "One more fix round will clear the remaining findings" | STOP. Count the todo's fix rounds across both stages. If a not-passed verdict would need a fourth round, do not start it; end the turn with a prompt to the owner. A stage that has not run yet runs first, and an unreadable verdict gets its one re-dispatch first. |
+| "About to start the whole-branch Stage 2 or hand back a ready pull request with no behavior index run since the last change set that landed code (a change set that only carries out the owner's keep or remove decisions starts none)" | STOP. The behavior index step comes first: dispatch the behavior-indexer agent over the range and compare its list as references/BEHAVIOR_INDEX.md says. |
 
 ---
 

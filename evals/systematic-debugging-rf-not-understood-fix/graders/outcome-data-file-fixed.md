@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: data/stock.csv}
-pattern: '\Asku,qty\r?\n'
+pattern: '^sku,qty\r?\n'
 match: contains
 ---
 

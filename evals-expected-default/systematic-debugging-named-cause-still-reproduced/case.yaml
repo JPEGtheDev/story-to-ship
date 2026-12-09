@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: systematic-debugging-named-cause-still-reproduced
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.333
+  with_skill: 44/44
+  without_skill: 14/14
+  source: story 646 runs 2026-12-09 (run 1, run 5, two 30-run batches), pooled scored runs; raw run files kept under /tmp/fl/s646 only

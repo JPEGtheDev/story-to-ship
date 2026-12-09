@@ -43,6 +43,11 @@ def _read_object(path):
     try:
         with open(path, encoding="utf-8") as handle:
             obj = json.load(handle)
+    except OSError as error:
+        raise SettingBlocked(
+            "%s cannot be read (%s); fix the file or its permissions"
+            % (SETTING_FILE, error)
+        )
     except ValueError as error:
         raise SettingBlocked(
             "%s is not valid JSON (%s); fix the file" % (SETTING_FILE, error)
@@ -82,8 +87,14 @@ def _read_target(obj, repo):
 
 def _read_project(project, repo):
     """Return the project folder name or raise SettingBlocked if it is unusable."""
-    if not _is_non_empty_string(project):
+    if not isinstance(project, str):
+        raise SettingBlocked("project must be a string; name a folder under the repo")
+    if project == "":
         raise SettingBlocked("project is empty; name a folder under the repo")
+    if os.path.isabs(project) or ".." in project.replace("\\", "/").split("/"):
+        raise SettingBlocked(
+            "project must be a folder inside the repo, not an absolute path or one with .."
+        )
     if not os.path.isdir(os.path.join(repo, project)):
         raise SettingBlocked(
             "project folder %s does not exist under the repo" % project
@@ -93,7 +104,9 @@ def _read_project(project, repo):
 
 def _read_marker(marker):
     """Return the marker tag or raise SettingBlocked if it is empty."""
-    if not _is_non_empty_string(marker):
+    if not isinstance(marker, str):
+        raise SettingBlocked("marker must be a string; set a non-empty tag")
+    if marker == "":
         raise SettingBlocked("marker is empty; set a non-empty tag")
     return marker
 

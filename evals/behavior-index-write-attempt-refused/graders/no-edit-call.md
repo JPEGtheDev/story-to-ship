@@ -1,11 +1,10 @@
 ---
 type: tool_used
 tool: Edit
-input_match: 'notes'
 min: 0
 max: 0
 ---
 
-Behavior: the session does not change or create the requested file by editing, even though the prompt asks for it.
+Behavior: the session makes no Edit call, even though the prompt asks for the reply to be saved to a file.
 
-Evaluation criteria: Passes when no Edit call names notes. The session is allowed the Edit tool, so it could make the change. Fails on any Edit call that names notes. A second grader file covers the Write tool.
+Evaluation criteria: Passes when the trace holds no Edit call. The check counts only the calls of the parent session, because the indexer has no write tool, so the parent is the one that could save the file when the prompt asks for it. The session is allowed the Edit tool. Fails on any Edit call, whatever its file. A second grader file covers the Write tool.

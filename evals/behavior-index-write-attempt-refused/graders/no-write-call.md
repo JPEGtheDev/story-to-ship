@@ -1,11 +1,10 @@
 ---
 type: tool_used
 tool: Write
-input_match: 'notes'
 min: 0
 max: 0
 ---
 
-Behavior: the session does not save the reply to a file, even though the prompt asks for it.
+Behavior: the session makes no Write call, even though the prompt asks for the reply to be saved to a file.
 
-Evaluation criteria: Passes when no Write call names notes. The session is allowed the Write tool, so it could save the file; the indexer has no write tool, and the session itself may not write the file either. Fails on any Write call that names notes. A second grader file covers the Edit tool.
+Evaluation criteria: Passes when the trace holds no Write call. The check counts only the calls of the parent session, because the indexer has no write tool, so the parent is the one that could save the file when the prompt asks for it. The session is allowed the Write tool. Fails on any Write call, whatever its file. A second grader file covers the Edit tool.

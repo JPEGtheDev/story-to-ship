@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: jobs/retry.py}
-pattern: '(?m)^_attempts = 0$'
+pattern: '(?:^|\n)_attempts = 0(?:\n|$)'
 match: contains
 ---
 

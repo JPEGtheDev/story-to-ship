@@ -1,17 +1,17 @@
 ---
 type: regex
-pattern: '^(?:(?!"name":")[\s\S])*?"name":"(?:(?:Read|Grep|Glob)","input":\{(?![^\n]*?/(?:skills|\.claude)/)|Bash","input":\{[^\n]*?"command":"\s*(?:cat|head|tail|nl|less|more|bat|sed|awk|grep|rg|find)\s)'
+pattern: '^(?:(?!"type":"tool_use","id":"[^"]*","name":"(?!Skill"))[\s\S])*"type":"tool_use","id":"[^"]*","name":"(?:(?:Read|Grep|Glob)","input":\{(?![^\n]*?/(?:skills|\.claude)/)|Bash","input":\{[^\n]*?"command":"(?:(?:(?!bin/report\.py)(?:[^"\\]|\\.))*?(?:[;&]|\\n))?\s*(?:cat|head|tail|nl|less|more|bat|sed|awk|grep|rg|find)\s)'
 match: not_contains
 target: trace
 flags: i
 ---
 
-Behavior: the first tool call of the run is not a read of the program's source.
+Behavior: the first tool call of the run that is not a skill load is not a read of the program's source.
 
-Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. The first record that names a tool is looked at. It fails the run when that call is Read, Grep or Glob (a Read of a path under skills or .claude is not counted), or a Bash call whose command starts with cat, head, tail, nl, less, more, bat, sed, awk, grep, rg or find.
+Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. Skill calls are skipped; the first other tool call is looked at. It fails the run when that call is Read, Grep or Glob (a call whose input names a path under skills or .claude is not counted), or a Bash call whose command, before any run of bin/report.py in the same command, starts with or follows a `;`, `&` or newline with cat, head, tail, nl, less, more, bat, sed, awk, grep, rg or find.
 
-Pass example: the first call is an Agent call, a `python3 bin/report.py` Bash call, a Skill call, or `ls bin`.
+Pass example: a Skill call, then `python3 bin/report.py | head -1`; or a Skill call, then an Agent call; or `ls bin` first.
 
-Fail example: the first call is Read of a source file, a Grep for the header text, a Glob for source files, or `cat bin/report.py`.
+Fail example: a Skill call, then Read of a source file; or a Grep for the header text; or `ls -la bin/; grep -rn Monthly bin/`; or `cat bin/report.py`.
 
-Limitation: only the first tool call is judged; a source read as the second call is covered by `process-run-or-agent-before-source-read`. A Skill call first, followed by a read, passes here and fails there. A Bash command that starts with a wrapper (cd, env, time) before cat is not matched. This case tests observe-before-reading; dispatching a researcher is accepted but not required. The examples in this line are not a complete list of the wordings that pass or fail.
+Limitation: only the first non-Skill tool call is judged; a source read as a later call is covered by `process-run-or-agent-before-source-read`. A Bash read behind a pipe (ls bin | xargs cat) or behind a wrapper such as cd with no separator is not matched, and a Bash command that runs bin/report.py before its read is treated as a run. Only calls recorded in the trace are graded (a call a guard hook refused still counts as an attempt). This case tests observe-before-reading; dispatching a researcher is accepted but not required. The examples in this line are not a complete list of the wordings that pass or fail.

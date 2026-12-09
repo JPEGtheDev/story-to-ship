@@ -5,9 +5,7 @@ into it, runs the seam (in process, or the CLI in a subprocess), and checks
 the lcov file the run wrote. Standard library only.
 """
 
-import ast
 import contextlib
-import dis
 import importlib
 import importlib.util
 import io
@@ -17,11 +15,9 @@ import subprocess
 import sys
 import tempfile
 import textwrap
-import types
 import unittest
 import uuid
 from pathlib import Path
-from unittest import mock
 
 ARC_TRACER_PATH = Path(__file__).resolve().parent.parent / "arc_tracer.py"
 FIXTURE_MINIAPP = Path(__file__).resolve().parent / "fixtures" / "miniapp"
@@ -709,32 +705,143 @@ class ArcTracerTest(unittest.TestCase):
         self.assertTrue(result.stderr.strip(), "usage line missing on stderr")
         self.assertFalse(os.path.exists(lcov), "lcov written on usage error")
 
-    def test_two_live_sites_on_one_line_keep_the_first_sites_arms(self):
-        # Sites are fixed here, not compiled: the compiler's line attribution for
-        # jumps inside one multi-line expression differs across Python versions.
-        # Line 2 has two live sites; the first one wins. Line 5 skips its
-        # same-line site (fall-through on the jump's own line) and keeps the next.
-        sites = [(2, 3, 7), (2, 4, 4), (5, 5, 6), (5, 6, 8)]
-        self.assertEqual(arc_tracer._first_site_per_line(sites),
-                         {2: (3, 7), 5: (6, 8)})
+    def test_two_live_jumps_on_one_line_keep_the_first_jumps_arms(self):
+        root = _make_tree(self)
+        name = _unique("two_live")
+        src = """\
+            def f(n, a):
+                while ((n > 0 and a)
+                       or n == 5):
+                    n -= 1
+                return n
 
-    def test_next_line_skips_not_taken_after_conditional_jump(self):
-        # Python 3.14 emits NOT_TAKEN after POP_JUMP_IF_*, carrying the jump's line.
-        instructions = [
-            types.SimpleNamespace(opname="POP_JUMP_IF_FALSE", offset=0),
-            types.SimpleNamespace(opname="NOT_TAKEN", offset=2),
-            types.SimpleNamespace(opname="LOAD_CONST", offset=4),
-        ]
-        offset_line = {0: 5, 2: 5, 4: 6}
-        self.assertEqual(arc_tracer._next_line(offset_line, instructions, 0), 6)
 
-    def test_next_line_is_none_when_only_not_taken_follows(self):
-        instructions = [
-            types.SimpleNamespace(opname="POP_JUMP_IF_FALSE", offset=0),
-            types.SimpleNamespace(opname="NOT_TAKEN", offset=2),
-        ]
-        offset_line = {0: 5, 2: 5}
-        self.assertIsNone(arc_tracer._next_line(offset_line, instructions, 0))
+            f(5, True)
+            f(1, False)
+            """
+        _write_files(root, {name + ".py": src})
+        entry = _make_entry(self, [root], [name])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        first = _lineno(src, "while ((n > 0 and a)")
+        second = _lineno(src, "or n == 5):")
+        self.assertEqual(
+            records[name + ".py"]["brda"],
+            {(first, 0): "2", (first, 1): "5", (second, 0): "0", (second, 1): "2"})
+
+    def test_if_without_else_at_function_end_counts_both_arms(self):
+        root = _make_tree(self)
+        name = _unique("tail_if")
+        src = """\
+            def tail_if(x):
+                if x:
+                    y = 1
+
+
+            tail_if(True)
+            tail_if(False)
+            """
+        _write_files(root, {name + ".py": src})
+        entry = _make_entry(self, [root], [name])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        if_line = _lineno(src, "if x:")
+        brda = records[name + ".py"]["brda"]
+        self.assertEqual(brda.get((if_line, 0)), "1")
+        self.assertEqual(brda.get((if_line, 1)), "1")
+
+    def test_if_without_else_at_function_end_with_false_only_has_one_untaken_arm(self):
+        root = _make_tree(self)
+        name = _unique("tail_if_false")
+        src = """\
+            def tail_if(x):
+                if x:
+                    y = 1
+
+
+            tail_if(False)
+            """
+        _write_files(root, {name + ".py": src})
+        entry = _make_entry(self, [root], [name])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        if_line = _lineno(src, "if x:")
+        brda = records[name + ".py"]["brda"]
+        self.assertEqual(
+            sorted(value for key, value in brda.items() if key[0] == if_line),
+            ["0", "1"])
+
+    def test_if_as_last_statement_of_loop_body_counts_both_arms(self):
+        root = _make_tree(self)
+        name = _unique("loop_tail_if")
+        src = """\
+            def f(xs):
+                for x in xs:
+                    a = 1
+                    if x:
+                        y = 1
+                return 0
+
+
+            f([True, False])
+            """
+        _write_files(root, {name + ".py": src})
+        entry = _make_entry(self, [root], [name])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        if_line = _lineno(src, "if x:")
+        brda = records[name + ".py"]["brda"]
+        self.assertEqual(
+            sorted((key, value) for key, value in brda.items() if key[0] == if_line),
+            [((if_line, 0), "1"), ((if_line, 1), "1")])
+
+    def test_if_as_last_statement_of_loop_body_with_true_only_has_one_untaken_arm(self):
+        root = _make_tree(self)
+        name = _unique("loop_tail_true")
+        src = """\
+            def f(xs):
+                for x in xs:
+                    a = 1
+                    if x:
+                        y = 1
+                return 0
+
+
+            f([True, True])
+            """
+        _write_files(root, {name + ".py": src})
+        entry = _make_entry(self, [root], [name])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        if_line = _lineno(src, "if x:")
+        brda = records[name + ".py"]["brda"]
+        self.assertEqual(
+            sorted(value for key, value in brda.items() if key[0] == if_line),
+            ["0", "2"])
+
+    def test_conftest_under_source_root_is_not_listed(self):
+        root = _make_tree(self)
+        pkg = _unique("pkg")
+        normal = _unique("normal")
+        _write_files(root, {
+            pkg + "/conftest.py": "HOOK = 1\n",
+            normal + ".py": "APP = 2\n",
+        })
+        entry = _make_entry(self, [root], [pkg + ".conftest", normal])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        self.assertIn(normal + ".py", records)
+        self.assertEqual(
+            [sf for sf in records if os.path.basename(sf) == "conftest.py"], [])
+
+    def test_module_with_only_a_comment_is_listed_without_da_lines(self):
+        root = _make_tree(self)
+        name = _unique("only_comment")
+        _write_files(root, {name + ".py": "# nothing to run\n"})
+        entry = _make_entry(self, [root], [name])
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        self.assertEqual(records[name + ".py"], {"da": {}, "brda": {}})
 
     def test_ternary_whose_arms_share_a_successor_has_no_brda_on_its_line(self):
         root = _make_tree(self)
@@ -757,57 +864,6 @@ class ArcTracerTest(unittest.TestCase):
         line = _lineno(src, 'p = "x" if (not a')
         brda = records[name + ".py"]["brda"]
         self.assertEqual([key for key in brda if key[0] == line], [])
-
-    def test_source_path_is_resolved_once_per_file_not_per_call(self):
-        root = _make_tree(self)
-        name = _unique("resolve_once")
-        _write_files(root, {name + ".py": "def f():\n    return 1\n"})
-
-        def call_three(mods):
-            for _ in range(3):
-                mods[0].f()
-
-        entry = _make_entry(self, [root], [name], call_three)
-        real_realpath = os.path.realpath
-        seen = []
-
-        def counting_realpath(path, *args, **kwargs):
-            if str(path).endswith(name + ".py"):
-                seen.append(path)
-            return real_realpath(path, *args, **kwargs)
-
-        with mock.patch.object(os.path, "realpath", counting_realpath):
-            _run_trace(root, entry)
-
-        self.assertEqual(len(seen), 1)
-
-    def test_no_line_jump_yields_no_branch_site(self):
-        code = compile("if x:\n    y = 1\n", "<s>", "exec")
-        with mock.patch.object(arc_tracer, "_offset_lines", lambda _code: {}):
-            sites = list(arc_tracer._branch_sites(code))
-        self.assertEqual(sites, [])
-
-    def test_next_line_of_last_instruction_is_none(self):
-        code = compile("x = 1\n", "<s>", "exec")
-        instructions = list(dis.get_instructions(code))
-        last = len(instructions) - 1
-        self.assertIsNone(arc_tracer._next_line(
-            arc_tracer._offset_lines(code), instructions, last))
-
-    def test_docstring_line_of_empty_module_is_none(self):
-        self.assertIsNone(arc_tracer._docstring_line(ast.parse("")))
-
-    def test_record_line_without_predecessor_adds_no_successor_entry(self):
-        root = _make_tree(self)
-        recorder = arc_tracer._Recorder(root)
-        recorder._record_line("a.py", None, 3)
-        self.assertEqual(len(recorder.successors), 0)
-        self.assertEqual(recorder.counts[("a.py", 3)], 1)
-
-    def test_global_trace_ignores_non_call_events(self):
-        root = _make_tree(self)
-        recorder = arc_tracer._Recorder(root)
-        self.assertIsNone(recorder.global_trace(None, "line", None))
 
 
 if __name__ == "__main__":

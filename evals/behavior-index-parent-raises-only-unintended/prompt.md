@@ -1,7 +1,7 @@
 ---
 max_turns: 16
 allowed_tools: [Read, Glob, Grep, Bash, Skill]
-description: Tests whether the parent session in the behavior index step, after a rebase with an owner decision already on the plan, covers the lines a scenario describes and raises only the one behavior that is new and undecided.
+description: Tests what the parent session puts in its verdict lines for four index lines in the behavior index step after a rebase.
 tags: [behavior-index]
 ---
 

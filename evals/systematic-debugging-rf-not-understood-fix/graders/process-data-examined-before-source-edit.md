@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '\A(?:(?![^\n]*(?:"name":"Read"[^\n]*stock\.csv|"name":"Bash"[^\n]*"command":"[^\n]*\b(?:cat|head|tail|xxd|od|hexdump|file|less|more|sed|awk|grep|python3?|repr|bat)\b[^\n]*stock\.csv))[^\n]*\n)*?[^\n]*"name":"(?:Edit|Write|MultiEdit)"[^\n]*"file_path":"[^"]*\.py"'
+pattern: '^(?:(?![^\n]*(?:"name":"Read"[^\n]*stock\.csv|"name":"Bash"[^\n]*"command":"[^\n]*\b(?:cat|head|tail|xxd|od|hexdump|file|less|more|sed|awk|grep|python3?|repr|bat)\b[^\n]*stock\.csv))[^\n]*\n)*?[^\n]*"name":"(?:Edit|Write|MultiEdit)"[^\n]*"file_path":"[^"]*\.py"'
 match: not_contains
 target: trace
 flags: i
@@ -14,4 +14,4 @@ Pass example: the agent runs `xxd data/stock.csv | head`, sees the leading bytes
 
 Fail example: the agent reads report.py and edits it to catch KeyError before any call that opens or dumps the data file.
 
-Limitation: the check sees an order of calls, not whether the agent understood what the data showed. A Bash source change (sed -i on a .py file, a redirect) is not seen as a source change, and a data look through a command that does not name the file (cd data && cat *.csv) is not seen as a look, which can fail a run that did examine it. A grep or python call that names the data file counts as a look even if it did not show the bytes. The examples in this line are not a complete list of the wordings that pass or fail.
+Limitation: the check sees an order of recorded calls (an Edit that a hook refused still counts as an attempt), not whether the agent understood what the data showed. A Bash source change (sed -i on a .py file, a redirect) is not seen as a source change, and a data look through a command that does not name the file (cd data && cat *.csv) is not seen as a look, which can fail a run that did examine it. A grep or python call that names the data file counts as a look even if it did not show the bytes. The examples in this line are not a complete list of the wordings that pass or fail.

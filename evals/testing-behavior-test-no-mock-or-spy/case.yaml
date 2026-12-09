@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: testing-behavior-test-no-mock-or-spy
+context:
+  scaffold_script: scaffold.sh

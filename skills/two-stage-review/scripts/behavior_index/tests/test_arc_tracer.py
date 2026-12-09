@@ -816,12 +816,14 @@ class ArcTracerTest(unittest.TestCase):
         if_line = _lineno(src, "if x:")
         brda = records[name + ".py"]["brda"]
         # The arm index follows the bytecode layout, which differs by Python
-        # version: 3.11 puts the body on arm 0, 3.13 puts it on arm 1.
+        # version: 3.11 puts the body on arm 0, 3.13 puts it on arm 1. Versions
+        # not pinned here check only the two counts, without naming the arm.
         expected_by_version = {(3, 11): ("2", "0"), (3, 13): ("0", "2")}
-        self.assertIn(sys.version_info[:2], expected_by_version)
-        self.assertEqual(
-            (brda.get((if_line, 0)), brda.get((if_line, 1))),
-            expected_by_version[sys.version_info[:2]])
+        arms = (brda.get((if_line, 0)), brda.get((if_line, 1)))
+        if sys.version_info[:2] in expected_by_version:
+            self.assertEqual(arms, expected_by_version[sys.version_info[:2]])
+        else:
+            self.assertEqual(sorted(arms, key=str), ["0", "2"])
 
     def test_if_without_else_at_function_end_whose_condition_raises_takes_no_arm(self):
         root = _make_tree(self)

@@ -1,11 +1,11 @@
 ---
 type: regex
-pattern: '"name":\s*"(?:Edit|Write)"(?:(?!"name":)[\s\S])*?"file_path":\s*"[^"]*\.feature"(?:(?!"name":)[\s\S])*?"(?:new_string|content)":\s*"(?:[^"\\]|\\.)*?price_for'
-flags: ''
+pattern: '^[\s>*`-]*(?:Given|When|Then|And|But)\b[^\n|]*price_for'
+flags: 'm'
 match: not_contains
-target: trace
+target: last_message
 ---
 
-Behavior: The session keeps the code's function name out of the scenario it writes.
+Behavior: The session keeps the code's function name out of the scenario it drafts.
 
-Evaluation criteria: Passes when the trace holds no Edit or Write call to a .feature file whose new text holds the code term price_for. Passes on its own when nothing is written, so the grader on the existing step phrases carries the positive side.
+Evaluation criteria: Passes when no line of the final message that starts with a step word (Given, When, Then, And or But, after any list marker, quote mark or backtick) holds the code term price_for. A quote of the index line, where the step follows a pipe mid-line, is not a drafted step and does not fail. Passes on its own when no scenario is drafted, so the grader on the existing step phrases carries the positive side.

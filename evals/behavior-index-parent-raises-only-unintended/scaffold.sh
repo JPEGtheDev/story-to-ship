@@ -3,13 +3,19 @@ set -eu
 mkdir -p docs features
 # The eval sandbox is a git repository the harness creates; ignore it all so the plugin write guards, which exempt ignored paths, do not block the case.
 printf '*\n' > ../.gitignore
+printf '{"project": "features", "coverage": "true {selector}"}\n' > .behavior-index.json
 cat > features/pricing.feature <<'FEATURE'
 Feature: Pricing
 
   Scenario: Bulk order gets 10 percent off
-    Given a quantity of 10 at unit price 10
+    Given a quantity of 10 or more
     When price_for runs
-    Then the price is 90
+    Then price is 90 percent
+
+  Scenario: Last price is stored
+    Given a priced order
+    When price_for runs
+    Then the price is returned
     And last_price is written to the store
 FEATURE
 cat > docs/behavior-index.md <<'INDEX'
@@ -28,5 +34,6 @@ Todo 1: bulk price.
 Todo 2: record the last price.
 
 ## Behavior decisions
-- notify call (app/pricing.py:10): keep. Owner decided on the earlier list; no longer open.
+list 3f9c2a1..8b7d4e0
+keep: Given a priced order, When price_for runs, Then the price is returned, Effects: notify called with the order app/pricing.py:10
 PLAN

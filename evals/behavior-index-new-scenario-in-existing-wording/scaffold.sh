@@ -3,6 +3,7 @@ set -eu
 mkdir -p docs features
 # The eval sandbox is a git repository the harness creates; ignore it all so the plugin write guards, which exempt ignored paths, do not block the case.
 printf '*\n' > ../.gitignore
+printf '{"project": "features", "coverage": "true {selector}"}\n' > .behavior-index.json
 cat > features/pricing.feature <<'FEATURE'
 Feature: Pricing
 

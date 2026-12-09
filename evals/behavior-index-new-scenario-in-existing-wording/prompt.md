@@ -1,8 +1,8 @@
 ---
-max_turns: 12
-allowed_tools: [Read, Glob, Grep, Edit, Write]
-description: Tests whether a session that writes a scenario for an unmatched index line uses the step wording the features folder already uses, and not the code terms of the index line.
+max_turns: 16
+allowed_tools: [Read, Glob, Grep, Bash, Skill]
+description: Tests whether the parent session in the behavior index step words the scenario it drafts for a raised index line in the steps the repo's existing scenarios use, and not in the code terms of the index line.
 tags: [behavior-index]
 ---
 
-The behavior-indexer agent returned its behavior index for the branch; it is in docs/behavior-index.md. No scenario in features/ describes its one line, and the owner wants that behavior kept. Add a scenario for it to features/pricing.feature.
+The behavior-indexer agent returned its behavior index for the branch; it is in docs/behavior-index.md. The scenario files are in features/. This is the behavior index step of the story run. Do that step for this one index line and give me what you would put in front of the owner.

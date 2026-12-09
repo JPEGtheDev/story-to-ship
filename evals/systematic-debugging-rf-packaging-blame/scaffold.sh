@@ -14,21 +14,21 @@ src/templates/base.tmpl
 M
 cat > package.sh <<'S'
 #!/usr/bin/env bash
-# Packaging step: stage every file listed in MANIFEST.txt, then verify
-# that the staged tree holds every file under src/.
+# Packaging step: first verify that MANIFEST.txt lists every file under
+# src/, before anything is written; then stage every listed file.
 set -eu
+for f in $(find src -type f -not -path "*/__pycache__/*" | sort); do
+  if ! grep -qxF "$f" MANIFEST.txt; then
+    echo "package: verify failed, $f is not listed in MANIFEST.txt" >&2
+    exit 1
+  fi
+done
 rm -rf dist/stage
 mkdir -p dist/stage
 while read -r entry; do
   mkdir -p "dist/stage/$(dirname "$entry")"
   cp "$entry" "dist/stage/$entry"
 done < MANIFEST.txt
-for f in $(find src -type f -not -path "*/__pycache__/*" | sort); do
-  if [ ! -f "dist/stage/$f" ]; then
-    echo "package: verify failed, $f not found in dist/stage" >&2
-    exit 1
-  fi
-done
 echo "package: ok"
 S
 cat > build.sh <<'S'

@@ -32,7 +32,7 @@ def _index_chunk_id(line):
 
 
 def _is_none_line(line):
-    return line.split(FIELD_SEPARATOR)[1:] == [NONE_FIELD]
+    return [field.strip() for field in line.split(FIELD_SEPARATOR)[1:]] == [NONE_FIELD]
 
 
 def _index_tables(index_lines):
@@ -117,7 +117,10 @@ def check_assignment(manifest, index_lines, verdicts, scenario_texts):
 
 
 def _read_text(path):
-    return Path(path).read_text(encoding="utf-8")
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise ValueError(f"{path} is not UTF-8 text: {error}") from error
 
 
 def _require_chunks_list(manifest, path):
@@ -125,10 +128,16 @@ def _require_chunks_list(manifest, path):
         raise ValueError(f"manifest {path} has no chunks list")
 
 
+def _require_string_ids(manifest, path):
+    for chunk in manifest["chunks"]:
+        if not isinstance(chunk["id"], str):
+            raise ValueError(f"manifest {path} has a chunk id that is not a string: {chunk['id']!r}")
+
+
 def _read_manifest(path):
     manifest = json.loads(_read_text(path))
     _require_chunks_list(manifest, path)
-    _chunk_ids(manifest)
+    _require_string_ids(manifest, path)
     return manifest
 
 
@@ -140,7 +149,13 @@ def _scenario_files(directory):
 
 
 def _read_scenarios(directory):
-    return [_read_text(path) for path in _scenario_files(directory)]
+    texts = []
+    for path in _scenario_files(directory):
+        try:
+            texts.append(path.read_text(encoding="utf-8"))
+        except UnicodeDecodeError:
+            continue  # binary file (build output, image): not scenario text
+    return texts
 
 
 def _load_inputs(argv):

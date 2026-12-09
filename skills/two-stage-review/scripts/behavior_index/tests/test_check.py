@@ -95,6 +95,12 @@ class MissingAndNoneRules(unittest.TestCase):
         )
         self.assertEqual(violations, [])
 
+    def test_none_line_with_extra_spaces_is_a_none_line(self):
+        violations = check.check_assignment(
+            ONE_CHUNK, ["001 |  none"], ["001#1 | raised"], SCENARIOS
+        )
+        self.assertEqual(violations, ["verdict 001#1: index 1 is outside 1..0"])
+
 
 class CoveredQuoteRules(unittest.TestCase):
     def test_quote_absent_from_every_scenario_is_named(self):
@@ -369,6 +375,39 @@ class CommandLine(unittest.TestCase):
                 tmp, TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
             )
             result = self._run(paths[0], paths[1], Path(tmp) / "no-such-verdicts.txt", paths[3])
+        self._assert_input_error(result)
+
+    def test_cli_binary_file_in_scenario_dir_is_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            bin_dir = paths[3] / "bin"
+            bin_dir.mkdir()
+            (bin_dir / "Steps.dll").write_bytes(b"\xff\xfe\x00")
+            result = self._run(*paths)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_cli_non_utf8_index_file_exits_two_and_names_the_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp, TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, VERDICTS_OK
+            )
+            paths[1].write_bytes(b"\xff\xfe\x00")
+            result = self._run(*paths)
+        self._assert_input_error(result)
+        self.assertIn("index.txt", result.stderr)
+
+    def test_cli_integer_chunk_id_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp,
+                {"chunks": [{"id": 1}]},
+                ["1 | none"],
+                [],
+            )
+            result = self._run(*paths)
         self._assert_input_error(result)
 
 

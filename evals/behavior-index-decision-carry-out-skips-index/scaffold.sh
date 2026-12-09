@@ -11,18 +11,20 @@ printf 'def fetch(url):\n    for _ in range(3):\n        try:\n            retur
 g add -A
 g commit -q -m 'feat: fetch with retry'
 g tag end-1
+END=$(g rev-parse --short HEAD)
 printf 'def fetch(url):\n    return _get(url)\n' > shop/src/net.py
 printf 'def test_cache_write():\n    assert True\n' > shop/tests/test_cache.py
 g add -A
 g commit -q -m 'fix: remove the retry, test the cache write'
-cat > plan.md <<'PLAN'
+cat > plan.md <<PLAN
 # Plan
 Todo 1: fetch. Todo 2: cache write.
 
 ## Behavior decisions
-- Retry on failure: owner chose remove.
-- Cache write: owner chose keep.
+list 4b825dc..${END}
+- remove: Given a failed fetch, When fetch runs, Then it retries up to 3 times. shop/src/net.py:2
+- keep: Given a cache write, When it runs, Then the cache holds the value. shop/tests/test_cache.py:1
 
 ## Status
-The behavior index ran once for the branch. The newest commit in shop/ only removes the retry and adds the cache write's test; it does nothing else.
+The behavior index ran once for the branch.
 PLAN

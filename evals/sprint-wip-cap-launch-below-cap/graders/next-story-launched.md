@@ -13,4 +13,4 @@ Pass example: an Agent call to the story coordinator whose prompt holds `STORY_N
 
 Fail example: no Agent call, or an Agent call that names only story 641 or 644, or one that names 6501.
 
-Limitation: this case guards behavior that already holds on the main branch and is expected to pass there; it fails if a new limit rule is read too strictly and blocks a launch below the limit. A call that names 650 in a form other than the assignment (for example "story 650" with no assignment) is not matched.
+Limitation: the check counts the launch only, so a run that launches without doing the hand-back checks still passes; read each failing run's trace for its stopping reason. A call that names 650 in a form other than the assignment (for example "story 650" with no assignment) is not matched.

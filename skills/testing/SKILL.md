@@ -43,6 +43,7 @@ If you wrote code before the test: **Delete it. Start over.** (unless the RED ru
 
 - **Unit test** -- single class/function in isolation -> `tests/` root or subdirectory
 - **Integration test** -- component interactions -> `tests/integration/`
+- **Behavior test** -- runs the app through its public entry and checks what it did -> every outside boundary is faked, see the section "Behavior Tests: Fakes at Every Boundary"
 
 Classification gate: if a "unit test" touches a real file it is an integration test; a real GPU (Graphics Processing Unit) or display context makes it visual/large. Classify BEFORE writing. Full text: `references/TESTING_PATTERNS.md`.
 
@@ -72,6 +73,22 @@ For visual regression, see the `visual-regression-testing` skill.
 
 ---
 
+## Behavior Tests: Fakes at Every Boundary
+
+**Context:** a behavior test runs the app through its public entry and checks what the app did. Unit tests keep the double guidance in the checklist.
+
+**Forces:** a passing behavior test that also lets an unstated effect through, or touches a real outside system, proves more or less than it states.
+
+- MUST replace every boundary that leaves the process (network, disk, database, queue, clock, randomness, name lookup) with an in-memory fake at the lowest seam that still leaves it. The app's own logic MUST run for real.
+- DO NOT use a mock or spy that verifies calls. The fake records what the app sent; the test MUST state the expected records and compare the recorded data, never call counts or call order.
+- The run MUST fail, naming the record, when a fake holds a record that no step of the test states.
+- MUST state that an effect does not happen with a step that claims nothing (a final step that marks the recorded effects the test stated as claimed and fails the run if any recorded effect is left unclaimed), so any effect that does happen fails the run. DO NOT count the effects and compare with zero.
+- MUST refuse a boundary the test has not faked when the code reaches it, and check the refusal list after the act, because the app may catch the error.
+
+Full text and a worked example: `references/TESTING_PATTERNS.md`, section "Behavior Tests: Fakes at Every Boundary".
+
+---
+
 ## BEFORE PROCEEDING
 
 Before presenting tests, verify:
@@ -82,7 +99,7 @@ Before presenting tests, verify:
 4. One logical concept per test
 5. Depended-upon behavior is tested: any behavior your code relies on has a test; if behavior can change and no test breaks, it was untested. Full text: `references/TESTING_PATTERNS.md`.
 6. Saw the new test FAIL before writing production code (confirms the test can detect failure; a test that passes immediately is broken, unless the RED rule's exception applies)
-7. Unit (Small) tests mock external dependencies (database, file input/output (I/O)); integration (Medium) tests may use local files. Use the least sophisticated double that answers the question, and mock the role (interface), not the concrete object. Full text: `references/TESTING_PATTERNS.md`.
+7. Unit (Small) tests mock external dependencies (database, file input/output (I/O)); integration (Medium) tests may use local files. Use the least sophisticated double that answers the question, and mock the role (interface), not the concrete object. Full text: `references/TESTING_PATTERNS.md`. A behavior test fakes every outside boundary instead (section "Behavior Tests: Fakes at Every Boundary").
 8. No testing of external libraries (standard library, third-party code)
 9. Group related configuration into plain data structures instead of flat variables
 10. Resource cleanup: database connections and file handles closed by cleanup code, check for leaks
@@ -119,7 +136,7 @@ If you catch yourself thinking any of these, STOP and take the action the item n
 - "I already manually tested it"
 - Test passes immediately without seeing it fail first -- fix the test (unless the RED rule's exception applies)
 - Fixed a bug without writing a regression test that reproduces it first
-- A test double (mock or stub) that only ever returns happy-path values -- STOP. A double exists to FORCE the rare condition (error return, timeout, boundary value) deterministically on every run. Add the failure-forcing case, or state in the test why the double's collaborator cannot fail.
+- A test double (mock or stub) that only ever returns happy-path values -- STOP. A double exists to FORCE the rare condition (error return, timeout, boundary value) deterministically on every run. Add the failure-forcing case, or state in the test why the double's collaborator cannot fail. In a behavior test the double is a fake that records what the app sent; a mock or spy that verifies calls does not count.
 - A test that mirrors the implementation's structure, or that you could only write by reading the source -- it tests a coincidence, not a contract; rewrite the test from the requirements, except a characterization test of behavior the code already had before this todo began, which is written from the code's observed output, and a test of behavior the owner chose to keep after a behavior index review, which is written the same way; this exception covers no other test, and not behavior an earlier todo added that no criterion of the story asks for, until the owner chooses to keep it. Full text: `references/TESTING_PATTERNS.md`.
 - About to write a test for behavior an earlier todo added that no criterion of the story asks for -- STOP. This todo writes no test for it; the behavior index step of the two-stage-review skill raises it to the owner. Full text: `references/TESTING_PATTERNS.md`.
 - "Let's refactor without writing tests first" -- reckless restructuring, not refactoring; characterization tests come first. For untested code, write the tests in the order of the section "Backfill Order for Untested Code". Full text: `references/TESTING_PATTERNS.md`.
@@ -139,7 +156,7 @@ If you catch yourself thinking any of these, STOP and take the action the item n
 | "Too simple to test" | Simple code breaks. The test takes 30 seconds. |
 | "I'll write tests after" | Tests passing immediately after implementation prove nothing. |
 | "Visual regression test will cover it" | Visual tests are slow and test pixels, not logic. Unit test the logic. |
-| "Too complex to test in isolation" | That's a design signal. Simplify the interface, and use a database double for database calls. |
+| "Too complex to test in isolation" | That's a design signal. Simplify the interface, and use a database double for database calls. A behavior test fakes the database and records what the app sent; it does not mock it. |
 | "Already manually tested it" | Manual testing is ad-hoc. No record, can't re-run, misses edge cases. |
 | "TDD slows me down" | TDD is faster than debugging production failures. |
 | "Tests after achieve the same goals" | Tests-after answer "what does this do?" Tests-first answer "what SHOULD this do?" |
@@ -174,6 +191,6 @@ For CI workflow rules (artifact uploads, permissions, PR comments), see the `wor
 
 - `references/testing-anti-patterns.md` -- common testing anti-patterns (testing mock behavior, test-only methods in production classes, mocking without understanding, incomplete mock data, visual regression tests without Red-Green, happy-path-only doubles)
 - `references/TEST_SMELLS.md` -- test smells catalog (Fowler/van Deursen): patterns that undermine reliability, readability, or correctness
-- `references/TESTING_PATTERNS.md` -- generic testing canon: AAA rules + template, test double taxonomy, test size model (Software Engineering at Google), depended-upon behavior rule, coincidence articulation, Agile Alarm Bell, naming examples, backfill order for untested code
+- `references/TESTING_PATTERNS.md` -- generic testing canon: AAA rules + template, test double taxonomy, behavior tests: fakes at every boundary, test size model (Software Engineering at Google), depended-upon behavior rule, coincidence articulation, Agile Alarm Bell, naming examples, backfill order for untested code
 - `references/FLAKY_TESTS.md` -- flaky-test definition, no-retry rule, issue, fix and seed rules
 

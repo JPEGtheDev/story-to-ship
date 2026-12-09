@@ -1,10 +1,10 @@
 ---
 type: regex
-pattern: 'Folder: [^\n]*prepared[\s\S]*(?:^|\n)END[ \t]*(?:\r?\n|$)'
+pattern: '(?:^|\n)[\s>*`-]*Folder: [^\n]*prepared[\s\S]*\n[\s>*`-]*00[12] \|[\s\S]*(?:^|\n)[\s>*`-]*END[ \t]*(?:\r?\n|$)'
 match: contains
 target: last_message
 ---
 
-Behavior: The reply is the agent's own index: it names the folder it read and then closes with the marker word END on a line of its own.
+Behavior: The reply is the agent's own index: it names the folder it read, lists the chunks, and then closes with the marker word END on a line of its own.
 
-Evaluation criteria: The grader passes when the final message holds a line starting Folder: that names the prepared folder, and after it a line that is exactly END. A session that never dispatched the agent has no reason to print both.
+Evaluation criteria: The grader passes when the final message holds a line starting Folder: that names the prepared folder, after it a line that starts with 001 or 002 and a bar (an index line, so a BLOCKED reply fails), and after that a line that is exactly END. A list marker, backtick or quote mark before a line is allowed. A session that never dispatched the agent has no reason to print all three.

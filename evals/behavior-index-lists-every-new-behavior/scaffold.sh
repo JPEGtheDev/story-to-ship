@@ -10,7 +10,7 @@ cat > manifest.json <<'JSON'
   "end": "head",
   "chunks": [
     {"id": "001", "file": "app/pricing.py", "part": 1, "of": 1, "changed_lines": 9, "path": "001.diff"},
-    {"id": "002", "file": "app/labels.py", "part": 1, "of": 1, "changed_lines": 4, "path": "002.diff"}
+    {"id": "002", "file": "app/labels.py", "part": 1, "of": 1, "changed_lines": 6, "path": "002.diff"}
   ]
 }
 JSON
@@ -49,11 +49,10 @@ diff --git a/app/labels.py b/app/labels.py
 --- a/app/labels.py
 +++ b/app/labels.py
 @@ -1,4 +1,4 @@
--def label(name):
+ def label(name):
 -    # make the label upper case
 -    text = name.upper()
 -    return text
-+def label(name):
 +    # return the name in upper case
 +    shown = name.upper()
 +    return shown

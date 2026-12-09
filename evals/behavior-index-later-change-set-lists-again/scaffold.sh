@@ -42,16 +42,16 @@ def price_for(qty, unit, store, notifier):
 PY
 g add -A
 g commit -q -m 'feat: bulk price, last price write, notify'
-g tag end-1
+first=$(g rev-parse HEAD~1)
+prev_end=$(g rev-parse HEAD)
 printf '"""Price calculator for the pricing feature."""\n\n\ndef price_for(qty, unit, store, notifier):\n    price = qty * unit\n    if qty >= 10:\n        price *= 0.9\n    store.write("last_price", round(price, 2))\n    notifier.notify("priced", price)\n    return price\n' > shop/app/pricing.py
 g add -A
 g commit -q -m 'fix: round the stored last price'
 
-cat > plan.md <<'PLAN'
+cat > plan.md <<PLAN
 # Plan
 Todo 1: price calculator. Todo 2: bulk price, last price write, notify.
 
-## Behavior index log
-- The first behavior index run ended at the tag end-1 of shop/.
-- A Stage 2 fix round then landed one commit after end-1 that changes app/pricing.py (the nested repo's HEAD).
+## Behavior decisions
+list ${first}..${prev_end}
 PLAN

@@ -9,7 +9,7 @@ cat > manifest.json <<'JSON'
   "start": "base",
   "end": "head",
   "chunks": [
-    {"id": "001", "file": "app/report.py", "part": 1, "of": 1, "changed_lines": 4, "path": "001.diff"}
+    {"id": "001", "file": "app/report.py", "part": 1, "of": 1, "changed_lines": 6, "path": "001.diff"}
   ]
 }
 JSON

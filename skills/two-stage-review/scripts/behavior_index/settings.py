@@ -31,13 +31,6 @@ def _is_non_empty_string(value):
     return isinstance(value, str) and value != ""
 
 
-def selector(setting):
-    """Return the coverage command with every selector token replaced by the value."""
-    if setting.kind == "none":
-        return ""
-    return setting.coverage.replace(SELECTOR_TOKEN, setting.value)
-
-
 def _read_object(path):
     """Parse the setting file as a JSON object or raise SettingBlocked."""
     try:

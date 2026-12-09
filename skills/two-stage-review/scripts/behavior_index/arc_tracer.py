@@ -18,13 +18,16 @@ from collections import Counter, defaultdict
 USAGE = "usage: arc_tracer.py <source_root> <lcov_out> -- <module>"
 CONDITIONAL_MARKERS = ("POP_JUMP", "_IF_")
 NEVER_RAN = "-"
+RETURN = "return"
 
 
 def _is_test_file(rel):
-    """Return True for a test file: a test_ or _test.py basename, or a tests dir."""
+    """Return True for a test file: test_*, *_test.py, conftest.py, or a tests dir."""
     parts = rel.split("/")
     name = parts[-1]
     if name.startswith("test_") or name.endswith("_test.py"):
+        return True
+    if name == "conftest.py":
         return True
     return "tests" in parts[:-1] or "test" in parts[:-1]
 
@@ -72,43 +75,76 @@ def _executable_lines(code, doc_line):
     return lines
 
 
-def _next_line(offset_line, instructions, index):
-    """Return the source line of the instruction after index, or None at the end.
+def _is_jump(opname):
+    """Return True for an unconditional jump instruction."""
+    return opname.startswith("JUMP") and "_IF_" not in opname
 
-    Python 3.14 puts a NOT_TAKEN instruction after each conditional jump, and it
-    carries the jump's own line, so NOT_TAKEN is skipped as a fall-through.
+
+def _arm_target(instructions, offset_line, starts, index, line):
+    """Return where control goes when it reaches instructions[index].
+
+    The result is the next source line that raises a line event, RETURN when
+    the frame returns without one, or None when another conditional on the same
+    line comes first (internal flow of `a and b`) or the walk cannot end.
+    Unconditional jumps are followed. Python 3.14 puts a NOT_TAKEN instruction
+    after each conditional jump with the jump's own line, so it is passed over
+    like any other instruction on the jump's line.
     """
-    for later in instructions[index + 1:]:
-        if later.opname != "NOT_TAKEN":
-            return offset_line.get(later.offset)
+    by_offset = {instr.offset: i for i, instr in enumerate(instructions)}
+    seen = set()
+    evented = False
+    stepped = False
+    while index < len(instructions) and index not in seen:
+        seen.add(index)
+        instr = instructions[index]
+        if instr.opname == "NOT_TAKEN":
+            index += 1
+            continue
+        here = offset_line.get(instr.offset)
+        if here not in (None, line) and (evented or instr.offset in starts):
+            return None if stepped else here
+        if _is_conditional(instr.opname):
+            return None
+        if instr.opname.startswith("RETURN"):
+            return RETURN
+        evented = False
+        if _is_jump(instr.opname):
+            index = by_offset[instr.argval]
+            evented = instr.argval <= instr.offset
+        else:
+            index += 1
+            stepped = True
     return None
 
 
 def _branch_sites(code):
-    """Yield (line, fall-through line, jump-target line) for each conditional jump."""
+    """Yield (line, fall-through target, jump target) for each conditional jump."""
     for sub in _walk_code(code):
         offset_line = _offset_lines(sub)
+        starts = {start for start, _end, line in sub.co_lines() if line}
         instructions = list(dis.get_instructions(sub))
+        by_offset = {instr.offset: i for i, instr in enumerate(instructions)}
         for index, instr in enumerate(instructions):
             if not _is_conditional(instr.opname):
                 continue
             line = offset_line.get(instr.offset)
             if line is not None:
-                fall = _next_line(offset_line, instructions, index)
-                jump = offset_line.get(instr.argval)
+                fall = _arm_target(instructions, offset_line, starts, index + 1, line)
+                jump = _arm_target(
+                    instructions, offset_line, starts, by_offset[instr.argval], line)
                 yield line, fall, jump
 
 
 def _first_site_per_line(sites):
-    """Keep one site per line, skipping sites whose two arms share a successor.
+    """Keep one site per line, skipping sites that are not two distinct arms.
 
-    A site whose fall-through successor is the same line as the jump itself
-    is internal flow within the line (the first test of `a and b`), not an
-    arm of the statement, so it is skipped too.
+    A site with an unfollowable target, or whose two targets are the same, is
+    internal flow within the line (the first test of `a and b`, a ternary), not
+    an arm of the statement, so it is skipped. The first remaining site wins.
     """
     chosen = {}
     for line, fall, jump in sites:
-        if fall == jump or fall == line or line in chosen:
+        if fall is None or jump is None or fall == jump or line in chosen:
             continue
         chosen[line] = (fall, jump)
     return chosen
@@ -158,10 +194,12 @@ class _Recorder:
         if previous is not None:
             self.successors[(rel, previous)][line] += 1
 
+    def _record_return(self, rel, previous):
+        if previous is not None:
+            self.successors[(rel, previous)][RETURN] += 1
+
     def global_trace(self, frame, event, _arg):
         """Trace call events; return a local tracer for frames under the root."""
-        if event != "call":
-            return None
         rel = self._source_key(frame.f_code.co_filename)
         if rel is None:
             return None
@@ -176,6 +214,8 @@ class _Recorder:
                 line = frame.f_lineno
                 self._record_line(rel, previous, line)
                 previous = line
+            elif event == "return":
+                self._record_return(rel, previous)
             return local
 
         return local

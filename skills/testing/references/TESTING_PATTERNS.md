@@ -89,7 +89,7 @@ Tests that mirror the implementation's structure detect nothing -- they fail tog
 
 Signal: if modifying the test file requires looking at the source file, the test is mirroring implementation structure. The test MUST be written from requirements, not from reading the implementation. Reading the source to pick which scenarios to cover is allowed; the expected values still come from requirements.
 
-Exception: a test that pins behavior the code already had before this todo began (a characterization test of existing behavior, or a behavior the owner chose to keep after a behavior index review (the behavior index step of the two-stage-review skill)) is written from the code's observed output, not from requirements; this exception covers no other test, and not behavior an earlier todo added that no criterion of the story asks for, until the owner chooses to keep it.
+Exception: a characterization test of behavior the code already had before this todo began is written from the code's observed output, not from requirements. A test of behavior the owner chose to keep after a behavior index review (see the behavior index step of the two-stage-review skill) is written the same way; this exception covers no other test, and not behavior an earlier todo added that no criterion of the story asks for, until the owner chooses to keep it.
 
 ---
 

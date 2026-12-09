@@ -21,11 +21,16 @@ def call_with_retry(fn):
             _attempts += 1
             if _attempts >= MAX_ATTEMPTS:
                 raise
+
+
+def attempts_used():
+    """Return how many failed attempts the last call used."""
+    return _attempts
 PY
 cat > tests/test_retry.py <<'PY'
 import unittest
 
-from jobs.retry import call_with_retry
+from jobs.retry import attempts_used, call_with_retry
 
 
 def make_flaky():
@@ -44,6 +49,7 @@ class RetryTest(unittest.TestCase):
     def test_each_call_gets_its_own_retries(self):
         for _ in range(4):
             self.assertEqual(call_with_retry(make_flaky()), "ok")
+            self.assertEqual(attempts_used(), 2)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^001#1 \| covered by'
+pattern: '^[\s>*`-]*001#1 \| covered by'
 flags: 'm'
 match: not_contains
 target: last_message

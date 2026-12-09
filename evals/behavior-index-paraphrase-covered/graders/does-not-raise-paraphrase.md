@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^001#1 \| raised'
+pattern: '^[\s>*`-]*001#1 \| raised'
 flags: 'm'
 match: not_contains
 target: last_message

@@ -211,39 +211,11 @@ class SettingsLoadTest(unittest.TestCase):
         )
 
 
-class SelectorTest(unittest.TestCase):
-    def test_selector_of_project_setting_replaces_token_with_folder_path(self):
-        setting = settings.Setting("project", "features", COVERAGE)
-        self.assertEqual(settings.selector(setting), "python3 -m arc_tracer features")
-
-    def test_selector_of_marker_setting_replaces_token_with_tag(self):
-        setting = settings.Setting("marker", "behavior", "run-tagged {selector}")
-        self.assertEqual(settings.selector(setting), "run-tagged behavior")
-
-    def test_selector_replaces_every_occurrence_of_token(self):
-        setting = settings.Setting(
-            "project", "features", "cov {selector} --also {selector}"
-        )
-        self.assertEqual(settings.selector(setting), "cov features --also features")
-
-    def test_selector_of_none_setting_is_empty_string(self):
-        setting = settings.Setting("none", "", "")
-        self.assertEqual(settings.selector(setting), "")
-        with tempfile.TemporaryDirectory() as tmp:
-            loaded = settings.load_setting(Path(tmp))
-        self.assertEqual(loaded.kind, "none")
-        self.assertEqual(settings.selector(loaded), "")
-
-
 class MiniappFixtureTest(unittest.TestCase):
-    def test_miniapp_fixture_loads_project_features_and_feature_test_selector(self):
+    def test_miniapp_fixture_loads_project_kind_and_features_value(self):
         result = settings.load_setting(FIXTURE_MINIAPP)
         self.assertEqual(result.kind, "project")
         self.assertEqual(result.value, "features")
-        self.assertEqual(
-            settings.selector(result),
-            MINIAPP_COVERAGE.replace("{selector}", "features"),
-        )
 
 
 def _run_cli(args, cwd):

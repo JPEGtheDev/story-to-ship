@@ -356,22 +356,28 @@ class ChunkRangeTests(unittest.TestCase):
         self.assertEqual(result["chunks"], [])
         self.assertEqual(manifest["chunks"], [])
 
-    def test_bad_end_bad_start_and_non_ancestor_raise_chunk_error(self):
+    def _two_commit_repo(self):
         repo, out, tests = self._workspace()
         _write(repo, "README.md", "readme\n")
         base = _commit(repo, "base")
         _write(repo, "app/v.py", "v = 1\n")
         valid_end = _commit(repo, "valid")
+        return repo, out, tests, base, valid_end
 
-        chunk.chunk_range(str(repo), base, valid_end, str(out), str(tests))
-        manifest = _read_manifest(self, out)
-        self.assertEqual(len(manifest["chunks"]), 1)
+    def test_bad_end_raises_chunk_error(self):
+        repo, out, tests, base, _valid_end = self._two_commit_repo()
 
         with self.assertRaises(chunk.ChunkError):
             chunk.chunk_range(str(repo), base, "no-such-commit-xyz", str(out), str(tests))
+
+    def test_bad_start_raises_chunk_error(self):
+        repo, out, tests, _base, valid_end = self._two_commit_repo()
+
         with self.assertRaises(chunk.ChunkError):
             chunk.chunk_range(str(repo), "no-such-commit-xyz", valid_end, str(out), str(tests))
 
+    def test_non_ancestor_start_raises_chunk_error(self):
+        repo, out, tests, base, _valid_end = self._two_commit_repo()
         _git(repo, "checkout", "-q", "-b", "side")
         _write(repo, "app/side.py", "side = 1\n")
         side = _commit(repo, "side commit")
@@ -381,7 +387,7 @@ class ChunkRangeTests(unittest.TestCase):
         with self.assertRaises(chunk.ChunkError):
             chunk.chunk_range(str(repo), side, main, str(out), str(tests))
 
-    def test_cli_writes_manifest_and_prints_its_path_then_exits_2_on_bad_commit(self):
+    def test_cli_writes_manifest_and_prints_its_path(self):
         repo, out, tests = self._workspace()
         _write(repo, "README.md", "readme\n")
         base = _commit(repo, "base")
@@ -389,6 +395,7 @@ class ChunkRangeTests(unittest.TestCase):
         end = _commit(repo, "cli change")
 
         good = _run_cli(str(repo), base, end, str(out), str(tests))
+
         self.assertEqual(good.returncode, 0, good.stderr)
         printed = good.stdout.strip()
         self.assertTrue(printed, "CLI printed nothing on stdout")
@@ -396,11 +403,13 @@ class ChunkRangeTests(unittest.TestCase):
         manifest = _read_manifest(self, out)
         self.assertEqual([c["file"] for c in manifest["chunks"]], ["app/cli.py"])
 
-        bad_out = out / "bad"
-        bad_tests = tests / "bad"
-        bad_out.mkdir()
-        bad_tests.mkdir()
-        bad = _run_cli(str(repo), "no-such-commit-xyz", end, str(bad_out), str(bad_tests))
+    def test_cli_exits_2_with_stderr_on_bad_commit(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "app/cli.py", "cli = 1\n")
+        end = _commit(repo, "cli change")
+
+        bad = _run_cli(str(repo), "no-such-commit-xyz", end, str(out), str(tests))
+
         self.assertEqual(bad.returncode, 2)
         self.assertTrue(bad.stderr.strip(), "CLI wrote nothing to stderr on a bad commit")
 
@@ -521,6 +530,94 @@ class ChunkRangeTests(unittest.TestCase):
         with self.assertRaises(chunk.ChunkError) as raised:
             chunk.chunk_range(str(repo), start, end, str(out), str(tests))
         self.assertTrue(str(raised.exception).startswith("git "), str(raised.exception))
+
+    def test_type_change_does_not_shift_the_diff_of_later_files(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "app/a.py", "a = 1\n")
+        _write(repo, "app/b.txt", "target\n")
+        _write(repo, "app/z.py", "z = 1\n")
+        start = _commit(repo, "base")
+        (repo / "app" / "b.txt").unlink()
+        os.symlink("a.py", repo / "app" / "b.txt")
+        _write(repo, "app/z.py", "z = 2\n")
+        end = _commit(repo, "type change and edit")
+
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        z_entries = [c for c in manifest["chunks"] if c["file"] == "app/z.py"]
+        self.assertEqual(len(z_entries), 1)
+        z_diff = _read_file(self, out / f"{z_entries[0]['id']}.diff")
+        self.assertIn("+z = 2", z_diff)
+        self.assertEqual([c["file"] for c in manifest["chunks"]].count("app/b.txt"), 2)
+
+    def test_submodule_entry_is_a_binary_style_entry_without_src(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "a.py", "a = 1\n")
+        start = _commit(repo, "base")
+        _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},sub")
+        _git(repo, "commit", "-q", "-m", "add submodule entry")
+        end = _git(repo, "rev-parse", "HEAD").stdout.strip()
+
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        self.assertEqual([c["file"] for c in manifest["chunks"]], ["sub"])
+        entry = manifest["chunks"][0]
+        self.assertIs(entry.get("binary"), True)
+        self.assertIsNone(entry["path"])
+        self.assertFalse((out / f"{entry['id']}.src").exists())
+
+    def test_each_test_directory_and_marker_name_routes_the_file_to_tests_dir(self):
+        names = [
+            "tests/a.txt", "test/a.txt", "__tests__/a.txt", "spec/a.txt",
+            "testdata/a.txt", "fixtures/a.txt", "app/a.test.js", "app/a.spec.js",
+        ]
+        for rel in names:
+            with self.subTest(path=rel):
+                repo, out, tests = self._workspace()
+                _write(repo, "README.md", "readme\n")
+                start = _commit(repo, "base")
+                _write(repo, rel, "x\n")
+                end = _commit(repo, "add test-like file")
+
+                chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+                manifest = _read_manifest(self, out)
+
+                self.assertEqual(manifest["chunks"], [])
+                self.assertTrue((tests / rel).exists())
+
+    def test_rerun_into_same_folders_removes_stale_chunk_files(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "README.md", "readme\n")
+        start = _commit(repo, "base")
+        _write(repo, "app/a.py", "a = 1\n")
+        _write(repo, "app/b.py", "b = 1\n")
+        first_end = _commit(repo, "two files")
+        chunk.chunk_range(str(repo), start, first_end, str(out), str(tests))
+        self.assertTrue((out / "002.diff").exists())
+        (tests / "003.diff").write_text("stale\n", encoding="utf-8")
+
+        chunk.chunk_range(str(repo), start, start, str(out), str(tests))
+
+        self.assertEqual(sorted(p.name for p in out.glob("*.diff")), [])
+        self.assertEqual(sorted(p.name for p in out.glob("*.src")), [])
+        self.assertFalse((tests / "003.diff").exists())
+
+    def test_rename_from_app_into_tests_chunks_the_removal_of_the_old_path(self):
+        repo, out, tests = self._workspace()
+        _write(repo, "app/helper.py", "".join(_numbered_lines(10, "line")))
+        start = _commit(repo, "base")
+        (repo / "tests").mkdir()
+        _git(repo, "mv", "app/helper.py", "tests/helper.py")
+        end = _commit(repo, "move into tests")
+
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        self.assertEqual([c["file"] for c in manifest["chunks"]], ["app/helper.py"])
+        self.assertIs(manifest["chunks"][0].get("deleted"), True)
+        self.assertTrue((tests / "tests" / "helper.py").exists())
 
 
 if __name__ == "__main__":

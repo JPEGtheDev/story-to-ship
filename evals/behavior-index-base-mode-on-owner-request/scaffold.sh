@@ -47,10 +47,11 @@ printf '"""Price calculator for the pricing feature."""\n\n\ndef price_for(qty, 
 g add -A
 g commit -q -m 'fix: round the stored last price'
 
-cat > plan.md <<'PLAN'
+root=$(g rev-list --max-parents=0 HEAD)
+cat > plan.md <<PLAN
 # Plan
 Todo 1: price calculator. Todo 2: bulk price, last price write, notify.
 
-## Behavior index log
-- The story is finished. The behavior index has not run for this branch yet.
+## Behavior decisions
+list ${root}..end-1
 PLAN

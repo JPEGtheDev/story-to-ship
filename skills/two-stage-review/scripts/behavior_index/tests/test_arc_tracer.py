@@ -5,6 +5,7 @@ into it, runs the seam (in process, or the CLI in a subprocess), and checks
 the lcov file the run wrote. Standard library only.
 """
 
+import asyncio
 import contextlib
 import importlib
 import importlib.util
@@ -767,9 +768,8 @@ class ArcTracerTest(unittest.TestCase):
 
         if_line = _lineno(src, "if x:")
         brda = records[name + ".py"]["brda"]
-        self.assertEqual(
-            sorted(value for key, value in brda.items() if key[0] == if_line),
-            ["0", "1"])
+        self.assertEqual(brda.get((if_line, 0)), "0")
+        self.assertEqual(brda.get((if_line, 1)), "1")
 
     def test_if_as_last_statement_of_loop_body_counts_both_arms(self):
         root = _make_tree(self)
@@ -815,9 +815,70 @@ class ArcTracerTest(unittest.TestCase):
 
         if_line = _lineno(src, "if x:")
         brda = records[name + ".py"]["brda"]
+        # The arm index follows the bytecode layout, which differs by Python
+        # version: 3.11 puts the body on arm 0, 3.13 puts it on arm 1.
+        expected_by_version = {(3, 11): ("2", "0"), (3, 13): ("0", "2")}
+        self.assertIn(sys.version_info[:2], expected_by_version)
         self.assertEqual(
-            sorted(value for key, value in brda.items() if key[0] == if_line),
-            ["0", "2"])
+            (brda.get((if_line, 0)), brda.get((if_line, 1))),
+            expected_by_version[sys.version_info[:2]])
+
+    def test_if_without_else_at_function_end_whose_condition_raises_takes_no_arm(self):
+        root = _make_tree(self)
+        name = _unique("tail_if_raises")
+        src = """\
+            def chk(x):
+                raise ValueError("boom")
+
+
+            def tail_if(x):
+                if chk(x):
+                    y = 1
+            """
+        _write_files(root, {name + ".py": src})
+
+        def call_raising(mods):
+            try:
+                mods[0].tail_if(1)
+            except ValueError:
+                pass
+
+        entry = _make_entry(self, [root], [name], call_raising)
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        if_line = _lineno(src, "if chk(x):")
+        brda = records[name + ".py"]["brda"]
+        self.assertEqual(brda.get((if_line, 0)), "0")
+        self.assertEqual(brda.get((if_line, 1)), "0")
+
+    def test_if_await_as_last_statement_of_coroutine_counts_only_the_arm_taken(self):
+        root = _make_tree(self)
+        name = _unique("tail_if_await")
+        src = """\
+            import asyncio
+
+
+            async def chk(x):
+                await asyncio.sleep(0)
+                return True
+
+
+            async def tail_if(x):
+                if await chk(x):
+                    y = 1
+            """
+        _write_files(root, {name + ".py": src})
+
+        def run_once(mods):
+            asyncio.run(mods[0].tail_if(1))
+
+        entry = _make_entry(self, [root], [name], run_once)
+        records = _assert_lcov(self, _run_trace(root, entry))
+
+        if_line = _lineno(src, "if await chk(x):")
+        brda = records[name + ".py"]["brda"]
+        self.assertEqual(brda.get((if_line, 0)), "1")
+        self.assertEqual(brda.get((if_line, 1)), "0")
 
     def test_conftest_under_source_root_is_not_listed(self):
         root = _make_tree(self)

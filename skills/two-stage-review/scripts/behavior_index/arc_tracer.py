@@ -10,6 +10,7 @@ Usage: arc_tracer.py <source_root> <lcov_out> -- <module>
 import ast
 import contextlib
 import dis
+import inspect
 import os
 import runpy
 import sys
@@ -19,6 +20,8 @@ USAGE = "usage: arc_tracer.py <source_root> <lcov_out> -- <module>"
 CONDITIONAL_MARKERS = ("POP_JUMP", "_IF_")
 NEVER_RAN = "-"
 RETURN = "return"
+SUSPENDABLE_FLAGS = (inspect.CO_GENERATOR | inspect.CO_COROUTINE
+                     | inspect.CO_ASYNC_GENERATOR)
 
 
 def _is_test_file(rel):
@@ -80,7 +83,7 @@ def _is_jump(opname):
     return opname.startswith("JUMP") and "_IF_" not in opname
 
 
-def _arm_target(instructions, offset_line, starts, index, line):
+def _arm_target(instructions, by_offset, offset_line, starts, index, line):
     """Return where control goes when it reaches instructions[index].
 
     The result is the next source line that raises a line event, RETURN when
@@ -90,7 +93,6 @@ def _arm_target(instructions, offset_line, starts, index, line):
     after each conditional jump with the jump's own line, so it is passed over
     like any other instruction on the jump's line.
     """
-    by_offset = {instr.offset: i for i, instr in enumerate(instructions)}
     seen = set()
     evented = False
     stepped = False
@@ -129,9 +131,11 @@ def _branch_sites(code):
                 continue
             line = offset_line.get(instr.offset)
             if line is not None:
-                fall = _arm_target(instructions, offset_line, starts, index + 1, line)
+                fall = _arm_target(
+                    instructions, by_offset, offset_line, starts, index + 1, line)
                 jump = _arm_target(
-                    instructions, offset_line, starts, by_offset[instr.argval], line)
+                    instructions, by_offset, offset_line, starts,
+                    by_offset[instr.argval], line)
                 yield line, fall, jump
 
 
@@ -173,6 +177,8 @@ class _Recorder:
         self.abs_paths = {}
         self.counts = Counter()
         self.successors = defaultdict(Counter)
+        self.opnames = {}
+        self.paused = {}
 
     def _source_key(self, filename):
         """Return the relative path for a traced file, or None if it is not traced."""
@@ -198,16 +204,30 @@ class _Recorder:
         if previous is not None:
             self.successors[(rel, previous)][RETURN] += 1
 
+    def _leaves_by_return(self, frame):
+        """Return True when the frame is leaving through a RETURN instruction.
+
+        A return event also fires when an exception leaves the frame and when a
+        generator or coroutine pauses at a yield or await. The instruction at
+        f_lasti tells these apart: only a RETURN_* instruction is a return.
+        """
+        code = frame.f_code
+        table = self.opnames.get(code)
+        if table is None:
+            table = {instr.offset: instr.opname for instr in dis.get_instructions(code)}
+            self.opnames[code] = table
+        return table.get(frame.f_lasti, "").startswith("RETURN")
+
     def global_trace(self, frame, event, _arg):
         """Trace call events; return a local tracer for frames under the root."""
         rel = self._source_key(frame.f_code.co_filename)
         if rel is None:
             return None
-        return self._local_trace(rel)
+        # A resumed generator or coroutine gets a new call event; the line it
+        # paused on is the predecessor of its next line event.
+        return self._local_trace(rel, self.paused.pop(frame, None))
 
-    def _local_trace(self, rel):
-        previous = None
-
+    def _local_trace(self, rel, previous):
         def local(frame, event, _arg):
             nonlocal previous
             if event == "line":
@@ -215,7 +235,13 @@ class _Recorder:
                 self._record_line(rel, previous, line)
                 previous = line
             elif event == "return":
-                self._record_return(rel, previous)
+                if self._leaves_by_return(frame):
+                    self._record_return(rel, previous)
+                elif frame.f_code.co_flags & SUSPENDABLE_FLAGS:
+                    # A pause at yield or await, or an exception leaving a
+                    # generator. Only a pause resumes, so an exception that
+                    # leaves a generator keeps its entry until the run ends.
+                    self.paused[frame] = previous
             return local
 
         return local

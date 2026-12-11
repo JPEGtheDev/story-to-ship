@@ -23,11 +23,17 @@ is_protected_path() {
   esac
 }
 
+git_in() {
+  local repo="$1"
+  shift
+  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$repo" "$@"
+}
+
 resolve_default_workspace() {
   local script_dir
   script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-  if git -C "$script_dir" rev-parse --show-toplevel >/dev/null 2>&1; then
-    git -C "$script_dir" rev-parse --show-toplevel
+  if git_in "$script_dir" rev-parse --show-toplevel >/dev/null 2>&1; then
+    git_in "$script_dir" rev-parse --show-toplevel
   else
     (cd "${script_dir}/../.." && pwd)
   fi
@@ -128,20 +134,20 @@ check_protected_diff() {
   local ws="$1"
   local base_ref="$2"
 
-  if ! git -C "$ws" rev-parse --git-dir >/dev/null 2>&1; then
+  if ! git_in "$ws" rev-parse --git-dir >/dev/null 2>&1; then
     fail "workspace is not a git repository (use --skip-diff to bypass): ${ws}"
   fi
 
   local resolved_ref=""
   if [ -n "$base_ref" ]; then
-    if ! git -C "$ws" rev-parse --verify --quiet "${base_ref}^{commit}" >/dev/null 2>&1; then
+    if ! git_in "$ws" rev-parse --verify --quiet "${base_ref}^{commit}" >/dev/null 2>&1; then
       fail "base-ref not found: ${base_ref}"
     fi
     resolved_ref="$base_ref"
   else
-    if git -C "$ws" rev-parse --verify --quiet "main^{commit}" >/dev/null 2>&1; then
+    if git_in "$ws" rev-parse --verify --quiet "main^{commit}" >/dev/null 2>&1; then
       resolved_ref="main"
-    elif git -C "$ws" rev-parse --verify --quiet "origin/main^{commit}" >/dev/null 2>&1; then
+    elif git_in "$ws" rev-parse --verify --quiet "origin/main^{commit}" >/dev/null 2>&1; then
       resolved_ref="origin/main"
     else
       printf 'notice: neither main nor origin/main exists; skipping committed diff check\n' >&2
@@ -151,8 +157,8 @@ check_protected_diff() {
   local -a offending=()
   local diff_out status_out path line status_code path_part old_path new_path
 
-  if [ -n "$resolved_ref" ] && git -C "$ws" rev-parse --verify --quiet "HEAD^{commit}" >/dev/null 2>&1; then
-    diff_out=$(git -C "$ws" -c core.quotepath=false diff --name-only "${resolved_ref}...HEAD")
+  if [ -n "$resolved_ref" ] && git_in "$ws" rev-parse --verify --quiet "HEAD^{commit}" >/dev/null 2>&1; then
+    diff_out=$(git_in "$ws" -c core.quotepath=false diff --name-only "${resolved_ref}...HEAD")
     while IFS= read -r path; do
       [ -z "$path" ] && continue
       if is_protected_path "$path"; then
@@ -161,7 +167,7 @@ check_protected_diff() {
     done <<< "$diff_out"
   fi
 
-  status_out=$(git -C "$ws" -c core.quotepath=false status --porcelain -uall)
+  status_out=$(git_in "$ws" -c core.quotepath=false status --porcelain -uall)
   while IFS= read -r line; do
     [ -z "$line" ] && continue
     status_code="${line:0:2}"

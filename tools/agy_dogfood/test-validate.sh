@@ -121,6 +121,25 @@ AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero() {
   assert_eq "$rc" "$expected_rc" "valid 43-skill custom_skills workspace"
 }
 
+AgyWorkspaceConfig_WithWrongSkillCount_ExitsNonZeroNamingSkillCount() {
+  # Arrange
+  local ws="${TMPROOT}/t1b_wrong_count"
+  local out="${TMPROOT}/t1b_out"
+  local err="${TMPROOT}/t1b_err"
+  local expected_expected="43"
+  local expected_found="42"
+  local rc=0
+  create_valid_workspace "$ws" "skills" 42
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "42-skill workspace"
+  assert_stderr_contains_fixed "$err" "$expected_expected" "42-skill workspace expected count"
+  assert_stderr_contains_fixed "$err" "$expected_found" "42-skill workspace actual count"
+}
+
 AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing() {
   # Arrange
   local ws="${TMPROOT}/t2_missing"
@@ -229,34 +248,63 @@ AgyWorkspaceConfig_WithSymlinkOrBrokenSymlinkInDotAgents_ExitsNonZeroNamingSymli
   assert_stderr_contains_fixed_ci "$err2" "$expected_keyword" "broken symlink diagnostic"
 }
 
-AgyWorkspaceConfig_WithOversizedOrNonAsciiRulesFile_ExitsNonZeroNamingRulesDefect() {
+AgyWorkspaceConfig_WithDotAgentsItselfAsSymlink_ExitsNonZeroNamingSymlink() {
   # Arrange
-  local ws_oversized="${TMPROOT}/t7_oversized_rules"
-  local ws_nonascii="${TMPROOT}/t7_nonascii_rules"
-  local out1="${TMPROOT}/t7_out1"
-  local err1="${TMPROOT}/t7_err1"
-  local out2="${TMPROOT}/t7_out2"
-  local err2="${TMPROOT}/t7_err2"
-  local expected_size_pattern="24000|size|bytes"
-  local expected_ascii_keyword="ASCII"
-  local rc1=0
-  local rc2=0
-  create_valid_workspace "$ws_oversized" "skills" 43
-  mkdir -p "${ws_oversized}/.agents/rules"
-  printf '%24001s\n' '' | tr ' ' 'a' > "${ws_oversized}/.agents/rules/AGENTS.md"
-  create_valid_workspace "$ws_nonascii" "skills" 43
-  mkdir -p "${ws_nonascii}/.agents/rules"
-  printf 'rule with non-ascii: \303\251\n' > "${ws_nonascii}/.agents/rules/AGENTS.md"
+  local ws="${TMPROOT}/t6b_dot_agents_symlink"
+  local target_dir="${TMPROOT}/t6b_dot_agents_target"
+  local out="${TMPROOT}/t6b_out"
+  local err="${TMPROOT}/t6b_err"
+  local expected_keyword="symlink"
+  local rc=0
+  mkdir -p "$ws" "$target_dir"
+  printf '{"entries":[{"path":"skills"}]}\n' > "${target_dir}/skills.json"
+  populate_skills_dir "${ws}/skills" 43
+  ln -s "$target_dir" "${ws}/.agents"
 
   # Act
-  run_validate "$out1" "$err1" --workspace "$ws_oversized" --skip-diff || rc1=$?
-  run_validate "$out2" "$err2" --workspace "$ws_nonascii" --skip-diff || rc2=$?
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
 
   # Assert
-  assert_nonzero "$rc1" "oversized rules AGENTS.md"
-  assert_stderr_contains_ci "$err1" "$expected_size_pattern" "oversized rules diagnostic"
-  assert_nonzero "$rc2" "non-ASCII rules AGENTS.md"
-  assert_stderr_contains_fixed_ci "$err2" "$expected_ascii_keyword" "non-ASCII rules diagnostic"
+  assert_nonzero "$rc" ".agents itself as symlink"
+  assert_stderr_contains_fixed_ci "$err" "$expected_keyword" ".agents itself symlink diagnostic"
+}
+
+AgyWorkspaceConfig_WithOversizedRulesFile_ExitsNonZeroNamingSizeLimit() {
+  # Arrange
+  local ws="${TMPROOT}/t7a_oversized_rules"
+  local out="${TMPROOT}/t7a_out"
+  local err="${TMPROOT}/t7a_err"
+  local expected_size_pattern="24000|size|bytes"
+  local rc=0
+  create_valid_workspace "$ws" "skills" 43
+  mkdir -p "${ws}/.agents/rules"
+  printf '%24001s\n' '' | tr ' ' 'a' > "${ws}/.agents/rules/AGENTS.md"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "oversized rules AGENTS.md"
+  assert_stderr_contains_ci "$err" "$expected_size_pattern" "oversized rules diagnostic"
+}
+
+AgyWorkspaceConfig_WithNonAsciiRulesFile_ExitsNonZeroNamingNonAscii() {
+  # Arrange
+  local ws="${TMPROOT}/t7b_nonascii_rules"
+  local out="${TMPROOT}/t7b_out"
+  local err="${TMPROOT}/t7b_err"
+  local expected_ascii_keyword="ASCII"
+  local rc=0
+  create_valid_workspace "$ws" "skills" 43
+  mkdir -p "${ws}/.agents/rules"
+  printf 'rule with non-ascii: \303\251\n' > "${ws}/.agents/rules/AGENTS.md"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "non-ASCII rules AGENTS.md"
+  assert_stderr_contains_fixed_ci "$err" "$expected_ascii_keyword" "non-ASCII rules diagnostic"
 }
 
 AgyWorkspaceDiff_WithUntrackedOrModifiedProtectedFile_ExitsNonZeroNamingProtectedPath() {
@@ -288,6 +336,85 @@ AgyWorkspaceDiff_WithUntrackedOrModifiedProtectedFile_ExitsNonZeroNamingProtecte
   assert_stderr_contains_fixed "$err2" "$expected_modified_path" "modified protected path diagnostic"
 }
 
+AgyWorkspaceDiff_WithCommittedProtectedFileChange_ExitsNonZeroNamingProtectedPath() {
+  # Arrange
+  local repo="${TMPROOT}/t9_committed_protected"
+  local out="${TMPROOT}/t9_out"
+  local err="${TMPROOT}/t9_err"
+  local expected_path="AGENTS.md"
+  local rc=0
+  init_git_workspace "$repo"
+  git -C "$repo" checkout -q -b feat
+  printf 'committed protected change\n' >> "${repo}/AGENTS.md"
+  git -C "$repo" add AGENTS.md
+  git -C "$repo" commit -q -m "modify protected AGENTS.md"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$repo" --base-ref main || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "committed protected file AGENTS.md"
+  assert_stderr_contains_fixed "$err" "$expected_path" "committed protected path diagnostic"
+}
+
+AgyWorkspaceDiff_WithStagedRenameIntoProtectedPath_ExitsNonZeroNamingProtectedPath() {
+  # Arrange
+  local repo="${TMPROOT}/t10_staged_rename"
+  local out="${TMPROOT}/t10_out"
+  local err="${TMPROOT}/t10_err"
+  local expected_path="skills/renamed.md"
+  local rc=0
+  init_git_workspace "$repo"
+  printf 'unprotected note line 1\nunprotected note line 2\n' > "${repo}/notes.txt"
+  git -C "$repo" add notes.txt
+  git -C "$repo" commit -q -m "add unprotected notes.txt"
+  git -C "$repo" mv notes.txt skills/renamed.md
+
+  # Act
+  run_validate "$out" "$err" --workspace "$repo" --base-ref main || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "staged rename into protected path skills/renamed.md"
+  assert_stderr_contains_fixed "$err" "$expected_path" "staged rename protected path diagnostic"
+}
+
+AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero() {
+  # Arrange
+  local repo="${TMPROOT}/t11_clean_repo"
+  local out="${TMPROOT}/t11_out"
+  local err="${TMPROOT}/t11_err"
+  local expected_rc=0
+  local rc=0
+  init_git_workspace "$repo"
+  git -C "$repo" checkout -q -b feat
+  printf 'unprotected note\n' > "${repo}/README.md"
+  git -C "$repo" add README.md
+  git -C "$repo" commit -q -m "add unprotected README.md"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$repo" --base-ref main || rc=$?
+
+  # Assert
+  assert_eq "$rc" "$expected_rc" "clean git repo with unprotected commit"
+}
+
+AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero() {
+  # Arrange
+  local repo="${TMPROOT}/t12_inherited_git_env"
+  local out="${TMPROOT}/t12_out"
+  local err="${TMPROOT}/t12_err"
+  local expected_rc=0
+  local rc=0
+  init_git_workspace "$repo"
+
+  # Act
+  env GIT_DIR=/nonexistent GIT_WORK_TREE=/nonexistent GIT_INDEX_FILE=/nonexistent \
+    "$VALIDATE_SH" --workspace "$repo" --base-ref main >"$out" 2>"$err" || rc=$?
+
+  # Assert
+  assert_eq "$rc" "$expected_rc" "clean git repo with poisoned GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE"
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -302,13 +429,20 @@ run_case() {
 }
 
 run_case AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero
+run_case AgyWorkspaceConfig_WithWrongSkillCount_ExitsNonZeroNamingSkillCount
 run_case AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing
 run_case AgyWorkspaceConfig_WithMalformedSkillsJson_ExitsNonZeroNamingInvalidJson
 run_case AgyWorkspaceConfig_WithEmptySchemaOrEmptyEntries_ExitsNonZeroNamingSchema
 run_case AgyWorkspaceConfig_WithMissingTargetDirectory_ExitsNonZeroNamingMissingTarget
 run_case AgyWorkspaceConfig_WithSymlinkOrBrokenSymlinkInDotAgents_ExitsNonZeroNamingSymlink
-run_case AgyWorkspaceConfig_WithOversizedOrNonAsciiRulesFile_ExitsNonZeroNamingRulesDefect
+run_case AgyWorkspaceConfig_WithDotAgentsItselfAsSymlink_ExitsNonZeroNamingSymlink
+run_case AgyWorkspaceConfig_WithOversizedRulesFile_ExitsNonZeroNamingSizeLimit
+run_case AgyWorkspaceConfig_WithNonAsciiRulesFile_ExitsNonZeroNamingNonAscii
 run_case AgyWorkspaceDiff_WithUntrackedOrModifiedProtectedFile_ExitsNonZeroNamingProtectedPath
+run_case AgyWorkspaceDiff_WithCommittedProtectedFileChange_ExitsNonZeroNamingProtectedPath
+run_case AgyWorkspaceDiff_WithStagedRenameIntoProtectedPath_ExitsNonZeroNamingProtectedPath
+run_case AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero
+run_case AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

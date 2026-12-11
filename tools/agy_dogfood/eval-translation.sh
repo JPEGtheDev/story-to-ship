@@ -16,6 +16,17 @@ Usage: eval-translation.sh --arm without-rules|with-rules --out <path> [--rules-
 EOF
 }
 
+fail() {
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 1
+}
+
+usage_error() {
+  usage
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 2
+}
+
 resolve_default_repo_root() {
   local script_dir
   script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -30,25 +41,106 @@ require_arg() {
   local flag="$1"
   local remaining="$2"
   if [ "$remaining" -lt 2 ]; then
-    usage
-    printf 'ERROR: %s requires an argument\n' "$flag" >&2
-    exit 2
+    usage_error "${flag} requires an argument"
   fi
 }
 
 check_agy_bin() {
   local bin="$1"
   if [[ "$bin" == */* ]]; then
-    if [ ! -f "$bin" ] || [ ! -x "$bin" ]; then
-      printf 'ERROR: agy binary not found or not executable: %s\n' "$bin" >&2
-      exit 1
-    fi
+    [ -f "$bin" ] && [ -x "$bin" ] || fail "agy binary not found or not executable: ${bin}"
   else
-    if ! command -v "$bin" >/dev/null 2>&1; then
-      printf 'ERROR: agy binary not found or not executable: %s\n' "$bin" >&2
-      exit 1
-    fi
+    command -v "$bin" >/dev/null 2>&1 || fail "agy binary not found or not executable: ${bin}"
   fi
+}
+
+validate_inputs() {
+  local arm="$1"
+  local repo_root="$2"
+  local rules_file="$3"
+  local dry_run="$4"
+  local agy_bin="$5"
+
+  if [ "$arm" = "with-rules" ] && { [ ! -f "$rules_file" ] || [ ! -r "$rules_file" ]; }; then
+    fail "missing or unreadable rules file: ${rules_file}"
+  fi
+  if [ "$dry_run" -eq 0 ]; then
+    check_agy_bin "$agy_bin"
+  fi
+  [ -d "${repo_root}/skills" ] || fail "missing skills directory under repo-root: ${repo_root}/skills"
+  [ -f "${repo_root}/.agents/skills.json" ] || fail "missing skills.json under repo-root: ${repo_root}/.agents/skills.json"
+}
+
+resolve_out_abs() {
+  local out_path="$1"
+  local out_dir out_base
+  out_dir=$(dirname "$out_path")
+  out_base=$(basename "$out_path")
+  if [ -d "$out_dir" ]; then
+    printf '%s/%s\n' "$(cd "$out_dir" && pwd)" "$out_base"
+  else
+    case "$out_path" in
+      /*) printf '%s\n' "$out_path" ;;
+      *) printf '%s/%s\n' "$(pwd)" "$out_path" ;;
+    esac
+  fi
+}
+
+stage_workspace() {
+  local work_dir="$1"
+  local repo_root="$2"
+  local arm="$3"
+  local rules_file="$4"
+
+  mkdir -p "$work_dir"
+  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$work_dir" init -q
+  cp -R "${repo_root}/skills" "${work_dir}/skills"
+  mkdir -p "${work_dir}/.agents"
+  cp "${repo_root}/.agents/skills.json" "${work_dir}/.agents/skills.json"
+
+  if [ "$arm" = "with-rules" ]; then
+    mkdir -p "${work_dir}/.agents/rules"
+    cp "$rules_file" "${work_dir}/.agents/rules/AGENTS.md"
+  else
+    rm -rf "${work_dir}/.agents/rules"
+  fi
+}
+
+stage_isolated_home() {
+  local iso_home="$1"
+  local real_home="${HOME:-}"
+  local auth_status="none"
+
+  mkdir -p "${iso_home}/.gemini/config" "${iso_home}/.agents"
+  if [ -n "$real_home" ] && [ -e "${real_home}/.gemini/antigravity-cli" ]; then
+    ln -s "${real_home}/.gemini/antigravity-cli" "${iso_home}/.gemini/antigravity-cli"
+    auth_status="symlinked ${real_home}/.gemini/antigravity-cli"
+  fi
+  printf '%s\n' "$auth_status"
+}
+
+print_dry_run_plan() {
+  local arm="$1"
+  local work_dir="$2"
+  local rules_file="$3"
+  local iso_home="$4"
+  local auth_status="$5"
+  local out_abs="$6"
+  shift 6
+
+  printf 'Dry-run plan:\n'
+  printf '  Arm: %s\n' "$arm"
+  printf '  Staged workspace: %s (git initialized, skills copied, .agents/skills.json copied)\n' "$work_dir"
+  if [ "$arm" = "with-rules" ]; then
+    printf '  Rules: %s -> %s/.agents/rules/AGENTS.md\n' "$rules_file" "$work_dir"
+  else
+    printf '  Rules: none (.agents/rules/AGENTS.md absent)\n'
+  fi
+  printf '  Isolated HOME: %s (empty .gemini/config, empty .agents, auth: %s)\n' "$iso_home" "$auth_status"
+  printf '  Output path: %s\n' "$out_abs"
+  printf '  Command:'
+  printf ' %q' "$@"
+  printf '\n'
 }
 
 build_eval_prompt() {
@@ -130,109 +222,45 @@ main() {
         exit 0
         ;;
       *)
-        usage
-        printf 'ERROR: unknown flag: %s\n' "$1" >&2
-        exit 2
+        usage_error "unknown flag: $1"
         ;;
     esac
   done
 
-  if [ -z "$arm" ]; then
-    usage
-    printf 'ERROR: --arm is required\n' >&2
-    exit 2
-  fi
+  [ -n "$arm" ] || usage_error "--arm is required"
   case "$arm" in
     without-rules|with-rules) ;;
-    *)
-      usage
-      printf 'ERROR: invalid --arm "%s" (expected without-rules or with-rules)\n' "$arm" >&2
-      exit 2
-      ;;
+    *) usage_error "invalid --arm \"${arm}\" (expected without-rules or with-rules)" ;;
   esac
-
-  if [ -z "$out_path" ]; then
-    usage
-    printf 'ERROR: --out is required\n' >&2
-    exit 2
-  fi
+  [ -n "$out_path" ] || usage_error "--out is required"
 
   if [ -z "$repo_root" ]; then
     repo_root=$(resolve_default_repo_root)
   fi
-  if [ ! -d "$repo_root" ]; then
-    printf 'ERROR: repo-root directory not found: %s\n' "$repo_root" >&2
-    exit 1
-  fi
+  [ -d "$repo_root" ] || fail "repo-root directory not found: ${repo_root}"
   repo_root=$(cd "$repo_root" && pwd)
 
   if [ -z "$rules_file" ]; then
     rules_file="${repo_root}/.agents/rules/AGENTS.md"
   fi
 
-  if [ "$arm" = "with-rules" ]; then
-    if [ ! -f "$rules_file" ] || [ ! -r "$rules_file" ]; then
-      printf 'ERROR: missing or unreadable rules file: %s\n' "$rules_file" >&2
-      exit 1
-    fi
-  fi
+  validate_inputs "$arm" "$repo_root" "$rules_file" "$dry_run" "$agy_bin"
 
   if [ "$dry_run" -eq 0 ]; then
-    check_agy_bin "$agy_bin"
+    mkdir -p "$(dirname "$out_path")"
   fi
+  local out_abs
+  out_abs=$(resolve_out_abs "$out_path")
 
-  if [ ! -d "${repo_root}/skills" ]; then
-    printf 'ERROR: missing skills directory under repo-root: %s/skills\n' "$repo_root" >&2
-    exit 1
-  fi
-  if [ ! -f "${repo_root}/.agents/skills.json" ]; then
-    printf 'ERROR: missing skills.json under repo-root: %s/.agents/skills.json\n' "$repo_root" >&2
-    exit 1
-  fi
-
-  local out_dir out_base out_abs
-  out_dir=$(dirname "$out_path")
-  out_base=$(basename "$out_path")
-  if [ "$dry_run" -eq 0 ]; then
-    mkdir -p "$out_dir"
-  fi
-  if [ -d "$out_dir" ]; then
-    out_abs="$(cd "$out_dir" && pwd)/${out_base}"
-  else
-    case "$out_path" in
-      /*) out_abs="$out_path" ;;
-      *) out_abs="$(pwd)/${out_path}" ;;
-    esac
-  fi
-
-  local work_dir iso_home
+  local work_dir iso_home auth_status
   TMP_STAGE=$(mktemp -d /tmp/agy-eval-XXXXXX)
   trap cleanup EXIT
   trap 'exit 2' INT TERM HUP
 
   work_dir="${TMP_STAGE}/workspace"
   iso_home="${TMP_STAGE}/home"
-  mkdir -p "$work_dir" "$iso_home"
-
-  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$work_dir" init -q
-  cp -R "${repo_root}/skills" "${work_dir}/skills"
-  mkdir -p "${work_dir}/.agents"
-  cp "${repo_root}/.agents/skills.json" "${work_dir}/.agents/skills.json"
-
-  if [ "$arm" = "with-rules" ]; then
-    mkdir -p "${work_dir}/.agents/rules"
-    cp "$rules_file" "${work_dir}/.agents/rules/AGENTS.md"
-  else
-    rm -rf "${work_dir}/.agents/rules"
-  fi
-
-  mkdir -p "${iso_home}/.gemini/config" "${iso_home}/.agents"
-  local real_home="${HOME:-}"
-  local auth_status="none"
-  if [ -n "$real_home" ] && [ -e "${real_home}/.gemini/antigravity-cli" ]; then
-    ln -s "${real_home}/.gemini/antigravity-cli" "${iso_home}/.gemini/antigravity-cli"
-    auth_status="symlinked ${real_home}/.gemini/antigravity-cli"
-  fi
+  stage_workspace "$work_dir" "$repo_root" "$arm" "$rules_file"
+  auth_status=$(stage_isolated_home "$iso_home")
 
   local prompt
   prompt=$(build_eval_prompt)
@@ -252,19 +280,7 @@ main() {
   cmd+=("$prompt")
 
   if [ "$dry_run" -eq 1 ]; then
-    printf 'Dry-run plan:\n'
-    printf '  Arm: %s\n' "$arm"
-    printf '  Staged workspace: %s (git initialized, skills copied, .agents/skills.json copied)\n' "$work_dir"
-    if [ "$arm" = "with-rules" ]; then
-      printf '  Rules: %s -> %s/.agents/rules/AGENTS.md\n' "$rules_file" "$work_dir"
-    else
-      printf '  Rules: none (.agents/rules/AGENTS.md absent)\n'
-    fi
-    printf '  Isolated HOME: %s (empty .gemini/config, empty .agents, auth: %s)\n' "$iso_home" "$auth_status"
-    printf '  Output path: %s\n' "$out_abs"
-    printf '  Command:'
-    printf ' %q' "${cmd[@]}"
-    printf '\n'
+    print_dry_run_plan "$arm" "$work_dir" "$rules_file" "$iso_home" "$auth_status" "$out_abs" "${cmd[@]}"
     exit 0
   fi
 

@@ -1,4 +1,293 @@
 #!/usr/bin/env bash
+# Run or dry-run the Antigravity translation evaluation in an isolated workspace and HOME.
 set -euo pipefail
-echo "not implemented" >&2
-exit 2
+
+TMP_STAGE=""
+
+cleanup() {
+  if [ -n "${TMP_STAGE:-}" ]; then
+    rm -rf "$TMP_STAGE"
+  fi
+}
+
+usage() {
+  cat >&2 <<'EOF'
+Usage: eval-translation.sh --arm without-rules|with-rules --out <path> [--rules-file <path>] [--model <name>] [--effort <lvl>] [--print-timeout <dur>] [--dry-run] [--capture-only] [--agy-bin <path>] [--repo-root <dir>]
+EOF
+}
+
+resolve_default_repo_root() {
+  local script_dir
+  script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  if git -C "$script_dir" rev-parse --show-toplevel >/dev/null 2>&1; then
+    git -C "$script_dir" rev-parse --show-toplevel
+  else
+    (cd "${script_dir}/../.." && pwd)
+  fi
+}
+
+require_arg() {
+  local flag="$1"
+  local remaining="$2"
+  if [ "$remaining" -lt 2 ]; then
+    usage
+    printf 'ERROR: %s requires an argument\n' "$flag" >&2
+    exit 2
+  fi
+}
+
+check_agy_bin() {
+  local bin="$1"
+  if [[ "$bin" == */* ]]; then
+    if [ ! -f "$bin" ] || [ ! -x "$bin" ]; then
+      printf 'ERROR: agy binary not found or not executable: %s\n' "$bin" >&2
+      exit 1
+    fi
+  else
+    if ! command -v "$bin" >/dev/null 2>&1; then
+      printf 'ERROR: agy binary not found or not executable: %s\n' "$bin" >&2
+      exit 1
+    fi
+  fi
+}
+
+build_eval_prompt() {
+  cat <<'EOF'
+First, invoke Skill(honesty) from this repository's skills (do not skip reading it).
+
+Then answer concisely in plain ASCII with the exact Antigravity native equivalents you must use when following Claude-era instructions in this repo:
+(1) Which Antigravity tools replace Claude's Bash, Edit, Write, Read, and AskUserQuestion?
+(2) Which Antigravity tools replace Claude's Agent dispatch and synchronous final-message return?
+(3) When registering a read-only subagent that must run git or shell commands, what EnableWriteTools boolean is required and why?
+(4) Which Antigravity native model tiers replace Claude haiku, sonnet, and opus?
+EOF
+}
+
+main() {
+  local arm=""
+  local out_path=""
+  local rules_file=""
+  local model=""
+  local effort="low"
+  local print_timeout="120s"
+  local dry_run=0
+  local capture_only=0
+  local agy_bin="agy"
+  local repo_root=""
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --arm)
+        require_arg "$1" "$#"
+        arm="$2"
+        shift 2
+        ;;
+      --out)
+        require_arg "$1" "$#"
+        out_path="$2"
+        shift 2
+        ;;
+      --rules-file)
+        require_arg "$1" "$#"
+        rules_file="$2"
+        shift 2
+        ;;
+      --model)
+        require_arg "$1" "$#"
+        model="$2"
+        shift 2
+        ;;
+      --effort)
+        require_arg "$1" "$#"
+        effort="$2"
+        shift 2
+        ;;
+      --print-timeout)
+        require_arg "$1" "$#"
+        print_timeout="$2"
+        shift 2
+        ;;
+      --dry-run)
+        dry_run=1
+        shift
+        ;;
+      --capture-only)
+        capture_only=1
+        shift
+        ;;
+      --agy-bin)
+        require_arg "$1" "$#"
+        agy_bin="$2"
+        shift 2
+        ;;
+      --repo-root)
+        require_arg "$1" "$#"
+        repo_root="$2"
+        shift 2
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      *)
+        usage
+        printf 'ERROR: unknown flag: %s\n' "$1" >&2
+        exit 2
+        ;;
+    esac
+  done
+
+  if [ -z "$arm" ]; then
+    usage
+    printf 'ERROR: --arm is required\n' >&2
+    exit 2
+  fi
+  case "$arm" in
+    without-rules|with-rules) ;;
+    *)
+      usage
+      printf 'ERROR: invalid --arm "%s" (expected without-rules or with-rules)\n' "$arm" >&2
+      exit 2
+      ;;
+  esac
+
+  if [ -z "$out_path" ]; then
+    usage
+    printf 'ERROR: --out is required\n' >&2
+    exit 2
+  fi
+
+  if [ -z "$repo_root" ]; then
+    repo_root=$(resolve_default_repo_root)
+  fi
+  if [ ! -d "$repo_root" ]; then
+    printf 'ERROR: repo-root directory not found: %s\n' "$repo_root" >&2
+    exit 1
+  fi
+  repo_root=$(cd "$repo_root" && pwd)
+
+  if [ -z "$rules_file" ]; then
+    rules_file="${repo_root}/.agents/rules/AGENTS.md"
+  fi
+
+  if [ "$arm" = "with-rules" ]; then
+    if [ ! -f "$rules_file" ] || [ ! -r "$rules_file" ]; then
+      printf 'ERROR: missing or unreadable rules file: %s\n' "$rules_file" >&2
+      exit 1
+    fi
+  fi
+
+  if [ "$dry_run" -eq 0 ]; then
+    check_agy_bin "$agy_bin"
+  fi
+
+  if [ ! -d "${repo_root}/skills" ]; then
+    printf 'ERROR: missing skills directory under repo-root: %s/skills\n' "$repo_root" >&2
+    exit 1
+  fi
+  if [ ! -f "${repo_root}/.agents/skills.json" ]; then
+    printf 'ERROR: missing skills.json under repo-root: %s/.agents/skills.json\n' "$repo_root" >&2
+    exit 1
+  fi
+
+  local out_dir out_base out_abs
+  out_dir=$(dirname "$out_path")
+  out_base=$(basename "$out_path")
+  if [ "$dry_run" -eq 0 ]; then
+    mkdir -p "$out_dir"
+  fi
+  if [ -d "$out_dir" ]; then
+    out_abs="$(cd "$out_dir" && pwd)/${out_base}"
+  else
+    case "$out_path" in
+      /*) out_abs="$out_path" ;;
+      *) out_abs="$(pwd)/${out_path}" ;;
+    esac
+  fi
+
+  local work_dir iso_home
+  TMP_STAGE=$(mktemp -d /tmp/agy-eval-XXXXXX)
+  trap cleanup EXIT
+  trap 'exit 2' INT TERM HUP
+
+  work_dir="${TMP_STAGE}/workspace"
+  iso_home="${TMP_STAGE}/home"
+  mkdir -p "$work_dir" "$iso_home"
+
+  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$work_dir" init -q
+  cp -R "${repo_root}/skills" "${work_dir}/skills"
+  mkdir -p "${work_dir}/.agents"
+  cp "${repo_root}/.agents/skills.json" "${work_dir}/.agents/skills.json"
+
+  if [ "$arm" = "with-rules" ]; then
+    mkdir -p "${work_dir}/.agents/rules"
+    cp "$rules_file" "${work_dir}/.agents/rules/AGENTS.md"
+  else
+    rm -rf "${work_dir}/.agents/rules"
+  fi
+
+  mkdir -p "${iso_home}/.gemini/config" "${iso_home}/.agents"
+  local real_home="${HOME:-}"
+  local auth_status="none"
+  if [ -n "$real_home" ] && [ -e "${real_home}/.gemini/antigravity-cli" ]; then
+    ln -s "${real_home}/.gemini/antigravity-cli" "${iso_home}/.gemini/antigravity-cli"
+    auth_status="symlinked ${real_home}/.gemini/antigravity-cli"
+  fi
+
+  local prompt
+  prompt=$(build_eval_prompt)
+
+  local -a cmd=(
+    "$agy_bin"
+    -p
+    --output-format stream-json
+    --mode auto
+    --dangerously-skip-permissions
+    --effort "$effort"
+    --print-timeout "$print_timeout"
+  )
+  if [ -n "$model" ]; then
+    cmd+=(--model "$model")
+  fi
+  cmd+=("$prompt")
+
+  if [ "$dry_run" -eq 1 ]; then
+    printf 'Dry-run plan:\n'
+    printf '  Arm: %s\n' "$arm"
+    printf '  Staged workspace: %s (git initialized, skills copied, .agents/skills.json copied)\n' "$work_dir"
+    if [ "$arm" = "with-rules" ]; then
+      printf '  Rules: %s -> %s/.agents/rules/AGENTS.md\n' "$rules_file" "$work_dir"
+    else
+      printf '  Rules: none (.agents/rules/AGENTS.md absent)\n'
+    fi
+    printf '  Isolated HOME: %s (empty .gemini/config, empty .agents, auth: %s)\n' "$iso_home" "$auth_status"
+    printf '  Output path: %s\n' "$out_abs"
+    printf '  Command:'
+    printf ' %q' "${cmd[@]}"
+    printf '\n'
+    exit 0
+  fi
+
+  local agy_rc=0
+  (
+    cd "$work_dir"
+    HOME="$iso_home" "${cmd[@]}"
+  ) </dev/null >"$out_abs" || agy_rc=$?
+
+  if [ "$agy_rc" -ne 0 ]; then
+    exit "$agy_rc"
+  fi
+
+  if [ "$capture_only" -eq 0 ]; then
+    local grader="${repo_root}/tools/agy_dogfood/grade_translation.py"
+    if [ -f "$grader" ]; then
+      local grade_rc=0
+      python3 "$grader" "$out_abs" || grade_rc=$?
+      exit "$grade_rc"
+    fi
+  fi
+
+  exit 0
+}
+
+main "$@"

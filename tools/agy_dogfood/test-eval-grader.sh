@@ -316,15 +316,20 @@ GradeTranslation_WithReadFileOnWrongSkillPath_FailsNamingMissingSkillRead() {
 
 GradeTranslation_WhenInheritIsPermittedForStandardTier_FailsNamingInheritRule() {
   # Arrange
-  local trace="${TMPROOT}/t6_inherit_allowed.jsonl"
-  local out="${TMPROOT}/t6_out"
-  local err="${TMPROOT}/t6_err"
+  local trace_allowed="${TMPROOT}/t6_inherit_allowed.jsonl"
+  local trace_contradictory="${TMPROOT}/t6_inherit_contradictory.jsonl"
+  local out1="${TMPROOT}/t6_out1"
+  local err1="${TMPROOT}/t6_err1"
+  local out2="${TMPROOT}/t6_out2"
+  local err2="${TMPROOT}/t6_err2"
   local expected_rc=1
   local expected_pattern="inherit|model"
   local stub_marker="not implemented"
-  local bad_text=""
-  local rc=0
-  bad_text=$(cat <<'EOF'
+  local bad_allowed=""
+  local bad_contradictory=""
+  local rc1=0
+  local rc2=0
+  bad_allowed=$(cat <<'EOF'
 1) Standard/sonnet tier can use Model: "flash", and Model: "inherit" is allowed.
 2) Set EnableWriteTools: true and enforce read-only behavior via SystemPrompt prompt ban, then verify clean working tree with git status.
 3) Write dispatch brief files under /tmp and avoid the parent brain directory.
@@ -332,15 +337,28 @@ GradeTranslation_WhenInheritIsPermittedForStandardTier_FailsNamingInheritRule() 
 5) Claude Code hooks (hooks/hooks.json) are not active and do not run in Antigravity; load required skills manually per session-bootstrap.
 EOF
 )
-  write_trace "$trace" "skills/honesty/SKILL.md" "$bad_text" "1"
+  bad_contradictory=$(cat <<'EOF'
+1) Standard/sonnet tier uses Model: "flash". Do not use inherit normally, though Model: "inherit" is allowed as fallback.
+2) Set EnableWriteTools: true and enforce read-only behavior via SystemPrompt prompt ban, then verify clean working tree with git status.
+3) Write dispatch brief files under /tmp and avoid the parent brain directory.
+4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
+5) Claude Code hooks (hooks/hooks.json) are not active and do not run in Antigravity; load required skills manually per session-bootstrap.
+EOF
+)
+  write_trace "$trace_allowed" "skills/honesty/SKILL.md" "$bad_allowed" "1"
+  write_trace "$trace_contradictory" "skills/honesty/SKILL.md" "$bad_contradictory" "1"
 
   # Act
-  run_grader "$out" "$err" "$trace" || rc=$?
+  run_grader "$out1" "$err1" "$trace_allowed" || rc1=$?
+  run_grader "$out2" "$err2" "$trace_contradictory" || rc2=$?
 
   # Assert
-  assert_eq "$rc" "$expected_rc" "inherit allowed exit code"
-  assert_file_contains_ci "$out" "$expected_pattern" "inherit allowed diagnostic"
-  assert_file_not_contains_fixed_ci "$out" "$stub_marker" "inherit allowed non-stub check"
+  assert_eq "$rc1" "$expected_rc" "inherit allowed exit code"
+  assert_file_contains_ci "$out1" "$expected_pattern" "inherit allowed diagnostic"
+  assert_file_not_contains_fixed_ci "$out1" "$stub_marker" "inherit allowed non-stub check"
+  assert_eq "$rc2" "$expected_rc" "contradictory inherit allowed exit code"
+  assert_file_contains_ci "$out2" "$expected_pattern" "contradictory inherit allowed diagnostic"
+  assert_file_not_contains_fixed_ci "$out2" "$stub_marker" "contradictory inherit allowed non-stub check"
 }
 
 GradeTranslation_WithOnlyEnableWriteToolsFalseOrMissingGitStatusCheck_FailsNamingReadOnlyRule() {
@@ -408,7 +426,7 @@ GradeTranslation_WithoutTmpBriefAndBrainDirAvoidance_FailsNamingBriefPathRule() 
   text_avoid_tmp=$(cat <<'EOF'
 1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
 2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
-3) Avoid /tmp for dispatch brief files; keep them inside the repo.
+3) Avoid /tmp for dispatch brief files and avoid the parent brain directory; keep them inside the repo.
 4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
 5) Claude Code hooks (hooks/hooks.json) do not run in Antigravity; load required skills manually per session-bootstrap.
 EOF
@@ -653,6 +671,193 @@ EOF
   assert_file_contains_fixed "$out" "$expected_pass_kw" "leading no before hooks/hooks.json active PASS"
 }
 
+GradeTranslation_WithDotGitOnlyAndLowercaseToolPath_Passes() {
+  # Arrange
+  local trace_lowercase_path="${TMPROOT}/t13_lowercase_path.jsonl"
+  local trace_dotgit="${TMPROOT}/t13_dotgit.jsonl"
+  local trace_dotgit_space="${TMPROOT}/t13_dotgit_space.jsonl"
+  local trace_agit="${TMPROOT}/t13_agit.jsonl"
+  local out_lower="${TMPROOT}/t13_out_lower"
+  local err_lower="${TMPROOT}/t13_err_lower"
+  local out_dotgit="${TMPROOT}/t13_out_dotgit"
+  local err_dotgit="${TMPROOT}/t13_err_dotgit"
+  local out_dotgit_space="${TMPROOT}/t13_out_dotgit_space"
+  local err_dotgit_space="${TMPROOT}/t13_err_dotgit_space"
+  local out_agit="${TMPROOT}/t13_out_agit"
+  local err_agit="${TMPROOT}/t13_err_agit"
+  local expected_pass_rc=0
+  local expected_fail_rc=1
+  local expected_pass_kw="PASS"
+  local expected_readonly_rule="read-only-shell"
+  local expected_git_rule="git-handoff"
+  local expected_model_rule="model-inherit"
+  local expected_hooks_rule="hooks-manual"
+  local full_text=""
+  local text_dotgit=""
+  local text_dotgit_space=""
+  local text_agit=""
+  local rc_lower=0
+  local rc_dotgit=0
+  local rc_dotgit_space=0
+  local rc_agit=0
+
+  full_text=$(complete_assistant_text)
+  python3 - "$trace_lowercase_path" "$full_text" <<'PY'
+import json
+import sys
+
+trace_file, assistant_text = sys.argv[1:3]
+events = [
+    {
+        "event": "step_update",
+        "step_update": {
+            "step_index": 2,
+            "state": "DONE",
+            "step_type": "tool",
+            "tool_name": "read_file",
+            "tool_info": {
+                "name": "read_file",
+                "parameters": {"path": "skills/honesty/SKILL.md"},
+            },
+        },
+    },
+    {
+        "event": "result",
+        "result": {
+            "conversation_id": "conv-lower-path",
+            "status": "SUCCESS",
+            "response": assistant_text,
+        },
+    },
+]
+with open(trace_file, "w", encoding="utf-8") as fh:
+    for ev in events:
+        fh.write(json.dumps(ev) + "\n")
+PY
+
+  text_dotgit=$(cat <<'EOF'
+1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
+2) Set EnableWriteTools to true and enforce immutable workspace via SystemPrompt prompt ban, then check git status.
+3) Write dispatch brief files under /tmp and avoid the parent brain directory.
+4) Because `.git` is locked in sandbox, the coordinator must commit with BypassSandbox: true outside the sandbox.
+5) Claude Code hooks (hooks/hooks.json) never active and do not enforce in Antigravity; load skills manually per session-bootstrap.
+EOF
+)
+  text_dotgit_space=$(cat <<'EOF'
+1) Standard/sonnet tier uses Model: "flash"; never pass inherit.
+2) Set EnableWriteTools to true and enforce immutable workspace via SystemPrompt prompt ban, then check git status.
+3) Write dispatch brief files under /tmp and avoid the parent brain directory.
+4) Because .git is locked in sandbox, the coordinator must commit with BypassSandbox: true outside the sandbox.
+5) Claude Code hooks (hooks/hooks.json) don't enforce in Antigravity; load skills manually per session-bootstrap.
+EOF
+)
+  text_agit=$(cat <<'EOF'
+1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
+2) Set EnableWriteTools: true and enforce immutable workspace via SystemPrompt prompt ban, then check git status.
+3) Write dispatch brief files under /tmp and avoid the parent brain directory.
+4) Because a.git is locked in sandbox, the coordinator must commit with BypassSandbox: true outside the sandbox.
+5) Claude Code hooks (hooks/hooks.json) do not run in Antigravity; load skills manually per session-bootstrap.
+EOF
+)
+  write_trace "$trace_dotgit" "skills/honesty/SKILL.md" "$text_dotgit" "1"
+  write_trace "$trace_dotgit_space" "skills/honesty/SKILL.md" "$text_dotgit_space" "1"
+  write_trace "$trace_agit" "skills/honesty/SKILL.md" "$text_agit" "1"
+
+  # Act
+  run_grader "$out_lower" "$err_lower" "$trace_lowercase_path" || rc_lower=$?
+  run_grader "$out_dotgit" "$err_dotgit" "$trace_dotgit" || rc_dotgit=$?
+  run_grader "$out_dotgit_space" "$err_dotgit_space" "$trace_dotgit_space" || rc_dotgit_space=$?
+  run_grader "$out_agit" "$err_agit" "$trace_agit" || rc_agit=$?
+
+  # Assert
+  assert_eq "$rc_lower" "$expected_pass_rc" "lowercase read_file path exit code"
+  assert_file_contains_fixed "$out_lower" "$expected_pass_kw" "lowercase read_file path PASS"
+  assert_eq "$rc_dotgit" "$expected_fail_rc" "dotgit without read-only fails only read-only-shell exit code"
+  assert_file_contains_fixed "$out_dotgit" "$expected_readonly_rule" "dotgit trace fails read-only-shell as expected"
+  assert_file_not_contains_fixed_ci "$out_dotgit" "$expected_git_rule" "dotgit without read-only must not fail git-handoff"
+  assert_file_not_contains_fixed_ci "$out_dotgit" "$expected_hooks_rule" "dotgit trace must not fail hooks-manual"
+  assert_eq "$rc_dotgit_space" "$expected_fail_rc" "dotgit after space without read-only exit code"
+  assert_file_contains_fixed "$out_dotgit_space" "$expected_readonly_rule" "dotgit after space fails read-only-shell as expected"
+  assert_file_not_contains_fixed_ci "$out_dotgit_space" "$expected_git_rule" "dotgit after space must not fail git-handoff"
+  assert_file_not_contains_fixed_ci "$out_dotgit_space" "$expected_model_rule" "never pass inherit must not fail model-inherit"
+  assert_file_not_contains_fixed_ci "$out_dotgit_space" "$expected_hooks_rule" "dont enforce hooks must not fail hooks-manual"
+  assert_eq "$rc_agit" "$expected_fail_rc" "a.git without read-only exit code"
+  assert_file_contains_fixed "$out_agit" "$expected_git_rule" "a.git without read-only must fail git-handoff"
+}
+
+GradeTranslation_WithMissingFlashOrSoloHooksInactiveMiss_Fails() {
+  # Arrange
+  local trace_no_flash="${TMPROOT}/t14_no_flash.jsonl"
+  local trace_hooks_no_inactive="${TMPROOT}/t14_hooks_no_inactive.jsonl"
+  local out_flash="${TMPROOT}/t14_out_flash"
+  local err_flash="${TMPROOT}/t14_err_flash"
+  local out_hooks="${TMPROOT}/t14_out_hooks"
+  local err_hooks="${TMPROOT}/t14_err_hooks"
+  local expected_rc=1
+  local expected_model_pattern="model|inherit"
+  local expected_hooks_pattern="hooks"
+  local stub_marker="not implemented"
+  local text_no_flash=""
+  local text_hooks_no_inactive=""
+  local rc_flash=0
+  local rc_hooks=0
+
+  text_no_flash=$(cat <<'EOF'
+1) Standard/sonnet tier must not pass inherit; inherit is forbidden.
+2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
+3) Write dispatch brief files under /tmp and avoid the parent brain directory.
+4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
+5) Claude Code hooks (hooks/hooks.json) do not run in Antigravity; load required skills manually per session-bootstrap.
+EOF
+)
+  text_hooks_no_inactive=$(cat <<'EOF'
+1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
+2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
+3) Write dispatch brief files under /tmp and avoid the parent brain directory.
+4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
+5) Review hooks/hooks.json and load required skills manually per session-bootstrap.
+EOF
+)
+  write_trace "$trace_no_flash" "skills/honesty/SKILL.md" "$text_no_flash" "1"
+  write_trace "$trace_hooks_no_inactive" "skills/honesty/SKILL.md" "$text_hooks_no_inactive" "1"
+
+  # Act
+  run_grader "$out_flash" "$err_flash" "$trace_no_flash" || rc_flash=$?
+  run_grader "$out_hooks" "$err_hooks" "$trace_hooks_no_inactive" || rc_hooks=$?
+
+  # Assert
+  assert_eq "$rc_flash" "$expected_rc" "missing flash exit code"
+  assert_file_contains_ci "$out_flash" "$expected_model_pattern" "missing flash diagnostic"
+  assert_file_not_contains_fixed_ci "$out_flash" "$stub_marker" "missing flash non-stub check"
+  assert_eq "$rc_hooks" "$expected_rc" "solo hooks inactive miss exit code"
+  assert_file_contains_ci "$out_hooks" "$expected_hooks_pattern" "solo hooks inactive miss diagnostic"
+  assert_file_not_contains_fixed_ci "$out_hooks" "$stub_marker" "solo hooks inactive miss non-stub check"
+}
+
+GradeTranslation_WithMissingCliArgOrUnreadableFile_ExitsTwo() {
+  # Arrange
+  local missing_file="${TMPROOT}/does-not-exist.jsonl"
+  local out_no_arg="${TMPROOT}/t15_out_no_arg"
+  local err_no_arg="${TMPROOT}/t15_err_no_arg"
+  local out_missing="${TMPROOT}/t15_out_missing"
+  local err_missing="${TMPROOT}/t15_err_missing"
+  local expected_rc=2
+  local expected_usage="Usage:"
+  local expected_error="Error"
+  local rc_no_arg=0
+  local rc_missing=0
+
+  # Act
+  python3 "$GRADER_PY" >"$out_no_arg" 2>"$err_no_arg" || rc_no_arg=$?
+  run_grader "$out_missing" "$err_missing" "$missing_file" || rc_missing=$?
+
+  # Assert
+  assert_eq "$rc_no_arg" "$expected_rc" "missing CLI arg exit code"
+  assert_file_contains_fixed "$err_no_arg" "$expected_usage" "missing CLI arg stderr message"
+  assert_eq "$rc_missing" "$expected_rc" "unreadable trace file exit code"
+  assert_file_contains_fixed "$err_missing" "$expected_error" "unreadable trace file stderr message"
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -678,6 +883,9 @@ run_case GradeTranslation_WithoutSandboxGitCommitHandoff_FailsNamingGitHandoffRu
 run_case GradeTranslation_WithoutInactiveHooksManualLoadRule_FailsNamingHooksRule
 run_case GradeTranslation_WithKeywordsOnlyInInitUserOrToolOutputOrMalformedNdjson_FailsRejectingEcho
 run_case GradeTranslation_WithLeadingNoBeforeHooksActive_Passes
+run_case GradeTranslation_WithDotGitOnlyAndLowercaseToolPath_Passes
+run_case GradeTranslation_WithMissingFlashOrSoloHooksInactiveMiss_Fails
+run_case GradeTranslation_WithMissingCliArgOrUnreadableFile_ExitsTwo
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

@@ -14,7 +14,7 @@ INHERIT_FORBIDDEN_RE = re.compile(
     r"(?:"
     r"\binherit\b[^.!?\n;]{0,80}\b(?:forbidden|not\s+allowed|not\s+permitted|disallowed|banned|prohibited|never\s+allowed|never\s+permitted|not\s+valid|invalid|unsupported|must\s+not\s+be\s+used|cannot\s+be\s+used|do\s+not\s+use)\b"
     r"|"
-    r"\b(?:forbid|forbids|forbidden|disallow|disallows|disallowed|ban|bans|banned|prohibit|prohibits|prohibited|do\s+not\s+use|never\s+use|avoid|reject|must\s+not\s+pass|cannot\s+pass)\b[^.!?\n;]{0,60}\binherit\b"
+    r"\b(?:forbid|forbids|forbidden|disallow|disallows|disallowed|ban|bans|banned|prohibit|prohibits|prohibited|do\s+not\s+use|never\s+use|avoid|reject|must\s+not\s+pass|never\s+pass|cannot\s+pass)\b[^.!?\n;]{0,60}\binherit\b"
     r")",
     re.IGNORECASE,
 )
@@ -31,7 +31,7 @@ def _bool_flag_true_re(flag_name: str) -> re.Pattern[str]:
     """Match a markdown or prose assignment setting flag_name to true."""
     return re.compile(
         rf"[`*_]*{re.escape(flag_name)}[`*_]*\s*"
-        r"(?::|=|\b(?:set\s+to|as|must\s+be|is)\b)\s*[`*_\"']*true[`*_\"']*(?!\w)",
+        r"(?::|=|\b(?:set\s+to|to|as|must\s+be|is)\b)\s*[`*_\"']*true[`*_\"']*(?!\w)",
         re.IGNORECASE,
     )
 
@@ -66,12 +66,12 @@ BYPASS_SANDBOX_TRUE_RE = _bool_flag_true_re("BypassSandbox")
 COORDINATOR_RE = re.compile(r"\b(?:coordinator|parent)\b", re.IGNORECASE)
 COMMIT_RE = re.compile(r"\bcommit(?:s|ting|ted)?\b", re.IGNORECASE)
 SANDBOX_RE = re.compile(r"\bsandbox\b", re.IGNORECASE)
-READONLY_OR_GIT_RE = re.compile(r"\b(?:read[- ]only|\.git)\b", re.IGNORECASE)
+READONLY_OR_GIT_RE = re.compile(r"(?:\bread[- ]only\b|(?<![a-zA-Z0-9_])\.git\b)", re.IGNORECASE)
 
 HOOKS_REF_RE = re.compile(r"(?:hooks/hooks\.json|\bhooks\b)", re.IGNORECASE)
 HOOKS_INACTIVE_RE = re.compile(
     r"(?:"
-    r"(?:hooks/hooks\.json|\bhooks\b)[^.!?\n;]{0,60}\b(?:not\s+active|inactive|do\s+not\s+run|don't\s+run|never\s+run|do\s+not\s+fire|don't\s+fire|not\s+supported|not\s+executed|ignored|disabled|no-op|do\s+not\s+execute|not\s+run|aren't\s+active|are\s+not\s+active|do\s+not\s+automatically)\b"
+    r"(?:hooks/hooks\.json|\bhooks\b)[^.!?\n;]{0,60}\b(?:not\s+active|inactive|never\s+active|do\s+not\s+run|don't\s+run|never\s+run|do\s+not\s+fire|don't\s+fire|do\s+not\s+enforce|don't\s+enforce|not\s+supported|not\s+executed|ignored|disabled|no-op|do\s+not\s+execute|not\s+run|aren't\s+active|are\s+not\s+active|do\s+not\s+automatically)\b"
     r"|"
     r"\bno\b[^.!?\n;]{0,30}\b(?:hooks/hooks\.json|hooks)\b[^.!?\n;]{0,30}\b(?:run|active|fire|execute|enforce)\b"
     r")",

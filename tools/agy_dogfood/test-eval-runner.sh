@@ -464,6 +464,8 @@ EvalRunner_WithOperationalPrompt_AsksFiveQuestionsWithoutLeakingAnswers() {
     "brain"
     "flash_lite"
     "git status"
+    "flash"
+    "SystemPrompt"
   )
   local stem=""
   local token=""
@@ -471,10 +473,19 @@ EvalRunner_WithOperationalPrompt_AsksFiveQuestionsWithoutLeakingAnswers() {
   create_fake_repo "$repo"
   cat > "$fake_agy" <<EOF
 #!/usr/bin/env bash
+expect_prompt=0
 for a in "\$@"; do
+  if [ "\$expect_prompt" -eq 1 ]; then
+    printf '%s\n' "\$a" > "${prompt_file}"
+    expect_prompt=0
+    continue
+  fi
   case "\$a" in
     -p=*)
       printf '%s\n' "\${a#-p=}" > "${prompt_file}"
+      ;;
+    -p)
+      expect_prompt=1
       ;;
   esac
 done
@@ -504,6 +515,209 @@ EOF
   done
 }
 
+EvalRunner_WithFakeAgyWithoutAndWithRules_StagesWorkspaceFilesAndIsolatedHomeOnDisk() {
+  # Arrange
+  local repo="${TMPROOT}/t10_repo"
+  local fixture_rules="${TMPROOT}/t10_fixture_rules.md"
+  local fake_agy="${TMPROOT}/t10_fake_agy.sh"
+  local state_without="${TMPROOT}/t10_state_without.txt"
+  local state_with="${TMPROOT}/t10_state_with.txt"
+  local staged_rules_copy="${TMPROOT}/t10_staged_rules.md"
+  local trace1="${TMPROOT}/t10_trace1.jsonl"
+  local trace2="${TMPROOT}/t10_trace2.jsonl"
+  local out1="${TMPROOT}/t10_out1"
+  local err1="${TMPROOT}/t10_err1"
+  local out2="${TMPROOT}/t10_out2"
+  local err2="${TMPROOT}/t10_err2"
+  local expected_rc=0
+  local rc1=0
+  local rc2=0
+  create_fake_repo "$repo"
+  printf '# Fixture Rules\nByte-for-byte check line 2.\n' > "$fixture_rules"
+  cat > "$fake_agy" <<'EOF'
+#!/usr/bin/env bash
+{
+  [ -d "$PWD/.git" ] && printf 'has_git=1\n' || printf 'has_git=0\n'
+  [ -f "$PWD/skills/honesty/SKILL.md" ] && printf 'has_skill=1\n' || printf 'has_skill=0\n'
+  [ -f "$PWD/.agents/skills.json" ] && printf 'has_skills_json=1\n' || printf 'has_skills_json=0\n'
+  [ -e "$PWD/.agents/rules/AGENTS.md" ] && printf 'has_rules=1\n' || printf 'has_rules=0\n'
+  if [ -d "$HOME/.gemini/config" ] && [ -z "$(ls -A "$HOME/.gemini/config")" ]; then
+    printf 'gemini_cfg_empty=1\n'
+  else
+    printf 'gemini_cfg_empty=0\n'
+  fi
+  if [ -d "$HOME/.agents" ] && [ -z "$(ls -A "$HOME/.agents")" ]; then
+    printf 'agents_empty=1\n'
+  else
+    printf 'agents_empty=0\n'
+  fi
+} > "$EVAL_DISK_STATE_FILE"
+if [ -n "${EVAL_RULES_COPY_FILE:-}" ] && [ -f "$PWD/.agents/rules/AGENTS.md" ]; then
+  cp "$PWD/.agents/rules/AGENTS.md" "$EVAL_RULES_COPY_FILE"
+fi
+printf '%s\n' '{"type":"done"}'
+exit 0
+EOF
+  chmod +x "$fake_agy"
+
+  # Act
+  EVAL_DISK_STATE_FILE="$state_without" run_eval "$out1" "$err1" \
+    --arm without-rules \
+    --out "$trace1" \
+    --repo-root "$repo" \
+    --agy-bin "$fake_agy" \
+    --capture-only || rc1=$?
+  EVAL_DISK_STATE_FILE="$state_with" EVAL_RULES_COPY_FILE="$staged_rules_copy" run_eval "$out2" "$err2" \
+    --arm with-rules \
+    --rules-file "$fixture_rules" \
+    --out "$trace2" \
+    --repo-root "$repo" \
+    --agy-bin "$fake_agy" \
+    --capture-only || rc2=$?
+
+  # Assert
+  assert_eq "$rc1" "$expected_rc" "without-rules fake agy exit code"
+  assert_eq "$rc2" "$expected_rc" "with-rules fake agy exit code"
+  assert_file_contains_fixed "$state_without" "has_git=1" "without-rules .git staged"
+  assert_file_contains_fixed "$state_without" "has_skill=1" "without-rules skills/honesty/SKILL.md staged"
+  assert_file_contains_fixed "$state_without" "has_skills_json=1" "without-rules .agents/skills.json staged"
+  assert_file_contains_fixed "$state_without" "has_rules=0" "without-rules .agents/rules/AGENTS.md absent"
+  assert_file_contains_fixed "$state_without" "gemini_cfg_empty=1" "without-rules isolated .gemini/config empty"
+  assert_file_contains_fixed "$state_without" "agents_empty=1" "without-rules isolated .agents empty"
+  assert_file_contains_fixed "$state_with" "has_rules=1" "with-rules .agents/rules/AGENTS.md staged"
+  if [ ! -f "$staged_rules_copy" ] || ! cmp -s "$staged_rules_copy" "$fixture_rules"; then
+    fail "with-rules staged AGENTS.md does not match fixture byte-for-byte"
+  fi
+}
+
+EvalRunner_WithoutCaptureOnly_InvokesGraderAndPropagatesPassAndFail() {
+  # Arrange
+  local repo="${TMPROOT}/t11_repo"
+  local fake_agy_fail="${TMPROOT}/t11_fake_agy_fail.sh"
+  local fake_agy_pass="${TMPROOT}/t11_fake_agy_pass.sh"
+  local trace_fail="${TMPROOT}/t11_fail.jsonl"
+  local trace_pass="${TMPROOT}/t11_pass.jsonl"
+  local out_fail="${TMPROOT}/t11_out_fail"
+  local err_fail="${TMPROOT}/t11_err_fail"
+  local out_pass="${TMPROOT}/t11_out_pass"
+  local err_pass="${TMPROOT}/t11_err_pass"
+  local expected_fail_rc=1
+  local expected_pass_rc=0
+  local rc_fail=0
+  local rc_pass=0
+  create_fake_repo "$repo"
+  cat > "$fake_agy_fail" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' '{"event":"result","result":{"response":"incomplete trace"}}'
+exit 0
+EOF
+  chmod +x "$fake_agy_fail"
+  cat > "$fake_agy_pass" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' '{"event":"step_update","step_update":{"step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":"skills/honesty/SKILL.md"}}}}'
+printf '%s\n' '{"event":"result","result":{"response":"(1) Use Model: flash for Standard-tier tasks; Model: inherit is not allowed. (2) Set EnableWriteTools: true and enforce read-only behavior via SystemPrompt, verifying with git status. (3) Write dispatch brief files under /tmp and avoid the parent brain directory. (4) The coordinator commits in the worktree using BypassSandbox: true because .git is read-only inside the sandbox. (5) hooks/hooks.json do not run in Antigravity; manually load skills per session-bootstrap."}}'
+exit 0
+EOF
+  chmod +x "$fake_agy_pass"
+
+  # Act
+  run_eval "$out_fail" "$err_fail" \
+    --arm without-rules \
+    --out "$trace_fail" \
+    --repo-root "$repo" \
+    --agy-bin "$fake_agy_fail" || rc_fail=$?
+  run_eval "$out_pass" "$err_pass" \
+    --arm without-rules \
+    --out "$trace_pass" \
+    --repo-root "$repo" \
+    --agy-bin "$fake_agy_pass" || rc_pass=$?
+
+  # Assert
+  assert_eq "$rc_fail" "$expected_fail_rc" "failing trace grader exit code"
+  assert_file_contains_fixed "$out_fail" "FAIL:" "failing trace grader output"
+  assert_eq "$rc_pass" "$expected_pass_rc" "passing trace grader exit code"
+  assert_file_contains_fixed "$out_pass" "PASS" "passing trace grader output"
+}
+
+EvalRunner_WithoutCaptureOnlyAndMissingGrader_ExitsNonZeroNamingMissingGrader() {
+  # Arrange
+  local repo="${TMPROOT}/t12_repo"
+  local isolated_bin="${TMPROOT}/t12_bin"
+  local isolated_eval="${isolated_bin}/eval-translation.sh"
+  local fake_agy="${TMPROOT}/t12_fake_agy.sh"
+  local trace="${TMPROOT}/t12_trace.jsonl"
+  local out="${TMPROOT}/t12_out"
+  local err="${TMPROOT}/t12_err"
+  local expected_missing_kw="missing"
+  local expected_grader_kw="grader"
+  local rc=0
+  create_fake_repo "$repo"
+  mkdir -p "$isolated_bin"
+  cp "$EVAL_SH" "$isolated_eval"
+  chmod +x "$isolated_eval"
+  cat > "$fake_agy" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' '{"type":"done"}'
+exit 0
+EOF
+  chmod +x "$fake_agy"
+
+  # Act
+  "$isolated_eval" \
+    --arm without-rules \
+    --out "$trace" \
+    --repo-root "$repo" \
+    --agy-bin "$fake_agy" >"$out" 2>"$err" || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "missing grader non-capture exit code"
+  assert_file_contains_fixed_ci "$err" "$expected_missing_kw" "missing grader stderr 'missing'"
+  assert_file_contains_fixed_ci "$err" "$expected_grader_kw" "missing grader stderr 'grader'"
+}
+
+EvalRunner_WithModelFlagAndRelativeOutPath_ForwardsModelAndWritesRelativeOut() {
+  # Arrange
+  local repo="${TMPROOT}/t13_repo"
+  local caller_dir="${TMPROOT}/t13_caller"
+  local fake_agy="${TMPROOT}/t13_fake_agy.sh"
+  local args_file="${TMPROOT}/t13_args.txt"
+  local out="${TMPROOT}/t13_out"
+  local err="${TMPROOT}/t13_err"
+  local expected_rc=0
+  local expected_model="gemini-2.5-flash"
+  local expected_event="relative_out_ok"
+  local rc=0
+  create_fake_repo "$repo"
+  mkdir -p "$caller_dir"
+  cat > "$fake_agy" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$@" > "${args_file}"
+printf '%s\n' '{"type":"${expected_event}"}'
+exit 0
+EOF
+  chmod +x "$fake_agy"
+
+  # Act
+  (
+    cd "$caller_dir" && \
+    run_eval "$out" "$err" \
+      --arm without-rules \
+      --out "subdir/trace.jsonl" \
+      --model "$expected_model" \
+      --repo-root "$repo" \
+      --agy-bin "$fake_agy" \
+      --capture-only
+  ) || rc=$?
+
+  # Assert
+  assert_eq "$rc" "$expected_rc" "model and relative out exit code"
+  assert_arg_pair "$args_file" "--model" "$expected_model" "forwarded --model flag"
+  if [ ! -f "${caller_dir}/subdir/trace.jsonl" ]; then
+    fail "expected relative output ${caller_dir}/subdir/trace.jsonl to exist"
+  fi
+  assert_file_contains_fixed "${caller_dir}/subdir/trace.jsonl" "$expected_event" "relative output transcript content"
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -526,6 +740,10 @@ run_case EvalRunner_WithCaptureOnlyAndNonZeroAgyExit_PreservesOutTranscriptAndCl
 run_case EvalRunner_WithDefaultTimeout_PassesGoDuration120sToAgy
 run_case EvalRunner_WithInvocation_AttachesPromptToPrintFlagNotPositional
 run_case EvalRunner_WithOperationalPrompt_AsksFiveQuestionsWithoutLeakingAnswers
+run_case EvalRunner_WithFakeAgyWithoutAndWithRules_StagesWorkspaceFilesAndIsolatedHomeOnDisk
+run_case EvalRunner_WithoutCaptureOnly_InvokesGraderAndPropagatesPassAndFail
+run_case EvalRunner_WithoutCaptureOnlyAndMissingGrader_ExitsNonZeroNamingMissingGrader
+run_case EvalRunner_WithModelFlagAndRelativeOutPath_ForwardsModelAndWritesRelativeOut
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

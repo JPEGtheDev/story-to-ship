@@ -2,6 +2,7 @@
 # Run or dry-run the Antigravity translation evaluation in an isolated workspace and HOME.
 set -euo pipefail
 
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 TMP_STAGE=""
 
 cleanup() {
@@ -28,12 +29,10 @@ usage_error() {
 }
 
 resolve_default_repo_root() {
-  local script_dir
-  script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-  if git -C "$script_dir" rev-parse --show-toplevel >/dev/null 2>&1; then
-    git -C "$script_dir" rev-parse --show-toplevel
+  if env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$SCRIPT_DIR" rev-parse --show-toplevel >/dev/null 2>&1; then
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$SCRIPT_DIR" rev-parse --show-toplevel
   else
-    (cd "${script_dir}/../.." && pwd)
+    (cd "${SCRIPT_DIR}/../.." && pwd)
   fi
 }
 
@@ -295,12 +294,16 @@ main() {
   fi
 
   if [ "$capture_only" -eq 0 ]; then
-    local grader="${repo_root}/tools/agy_dogfood/grade_translation.py"
-    if [ -f "$grader" ]; then
-      local grade_rc=0
-      python3 "$grader" "$out_abs" || grade_rc=$?
-      exit "$grade_rc"
+    local grader="${SCRIPT_DIR}/grade_translation.py"
+    if [ ! -f "$grader" ]; then
+      grader="${repo_root}/tools/agy_dogfood/grade_translation.py"
     fi
+    if [ ! -f "$grader" ]; then
+      fail "missing grader script: ${grader}"
+    fi
+    local grade_rc=0
+    python3 "$grader" "$out_abs" || grade_rc=$?
+    exit "$grade_rc"
   fi
 
   exit 0

@@ -158,7 +158,7 @@ check_protected_diff() {
   local diff_out status_out path line status_code path_part old_path new_path
 
   if [ -n "$resolved_ref" ] && git_in "$ws" rev-parse --verify --quiet "HEAD^{commit}" >/dev/null 2>&1; then
-    diff_out=$(git_in "$ws" -c core.quotepath=false diff --name-only "${resolved_ref}...HEAD")
+    diff_out=$(git_in "$ws" -c core.quotepath=false diff --no-renames --name-only "${resolved_ref}...HEAD")
     while IFS= read -r path; do
       [ -z "$path" ] && continue
       if is_protected_path "$path"; then

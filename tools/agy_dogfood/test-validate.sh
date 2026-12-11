@@ -251,22 +251,30 @@ AgyWorkspaceConfig_WithSymlinkOrBrokenSymlinkInDotAgents_ExitsNonZeroNamingSymli
 AgyWorkspaceConfig_WithDotAgentsItselfAsSymlink_ExitsNonZeroNamingSymlink() {
   # Arrange
   local ws="${TMPROOT}/t6b_dot_agents_symlink"
+  local ws_broken="${TMPROOT}/t6b_dot_agents_broken_symlink"
   local target_dir="${TMPROOT}/t6b_dot_agents_target"
   local out="${TMPROOT}/t6b_out"
   local err="${TMPROOT}/t6b_err"
+  local out_broken="${TMPROOT}/t6b_broken_out"
+  local err_broken="${TMPROOT}/t6b_broken_err"
   local expected_keyword="symlink"
   local rc=0
-  mkdir -p "$ws" "$target_dir"
+  local rc_broken=0
+  mkdir -p "$ws" "$target_dir" "$ws_broken"
   printf '{"entries":[{"path":"skills"}]}\n' > "${target_dir}/skills.json"
   populate_skills_dir "${ws}/skills" 43
   ln -s "$target_dir" "${ws}/.agents"
+  ln -s "${ws_broken}/nonexistent-target" "${ws_broken}/.agents"
 
   # Act
   run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+  run_validate "$out_broken" "$err_broken" --workspace "$ws_broken" --skip-diff || rc_broken=$?
 
   # Assert
   assert_nonzero "$rc" ".agents itself as symlink"
   assert_stderr_contains_fixed_ci "$err" "$expected_keyword" ".agents itself symlink diagnostic"
+  assert_nonzero "$rc_broken" ".agents itself as broken symlink"
+  assert_stderr_contains_fixed_ci "$err_broken" "$expected_keyword" ".agents itself broken symlink diagnostic"
 }
 
 AgyWorkspaceConfig_WithOversizedRulesFile_ExitsNonZeroNamingSizeLimit() {
@@ -378,6 +386,28 @@ AgyWorkspaceDiff_WithStagedRenameIntoProtectedPath_ExitsNonZeroNamingProtectedPa
   assert_stderr_contains_fixed "$err" "$expected_path" "staged rename protected path diagnostic"
 }
 
+AgyWorkspaceDiff_WithCommittedRenameOutOfProtectedPath_ExitsNonZeroNamingProtectedPath() {
+  # Arrange
+  local repo="${TMPROOT}/t10b_committed_rename_out"
+  local out="${TMPROOT}/t10b_out"
+  local err="${TMPROOT}/t10b_err"
+  local expected_path="AGENTS.md"
+  local expected_keyword="protected"
+  local rc=0
+  init_git_workspace "$repo"
+  git -C "$repo" checkout -q -b feat
+  git -C "$repo" mv AGENTS.md renamed_agents.md
+  git -C "$repo" commit -q -m "rename protected AGENTS.md to unprotected path"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$repo" --base-ref main || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "committed rename out of protected path AGENTS.md"
+  assert_stderr_contains_fixed "$err" "$expected_path" "committed rename out of protected path name"
+  assert_stderr_contains_fixed_ci "$err" "$expected_keyword" "committed rename out of protected path keyword"
+}
+
 AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero() {
   # Arrange
   local repo="${TMPROOT}/t11_clean_repo"
@@ -441,6 +471,7 @@ run_case AgyWorkspaceConfig_WithNonAsciiRulesFile_ExitsNonZeroNamingNonAscii
 run_case AgyWorkspaceDiff_WithUntrackedOrModifiedProtectedFile_ExitsNonZeroNamingProtectedPath
 run_case AgyWorkspaceDiff_WithCommittedProtectedFileChange_ExitsNonZeroNamingProtectedPath
 run_case AgyWorkspaceDiff_WithStagedRenameIntoProtectedPath_ExitsNonZeroNamingProtectedPath
+run_case AgyWorkspaceDiff_WithCommittedRenameOutOfProtectedPath_ExitsNonZeroNamingProtectedPath
 run_case AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero
 run_case AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero
 

@@ -267,7 +267,6 @@ main() {
 
   local -a cmd=(
     "$agy_bin"
-    -p
     --output-format stream-json
     --mode auto
     --dangerously-skip-permissions
@@ -277,7 +276,7 @@ main() {
   if [ -n "$model" ]; then
     cmd+=(--model "$model")
   fi
-  cmd+=("$prompt")
+  cmd+=("-p=${prompt}")
 
   if [ "$dry_run" -eq 1 ]; then
     print_dry_run_plan "$arm" "$work_dir" "$rules_file" "$iso_home" "$auth_status" "$out_abs" "${cmd[@]}"

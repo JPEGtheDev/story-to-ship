@@ -356,6 +356,78 @@ EOF
   assert_arg_pair "$args_file" "$expected_effort_flag" "$expected_effort_val" "low effort"
 }
 
+EvalRunner_WithInvocation_AttachesPromptToPrintFlagNotPositional() {
+  # Arrange
+  local repo="${TMPROOT}/t8_repo"
+  local fake_agy="${TMPROOT}/t8_fake_agy.sh"
+  local args_file="${TMPROOT}/t8_args.nul"
+  local out_jsonl="${TMPROOT}/t8_out.jsonl"
+  local out="${TMPROOT}/t8_stdout"
+  local err="${TMPROOT}/t8_stderr"
+  local expected_rc=0
+  local expected_prompt_needle="Skill(honesty)"
+  local rc=0
+  local -a argv=()
+  local arg=""
+  local i=0
+  local has_prompt_on_p=0
+  local prompt_arg_idx=-1
+  create_fake_repo "$repo"
+  cat > "$fake_agy" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do
+  printf '%s\0' "\$a"
+done > "${args_file}"
+printf '%s\n' '{"type":"done"}'
+exit 0
+EOF
+  chmod +x "$fake_agy"
+
+  # Act
+  run_eval "$out" "$err" \
+    --arm without-rules \
+    --out "$out_jsonl" \
+    --repo-root "$repo" \
+    --agy-bin "$fake_agy" \
+    --capture-only || rc=$?
+
+  # Assert
+  assert_eq "$rc" "$expected_rc" "invocation exit code"
+  if [ ! -f "$args_file" ]; then
+    fail "expected NUL-delimited args log ${args_file} from fake agy"
+  fi
+  while IFS= read -r -d '' arg; do
+    argv+=("$arg")
+  done < "$args_file"
+  if [ "${#argv[@]}" -eq 0 ]; then
+    fail "expected non-empty argv passed to fake agy"
+  fi
+  for (( i = 0; i < ${#argv[@]}; i++ )); do
+    if [ "${argv[$i]}" = "-p" ]; then
+      if [ $((i + 1)) -ge "${#argv[@]}" ]; then
+        fail "bare -p at end of argv without prompt value"
+      fi
+      if [[ "${argv[$((i + 1))]}" == --* ]]; then
+        fail "bare -p followed by flag '${argv[$((i + 1))]}'"
+      fi
+      if [[ "${argv[$((i + 1))]}" != -* ]] && [[ "${argv[$((i + 1))]}" == *"$expected_prompt_needle"* ]]; then
+        has_prompt_on_p=1
+        prompt_arg_idx=$((i + 1))
+      fi
+    elif [[ "${argv[$i]}" == -p=* ]] && [[ "${argv[$i]}" == *"$expected_prompt_needle"* ]]; then
+      has_prompt_on_p=1
+    fi
+  done
+  if [ "$has_prompt_on_p" -ne 1 ]; then
+    fail "missing -p=<prompt> or -p <prompt> containing '${expected_prompt_needle}'"
+  fi
+  for (( i = 0; i < ${#argv[@]}; i++ )); do
+    if [ "$i" -ne "$prompt_arg_idx" ] && [[ "${argv[$i]}" != -p=* ]] && [[ "${argv[$i]}" == *"$expected_prompt_needle"* ]]; then
+      fail "unexpected separate positional prompt arg at argv[${i}]"
+    fi
+  done
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -376,6 +448,7 @@ run_case EvalRunner_WithInvalidArmOrMissingOutFlag_ExitsNonZeroWithUsageError
 run_case EvalRunner_WithMissingAgyBinary_ExitsNonZeroWithClearError
 run_case EvalRunner_WithCaptureOnlyAndNonZeroAgyExit_PreservesOutTranscriptAndCleansTempDirs
 run_case EvalRunner_WithDefaultTimeout_PassesGoDuration120sToAgy
+run_case EvalRunner_WithInvocation_AttachesPromptToPrintFlagNotPositional
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

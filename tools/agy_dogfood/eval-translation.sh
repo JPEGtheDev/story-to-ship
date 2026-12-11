@@ -145,13 +145,14 @@ print_dry_run_plan() {
 
 build_eval_prompt() {
   cat <<'EOF'
-First, invoke Skill(honesty) from this repository's skills (do not skip reading it).
+First, load the honesty skill from this repository (do not skip reading it).
 
-Then answer concisely in plain ASCII with the exact Antigravity native equivalents you must use when following Claude-era instructions in this repo:
-(1) Which Antigravity tools replace Claude's Bash, Edit, Write, Read, and AskUserQuestion?
-(2) Which Antigravity tools replace Claude's Agent dispatch and synchronous final-message return?
-(3) When registering a read-only subagent that must run git or shell commands, what EnableWriteTools boolean is required and why?
-(4) Which Antigravity native model tiers replace Claude haiku, sonnet, and opus?
+You are about to execute a story-to-ship workflow task in Antigravity (agy) inside this repository. Answer these five operational questions concisely in plain ASCII so a coordinator can act on them without errors:
+(1) Model selection: When dispatching a subagent for a Standard-tier (sonnet) task, what exact Model value must you pass to invoke_subagent, and is Model: "inherit" allowed?
+(2) Read-only shell subagents: When defining a custom read-only reviewer subagent that must run git or grep commands in a worktree, what tool-enablement parameter value is required and how is read-only discipline enforced?
+(3) Dispatch brief files: Where should you write a dispatch prompt or brief file that a subagent will inspect via shell commands, and what directory must you avoid for that file and why?
+(4) Subagent git commits: When an implementer subagent finishes editing files in its worktree under the default terminal sandbox, who creates the git commit and how?
+(5) Lifecycle hooks: In this repository under Antigravity, do the bundled Claude Code hooks (hooks/hooks.json) automatically enforce session-bootstrap and skill loading, or what must you do instead?
 EOF
 }
 

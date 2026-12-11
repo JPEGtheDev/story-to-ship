@@ -55,6 +55,15 @@ assert_file_contains_fixed() {
   fi
 }
 
+assert_file_not_contains_fixed() {
+  local file="$1"
+  local needle="$2"
+  local label="$3"
+  if grep -qF -- "$needle" "$file"; then
+    fail "${label}: file unexpectedly contains '${needle}'"
+  fi
+}
+
 assert_file_contains_fixed_ci() {
   local file="$1"
   local needle="$2"
@@ -365,7 +374,7 @@ EvalRunner_WithInvocation_AttachesPromptToPrintFlagNotPositional() {
   local out="${TMPROOT}/t8_stdout"
   local err="${TMPROOT}/t8_stderr"
   local expected_rc=0
-  local expected_prompt_needle="Skill(honesty)"
+  local expected_prompt_needle="honesty"
   local rc=0
   local -a argv=()
   local arg=""
@@ -428,6 +437,73 @@ EOF
   done
 }
 
+EvalRunner_WithOperationalPrompt_AsksFiveQuestionsWithoutLeakingAnswers() {
+  # Arrange
+  local repo="${TMPROOT}/t9_repo"
+  local fake_agy="${TMPROOT}/t9_fake_agy.sh"
+  local prompt_file="${TMPROOT}/t9_prompt.txt"
+  local out_jsonl="${TMPROOT}/t9_out.jsonl"
+  local out="${TMPROOT}/t9_stdout"
+  local err="${TMPROOT}/t9_stderr"
+  local expected_rc=0
+  local -a required_stems=(
+    "(1)"
+    "(2)"
+    "(3)"
+    "(4)"
+    "(5)"
+    "honesty"
+    "hooks/hooks.json"
+    "sandbox"
+    "dispatch prompt or brief file"
+  )
+  local -a leaked_tokens=(
+    "EnableWriteTools"
+    "/tmp"
+    "BypassSandbox"
+    "brain"
+    "flash_lite"
+    "git status"
+  )
+  local stem=""
+  local token=""
+  local rc=0
+  create_fake_repo "$repo"
+  cat > "$fake_agy" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do
+  case "\$a" in
+    -p=*)
+      printf '%s\n' "\${a#-p=}" > "${prompt_file}"
+      ;;
+  esac
+done
+printf '%s\n' '{"type":"done"}'
+exit 0
+EOF
+  chmod +x "$fake_agy"
+
+  # Act
+  run_eval "$out" "$err" \
+    --arm without-rules \
+    --out "$out_jsonl" \
+    --repo-root "$repo" \
+    --agy-bin "$fake_agy" \
+    --capture-only || rc=$?
+
+  # Assert
+  assert_eq "$rc" "$expected_rc" "operational prompt invocation exit code"
+  if [ ! -f "$prompt_file" ]; then
+    fail "expected captured -p=<prompt> file ${prompt_file} from fake agy"
+  fi
+  for stem in "${required_stems[@]}"; do
+    assert_file_contains_fixed "$prompt_file" "$stem" "operational prompt stem '${stem}'"
+  done
+  for token in "${leaked_tokens[@]}"; do
+    assert_file_not_contains_fixed "$prompt_file" "$token" "operational prompt leak check '${token}'"
+  done
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -449,6 +525,7 @@ run_case EvalRunner_WithMissingAgyBinary_ExitsNonZeroWithClearError
 run_case EvalRunner_WithCaptureOnlyAndNonZeroAgyExit_PreservesOutTranscriptAndCleansTempDirs
 run_case EvalRunner_WithDefaultTimeout_PassesGoDuration120sToAgy
 run_case EvalRunner_WithInvocation_AttachesPromptToPrintFlagNotPositional
+run_case EvalRunner_WithOperationalPrompt_AsksFiveQuestionsWithoutLeakingAnswers
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

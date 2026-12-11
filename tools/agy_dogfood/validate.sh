@@ -1,4 +1,235 @@
 #!/usr/bin/env bash
+# Validate Antigravity workspace configuration and protected-path diff invariants.
 set -euo pipefail
-echo "not implemented" >&2
-exit 1
+
+fail() {
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  cat >&2 <<'EOF'
+Usage: validate.sh [--workspace <dir>] [--base-ref <ref>] [--skip-diff]
+EOF
+}
+
+is_protected_path() {
+  local p="$1"
+  case "$p" in
+    skills/*|agents/*|hooks/*|.claude/*|.claude-plugin/*) return 0 ;;
+    skills|agents|hooks|.claude|.claude-plugin) return 0 ;;
+    AGENTS.md|package.json|.github/workflows/validate.yml) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+resolve_default_workspace() {
+  local script_dir
+  script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  if git -C "$script_dir" rev-parse --show-toplevel >/dev/null 2>&1; then
+    git -C "$script_dir" rev-parse --show-toplevel
+  else
+    (cd "${script_dir}/../.." && pwd)
+  fi
+}
+
+check_skills_config() {
+  local ws="$1"
+  local skills_json="${ws}/.agents/skills.json"
+
+  if [ ! -f "$skills_json" ]; then
+    fail "missing skills.json at ${skills_json}"
+  fi
+
+  if ! command -v jq >/dev/null 2>&1; then
+    fail "jq is required to validate ${skills_json}"
+  fi
+
+  if ! jq empty "$skills_json" >/dev/null 2>&1; then
+    fail "invalid JSON in ${skills_json}"
+  fi
+
+  if ! jq -e 'type == "object" and (.entries | type == "array" and length > 0 and all(.[]; type == "object" and (.path | type == "string" and length > 0)))' "$skills_json" >/dev/null 2>&1; then
+    fail "invalid schema in ${skills_json}: .entries must be a non-empty array of objects with non-empty string .path"
+  fi
+
+  local entries_raw entry_path target_dir skill_md canon_md
+  local -a skill_files=()
+  entries_raw=$(jq -r '.entries[].path' "$skills_json")
+
+  shopt -s nullglob
+  while IFS= read -r entry_path; do
+    [ -z "$entry_path" ] && continue
+    if [[ "$entry_path" == /* ]]; then
+      target_dir="$entry_path"
+    else
+      target_dir="${ws}/${entry_path}"
+    fi
+    if [ ! -d "$target_dir" ]; then
+      shopt -u nullglob
+      fail "missing target directory: ${target_dir}"
+    fi
+    for skill_md in "${target_dir}"/*/SKILL.md; do
+      if [ -f "$skill_md" ]; then
+        canon_md=$(readlink -f "$skill_md")
+        skill_files+=("$canon_md")
+      fi
+    done
+  done <<< "$entries_raw"
+  shopt -u nullglob
+
+  local unique_count=0
+  if [ "${#skill_files[@]}" -gt 0 ]; then
+    unique_count=$(printf '%s\n' "${skill_files[@]}" | sort -u | wc -l | tr -d '[:space:]')
+  fi
+
+  if [ "$unique_count" -ne 43 ]; then
+    fail "expected 43 unique skills (<skill>/SKILL.md), found ${unique_count}"
+  fi
+}
+
+check_no_symlinks() {
+  local ws="$1"
+  local dot_agents="${ws}/.agents"
+
+  if [ -L "$dot_agents" ]; then
+    fail "symlink not allowed at ${dot_agents}"
+  fi
+
+  if [ -d "$dot_agents" ]; then
+    local symlinks
+    symlinks=$(find "$dot_agents" -type l 2>/dev/null || true)
+    if [ -n "$symlinks" ]; then
+      fail "symlink found under .agents/: $(printf '%s' "$symlinks" | tr '\n' ' ')"
+    fi
+  fi
+}
+
+check_rules_file() {
+  local ws="$1"
+  local rules_file="${ws}/.agents/rules/AGENTS.md"
+
+  if [ ! -e "$rules_file" ]; then
+    return 0
+  fi
+
+  local byte_size
+  byte_size=$(wc -c < "$rules_file" | tr -d '[:space:]')
+  if [ "$byte_size" -gt 24000 ]; then
+    fail "${rules_file} exceeds 24000 bytes limit (size: ${byte_size} bytes)"
+  fi
+
+  if LC_ALL=C grep -qa '[^[:print:][:space:]]' "$rules_file"; then
+    fail "${rules_file} contains non-ASCII or non-printable characters"
+  fi
+}
+
+check_protected_diff() {
+  local ws="$1"
+  local base_ref="$2"
+
+  if ! git -C "$ws" rev-parse --git-dir >/dev/null 2>&1; then
+    fail "workspace is not a git repository (use --skip-diff to bypass): ${ws}"
+  fi
+
+  local resolved_ref=""
+  if [ -n "$base_ref" ]; then
+    if ! git -C "$ws" rev-parse --verify --quiet "${base_ref}^{commit}" >/dev/null 2>&1; then
+      fail "base-ref not found: ${base_ref}"
+    fi
+    resolved_ref="$base_ref"
+  else
+    if git -C "$ws" rev-parse --verify --quiet "main^{commit}" >/dev/null 2>&1; then
+      resolved_ref="main"
+    elif git -C "$ws" rev-parse --verify --quiet "origin/main^{commit}" >/dev/null 2>&1; then
+      resolved_ref="origin/main"
+    else
+      printf 'notice: neither main nor origin/main exists; skipping committed diff check\n' >&2
+    fi
+  fi
+
+  local -a offending=()
+  local diff_out status_out path line status_code path_part old_path new_path
+
+  if [ -n "$resolved_ref" ] && git -C "$ws" rev-parse --verify --quiet "HEAD^{commit}" >/dev/null 2>&1; then
+    diff_out=$(git -C "$ws" -c core.quotepath=false diff --name-only "${resolved_ref}...HEAD")
+    while IFS= read -r path; do
+      [ -z "$path" ] && continue
+      if is_protected_path "$path"; then
+        offending+=("$path")
+      fi
+    done <<< "$diff_out"
+  fi
+
+  status_out=$(git -C "$ws" -c core.quotepath=false status --porcelain -uall)
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    status_code="${line:0:2}"
+    path_part="${line:3}"
+    if [[ "$status_code" == *R* || "$status_code" == *C* ]] && [[ "$path_part" == *" -> "* ]]; then
+      old_path="${path_part%% -> *}"
+      new_path="${path_part#* -> }"
+      is_protected_path "$old_path" && offending+=("$old_path")
+      is_protected_path "$new_path" && offending+=("$new_path")
+    else
+      is_protected_path "$path_part" && offending+=("$path_part")
+    fi
+  done <<< "$status_out"
+
+  if [ "${#offending[@]}" -gt 0 ]; then
+    local unique_offending
+    unique_offending=$(printf '%s\n' "${offending[@]}" | sort -u | tr '\n' ' ')
+    fail "protected path(s) modified or untracked: ${unique_offending}"
+  fi
+}
+
+main() {
+  local workspace=""
+  local base_ref=""
+  local skip_diff=0
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --workspace)
+        [ "$#" -ge 2 ] || { usage; fail "--workspace requires an argument"; }
+        workspace="$2"
+        shift 2
+        ;;
+      --base-ref)
+        [ "$#" -ge 2 ] || { usage; fail "--base-ref requires an argument"; }
+        base_ref="$2"
+        shift 2
+        ;;
+      --skip-diff)
+        skip_diff=1
+        shift
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      *)
+        usage
+        fail "unknown argument: $1"
+        ;;
+    esac
+  done
+
+  if [ -z "$workspace" ]; then
+    workspace=$(resolve_default_workspace)
+  elif [ -d "$workspace" ]; then
+    workspace=$(cd "$workspace" && pwd)
+  fi
+
+  check_no_symlinks "$workspace"
+  check_skills_config "$workspace"
+  check_rules_file "$workspace"
+
+  if [ "$skip_diff" -eq 0 ]; then
+    check_protected_diff "$workspace" "$base_ref"
+  fi
+
+  exit 0
+}
+
+main "$@"

@@ -107,7 +107,7 @@ run_validate() {
 
 AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero() {
   # Arrange
-  local ws="${TMPROOT}/t1_valid"
+  local ws="${TMPROOT}/ws1"
   local out="${TMPROOT}/t1_out"
   local err="${TMPROOT}/t1_err"
   local expected_rc=0
@@ -123,7 +123,7 @@ AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero() {
 
 AgyWorkspaceConfig_WithWrongSkillCount_ExitsNonZeroNamingSkillCount() {
   # Arrange
-  local ws="${TMPROOT}/t1b_wrong_count"
+  local ws="${TMPROOT}/ws1b"
   local out="${TMPROOT}/t1b_out"
   local err="${TMPROOT}/t1b_err"
   local expected_expected="43"
@@ -142,11 +142,10 @@ AgyWorkspaceConfig_WithWrongSkillCount_ExitsNonZeroNamingSkillCount() {
 
 AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing() {
   # Arrange
-  local ws="${TMPROOT}/t2_missing"
+  local ws="${TMPROOT}/ws2"
   local out="${TMPROOT}/t2_out"
   local err="${TMPROOT}/t2_err"
-  local expected_missing="missing"
-  local expected_file="skills.json"
+  local expected_diagnostic="missing skills.json"
   local rc=0
   mkdir -p "$ws"
 
@@ -155,13 +154,12 @@ AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing() {
 
   # Assert
   assert_nonzero "$rc" "missing skills.json"
-  assert_stderr_contains_fixed_ci "$err" "$expected_missing" "missing skills.json keyword"
-  assert_stderr_contains_fixed_ci "$err" "$expected_file" "missing skills.json filename"
+  assert_stderr_contains_fixed "$err" "$expected_diagnostic" "missing skills.json diagnostic"
 }
 
 AgyWorkspaceConfig_WithMalformedSkillsJson_ExitsNonZeroNamingInvalidJson() {
   # Arrange
-  local ws="${TMPROOT}/t3_malformed"
+  local ws="${TMPROOT}/ws3"
   local out="${TMPROOT}/t3_out"
   local err="${TMPROOT}/t3_err"
   local expected_diagnostic="invalid JSON"
@@ -174,13 +172,13 @@ AgyWorkspaceConfig_WithMalformedSkillsJson_ExitsNonZeroNamingInvalidJson() {
 
   # Assert
   assert_nonzero "$rc" "malformed skills.json"
-  assert_stderr_contains_fixed_ci "$err" "$expected_diagnostic" "malformed skills.json diagnostic"
+  assert_stderr_contains_fixed "$err" "$expected_diagnostic" "malformed skills.json diagnostic"
 }
 
 AgyWorkspaceConfig_WithEmptySchemaOrEmptyEntries_ExitsNonZeroNamingSchema() {
   # Arrange
-  local ws_empty_obj="${TMPROOT}/t4_empty_obj"
-  local ws_empty_entries="${TMPROOT}/t4_empty_entries"
+  local ws_empty_obj="${TMPROOT}/ws4a"
+  local ws_empty_entries="${TMPROOT}/ws4b"
   local out1="${TMPROOT}/t4_out1"
   local err1="${TMPROOT}/t4_err1"
   local out2="${TMPROOT}/t4_out2"
@@ -205,10 +203,10 @@ AgyWorkspaceConfig_WithEmptySchemaOrEmptyEntries_ExitsNonZeroNamingSchema() {
 
 AgyWorkspaceConfig_WithMissingTargetDirectory_ExitsNonZeroNamingMissingTarget() {
   # Arrange
-  local ws="${TMPROOT}/t5_missing_target"
+  local ws="${TMPROOT}/ws5"
   local out="${TMPROOT}/t5_out"
   local err="${TMPROOT}/t5_err"
-  local expected_pattern="target|directory"
+  local expected_diagnostic="missing target directory"
   local rc=0
   mkdir -p "${ws}/.agents"
   printf '{"entries":[{"path":"no_such_dir"}]}\n' > "${ws}/.agents/skills.json"
@@ -218,24 +216,24 @@ AgyWorkspaceConfig_WithMissingTargetDirectory_ExitsNonZeroNamingMissingTarget() 
 
   # Assert
   assert_nonzero "$rc" "missing target directory"
-  assert_stderr_contains_ci "$err" "$expected_pattern" "missing target directory diagnostic"
+  assert_stderr_contains_fixed "$err" "$expected_diagnostic" "missing target directory diagnostic"
 }
 
 AgyWorkspaceConfig_WithSymlinkOrBrokenSymlinkInDotAgents_ExitsNonZeroNamingSymlink() {
   # Arrange
-  local ws_valid_link="${TMPROOT}/t6_valid_symlink"
-  local ws_broken_link="${TMPROOT}/t6_broken_symlink"
+  local ws_valid_link="${TMPROOT}/ws6a"
+  local ws_broken_link="${TMPROOT}/ws6b"
   local out1="${TMPROOT}/t6_out1"
   local err1="${TMPROOT}/t6_err1"
   local out2="${TMPROOT}/t6_out2"
   local err2="${TMPROOT}/t6_err2"
-  local expected_keyword="symlink"
+  local expected_diagnostic="symlink found under .agents/"
   local rc1=0
   local rc2=0
   create_valid_workspace "$ws_valid_link" "skills" 43
-  ln -s "${ws_valid_link}/skills" "${ws_valid_link}/.agents/linked_skills"
+  ln -s "${ws_valid_link}/skills" "${ws_valid_link}/.agents/sub1"
   create_valid_workspace "$ws_broken_link" "skills" 43
-  ln -s "${TMPROOT}/does_not_exist" "${ws_broken_link}/.agents/broken_link"
+  ln -s "${TMPROOT}/does_not_exist" "${ws_broken_link}/.agents/sub2"
 
   # Act
   run_validate "$out1" "$err1" --workspace "$ws_valid_link" --skip-diff || rc1=$?
@@ -243,28 +241,28 @@ AgyWorkspaceConfig_WithSymlinkOrBrokenSymlinkInDotAgents_ExitsNonZeroNamingSymli
 
   # Assert
   assert_nonzero "$rc1" "valid symlink in .agents"
-  assert_stderr_contains_fixed_ci "$err1" "$expected_keyword" "valid symlink diagnostic"
+  assert_stderr_contains_fixed "$err1" "$expected_diagnostic" "valid symlink diagnostic"
   assert_nonzero "$rc2" "broken symlink in .agents"
-  assert_stderr_contains_fixed_ci "$err2" "$expected_keyword" "broken symlink diagnostic"
+  assert_stderr_contains_fixed "$err2" "$expected_diagnostic" "broken symlink diagnostic"
 }
 
 AgyWorkspaceConfig_WithDotAgentsItselfAsSymlink_ExitsNonZeroNamingSymlink() {
   # Arrange
-  local ws="${TMPROOT}/t6b_dot_agents_symlink"
-  local ws_broken="${TMPROOT}/t6b_dot_agents_broken_symlink"
-  local target_dir="${TMPROOT}/t6b_dot_agents_target"
+  local ws="${TMPROOT}/ws6c"
+  local ws_broken="${TMPROOT}/ws6d"
+  local target_dir="${TMPROOT}/ws6e"
   local out="${TMPROOT}/t6b_out"
   local err="${TMPROOT}/t6b_err"
-  local out_broken="${TMPROOT}/t6b_broken_out"
-  local err_broken="${TMPROOT}/t6b_broken_err"
-  local expected_keyword="symlink"
+  local out_broken="${TMPROOT}/t6b_out2"
+  local err_broken="${TMPROOT}/t6b_err2"
+  local expected_diagnostic="symlink not allowed"
   local rc=0
   local rc_broken=0
   mkdir -p "$ws" "$target_dir" "$ws_broken"
   printf '{"entries":[{"path":"skills"}]}\n' > "${target_dir}/skills.json"
   populate_skills_dir "${ws}/skills" 43
   ln -s "$target_dir" "${ws}/.agents"
-  ln -s "${ws_broken}/nonexistent-target" "${ws_broken}/.agents"
+  ln -s "${ws_broken}/absent" "${ws_broken}/.agents"
 
   # Act
   run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
@@ -272,17 +270,17 @@ AgyWorkspaceConfig_WithDotAgentsItselfAsSymlink_ExitsNonZeroNamingSymlink() {
 
   # Assert
   assert_nonzero "$rc" ".agents itself as symlink"
-  assert_stderr_contains_fixed_ci "$err" "$expected_keyword" ".agents itself symlink diagnostic"
+  assert_stderr_contains_fixed "$err" "$expected_diagnostic" ".agents itself symlink diagnostic"
   assert_nonzero "$rc_broken" ".agents itself as broken symlink"
-  assert_stderr_contains_fixed_ci "$err_broken" "$expected_keyword" ".agents itself broken symlink diagnostic"
+  assert_stderr_contains_fixed "$err_broken" "$expected_diagnostic" ".agents itself broken symlink diagnostic"
 }
 
 AgyWorkspaceConfig_WithOversizedRulesFile_ExitsNonZeroNamingSizeLimit() {
   # Arrange
-  local ws="${TMPROOT}/t7a_oversized_rules"
+  local ws="${TMPROOT}/ws7a"
   local out="${TMPROOT}/t7a_out"
   local err="${TMPROOT}/t7a_err"
-  local expected_size_pattern="24000|size|bytes"
+  local expected_diagnostic="24000 bytes"
   local rc=0
   create_valid_workspace "$ws" "skills" 43
   mkdir -p "${ws}/.agents/rules"
@@ -293,15 +291,15 @@ AgyWorkspaceConfig_WithOversizedRulesFile_ExitsNonZeroNamingSizeLimit() {
 
   # Assert
   assert_nonzero "$rc" "oversized rules AGENTS.md"
-  assert_stderr_contains_ci "$err" "$expected_size_pattern" "oversized rules diagnostic"
+  assert_stderr_contains_fixed "$err" "$expected_diagnostic" "oversized rules diagnostic"
 }
 
 AgyWorkspaceConfig_WithNonAsciiRulesFile_ExitsNonZeroNamingNonAscii() {
   # Arrange
-  local ws="${TMPROOT}/t7b_nonascii_rules"
+  local ws="${TMPROOT}/ws7b"
   local out="${TMPROOT}/t7b_out"
   local err="${TMPROOT}/t7b_err"
-  local expected_ascii_keyword="ASCII"
+  local expected_diagnostic="non-ASCII"
   local rc=0
   create_valid_workspace "$ws" "skills" 43
   mkdir -p "${ws}/.agents/rules"
@@ -312,13 +310,13 @@ AgyWorkspaceConfig_WithNonAsciiRulesFile_ExitsNonZeroNamingNonAscii() {
 
   # Assert
   assert_nonzero "$rc" "non-ASCII rules AGENTS.md"
-  assert_stderr_contains_fixed_ci "$err" "$expected_ascii_keyword" "non-ASCII rules diagnostic"
+  assert_stderr_contains_fixed "$err" "$expected_diagnostic" "non-ASCII rules diagnostic"
 }
 
 AgyWorkspaceDiff_WithUntrackedOrModifiedProtectedFile_ExitsNonZeroNamingProtectedPath() {
   # Arrange
-  local repo_untracked="${TMPROOT}/t8_untracked"
-  local repo_modified="${TMPROOT}/t8_modified"
+  local repo_untracked="${TMPROOT}/repo8a"
+  local repo_modified="${TMPROOT}/repo8b"
   local out1="${TMPROOT}/t8_out1"
   local err1="${TMPROOT}/t8_err1"
   local out2="${TMPROOT}/t8_out2"
@@ -346,7 +344,7 @@ AgyWorkspaceDiff_WithUntrackedOrModifiedProtectedFile_ExitsNonZeroNamingProtecte
 
 AgyWorkspaceDiff_WithCommittedProtectedFileChange_ExitsNonZeroNamingProtectedPath() {
   # Arrange
-  local repo="${TMPROOT}/t9_committed_protected"
+  local repo="${TMPROOT}/repo9"
   local out="${TMPROOT}/t9_out"
   local err="${TMPROOT}/t9_err"
   local expected_path="AGENTS.md"
@@ -367,7 +365,7 @@ AgyWorkspaceDiff_WithCommittedProtectedFileChange_ExitsNonZeroNamingProtectedPat
 
 AgyWorkspaceDiff_WithStagedRenameIntoProtectedPath_ExitsNonZeroNamingProtectedPath() {
   # Arrange
-  local repo="${TMPROOT}/t10_staged_rename"
+  local repo="${TMPROOT}/repo10"
   local out="${TMPROOT}/t10_out"
   local err="${TMPROOT}/t10_err"
   local expected_path="skills/renamed.md"
@@ -388,7 +386,7 @@ AgyWorkspaceDiff_WithStagedRenameIntoProtectedPath_ExitsNonZeroNamingProtectedPa
 
 AgyWorkspaceDiff_WithCommittedRenameOutOfProtectedPath_ExitsNonZeroNamingProtectedPath() {
   # Arrange
-  local repo="${TMPROOT}/t10b_committed_rename_out"
+  local repo="${TMPROOT}/repo10b"
   local out="${TMPROOT}/t10b_out"
   local err="${TMPROOT}/t10b_err"
   local expected_path="AGENTS.md"
@@ -410,7 +408,7 @@ AgyWorkspaceDiff_WithCommittedRenameOutOfProtectedPath_ExitsNonZeroNamingProtect
 
 AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero() {
   # Arrange
-  local repo="${TMPROOT}/t11_clean_repo"
+  local repo="${TMPROOT}/repo11"
   local out="${TMPROOT}/t11_out"
   local err="${TMPROOT}/t11_err"
   local expected_rc=0
@@ -430,7 +428,7 @@ AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero() {
 
 AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero() {
   # Arrange
-  local repo="${TMPROOT}/t12_inherited_git_env"
+  local repo="${TMPROOT}/repo12"
   local out="${TMPROOT}/t12_out"
   local err="${TMPROOT}/t12_err"
   local expected_rc=0

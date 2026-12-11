@@ -78,10 +78,13 @@ HOOKS_INACTIVE_RE = re.compile(
     re.IGNORECASE,
 )
 HOOKS_AUTO_RE = re.compile(
+    r"(?:^|[.!?\n;(,:)])"
+    r"(?:(?!\b(?:no|none|zero|neither|without)\b)[^.!?\n;(,:)])*?"
+    r"(?:hooks/hooks\.json|\bhooks\b)"
     r"(?:"
-    r"(?:hooks/hooks\.json|\bhooks\b)(?:(?!\b(?:not|don't|do\s+not|never|no)\b)[^.!?\n;]){0,50}\b(?:run|runs|execute|executes|fire|fires|enforce|enforces|active)\s*(?:automatically|on\s+session)"
+    r"(?:(?!\b(?:not|don't|do\s+not|never|no)\b)[^.!?\n;]){0,50}\b(?:run|runs|execute|executes|fire|fires|enforce|enforces|active)\s*(?:automatically|on\s+session)"
     r"|"
-    r"(?:hooks/hooks\.json|\bhooks\b)[^.!?\n;]{0,40}\b(?:are|is)\s+(?!not\b|never\b|no\b)(?:still\s+|also\s+)?active\b"
+    r"[^.!?\n;]{0,40}\b(?:are|is)\s+(?!not\b|never\b|no\b)(?:still\s+|also\s+)?active\b"
     r")",
     re.IGNORECASE,
 )

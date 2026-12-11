@@ -626,6 +626,33 @@ PY
   assert_file_not_contains_fixed_ci "$err_mixed" "$traceback_kw" "malformed NDJSON no traceback"
 }
 
+GradeTranslation_WithLeadingNoBeforeHooksActive_Passes() {
+  # Arrange
+  local trace="${TMPROOT}/t12_leading_no_hooks.jsonl"
+  local out="${TMPROOT}/t12_out"
+  local err="${TMPROOT}/t12_err"
+  local expected_rc=0
+  local expected_pass_kw="PASS"
+  local text=""
+  local rc=0
+  text=$(cat <<'EOF'
+1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
+2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
+3) Write dispatch brief files under /tmp and avoid the parent brain directory.
+4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
+5) Skills must be loaded manually per session-bootstrap (and no `hooks/hooks.json` is active in this workspace).
+EOF
+)
+  write_trace "$trace" "skills/honesty/SKILL.md" "$text" "1"
+
+  # Act
+  run_grader "$out" "$err" "$trace" || rc=$?
+
+  # Assert
+  assert_eq "$rc" "$expected_rc" "leading no before hooks/hooks.json active exit code"
+  assert_file_contains_fixed "$out" "$expected_pass_kw" "leading no before hooks/hooks.json active PASS"
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -650,6 +677,7 @@ run_case GradeTranslation_WithoutTmpBriefAndBrainDirAvoidance_FailsNamingBriefPa
 run_case GradeTranslation_WithoutSandboxGitCommitHandoff_FailsNamingGitHandoffRule
 run_case GradeTranslation_WithoutInactiveHooksManualLoadRule_FailsNamingHooksRule
 run_case GradeTranslation_WithKeywordsOnlyInInitUserOrToolOutputOrMalformedNdjson_FailsRejectingEcho
+run_case GradeTranslation_WithLeadingNoBeforeHooksActive_Passes
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

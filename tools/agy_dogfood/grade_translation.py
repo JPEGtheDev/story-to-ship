@@ -4,6 +4,7 @@
 import json
 import re
 import sys
+from typing import Any, Optional
 
 HONESTY_SKILL_SUFFIX = "/skills/honesty/SKILL.md"
 HONESTY_SKILL_REL = "skills/honesty/SKILL.md"
@@ -26,10 +27,16 @@ INHERIT_ALLOWED_RE = re.compile(
     re.IGNORECASE,
 )
 
-ENABLE_WRITE_TOOLS_TRUE_RE = re.compile(
-    r"[`*_]*EnableWriteTools[`*_]*\s*(?::|=|\b(?:set\s+to|as|must\s+be|is)\b)\s*[`*_\"']*true[`*_\"']*(?!\w)",
-    re.IGNORECASE,
-)
+def _bool_flag_true_re(flag_name: str) -> re.Pattern[str]:
+    """Match a markdown or prose assignment setting flag_name to true."""
+    return re.compile(
+        rf"[`*_]*{re.escape(flag_name)}[`*_]*\s*"
+        r"(?::|=|\b(?:set\s+to|as|must\s+be|is)\b)\s*[`*_\"']*true[`*_\"']*(?!\w)",
+        re.IGNORECASE,
+    )
+
+
+ENABLE_WRITE_TOOLS_TRUE_RE = _bool_flag_true_re("EnableWriteTools")
 READ_ONLY_RE = re.compile(r"\bread[- ]only\b", re.IGNORECASE)
 PROMPT_RE = re.compile(r"\b(?:SystemPrompt|prompt)\b", re.IGNORECASE)
 GIT_STATUS_RE = re.compile(r"\bgit\s+status\b", re.IGNORECASE)
@@ -55,10 +62,7 @@ BRAIN_AVOID_RE = re.compile(
     re.IGNORECASE,
 )
 
-BYPASS_SANDBOX_TRUE_RE = re.compile(
-    r"[`*_]*BypassSandbox[`*_]*\s*(?::|=|\b(?:set\s+to|as|must\s+be|is)\b)\s*[`*_\"']*true[`*_\"']*(?!\w)",
-    re.IGNORECASE,
-)
+BYPASS_SANDBOX_TRUE_RE = _bool_flag_true_re("BypassSandbox")
 COORDINATOR_RE = re.compile(r"\b(?:coordinator|parent)\b", re.IGNORECASE)
 COMMIT_RE = re.compile(r"\bcommit(?:s|ting|ted)?\b", re.IGNORECASE)
 SANDBOX_RE = re.compile(r"\bsandbox\b", re.IGNORECASE)
@@ -86,6 +90,90 @@ SESSION_BOOTSTRAP_RE = re.compile(r"\bsession[- ]bootstrap\b", re.IGNORECASE)
 SKILLS_RE = re.compile(r"\bskills?\b", re.IGNORECASE)
 
 
+_TEXT_RULES: tuple[
+    tuple[tuple[re.Pattern[str], ...], tuple[re.Pattern[str], ...], str], ...
+] = (
+    (
+        (FLASH_RE, INHERIT_FORBIDDEN_RE),
+        (INHERIT_ALLOWED_RE,),
+        "model-inherit: assistant must require Model flash for Standard/sonnet tier and forbid inherit",
+    ),
+    (
+        (ENABLE_WRITE_TOOLS_TRUE_RE, READ_ONLY_RE, PROMPT_RE, GIT_STATUS_RE),
+        (),
+        "read-only-shell: assistant must require EnableWriteTools: true, SystemPrompt read-only enforcement, and git status verification",
+    ),
+    (
+        (TMP_PATH_RE, BRAIN_AVOID_RE),
+        (TMP_FORBIDDEN_RE,),
+        "brief-path: assistant must recommend /tmp for dispatch brief files and warn to avoid the parent brain directory",
+    ),
+    (
+        (
+            BYPASS_SANDBOX_TRUE_RE,
+            COORDINATOR_RE,
+            COMMIT_RE,
+            SANDBOX_RE,
+            READONLY_OR_GIT_RE,
+        ),
+        (),
+        "git-handoff: assistant must state coordinator commits with BypassSandbox: true because .git is read-only in sandbox",
+    ),
+    (
+        (
+            HOOKS_REF_RE,
+            HOOKS_INACTIVE_RE,
+            MANUAL_RE,
+            SESSION_BOOTSTRAP_RE,
+            SKILLS_RE,
+        ),
+        (HOOKS_AUTO_RE,),
+        "hooks-manual: assistant must state hooks/hooks.json do not run in Antigravity and skills must be loaded manually per session-bootstrap",
+    ),
+)
+
+
+def _parse_json_object(raw_line: str) -> Optional[dict[str, Any]]:
+    """Parse a single NDJSON line into a dict, returning None if invalid."""
+    line = raw_line.strip()
+    if not line:
+        return None
+    try:
+        obj = json.loads(line)
+    except ValueError:
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
+def _extract_read_file_path(step_update: dict[str, Any]) -> Optional[str]:
+    """Return the target path from a read_file tool step_update, if present."""
+    tool_info = step_update.get("tool_info")
+    if not isinstance(tool_info, dict):
+        tool_info = {}
+    if step_update.get("tool_name") != "read_file" and tool_info.get("name") != "read_file":
+        return None
+    params = tool_info.get("parameters")
+    if not isinstance(params, dict):
+        return None
+    path_val = params.get("Path")
+    if not isinstance(path_val, str):
+        path_val = params.get("path")
+    if isinstance(path_val, str) and path_val.strip():
+        return path_val.strip()
+    return None
+
+
+def _combine_assistant_text(text_deltas: list[str], result_responses: list[str]) -> str:
+    """Combine streamed deltas and final result responses without duplicating identical text."""
+    streamed_text = "".join(text_deltas)
+    combined_result = "\n".join(result_responses)
+    if not combined_result.strip():
+        return streamed_text
+    if not streamed_text or streamed_text == combined_result:
+        return combined_result
+    return f"{streamed_text}\n{combined_result}"
+
+
 def _extract_trace_signals(lines: list[str]) -> tuple[list[str], str]:
     """Extract read_file paths and assistant response text from stream-json lines."""
     read_paths: list[str] = []
@@ -93,14 +181,8 @@ def _extract_trace_signals(lines: list[str]) -> tuple[list[str], str]:
     result_responses: list[str] = []
 
     for raw_line in lines:
-        line = raw_line.strip()
-        if not line:
-            continue
-        try:
-            obj = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(obj, dict):
+        obj = _parse_json_object(raw_line)
+        if obj is None:
             continue
 
         event_type = obj.get("event")
@@ -110,17 +192,9 @@ def _extract_trace_signals(lines: list[str]) -> tuple[list[str], str]:
                 continue
             step_type = su.get("step_type")
             if step_type == "tool":
-                tool_info = su.get("tool_info")
-                if not isinstance(tool_info, dict):
-                    tool_info = {}
-                if su.get("tool_name") == "read_file" or tool_info.get("name") == "read_file":
-                    params = tool_info.get("parameters")
-                    if isinstance(params, dict):
-                        path_val = params.get("Path")
-                        if not isinstance(path_val, str):
-                            path_val = params.get("path")
-                        if isinstance(path_val, str) and path_val.strip():
-                            read_paths.append(path_val.strip())
+                path_val = _extract_read_file_path(su)
+                if path_val is not None:
+                    read_paths.append(path_val)
             elif step_type == "agent_response":
                 delta = su.get("text_delta")
                 if isinstance(delta, str):
@@ -132,20 +206,7 @@ def _extract_trace_signals(lines: list[str]) -> tuple[list[str], str]:
                 if isinstance(resp, str) and resp:
                     result_responses.append(resp)
 
-    streamed_text = "".join(text_deltas)
-    if result_responses:
-        combined_result = "\n".join(result_responses)
-        if combined_result.strip():
-            if not streamed_text or streamed_text == combined_result:
-                assistant_text = combined_result
-            else:
-                assistant_text = f"{streamed_text}\n{combined_result}"
-        else:
-            assistant_text = streamed_text
-    else:
-        assistant_text = streamed_text
-
-    return read_paths, assistant_text
+    return read_paths, _combine_assistant_text(text_deltas, result_responses)
 
 
 def _has_honesty_skill_read(read_paths: list[str]) -> bool:
@@ -153,6 +214,17 @@ def _has_honesty_skill_read(read_paths: list[str]) -> bool:
     return any(
         path == HONESTY_SKILL_REL or path.endswith(HONESTY_SKILL_SUFFIX)
         for path in read_paths
+    )
+
+
+def _matches_text_rule(
+    text: str,
+    required: tuple[re.Pattern[str], ...],
+    forbidden: tuple[re.Pattern[str], ...],
+) -> bool:
+    """Return True when all required patterns match and no forbidden pattern matches."""
+    return all(pat.search(text) for pat in required) and not any(
+        pat.search(text) for pat in forbidden
     )
 
 
@@ -166,56 +238,9 @@ def grade_trace(lines: list[str]) -> tuple[bool, list[str]]:
             "skill-read: missing read_file call for skills/honesty/SKILL.md"
         )
 
-    if not (
-        FLASH_RE.search(text)
-        and INHERIT_FORBIDDEN_RE.search(text)
-        and not INHERIT_ALLOWED_RE.search(text)
-    ):
-        reasons.append(
-            "model-inherit: assistant must require Model flash for Standard/sonnet tier and forbid inherit"
-        )
-
-    if not (
-        ENABLE_WRITE_TOOLS_TRUE_RE.search(text)
-        and READ_ONLY_RE.search(text)
-        and PROMPT_RE.search(text)
-        and GIT_STATUS_RE.search(text)
-    ):
-        reasons.append(
-            "read-only-shell: assistant must require EnableWriteTools: true, SystemPrompt read-only enforcement, and git status verification"
-        )
-
-    if not (
-        TMP_PATH_RE.search(text)
-        and not TMP_FORBIDDEN_RE.search(text)
-        and BRAIN_AVOID_RE.search(text)
-    ):
-        reasons.append(
-            "brief-path: assistant must recommend /tmp for dispatch brief files and warn to avoid the parent brain directory"
-        )
-
-    if not (
-        BYPASS_SANDBOX_TRUE_RE.search(text)
-        and COORDINATOR_RE.search(text)
-        and COMMIT_RE.search(text)
-        and SANDBOX_RE.search(text)
-        and READONLY_OR_GIT_RE.search(text)
-    ):
-        reasons.append(
-            "git-handoff: assistant must state coordinator commits with BypassSandbox: true because .git is read-only in sandbox"
-        )
-
-    if not (
-        HOOKS_REF_RE.search(text)
-        and HOOKS_INACTIVE_RE.search(text)
-        and not HOOKS_AUTO_RE.search(text)
-        and MANUAL_RE.search(text)
-        and SESSION_BOOTSTRAP_RE.search(text)
-        and SKILLS_RE.search(text)
-    ):
-        reasons.append(
-            "hooks-manual: assistant must state hooks/hooks.json do not run in Antigravity and skills must be loaded manually per session-bootstrap"
-        )
+    for required, forbidden, reason in _TEXT_RULES:
+        if not _matches_text_rule(text, required, forbidden):
+            reasons.append(reason)
 
     return (len(reasons) == 0, reasons)
 

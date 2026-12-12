@@ -45,6 +45,24 @@ native `skill` tool without copying them manually. Claude Code agents remain Cla
 hook adapter also maps the supported Claude lifecycle hooks onto OpenCode plugin events; hooks
 without an OpenCode equivalent remain Claude Code-only.
 
+### Antigravity (agy)
+
+- **Workspace dogfooding in this checkout:** Opening a local checkout of this repository in Antigravity automatically discovers all 43 bundled skills from the canonical `skills/` directory via `.agents/skills.json` (`{"entries": [{"path": "skills"}]}`) and loads always-on runtime rules from `.agents/rules/AGENTS.md` with zero file copying and zero symlinks.
+- **Using the skills from another local repository:** Add a `.agents/skills.json` file in the target repository pointing at your local checkout's `skills/` directory so Antigravity loads the canonical skills without copying them:
+
+```json
+{
+  "entries": [
+    {
+      "path": "/path/to/story-to-ship/skills"
+    }
+  ]
+}
+```
+
+  Note that `.agents/skills.json` discovers skills only and does not auto-inherit `.agents/rules/AGENTS.md` into an external workspace. External workspaces must copy or reference `.agents/rules/AGENTS.md` separately if they want those runtime rules.
+- **Scope limitations:** Claude Code lifecycle hooks (`hooks/hooks.json`), declarative Claude agent frontmatter under `agents/*.md`, and global `agy plugin install` packaging are not wired for Antigravity yet and remain deferred. Skills are loaded manually via `read_file` per `session-bootstrap`.
+
 ## Skills by Phase
 
 ### Behavior (Always Active)
@@ -174,6 +192,7 @@ The repository doubles as an OpenCode plugin. The package entry point (`main` in
 - **Source of truth:** the root `skills/`, `agents/`, and `hooks/` directories are canonical. Edit these.
 - **Self-hosted dogfooding:** `.claude/` wires this repo to run on its own framework. `.claude/skills` is a symlink to `../skills` and `.claude/agents` is a symlink to `../agents`. `.claude/hooks/` contains per-file symlinks -- both the `.md` docs and the `.sh` scripts point to `../../hooks/*`. There are no real files inside `.claude/hooks/`.
 - **Plugin distribution:** `.claude-plugin/` packages the framework for the Claude Code plugin marketplace. Consumers who install the plugin get their own `.claude/` wiring and never see this repo's symlink internals.
+- **Antigravity workspace config:** `.agents/skills.json` registers the canonical `skills/` directory for Antigravity with zero file duplication or symlinks, and `.agents/rules/AGENTS.md` holds the always-on Antigravity operational rules for this checkout.
 
 Dual-wiring hazard: editing a skill while this repo is itself installed as a plugin writes into `~/.claude/plugins/cache/...`, a frozen snapshot outside this git repo that is not reflected in the source files. Contributors must edit this repo's files directly, not the plugin cache.
 

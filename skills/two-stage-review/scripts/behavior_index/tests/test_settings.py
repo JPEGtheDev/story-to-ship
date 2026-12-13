@@ -38,6 +38,27 @@ def _load_settings():
 settings = _load_settings()
 
 
+DOD_REL_PATH = Path("docs") / "DOD.md"
+FULL_CANON_DOD = (
+    "---\n"
+    'title: "Definition of Done"\n'
+    "domain: cross-cutting\n"
+    "related:\n"
+    '  - "INDEX.md"\n'
+    "---\n"
+    "\n"
+    "Ratified against DOD_TAXONOMY.md v1.\n"
+    "- bdd-tests: N/A | category: target-absent | repo ships Markdown skills |\n"
+    "  process docs without a runnable product\n"
+    "- performance-spend-budgets: CONDITIONAL | trigger: diff modifies any file\n"
+    "  under skills/\n"
+    "- 2-stage-review: ALWAYS\n"
+    "- rollback-release-criteria: N/A | category: covered-elsewhere | git revert\n"
+    "  is the standing rollback mechanism\n"
+    "Stamp: v1\n"
+)
+
+
 def _write_setting(repo, text):
     (Path(repo) / SETTING_FILE).write_text(text, encoding="utf-8")
 
@@ -48,6 +69,18 @@ def _write_object(repo, obj):
 
 def _make_features(repo):
     os.makedirs(Path(repo) / "features", exist_ok=True)
+
+
+def _write_dod(repo, text):
+    path = Path(repo) / DOD_REL_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def _write_dod_bytes(repo, data):
+    path = Path(repo) / DOD_REL_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
 
 
 class SettingsLoadTest(unittest.TestCase):
@@ -374,6 +407,330 @@ class CommandLineTest(unittest.TestCase):
         self.assertTrue(proc.stdout.isascii())
         obj = json.loads(proc.stdout)
         self.assertEqual(obj["value"], tag)
+
+    def test_dod_target_absent_prints_exempt_json_with_expected_key_order(self):
+        # Arrange
+        expected_obj = {"kind": "exempt", "value": "target-absent", "coverage": ""}
+        expected_keys = ["kind", "value", "coverage"]
+        content = "- bdd-tests: N/A | category: target-absent\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            proc = _run_cli([tmp], tmp)
+        # Assert
+        obj = self._assert_one_json_line(proc)
+        self.assertEqual(obj, expected_obj)
+        pairs = json.loads(proc.stdout, object_pairs_hook=list)
+        self.assertEqual([key for key, _ in pairs], expected_keys)
+
+    def test_dod_missing_stamp_prints_blocked_and_exits_two(self):
+        # Arrange
+        content = "- bdd-tests: N/A | category: target-absent\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            proc = _run_cli([tmp], tmp)
+        # Assert
+        self._assert_blocked_run(proc)
+
+    def test_dod_invalid_na_category_prints_blocked_and_exits_two(self):
+        # Arrange
+        content = "- bdd-tests: N/A | category: custom-reason\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            proc = _run_cli([tmp], tmp)
+        # Assert
+        self._assert_blocked_run(proc)
+
+    def test_dod_directory_prints_blocked_and_exits_two(self):
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / DOD_REL_PATH).mkdir(parents=True, exist_ok=True)
+            # Act
+            proc = _run_cli([tmp], tmp)
+        # Assert
+        self._assert_blocked_run(proc)
+
+    def test_dod_non_utf8_bytes_prints_blocked_and_exits_two(self):
+        # Arrange
+        raw_bytes = b"- bdd-tests: N/A | category: target-absent\n\xff\xfe\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod_bytes(tmp, raw_bytes)
+            # Act
+            proc = _run_cli([tmp], tmp)
+        # Assert
+        self._assert_blocked_run(proc)
+
+
+class DodCanonExemptionTest(unittest.TestCase):
+    def _assert_blocked(self, repo):
+        with self.assertRaises(settings.SettingBlocked) as ctx:
+            settings.load_setting(Path(repo))
+        message = str(ctx.exception).strip()
+        self.assertTrue(message, "SettingBlocked must carry a plain-words message")
+        return message
+
+    def test_load_setting_dod_target_absent_sets_exempt_setting(self):
+        # Arrange
+        expected = settings.Setting("exempt", "target-absent", "")
+        content = "- bdd-tests: N/A | category: target-absent\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            result = settings.load_setting(Path(tmp))
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_load_setting_dod_covered_elsewhere_sets_exempt_setting(self):
+        # Arrange
+        expected = settings.Setting("exempt", "covered-elsewhere", "")
+        content = "- bdd-tests: N/A | category: covered-elsewhere\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            result = settings.load_setting(Path(tmp))
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_load_setting_dod_repo_ruled_na_sets_exempt_setting(self):
+        # Arrange
+        expected = settings.Setting("exempt", "repo-ruled-N/A", "")
+        content = "- bdd-tests: N/A | category: repo-ruled-N/A\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            result = settings.load_setting(Path(tmp))
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_load_setting_dod_full_canon_with_frontmatter_and_pipe_is_exempt(self):
+        # Arrange
+        expected = settings.Setting("exempt", "target-absent", "")
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, FULL_CANON_DOD)
+            # Act
+            result = settings.load_setting(Path(tmp))
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_load_setting_explicit_project_overrides_dod_exemption(self):
+        # Arrange
+        expected = settings.Setting("project", "features", COVERAGE)
+        dod_content = "- bdd-tests: N/A | category: target-absent\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, {"project": "features", "coverage": COVERAGE})
+            _write_dod(tmp, dod_content)
+            # Act
+            result = settings.load_setting(Path(tmp))
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_load_setting_dod_bdd_tests_always_yields_none_setting(self):
+        # Arrange
+        expected = settings.Setting("none", "", "")
+        content = "- bdd-tests: ALWAYS\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            result = settings.load_setting(Path(tmp))
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_load_setting_dod_bdd_tests_conditional_yields_none_setting(self):
+        # Arrange
+        expected = settings.Setting("none", "", "")
+        content = "- bdd-tests: CONDITIONAL | trigger: diff touches src/\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            result = settings.load_setting(Path(tmp))
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_load_setting_dod_omitting_bdd_tests_yields_none_setting(self):
+        # Arrange
+        expected = settings.Setting("none", "", "")
+        content = "- 2-stage-review: ALWAYS\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            result = settings.load_setting(Path(tmp))
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_load_setting_dod_missing_stamp_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests: N/A | category: target-absent\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_stamp_v0_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests: N/A | category: target-absent\nStamp: v0\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_duplicate_stamp_in_body_is_blocked(self):
+        # Arrange
+        content = "Stamp: v1\n- bdd-tests: N/A | category: target-absent\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_trailing_non_blank_after_stamp_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests: N/A | category: target-absent\nStamp: v1\nextra\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_empty_file_is_blocked(self):
+        # Arrange
+        content = ""
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_unclosed_frontmatter_is_blocked(self):
+        # Arrange
+        content = (
+            "---\n"
+            'title: "Definition of Done"\n'
+            "- bdd-tests: N/A | category: target-absent\n"
+            "Stamp: v1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_bullet_missing_colon_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_non_kebab_key_is_blocked(self):
+        # Arrange
+        content = "- bdd_tests: ALWAYS\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_orphan_indented_continuation_is_blocked(self):
+        # Arrange
+        content = (
+            "Ratified against DOD_TAXONOMY.md v1.\n"
+            "  orphan continuation\n"
+            "- bdd-tests: N/A | category: target-absent\n"
+            "Stamp: v1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_non_bullet_ruling_line_is_blocked(self):
+        # Arrange
+        content = "bdd-tests: N/A | category: target-absent\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_whitespace_only_trigger_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests: CONDITIONAL | trigger:   \nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_na_missing_category_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests: N/A\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_invalid_na_category_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests: N/A | category: custom-reason\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_trailing_non_pipe_text_after_category_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests: N/A | category: target-absent extra\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_bare_trailing_pipe_empty_elaboration_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests: N/A | category: target-absent |   \nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_duplicate_bdd_tests_ruling_is_blocked(self):
+        # Arrange
+        content = (
+            "- bdd-tests: N/A | category: target-absent\n"
+            "- bdd-tests: ALWAYS\n"
+            "Stamp: v1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_directory_at_path_is_blocked(self):
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / DOD_REL_PATH).mkdir(parents=True, exist_ok=True)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_non_utf8_bytes_is_blocked(self):
+        # Arrange
+        raw_bytes = b"- bdd-tests: N/A | category: target-absent\n\xff\xfe\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod_bytes(tmp, raw_bytes)
+            # Act & Assert
+            self._assert_blocked(tmp)
+
+    def test_load_setting_dod_unreadable_file_is_blocked(self):
+        # Arrange
+        content = "- bdd-tests: N/A | category: target-absent\nStamp: v1\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            path = Path(tmp) / DOD_REL_PATH
+            os.chmod(path, 0)
+            try:
+                if os.access(path, os.R_OK):
+                    self.skipTest("file permissions are not enforced for this user")
+                # Act & Assert
+                self._assert_blocked(tmp)
+            finally:
+                os.chmod(path, 0o600)
 
 
 if __name__ == "__main__":

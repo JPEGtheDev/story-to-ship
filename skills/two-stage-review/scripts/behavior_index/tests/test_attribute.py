@@ -947,48 +947,48 @@ class AttributeCommandLineTests(unittest.TestCase):
         lcov_lines = [line for line in done.stderr.splitlines() if line.startswith("lcov:")]
         self.assertEqual(lcov_lines, [], done.stderr)
 
+    def _assert_cli_refuses_exempt_dod(self, category):
+        """Assert attribute.py CLI refuses an exempt docs/DOD.md category without running coverage."""
+        # Arrange
+        self._write_dod("- bdd-tests: N/A | category: %s\nStamp: v1\n" % category)
+
+        # Act
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+
+        # Assert
+        self._assert_exit_two_silent_stdout(done)
+        self.assertIn("docs/DOD.md", done.stderr)
+        self.assertIn("bdd-tests: N/A", done.stderr)
+        self.assertIn(category, done.stderr)
+        self._assert_no_lcov_line(done)
+        self.assertEqual(list(self.run_folders.iterdir()), [], "coverage subprocess must not run for exempt repo")
+
     def test_load_checked_setting_refuses_exempt_dod_repo(self):
         # Arrange
-        self._write_dod("- bdd-tests: N/A | category: target-absent\nStamp: v1\n")
         self._ensure_settings_importable()
+        for category in ("target-absent", "covered-elsewhere", "repo-ruled-N/A"):
+            with self.subTest(category=category):
+                self._write_dod("- bdd-tests: N/A | category: %s\nStamp: v1\n" % category)
 
-        # Act
-        setting, message = attribute_module._load_checked_setting(str(self.repo))
+                # Act
+                setting, message = attribute_module._load_checked_setting(str(self.repo))
 
-        # Assert
-        self.assertIsNone(setting)
-        self.assertIsNotNone(message)
-        self.assertIn("docs/DOD.md", message)
-        self.assertIn("target-absent", message)
-        self.assertIn("bdd-tests: N/A", message)
+                # Assert
+                self.assertIsNone(setting)
+                self.assertIsNotNone(message)
+                self.assertIn("docs/DOD.md", message)
+                self.assertIn(category, message)
+                self.assertIn("bdd-tests: N/A", message)
 
     def test_exempt_dod_repo_cli_refuses_without_running_coverage(self):
-        # Arrange
-        self._write_dod("- bdd-tests: N/A | category: target-absent\nStamp: v1\n")
-
-        # Act
-        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
-
-        # Assert
-        self._assert_exit_two_silent_stdout(done)
-        self.assertIn("docs/DOD.md", done.stderr)
-        self.assertIn("target-absent", done.stderr)
-        self._assert_no_lcov_line(done)
-        self.assertEqual(list(self.run_folders.iterdir()), [], "coverage subprocess must not run for exempt repo")
+        # Arrange / Act / Assert
+        self._assert_cli_refuses_exempt_dod("target-absent")
 
     def test_exempt_dod_repo_cli_refuses_other_closed_na_category(self):
-        # Arrange
-        self._write_dod("- bdd-tests: N/A | category: repo-ruled-N/A\nStamp: v1\n")
-
-        # Act
-        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
-
-        # Assert
-        self._assert_exit_two_silent_stdout(done)
-        self.assertIn("docs/DOD.md", done.stderr)
-        self.assertIn("repo-ruled-N/A", done.stderr)
-        self._assert_no_lcov_line(done)
-        self.assertEqual(list(self.run_folders.iterdir()), [], "coverage subprocess must not run for exempt repo")
+        # Arrange / Act / Assert
+        for category in ("covered-elsewhere", "repo-ruled-N/A"):
+            with self.subTest(category=category):
+                self._assert_cli_refuses_exempt_dod(category)
 
     def test_malformed_dod_without_stamp_cli_exits_two_with_blocked(self):
         # Arrange

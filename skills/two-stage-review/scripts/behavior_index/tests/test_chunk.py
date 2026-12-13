@@ -619,6 +619,114 @@ class ChunkRangeTests(unittest.TestCase):
         self.assertIs(manifest["chunks"][0].get("deleted"), True)
         self.assertTrue((tests / "tests" / "helper.py").exists())
 
+    def test_is_test_path_matches_shell_test_scripts(self):
+        # Arrange
+        paths = [
+            "tools/agy_dogfood/test-validate.sh",
+            "tools/test-a.sh",
+            "tools/TEST-FOO.SH",
+        ]
+
+        # Act
+        results = {path: chunk.is_test_path(path) for path in paths}
+
+        # Assert
+        for path, matched in results.items():
+            with self.subTest(path=path):
+                self.assertTrue(matched, f"expected test path to match: {path}")
+
+    def test_chunk_range_routes_shell_test_scripts_to_tests_dir(self):
+        # Arrange
+        repo, out, tests = self._workspace()
+        _write(repo, "README.md", "readme\n")
+        start = _commit(repo, "base")
+        shell_tests = [
+            "tools/agy_dogfood/test-validate.sh",
+            "tools/test-a.sh",
+            "tools/TEST-FOO.SH",
+        ]
+        for rel in shell_tests:
+            _write(repo, rel, "#!/bin/sh\nexit 0\n")
+        _write(repo, "app/main.py", "main = 1\n")
+        end = _commit(repo, "add shell test scripts")
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual([c["file"] for c in manifest["chunks"]], ["app/main.py"])
+        manifest_text = (out / "manifest.json").read_text(encoding="utf-8")
+        for rel in shell_tests:
+            self.assertTrue((tests / rel).exists(), f"test file not written under tests_dir: {rel}")
+            self.assertNotIn(rel, manifest_text)
+
+    def test_is_test_path_excludes_non_matching_shell_and_test_prefix_files(self):
+        # Arrange
+        paths = [
+            "tools/agy_dogfood/validate.sh",
+            "tools/test-.sh",
+            "tools/test-foo.sh.bak",
+            "tools/my-test-foo.sh",
+            "docs/test-plan.md",
+            "evals/behavior-index-keep-gets-test/graders/test-added-for-kept.md",
+        ]
+
+        # Act
+        results = {path: chunk.is_test_path(path) for path in paths}
+
+        # Assert
+        for path, matched in results.items():
+            with self.subTest(path=path):
+                self.assertFalse(matched, f"expected production path not to match: {path}")
+
+    def test_chunk_range_keeps_non_matching_shell_and_test_prefix_files_in_manifest(self):
+        # Arrange
+        repo, out, tests = self._workspace()
+        _write(repo, "README.md", "readme\n")
+        start = _commit(repo, "base")
+        non_test_paths = [
+            "docs/test-plan.md",
+            "evals/behavior-index-keep-gets-test/graders/test-added-for-kept.md",
+            "tools/agy_dogfood/validate.sh",
+            "tools/my-test-foo.sh",
+            "tools/test-.sh",
+            "tools/test-foo.sh.bak",
+        ]
+        for rel in non_test_paths:
+            _write(repo, rel, "content\n")
+        end = _commit(repo, "add non-matching boundary files")
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual([c["file"] for c in manifest["chunks"]], sorted(non_test_paths))
+        for rel in non_test_paths:
+            self.assertFalse((tests / rel).exists(), f"production file routed to tests_dir: {rel}")
+
+    def test_rename_shell_script_to_test_sh_routes_to_tests_and_emits_deletion(self):
+        # Arrange
+        repo, out, tests = self._workspace()
+        _write(repo, "tools/validate.sh", "".join(_numbered_lines(10, "line")))
+        start = _commit(repo, "base")
+        _git(repo, "mv", "tools/validate.sh", "tools/test-validate.sh")
+        end = _commit(repo, "rename validate script to test script")
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual([c["file"] for c in manifest["chunks"]], ["tools/validate.sh"])
+        entry = manifest["chunks"][0]
+        self.assertIs(entry.get("deleted"), True)
+        self.assertFalse((out / f"{entry['id']}.src").exists())
+        self.assertTrue((tests / "tools" / "test-validate.sh").exists())
+        manifest_text = (out / "manifest.json").read_text(encoding="utf-8")
+        self.assertNotIn("tools/test-validate.sh", manifest_text)
+
 
 if __name__ == "__main__":
     unittest.main()

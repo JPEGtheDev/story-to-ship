@@ -16,6 +16,7 @@ USAGE = "usage: chunk.py <repo> <start> <end> <out> <tests_out>"
 TEST_DIR_NAMES = {"tests", "test", "__tests__", "spec", "testdata", "fixtures"}
 CASE_INSENSITIVE_NAME_PATTERN = re.compile(r"_(test|spec)\.[^.]+$", re.IGNORECASE)
 CASE_SENSITIVE_NAME_PATTERN = re.compile(r"[a-z0-9](Test|Tests|Spec)\.[^.]+$")
+SHELL_TEST_NAME_PATTERN = re.compile(r"^test-.+\.sh$", re.IGNORECASE)
 GITLINK_HEADER = re.compile(r"^(new file mode 160000|new mode 160000|index \S+ 160000)$")
 STALE_CHUNK_FILE = re.compile(r"^\d{3,}\.(diff|src)$")
 HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
@@ -88,7 +89,8 @@ def _is_test_file_name(name):
     if ".test." in lowered or ".spec." in lowered:
         return True
     return bool(CASE_INSENSITIVE_NAME_PATTERN.search(name)
-                or CASE_SENSITIVE_NAME_PATTERN.search(name))
+                or CASE_SENSITIVE_NAME_PATTERN.search(name)
+                or SHELL_TEST_NAME_PATTERN.search(name))
 
 
 # ---------------------------------------------------------------------------

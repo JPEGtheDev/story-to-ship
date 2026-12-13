@@ -214,6 +214,8 @@ def _load_checked_setting(repo):
         return None, "BLOCKED: %s" % error
     if setting.kind == "none":
         return None, "no %s in the repo; add one with project or marker and coverage" % settings.SETTING_FILE
+    if setting.kind == "exempt":
+        return None, "behavior index is exempt by docs/DOD.md (bdd-tests: N/A, category: %s)" % setting.value
     return setting, None
 
 

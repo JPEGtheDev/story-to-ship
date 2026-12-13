@@ -787,6 +787,14 @@ class AttributeCommandLineTests(unittest.TestCase):
         self.assertEqual(self.behaviors.read_bytes(), before_bytes)
         self.assertEqual(_tree(self.repo), before_tree)
 
+    def _ensure_settings_importable(self):
+        """Put behavior_index on sys.path for in-process _load_checked_setting imports, restored on cleanup."""
+        saved_path = list(sys.path)
+        self.addCleanup(sys.path.__setitem__, slice(None), saved_path)
+        sys.path.insert(0, str(ATTRIBUTE_PATH.parent))
+        if "settings" not in sys.modules:
+            self.addCleanup(sys.modules.pop, "settings", None)
+
     def _main_with_stub_run(self, *args):
         """Call attribute.main in process with run_feature replaced by a recorder; return (status, stdout, calls)."""
         calls = []
@@ -796,11 +804,7 @@ class AttributeCommandLineTests(unittest.TestCase):
             return FeatureRun(False, "", "", "stub")
 
         self._passing_setting()
-        saved_path = list(sys.path)
-        self.addCleanup(sys.path.__setitem__, slice(None), saved_path)
-        sys.path.insert(0, str(ATTRIBUTE_PATH.parent))
-        if "settings" not in sys.modules:
-            self.addCleanup(sys.modules.pop, "settings", None)
+        self._ensure_settings_importable()
         out = io.StringIO()
         with mock.patch.object(attribute_module, "run_feature", stub_run_feature), contextlib.redirect_stdout(
             out
@@ -930,8 +934,89 @@ class AttributeCommandLineTests(unittest.TestCase):
                     self._setting(obj)
                 done = self._cli(*args)
                 self._assert_exit_two_silent_stdout(done)
-                lcov_lines = [line for line in done.stderr.splitlines() if line.startswith("lcov:")]
-                self.assertEqual(lcov_lines, [], done.stderr)
+                self._assert_no_lcov_line(done)
+
+    def _write_dod(self, content):
+        """Write <repo>/docs/DOD.md with the given text."""
+        dod_path = self.repo / "docs" / "DOD.md"
+        dod_path.parent.mkdir(parents=True, exist_ok=True)
+        dod_path.write_text(content, encoding="utf-8")
+
+    def _assert_no_lcov_line(self, done):
+        """Assert stderr contains no lcov: diagnostic line."""
+        lcov_lines = [line for line in done.stderr.splitlines() if line.startswith("lcov:")]
+        self.assertEqual(lcov_lines, [], done.stderr)
+
+    def test_load_checked_setting_refuses_exempt_dod_repo(self):
+        # Arrange
+        self._write_dod("- bdd-tests: N/A | category: target-absent\nStamp: v1\n")
+        self._ensure_settings_importable()
+
+        # Act
+        setting, message = attribute_module._load_checked_setting(str(self.repo))
+
+        # Assert
+        self.assertIsNone(setting)
+        self.assertIsNotNone(message)
+        self.assertIn("docs/DOD.md", message)
+        self.assertIn("target-absent", message)
+        self.assertIn("bdd-tests: N/A", message)
+
+    def test_exempt_dod_repo_cli_refuses_without_running_coverage(self):
+        # Arrange
+        self._write_dod("- bdd-tests: N/A | category: target-absent\nStamp: v1\n")
+
+        # Act
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+
+        # Assert
+        self._assert_exit_two_silent_stdout(done)
+        self.assertIn("docs/DOD.md", done.stderr)
+        self.assertIn("target-absent", done.stderr)
+        self._assert_no_lcov_line(done)
+        self.assertEqual(list(self.run_folders.iterdir()), [], "coverage subprocess must not run for exempt repo")
+
+    def test_exempt_dod_repo_cli_refuses_other_closed_na_category(self):
+        # Arrange
+        self._write_dod("- bdd-tests: N/A | category: repo-ruled-N/A\nStamp: v1\n")
+
+        # Act
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+
+        # Assert
+        self._assert_exit_two_silent_stdout(done)
+        self.assertIn("docs/DOD.md", done.stderr)
+        self.assertIn("repo-ruled-N/A", done.stderr)
+        self._assert_no_lcov_line(done)
+        self.assertEqual(list(self.run_folders.iterdir()), [], "coverage subprocess must not run for exempt repo")
+
+    def test_malformed_dod_without_stamp_cli_exits_two_with_blocked(self):
+        # Arrange
+        self._write_dod("- bdd-tests: N/A | category: target-absent\n")
+
+        # Act
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+
+        # Assert
+        self._assert_exit_two_silent_stdout(done)
+        self.assertTrue(done.stderr.startswith("BLOCKED:"), done.stderr)
+        self._assert_no_lcov_line(done)
+
+    def test_explicit_behavior_index_takes_precedence_over_exempt_dod(self):
+        # Arrange
+        self._write_dod("- bdd-tests: N/A | category: target-absent\nStamp: v1\n")
+        self._passing_setting()
+
+        # Act
+        done = self._cli(str(self.repo), PRICING_FEATURE, str(self.behaviors))
+
+        # Assert
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.count("\n"), 1)
+        result = json.loads(done.stdout)
+        self.assertEqual(set(result), {"B1", "B2", "B3"})
+        for bid in ("B1", "B2", "B3"):
+            self.assertTrue(result[bid]["intended"], bid)
 
 
 if __name__ == "__main__":

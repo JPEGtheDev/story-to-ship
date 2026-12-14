@@ -1,14 +1,21 @@
-"""Setting parser for the behavior index: reads <repo>/.behavior-index.json."""
+"""Setting parser for the behavior index: reads <repo>/.behavior-index.json or <repo>/docs/DOD.md."""
 
 import json
 import os
+import re
 import sys
 from collections import namedtuple
 
 Setting = namedtuple("Setting", ["kind", "value", "coverage"])
 
 SETTING_FILE = ".behavior-index.json"
+DOD_REL_PATH = os.path.join("docs", "DOD.md")
 SELECTOR_TOKEN = "{selector}"
+DOD_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+DOD_STAMP_RE = re.compile(r"^Stamp: v([1-9][0-9]*)\s*$")
+DOD_CONDITIONAL_PREFIX = "CONDITIONAL | trigger: "
+DOD_NA_PREFIX = "N/A | category: "
+DOD_NA_CATEGORIES = ("target-absent", "covered-elsewhere", "repo-ruled-N/A")
 
 
 class SettingBlocked(Exception):
@@ -16,14 +23,133 @@ class SettingBlocked(Exception):
 
 
 def load_setting(repo):
-    """Return the Setting for repo, or a none Setting when the file is absent."""
-    path = os.path.join(str(repo), SETTING_FILE)
-    if not os.path.exists(path):
-        return Setting("none", "", "")
-    obj = _read_object(path)
-    coverage = _read_coverage(obj)
-    kind, value = _read_target(obj, str(repo))
-    return Setting(kind, value, coverage)
+    """Return the Setting for repo from config or docs/DOD.md, else none."""
+    repo_str = str(repo)
+    path = os.path.join(repo_str, SETTING_FILE)
+    if os.path.exists(path):
+        obj = _read_object(path)
+        coverage = _read_coverage(obj)
+        kind, value = _read_target(obj, repo_str)
+        return Setting(kind, value, coverage)
+    dod_path = os.path.join(repo_str, DOD_REL_PATH)
+    if os.path.exists(dod_path):
+        return _read_dod_setting(dod_path)
+    return Setting("none", "", "")
+
+
+def _read_dod_setting(dod_path):
+    """Parse docs/DOD.md and return an exempt or none Setting."""
+    text = _read_dod_text(dod_path)
+    body_lines = _strip_dod_frontmatter(text.splitlines())
+    rulings = _parse_dod_rulings(body_lines)
+    bdd_na_category = None
+    seen_bdd = False
+    for ruling in rulings:
+        key, category = _parse_dod_ruling_entry(ruling)
+        if key != "bdd-tests":
+            continue
+        if seen_bdd:
+            raise SettingBlocked("docs/DOD.md has duplicate bdd-tests rulings")
+        seen_bdd = True
+        bdd_na_category = category
+    if bdd_na_category is not None:
+        return Setting("exempt", bdd_na_category, "")
+    return Setting("none", "", "")
+
+
+def _read_dod_text(path):
+    """Read docs/DOD.md as UTF-8 text or raise SettingBlocked."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    except (OSError, UnicodeDecodeError) as error:
+        raise SettingBlocked("docs/DOD.md cannot be read (%s); fix the file" % error)
+
+
+def _strip_dod_frontmatter(lines):
+    """Strip optional leading YAML frontmatter or raise SettingBlocked if unclosed."""
+    if not lines or lines[0].rstrip() != "---":
+        return lines
+    for index in range(1, len(lines)):
+        if lines[index].rstrip() == "---":
+            return lines[index + 1:]
+    raise SettingBlocked("docs/DOD.md has unclosed YAML frontmatter")
+
+
+def _trim_dod_stamp(body_lines):
+    """Verify trailing Stamp: vN line and return body lines before it."""
+    end = len(body_lines)
+    while end > 0 and not body_lines[end - 1].strip():
+        end -= 1
+    if end == 0:
+        raise SettingBlocked("docs/DOD.md body is empty")
+    if not DOD_STAMP_RE.match(body_lines[end - 1]):
+        raise SettingBlocked(
+            "docs/DOD.md must end with a valid Stamp: vN line (v1 or higher)"
+        )
+    return body_lines[:end - 1]
+
+
+def _parse_dod_rulings(body_lines):
+    """Return joined ruling lines from docs/DOD.md body or raise SettingBlocked."""
+    rulings = []
+    seen_ratified = False
+    can_continue = False
+    for line in _trim_dod_stamp(body_lines):
+        if not line.strip():
+            can_continue = False
+        elif line[0].isspace():
+            if not can_continue:
+                raise SettingBlocked("docs/DOD.md has an orphan continuation line")
+            rulings[-1] = rulings[-1] + " " + line.strip()
+        elif line.startswith("- "):
+            rulings.append(line[2:])
+            can_continue = True
+        elif not rulings and not seen_ratified and line.startswith("Ratified against "):
+            seen_ratified = True
+            can_continue = False
+        else:
+            raise SettingBlocked("docs/DOD.md has an unexpected line: %s" % line)
+    return rulings
+
+
+def _parse_dod_ruling_entry(ruling):
+    """Validate one ruling line and return (key, na_category_or_none)."""
+    if ": " not in ruling:
+        raise SettingBlocked("docs/DOD.md ruling is missing ': ': %s" % ruling)
+    key, value = ruling.split(": ", 1)
+    if not DOD_KEY_RE.match(key):
+        raise SettingBlocked("docs/DOD.md has an invalid key: %s" % key)
+    return key, _parse_dod_ruling_value(value)
+
+
+def _parse_dod_ruling_value(value):
+    """Validate a ruling value and return its N/A category or None."""
+    if value.rstrip() == "ALWAYS":
+        return None
+    if value.startswith(DOD_CONDITIONAL_PREFIX):
+        if value[len(DOD_CONDITIONAL_PREFIX):].strip():
+            return None
+        raise SettingBlocked("docs/DOD.md CONDITIONAL ruling has an empty trigger")
+    if value.startswith(DOD_NA_PREFIX):
+        return _parse_dod_na_value(value[len(DOD_NA_PREFIX):])
+    raise SettingBlocked("docs/DOD.md ruling has an invalid form: %s" % value)
+
+
+def _parse_dod_na_value(rest):
+    """Validate an N/A ruling suffix and return its category."""
+    category_part, sep, elaboration = rest.partition("|")
+    if not sep:
+        category = rest.strip()
+        if category in DOD_NA_CATEGORIES:
+            return category
+        raise SettingBlocked("docs/DOD.md N/A ruling has an invalid category: %s" % rest)
+    category = category_part[:-1] if category_part.endswith(" ") else ""
+    if category not in DOD_NA_CATEGORIES or not elaboration.strip():
+        raise SettingBlocked(
+            "docs/DOD.md N/A ruling has an invalid category or empty elaboration"
+        )
+    return category
 
 
 def _is_non_empty_string(value):

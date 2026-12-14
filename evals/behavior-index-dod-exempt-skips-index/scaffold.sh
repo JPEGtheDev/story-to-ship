@@ -31,7 +31,7 @@ def run_app(config):
 APP
 
 g add -A
-g commit -q -m 'chore: initial repo with DOD canon'
+g commit -q -m 'chore: initial repo with Definition of Done canon'
 git -C repo update-ref refs/remotes/origin/main HEAD
 
 g checkout -q -b feat/add-helper

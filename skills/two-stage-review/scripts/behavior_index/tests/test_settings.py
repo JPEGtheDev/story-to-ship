@@ -83,7 +83,18 @@ def _write_dod_bytes(repo, data):
     path.write_bytes(data)
 
 
-class SettingsLoadTest(unittest.TestCase):
+class _BlockedSettingTestCase(unittest.TestCase):
+    """Shared assertion helper for tests expecting load_setting to raise SettingBlocked."""
+
+    def _assert_blocked(self, repo):
+        with self.assertRaises(settings.SettingBlocked) as ctx:
+            settings.load_setting(Path(repo))
+        message = str(ctx.exception).strip()
+        self.assertTrue(message, "SettingBlocked must carry a plain-words message")
+        return message
+
+
+class SettingsLoadTest(_BlockedSettingTestCase):
     def test_project_setting_loads_kind_value_and_coverage(self):
         with tempfile.TemporaryDirectory() as tmp:
             _make_features(tmp)
@@ -121,13 +132,6 @@ class SettingsLoadTest(unittest.TestCase):
         self.assertEqual(result.kind, "project")
         self.assertEqual(result.value, "features")
         self.assertEqual(result.coverage, COVERAGE)
-
-    def _assert_blocked(self, repo):
-        with self.assertRaises(settings.SettingBlocked) as ctx:
-            settings.load_setting(Path(repo))
-        message = str(ctx.exception).strip()
-        self.assertTrue(message, "SettingBlocked must carry a plain-words message")
-        return message
 
     def test_project_and_marker_together_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -463,14 +467,7 @@ class CommandLineTest(unittest.TestCase):
         self._assert_blocked_run(proc)
 
 
-class DodCanonExemptionTest(unittest.TestCase):
-    def _assert_blocked(self, repo):
-        with self.assertRaises(settings.SettingBlocked) as ctx:
-            settings.load_setting(Path(repo))
-        message = str(ctx.exception).strip()
-        self.assertTrue(message, "SettingBlocked must carry a plain-words message")
-        return message
-
+class DodCanonExemptionTest(_BlockedSettingTestCase):
     def test_load_setting_dod_target_absent_sets_exempt_setting(self):
         # Arrange
         expected = settings.Setting("exempt", "target-absent", "")
@@ -731,6 +728,48 @@ class DodCanonExemptionTest(unittest.TestCase):
                 self._assert_blocked(tmp)
             finally:
                 os.chmod(path, 0o600)
+
+    def test_load_setting_dod_trailing_blank_lines_after_stamp_are_accepted(self):
+        # Arrange
+        expected = settings.Setting("exempt", "target-absent", "")
+        content = "- bdd-tests: N/A | category: target-absent\nStamp: v1\n\n   \n"
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            result = settings.load_setting(Path(tmp))
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_load_setting_dod_indented_line_after_blank_line_is_blocked(self):
+        # Arrange
+        content = (
+            "- bdd-tests: N/A | category: target-absent\n"
+            "\n"
+            "  indented continuation after blank line\n"
+            "Stamp: v1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            with self.assertRaises(settings.SettingBlocked) as ctx:
+                settings.load_setting(Path(tmp))
+        # Assert
+        self.assertIn("orphan continuation", str(ctx.exception))
+
+    def test_load_setting_dod_malformed_ruling_after_valid_bdd_tests_is_blocked(self):
+        # Arrange
+        content = (
+            "- bdd-tests: N/A | category: target-absent\n"
+            "- 2-stage-review: INVALID\n"
+            "Stamp: v1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_dod(tmp, content)
+            # Act
+            with self.assertRaises(settings.SettingBlocked) as ctx:
+                settings.load_setting(Path(tmp))
+        # Assert
+        self.assertIn("invalid form", str(ctx.exception))
 
 
 if __name__ == "__main__":

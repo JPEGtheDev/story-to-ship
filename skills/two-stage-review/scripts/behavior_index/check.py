@@ -2,7 +2,8 @@
 
 Every manifest chunk must be accounted for by real index lines, by note lines,
 or by exactly one none line. Every verdict line must point at a real index
-line, and a covered title must appear verbatim in some scenario text.
+line, and a covered title or near-miss title must appear verbatim in some
+scenario text.
 
 A none line is exactly "<id> | none"; a real line needs a verdict line and ends in
 one repo-relative "<path>:<line>" location. The behavior-indexer agent text states
@@ -22,6 +23,8 @@ RAISED = "raised"
 KEY_PATTERN = re.compile(r"^(\d+)#(\d+)$")
 COVERED_PATTERN = re.compile(r'^covered by "(.*)"$')
 LOCATION_PATTERN = re.compile(r"([^:]+):([1-9][0-9]*)( \(removed\))?")
+NEAR_MISS_PATTERN = re.compile(r'^near miss "([^"]*)" \| differs on:(?: (.*))?$')
+NEAR_MISS_PARTS = ("inputs", "trigger", "outcome", "side effects")
 USAGE = "usage: check.py <manifest.json> <index file> <verdict file> <scenario dir>"
 
 
@@ -132,18 +135,44 @@ def _key_violations(key, match, ids, real_counts):
     return []
 
 
+def _in_some_scenario(title, scenario_texts):
+    return any(title in text for text in scenario_texts)
+
+
+def _covered_violations(key, title, scenario_texts):
+    if not title:
+        return [f"verdict {key}: covered title is empty and names no scenario"]
+    if _in_some_scenario(title, scenario_texts):
+        return []
+    return [f'verdict {key}: covered title "{title}" is in no scenario']
+
+
+def _near_miss_violations(key, verdict, match, scenario_texts):
+    title, part = match.group(1), match.group(2)
+    if not title:
+        return [f"verdict {key}: near miss title is empty and names no scenario: {verdict}"]
+    if not _in_some_scenario(title, scenario_texts):
+        return [f'verdict {key}: near miss title "{title}" is in no scenario: {verdict}']
+    if part is None:
+        return [f"verdict {key}: near miss names no part: {verdict}"]
+    if part not in NEAR_MISS_PARTS:
+        return [
+            f'verdict {key}: near miss part "{part}" is not one of '
+            f"{', '.join(NEAR_MISS_PARTS)}: {verdict}"
+        ]
+    return []
+
+
 def _content_violations(key, verdict, scenario_texts):
     if verdict == RAISED:
         return []
-    match = COVERED_PATTERN.match(verdict)
-    if not match:
-        return [f"verdict {key}: neither covered nor raised: {verdict}"]
-    title = match.group(1)
-    if not title:
-        return [f"verdict {key}: covered title is empty and names no scenario"]
-    if any(title in text for text in scenario_texts):
-        return []
-    return [f'verdict {key}: covered title "{title}" is in no scenario']
+    covered = COVERED_PATTERN.match(verdict)
+    if covered:
+        return _covered_violations(key, covered.group(1), scenario_texts)
+    near_miss = NEAR_MISS_PATTERN.match(verdict)
+    if near_miss:
+        return _near_miss_violations(key, verdict, near_miss, scenario_texts)
+    return [f"verdict {key}: neither covered, raised nor near miss: {verdict}"]
 
 
 def _one_verdict_violations(key, ids, real_counts, verdict, scenario_texts):

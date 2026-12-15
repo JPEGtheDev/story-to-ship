@@ -39,6 +39,8 @@ Behavior is anything observable that is new or changed: an output, a side effect
 - A binary file has `"binary": true` and no files: its line is `<id> | none` and Limitations names the id.
 - A chunk with `changed_lines` 0 (a rename or mode change only) is `<id> | none`.
 - A chunk with no behavior is `<id> | none`; a chunk with behavior has no `none` line.
+- A none line is exactly `<id> | none`: nothing follows `none`, not a comment and not a reason; put a reason in Limitations.
+- The location, the last field of a behavior line, names one repo-relative path and one line number, written `<file>:<line>` (`<file>:<line> (removed)` for a deleted file); never a list of lines or of files.
 - A rename, reformat or comment change is not behavior.
 - Do not mark a line as asked for or not asked for, and do not drop a line because it looks intended.
 

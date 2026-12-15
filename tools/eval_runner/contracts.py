@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
 from typing import Any
 
@@ -25,12 +26,26 @@ class GraderSpec:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this GraderSpec to a JSON-compatible dictionary."""
-        raise NotImplementedError
+        return {
+            "name": self.name,
+            "grader_type": self.grader_type,
+            "config": copy.deepcopy(self.config),
+            "body": self.body,
+            "arm": self.arm,
+            "path": self.path,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> GraderSpec:
         """Deserialize a GraderSpec from a dictionary representation."""
-        raise NotImplementedError
+        return cls(
+            name=str(data["name"]),
+            grader_type=str(data["grader_type"]),
+            config=copy.deepcopy(dict(data["config"])),
+            body=str(data["body"]),
+            arm=str(data.get("arm", "with")),
+            path=str(data.get("path", "")),
+        )
 
 
 @dataclass(frozen=True)
@@ -52,12 +67,39 @@ class CaseSpec:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this CaseSpec to a JSON-compatible dictionary."""
-        raise NotImplementedError
+        return {
+            "name": self.name,
+            "schema_version": self.schema_version,
+            "case_dir": self.case_dir,
+            "scaffold_script": self.scaffold_script,
+            "prompt": self.prompt,
+            "max_turns": self.max_turns,
+            "allowed_tools": list(self.allowed_tools),
+            "graders": [grader.to_dict() for grader in self.graders],
+            "description": self.description,
+            "tags": list(self.tags),
+            "skip": copy.deepcopy(self.skip) if self.skip is not None else None,
+            "bin_label": self.bin_label,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CaseSpec:
         """Deserialize a CaseSpec from a dictionary representation."""
-        raise NotImplementedError
+        raw_skip = data.get("skip")
+        return cls(
+            name=str(data["name"]),
+            schema_version=str(data["schema_version"]),
+            case_dir=str(data["case_dir"]),
+            scaffold_script=str(data["scaffold_script"]),
+            prompt=str(data["prompt"]),
+            max_turns=int(data["max_turns"]),
+            allowed_tools=tuple(str(item) for item in data["allowed_tools"]),
+            graders=tuple(GraderSpec.from_dict(item) for item in data["graders"]),
+            description=str(data.get("description", "")),
+            tags=tuple(str(item) for item in data.get("tags", ())),
+            skip=copy.deepcopy(dict(raw_skip)) if raw_skip is not None else None,
+            bin_label=str(data.get("bin_label", "")),
+        )
 
 
 @dataclass(frozen=True)
@@ -69,12 +111,18 @@ class ToolInvocation:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this ToolInvocation to a JSON-compatible dictionary."""
-        raise NotImplementedError
+        return {
+            "tool": self.tool,
+            "input": copy.deepcopy(self.input),
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ToolInvocation:
         """Deserialize a ToolInvocation from a dictionary representation."""
-        raise NotImplementedError
+        return cls(
+            tool=str(data["tool"]),
+            input=copy.deepcopy(dict(data["input"])),
+        )
 
 
 @dataclass(frozen=True)
@@ -96,12 +144,47 @@ class CanonicalTrace:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this CanonicalTrace to a JSON-compatible dictionary."""
-        raise NotImplementedError
+        return {
+            "case_id": self.case_id,
+            "harness": self.harness,
+            "arm": self.arm,
+            "exit_status": self.exit_status,
+            "tool_invocations": [inv.to_dict() for inv in self.tool_invocations],
+            "assistant_final_message": self.assistant_final_message,
+            "full_trace_text": self.full_trace_text,
+            "rate_limited": self.rate_limited,
+            "timed_out": self.timed_out,
+            "workspace_snapshot": (
+                copy.deepcopy(self.workspace_snapshot)
+                if self.workspace_snapshot is not None
+                else None
+            ),
+            "duration_seconds": self.duration_seconds,
+            "schema_version": self.schema_version,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CanonicalTrace:
         """Deserialize a CanonicalTrace from a dictionary representation."""
-        raise NotImplementedError
+        raw_snapshot = data.get("workspace_snapshot")
+        return cls(
+            case_id=str(data["case_id"]),
+            harness=str(data["harness"]),
+            arm=str(data["arm"]),
+            exit_status=int(data["exit_status"]),
+            tool_invocations=tuple(
+                ToolInvocation.from_dict(item) for item in data["tool_invocations"]
+            ),
+            assistant_final_message=str(data["assistant_final_message"]),
+            full_trace_text=str(data["full_trace_text"]),
+            rate_limited=bool(data.get("rate_limited", False)),
+            timed_out=bool(data.get("timed_out", False)),
+            workspace_snapshot=(
+                copy.deepcopy(dict(raw_snapshot)) if raw_snapshot is not None else None
+            ),
+            duration_seconds=float(data.get("duration_seconds", 0.0)),
+            schema_version=str(data.get("schema_version", SCHEMA_VERSION)),
+        )
 
 
 @dataclass(frozen=True)
@@ -117,12 +200,27 @@ class GraderResult:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this GraderResult to a JSON-compatible dictionary."""
-        raise NotImplementedError
+        return {
+            "name": self.name,
+            "grader_type": self.grader_type,
+            "passed": self.passed,
+            "skipped": self.skipped,
+            "details": self.details,
+            "votes": list(self.votes),
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> GraderResult:
         """Deserialize a GraderResult from a dictionary representation."""
-        raise NotImplementedError
+        raw_passed = data["passed"]
+        return cls(
+            name=str(data["name"]),
+            grader_type=str(data["grader_type"]),
+            passed=bool(raw_passed) if raw_passed is not None else None,
+            skipped=bool(data.get("skipped", False)),
+            details=str(data.get("details", "")),
+            votes=tuple(bool(vote) for vote in data.get("votes", ())),
+        )
 
 
 @dataclass(frozen=True)
@@ -137,12 +235,24 @@ class RunKey:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this RunKey to a JSON-compatible dictionary."""
-        raise NotImplementedError
+        return {
+            "case_id": self.case_id,
+            "harness": self.harness,
+            "arm": self.arm,
+            "run_index": self.run_index,
+            "judge": self.judge,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> RunKey:
         """Deserialize a RunKey from a dictionary representation."""
-        raise NotImplementedError
+        return cls(
+            case_id=str(data["case_id"]),
+            harness=str(data["harness"]),
+            arm=str(data["arm"]),
+            run_index=int(data["run_index"]),
+            judge=str(data["judge"]),
+        )
 
 
 @dataclass(frozen=True)
@@ -160,12 +270,34 @@ class CheckpointRecord:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this CheckpointRecord to a JSON-compatible dictionary."""
-        raise NotImplementedError
+        return {
+            "run_key": self.run_key.to_dict(),
+            "trace": self.trace.to_dict(),
+            "grader_results": [result.to_dict() for result in self.grader_results],
+            "score": self.score,
+            "passed": self.passed,
+            "unscored": self.unscored,
+            "timestamp": self.timestamp,
+            "schema_version": self.schema_version,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CheckpointRecord:
         """Deserialize a CheckpointRecord from a dictionary representation."""
-        raise NotImplementedError
+        raw_score = data["score"]
+        raw_passed = data["passed"]
+        return cls(
+            run_key=RunKey.from_dict(data["run_key"]),
+            trace=CanonicalTrace.from_dict(data["trace"]),
+            grader_results=tuple(
+                GraderResult.from_dict(item) for item in data["grader_results"]
+            ),
+            score=float(raw_score) if raw_score is not None else None,
+            passed=bool(raw_passed) if raw_passed is not None else None,
+            unscored=bool(data["unscored"]),
+            timestamp=str(data["timestamp"]),
+            schema_version=str(data.get("schema_version", SCHEMA_VERSION)),
+        )
 
 
 @dataclass(frozen=True)
@@ -183,9 +315,27 @@ class AggregateReport:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this AggregateReport to a JSON-compatible dictionary."""
-        raise NotImplementedError
+        return {
+            "schema_version": self.schema_version,
+            "timestamp": self.timestamp,
+            "threshold": self.threshold,
+            "meets_threshold": self.meets_threshold,
+            "total_runs": self.total_runs,
+            "cases": copy.deepcopy(self.cases),
+            "summary": copy.deepcopy(self.summary),
+            "skipped_cases": list(self.skipped_cases),
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AggregateReport:
         """Deserialize an AggregateReport from a dictionary representation."""
-        raise NotImplementedError
+        return cls(
+            schema_version=str(data["schema_version"]),
+            timestamp=str(data["timestamp"]),
+            threshold=float(data["threshold"]),
+            meets_threshold=bool(data["meets_threshold"]),
+            total_runs=int(data["total_runs"]),
+            cases=copy.deepcopy(dict(data["cases"])),
+            summary=copy.deepcopy(dict(data["summary"])),
+            skipped_cases=tuple(str(item) for item in data.get("skipped_cases", ())),
+        )

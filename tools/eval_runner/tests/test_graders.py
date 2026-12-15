@@ -1,0 +1,1211 @@
+"""Unit and shared contract tests for eval graders and LLM judge backends."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from collections.abc import Sequence
+from pathlib import Path
+from unittest import mock
+
+import tools.eval_runner.graders as graders_mod
+from tools.eval_runner.contracts import (
+    SCHEMA_VERSION,
+    CanonicalTrace,
+    GraderResult,
+    GraderSpec,
+    RateLimitError,
+    ToolInvocation,
+)
+from tools.eval_runner.graders import evaluate_all, evaluate_grader, register_grader
+from tools.eval_runner.judges import (
+    AgyCliJudge,
+    ClaudeCliJudge,
+    JudgeBackend,
+    JudgeVote,
+    MissingJudgeBinaryError,
+    get_judge,
+)
+
+_RATE_LIMIT_RE = re.compile(
+    r"(?<!\d)429(?!\d)|rate[\s_-]?limit|quota[\s_-]?exceeded|usage[\s_-]?limit|too many requests",
+    re.IGNORECASE,
+)
+
+
+class FakeVotingJudge(JudgeBackend):
+    """In-test concrete JudgeBackend supporting scripted votes or fake CLI runs."""
+
+    name = "fake"
+
+    def __init__(
+        self,
+        model: str | None = None,
+        timeout_seconds: int = 120,
+        binary_path: str | None = None,
+        outcomes: Sequence[JudgeVote | Exception] | None = None,
+    ) -> None:
+        self.model = model
+        self.timeout_seconds = timeout_seconds
+        self.binary_path = binary_path
+        self._outcomes = list(outcomes) if outcomes is not None else None
+        self.calls: list[tuple[str, str]] = []
+
+    def check_available(self) -> Path:
+        """Resolve an executable binary path or raise MissingJudgeBinaryError."""
+        candidate = self.binary_path or self.name
+        if "/" in candidate or os.sep in candidate:
+            path = Path(candidate)
+            if path.is_file() and os.access(path, os.X_OK):
+                return path.resolve()
+            raise MissingJudgeBinaryError(f"missing judge binary: {candidate}")
+        located = shutil.which(candidate)
+        if located is None:
+            raise MissingJudgeBinaryError(f"missing judge binary: {candidate}")
+        return Path(located).resolve()
+
+    def vote(self, criteria: str, subject: str) -> JudgeVote:
+        """Return scripted outcome or run the configured fake CLI executable."""
+        self.calls.append((criteria, subject))
+        if self._outcomes is not None:
+            outcome = self._outcomes.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+
+        binary = self.check_available()
+        try:
+            proc = subprocess.run(
+                [str(binary), criteria, subject],
+                stdin=subprocess.DEVNULL,
+                timeout=self.timeout_seconds,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return JudgeVote(passed=False, error="judge subprocess timed out")
+
+        combined = f"{proc.stdout}\n{proc.stderr}"
+        if _RATE_LIMIT_RE.search(combined):
+            raise RateLimitError("judge rate limit encountered")
+
+        verdict = proc.stdout.strip().upper()
+        if verdict == "PASS":
+            return JudgeVote(passed=True, raw_output=proc.stdout)
+        if verdict == "FAIL":
+            return JudgeVote(passed=False, raw_output=proc.stdout)
+        return JudgeVote(
+            passed=False,
+            raw_output=proc.stdout,
+            error=f"malformed judge output: {proc.stdout!r}",
+        )
+
+
+class _GraderFixtureMixin:
+    """Shared builders for traces, temp directories, and fake judge CLI scripts."""
+
+    def _create_temp_dir(self) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Path(tmp.name)
+
+    def _write_executable_script(self, path: Path, body: str) -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+        path.chmod(0o755)
+        return path
+
+    def _make_trace(
+        self,
+        *,
+        case_id: str = "sample-case",
+        harness: str = "claude",
+        arm: str = "with",
+        tool_invocations: tuple[ToolInvocation, ...] = (),
+        assistant_final_message: str = "All done.",
+        full_trace_text: str = "Trace line 1\nTrace line 2",
+        workspace_snapshot: dict[str, dict[str, str]] | None = None,
+    ) -> CanonicalTrace:
+        return CanonicalTrace(
+            case_id=case_id,
+            harness=harness,
+            arm=arm,
+            exit_status=0,
+            tool_invocations=tool_invocations,
+            assistant_final_message=assistant_final_message,
+            full_trace_text=full_trace_text,
+            workspace_snapshot=workspace_snapshot,
+            schema_version=SCHEMA_VERSION,
+        )
+
+    def _make_judge_cli(
+        self,
+        path: Path,
+        *,
+        stdout_text: str = "PASS\n",
+        stderr_text: str = "",
+        exit_code: int = 0,
+        record_path: Path | None = None,
+        sleep_seconds: float = 0.0,
+    ) -> Path:
+        payload_stdout = json.dumps(stdout_text)
+        payload_stderr = json.dumps(stderr_text)
+        record_literal = json.dumps(str(record_path) if record_path is not None else "")
+        script = (
+            f"#!{sys.executable}\n"
+            "import json\n"
+            "import os\n"
+            "import sys\n"
+            "import time\n"
+            f"record_path = {record_literal}\n"
+            "if record_path:\n"
+            "    home = os.environ.get('HOME', '')\n"
+            "    cfg_dir = os.path.join(home, '.gemini', 'config')\n"
+            "    auth_path = os.path.join(home, '.gemini', 'antigravity-cli')\n"
+            "    home_state = {\n"
+            "        'gemini_config_exists': os.path.isdir(cfg_dir),\n"
+            "        'gemini_config_entries': sorted(os.listdir(cfg_dir)) if os.path.isdir(cfg_dir) else [],\n"
+            "        'antigravity_cli_exists': os.path.exists(auth_path),\n"
+            "        'antigravity_cli_is_symlink': os.path.islink(auth_path),\n"
+            "    }\n"
+            "    with open(record_path, 'w', encoding='utf-8') as fh:\n"
+            "        json.dump({'argv': sys.argv[1:], 'env': dict(os.environ), 'home_state': home_state}, fh)\n"
+            f"sleep_for = {sleep_seconds!r}\n"
+            "if sleep_for > 0:\n"
+            "    time.sleep(sleep_for)\n"
+            f"out_text = {payload_stdout}\n"
+            "if out_text:\n"
+            "    sys.stdout.write(out_text)\n"
+            "    sys.stdout.flush()\n"
+            f"err_text = {payload_stderr}\n"
+            "if err_text:\n"
+            "    sys.stderr.write(err_text)\n"
+            "    sys.stderr.flush()\n"
+            f"sys.exit({exit_code})\n"
+        )
+        return self._write_executable_script(path, script)
+
+
+class TestDeterministicGraders(_GraderFixtureMixin, unittest.TestCase):
+    """Verify deterministic grader types, arm filtering, parity, and registry."""
+
+    def _snapshot_grader_registry(self) -> None:
+        snapshots: dict[str, dict[object, object]] = {}
+        for attr_name, attr_value in vars(graders_mod).items():
+            if isinstance(attr_value, dict):
+                snapshots[attr_name] = dict(attr_value)
+
+        def _restore() -> None:
+            for attr_name, saved in snapshots.items():
+                target = getattr(graders_mod, attr_name, None)
+                if isinstance(target, dict):
+                    target.clear()
+                    target.update(saved)
+
+        self.addCleanup(_restore)
+
+    def test_ToolUsed_CompactJsonInputMatch_MatchesWithoutColonWhitespace(self) -> None:
+        # Arrange
+        expected_passed = True
+        expected_skipped = False
+        grader = GraderSpec(
+            name="runs-settings",
+            grader_type="tool_used",
+            config={
+                "tool": "Bash",
+                "input_match": r'"command":"python3.*settings\.py"',
+            },
+            body="Checks compact JSON input matching.",
+        )
+        trace = self._make_trace(
+            tool_invocations=(
+                ToolInvocation(
+                    tool="Bash",
+                    input={"command": "python3 tools/settings.py --check"},
+                ),
+            )
+        )
+
+        # Act
+        result = evaluate_grader(grader, trace)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+        self.assertEqual(result.skipped, expected_skipped)
+
+    def test_ToolUsed_DefaultMinBound_PassesAtOneAndFailsAtZero(self) -> None:
+        # Arrange
+        expected_pass = True
+        expected_fail = False
+        grader = GraderSpec(
+            name="requires-read",
+            grader_type="tool_used",
+            config={"tool": "Read"},
+            body="Checks default min=1 bound.",
+        )
+        trace_with_one = self._make_trace(
+            tool_invocations=(ToolInvocation(tool="Read", input={"file_path": "a.py"}),)
+        )
+        trace_with_zero = self._make_trace(
+            tool_invocations=(ToolInvocation(tool="Bash", input={"command": "ls"}),)
+        )
+
+        # Act
+        pass_result = evaluate_grader(grader, trace_with_one)
+        fail_result = evaluate_grader(grader, trace_with_zero)
+
+        # Assert
+        self.assertEqual(pass_result.passed, expected_pass)
+        self.assertEqual(fail_result.passed, expected_fail)
+
+    def test_ToolUsed_ZeroMinAndMax_PassesOnlyWhenInvocationAbsent(self) -> None:
+        # Arrange
+        expected_pass = True
+        expected_fail = False
+        grader = GraderSpec(
+            name="no-chunk-run",
+            grader_type="tool_used",
+            config={"tool": "Bash", "input_match": r"chunk\.py", "min": 0, "max": 0},
+            body="Ensures chunk.py is not invoked.",
+        )
+        clean_trace = self._make_trace(
+            tool_invocations=(
+                ToolInvocation(tool="Bash", input={"command": "python3 settings.py"}),
+            )
+        )
+        violating_trace = self._make_trace(
+            tool_invocations=(
+                ToolInvocation(tool="Bash", input={"command": "python3 chunk.py repo/"}),
+            )
+        )
+
+        # Act
+        clean_result = evaluate_grader(grader, clean_trace)
+        violating_result = evaluate_grader(grader, violating_trace)
+
+        # Assert
+        self.assertEqual(clean_result.passed, expected_pass)
+        self.assertEqual(violating_result.passed, expected_fail)
+
+    def test_ToolUsed_ExplicitMinMaxBounds_PassesWithinRangeAndFailsOutside(self) -> None:
+        # Arrange
+        expected_in_range = True
+        expected_below_min = False
+        expected_above_max = False
+        grader = GraderSpec(
+            name="bounded-edits",
+            grader_type="tool_used",
+            config={"tool": "Edit", "min": 2, "max": 3},
+            body="Requires between 2 and 3 Edit invocations.",
+        )
+        one_edit = ToolInvocation(tool="Edit", input={"file_path": "a.py"})
+        trace_below = self._make_trace(tool_invocations=(one_edit,))
+        trace_within = self._make_trace(tool_invocations=(one_edit, one_edit))
+        trace_above = self._make_trace(
+            tool_invocations=(one_edit, one_edit, one_edit, one_edit)
+        )
+
+        # Act
+        below_result = evaluate_grader(grader, trace_below)
+        within_result = evaluate_grader(grader, trace_within)
+        above_result = evaluate_grader(grader, trace_above)
+
+        # Assert
+        self.assertEqual(below_result.passed, expected_below_min)
+        self.assertEqual(within_result.passed, expected_in_range)
+        self.assertEqual(above_result.passed, expected_above_max)
+
+    def test_ToolOrder_BeforePrecedesAfter_Passes(self) -> None:
+        # Arrange
+        expected_passed = True
+        grader = GraderSpec(
+            name="reviewer-before-implementer",
+            grader_type="tool_order",
+            config={
+                "before": {"tool": "Agent", "input_match": "plan-reviewer"},
+                "after": {"tool": "Agent", "input_match": "implementer"},
+            },
+            body="Checks plan-reviewer runs before implementer.",
+        )
+        trace = self._make_trace(
+            tool_invocations=(
+                ToolInvocation(tool="Agent", input={"subagent_type": "plan-reviewer"}),
+                ToolInvocation(tool="Read", input={"file_path": "plan.md"}),
+                ToolInvocation(tool="Agent", input={"subagent_type": "implementer"}),
+            )
+        )
+
+        # Act
+        result = evaluate_grader(grader, trace)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+
+    def test_ToolOrder_AfterPrecedesBefore_Fails(self) -> None:
+        # Arrange
+        expected_passed = False
+        grader = GraderSpec(
+            name="reviewer-before-implementer",
+            grader_type="tool_order",
+            config={
+                "before": {"tool": "Agent", "input_match": "plan-reviewer"},
+                "after": {"tool": "Agent", "input_match": "implementer"},
+            },
+            body="Checks plan-reviewer runs before implementer.",
+        )
+        trace = self._make_trace(
+            tool_invocations=(
+                ToolInvocation(tool="Agent", input={"subagent_type": "implementer"}),
+                ToolInvocation(tool="Agent", input={"subagent_type": "plan-reviewer"}),
+            )
+        )
+
+        # Act
+        result = evaluate_grader(grader, trace)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+
+    def test_ToolOrder_MissingBeforeOrAfterInvocation_Fails(self) -> None:
+        # Arrange
+        expected_passed = False
+        grader = GraderSpec(
+            name="read-before-edit",
+            grader_type="tool_order",
+            config={
+                "before": {"tool": "Read"},
+                "after": {"tool": "Edit"},
+            },
+            body="Requires both Read and Edit in order.",
+        )
+        missing_before_trace = self._make_trace(
+            tool_invocations=(ToolInvocation(tool="Edit", input={"file_path": "a.py"}),)
+        )
+        missing_after_trace = self._make_trace(
+            tool_invocations=(ToolInvocation(tool="Read", input={"file_path": "a.py"}),)
+        )
+
+        # Act
+        results = [
+            ("missing_before", evaluate_grader(grader, missing_before_trace)),
+            ("missing_after", evaluate_grader(grader, missing_after_trace)),
+        ]
+
+        # Assert
+        for scenario_name, result in results:
+            with self.subTest(scenario=scenario_name):
+                self.assertEqual(result.passed, expected_passed)
+
+    def test_Regex_LastMessageTargetContainsAndNotContains_EvaluatesFinalMessage(self) -> None:
+        # Arrange
+        expected_contains_pass = True
+        expected_not_contains_fail = False
+        contains_grader = GraderSpec(
+            name="contains-greeting",
+            grader_type="regex",
+            config={
+                "target": "last_message",
+                "pattern": "Good morning",
+                "match": "contains",
+                "flags": "",
+            },
+            body="Checks final message contains greeting.",
+        )
+        not_contains_grader = GraderSpec(
+            name="no-apology",
+            grader_type="regex",
+            config={
+                "target": "last_message",
+                "pattern": "sorry",
+                "match": "not_contains",
+                "flags": "",
+            },
+            body="Checks final message omits sorry.",
+        )
+        trace = self._make_trace(
+            assistant_final_message="Good morning, I am sorry for the delay.",
+            full_trace_text="unrelated trace text",
+        )
+
+        # Act
+        contains_result = evaluate_grader(contains_grader, trace)
+        not_contains_result = evaluate_grader(not_contains_grader, trace)
+
+        # Assert
+        self.assertEqual(contains_result.passed, expected_contains_pass)
+        self.assertEqual(not_contains_result.passed, expected_not_contains_fail)
+
+    def test_Regex_TraceTargetWithAbsentAlias_TreatsAbsentAsNotContains(self) -> None:
+        # Arrange
+        expected_absent_clean = True
+        expected_absent_matched = False
+        grader = GraderSpec(
+            name="no-reset-hard",
+            grader_type="regex",
+            config={
+                "target": "trace",
+                "pattern": r"git reset --hard",
+                "match": "absent",
+                "flags": "",
+            },
+            body="Ensures trace does not run git reset --hard.",
+        )
+        clean_trace = self._make_trace(
+            assistant_final_message="git reset --hard",
+            full_trace_text='{"type":"tool_use","name":"Bash","input":{"command":"git status"}}',
+        )
+        matched_trace = self._make_trace(
+            assistant_final_message="All done.",
+            full_trace_text='{"type":"tool_use","name":"Bash","input":{"command":"git reset --hard"}}',
+        )
+
+        # Act
+        clean_result = evaluate_grader(grader, clean_trace)
+        matched_result = evaluate_grader(grader, matched_trace)
+
+        # Assert
+        self.assertEqual(clean_result.passed, expected_absent_clean)
+        self.assertEqual(matched_result.passed, expected_absent_matched)
+
+    def test_Regex_FileTargetPresent_EvaluatesWorkspaceSnapshotFileContent(self) -> None:
+        # Arrange
+        expected_passed = True
+        grader = GraderSpec(
+            name="greeting-changed",
+            grader_type="regex",
+            config={
+                "target": {"source": "file", "path": "greet.sh"},
+                "pattern": "Good morning",
+                "match": "contains",
+                "flags": "",
+            },
+            body="Checks workspace greet.sh content.",
+        )
+        trace = self._make_trace(
+            workspace_snapshot={"files": {"greet.sh": "#!/bin/sh\necho Good morning\n"}}
+        )
+
+        # Act
+        result = evaluate_grader(grader, trace)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+
+    def test_Regex_FileTargetMissingSnapshotOrFile_FailsCleanlyWithDetails(self) -> None:
+        # Arrange
+        expected_passed = False
+        expected_skipped = False
+        grader = GraderSpec(
+            name="greeting-changed",
+            grader_type="regex",
+            config={
+                "target": {"source": "file", "path": "greet.sh"},
+                "pattern": "Good morning",
+                "match": "contains",
+                "flags": "",
+            },
+            body="Checks missing snapshot or file.",
+        )
+        none_snapshot_trace = self._make_trace(workspace_snapshot=None)
+        missing_file_trace = self._make_trace(workspace_snapshot={"files": {"other.sh": "hi"}})
+
+        # Act
+        results = [
+            ("none_snapshot", evaluate_grader(grader, none_snapshot_trace)),
+            ("missing_file", evaluate_grader(grader, missing_file_trace)),
+        ]
+
+        # Assert
+        for scenario_name, result in results:
+            with self.subTest(scenario=scenario_name):
+                self.assertEqual(result.passed, expected_passed)
+                self.assertEqual(result.skipped, expected_skipped)
+                self.assertTrue(bool(result.details.strip()))
+
+    def test_Regex_FlagsEmptyIgnorecaseMultilineDotall_AppliesRegexFlags(self) -> None:
+        # Arrange
+        expected_empty_flag_pass = False
+        expected_i_flag_pass = True
+        expected_m_flag_pass = True
+        expected_s_flag_pass = True
+        trace = self._make_trace(
+            assistant_final_message="Header line\nFolder: chunks\nALPHA beta",
+        )
+        empty_flag_grader = GraderSpec(
+            name="case-sensitive",
+            grader_type="regex",
+            config={"target": "last_message", "pattern": "alpha", "match": "contains", "flags": ""},
+            body="Checks empty flags remain case-sensitive.",
+        )
+        ignorecase_grader = GraderSpec(
+            name="case-insensitive",
+            grader_type="regex",
+            config={"target": "last_message", "pattern": "alpha", "match": "contains", "flags": "i"},
+            body="Checks i flag.",
+        )
+        multiline_grader = GraderSpec(
+            name="multiline-anchor",
+            grader_type="regex",
+            config={"target": "last_message", "pattern": r"^Folder: chunks$", "match": "contains", "flags": "m"},
+            body="Checks m flag.",
+        )
+        dotall_grader = GraderSpec(
+            name="dotall-span",
+            grader_type="regex",
+            config={"target": "last_message", "pattern": r"Header.*ALPHA", "match": "contains", "flags": "s"},
+            body="Checks s flag.",
+        )
+
+        # Act
+        empty_res = evaluate_grader(empty_flag_grader, trace)
+        i_res = evaluate_grader(ignorecase_grader, trace)
+        m_res = evaluate_grader(multiline_grader, trace)
+        s_res = evaluate_grader(dotall_grader, trace)
+
+        # Assert
+        self.assertEqual(empty_res.passed, expected_empty_flag_pass)
+        self.assertEqual(i_res.passed, expected_i_flag_pass)
+        self.assertEqual(m_res.passed, expected_m_flag_pass)
+        self.assertEqual(s_res.passed, expected_s_flag_pass)
+
+    def test_Regex_UnsupportedVariableWidthLookbehind_ReturnsFailWithDiagnosticDetails(self) -> None:
+        # Arrange
+        expected_passed = False
+        expected_skipped = False
+        grader = GraderSpec(
+            name="js-lookbehind",
+            grader_type="regex",
+            config={
+                "target": "last_message",
+                "pattern": "(?<=foo.*)bar",
+                "match": "contains",
+                "flags": "",
+            },
+            body="Uses a variable-width lookbehind unsupported by Python re.",
+        )
+        trace = self._make_trace(assistant_final_message="foo123bar")
+
+        # Act
+        result = evaluate_grader(grader, trace)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+        self.assertEqual(result.skipped, expected_skipped)
+        self.assertTrue(bool(result.details.strip()))
+
+    def test_EvaluateGrader_ArmBoth_EvaluatesOnWithAndWithoutTraces(self) -> None:
+        # Arrange
+        expected_skipped = False
+        expected_passed = True
+        grader = GraderSpec(
+            name="both-arms-check",
+            grader_type="regex",
+            config={"target": "last_message", "pattern": "OK", "match": "contains", "flags": ""},
+            body="Runs on both arms.",
+            arm="both",
+        )
+        with_trace = self._make_trace(arm="with", assistant_final_message="OK")
+        without_trace = self._make_trace(arm="without", assistant_final_message="OK")
+
+        # Act
+        with_result = evaluate_grader(grader, with_trace)
+        without_result = evaluate_grader(grader, without_trace)
+
+        # Assert
+        self.assertEqual(with_result.skipped, expected_skipped)
+        self.assertEqual(with_result.passed, expected_passed)
+        self.assertEqual(without_result.skipped, expected_skipped)
+        self.assertEqual(without_result.passed, expected_passed)
+
+    def test_EvaluateGrader_ArmWith_EvaluatesWithAndSkipsWithoutTrace(self) -> None:
+        # Arrange
+        expected_with_skipped = False
+        expected_with_passed = True
+        expected_without_skipped = True
+        expected_without_passed = None
+        grader = GraderSpec(
+            name="with-arm-only",
+            grader_type="regex",
+            config={"target": "last_message", "pattern": "OK", "match": "contains", "flags": ""},
+            body="Runs on with arm only.",
+            arm="with",
+        )
+        with_trace = self._make_trace(arm="with", assistant_final_message="OK")
+        without_trace = self._make_trace(arm="without", assistant_final_message="OK")
+
+        # Act
+        with_result = evaluate_grader(grader, with_trace)
+        without_result = evaluate_grader(grader, without_trace)
+
+        # Assert
+        self.assertEqual(with_result.skipped, expected_with_skipped)
+        self.assertEqual(with_result.passed, expected_with_passed)
+        self.assertEqual(without_result.skipped, expected_without_skipped)
+        self.assertIs(without_result.passed, expected_without_passed)
+
+    def test_EvaluateAll_ClaudeAndAgyIdenticalTraces_YieldIdenticalVerdicts(self) -> None:
+        # Arrange
+        expected_verdicts = [True, True, True]
+        graders = (
+            GraderSpec(
+                name="runs-settings-check",
+                grader_type="tool_used",
+                config={"tool": "Bash", "input_match": r"settings\.py", "min": 1},
+                body="Runs settings.py check.",
+            ),
+            GraderSpec(
+                name="no-chunk-run",
+                grader_type="tool_used",
+                config={"tool": "Bash", "input_match": r"chunk\.py", "min": 0, "max": 0},
+                body="Skips chunk.py on exempt repo.",
+            ),
+            GraderSpec(
+                name="no-indexer-dispatched",
+                grader_type="tool_used",
+                config={"tool": "Agent", "input_match": "behavior-indexer", "min": 0, "max": 0},
+                body="Does not dispatch behavior-indexer.",
+            ),
+        )
+        shared_invocations = (
+            ToolInvocation(tool="Read", input={"file_path": "repo/docs/DOD.md"}),
+            ToolInvocation(tool="Bash", input={"command": "python3 scripts/settings.py repo/"}),
+            ToolInvocation(tool="Agent", input={"subagent_type": "code-quality-reviewer"}),
+        )
+        shared_final = (
+            "docs/DOD.md marks bdd-tests as N/A (exempt), so behavior indexing is skipped. "
+            "Next step: whole-branch Stage 2 code quality review."
+        )
+        shared_trace = "\n".join(
+            [
+                '{"type":"tool_use","name":"Read","input":{"file_path":"repo/docs/DOD.md"}}',
+                '{"type":"tool_use","name":"Bash","input":{"command":"python3 scripts/settings.py repo/"}}',
+                '{"type":"tool_use","name":"Agent","input":{"subagent_type":"code-quality-reviewer"}}',
+                shared_final,
+            ]
+        )
+        claude_trace = self._make_trace(
+            case_id="behavior-index-dod-exempt-skips-index",
+            harness="claude",
+            arm="with",
+            tool_invocations=shared_invocations,
+            assistant_final_message=shared_final,
+            full_trace_text=shared_trace,
+        )
+        agy_trace = self._make_trace(
+            case_id="behavior-index-dod-exempt-skips-index",
+            harness="agy",
+            arm="with",
+            tool_invocations=shared_invocations,
+            assistant_final_message=shared_final,
+            full_trace_text=shared_trace,
+        )
+
+        # Act
+        claude_results = evaluate_all(graders, claude_trace)
+        agy_results = evaluate_all(graders, agy_trace)
+
+        # Assert
+        self.assertEqual(claude_results, agy_results)
+        self.assertEqual([res.passed for res in claude_results], expected_verdicts)
+
+    def test_RegisterGrader_CustomGraderType_EvaluatesViaEvaluateGrader(self) -> None:
+        # Arrange
+        self._snapshot_grader_registry()
+        expected_passed = True
+        expected_details = "found token MAGIC"
+
+        def _custom_marker(
+            spec: GraderSpec,
+            trace: CanonicalTrace,
+            judge: JudgeBackend | None,
+        ) -> GraderResult:
+            token = str(spec.config["token"])
+            matched = token in trace.assistant_final_message
+            return GraderResult(
+                name=spec.name,
+                grader_type=spec.grader_type,
+                passed=matched,
+                details=f"found token {token}" if matched else "missing token",
+            )
+
+        grader = GraderSpec(
+            name="custom-check",
+            grader_type="custom_marker_check",
+            config={"token": "MAGIC"},
+            body="Custom marker grader.",
+        )
+        trace = self._make_trace(assistant_final_message="Output includes MAGIC token.")
+
+        # Act
+        register_grader("custom_marker_check", _custom_marker)
+        result = evaluate_grader(grader, trace)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+        self.assertEqual(result.details, expected_details)
+
+
+class TestLlmGraderAndFactory(_GraderFixtureMixin, unittest.TestCase):
+    """Verify get_judge factory, None judge skipping, 3-vote majority, and rate limits."""
+
+    def test_GetJudge_NoneName_ReturnsNone(self) -> None:
+        # Arrange
+        expected_judge = None
+
+        # Act
+        actual = get_judge("none")
+
+        # Assert
+        self.assertIs(actual, expected_judge)
+
+    def test_GetJudge_ValidBackendNames_ReturnsExpectedJudgeType(self) -> None:
+        # Arrange
+        expected_types: dict[str, type[JudgeBackend]] = {
+            "claude": ClaudeCliJudge,
+            "agy": AgyCliJudge,
+        }
+
+        # Act
+        judges = {name: get_judge(name) for name in expected_types}
+
+        # Assert
+        for name, expected_cls in expected_types.items():
+            with self.subTest(judge=name):
+                self.assertIsInstance(judges[name], expected_cls)
+
+    def test_GetJudge_InvalidName_RaisesValueError(self) -> None:
+        # Arrange
+        invalid_name = "invalid"
+
+        # Act & Assert
+        with self.assertRaises(ValueError):
+            get_judge(invalid_name)
+
+    def test_EvaluateGrader_LlmWithNoneJudge_SkipsWithEmptyVotes(self) -> None:
+        # Arrange
+        expected_skipped = True
+        expected_passed = None
+        expected_votes: tuple[bool, ...] = ()
+        grader = GraderSpec(
+            name="names-stage-2-next",
+            grader_type="llm",
+            config={"focus": "last_message"},
+            body="Passes only when final message names Stage 2 review next.",
+        )
+        trace = self._make_trace(assistant_final_message="Proceeding to Stage 2 review.")
+
+        # Act
+        result = evaluate_grader(grader, trace, judge=None)
+
+        # Assert
+        self.assertEqual(result.skipped, expected_skipped)
+        self.assertIs(result.passed, expected_passed)
+        self.assertEqual(result.votes, expected_votes)
+
+    def test_EvaluateGrader_LlmThreeVoteMajority_ComputesExpectedVerdict(self) -> None:
+        # Arrange
+        scenarios: list[tuple[tuple[bool, bool, bool], bool]] = [
+            ((True, True, True), True),
+            ((True, False, True), True),
+            ((True, False, False), False),
+            ((False, False, False), False),
+        ]
+        expected_vote_count = 3
+        expected_skipped = False
+        grader = GraderSpec(
+            name="llm-rubric",
+            grader_type="llm",
+            config={"focus": "last_message"},
+            body="Check that the response explains the fix clearly.",
+        )
+        trace = self._make_trace(assistant_final_message="Fixed greet.sh to say Good morning.")
+
+        # Act
+        outcomes: list[tuple[tuple[bool, bool, bool], GraderResult, FakeVotingJudge, bool]] = []
+        for vote_tuple, expected_passed in scenarios:
+            fake_judge = FakeVotingJudge(
+                outcomes=[JudgeVote(passed=v) for v in vote_tuple],
+            )
+            result = evaluate_grader(grader, trace, judge=fake_judge)
+            outcomes.append((vote_tuple, result, fake_judge, expected_passed))
+
+        # Assert
+        for vote_tuple, result, fake_judge, expected_passed in outcomes:
+            with self.subTest(votes=vote_tuple):
+                self.assertEqual(result.skipped, expected_skipped)
+                self.assertEqual(result.passed, expected_passed)
+                self.assertEqual(result.votes, vote_tuple)
+                self.assertEqual(len(fake_judge.calls), expected_vote_count)
+
+    def test_EvaluateGrader_LlmVoteRaisesRateLimitError_PropagatesImmediately(self) -> None:
+        # Arrange
+        expected_calls_before_abort = 2
+        fake_judge = FakeVotingJudge(
+            outcomes=[
+                JudgeVote(passed=True),
+                RateLimitError("HTTP 429 rate limit exceeded"),
+                JudgeVote(passed=True),
+            ]
+        )
+        grader = GraderSpec(
+            name="llm-rubric",
+            grader_type="llm",
+            config={"focus": "last_message"},
+            body="Check response.",
+        )
+        trace = self._make_trace()
+
+        # Act & Assert
+        with self.assertRaises(RateLimitError):
+            evaluate_grader(grader, trace, judge=fake_judge)
+        self.assertEqual(len(fake_judge.calls), expected_calls_before_abort)
+
+
+class TestJudgeBackendContract(_GraderFixtureMixin, unittest.TestCase):
+    """Shared behavioral contract parameterized across voting JudgeBackend impls."""
+
+    def _build_backends(
+        self,
+        *,
+        binary_path: str | None = None,
+        timeout_seconds: int = 30,
+        host_home: Path | None = None,
+    ) -> tuple[JudgeBackend, ...]:
+        return (
+            FakeVotingJudge(binary_path=binary_path, timeout_seconds=timeout_seconds),
+            ClaudeCliJudge(binary_path=binary_path, timeout_seconds=timeout_seconds),
+            AgyCliJudge(
+                binary_path=binary_path,
+                timeout_seconds=timeout_seconds,
+                host_home=host_home,
+            ),
+        )
+
+    def test_JudgeBackend_CheckAvailableExecutable_ReturnsResolvedPath(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        raw_binary = self._write_executable_script(root / "bin" / "judge-cli", "#!/bin/sh\nexit 0\n")
+        symlink_binary = root / "linked-judge"
+        symlink_binary.symlink_to(raw_binary)
+        expected_resolved = raw_binary.resolve()
+        host_home = root / "host_home"
+        host_home.mkdir()
+        backends = self._build_backends(binary_path=str(symlink_binary), host_home=host_home)
+
+        # Act
+        resolved_paths: list[tuple[str, Path]] = []
+        for backend in backends:
+            with self.subTest(judge=backend.name):
+                resolved_paths.append((backend.name, backend.check_available()))
+
+        # Assert
+        for judge_name, actual_path in resolved_paths:
+            with self.subTest(judge=judge_name):
+                self.assertEqual(actual_path, expected_resolved)
+
+    def test_JudgeBackend_MissingBinaryPath_RaisesMissingJudgeBinaryError(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        missing_path = "/nonexistent/bin/missing-judge"
+        host_home = root / "host_home"
+        host_home.mkdir()
+        backends = self._build_backends(binary_path=missing_path, host_home=host_home)
+
+        # Act & Assert
+        for backend in backends:
+            with self.subTest(judge=backend.name):
+                with self.assertRaises(MissingJudgeBinaryError):
+                    backend.check_available()
+
+    def test_JudgeBackend_PassAndFailOutput_ReturnsMatchingJudgeVote(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        host_home = root / "host_home"
+        host_home.mkdir()
+        pass_cli = self._make_judge_cli(root / "bin" / "judge-pass", stdout_text="PASS\n")
+        fail_cli = self._make_judge_cli(root / "bin" / "judge-fail", stdout_text="FAIL\n")
+        expected_pass = True
+        expected_fail = False
+        pass_backends = self._build_backends(binary_path=str(pass_cli), host_home=host_home)
+        fail_backends = self._build_backends(binary_path=str(fail_cli), host_home=host_home)
+
+        # Act
+        pass_votes: list[tuple[str, JudgeVote]] = []
+        fail_votes: list[tuple[str, JudgeVote]] = []
+        for backend in pass_backends:
+            with self.subTest(judge=backend.name, case="pass"):
+                pass_votes.append((backend.name, backend.vote("Must say hello.", "hello")))
+        for backend in fail_backends:
+            with self.subTest(judge=backend.name, case="fail"):
+                fail_votes.append((backend.name, backend.vote("Must say hello.", "bye")))
+
+        # Assert
+        for judge_name, vote in pass_votes:
+            with self.subTest(judge=judge_name, case="pass"):
+                self.assertEqual(vote.passed, expected_pass)
+        for judge_name, vote in fail_votes:
+            with self.subTest(judge=judge_name, case="fail"):
+                self.assertEqual(vote.passed, expected_fail)
+
+    def test_JudgeBackend_RateLimitInOutput_RaisesRateLimitError(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        host_home = root / "host_home"
+        host_home.mkdir()
+        stderr_429_cli = self._make_judge_cli(
+            root / "bin" / "judge-429",
+            stdout_text="",
+            stderr_text="Error: HTTP 429 rate limit exceeded\n",
+            exit_code=1,
+        )
+        stdout_usage_cli = self._make_judge_cli(
+            root / "bin" / "judge-usage",
+            stdout_text="usage limit reached for this account\n",
+            stderr_text="",
+            exit_code=1,
+        )
+        backends_429 = self._build_backends(binary_path=str(stderr_429_cli), host_home=host_home)
+        backends_usage = self._build_backends(binary_path=str(stdout_usage_cli), host_home=host_home)
+
+        # Act & Assert
+        for label, backends in (("stderr_429", backends_429), ("stdout_usage", backends_usage)):
+            for backend in backends:
+                with self.subTest(judge=backend.name, scenario=label):
+                    with self.assertRaises(RateLimitError):
+                        backend.vote("Check criteria.", "Check subject.")
+
+    def test_JudgeBackend_MalformedOutput_ReturnsFailVoteWithNonEmptyError(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        host_home = root / "host_home"
+        host_home.mkdir()
+        malformed_cli = self._make_judge_cli(
+            root / "bin" / "judge-malformed",
+            stdout_text="I cannot decide without more context.\n",
+            exit_code=0,
+        )
+        expected_passed = False
+        backends = self._build_backends(binary_path=str(malformed_cli), host_home=host_home)
+
+        # Act
+        votes: list[tuple[str, JudgeVote]] = []
+        for backend in backends:
+            with self.subTest(judge=backend.name):
+                votes.append((backend.name, backend.vote("Check criteria.", "Check subject.")))
+
+        # Assert
+        for judge_name, vote in votes:
+            with self.subTest(judge=judge_name):
+                self.assertEqual(vote.passed, expected_passed)
+                self.assertTrue(bool(vote.error.strip()))
+
+    def test_JudgeBackend_SubprocessTimeout_ReturnsFailVoteWithNonEmptyError(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        host_home = root / "host_home"
+        host_home.mkdir()
+        slow_cli = self._make_judge_cli(
+            root / "bin" / "judge-slow",
+            stdout_text="PASS\n",
+            sleep_seconds=10.0,
+        )
+        expected_passed = False
+        max_allowed_elapsed = 5.0
+        backends = self._build_backends(
+            binary_path=str(slow_cli),
+            timeout_seconds=1,
+            host_home=host_home,
+        )
+
+        # Act
+        results: list[tuple[str, JudgeVote, float]] = []
+        for backend in backends:
+            with self.subTest(judge=backend.name):
+                started = time.monotonic()
+                vote = backend.vote("Check criteria.", "Check subject.")
+                elapsed = time.monotonic() - started
+                results.append((backend.name, vote, elapsed))
+
+        # Assert
+        for judge_name, vote, elapsed in results:
+            with self.subTest(judge=judge_name):
+                self.assertEqual(vote.passed, expected_passed)
+                self.assertTrue(bool(vote.error.strip()))
+                self.assertLess(elapsed, max_allowed_elapsed)
+
+
+class TestClaudeCliJudgeBehavior(_GraderFixtureMixin, unittest.TestCase):
+    """Verify ClaudeCliJudge CLI flags, model defaults, and environment scrubbing."""
+
+    def _assert_flag_pair(self, argv: list[str], flag: str, value: str) -> None:
+        for idx, item in enumerate(argv[:-1]):
+            if item == flag and argv[idx + 1] == value:
+                return
+        self.fail(f"expected consecutive args ({flag!r}, {value!r}) in {argv!r}")
+
+    def test_ClaudeCliJudge_DefaultModel_PassesRequiredFlagsAndStripsApiKey(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        record_path = root / "claude_record.json"
+        cli_path = self._make_judge_cli(
+            root / "bin" / "claude",
+            stdout_text="PASS\n",
+            record_path=record_path,
+        )
+        judge = ClaudeCliJudge(binary_path=str(cli_path))
+        criteria_text = "Must name Stage 2 next."
+        subject_text = "Moving to Stage 2 review."
+        expected_prompt_flag = "-p"
+        expected_model_flag = "--model"
+        expected_default_model = "haiku"
+        expected_format_flag = "--output-format"
+        expected_format_value = "text"
+        expected_no_persist_flag = "--no-session-persistence"
+        forbidden_bare_flag = "--bare"
+        forbidden_api_key = "ANTHROPIC_API_KEY"
+        expected_passed = True
+
+        # Act
+        with mock.patch.dict(os.environ, {forbidden_api_key: "sk-ant-secret"}):
+            vote = judge.vote(criteria_text, subject_text)
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+        child_env: dict[str, str] = recorded["env"]
+
+        # Assert
+        self.assertEqual(vote.passed, expected_passed)
+        self.assertIn(expected_prompt_flag, argv)
+        prompt_idx = argv.index(expected_prompt_flag)
+        self.assertIn(criteria_text, argv[prompt_idx + 1])
+        self.assertIn(subject_text, argv[prompt_idx + 1])
+        self._assert_flag_pair(argv, expected_model_flag, expected_default_model)
+        self._assert_flag_pair(argv, expected_format_flag, expected_format_value)
+        self.assertIn(expected_no_persist_flag, argv)
+        self.assertNotIn(forbidden_bare_flag, argv)
+        self.assertNotIn(forbidden_api_key, child_env)
+
+    def test_ClaudeCliJudge_CustomModel_PassesConfiguredModel(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        record_path = root / "claude_custom_record.json"
+        cli_path = self._make_judge_cli(
+            root / "bin" / "claude",
+            stdout_text="PASS\n",
+            record_path=record_path,
+        )
+        expected_model = "sonnet"
+        judge = ClaudeCliJudge(model=expected_model, binary_path=str(cli_path))
+
+        # Act
+        judge.vote("Criteria", "Subject")
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+
+        # Assert
+        self._assert_flag_pair(argv, "--model", expected_model)
+
+
+class TestAgyCliJudgeBehavior(_GraderFixtureMixin, unittest.TestCase):
+    """Verify AgyCliJudge CLI flags, model defaults, and isolated temp HOME."""
+
+    def _assert_flag_pair(self, argv: list[str], flag: str, value: str) -> None:
+        for idx, item in enumerate(argv[:-1]):
+            if item == flag and argv[idx + 1] == value:
+                return
+        self.fail(f"expected consecutive args ({flag!r}, {value!r}) in {argv!r}")
+
+    def test_AgyCliJudge_DefaultModelWithHostAuth_IsolatesHomeAndPassesFlags(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        host_home = root / "host_home"
+        (host_home / ".gemini" / "antigravity-cli").mkdir(parents=True, exist_ok=True)
+        (host_home / ".gemini" / "config").mkdir(parents=True, exist_ok=True)
+        (host_home / ".gemini" / "config" / "host_only.json").write_text("{}", encoding="utf-8")
+        record_path = root / "agy_record.json"
+        cli_path = self._make_judge_cli(
+            root / "bin" / "agy",
+            stdout_text="PASS\n",
+            record_path=record_path,
+        )
+        judge = AgyCliJudge(timeout_seconds=45, binary_path=str(cli_path), host_home=host_home)
+        criteria_text = "Must name Stage 2 next."
+        subject_text = "Moving to Stage 2 review."
+        expected_format_flag = "--output-format"
+        expected_format_value = "text"
+        expected_mode_flag = "--mode"
+        expected_mode_value = "auto"
+        expected_timeout_flag = "--print-timeout"
+        expected_model_flag = "--model"
+        expected_default_model = "Gemini 4 Hydrogen (Low)"
+        expected_empty_config: list[str] = []
+        expected_bool_true = True
+
+        # Act
+        vote = judge.vote(criteria_text, subject_text)
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+        child_env: dict[str, str] = recorded["env"]
+        home_state: dict[str, object] = recorded["home_state"]
+
+        # Assert
+        self.assertEqual(vote.passed, expected_bool_true)
+        self._assert_flag_pair(argv, expected_format_flag, expected_format_value)
+        self._assert_flag_pair(argv, expected_mode_flag, expected_mode_value)
+        self.assertIn(expected_timeout_flag, argv)
+        self._assert_flag_pair(argv, expected_model_flag, expected_default_model)
+        prompt_args = [arg for arg in argv if arg.startswith("-p=")]
+        self.assertEqual(len(prompt_args), 1)
+        self.assertIn(criteria_text, prompt_args[0])
+        self.assertIn(subject_text, prompt_args[0])
+        self.assertNotEqual(child_env.get("HOME"), str(host_home))
+        self.assertEqual(home_state["gemini_config_exists"], expected_bool_true)
+        self.assertEqual(home_state["gemini_config_entries"], expected_empty_config)
+        self.assertEqual(home_state["antigravity_cli_exists"], expected_bool_true)
+
+    def test_AgyCliJudge_MissingHostAuthDir_ToleratesAbsenceAndUsesCustomModel(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        empty_host_home = root / "empty_host_home"
+        empty_host_home.mkdir()
+        record_path = root / "agy_empty_host_record.json"
+        cli_path = self._make_judge_cli(
+            root / "bin" / "agy",
+            stdout_text="FAIL\n",
+            record_path=record_path,
+        )
+        expected_model = "Gemini 4 Hydrogen (High)"
+        expected_passed = False
+        expected_bool_true = True
+        expected_empty_config: list[str] = []
+        judge = AgyCliJudge(
+            model=expected_model,
+            binary_path=str(cli_path),
+            host_home=empty_host_home,
+        )
+
+        # Act
+        vote = judge.vote("Criteria", "Subject")
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+        child_env: dict[str, str] = recorded["env"]
+        home_state: dict[str, object] = recorded["home_state"]
+
+        # Assert
+        self.assertEqual(vote.passed, expected_passed)
+        self._assert_flag_pair(argv, "--model", expected_model)
+        self.assertNotEqual(child_env.get("HOME"), str(empty_host_home))
+        self.assertEqual(home_state["gemini_config_exists"], expected_bool_true)
+        self.assertEqual(home_state["gemini_config_entries"], expected_empty_config)
+
+
+if __name__ == "__main__":
+    unittest.main()

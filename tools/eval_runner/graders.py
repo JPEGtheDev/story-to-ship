@@ -43,6 +43,19 @@ def _build_result(
     )
 
 
+_INLINE_FLAG_RE = re.compile(r"\(\?([aiLmsux]*)(?:-([imsx]+))?([:)])")
+_INLINE_FLAG_BITS = {
+    "a": re.ASCII,
+    "i": re.IGNORECASE,
+    "L": re.LOCALE,
+    "m": re.MULTILINE,
+    "s": re.DOTALL,
+    "u": re.UNICODE,
+    "x": re.VERBOSE,
+}
+_LOOKBEHIND_PREFIXES = ("(?<=", "(?<!")
+
+
 def _skip_char_class(pattern: str, open_bracket: int) -> int:
     """Return index immediately after a character class starting at open_bracket."""
     idx = open_bracket + 1
@@ -68,166 +81,376 @@ def _skip_verbose_comment(pattern: str, hash_idx: int) -> int:
     return len(pattern) if newline_idx == -1 else newline_idx + 1
 
 
+def _parse_flag_modifier(
+    pattern: str,
+    idx: int,
+    flags: int,
+) -> tuple[int, int, bool] | None:
+    """Parse (?flags) or (?flags:...), returning (next_idx, new_flags, opens_scope)."""
+    match = _INLINE_FLAG_RE.match(pattern, idx)
+    if match is None:
+        return None
+    add_chars, remove_chars, terminator = match.groups()
+    if terminator == ")" and (not add_chars or remove_chars):
+        return None
+    new_flags = flags
+    for ch in add_chars:
+        new_flags |= _INLINE_FLAG_BITS[ch]
+    for ch in remove_chars or "":
+        new_flags &= ~_INLINE_FLAG_BITS[ch]
+    return match.end(), new_flags, terminator == ":"
+
+
+def _step_paren_token(
+    pattern: str,
+    idx: int,
+    flag_stack: list[int],
+) -> tuple[int, str]:
+    """Advance past an opening '(' regex construct, updating flag_stack."""
+    if pattern.startswith("(?#", idx):
+        comment_end = pattern.find(")", idx + 3)
+        if comment_end == -1:
+            raise re.error("unterminated comment", pattern, idx)
+        return comment_end + 1, "atom"
+    if pattern.startswith("(?(", idx):
+        cond_end = pattern.find(")", idx + 3)
+        if cond_end == -1:
+            raise re.error("missing ), unterminated conditional", pattern, idx)
+        flag_stack.append(flag_stack[-1])
+        return cond_end + 1, "open"
+    flag_mod = _parse_flag_modifier(pattern, idx, flag_stack[-1])
+    if flag_mod is not None:
+        next_idx, new_flags, opens_scope = flag_mod
+        if opens_scope:
+            flag_stack.append(new_flags)
+            return next_idx, "open"
+        flag_stack[-1] = new_flags
+        return next_idx, "atom"
+    flag_stack.append(flag_stack[-1])
+    return idx + 1, "open"
+
+
+def _step_regex_token(
+    pattern: str,
+    idx: int,
+    flag_stack: list[int],
+) -> tuple[int, str]:
+    """Advance one regex token at idx, returning (next_idx, 'atom'|'open'|'close')."""
+    ch = pattern[idx]
+    if ch == "\\":
+        return min(idx + 2, len(pattern)), "atom"
+    if ch == "[":
+        return _skip_char_class(pattern, idx), "atom"
+    if (flag_stack[-1] & re.VERBOSE) and ch == "#":
+        return _skip_verbose_comment(pattern, idx), "atom"
+    if ch == ")":
+        if len(flag_stack) > 1:
+            flag_stack.pop()
+        return idx + 1, "close"
+    if ch == "(":
+        return _step_paren_token(pattern, idx, flag_stack)
+    return idx + 1, "atom"
+
+
 def _find_matching_paren(pattern: str, open_paren: int, flags: int) -> int:
     """Return index of the closing ')' matching '(' at open_paren."""
+    flag_stack = [flags]
     depth = 1
     idx = open_paren + 1
     length = len(pattern)
-    is_verbose = bool(flags & re.VERBOSE)
     while idx < length:
-        ch = pattern[idx]
-        if ch == "\\" and idx + 1 < length:
-            idx += 2
-            continue
-        if ch == "[":
-            idx = _skip_char_class(pattern, idx)
-            continue
-        if is_verbose and ch == "#":
-            idx = _skip_verbose_comment(pattern, idx)
-            continue
-        if ch == "(":
-            if pattern.startswith("(?#", idx):
-                comment_end = pattern.find(")", idx + 3)
-                if comment_end == -1:
-                    raise re.error("unterminated comment", pattern, idx)
-                idx = comment_end + 1
-                continue
+        idx, kind = _step_regex_token(pattern, idx, flag_stack)
+        if kind == "open":
             depth += 1
-        elif ch == ")":
+        elif kind == "close":
             depth -= 1
             if depth == 0:
-                return idx
-        idx += 1
+                return idx - 1
     raise re.error("missing ), unterminated subpattern", pattern, open_paren)
 
 
-class _VariableLookbehindPattern:
-    """Compiled regex wrapper supporting JavaScript-style variable-width lookbehinds."""
+def _split_top_level_alternation(pattern: str, flags: int) -> tuple[list[str], int]:
+    """Split pattern on top-level '|' and return (branches, depth0_flags)."""
+    flag_stack = [flags]
+    branches: list[str] = []
+    depth = 0
+    start = 0
+    idx = 0
+    length = len(pattern)
+    while idx < length:
+        if depth == 0 and pattern[idx] == "|":
+            branches.append(pattern[start:idx])
+            idx += 1
+            start = idx
+            continue
+        idx, kind = _step_regex_token(pattern, idx, flag_stack)
+        if kind == "open":
+            depth += 1
+        elif kind == "close" and depth > 0:
+            depth -= 1
+    branches.append(pattern[start:])
+    return branches, flag_stack[0]
+
+
+def _ends_with_match_any_tail(pattern: str, flags: int) -> bool:
+    """Return True when pattern ends with a top-level unescaped [\\s\\S]*."""
+    if not pattern.endswith("[\\s\\S]*"):
+        return False
+    target_bracket = len(pattern) - 7
+    flag_stack = [flags]
+    depth = 0
+    idx = 0
+    while idx < target_bracket:
+        idx, kind = _step_regex_token(pattern, idx, flag_stack)
+        if kind == "open":
+            depth += 1
+        elif kind == "close" and depth > 0:
+            depth -= 1
+    return idx == target_bracket and depth == 0
+
+
+def _wrap_end_anchored(pattern: str, flags: int) -> str:
+    """Wrap pattern in a non-capturing group anchored at string end."""
+    if flags & re.VERBOSE:
+        return f"(?:{pattern}\n)\\Z"
+    return f"(?:{pattern})\\Z"
+
+
+def _positions_to_intervals(positions: list[int]) -> list[tuple[int, int]]:
+    """Collapse sorted unique positions into maximal contiguous [start, end] intervals."""
+    if not positions:
+        return []
+    intervals: list[tuple[int, int]] = []
+    start = positions[0]
+    end = positions[0]
+    for pos in positions[1:]:
+        if pos == end + 1:
+            end = pos
+        else:
+            intervals.append((start, end))
+            start = pos
+            end = pos
+    intervals.append((start, end))
+    return intervals
+
+
+def _build_lookahead(
+    positions: list[int],
+    subject_len: int,
+    is_positive: bool,
+) -> str:
+    """Build one zero-width native lookahead matching any end position in positions."""
+    if not positions:
+        return "(?!)" if is_positive else "(?:)"
+    branches: list[str] = []
+    for start, end in _positions_to_intervals(positions):
+        lo = subject_len - end
+        hi = subject_len - start
+        if lo == hi:
+            branches.append("" if lo == 0 else f"[\\s\\S]{{{lo}}}")
+        else:
+            branches.append(f"[\\s\\S]{{{lo},{hi}}}")
+    body = branches[0] if len(branches) == 1 else f"(?:{'|'.join(branches)})"
+    return f"(?={body}\\Z)" if is_positive else f"(?!{body}\\Z)"
+
+
+def _collect_end_positions(
+    compiled: re.Pattern[str],
+    subject: str,
+    matches_end: Callable[[int, int], bool],
+) -> list[int]:
+    """Collect sorted match end positions in subject using compiled and matches_end."""
+    found: set[int] = set()
+    cur = 0
+    limit = len(subject)
+    while cur <= limit:
+        match = compiled.search(subject, cur)
+        if match is None:
+            break
+        found.add(match.end())
+        start = match.start()
+        for pos in range(start, match.end()):
+            if matches_end(start, pos):
+                found.add(pos)
+        cur = start + 1
+    return sorted(found)
+
+
+class _BranchMatcher:
+    """Computes match end positions for a single alternation-free lookbehind branch."""
 
     def __init__(
         self,
-        outer: re.Pattern[str],
-        checks: tuple[tuple[int, bool, re.Pattern[str] | _VariableLookbehindPattern], ...],
+        *,
+        prefix_compiled: _CompiledPattern | None = None,
+        compiled: _CompiledPattern | None = None,
+        anchored_z: re.Pattern[str] | None = None,
     ) -> None:
-        self._outer = outer
+        self._prefix_compiled = prefix_compiled
+        self._compiled = compiled
+        self._anchored_z = anchored_z
+
+    def end_positions(self, subject: str) -> list[int]:
+        """Return sorted unique end indices in subject where this branch matches."""
+        if self._prefix_compiled is not None:
+            match = self._prefix_compiled.search(subject)
+            return [] if match is None else list(range(match.end(), len(subject) + 1))
+        if isinstance(self._compiled, _VariableLookbehindPattern):
+            return self._nested_end_positions(self._compiled, subject)
+        if isinstance(self._compiled, re.Pattern) and self._anchored_z is not None:
+            anchored_z = self._anchored_z
+            return _collect_end_positions(
+                self._compiled,
+                subject,
+                lambda start, pos: anchored_z.match(subject, start, pos) is not None,
+            )
+        raise TypeError("invalid branch matcher configuration")
+
+    def _nested_end_positions(
+        self,
+        compiled: _VariableLookbehindPattern,
+        subject: str,
+    ) -> list[int]:
+        concrete = compiled._build_concrete_pattern(subject)
+        concrete_re = re.compile(concrete, compiled._flags)
+        wrapped = f"(?:{concrete}\n)" if (compiled._flags & re.VERBOSE) else f"(?:{concrete})"
+        limit = len(subject)
+
+        def _matches_nested(start: int, pos: int) -> bool:
+            rem = limit - pos
+            tail = "\\Z" if rem == 0 else f"[\\s\\S]{{{rem}}}\\Z"
+            end_re = re.compile(f"{wrapped}(?={tail})", compiled._flags)
+            return end_re.match(subject, start) is not None
+
+        return _collect_end_positions(concrete_re, subject, _matches_nested)
+
+
+class _LookbehindMatcher:
+    """Computes match end positions for an extracted lookbehind pattern."""
+
+    def __init__(self, branches: tuple[_BranchMatcher, ...]) -> None:
+        self._branches = branches
+
+    def end_positions(self, subject: str) -> list[int]:
+        """Return sorted unique end indices in subject across all branches."""
+        if len(self._branches) == 1:
+            return self._branches[0].end_positions(subject)
+        merged: set[int] = set()
+        for branch in self._branches:
+            merged.update(branch.end_positions(subject))
+        return sorted(merged)
+
+
+def _compile_branch_matcher(branch: str, flags: int) -> _BranchMatcher:
+    """Compile one lookbehind branch with fast-path detection for trailing [\\s\\S]*."""
+    if _ends_with_match_any_tail(branch, flags):
+        prefix_compiled = _compile_with_variable_lookbehinds(branch[:-7], flags)
+        return _BranchMatcher(prefix_compiled=prefix_compiled)
+    compiled = _compile_with_variable_lookbehinds(branch, flags)
+    if isinstance(compiled, _VariableLookbehindPattern):
+        return _BranchMatcher(compiled=compiled)
+    anchored_z = re.compile(_wrap_end_anchored(branch, flags), flags)
+    return _BranchMatcher(compiled=compiled, anchored_z=anchored_z)
+
+
+def _compile_lookbehind_matcher(inner: str, flags: int) -> _LookbehindMatcher:
+    """Compile inner lookbehind body, splitting top-level alternation when standalone-valid."""
+    branches, depth0_flags = _split_top_level_alternation(inner, flags)
+    if len(branches) > 1:
+        try:
+            compiled_branches = tuple(
+                _compile_branch_matcher(branch, flags if idx == 0 else depth0_flags)
+                for idx, branch in enumerate(branches)
+            )
+            return _LookbehindMatcher(compiled_branches)
+        except re.error:
+            pass
+    return _LookbehindMatcher((_compile_branch_matcher(inner, flags),))
+
+
+class _VariableLookbehindPattern:
+    """Compiled regex wrapper rewriting variable-width lookbehinds into native lookaheads."""
+
+    def __init__(
+        self,
+        literal_chunks: tuple[str, ...],
+        checks: tuple[tuple[bool, _LookbehindMatcher], ...],
+        flags: int,
+    ) -> None:
+        self._literal_chunks = literal_chunks
         self._checks = checks
+        self._flags = flags
+
+    def _build_concrete_pattern(self, subject: str) -> str:
+        subject_len = len(subject)
+        parts: list[str] = [self._literal_chunks[0]]
+        for (is_positive, matcher), chunk in zip(self._checks, self._literal_chunks[1:]):
+            positions = matcher.end_positions(subject)
+            parts.append(_build_lookahead(positions, subject_len, is_positive))
+            parts.append(chunk)
+        return "".join(parts)
 
     def search(self, subject: str) -> re.Match[str] | None:
-        """Search subject for the first match whose captured lookbehinds hold."""
-        pos = 0
-        limit = len(subject)
-        while pos <= limit:
-            match = self._outer.search(subject, pos)
-            if match is None:
-                return None
-            if self._lookbehinds_hold(subject, match):
-                return match
-            pos = match.start() + 1
-        return None
+        """Search subject using native Python backtracking over lookahead intervals."""
+        concrete_pattern = self._build_concrete_pattern(subject)
+        return re.search(concrete_pattern, subject, self._flags)
 
-    def _lookbehinds_hold(self, subject: str, match: re.Match[str]) -> bool:
-        for group_idx, is_positive, inner_pattern in self._checks:
-            start_idx = match.start(group_idx)
-            if start_idx == -1:
+
+def _extract_variable_lookbehinds(
+    pattern: str,
+    flags: int,
+) -> tuple[list[str], list[tuple[bool, str, int]]]:
+    """Split pattern into literal chunks and variable-width lookbehind placeholders."""
+    flag_stack = [flags]
+    literal_chunks: list[str] = []
+    placeholders: list[tuple[bool, str, int]] = []
+    chunk_start = 0
+    idx = 0
+    length = len(pattern)
+    while idx < length:
+        if pattern.startswith(_LOOKBEHIND_PREFIXES, idx):
+            effective_flags = flag_stack[-1]
+            close_idx = _find_matching_paren(pattern, idx, effective_flags)
+            lb_full = pattern[idx : close_idx + 1]
+            try:
+                re.compile(lb_full, effective_flags)
+            except re.error as lb_exc:
+                if "look-behind requires fixed-width pattern" not in str(lb_exc):
+                    raise
+                literal_chunks.append(pattern[chunk_start:idx])
+                is_positive = pattern.startswith("(?<=", idx)
+                placeholders.append((is_positive, pattern[idx + 4 : close_idx], effective_flags))
+                idx = close_idx + 1
+                chunk_start = idx
                 continue
-            matched = inner_pattern.search(subject[:start_idx]) is not None
-            if matched != is_positive:
-                return False
-        return True
+            idx = close_idx + 1
+            continue
+        idx, _ = _step_regex_token(pattern, idx, flag_stack)
+    literal_chunks.append(pattern[chunk_start:])
+    return literal_chunks, placeholders
 
 
 def _compile_with_variable_lookbehinds(
     pattern: str,
     flags: int,
-) -> re.Pattern[str] | _VariableLookbehindPattern:
-    """Compile pattern, rewriting variable-width lookbehinds when Python re rejects them."""
+) -> _CompiledPattern:
+    """Compile pattern, rewriting variable-width lookbehinds into native lookaheads."""
     try:
         return re.compile(pattern, flags)
     except re.error as exc:
         if "look-behind requires fixed-width pattern" not in str(exc):
             raise
 
-    out_parts: list[str] = []
-    checks: list[tuple[int, bool, re.Pattern[str] | _VariableLookbehindPattern]] = []
-    group_idx = 0
-    idx = 0
-    length = len(pattern)
-    is_verbose = bool(flags & re.VERBOSE)
+    literal_chunks, placeholders = _extract_variable_lookbehinds(pattern, flags)
+    if not placeholders:
+        return re.compile(pattern, flags)
 
-    while idx < length:
-        ch = pattern[idx]
-        if ch == "\\":
-            step = 2 if idx + 1 < length else 1
-            out_parts.append(pattern[idx : idx + step])
-            idx += step
-            continue
-        if ch == "[":
-            end_idx = _skip_char_class(pattern, idx)
-            out_parts.append(pattern[idx:end_idx])
-            idx = end_idx
-            continue
-        if is_verbose and ch == "#":
-            end_idx = _skip_verbose_comment(pattern, idx)
-            out_parts.append(pattern[idx:end_idx])
-            idx = end_idx
-            continue
-        if ch != "(":
-            out_parts.append(ch)
-            idx += 1
-            continue
-
-        if pattern.startswith("(?#", idx):
-            comment_end = pattern.find(")", idx + 3)
-            if comment_end == -1:
-                raise re.error("unterminated comment", pattern, idx)
-            out_parts.append(pattern[idx : comment_end + 1])
-            idx = comment_end + 1
-            continue
-
-        if pattern.startswith("(?<=", idx) or pattern.startswith("(?<!", idx):
-            is_positive = pattern.startswith("(?<=", idx)
-            close_idx = _find_matching_paren(pattern, idx, flags)
-            lb_full = pattern[idx : close_idx + 1]
-            inner = pattern[idx + 4 : close_idx]
-            try:
-                lb_compiled = re.compile(lb_full, flags)
-            except re.error as lb_exc:
-                if "look-behind requires fixed-width pattern" not in str(lb_exc):
-                    raise
-                group_idx += 1
-                wrapped_inner = (
-                    f"(?:{inner}\n)\\Z" if is_verbose else f"(?:{inner})\\Z"
-                )
-                inner_compiled = _compile_with_variable_lookbehinds(wrapped_inner, flags)
-                checks.append((group_idx, is_positive, inner_compiled))
-                out_parts.append("()")
-            else:
-                group_idx += lb_compiled.groups
-                out_parts.append(lb_full)
-            idx = close_idx + 1
-            continue
-
-        if pattern.startswith("(?(", idx):
-            cond_end = pattern.find(")", idx + 3)
-            if cond_end == -1:
-                raise re.error("missing ), unterminated conditional", pattern, idx)
-            out_parts.append(pattern[idx : cond_end + 1])
-            idx = cond_end + 1
-            continue
-
-        if idx + 1 < length and pattern[idx + 1] == "?":
-            if pattern.startswith("(?P<", idx):
-                group_idx += 1
-            out_parts.append("(?")
-            idx += 2
-            continue
-
-        group_idx += 1
-        out_parts.append("(")
-        idx += 1
-
-    outer_compiled = re.compile("".join(out_parts), flags)
-    return _VariableLookbehindPattern(outer_compiled, tuple(checks))
+    re.compile("(?:)".join(literal_chunks), flags)
+    checks = tuple(
+        (is_positive, _compile_lookbehind_matcher(inner, effective_flags))
+        for is_positive, inner, effective_flags in placeholders
+    )
+    return _VariableLookbehindPattern(tuple(literal_chunks), checks, flags)
 
 
 _CompiledPattern = re.Pattern[str] | _VariableLookbehindPattern

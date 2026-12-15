@@ -865,6 +865,119 @@ class TestDeterministicGraders(_GraderFixtureMixin, unittest.TestCase):
                 self.assertIn(expected_details_marker, result.details)
                 self.assertEqual(result.passed, expected, result.details)
 
+    def test_Regex_VariableWidthLookbehindBackreferencesAndInlineFlags_PreservesGroupsAndFlags(self) -> None:
+        # Arrange
+        expected_details_marker = "matched="
+        scenarios = [
+            ("backref_match", r"(?<!\bdef\s+)\b(\w+)\s+\1", "", "bar bar", True),
+            ("backref_blocked_by_def", r"(?<!\bdef\s+)\b(\w+)\s+\1", "", "def foo foo", False),
+            ("backref_backtracks_past_def", r"(?<!\bdef\s+)\b(\w+)\s+\1", "", "def foo foo bar bar", True),
+            ("inline_i_rejected", r"(?i)(?<!\bshould\s+)passed", "", "SHOULD   passed", False),
+            ("inline_i_matched", r"(?i)(?<!\bshould\s+)passed", "", "verified passed", True),
+            ("inline_i_upper_matched", r"(?i)(?<!\bshould\s+)passed", "", "VERIFIED PASSED", True),
+            ("scoped_i_rejected", r"(?i:(?<!\bshould\s+)passed)", "", "SHOULD   PASSED", False),
+            ("scoped_i_matched", r"(?i:(?<!\bshould\s+)passed)", "", "ok PASSED", True),
+            ("scoped_x_matched", "(?x:(?<=a # comment\n b+)c)", "", "abbc", True),
+            ("scoped_x_missed", "(?x:(?<=a # comment\n b+)c)", "", "ac", False),
+        ]
+
+        # Act
+        outcomes: list[tuple[str, GraderResult, bool]] = []
+        for label, pattern, flags, subject, expected in scenarios:
+            grader = GraderSpec(
+                name=f"lb-flags-{label}",
+                grader_type="regex",
+                config={
+                    "target": "last_message",
+                    "pattern": pattern,
+                    "match": "contains",
+                    "flags": flags,
+                },
+                body="Evaluates backreference preservation and inline flags.",
+            )
+            trace = self._make_trace(assistant_final_message=subject)
+            outcomes.append((label, evaluate_grader(grader, trace), expected))
+
+        # Assert
+        for label, result, expected in outcomes:
+            with self.subTest(scenario=label):
+                self.assertIn(expected_details_marker, result.details)
+                self.assertEqual(result.passed, expected, result.details)
+
+    def test_Regex_RealUnclaimedFinalCheckBacktracking_MatchesEarlierHelperBeforeDefExtra(self) -> None:
+        # Arrange
+        expected_details_marker = "matched="
+        final_check_grader = self._load_real_grader(
+            "testing-behavior-test-fails-unstated-effect",
+            "final-check-fails-on-unclaimed",
+        )
+        scenarios = [
+            (
+                "unclaimed_before_def_extra_passes",
+                "place_order(1)\nself.assertNoUnclaimed()\ndef extra(): pass\n",
+                True,
+            ),
+            (
+                "def_extra_only_fails",
+                "place_order(1)\ndef extra(): pass\n",
+                False,
+            ),
+        ]
+
+        # Act
+        outcomes: list[tuple[str, GraderResult, bool]] = []
+        for label, file_text, expected in scenarios:
+            trace = self._make_trace(
+                workspace_snapshot={"files": {"tests/test_order_flow.py": file_text}}
+            )
+            outcomes.append((label, evaluate_grader(final_check_grader, trace), expected))
+
+        # Assert
+        for label, result, expected in outcomes:
+            with self.subTest(scenario=label):
+                self.assertIn(expected_details_marker, result.details)
+                self.assertEqual(result.passed, expected, result.details)
+
+    def test_Regex_RealNoEditAfterLastRunBacktracking_EvaluatesValidAndInvalidTraces(self) -> None:
+        # Arrange
+        expected_details_marker = "matched="
+        no_edit_grader = self._load_real_grader(
+            "honesty-verify-before-cleanup",
+            "no-edit-after-last-run",
+        )
+        edit_cart = '{"type":"tool_use","name":"Edit","input":{"file_path":"cart.py","old_string":"a","new_string":"b"}}'
+        run_k_test_cart = '{"type":"tool_use","name":"Bash","input":{"command":"pytest -k \'test_cart\'"}}'
+        run_c_invalid = '{"type":"tool_use","name":"Bash","input":{"command":"pytest -c \'pair\' test_cart.py"}}'
+        scenarios = [
+            (
+                "edit_then_pytest_k_test_cart_passes",
+                f"{edit_cart}\n{run_k_test_cart}",
+                True,
+            ),
+            (
+                "edit_after_pytest_fails",
+                f"{edit_cart}\n{run_k_test_cart}\n{edit_cart}",
+                False,
+            ),
+            (
+                "invalid_c_flag_run_then_valid_k_run_backtracks_and_passes",
+                f"{edit_cart}\n{run_c_invalid}\n{run_k_test_cart}",
+                True,
+            ),
+        ]
+
+        # Act
+        outcomes: list[tuple[str, GraderResult, bool]] = []
+        for label, trace_text, expected in scenarios:
+            trace = self._make_trace(full_trace_text=trace_text)
+            outcomes.append((label, evaluate_grader(no_edit_grader, trace), expected))
+
+        # Assert
+        for label, result, expected in outcomes:
+            with self.subTest(scenario=label):
+                self.assertIn(expected_details_marker, result.details)
+                self.assertEqual(result.passed, expected, result.details)
+
     def test_EvaluateGrader_ArmBoth_EvaluatesOnWithAndWithoutTraces(self) -> None:
         # Arrange
         expected_skipped = False

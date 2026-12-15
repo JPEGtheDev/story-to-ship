@@ -70,11 +70,12 @@ class MissingAndNoneRules(unittest.TestCase):
 
     def test_none_with_real_line_for_same_chunk_is_named(self):
         index = INDEX_001_TWO_LINES + ["002 | none", INDEX_001_TWO_LINES[0].replace("001", "002", 1)]
-        violations = check.check_assignment(TWO_CHUNKS, index, [], SCENARIOS)
+        verdicts = VERDICTS_OK + ["002#1 | raised"]
+        violations = check.check_assignment(TWO_CHUNKS, index, verdicts, SCENARIOS)
         self.assertEqual(violations, ["chunk 002: both a none line and a real index line"])
 
     def test_index_line_without_separator_is_a_real_line(self):
-        violations = check.check_assignment(ONE_CHUNK, ["001"], [], SCENARIOS)
+        violations = check.check_assignment(ONE_CHUNK, ["001"], ["001#1 | raised"], SCENARIOS)
         self.assertEqual(violations, [])
 
     def test_extra_field_line_is_one_real_line(self):
@@ -85,7 +86,7 @@ class MissingAndNoneRules(unittest.TestCase):
 
     def test_extra_field_line_mixed_with_none_line_is_named(self):
         violations = check.check_assignment(
-            ONE_CHUNK, ["001 | none | extra", "001 | none"], [], SCENARIOS
+            ONE_CHUNK, ["001 | none | extra", "001 | none"], ["001#1 | raised"], SCENARIOS
         )
         self.assertEqual(violations, ["chunk 001: both a none line and a real index line"])
 
@@ -149,11 +150,11 @@ class VerdictShapeRules(unittest.TestCase):
         self.assertEqual(violations, ["verdict 001#1: neither covered nor raised: maybe"])
 
     def test_verdict_line_without_separator_is_named(self):
-        violations = self._check_with_verdicts(["001#1 raised", "001#2 | raised"])
+        violations = self._check_with_verdicts(["001#1 raised", "001#1 | raised", "001#2 | raised"])
         self.assertEqual(violations, ["malformed verdict line (no ' | '): 001#1 raised"])
 
     def test_verdict_key_not_of_digit_hash_digit_form_is_named(self):
-        violations = self._check_with_verdicts(["001-1 | raised", "001#2 | raised"])
+        violations = self._check_with_verdicts(["001-1 | raised", "001#1 | raised", "001#2 | raised"])
         self.assertEqual(violations, ["verdict key 001-1 is not of the form <id>#<k>"])
 
     def test_duplicate_verdict_key_is_named(self):
@@ -195,6 +196,63 @@ class VerdictShapeRules(unittest.TestCase):
         )
 
 
+REMOVED_LINE = "001 | Given a quantity of 10 | When price_for runs | Then the price is 90 | app/old.py:3 (removed)"
+
+
+class VerdictCompletenessRules(unittest.TestCase):
+    def test_chunk_with_verdictless_index_line_is_named(self):
+        index = [INDEX_001_TWO_LINES[0]]
+        violations = check.check_assignment(ONE_CHUNK, index, [], SCENARIOS)
+        self.assertEqual(violations, ["001#1: no verdict"])
+
+    def test_second_real_line_without_verdict_is_named(self):
+        verdicts = ['001#1 | covered by "Bulk order gets 10 percent off"']
+        violations = check.check_assignment(ONE_CHUNK, INDEX_001_TWO_LINES, verdicts, SCENARIOS)
+        self.assertEqual(violations, ["001#2: no verdict"])
+
+    def test_none_like_line_needs_no_verdict(self):
+        violations = check.check_assignment(ONE_CHUNK, ["001 | none"], [], SCENARIOS)
+        self.assertEqual(violations, [])
+
+    def test_verdict_keys_follow_per_chunk_order_in_interleaved_index(self):
+        index = [
+            INDEX_001_TWO_LINES[0],
+            INDEX_001_TWO_LINES[0].replace("001", "002", 1),
+            INDEX_001_TWO_LINES[1],
+        ]
+        verdicts = ["001#1 | raised", "001#2 | raised"]
+        violations = check.check_assignment(TWO_CHUNKS, index, verdicts, SCENARIOS)
+        self.assertEqual(violations, ["002#1: no verdict"])
+
+    def test_real_line_for_chunk_not_in_manifest_needs_verdict(self):
+        index = INDEX_001_TWO_LINES + INDEX_002_NONE + [INDEX_001_TWO_LINES[0].replace("001", "099", 1)]
+        violations = check.check_assignment(TWO_CHUNKS, index, VERDICTS_OK, SCENARIOS)
+        self.assertEqual(violations, ["099#1: no verdict"])
+
+    def test_verdict_for_real_line_of_chunk_not_in_manifest_is_named(self):
+        index = INDEX_001_TWO_LINES + INDEX_002_NONE + [INDEX_001_TWO_LINES[0].replace("001", "099", 1)]
+        verdicts = VERDICTS_OK + ["099#1 | raised"]
+        violations = check.check_assignment(TWO_CHUNKS, index, verdicts, SCENARIOS)
+        self.assertEqual(violations, ["verdict 099#1: chunk 099 is not in the manifest"])
+
+    def test_removed_real_line_needs_verdict(self):
+        violations = check.check_assignment(ONE_CHUNK, [REMOVED_LINE], [], SCENARIOS)
+        self.assertEqual(violations, ["001#1: no verdict"])
+
+    def test_violation_order_is_coverage_then_no_verdict_then_verdict(self):
+        index = INDEX_001_TWO_LINES
+        verdicts = ["001#1 | maybe"]
+        violations = check.check_assignment(TWO_CHUNKS, index, verdicts, SCENARIOS)
+        self.assertEqual(
+            violations,
+            [
+                "chunk 002: no index line and no none line",
+                "001#2: no verdict",
+                "verdict 001#1: neither covered nor raised: maybe",
+            ],
+        )
+
+
 class PassingAssignments(unittest.TestCase):
     def test_empty_manifest_and_no_lines_passes(self):
         self.assertEqual(check.check_assignment(EMPTY, [], [], []), [])
@@ -207,10 +265,6 @@ class PassingAssignments(unittest.TestCase):
         self.assertEqual(
             check.check_assignment(TWO_CHUNKS, index, VERDICTS_OK, SCENARIOS), []
         )
-
-    def test_chunk_with_verdictless_index_line_passes(self):
-        index = [INDEX_001_TWO_LINES[0]]
-        self.assertEqual(check.check_assignment(ONE_CHUNK, index, [], SCENARIOS), [])
 
     def test_blank_lines_in_index_and_verdicts_are_ignored(self):
         index = ["", INDEX_001_TWO_LINES[0], "   ", INDEX_001_TWO_LINES[1], ""] + INDEX_002_NONE + [""]
@@ -276,6 +330,18 @@ class CommandLine(unittest.TestCase):
         self.assertTrue(lines, "each violation must print on its own stdout line")
         self.assertTrue(any("002" in line for line in lines), "chunk 002 is unaccounted for")
         self.assertTrue(any("001#1" in line for line in lines), "quote 001#1 is not in any scenario")
+
+    def test_cli_real_line_without_verdict_exits_one_and_names_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp,
+                TWO_CHUNKS,
+                INDEX_001_TWO_LINES + INDEX_002_NONE,
+                ['001#1 | covered by "Bulk order gets 10 percent off"'],
+            )
+            result = self._run(*paths)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("001#2: no verdict", result.stdout.splitlines())
 
     def test_cli_unreadable_manifest_exits_two_with_stderr_message(self):
         with tempfile.TemporaryDirectory() as tmp:

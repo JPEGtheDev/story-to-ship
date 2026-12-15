@@ -9,9 +9,10 @@ import shutil
 import subprocess
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from .contracts import SCHEMA_VERSION, CanonicalTrace, CaseSpec, ToolInvocation
@@ -24,6 +25,28 @@ _RATE_LIMIT_RE = re.compile(
 )
 _SKILL_MD_PATH_RE = re.compile(r"(?:^|[/\\])skills[/\\]([^/\\]+)[/\\]SKILL\.md$")
 _EDIT_KEY_ORDER: tuple[str, ...] = ("file_path", "old_string", "new_string")
+_AGY_TOOL_MAPPINGS: MappingProxyType[str, tuple[str, tuple[tuple[str, str], ...]]] = (
+    MappingProxyType(
+        {
+            "run_command": ("Bash", (("command", "CommandLine"),)),
+            "edit_file": (
+                "Edit",
+                (("file_path", "Path"), ("old_string", "Target"), ("new_string", "Replacement")),
+            ),
+            "write_file": ("Write", (("file_path", "Path"), ("content", "Content"))),
+            "read_file": ("Read", (("file_path", "Path"),)),
+            "invoke_subagent": (
+                "Agent",
+                (
+                    ("subagent_type", "TypeName"),
+                    ("description", "Role"),
+                    ("prompt", "Prompt"),
+                    ("model", "Model"),
+                ),
+            ),
+        }
+    )
+)
 
 
 class AdapterError(RuntimeError):
@@ -75,28 +98,38 @@ def _is_executable_file(path: Path) -> bool:
     return path.is_file() and os.access(path, os.X_OK)
 
 
+def _resolve_on_path(executable: str) -> Path | None:
+    """Resolve an executable name on PATH, returning None if absent or non-executable."""
+    located = shutil.which(executable)
+    if located is None:
+        return None
+    located_path = Path(located)
+    return located_path.resolve() if _is_executable_file(located_path) else None
+
+
+def _resolve_explicit_binary(name: str, binary_path: str) -> Path:
+    """Resolve an explicit binary_path as a filesystem path or PATH command."""
+    if not binary_path:
+        raise MissingBinaryError(f"missing {name} binary: empty path")
+    if "/" in binary_path or os.sep in binary_path:
+        candidate = Path(binary_path)
+        if _is_executable_file(candidate):
+            return candidate.resolve()
+        raise MissingBinaryError(f"missing {name} binary: {binary_path}")
+    resolved = _resolve_on_path(binary_path)
+    if resolved is not None:
+        return resolved
+    raise MissingBinaryError(f"missing {name} binary: {binary_path}")
+
+
 def _resolve_binary(name: str, binary_path: str | None = None) -> Path:
     """Resolve an explicit binary_path or locate name on PATH or ~/.local/bin."""
     if binary_path is not None:
-        if not binary_path:
-            raise MissingBinaryError(f"missing {name} binary: empty path")
-        if "/" in binary_path or os.sep in binary_path:
-            candidate = Path(binary_path)
-            if _is_executable_file(candidate):
-                return candidate.resolve()
-            raise MissingBinaryError(f"missing {name} binary: {binary_path}")
-        located = shutil.which(binary_path)
-        if located is not None:
-            located_path = Path(located)
-            if _is_executable_file(located_path):
-                return located_path.resolve()
-        raise MissingBinaryError(f"missing {name} binary: {binary_path}")
+        return _resolve_explicit_binary(name, binary_path)
 
-    located = shutil.which(name)
-    if located is not None:
-        located_path = Path(located)
-        if _is_executable_file(located_path):
-            return located_path.resolve()
+    resolved = _resolve_on_path(name)
+    if resolved is not None:
+        return resolved
 
     fallback = Path.home() / ".local" / "bin" / name
     if _is_executable_file(fallback):
@@ -196,6 +229,47 @@ def _record_error_line(event: dict[str, Any], trace_lines: list[str]) -> None:
             trace_lines.append(msg)
 
 
+def _record_tool_invocations(
+    items: Iterable[ToolInvocation],
+    invocations: list[ToolInvocation],
+    trace_lines: list[str],
+) -> None:
+    """Append ToolInvocation items and their formatted tool_use lines."""
+    for inv in items:
+        invocations.append(inv)
+        trace_lines.append(_format_tool_use_line(inv))
+
+
+def _build_claude_tool_invocation(name: Any, raw_input: Any) -> ToolInvocation:
+    """Construct a normalized ToolInvocation from raw Claude tool_use fields."""
+    tool_name = str(name) if name is not None else ""
+    input_dict = dict(raw_input) if isinstance(raw_input, dict) else {}
+    return ToolInvocation(
+        tool=tool_name,
+        input=_normalize_tool_input(tool_name, input_dict),
+    )
+
+
+def _iter_claude_assistant_items(event: dict[str, Any]) -> Iterator[ToolInvocation | str]:
+    """Yield ToolInvocation or non-empty text items from a Claude assistant event."""
+    message = event.get("message")
+    if not isinstance(message, dict):
+        return
+    content = message.get("content")
+    if not isinstance(content, list):
+        return
+    for block in content:
+        if not isinstance(block, dict):
+            continue
+        block_type = block.get("type")
+        if block_type == "tool_use":
+            yield _build_claude_tool_invocation(block.get("name"), block.get("input"))
+        elif block_type == "text":
+            text = block.get("text")
+            if isinstance(text, str) and text:
+                yield text
+
+
 def _parse_claude_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]:
     """Parse Anthropic Claude stream-json NDJSON into canonical trace parts."""
     invocations: list[ToolInvocation] = []
@@ -203,42 +277,28 @@ def _parse_claude_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, s
     assistant_texts: list[str] = []
     final_result: str | None = None
 
-    def _append_tool(name: Any, raw_input: Any) -> None:
-        tool_name = str(name) if name is not None else ""
-        input_dict = dict(raw_input) if isinstance(raw_input, dict) else {}
-        normalized_input = _normalize_tool_input(tool_name, input_dict)
-        inv = ToolInvocation(tool=tool_name, input=normalized_input)
-        invocations.append(inv)
-        trace_lines.append(_format_tool_use_line(inv))
-
     for event in _iter_ndjson_dicts(stdout_text):
         event_type = event.get("type")
-        if event_type == "assistant":
-            message = event.get("message")
-            if not isinstance(message, dict):
-                continue
-            content = message.get("content")
-            if not isinstance(content, list):
-                continue
-            for block in content:
-                if not isinstance(block, dict):
-                    continue
-                block_type = block.get("type")
-                if block_type == "tool_use":
-                    _append_tool(block.get("name"), block.get("input"))
-                elif block_type == "text":
-                    text = block.get("text")
-                    if isinstance(text, str) and text:
-                        assistant_texts.append(text)
-                        trace_lines.append(text)
-        elif event_type == "tool_use":
-            _append_tool(event.get("name"), event.get("input"))
-        elif event_type == "result":
+        if event_type == "tool_use":
+            inv = _build_claude_tool_invocation(event.get("name"), event.get("input"))
+            _record_tool_invocations((inv,), invocations, trace_lines)
+            continue
+        if event_type == "result":
             raw_result = event.get("result")
             if isinstance(raw_result, str) and raw_result:
                 final_result = raw_result
-        elif event_type == "error":
+            continue
+        if event_type == "error":
             _record_error_line(event, trace_lines)
+            continue
+        if event_type != "assistant":
+            continue
+        for item in _iter_claude_assistant_items(event):
+            if isinstance(item, ToolInvocation):
+                _record_tool_invocations((item,), invocations, trace_lines)
+            else:
+                assistant_texts.append(item)
+                trace_lines.append(item)
 
     fallback_text = "\n".join(assistant_texts)
     final_message = final_result if final_result is not None else fallback_text
@@ -255,49 +315,43 @@ def _extract_skill_name(file_path: str) -> str | None:
 
 def _normalize_agy_tool(raw_name: str, params: dict[str, Any]) -> tuple[ToolInvocation, ...]:
     """Normalize an Antigravity tool call into canonical ToolInvocation entries."""
-    if raw_name == "run_command":
-        return (ToolInvocation(tool="Bash", input={"command": str(params.get("CommandLine", ""))}),)
-    if raw_name == "edit_file":
-        return (
-            ToolInvocation(
-                tool="Edit",
-                input={
-                    "file_path": str(params.get("Path", "")),
-                    "old_string": str(params.get("Target", "")),
-                    "new_string": str(params.get("Replacement", "")),
-                },
-            ),
-        )
-    if raw_name == "write_file":
-        return (
-            ToolInvocation(
-                tool="Write",
-                input={
-                    "file_path": str(params.get("Path", "")),
-                    "content": str(params.get("Content", "")),
-                },
-            ),
-        )
+    spec = _AGY_TOOL_MAPPINGS.get(raw_name)
+    if spec is None:
+        return (ToolInvocation(tool=raw_name, input=dict(params)),)
+
+    canonical_tool, field_map = spec
+    normalized_input = {
+        dst_key: str(params.get(src_key, ""))
+        for dst_key, src_key in field_map
+    }
+    primary = ToolInvocation(tool=canonical_tool, input=normalized_input)
     if raw_name == "read_file":
-        file_path = str(params.get("Path", ""))
-        read_inv = ToolInvocation(tool="Read", input={"file_path": file_path})
-        skill_name = _extract_skill_name(file_path)
+        skill_name = _extract_skill_name(normalized_input["file_path"])
         if skill_name is not None:
-            return (read_inv, ToolInvocation(tool="Skill", input={"skill": skill_name}))
-        return (read_inv,)
-    if raw_name == "invoke_subagent":
-        return (
-            ToolInvocation(
-                tool="Agent",
-                input={
-                    "subagent_type": str(params.get("TypeName", "")),
-                    "description": str(params.get("Role", "")),
-                    "prompt": str(params.get("Prompt", "")),
-                    "model": str(params.get("Model", "")),
-                },
-            ),
-        )
-    return (ToolInvocation(tool=raw_name, input=dict(params)),)
+            return (primary, ToolInvocation(tool="Skill", input={"skill": skill_name}))
+    return (primary,)
+
+
+def _extract_agy_tool_call(step_update: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
+    """Extract (tool_name, parameters) from an Antigravity tool step_update."""
+    tool_info = step_update.get("tool_info")
+    if not isinstance(tool_info, dict):
+        tool_info = {}
+    raw_name = step_update.get("tool_name") or tool_info.get("name") or ""
+    if not isinstance(raw_name, str) or not raw_name:
+        return None
+    raw_params = tool_info.get("parameters")
+    params = raw_params if isinstance(raw_params, dict) else {}
+    return raw_name, params
+
+
+def _extract_agy_result_response(event: dict[str, Any]) -> str | None:
+    """Return the non-empty response string from an Antigravity result event."""
+    raw_result = event.get("result")
+    if not isinstance(raw_result, dict):
+        return None
+    response = raw_result.get("response")
+    return response if isinstance(response, str) and response else None
 
 
 def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]:
@@ -317,39 +371,32 @@ def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]
 
     for event in _iter_ndjson_dicts(stdout_text):
         event_kind = event.get("event")
-        if event_kind == "step_update":
-            step_update = event.get("step_update")
-            if not isinstance(step_update, dict):
-                continue
-            step_type = step_update.get("step_type")
-            if step_type == "tool":
-                _flush_pending()
-                tool_info = step_update.get("tool_info")
-                if not isinstance(tool_info, dict):
-                    tool_info = {}
-                raw_name = step_update.get("tool_name") or tool_info.get("name") or ""
-                if not isinstance(raw_name, str) or not raw_name:
-                    continue
-                raw_params = tool_info.get("parameters")
-                params = raw_params if isinstance(raw_params, dict) else {}
-                for inv in _normalize_agy_tool(raw_name, params):
-                    invocations.append(inv)
-                    trace_lines.append(_format_tool_use_line(inv))
-            elif step_type == "agent_response":
-                delta = step_update.get("text_delta")
-                if isinstance(delta, str) and delta:
-                    text_chunks.append(delta)
-                    pending_text.append(delta)
-        elif event_kind == "result":
+        if event_kind == "result":
             _flush_pending()
-            raw_result = event.get("result")
-            if isinstance(raw_result, dict):
-                response = raw_result.get("response")
-                if isinstance(response, str) and response:
-                    result_responses.append(response)
-        elif event_kind == "error" or event.get("type") == "error":
+            response = _extract_agy_result_response(event)
+            if response is not None:
+                result_responses.append(response)
+            continue
+        if event_kind == "error" or event.get("type") == "error":
             _flush_pending()
             _record_error_line(event, trace_lines)
+            continue
+        if event_kind != "step_update":
+            continue
+        step_update = event.get("step_update")
+        if not isinstance(step_update, dict):
+            continue
+        step_type = step_update.get("step_type")
+        if step_type == "tool":
+            _flush_pending()
+            tool_call = _extract_agy_tool_call(step_update)
+            if tool_call is not None:
+                _record_tool_invocations(_normalize_agy_tool(*tool_call), invocations, trace_lines)
+        elif step_type == "agent_response":
+            delta = step_update.get("text_delta")
+            if isinstance(delta, str) and delta:
+                text_chunks.append(delta)
+                pending_text.append(delta)
 
     _flush_pending()
     streamed_text = "".join(text_chunks)
@@ -358,6 +405,33 @@ def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]
     if combined_result.strip() and combined_result != streamed_text:
         trace_lines.append(combined_result)
     return invocations, final_message, "\n".join(trace_lines)
+
+
+def _run_harness_subprocess(
+    harness_name: str,
+    cmd: list[str],
+    staged: StagedWorkspace,
+    timeout_seconds: int,
+) -> tuple[int, str, str, bool]:
+    """Run a harness CLI command inside staged workspace and return process outputs."""
+    env = _build_run_env(staged)
+    try:
+        completed = subprocess.run(
+            cmd,
+            cwd=staged.workspace_dir,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            timeout=timeout_seconds,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False,
+        )
+        return completed.returncode, completed.stdout, completed.stderr, False
+    except subprocess.TimeoutExpired as exc:
+        return -1, _coerce_text(exc.stdout), _coerce_text(exc.stderr), True
+    except OSError as exc:
+        raise AdapterError(f"failed to execute {harness_name}: {exc}") from exc
 
 
 def _execute_harness(
@@ -371,33 +445,15 @@ def _execute_harness(
     parse_stream: Callable[[str], tuple[list[ToolInvocation], str, str]],
 ) -> CanonicalTrace:
     """Execute a harness subprocess and return a normalized CanonicalTrace."""
-    env = _build_run_env(staged)
     start = time.monotonic()
-    try:
-        completed = subprocess.run(
-            cmd,
-            cwd=staged.workspace_dir,
-            env=env,
-            stdin=subprocess.DEVNULL,
-            timeout=timeout_seconds,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            check=False,
-        )
-        exit_status = completed.returncode
-        stdout_text = completed.stdout
-        stderr_text = completed.stderr
-        timed_out = False
-    except subprocess.TimeoutExpired as exc:
-        exit_status = -1
-        stdout_text = _coerce_text(exc.stdout)
-        stderr_text = _coerce_text(exc.stderr)
-        timed_out = True
-    except OSError as exc:
-        raise AdapterError(f"failed to execute {harness_name}: {exc}") from exc
-
+    exit_status, stdout_text, stderr_text, timed_out = _run_harness_subprocess(
+        harness_name,
+        cmd,
+        staged,
+        timeout_seconds,
+    )
     duration = time.monotonic() - start
+
     invocations, final_message, full_trace_text = parse_stream(stdout_text)
     rate_limited = is_rate_limited(f"{stdout_text}\n{stderr_text}")
     snapshot = _snapshot_case_files(case, staged.workspace_dir)
@@ -418,6 +474,20 @@ def _execute_harness(
     )
 
 
+def _exclude_agents_from_git(workspace_dir: Path) -> None:
+    """Ensure .agents/ is listed in .git/info/exclude when workspace_dir is a git repo."""
+    git_dir = workspace_dir / ".git"
+    if not git_dir.is_dir():
+        return
+    info_dir = git_dir / "info"
+    info_dir.mkdir(parents=True, exist_ok=True)
+    exclude_path = info_dir / "exclude"
+    existing = exclude_path.read_text(encoding="utf-8") if exclude_path.is_file() else ""
+    if ".agents/" not in existing.splitlines():
+        prefix = "" if not existing or existing.endswith("\n") else "\n"
+        exclude_path.write_text(f"{existing}{prefix}.agents/\n", encoding="utf-8")
+
+
 def _stage_agy_with_arm(workspace_dir: Path, repo_root: Path) -> None:
     """Stage .agents/skills.json, optional AGENTS.md, and git exclude for with arm."""
     agents_dir = workspace_dir / ".agents"
@@ -435,15 +505,7 @@ def _stage_agy_with_arm(workspace_dir: Path, repo_root: Path) -> None:
         rules_dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(rules_src, rules_dst)
 
-    git_dir = workspace_dir / ".git"
-    if git_dir.is_dir():
-        info_dir = git_dir / "info"
-        info_dir.mkdir(parents=True, exist_ok=True)
-        exclude_path = info_dir / "exclude"
-        existing = exclude_path.read_text(encoding="utf-8") if exclude_path.is_file() else ""
-        if ".agents/" not in existing.splitlines():
-            prefix = "" if not existing or existing.endswith("\n") else "\n"
-            exclude_path.write_text(f"{existing}{prefix}.agents/\n", encoding="utf-8")
+    _exclude_agents_from_git(workspace_dir)
 
 
 class ClaudeAdapter(HarnessAdapter):

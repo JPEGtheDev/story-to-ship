@@ -43,15 +43,205 @@ def _build_result(
     )
 
 
+def _skip_char_class(pattern: str, open_bracket: int) -> int:
+    """Return index immediately after a character class starting at open_bracket."""
+    idx = open_bracket + 1
+    length = len(pattern)
+    if idx < length and pattern[idx] == "^":
+        idx += 1
+    if idx < length and pattern[idx] == "]":
+        idx += 1
+    while idx < length:
+        ch = pattern[idx]
+        if ch == "\\" and idx + 1 < length:
+            idx += 2
+            continue
+        if ch == "]":
+            return idx + 1
+        idx += 1
+    raise re.error("unterminated character set", pattern, open_bracket)
+
+
+def _skip_verbose_comment(pattern: str, hash_idx: int) -> int:
+    """Return index immediately after a re.VERBOSE '#' comment line."""
+    newline_idx = pattern.find("\n", hash_idx + 1)
+    return len(pattern) if newline_idx == -1 else newline_idx + 1
+
+
+def _find_matching_paren(pattern: str, open_paren: int, flags: int) -> int:
+    """Return index of the closing ')' matching '(' at open_paren."""
+    depth = 1
+    idx = open_paren + 1
+    length = len(pattern)
+    is_verbose = bool(flags & re.VERBOSE)
+    while idx < length:
+        ch = pattern[idx]
+        if ch == "\\" and idx + 1 < length:
+            idx += 2
+            continue
+        if ch == "[":
+            idx = _skip_char_class(pattern, idx)
+            continue
+        if is_verbose and ch == "#":
+            idx = _skip_verbose_comment(pattern, idx)
+            continue
+        if ch == "(":
+            if pattern.startswith("(?#", idx):
+                comment_end = pattern.find(")", idx + 3)
+                if comment_end == -1:
+                    raise re.error("unterminated comment", pattern, idx)
+                idx = comment_end + 1
+                continue
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return idx
+        idx += 1
+    raise re.error("missing ), unterminated subpattern", pattern, open_paren)
+
+
+class _VariableLookbehindPattern:
+    """Compiled regex wrapper supporting JavaScript-style variable-width lookbehinds."""
+
+    def __init__(
+        self,
+        outer: re.Pattern[str],
+        checks: tuple[tuple[int, bool, re.Pattern[str] | _VariableLookbehindPattern], ...],
+    ) -> None:
+        self._outer = outer
+        self._checks = checks
+
+    def search(self, subject: str) -> re.Match[str] | None:
+        """Search subject for the first match whose captured lookbehinds hold."""
+        pos = 0
+        limit = len(subject)
+        while pos <= limit:
+            match = self._outer.search(subject, pos)
+            if match is None:
+                return None
+            if self._lookbehinds_hold(subject, match):
+                return match
+            pos = match.start() + 1
+        return None
+
+    def _lookbehinds_hold(self, subject: str, match: re.Match[str]) -> bool:
+        for group_idx, is_positive, inner_pattern in self._checks:
+            start_idx = match.start(group_idx)
+            if start_idx == -1:
+                continue
+            matched = inner_pattern.search(subject[:start_idx]) is not None
+            if matched != is_positive:
+                return False
+        return True
+
+
+def _compile_with_variable_lookbehinds(
+    pattern: str,
+    flags: int,
+) -> re.Pattern[str] | _VariableLookbehindPattern:
+    """Compile pattern, rewriting variable-width lookbehinds when Python re rejects them."""
+    try:
+        return re.compile(pattern, flags)
+    except re.error as exc:
+        if "look-behind requires fixed-width pattern" not in str(exc):
+            raise
+
+    out_parts: list[str] = []
+    checks: list[tuple[int, bool, re.Pattern[str] | _VariableLookbehindPattern]] = []
+    group_idx = 0
+    idx = 0
+    length = len(pattern)
+    is_verbose = bool(flags & re.VERBOSE)
+
+    while idx < length:
+        ch = pattern[idx]
+        if ch == "\\":
+            step = 2 if idx + 1 < length else 1
+            out_parts.append(pattern[idx : idx + step])
+            idx += step
+            continue
+        if ch == "[":
+            end_idx = _skip_char_class(pattern, idx)
+            out_parts.append(pattern[idx:end_idx])
+            idx = end_idx
+            continue
+        if is_verbose and ch == "#":
+            end_idx = _skip_verbose_comment(pattern, idx)
+            out_parts.append(pattern[idx:end_idx])
+            idx = end_idx
+            continue
+        if ch != "(":
+            out_parts.append(ch)
+            idx += 1
+            continue
+
+        if pattern.startswith("(?#", idx):
+            comment_end = pattern.find(")", idx + 3)
+            if comment_end == -1:
+                raise re.error("unterminated comment", pattern, idx)
+            out_parts.append(pattern[idx : comment_end + 1])
+            idx = comment_end + 1
+            continue
+
+        if pattern.startswith("(?<=", idx) or pattern.startswith("(?<!", idx):
+            is_positive = pattern.startswith("(?<=", idx)
+            close_idx = _find_matching_paren(pattern, idx, flags)
+            lb_full = pattern[idx : close_idx + 1]
+            inner = pattern[idx + 4 : close_idx]
+            try:
+                lb_compiled = re.compile(lb_full, flags)
+            except re.error as lb_exc:
+                if "look-behind requires fixed-width pattern" not in str(lb_exc):
+                    raise
+                group_idx += 1
+                wrapped_inner = (
+                    f"(?:{inner}\n)\\Z" if is_verbose else f"(?:{inner})\\Z"
+                )
+                inner_compiled = _compile_with_variable_lookbehinds(wrapped_inner, flags)
+                checks.append((group_idx, is_positive, inner_compiled))
+                out_parts.append("()")
+            else:
+                group_idx += lb_compiled.groups
+                out_parts.append(lb_full)
+            idx = close_idx + 1
+            continue
+
+        if pattern.startswith("(?(", idx):
+            cond_end = pattern.find(")", idx + 3)
+            if cond_end == -1:
+                raise re.error("missing ), unterminated conditional", pattern, idx)
+            out_parts.append(pattern[idx : cond_end + 1])
+            idx = cond_end + 1
+            continue
+
+        if idx + 1 < length and pattern[idx + 1] == "?":
+            if pattern.startswith("(?P<", idx):
+                group_idx += 1
+            out_parts.append("(?")
+            idx += 2
+            continue
+
+        group_idx += 1
+        out_parts.append("(")
+        idx += 1
+
+    outer_compiled = re.compile("".join(out_parts), flags)
+    return _VariableLookbehindPattern(outer_compiled, tuple(checks))
+
+
+_CompiledPattern = re.Pattern[str] | _VariableLookbehindPattern
+
+
 def _compile_optional_pattern(
     raw_pattern: Any,
     flags: int = 0,
-) -> tuple[re.Pattern[str] | None, str | None]:
+) -> tuple[_CompiledPattern | None, str | None]:
     """Compile an optional regex pattern, returning (compiled, error_message)."""
     if raw_pattern is None:
         return None, None
     try:
-        return re.compile(str(raw_pattern), flags), None
+        return _compile_with_variable_lookbehinds(str(raw_pattern), flags), None
     except re.error as exc:
         return None, f"regex compile error: {exc}"
 
@@ -59,7 +249,7 @@ def _compile_optional_pattern(
 def _invocation_matches(
     invocation: ToolInvocation,
     tool: str,
-    input_pattern: re.Pattern[str] | None,
+    input_pattern: _CompiledPattern | None,
 ) -> bool:
     """Return True when invocation matches tool name and optional compact JSON regex."""
     if invocation.tool != tool:
@@ -185,7 +375,7 @@ def _parse_regex_flags(flags_raw: Any) -> tuple[int, str | None]:
 
 def _compile_regex_from_config(
     config: dict[str, Any],
-) -> tuple[re.Pattern[str] | None, str | None]:
+) -> tuple[_CompiledPattern | None, str | None]:
     """Validate and compile pattern and flags from a regex grader config."""
     compiled_flags, flag_error = _parse_regex_flags(config.get("flags"))
     if flag_error is not None:

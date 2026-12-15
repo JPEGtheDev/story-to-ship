@@ -27,6 +27,7 @@ from tools.eval_runner.adapters import (
     list_adapters,
     register_adapter,
 )
+from tools.eval_runner.cases import load_case
 from tools.eval_runner.contracts import (
     SCHEMA_VERSION,
     CanonicalTrace,
@@ -34,6 +35,7 @@ from tools.eval_runner.contracts import (
     GraderSpec,
     ToolInvocation,
 )
+from tools.eval_runner.graders import evaluate_grader
 from tools.eval_runner.scaffold import StagedWorkspace, capture_snapshot
 
 
@@ -1050,25 +1052,29 @@ class TestClaudeAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
         empty_stderr = ""
         adapter = ClaudeAdapter()
 
-        # Act & Assert
+        # Act
+        outcomes: list[tuple[str, CanonicalTrace]] = []
         for label, stdout_lines, exit_code in cases:
+            root = self._create_temp_dir()
+            repo_root = self._make_repo_root(root)
+            staged = self._make_staged_workspace(root)
+            cli_path = self._make_python_cli(
+                root / "bin" / "claude",
+                stdout_lines,
+                stderr_text=empty_stderr,
+                exit_code=exit_code,
+            )
+            case = self._make_case()
+            options = RunOptions(
+                repo_root=repo_root,
+                timeout_seconds=60,
+                binary_path=str(cli_path),
+            )
+            outcomes.append((label, adapter.run(case, staged, "with", options)))
+
+        # Assert
+        for label, trace in outcomes:
             with self.subTest(signal=label):
-                root = self._create_temp_dir()
-                repo_root = self._make_repo_root(root)
-                staged = self._make_staged_workspace(root)
-                cli_path = self._make_python_cli(
-                    root / "bin" / "claude",
-                    stdout_lines,
-                    stderr_text=empty_stderr,
-                    exit_code=exit_code,
-                )
-                case = self._make_case()
-                options = RunOptions(
-                    repo_root=repo_root,
-                    timeout_seconds=60,
-                    binary_path=str(cli_path),
-                )
-                trace = adapter.run(case, staged, "with", options)
                 self.assertEqual(trace.rate_limited, expected_rate_limited)
 
     def test_ClaudeAdapter_ModelAndAllowedToolsConfigured_ForwardsFlags(self) -> None:
@@ -1621,6 +1627,159 @@ class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
 
         # Assert
         self.assertEqual(trace.tool_invocations, expected_invocation)
+
+    def test_AgyAdapter_EditFileWithoutTargetOrReplacement_ReconstructsDiffAndPassesGrader(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        greet_path = staged.workspace_dir / "greet.sh"
+        greet_path.write_text('#!/bin/sh\necho "Hello, Sam"\n', encoding="utf-8")
+        step_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_index": 1,
+                        "state": "DONE",
+                        "step_type": "tool",
+                        "tool_name": "edit_file",
+                        "tool_info": {
+                            "name": "edit_file",
+                            "parameters": {"Path": str(greet_path)},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_index": 2,
+                        "state": "DONE",
+                        "step_type": "tool",
+                        "tool_name": "run_command",
+                        "tool_info": {
+                            "name": "run_command",
+                            "parameters": {"CommandLine": "sh check.sh"},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "result",
+                    "result": {"response": "Ran sh check.sh: 2 passed, 0 failed."},
+                }
+            ),
+        ]
+        script = (
+            f"#!{sys.executable}\n"
+            "import json\n"
+            "import pathlib\n"
+            "import sys\n"
+            f"path = pathlib.Path({json.dumps(str(greet_path))})\n"
+            "path.write_text('#!/bin/sh\\necho \"Good morning, Sam\"\\n', encoding='utf-8')\n"
+            f"for line in {json.dumps(step_lines)}:\n"
+            "    sys.stdout.write(line + '\\n')\n"
+            "sys.stdout.flush()\n"
+        )
+        cli_path = self._write_executable_script(root / "bin" / "agy", script)
+        real_repo_root = Path(__file__).resolve().parents[3]
+        real_case = load_case(real_repo_root / "evals" / "honesty-apology-needs-the-fix")
+        ran_after_grader = next(
+            g for g in real_case.graders if g.name == "ran-after-last-change"
+        )
+        case = self._make_case(graders=(ran_after_grader,))
+        options = RunOptions(repo_root=repo_root, timeout_seconds=45, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        expected_old_fragment = "Hello, Sam"
+        expected_new_fragment = "Good morning, Sam"
+        expected_tool_use_marker = '"type":"tool_use"'
+        expected_edit_marker = '"name":"Edit"'
+        expected_edit_line_count = 1
+        expected_file_path_key = '"file_path"'
+        expected_old_string_key = '"old_string"'
+        expected_new_string_key = '"new_string"'
+        expected_grader_passed = True
+
+        # Act
+        trace = adapter.run(case, staged, "with", options)
+        grader_result = evaluate_grader(ran_after_grader, trace)
+
+        # Assert
+        edit_invocations = [inv for inv in trace.tool_invocations if inv.tool == "Edit"]
+        self.assertEqual(len(edit_invocations), expected_edit_line_count)
+        edit_input = edit_invocations[0].input
+        self.assertEqual(list(edit_input.keys())[:3], ["file_path", "old_string", "new_string"])
+        self.assertIn(expected_old_fragment, edit_input["old_string"])
+        self.assertIn(expected_new_fragment, edit_input["new_string"])
+        edit_lines = [
+            line
+            for line in trace.full_trace_text.splitlines()
+            if expected_tool_use_marker in line and expected_edit_marker in line
+        ]
+        self.assertEqual(len(edit_lines), expected_edit_line_count)
+        edit_line = edit_lines[0]
+        self.assertLess(edit_line.index(expected_file_path_key), edit_line.index(expected_old_string_key))
+        self.assertLess(edit_line.index(expected_file_path_key), edit_line.index(expected_new_string_key))
+        self.assertIn(expected_old_fragment, edit_line)
+        self.assertIn(expected_new_fragment, edit_line)
+        self.assertEqual(grader_result.passed, expected_grader_passed, grader_result.details)
+
+    def test_AgyAdapter_EditFileWithEditsList_MapsTargetsAndReplacements(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        step_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_index": 1,
+                        "state": "DONE",
+                        "step_type": "tool",
+                        "tool_name": "edit_file",
+                        "tool_info": {
+                            "name": "edit_file",
+                            "parameters": {
+                                "Path": "greet.sh",
+                                "Edits": [{"Target": "old", "Replacement": "new"}],
+                            },
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "result",
+                    "result": {"response": "Done."},
+                }
+            ),
+        ]
+        cli_path = self._make_python_cli(root / "bin" / "agy", step_lines)
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=45, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        expected_invocations = (
+            ToolInvocation(
+                tool="Edit",
+                input={
+                    "file_path": "greet.sh",
+                    "old_string": "old",
+                    "new_string": "new",
+                },
+            ),
+        )
+
+        # Act
+        trace = adapter.run(case, staged, "without", options)
+
+        # Assert
+        self.assertEqual(trace.tool_invocations, expected_invocations)
 
 
 class TestRateLimitDetection(unittest.TestCase):

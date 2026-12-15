@@ -2,20 +2,21 @@
 
 from __future__ import annotations
 
+import difflib
 import json
+import os
 import re
 import shutil
 import subprocess
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
 from .contracts import (
-    RATE_LIMIT_RE,
     SCHEMA_VERSION,
     CanonicalTrace,
     CaseSpec,
@@ -30,6 +31,8 @@ from .scaffold import StagedWorkspace, capture_snapshot
 _VALID_ARMS: tuple[str, ...] = ("with", "without")
 _SKILL_MD_PATH_RE = re.compile(r"(?:^|[/\\])skills[/\\]([^/\\]+)[/\\]SKILL\.md$")
 _EDIT_KEY_ORDER: tuple[str, ...] = ("file_path", "old_string", "new_string")
+_MAX_SNAPSHOT_FILE_BYTES = 262144
+_SKIP_SNAPSHOT_DIRS = frozenset({".git", ".agents"})
 _AGY_TOOL_MAPPINGS: MappingProxyType[str, tuple[str, tuple[tuple[str, str], ...]]] = (
     MappingProxyType(
         {
@@ -250,6 +253,30 @@ def _extract_skill_name(file_path: str) -> str | None:
     return match.group(1) if match is not None else None
 
 
+def _populate_edits_list(raw_edits: Any, normalized_input: dict[str, str]) -> None:
+    """Populate old_string and new_string from an Antigravity Edits list when empty."""
+    if not isinstance(raw_edits, list):
+        return
+    targets: list[str] = []
+    replacements: list[str] = []
+    for entry in raw_edits:
+        if not isinstance(entry, dict):
+            continue
+        target_val = entry.get("Target")
+        if target_val is not None:
+            target_text = str(target_val)
+            if target_text:
+                targets.append(target_text)
+        repl_val = entry.get("Replacement")
+        if repl_val is not None:
+            repl_text = str(repl_val)
+            if repl_text:
+                replacements.append(repl_text)
+    if targets or replacements:
+        normalized_input["old_string"] = "\n".join(targets)
+        normalized_input["new_string"] = "\n".join(replacements)
+
+
 def _normalize_agy_tool(raw_name: str, params: dict[str, Any]) -> tuple[ToolInvocation, ...]:
     """Normalize an Antigravity tool call into canonical ToolInvocation entries."""
     spec = _AGY_TOOL_MAPPINGS.get(raw_name)
@@ -261,6 +288,13 @@ def _normalize_agy_tool(raw_name: str, params: dict[str, Any]) -> tuple[ToolInvo
         dst_key: "" if (val := params.get(src_key)) is None else str(val)
         for dst_key, src_key in field_map
     }
+    if (
+        raw_name == "edit_file"
+        and not normalized_input["old_string"]
+        and not normalized_input["new_string"]
+    ):
+        _populate_edits_list(params.get("Edits"), normalized_input)
+
     primary = ToolInvocation(tool=canonical_tool, input=normalized_input)
     if raw_name == "read_file":
         skill_name = _extract_skill_name(normalized_input["file_path"])
@@ -599,6 +633,125 @@ class ClaudeAdapter(HarnessAdapter):
         )
 
 
+def _snapshot_workspace_text_files(workspace_dir: Path) -> dict[str, str]:
+    """Capture readable UTF-8 text files under workspace_dir before a run."""
+    workspace_root = workspace_dir.resolve()
+    if not workspace_root.is_dir():
+        return {}
+    snapshot: dict[str, str] = {}
+    for dirpath, dirnames, filenames in os.walk(workspace_root, followlinks=False):
+        dirnames[:] = [name for name in dirnames if name not in _SKIP_SNAPSHOT_DIRS]
+        current_dir = Path(dirpath)
+        for filename in filenames:
+            candidate = current_dir / filename
+            try:
+                resolved = candidate.resolve()
+                if not resolved.is_relative_to(workspace_root) or not resolved.is_file():
+                    continue
+                if resolved.stat().st_size > _MAX_SNAPSHOT_FILE_BYTES:
+                    continue
+                rel_path = resolved.relative_to(workspace_root).as_posix()
+                snapshot[rel_path] = resolved.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+    return snapshot
+
+
+def _reconstruct_line_diff(old_text: str, new_text: str) -> tuple[str, str]:
+    """Return (old_string, new_string) for the changed line span via SequenceMatcher."""
+    old_lines = old_text.splitlines(keepends=True)
+    new_lines = new_text.splitlines(keepends=True)
+    matcher = difflib.SequenceMatcher(None, old_lines, new_lines)
+    changed_ops = [op for op in matcher.get_opcodes() if op[0] != "equal"]
+    if not changed_ops:
+        return "", ""
+    old_start, old_end = changed_ops[0][1], changed_ops[-1][2]
+    new_start, new_end = changed_ops[0][3], changed_ops[-1][4]
+    return "".join(old_lines[old_start:old_end]), "".join(new_lines[new_start:new_end])
+
+
+def _resolve_workspace_file(workspace_root: Path, raw_path: Any) -> tuple[str, Path] | None:
+    """Resolve raw_path inside workspace_root to (rel_posix_path, resolved_path)."""
+    if not isinstance(raw_path, str) or not raw_path:
+        return None
+    candidate = Path(raw_path)
+    if not candidate.is_absolute():
+        candidate = workspace_root / candidate
+    try:
+        resolved = candidate.resolve()
+    except OSError:
+        return None
+    if not resolved.is_relative_to(workspace_root) or not resolved.is_file():
+        return None
+    return resolved.relative_to(workspace_root).as_posix(), resolved
+
+
+def _reconstruct_agy_edit_diffs(
+    trace: CanonicalTrace,
+    workspace_dir: Path,
+    pre_snapshot: dict[str, str],
+) -> CanonicalTrace:
+    """Reconstruct empty Agy Edit diffs from pre-run vs post-run file contents."""
+    workspace_root = workspace_dir.resolve()
+    invocations = list(trace.tool_invocations)
+    trace_lines = trace.full_trace_text.splitlines()
+    line_cursor = 0
+    diff_cache: dict[str, tuple[str, str] | None] = {}
+    changed = False
+
+    for idx, inv in enumerate(invocations):
+        if inv.tool != "Edit":
+            continue
+        if inv.input.get("old_string", "") != "" or inv.input.get("new_string", "") != "":
+            continue
+        resolved_info = _resolve_workspace_file(workspace_root, inv.input.get("file_path", ""))
+        if resolved_info is None:
+            continue
+        rel_path, resolved_path = resolved_info
+        if rel_path not in diff_cache:
+            old_text = pre_snapshot.get(rel_path)
+            if old_text is None:
+                diff_cache[rel_path] = None
+            else:
+                try:
+                    new_text = resolved_path.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    diff_cache[rel_path] = None
+                else:
+                    diff_cache[rel_path] = (
+                        _reconstruct_line_diff(old_text, new_text)
+                        if new_text != old_text
+                        else None
+                    )
+        diff_pair = diff_cache[rel_path]
+        if diff_pair is None:
+            continue
+
+        old_span, new_span = diff_pair
+        updated_input = _normalize_tool_input(
+            "Edit",
+            {**inv.input, "old_string": old_span, "new_string": new_span},
+        )
+        updated_inv = ToolInvocation(tool="Edit", input=updated_input)
+        old_line = _format_tool_use_line(inv)
+        new_line = _format_tool_use_line(updated_inv)
+        invocations[idx] = updated_inv
+        for line_idx in range(line_cursor, len(trace_lines)):
+            if trace_lines[line_idx] == old_line:
+                trace_lines[line_idx] = new_line
+                line_cursor = line_idx + 1
+                break
+        changed = True
+
+    if not changed:
+        return trace
+    return replace(
+        trace,
+        tool_invocations=tuple(invocations),
+        full_trace_text="\n".join(trace_lines),
+    )
+
+
 class AgyAdapter(HarnessAdapter):
     """Harness adapter for the Antigravity CLI."""
 
@@ -621,6 +774,8 @@ class AgyAdapter(HarnessAdapter):
         if arm == "with":
             _stage_agy_with_arm(staged.workspace_dir, options.repo_root)
 
+        pre_snapshot = _snapshot_workspace_text_files(staged.workspace_dir)
+
         cmd = [
             str(binary),
             "--output-format",
@@ -635,7 +790,7 @@ class AgyAdapter(HarnessAdapter):
             cmd.extend(["--model", options.model])
         cmd.append(f"-p={case.prompt}")
 
-        return _execute_harness(
+        trace = _execute_harness(
             case=case,
             staged=staged,
             arm=arm,
@@ -644,6 +799,7 @@ class AgyAdapter(HarnessAdapter):
             timeout_seconds=options.timeout_seconds,
             parse_stream=_parse_agy_stream,
         )
+        return _reconstruct_agy_edit_diffs(trace, staged.workspace_dir, pre_snapshot)
 
 
 _ADAPTERS: dict[str, HarnessAdapter] = {}

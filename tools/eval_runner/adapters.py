@@ -354,6 +354,65 @@ def _extract_agy_result_response(event: dict[str, Any]) -> str | None:
     return response if isinstance(response, str) and response else None
 
 
+def _agy_tool_step_key(
+    event: dict[str, Any],
+    step_update: dict[str, Any],
+) -> tuple[Any, Any] | None:
+    """Return a hashable (conversation_id, step_index) key when step_index is present."""
+    step_index = step_update.get("step_index")
+    if step_index is None:
+        return None
+    conversation_id = step_update.get("conversation_id")
+    if conversation_id is None:
+        conversation_id = event.get("conversation_id")
+    key = (conversation_id, step_index)
+    try:
+        hash(key)
+    except TypeError:
+        return None
+    return key
+
+
+def _update_agy_step_entry(
+    normalized: tuple[ToolInvocation, ...],
+    inv_indices: list[int],
+    trace_indices: list[int],
+    invocations: list[ToolInvocation],
+    trace_lines: list[str],
+    seen_steps: dict[tuple[Any, Any], tuple[list[int], list[int]]],
+) -> None:
+    """Update previously recorded invocations and trace lines in place."""
+    overlap = min(len(normalized), len(inv_indices))
+    for i in range(overlap):
+        inv = normalized[i]
+        invocations[inv_indices[i]] = inv
+        trace_lines[trace_indices[i]] = _format_tool_use_line(inv)
+
+    if len(normalized) <= len(inv_indices):
+        return
+
+    extra = normalized[overlap:]
+    inv_insert_at = inv_indices[-1] + 1
+    trace_insert_at = trace_indices[-1] + 1
+    shift = len(extra)
+
+    for prev_inv_indices, prev_trace_indices in seen_steps.values():
+        for j, idx in enumerate(prev_inv_indices):
+            if idx >= inv_insert_at:
+                prev_inv_indices[j] = idx + shift
+        for j, idx in enumerate(prev_trace_indices):
+            if idx >= trace_insert_at:
+                prev_trace_indices[j] = idx + shift
+
+    for offset, inv in enumerate(extra):
+        inv_pos = inv_insert_at + offset
+        trace_pos = trace_insert_at + offset
+        invocations.insert(inv_pos, inv)
+        trace_lines.insert(trace_pos, _format_tool_use_line(inv))
+        inv_indices.append(inv_pos)
+        trace_indices.append(trace_pos)
+
+
 def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]:
     """Parse Antigravity stream-json NDJSON into canonical trace parts."""
     invocations: list[ToolInvocation] = []
@@ -361,6 +420,7 @@ def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]
     text_chunks: list[str] = []
     pending_text: list[str] = []
     result_responses: list[str] = []
+    seen_steps: dict[tuple[Any, Any], tuple[list[int], list[int]]] = {}
 
     def _flush_pending() -> None:
         if pending_text:
@@ -390,8 +450,29 @@ def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]
         if step_type == "tool":
             _flush_pending()
             tool_call = _extract_agy_tool_call(step_update)
-            if tool_call is not None:
-                _record_tool_invocations(_normalize_agy_tool(*tool_call), invocations, trace_lines)
+            if tool_call is None:
+                continue
+            normalized = _normalize_agy_tool(*tool_call)
+            step_key = _agy_tool_step_key(event, step_update)
+            if step_key is not None and step_key in seen_steps:
+                inv_indices, trace_indices = seen_steps[step_key]
+                _update_agy_step_entry(
+                    normalized,
+                    inv_indices,
+                    trace_indices,
+                    invocations,
+                    trace_lines,
+                    seen_steps,
+                )
+            else:
+                inv_start = len(invocations)
+                trace_start = len(trace_lines)
+                _record_tool_invocations(normalized, invocations, trace_lines)
+                if step_key is not None:
+                    seen_steps[step_key] = (
+                        list(range(inv_start, len(invocations))),
+                        list(range(trace_start, len(trace_lines))),
+                    )
         elif step_type == "agent_response":
             delta = step_update.get("text_delta")
             if isinstance(delta, str) and delta:
@@ -455,7 +536,7 @@ def _execute_harness(
     duration = time.monotonic() - start
 
     invocations, final_message, full_trace_text = parse_stream(stdout_text)
-    rate_limited = is_rate_limited(f"{stdout_text}\n{stderr_text}")
+    rate_limited = _detect_stream_rate_limit(stdout_text, stderr_text)
     snapshot = _snapshot_case_files(case, staged.workspace_dir)
 
     return CanonicalTrace(
@@ -631,6 +712,60 @@ def list_adapters() -> tuple[str, ...]:
 def is_rate_limited(text: str) -> bool:
     """Return whether raw harness output indicates an upstream rate limit."""
     return bool(text) and _RATE_LIMIT_RE.search(text) is not None
+
+
+def _is_error_stream_event(event: dict[str, Any]) -> bool:
+    """Return True when a parsed stream-json event represents an error condition."""
+    if event.get("is_error") is True or event.get("is_api_error_message") is True:
+        return True
+    if event.get("type") == "error" or event.get("event") == "error":
+        return True
+    if str(event.get("status", "")).upper() == "ERROR":
+        return True
+    result = event.get("result")
+    if isinstance(result, dict) and str(result.get("status", "")).upper() == "ERROR":
+        return True
+    step_update = event.get("step_update")
+    if isinstance(step_update, dict) and str(step_update.get("state", "")).upper() == "ERROR":
+        return True
+    return False
+
+
+def _detect_stream_rate_limit(stdout_text: str, stderr_text: str) -> bool:
+    """Inspect stderr and structured stdout NDJSON events for upstream rate limits."""
+    if is_rate_limited(stderr_text):
+        return True
+
+    for raw_line in stdout_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            if is_rate_limited(line):
+                return True
+            continue
+        if not isinstance(event, dict):
+            if is_rate_limited(line):
+                return True
+            continue
+
+        if event.get("type") == "rate_limit_event":
+            info = event.get("rate_limit_info")
+            if isinstance(info, dict) and str(info.get("status", "")).lower() == "rejected":
+                return True
+            continue
+
+        if _is_error_stream_event(event):
+            if (
+                event.get("api_error_status") == 429
+                or event.get("error") == "rate_limit"
+                or is_rate_limited(json.dumps(event))
+            ):
+                return True
+
+    return False
 
 
 register_adapter(ClaudeAdapter())

@@ -90,12 +90,16 @@ def _one_verdict_violations(key, ids, real_counts, verdict, scenario_texts):
     )
 
 
+def _verdict_entries(verdicts):
+    for line in _content_lines(verdicts):
+        key, separator, verdict = line.partition(FIELD_SEPARATOR)
+        yield line, key.strip(), separator, verdict
+
+
 def _verdict_violations(verdicts, ids, real_counts, scenario_texts):
     violations = []
     seen_keys = set()
-    for line in _content_lines(verdicts):
-        key, separator, verdict = line.partition(FIELD_SEPARATOR)
-        key = key.strip()
+    for line, key, separator, verdict in _verdict_entries(verdicts):
         if not separator:
             violations.append(f"malformed verdict line (no ' | '): {line}")
         elif key in seen_keys:
@@ -109,12 +113,7 @@ def _verdict_violations(verdicts, ids, real_counts, scenario_texts):
 
 
 def _verdict_keys(verdicts):
-    keys = set()
-    for line in _content_lines(verdicts):
-        key, separator, _ = line.partition(FIELD_SEPARATOR)
-        if separator:
-            keys.add(key.strip())
-    return keys
+    return {key for _, key, separator, _ in _verdict_entries(verdicts) if separator}
 
 
 def _no_verdict_violations(real_counts, verdict_keys):

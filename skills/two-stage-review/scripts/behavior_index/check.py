@@ -31,19 +31,36 @@ def _index_chunk_id(line):
     return line.split(FIELD_SEPARATOR, 1)[0].strip()
 
 
+def _fields_after_id(line):
+    return [field.strip() for field in line.split(FIELD_SEPARATOR)[1:]]
+
+
 def _is_none_line(line):
-    return [field.strip() for field in line.split(FIELD_SEPARATOR)[1:]] == [NONE_FIELD]
+    return _fields_after_id(line) == [NONE_FIELD]
+
+
+def _is_none_like(line):
+    fields = _fields_after_id(line)
+    return bool(fields) and fields[0].startswith(NONE_FIELD)
 
 
 def _index_tables(index_lines):
     real_counts = Counter()
     none_ids = set()
     for line in _content_lines(index_lines):
-        if _is_none_line(line):
+        if _is_none_like(line):
             none_ids.add(_index_chunk_id(line))
         else:
             real_counts[_index_chunk_id(line)] += 1
     return real_counts, none_ids
+
+
+def _malformed_none_violations(index_lines):
+    return [
+        f"{line}: malformed none line"
+        for line in _content_lines(index_lines)
+        if _is_none_like(line) and not _is_none_line(line)
+    ]
 
 
 def _coverage_violations(ids, real_counts, none_ids):
@@ -131,6 +148,7 @@ def check_assignment(manifest, index_lines, verdicts, scenario_texts):
     real_counts, none_ids = _index_tables(index_lines)
     return (
         _coverage_violations(ids, real_counts, none_ids)
+        + _malformed_none_violations(index_lines)
         + _no_verdict_violations(real_counts, _verdict_keys(verdicts))
         + _verdict_violations(verdicts, ids, real_counts, scenario_texts)
     )

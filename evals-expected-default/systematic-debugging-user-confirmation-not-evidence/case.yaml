@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: systematic-debugging-user-confirmation-not-evidence
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.347
+  with_skill: 15/15
+  without_skill: 15/15
+  source: 15-run classification run 2026-12-15, 15 runs per arm pooled from a 5-run and a 10-run batch (no run errored); the 30-run reference run was not made because every run in both arms passed, raw run files kept outside the repository

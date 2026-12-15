@@ -1,8 +1,8 @@
 """Assignment checker for the behavior index.
 
 Every manifest chunk must be accounted for by real index lines, by note lines,
-or by exactly one none line. Every verdict line must point at a real index line, and a
-covered title must appear verbatim in some scenario text.
+or by exactly one none line. Every verdict line must point at a real index
+line, and a covered title must appear verbatim in some scenario text.
 """
 
 import json
@@ -32,12 +32,16 @@ def _index_chunk_id(line):
     return line.split(FIELD_SEPARATOR, 1)[0].strip()
 
 
+def _stripped_fields(line):
+    return [field.strip() for field in line.split(FIELD_SEPARATOR)]
+
+
 def _is_none_line(line):
-    return [field.strip() for field in line.split(FIELD_SEPARATOR)[1:]] == [NONE_FIELD]
+    return _stripped_fields(line)[1:] == [NONE_FIELD]
 
 
 def _is_note_line(line):
-    fields = [field.strip() for field in line.split(FIELD_SEPARATOR)]
+    fields = _stripped_fields(line)
     return len(fields) > 1 and fields[1].lower() == NOTE_FIELD
 
 

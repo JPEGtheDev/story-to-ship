@@ -16,6 +16,7 @@ NONE_FIELD = "none"
 RAISED = "raised"
 KEY_PATTERN = re.compile(r"^(\d+)#(\d+)$")
 COVERED_PATTERN = re.compile(r'^covered by "(.*)"$')
+LOCATION_PATTERN = re.compile(r"([^:]+):([1-9][0-9]*)( \(removed\))?")
 USAGE = "usage: check.py <manifest.json> <index file> <verdict file> <scenario dir>"
 
 
@@ -60,6 +61,29 @@ def _malformed_none_violations(index_lines):
         f"{line}: malformed none line"
         for line in _content_lines(index_lines)
         if _is_none_like(line) and not _is_none_line(line)
+    ]
+
+
+def _last_field(line):
+    return line.split(FIELD_SEPARATOR)[-1].strip()
+
+
+def _is_valid_path(path):
+    if "\\" in path or path != path.strip():
+        return False
+    return all(segment not in ("", ".", "..") for segment in path.split("/"))
+
+
+def _is_valid_location(location):
+    match = LOCATION_PATTERN.fullmatch(location)
+    return bool(match) and _is_valid_path(match.group(1))
+
+
+def _malformed_location_violations(index_lines):
+    return [
+        f"{line}: malformed location"
+        for line in _content_lines(index_lines)
+        if not _is_none_like(line) and not _is_valid_location(_last_field(line))
     ]
 
 
@@ -149,6 +173,7 @@ def check_assignment(manifest, index_lines, verdicts, scenario_texts):
     return (
         _coverage_violations(ids, real_counts, none_ids)
         + _malformed_none_violations(index_lines)
+        + _malformed_location_violations(index_lines)
         + _no_verdict_violations(real_counts, _verdict_keys(verdicts))
         + _verdict_violations(verdicts, ids, real_counts, scenario_texts)
     )

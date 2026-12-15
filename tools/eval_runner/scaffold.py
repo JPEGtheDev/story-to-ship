@@ -58,23 +58,24 @@ def _remove_tree(run_root: Path) -> None:
     ) -> None:
         if isinstance(exc, FileNotFoundError):
             return
-        target = Path(path_str)
-        target_abs = Path(os.path.abspath(target))
+        target_abs = Path(os.path.abspath(path_str))
         parent_changed = (
             _ensure_owner_rwx(target_abs.parent, run_root_abs)
             if target_abs != run_root_abs
             else False
         )
         target_changed = _ensure_owner_rwx(target_abs, run_root_abs)
+        if not (target_changed or parent_changed):
+            raise exc
 
-        if func in (os.open, os.scandir, os.listdir) and (target_changed or parent_changed):
+        if func in (os.open, os.scandir, os.listdir):
             shutil.rmtree(target_abs, onexc=_on_rmtree_error)
             return
-        if func is os.rmdir and (target_changed or parent_changed):
+        if func is os.rmdir:
             if os.path.isdir(target_abs) and not os.path.islink(target_abs):
                 shutil.rmtree(target_abs, onexc=_on_rmtree_error)
             return
-        if func is os.unlink and (target_changed or parent_changed):
+        if func is os.unlink:
             os.unlink(target_abs)
             return
         raise exc
@@ -133,13 +134,13 @@ def _resolve_scaffold_path(case: CaseSpec, repo_root: Path) -> Path:
     return scaffold_path
 
 
-def _decode_subprocess_output(raw: str | bytes | None) -> str:
-    """Normalize optional subprocess output into stripped text."""
+def _format_stderr_detail(raw: str | bytes | None) -> str:
+    """Format optional subprocess stderr as a ': <text>' suffix or empty string."""
     if raw is None:
         return ""
-    if isinstance(raw, bytes):
-        return raw.decode("utf-8", errors="replace").strip()
-    return raw.strip()
+    text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+    stripped = text.strip()
+    return f": {stripped}" if stripped else ""
 
 
 def _run_scaffold_script(
@@ -161,8 +162,7 @@ def _run_scaffold_script(
             check=False,
         )
     except subprocess.TimeoutExpired as exc:
-        stderr_text = _decode_subprocess_output(exc.stderr)
-        detail = f": {stderr_text}" if stderr_text else ""
+        detail = _format_stderr_detail(exc.stderr)
         raise ScaffoldError(
             f"scaffold script {scaffold_path} timed out after {timeout_seconds}s{detail}"
         ) from exc
@@ -172,8 +172,7 @@ def _run_scaffold_script(
         ) from exc
 
     if completed.returncode != 0:
-        stderr_text = completed.stderr.strip()
-        detail = f": {stderr_text}" if stderr_text else ""
+        detail = _format_stderr_detail(completed.stderr)
         raise ScaffoldError(
             f"scaffold script {scaffold_path} failed with exit code "
             f"{completed.returncode}{detail}"

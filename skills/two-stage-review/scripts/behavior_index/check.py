@@ -1,7 +1,7 @@
 """Assignment checker for the behavior index.
 
-Every manifest chunk must be accounted for by real index lines or by exactly
-one none line. Every verdict line must point at a real index line, and a
+Every manifest chunk must be accounted for by real index lines, by note lines,
+or by exactly one none line. Every verdict line must point at a real index line, and a
 covered title must appear verbatim in some scenario text.
 """
 
@@ -13,6 +13,7 @@ from pathlib import Path
 
 FIELD_SEPARATOR = " | "
 NONE_FIELD = "none"
+NOTE_FIELD = "note"
 RAISED = "raised"
 KEY_PATTERN = re.compile(r"^(\d+)#(\d+)$")
 COVERED_PATTERN = re.compile(r'^covered by "(.*)"$')
@@ -35,26 +36,37 @@ def _is_none_line(line):
     return [field.strip() for field in line.split(FIELD_SEPARATOR)[1:]] == [NONE_FIELD]
 
 
+def _is_note_line(line):
+    fields = [field.strip() for field in line.split(FIELD_SEPARATOR)]
+    return len(fields) > 1 and fields[1].lower() == NOTE_FIELD
+
+
 def _index_tables(index_lines):
     real_counts = Counter()
     none_ids = set()
+    note_ids = set()
     for line in _content_lines(index_lines):
         if _is_none_line(line):
             none_ids.add(_index_chunk_id(line))
+        elif _is_note_line(line):
+            note_ids.add(_index_chunk_id(line))
         else:
             real_counts[_index_chunk_id(line)] += 1
-    return real_counts, none_ids
+    return real_counts, none_ids, note_ids
 
 
-def _coverage_violations(ids, real_counts, none_ids):
+def _coverage_violations(ids, real_counts, none_ids, note_ids):
     violations = []
     for chunk_id in ids:
         has_real = real_counts[chunk_id] > 0
         has_none = chunk_id in none_ids
-        if not has_real and not has_none:
+        has_note = chunk_id in note_ids
+        if not has_real and not has_none and not has_note:
             violations.append(f"chunk {chunk_id}: no index line and no none line")
         elif has_real and has_none:
             violations.append(f"chunk {chunk_id}: both a none line and a real index line")
+        elif has_none and has_note and not has_real:
+            violations.append(f"chunk {chunk_id}: both a none line and a note line")
     return violations
 
 
@@ -110,8 +122,8 @@ def _verdict_violations(verdicts, ids, real_counts, scenario_texts):
 
 def check_assignment(manifest, index_lines, verdicts, scenario_texts):
     ids = _chunk_ids(manifest)
-    real_counts, none_ids = _index_tables(index_lines)
-    return _coverage_violations(ids, real_counts, none_ids) + _verdict_violations(
+    real_counts, none_ids, note_ids = _index_tables(index_lines)
+    return _coverage_violations(ids, real_counts, none_ids, note_ids) + _verdict_violations(
         verdicts, ids, real_counts, scenario_texts
     )
 

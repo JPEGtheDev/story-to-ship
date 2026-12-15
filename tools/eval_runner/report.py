@@ -54,14 +54,16 @@ def _aggregate_group(group_records: Sequence[CheckpointRecord]) -> dict[str, Any
         if scored_runs > 0
         else None
     )
-    skipped_graders = sorted(
-        {
-            grader.name
-            for record in group_records
-            for grader in record.grader_results
-            if grader.skipped
-        }
-    )
+    raw_skipped_counts: dict[str, int] = defaultdict(int)
+    for record in group_records:
+        for grader in record.grader_results:
+            if grader.skipped:
+                raw_skipped_counts[grader.name] += 1
+    skipped_grader_counts = {
+        name: raw_skipped_counts[name] for name in sorted(raw_skipped_counts)
+    }
+    skipped_graders = sorted(skipped_grader_counts.keys())
+    skipped_grader_count = sum(skipped_grader_counts.values())
     return {
         "runs": runs,
         "scored_runs": scored_runs,
@@ -70,6 +72,8 @@ def _aggregate_group(group_records: Sequence[CheckpointRecord]) -> dict[str, Any
         "pass_rate": pass_rate,
         "mean_score": mean_score,
         "skipped_graders": skipped_graders,
+        "skipped_grader_count": skipped_grader_count,
+        "skipped_grader_counts": skipped_grader_counts,
     }
 
 
@@ -178,6 +182,8 @@ def build_aggregate_report(
         "passed_runs": overall_stats["passed_runs"],
         "pass_rate": overall_stats["pass_rate"],
         "mean_score": overall_stats["mean_score"],
+        "skipped_grader_count": overall_stats["skipped_grader_count"],
+        "skipped_grader_counts": overall_stats["skipped_grader_counts"],
         "skipped_cases": list(skipped_tuple),
     }
 

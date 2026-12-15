@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -23,20 +22,17 @@ from tools.eval_runner.contracts import (
     GraderSpec,
     RateLimitError,
     ToolInvocation,
+    is_rate_limited,
 )
 from tools.eval_runner.graders import evaluate_all, evaluate_grader, register_grader
 from tools.eval_runner.judges import (
     AgyCliJudge,
     ClaudeCliJudge,
     JudgeBackend,
+    JudgeError,
     JudgeVote,
     MissingJudgeBinaryError,
     get_judge,
-)
-
-_RATE_LIMIT_RE = re.compile(
-    r"(?<!\d)429(?!\d)|rate[\s_-]?limit|quota[\s_-]?exceeded|usage[\s_-]?limit|too many requests",
-    re.IGNORECASE,
 )
 
 
@@ -94,19 +90,29 @@ class FakeVotingJudge(JudgeBackend):
         except subprocess.TimeoutExpired:
             return JudgeVote(passed=False, error="judge subprocess timed out")
 
-        combined = f"{proc.stdout}\n{proc.stderr}"
-        if _RATE_LIMIT_RE.search(combined):
+        stdout_text = proc.stdout or ""
+        stderr_text = proc.stderr or ""
+        combined = f"{stdout_text}\n{stderr_text}"
+        if is_rate_limited(combined):
             raise RateLimitError("judge rate limit encountered")
 
-        verdict = proc.stdout.strip().upper()
+        if proc.returncode != 0:
+            detail = stderr_text.strip() or stdout_text.strip() or "no output"
+            return JudgeVote(
+                passed=False,
+                raw_output=stdout_text,
+                error=f"{self.name} judge exited with status {proc.returncode}: {detail}",
+            )
+
+        verdict = stdout_text.strip().upper()
         if verdict == "PASS":
-            return JudgeVote(passed=True, raw_output=proc.stdout)
+            return JudgeVote(passed=True, raw_output=stdout_text)
         if verdict == "FAIL":
-            return JudgeVote(passed=False, raw_output=proc.stdout)
+            return JudgeVote(passed=False, raw_output=stdout_text)
         return JudgeVote(
             passed=False,
-            raw_output=proc.stdout,
-            error=f"malformed judge output: {proc.stdout!r}",
+            raw_output=stdout_text,
+            error=f"malformed judge output: {stdout_text!r}",
         )
 
 
@@ -184,7 +190,7 @@ class _GraderFixtureMixin:
             "        'antigravity_cli_is_symlink': os.path.islink(auth_path),\n"
             "    }\n"
             "    with open(record_path, 'w', encoding='utf-8') as fh:\n"
-            "        json.dump({'argv': sys.argv[1:], 'env': dict(os.environ), 'home_state': home_state}, fh)\n"
+            "        json.dump({'argv': sys.argv[1:], 'env': dict(os.environ), 'cwd': os.getcwd(), 'home_state': home_state}, fh)\n"
             f"sleep_for = {sleep_seconds!r}\n"
             "if sleep_for > 0:\n"
             "    time.sleep(sleep_for)\n"
@@ -590,10 +596,42 @@ class TestDeterministicGraders(_GraderFixtureMixin, unittest.TestCase):
         s_res = evaluate_grader(dotall_grader, trace)
 
         # Assert
-        self.assertEqual(empty_res.passed, expected_empty_flag_pass)
-        self.assertEqual(i_res.passed, expected_i_flag_pass)
-        self.assertEqual(m_res.passed, expected_m_flag_pass)
-        self.assertEqual(s_res.passed, expected_s_flag_pass)
+        assertions = [
+            ("empty", empty_res, expected_empty_flag_pass),
+            ("i", i_res, expected_i_flag_pass),
+            ("m", m_res, expected_m_flag_pass),
+            ("s", s_res, expected_s_flag_pass),
+        ]
+        for flag_label, res, expected in assertions:
+            with self.subTest(flags=flag_label):
+                self.assertEqual(res.passed, expected)
+
+    def test_Regex_VerboseFlagX_IgnoresWhitespaceAndComments(self) -> None:
+        # Arrange
+        expected_passed = True
+        verbose_pattern = (
+            "Good   # greeting start\n"
+            "\\s+   # required space\n"
+            "morning # greeting end"
+        )
+        grader = GraderSpec(
+            name="verbose-greeting",
+            grader_type="regex",
+            config={
+                "target": "last_message",
+                "pattern": verbose_pattern,
+                "match": "contains",
+                "flags": "x",
+            },
+            body="Checks x verbose flag ignores whitespace and comments.",
+        )
+        trace = self._make_trace(assistant_final_message="Good morning!")
+
+        # Act
+        result = evaluate_grader(grader, trace)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
 
     def test_Regex_UnsupportedVariableWidthLookbehind_ReturnsFailWithDiagnosticDetails(self) -> None:
         # Arrange
@@ -770,11 +808,52 @@ class TestDeterministicGraders(_GraderFixtureMixin, unittest.TestCase):
         self.assertEqual(result.passed, expected_passed)
         self.assertEqual(result.details, expected_details)
 
+    def test_RegisterGrader_EmptyOrWhitespaceName_RaisesValueError(self) -> None:
+        # Arrange
+        invalid_names = ("", "   ")
+
+        def _noop(
+            spec: GraderSpec,
+            trace: CanonicalTrace,
+            judge: JudgeBackend | None,
+        ) -> GraderResult:
+            del spec, trace, judge
+            return GraderResult(name="noop", grader_type="noop", passed=True)
+
+        # Act & Assert
+        for invalid_name in invalid_names:
+            with self.subTest(grader_type=invalid_name):
+                with self.assertRaises(ValueError):
+                    register_grader(invalid_name, _noop)
+
+    def test_RegisterGrader_NonCallableEvaluator_RaisesTypeError(self) -> None:
+        # Arrange
+        grader_name = "invalid-callable-check"
+        non_callable = "not_callable"
+
+        # Act & Assert
+        with self.assertRaises(TypeError):
+            register_grader(grader_name, non_callable)  # type: ignore[arg-type]
+
+    def test_EvaluateGrader_UnknownGraderType_RaisesValueError(self) -> None:
+        # Arrange
+        grader = GraderSpec(
+            name="unknown-check",
+            grader_type="nonexistent_grader_type",
+            config={},
+            body="Unknown grader type.",
+        )
+        trace = self._make_trace()
+
+        # Act & Assert
+        with self.assertRaises(ValueError):
+            evaluate_grader(grader, trace)
+
 
 class TestLlmGraderAndFactory(_GraderFixtureMixin, unittest.TestCase):
     """Verify get_judge factory, None judge skipping, 3-vote majority, and rate limits."""
 
-    def test_GetJudge_NoneName_ReturnsNone(self) -> None:
+    def test_GetJudge_NoneName_DisablesJudgeBackend(self) -> None:
         # Arrange
         expected_judge = None
 
@@ -889,6 +968,92 @@ class TestLlmGraderAndFactory(_GraderFixtureMixin, unittest.TestCase):
         with self.assertRaises(RateLimitError):
             evaluate_grader(grader, trace, judge=fake_judge)
         self.assertEqual(len(fake_judge.calls), expected_calls_before_abort)
+
+    def test_EvaluateGrader_LlmFocusTrace_PassesFullTraceTextToJudge(self) -> None:
+        # Arrange
+        expected_passed = True
+        expected_subject = "FULL TRACE LINE 1\nFULL TRACE LINE 2"
+        expected_calls = [
+            ("Check full trace.", expected_subject),
+            ("Check full trace.", expected_subject),
+            ("Check full trace.", expected_subject),
+        ]
+        fake_judge = FakeVotingJudge(
+            outcomes=[JudgeVote(passed=True), JudgeVote(passed=True), JudgeVote(passed=True)]
+        )
+        grader = GraderSpec(
+            name="trace-focus-rubric",
+            grader_type="llm",
+            config={"focus": "trace"},
+            body="Check full trace.",
+        )
+        trace = self._make_trace(
+            assistant_final_message="Short final message",
+            full_trace_text=expected_subject,
+        )
+
+        # Act
+        result = evaluate_grader(grader, trace, judge=fake_judge)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+        self.assertEqual(fake_judge.calls, expected_calls)
+
+    def test_EvaluateGrader_LlmInvalidOrEmptyFocus_FailsCleanlyWithoutCallingJudge(self) -> None:
+        # Arrange
+        expected_passed = False
+        expected_skipped = False
+        expected_call_count = 0
+        invalid_focuses = ("", "workspace_file")
+        trace = self._make_trace()
+
+        # Act
+        outcomes: list[tuple[str, GraderResult, FakeVotingJudge]] = []
+        for focus_value in invalid_focuses:
+            fake_judge = FakeVotingJudge(outcomes=[JudgeVote(passed=True)])
+            grader = GraderSpec(
+                name="bad-focus-rubric",
+                grader_type="llm",
+                config={"focus": focus_value},
+                body="Check rubric.",
+            )
+            outcomes.append((focus_value, evaluate_grader(grader, trace, judge=fake_judge), fake_judge))
+
+        # Assert
+        for focus_value, result, fake_judge in outcomes:
+            with self.subTest(focus=focus_value):
+                self.assertEqual(result.passed, expected_passed)
+                self.assertEqual(result.skipped, expected_skipped)
+                self.assertIn("unsupported llm focus", result.details)
+                self.assertEqual(len(fake_judge.calls), expected_call_count)
+
+    def test_EvaluateGrader_LlmVotesWithErrors_IncludesVoteErrorsInDetails(self) -> None:
+        # Arrange
+        expected_passed = False
+        first_error = "vote 1 timed out"
+        second_error = "vote 2 exited with status 1: crash"
+        fake_judge = FakeVotingJudge(
+            outcomes=[
+                JudgeVote(passed=False, error=first_error),
+                JudgeVote(passed=True),
+                JudgeVote(passed=False, error=second_error),
+            ]
+        )
+        grader = GraderSpec(
+            name="error-details-rubric",
+            grader_type="llm",
+            config={"focus": "last_message"},
+            body="Check rubric.",
+        )
+        trace = self._make_trace()
+
+        # Act
+        result = evaluate_grader(grader, trace, judge=fake_judge)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+        self.assertIn(first_error, result.details)
+        self.assertIn(second_error, result.details)
 
 
 class TestJudgeBackendContract(_GraderFixtureMixin, unittest.TestCase):
@@ -1063,6 +1228,114 @@ class TestJudgeBackendContract(_GraderFixtureMixin, unittest.TestCase):
                 self.assertTrue(bool(vote.error.strip()))
                 self.assertLess(elapsed, max_allowed_elapsed)
 
+    def test_JudgeBackend_NonRateLimitNonZeroExit_ReturnsFailVoteWithNonEmptyError(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        host_home = root / "host_home"
+        host_home.mkdir()
+        stderr_fail_cli = self._make_judge_cli(
+            root / "bin" / "judge-nonzero-err",
+            stdout_text="",
+            stderr_text="internal authentication error\n",
+            exit_code=1,
+        )
+        stdout_pass_nonzero_cli = self._make_judge_cli(
+            root / "bin" / "judge-nonzero-pass",
+            stdout_text="PASS\n",
+            stderr_text="",
+            exit_code=2,
+        )
+        expected_passed = False
+        scenarios = (
+            ("stderr_error", self._build_backends(binary_path=str(stderr_fail_cli), host_home=host_home)),
+            ("nonzero_with_pass_stdout", self._build_backends(binary_path=str(stdout_pass_nonzero_cli), host_home=host_home)),
+        )
+
+        # Act
+        votes: list[tuple[str, str, JudgeVote]] = []
+        for scenario_name, backends in scenarios:
+            for backend in backends:
+                with self.subTest(judge=backend.name, scenario=scenario_name):
+                    votes.append((scenario_name, backend.name, backend.vote("Check criteria.", "Check subject.")))
+
+        # Assert
+        for scenario_name, judge_name, vote in votes:
+            with self.subTest(judge=judge_name, scenario=scenario_name):
+                self.assertEqual(vote.passed, expected_passed)
+                self.assertTrue(bool(vote.error.strip()))
+
+    def test_JudgeBackend_SubprocessOSError_RaisesJudgeError(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        host_home = root / "host_home"
+        host_home.mkdir()
+        cli_path = self._make_judge_cli(root / "bin" / "judge-cli", stdout_text="PASS\n")
+        backends: tuple[JudgeBackend, ...] = (
+            ClaudeCliJudge(binary_path=str(cli_path)),
+            AgyCliJudge(binary_path=str(cli_path), host_home=host_home),
+        )
+
+        # Act & Assert
+        for backend in backends:
+            with self.subTest(judge=backend.name):
+                with mock.patch("subprocess.run", side_effect=OSError("exec format error")):
+                    with self.assertRaises(JudgeError):
+                        backend.vote("Check criteria.", "Check subject.")
+
+    def test_JudgeBackend_BinaryPathNoneOnPath_ResolvesFromPath(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        path_bin = root / "path_bin"
+        empty_home = root / "empty_home"
+        empty_home.mkdir()
+        backends: tuple[JudgeBackend, ...] = (
+            ClaudeCliJudge(binary_path=None),
+            AgyCliJudge(binary_path=None),
+        )
+        expected_paths = {
+            backend.name: self._write_executable_script(
+                path_bin / backend.name,
+                "#!/bin/sh\nexit 0\n",
+            ).resolve()
+            for backend in backends
+        }
+
+        # Act
+        with mock.patch.dict(os.environ, {"PATH": str(path_bin), "HOME": str(empty_home)}):
+            resolved = {backend.name: backend.check_available() for backend in backends}
+
+        # Assert
+        for judge_name, expected_path in expected_paths.items():
+            with self.subTest(judge=judge_name):
+                self.assertEqual(resolved[judge_name], expected_path)
+
+    def test_JudgeBackend_BinaryPathNoneInLocalBin_ResolvesFromLocalBinFallback(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        empty_path_dir = root / "empty_path"
+        empty_path_dir.mkdir()
+        fake_home = root / "home"
+        backends: tuple[JudgeBackend, ...] = (
+            ClaudeCliJudge(binary_path=None),
+            AgyCliJudge(binary_path=None),
+        )
+        expected_paths = {
+            backend.name: self._write_executable_script(
+                fake_home / ".local" / "bin" / backend.name,
+                "#!/bin/sh\nexit 0\n",
+            ).resolve()
+            for backend in backends
+        }
+
+        # Act
+        with mock.patch.dict(os.environ, {"PATH": str(empty_path_dir), "HOME": str(fake_home)}):
+            resolved = {backend.name: backend.check_available() for backend in backends}
+
+        # Assert
+        for judge_name, expected_path in expected_paths.items():
+            with self.subTest(judge=judge_name):
+                self.assertEqual(resolved[judge_name], expected_path)
+
 
 class TestClaudeCliJudgeBehavior(_GraderFixtureMixin, unittest.TestCase):
     """Verify ClaudeCliJudge CLI flags, model defaults, and environment scrubbing."""
@@ -1159,12 +1432,15 @@ class TestAgyCliJudgeBehavior(_GraderFixtureMixin, unittest.TestCase):
         expected_prompt_arg_count = 1
         expected_empty_config: list[str] = []
         expected_bool_true = True
+        forbidden_api_key = "ANTHROPIC_API_KEY"
 
         # Act
-        vote = judge.vote(criteria_text, subject_text)
+        with mock.patch.dict(os.environ, {forbidden_api_key: "sk-ant-secret"}):
+            vote = judge.vote(criteria_text, subject_text)
         recorded = json.loads(record_path.read_text(encoding="utf-8"))
         argv: list[str] = recorded["argv"]
         child_env: dict[str, str] = recorded["env"]
+        child_cwd = Path(recorded["cwd"]).resolve()
         home_state: dict[str, object] = recorded["home_state"]
 
         # Assert
@@ -1177,12 +1453,15 @@ class TestAgyCliJudgeBehavior(_GraderFixtureMixin, unittest.TestCase):
         self.assertEqual(len(prompt_args), expected_prompt_arg_count)
         self.assertIn(criteria_text, prompt_args[0])
         self.assertIn(subject_text, prompt_args[0])
+        self.assertNotIn(forbidden_api_key, child_env)
         self.assertNotEqual(child_env.get("HOME"), str(host_home))
+        self.assertEqual(child_cwd, Path(child_env["HOME"]).resolve())
         self.assertEqual(home_state["gemini_config_exists"], expected_bool_true)
         self.assertEqual(home_state["gemini_config_entries"], expected_empty_config)
         self.assertEqual(home_state["antigravity_cli_exists"], expected_bool_true)
+        self.assertEqual(home_state["antigravity_cli_is_symlink"], expected_bool_true)
 
-    def test_AgyCliJudge_MissingHostAuthDir_ToleratesAbsenceAndUsesCustomModel(self) -> None:
+    def test_AgyCliJudge_MissingHostAuthDir_ToleratesAbsenceAndIsolatesHome(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         empty_host_home = root / "empty_host_home"
@@ -1193,13 +1472,11 @@ class TestAgyCliJudgeBehavior(_GraderFixtureMixin, unittest.TestCase):
             stdout_text="FAIL\n",
             record_path=record_path,
         )
-        expected_model_flag = "--model"
-        expected_model = "Gemini 4 Hydrogen (High)"
         expected_passed = False
         expected_bool_true = True
+        expected_bool_false = False
         expected_empty_config: list[str] = []
         judge = AgyCliJudge(
-            model=expected_model,
             binary_path=str(cli_path),
             host_home=empty_host_home,
         )
@@ -1207,16 +1484,42 @@ class TestAgyCliJudgeBehavior(_GraderFixtureMixin, unittest.TestCase):
         # Act
         vote = judge.vote("Criteria", "Subject")
         recorded = json.loads(record_path.read_text(encoding="utf-8"))
-        argv: list[str] = recorded["argv"]
         child_env: dict[str, str] = recorded["env"]
         home_state: dict[str, object] = recorded["home_state"]
 
         # Assert
         self.assertEqual(vote.passed, expected_passed)
-        self._assert_flag_pair(argv, expected_model_flag, expected_model)
         self.assertNotEqual(child_env.get("HOME"), str(empty_host_home))
         self.assertEqual(home_state["gemini_config_exists"], expected_bool_true)
         self.assertEqual(home_state["gemini_config_entries"], expected_empty_config)
+        self.assertEqual(home_state["antigravity_cli_exists"], expected_bool_false)
+
+    def test_AgyCliJudge_CustomModel_PassesConfiguredModel(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        host_home = root / "host_home"
+        host_home.mkdir()
+        record_path = root / "agy_custom_model_record.json"
+        cli_path = self._make_judge_cli(
+            root / "bin" / "agy",
+            stdout_text="PASS\n",
+            record_path=record_path,
+        )
+        expected_model_flag = "--model"
+        expected_model = "Gemini 4 Hydrogen (High)"
+        judge = AgyCliJudge(
+            model=expected_model,
+            binary_path=str(cli_path),
+            host_home=host_home,
+        )
+
+        # Act
+        judge.vote("Criteria", "Subject")
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+
+        # Assert
+        self._assert_flag_pair(argv, expected_model_flag, expected_model)
 
 
 if __name__ == "__main__":

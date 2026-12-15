@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
+import tempfile
 import threading
+from pathlib import Path
 
 from .contracts import CheckpointRecord, RunKey
 
@@ -56,7 +57,7 @@ class CheckpointStore:
             return []
         try:
             raw_text = self.checkpoint_path.read_text(encoding="utf-8")
-        except OSError as exc:
+        except (OSError, UnicodeDecodeError) as exc:
             raise CheckpointError(
                 f"Failed to read checkpoint file {self.checkpoint_path}: {exc}"
             ) from exc
@@ -69,8 +70,10 @@ class CheckpointStore:
     def _decode_records(
         self, non_empty_lines: list[tuple[int, str]]
     ) -> dict[RunKey, CheckpointRecord]:
-        """Decode numbered lines, warning only on a malformed trailing line."""
+        """Decode numbered lines, warning and repairing on a malformed trailing line."""
         completed: dict[RunKey, CheckpointRecord] = {}
+        valid_lines: list[str] = []
+        has_malformed_tail = False
         last_index = len(non_empty_lines) - 1
         for index, (line_no, line_text) in enumerate(non_empty_lines):
             try:
@@ -83,10 +86,45 @@ class CheckpointStore:
                 self.warnings.append(
                     f"Ignored malformed trailing checkpoint line {line_no}: {exc}"
                 )
+                has_malformed_tail = True
                 break
+            valid_lines.append(line_text)
             if not record.trace.rate_limited:
                 completed[record.run_key] = record
+        if has_malformed_tail:
+            self._rewrite_valid_lines(valid_lines)
         return completed
+
+    def _rewrite_valid_lines(self, valid_lines: list[str]) -> None:
+        """Atomically rewrite checkpoint_path with only valid preceding lines."""
+        content = "".join(f"{line}\n" for line in valid_lines)
+        tmp_path: Path | None = None
+        try:
+            self.output_dir.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self.output_dir,
+                prefix=f".{CHECKPOINT_FILENAME}.",
+                suffix=".tmp",
+                delete=False,
+            ) as handle:
+                tmp_path = Path(handle.name)
+                if content:
+                    handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_path, self.checkpoint_path)
+            tmp_path = None
+        except OSError as exc:
+            if tmp_path is not None:
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise CheckpointError(
+                f"Failed to repair checkpoint file {self.checkpoint_path}: {exc}"
+            ) from exc
 
     def append(self, record: CheckpointRecord) -> None:
         """Append a single CheckpointRecord to the checkpoint log."""

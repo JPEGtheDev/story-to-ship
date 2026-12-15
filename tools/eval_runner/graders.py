@@ -7,19 +7,19 @@ import re
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from .contracts import CanonicalTrace, GraderResult, GraderSpec, ToolInvocation
+from .contracts import (
+    REGEX_FLAG_MAP,
+    CanonicalTrace,
+    GraderResult,
+    GraderSpec,
+    ToolInvocation,
+)
 from .judges import JudgeBackend, JudgeVote
 
 GraderFn = Callable[[GraderSpec, CanonicalTrace, JudgeBackend | None], GraderResult]
 
 _LLM_VOTE_COUNT = 3
 _LLM_MAJORITY_THRESHOLD = 2
-_REGEX_FLAG_MAP: dict[str, int] = {
-    "i": re.IGNORECASE,
-    "m": re.MULTILINE,
-    "s": re.DOTALL,
-    "x": re.VERBOSE,
-}
 
 _GRADERS: dict[str, GraderFn] = {}
 
@@ -176,7 +176,7 @@ def _parse_regex_flags(flags_raw: Any) -> tuple[int, str | None]:
         return 0, f"invalid regex flags: {flags_raw!r}"
     compiled_flags = 0
     for ch in flags_raw:
-        flag_val = _REGEX_FLAG_MAP.get(ch)
+        flag_val = REGEX_FLAG_MAP.get(ch)
         if flag_val is None:
             return 0, f"unsupported regex flag: {ch!r}"
         compiled_flags |= flag_val
@@ -250,7 +250,8 @@ def _evaluate_llm(
     judge: JudgeBackend | None,
 ) -> GraderResult:
     """Evaluate an llm grader via 3-vote majority using the configured judge."""
-    focus = grader.config.get("focus") or "last_message"
+    raw_focus = grader.config.get("focus")
+    focus = "last_message" if raw_focus is None else raw_focus
     if focus == "last_message":
         subject = trace.assistant_final_message
     elif focus == "trace":

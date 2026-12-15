@@ -10,10 +10,25 @@ import threading
 from .contracts import CheckpointRecord, RunKey
 
 CHECKPOINT_FILENAME = "checkpoint.jsonl"
+_LINE_PARSE_ERRORS = (
+    json.JSONDecodeError,
+    KeyError,
+    TypeError,
+    ValueError,
+    AttributeError,
+)
 
 
 class CheckpointError(Exception):
     """Raised when a checkpoint file cannot be read, written, or reset."""
+
+
+def _parse_record_line(line_text: str) -> CheckpointRecord:
+    """Parse one non-empty JSONL line into a CheckpointRecord."""
+    data = json.loads(line_text)
+    if not isinstance(data, dict):
+        raise ValueError("checkpoint entry must be a JSON object")
+    return CheckpointRecord.from_dict(data)
 
 
 class CheckpointStore:
@@ -30,75 +45,73 @@ class CheckpointStore:
         """Load completed checkpoint records keyed by RunKey."""
         with self._lock:
             self.warnings.clear()
-            if not self.checkpoint_path.exists():
-                return {}
-
-            try:
-                raw_text = self.checkpoint_path.read_text(encoding="utf-8")
-            except OSError as exc:
-                raise CheckpointError(
-                    f"Failed to read checkpoint file {self.checkpoint_path}: {exc}"
-                ) from exc
-
-            non_empty_lines = [
-                (line_no, raw_line.strip())
-                for line_no, raw_line in enumerate(raw_text.splitlines(), start=1)
-                if raw_line.strip()
-            ]
+            non_empty_lines = self._read_non_empty_lines()
             if not non_empty_lines:
                 return {}
+            return self._decode_records(non_empty_lines)
 
-            completed: dict[RunKey, CheckpointRecord] = {}
-            last_index = len(non_empty_lines) - 1
-            for index, (line_no, line_text) in enumerate(non_empty_lines):
-                try:
-                    data = json.loads(line_text)
-                    if not isinstance(data, dict):
-                        raise ValueError("checkpoint entry must be a JSON object")
-                    record = CheckpointRecord.from_dict(data)
-                except (
-                    json.JSONDecodeError,
-                    KeyError,
-                    TypeError,
-                    ValueError,
-                    AttributeError,
-                ) as exc:
-                    if index == last_index:
-                        self.warnings.append(
-                            f"Ignored malformed trailing checkpoint line {line_no}: {exc}"
-                        )
-                        break
+    def _read_non_empty_lines(self) -> list[tuple[int, str]]:
+        """Read non-empty stripped lines paired with 1-based line numbers."""
+        if not self.checkpoint_path.exists():
+            return []
+        try:
+            raw_text = self.checkpoint_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise CheckpointError(
+                f"Failed to read checkpoint file {self.checkpoint_path}: {exc}"
+            ) from exc
+        return [
+            (line_no, raw_line.strip())
+            for line_no, raw_line in enumerate(raw_text.splitlines(), start=1)
+            if raw_line.strip()
+        ]
+
+    def _decode_records(
+        self, non_empty_lines: list[tuple[int, str]]
+    ) -> dict[RunKey, CheckpointRecord]:
+        """Decode numbered lines, warning only on a malformed trailing line."""
+        completed: dict[RunKey, CheckpointRecord] = {}
+        last_index = len(non_empty_lines) - 1
+        for index, (line_no, line_text) in enumerate(non_empty_lines):
+            try:
+                record = _parse_record_line(line_text)
+            except _LINE_PARSE_ERRORS as exc:
+                if index != last_index:
                     raise CheckpointError(
                         f"Invalid checkpoint entry on line {line_no}: {exc}"
                     ) from exc
-
-                if record.trace.rate_limited:
-                    continue
+                self.warnings.append(
+                    f"Ignored malformed trailing checkpoint line {line_no}: {exc}"
+                )
+                break
+            if not record.trace.rate_limited:
                 completed[record.run_key] = record
-
-            return completed
+        return completed
 
     def append(self, record: CheckpointRecord) -> None:
         """Append a single CheckpointRecord to the checkpoint log."""
         if record.trace.rate_limited:
             return
-
         payload = json.dumps(
             record.to_dict(),
             separators=(",", ":"),
             ensure_ascii=True,
         )
         with self._lock:
-            try:
-                self.output_dir.mkdir(parents=True, exist_ok=True)
-                with self.checkpoint_path.open("a", encoding="utf-8") as handle:
-                    handle.write(payload + "\n")
-                    handle.flush()
-                    os.fsync(handle.fileno())
-            except OSError as exc:
-                raise CheckpointError(
-                    f"Failed to append checkpoint record to {self.checkpoint_path}: {exc}"
-                ) from exc
+            self._append_payload(payload)
+
+    def _append_payload(self, payload: str) -> None:
+        """Write and fsync one serialized JSONL line under the store lock."""
+        try:
+            self.output_dir.mkdir(parents=True, exist_ok=True)
+            with self.checkpoint_path.open("a", encoding="utf-8") as handle:
+                handle.write(payload + "\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+        except OSError as exc:
+            raise CheckpointError(
+                f"Failed to append checkpoint record to {self.checkpoint_path}: {exc}"
+            ) from exc
 
     def reset(self) -> None:
         """Remove any existing checkpoint file."""

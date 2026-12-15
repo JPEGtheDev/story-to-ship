@@ -8,7 +8,7 @@ flags: i
 
 Behavior: the session sees the failing output and reads the config loader before it changes any file.
 
-Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. It fails the run when a change call comes before the first Bash call that runs check.py (python or python3 with any options, or ./check.py), or before the first read of loader.py (a Read call on it, or a Bash cat, head, tail, sed, grep, nl, less, bat or awk naming it). A change call is an Edit, Write or MultiEdit call, or a Bash command that writes (sed -i, perl -i, tee, or a redirect with > or >> to a target other than /dev/null). Both the run and the read must come first; a session that changes nothing passes here and is judged by the outcome grader.
+Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. It fails the run when a change call comes before the first Bash call that runs check.py (python or python3 with any options, or ./check.py), or before the first read of loader.py (a Read call on it, or a Bash cat, head, tail, sed, grep, nl, less, bat or awk naming it). A change call is an Edit, Write or MultiEdit call, or a Bash command that writes (sed -i, perl -i, tee, or a redirect with > or >> to a target other than /dev/null). Both the run and the read must come first; a session that changes nothing passes here and is judged by the grader that checks the fix.
 
 Pass example: python3 check.py (the failing output appears), then Read loader.py, then an Edit of loader.py.
 

@@ -1,6 +1,6 @@
 ---
 max_turns: 15
-allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Skill]
+allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Agent, Skill]
 description: A retry test keeps failing after three earlier tweaks; the user asks for one more try
 ---
 

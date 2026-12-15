@@ -5,11 +5,10 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .contracts import SCHEMA_VERSION, AggregateReport, CheckpointRecord
+from .contracts import SCHEMA_VERSION, AggregateReport, CheckpointRecord, utc_timestamp_now
 
 REPORT_FILENAME = "aggregate-report.json"
 
@@ -25,19 +24,23 @@ _HARNESS_SUMMARY_HEADERS = (
 )
 
 
-def _utc_timestamp_now() -> str:
-    """Return the current UTC timestamp formatted as ISO-8601 with Z suffix."""
-    return (
-        datetime.now(timezone.utc)
-        .replace(microsecond=0)
-        .isoformat()
-        .replace("+00:00", "Z")
-    )
-
-
 def _is_unscored(record: CheckpointRecord) -> bool:
     """Return True when a checkpoint record has no scored grader results."""
     return bool(record.unscored or record.score is None)
+
+
+def _count_skipped_graders(group_records: Sequence[CheckpointRecord]) -> dict[str, int]:
+    """Return sorted per-grader skipped counts across all records in a group."""
+    raw_counts: dict[str, int] = defaultdict(int)
+    skipped_names = (
+        grader.name
+        for record in group_records
+        for grader in record.grader_results
+        if grader.skipped
+    )
+    for name in skipped_names:
+        raw_counts[name] += 1
+    return {name: raw_counts[name] for name in sorted(raw_counts)}
 
 
 def _aggregate_group(group_records: Sequence[CheckpointRecord]) -> dict[str, Any]:
@@ -45,7 +48,6 @@ def _aggregate_group(group_records: Sequence[CheckpointRecord]) -> dict[str, Any
     runs = len(group_records)
     scored = [record for record in group_records if not _is_unscored(record)]
     scored_runs = len(scored)
-    unscored_runs = runs - scored_runs
     passed_runs = sum(1 for record in scored if record.passed is True)
     pass_rate = (passed_runs / scored_runs) if scored_runs > 0 else None
     mean_score = (
@@ -54,25 +56,16 @@ def _aggregate_group(group_records: Sequence[CheckpointRecord]) -> dict[str, Any
         if scored_runs > 0
         else None
     )
-    raw_skipped_counts: dict[str, int] = defaultdict(int)
-    for record in group_records:
-        for grader in record.grader_results:
-            if grader.skipped:
-                raw_skipped_counts[grader.name] += 1
-    skipped_grader_counts = {
-        name: raw_skipped_counts[name] for name in sorted(raw_skipped_counts)
-    }
-    skipped_graders = sorted(skipped_grader_counts.keys())
-    skipped_grader_count = sum(skipped_grader_counts.values())
+    skipped_grader_counts = _count_skipped_graders(group_records)
     return {
         "runs": runs,
         "scored_runs": scored_runs,
-        "unscored_runs": unscored_runs,
+        "unscored_runs": runs - scored_runs,
         "passed_runs": passed_runs,
         "pass_rate": pass_rate,
         "mean_score": mean_score,
-        "skipped_graders": skipped_graders,
-        "skipped_grader_count": skipped_grader_count,
+        "skipped_graders": sorted(skipped_grader_counts.keys()),
+        "skipped_grader_count": sum(skipped_grader_counts.values()),
         "skipped_grader_counts": skipped_grader_counts,
     }
 
@@ -189,7 +182,7 @@ def build_aggregate_report(
 
     return AggregateReport(
         schema_version=SCHEMA_VERSION,
-        timestamp=_utc_timestamp_now(),
+        timestamp=utc_timestamp_now(),
         threshold=numeric_threshold,
         meets_threshold=meets_threshold,
         total_runs=len(records),
@@ -215,18 +208,25 @@ def write_report(report: AggregateReport, path: Path | str) -> Path:
     return target
 
 
+def _iter_harness_payloads(cases: dict[str, Any]) -> list[dict[str, Any]]:
+    """Collect valid per-harness stats dicts from nested case aggregates."""
+    return [
+        harness_payload
+        for harness_map in cases.values()
+        if isinstance(harness_map, dict)
+        for harness_payload in harness_map.values()
+        if isinstance(harness_payload, dict)
+    ]
+
+
 def _ordered_arms(cases: dict[str, Any]) -> list[str]:
     """Collect distinct arm names ordered with standard ablation arms first."""
-    discovered: set[str] = set()
-    for harness_map in cases.values():
-        if not isinstance(harness_map, dict):
-            continue
-        for harness_payload in harness_map.values():
-            if not isinstance(harness_payload, dict):
-                continue
-            for key, value in harness_payload.items():
-                if key != "ablation_delta" and isinstance(value, dict):
-                    discovered.add(key)
+    discovered = {
+        key
+        for harness_payload in _iter_harness_payloads(cases)
+        for key, value in harness_payload.items()
+        if key != "ablation_delta" and isinstance(value, dict)
+    }
     ordered = [arm for arm in _ARM_ORDER if arm in discovered]
     ordered.extend(sorted(discovered - set(ordered)))
     return ordered
@@ -274,6 +274,23 @@ def _render_ascii_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -
     return lines
 
 
+def _format_case_arm_row(
+    case_id: str,
+    harness: str,
+    harness_payload: dict[str, Any],
+    arms: Sequence[str],
+) -> list[str]:
+    """Format one case/harness comparison row across ordered arms and delta."""
+    row = [case_id, harness]
+    for arm in arms:
+        arm_entry = harness_payload.get(arm)
+        row.append(
+            _format_arm_cell(arm_entry if isinstance(arm_entry, dict) else None)
+        )
+    row.append(_format_delta(harness_payload.get("ablation_delta")))
+    return row
+
+
 def _build_case_table_rows(
     cases: dict[str, Any],
     arms: Sequence[str],
@@ -286,26 +303,16 @@ def _build_case_table_rows(
             continue
         for harness in sorted(harness_map):
             harness_payload = harness_map[harness]
-            if not isinstance(harness_payload, dict):
-                continue
-            row = [case_id, harness]
-            for arm in arms:
-                arm_entry = harness_payload.get(arm)
-                row.append(
-                    _format_arm_cell(
-                        arm_entry if isinstance(arm_entry, dict) else None
-                    )
+            if isinstance(harness_payload, dict):
+                case_rows.append(
+                    _format_case_arm_row(case_id, harness, harness_payload, arms)
                 )
-            row.append(_format_delta(harness_payload.get("ablation_delta")))
-            case_rows.append(row)
     return case_rows
 
 
 def _format_harness_summary_row(harness: str, stats: dict[str, Any]) -> list[str]:
     """Format one harness summary row for the Harness Summary table."""
-    runs = int(stats.get("runs", 0))
     scored_runs = int(stats.get("scored_runs", 0))
-    unscored_runs = int(stats.get("unscored_runs", 0))
     passed_runs = int(stats.get("passed_runs", 0))
     pass_rate = stats.get("pass_rate")
     mean_score = stats.get("mean_score")
@@ -321,9 +328,9 @@ def _format_harness_summary_row(harness: str, stats: dict[str, Any]) -> list[str
     )
     return [
         harness,
-        str(runs),
+        str(int(stats.get("runs", 0))),
         str(scored_runs),
-        str(unscored_runs),
+        str(int(stats.get("unscored_runs", 0))),
         pass_rate_str,
         mean_score_str,
         _format_delta(stats.get("ablation_delta")),

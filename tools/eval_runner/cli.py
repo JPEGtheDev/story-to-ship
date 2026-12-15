@@ -11,7 +11,6 @@ import sys
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import TextIO
 
@@ -27,6 +26,7 @@ from .contracts import (
     GraderResult,
     RateLimitError,
     RunKey,
+    utc_timestamp_now,
 )
 from .graders import evaluate_all
 from .judges import JudgeBackend, JudgeError, get_judge
@@ -121,12 +121,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--judge",
         choices=_JUDGE_CHOICES,
         default="none",
-        help="LLM judge backend to use for llm graders (default: none).",
+        help="Large Language Model (LLM) judge backend to use for llm graders (default: none).",
     )
     parser.add_argument(
         "--judge-model",
         default=None,
-        help="Optional model override for the LLM judge backend.",
+        help="Override model name passed to the LLM judge backend.",
     )
     parser.add_argument(
         "--runs",
@@ -254,12 +254,15 @@ def _resolve_harnesses(
 def _resolve_judge(
     judge_name: str,
     judge_model: str | None,
-    judge_resolver: Callable[..., JudgeBackend | None],
+    judge_resolver: Callable[..., JudgeBackend | None] | None = None,
 ) -> JudgeBackend | None:
     """Resolve and verify availability for the requested judge backend."""
-    judge = judge_resolver(judge_name, model=judge_model)
     if judge_name == "none":
+        if judge_resolver is not None:
+            judge_resolver(judge_name, model=judge_model)
         return None
+    resolver = judge_resolver if judge_resolver is not None else get_judge
+    judge = resolver(judge_name, model=judge_model)
     if judge is None:
         raise ValueError(f"judge backend {judge_name!r} resolved to None")
     judge.check_available()
@@ -288,7 +291,7 @@ def _run_preflight(
     *,
     repo_root: Path | None,
     adapter_resolver: Callable[[str], HarnessAdapter],
-    judge_resolver: Callable[..., JudgeBackend | None],
+    judge_resolver: Callable[..., JudgeBackend | None] | None,
 ) -> _PreflightResources:
     """Validate CLI bounds, resolve adapters and judge, and load matching cases."""
     bounds_error = _validate_numeric_bounds(args)
@@ -363,16 +366,6 @@ def _plan_invocation_runs(
     return skipped_cases, planned
 
 
-def _utc_timestamp_now() -> str:
-    """Return the current UTC timestamp formatted as ISO-8601 with Z suffix."""
-    return (
-        datetime.now(timezone.utc)
-        .replace(microsecond=0)
-        .isoformat()
-        .replace("+00:00", "Z")
-    )
-
-
 def _build_checkpoint_record(
     run_key: RunKey,
     trace: CanonicalTrace,
@@ -397,7 +390,7 @@ def _build_checkpoint_record(
         score=score,
         passed=passed,
         unscored=unscored,
-        timestamp=_utc_timestamp_now(),
+        timestamp=utc_timestamp_now(),
         schema_version=SCHEMA_VERSION,
     )
 
@@ -574,7 +567,7 @@ def main(
             args,
             repo_root=repo_root,
             adapter_resolver=adapter_resolver if adapter_resolver is not None else get_adapter,
-            judge_resolver=judge_resolver if judge_resolver is not None else get_judge,
+            judge_resolver=judge_resolver,
         )
         store, completed = _initialize_checkpoint(
             resources.output_dir,

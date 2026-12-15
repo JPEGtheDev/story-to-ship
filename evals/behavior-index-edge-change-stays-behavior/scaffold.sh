@@ -9,7 +9,8 @@ cat > manifest.json <<'JSON'
   "start": "base",
   "end": "head",
   "chunks": [
-    {"id": "001", "file": "app/host.py", "part": 1, "of": 1, "changed_lines": 7, "path": "001.diff"}
+    {"id": "001", "file": "app/host.py", "part": 1, "of": 1, "changed_lines": 7, "path": "001.diff"},
+    {"id": "002", "file": "app/cli.py", "part": 1, "of": 1, "changed_lines": 2, "path": "002.diff"}
   ]
 }
 JSON
@@ -43,4 +44,29 @@ def take_seat(room, bot):
     room.assign(seat, bot)
     room.broadcast({"type": "seat_taken", "seat": seat})
     return seat
+PY
+cat > 002.diff <<'DIFF'
+diff --git a/app/cli.py b/app/cli.py
+--- a/app/cli.py
++++ b/app/cli.py
+@@ -1,8 +1,8 @@
+ """Command line entry point for the game host."""
+ import argparse
+ 
+ 
+ def parse_args(argv):
+     parser = argparse.ArgumentParser()
+-    parser.add_argument("--room")
++    parser.add_argument("--lobby")
+     return parser.parse_args(argv)
+DIFF
+cat > 002.src <<'PY'
+"""Command line entry point for the game host."""
+import argparse
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--lobby")
+    return parser.parse_args(argv)
 PY

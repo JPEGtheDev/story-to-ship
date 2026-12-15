@@ -3,6 +3,10 @@
 Every manifest chunk must be accounted for by real index lines or by exactly
 one none line. Every verdict line must point at a real index line, and a
 covered title must appear verbatim in some scenario text.
+
+A none line is exactly "<id> | none"; a real line needs a verdict line and ends in
+one repo-relative "<path>:<line>" location. agents/behavior-indexer.md states the
+same two line rules for the indexer.
 """
 
 import json

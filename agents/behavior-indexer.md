@@ -46,7 +46,7 @@ Internal-only changes are not behavior lines. Internal examples: a lock or other
 - A chunk with an edge change and an internal change has behavior lines and note lines. A chunk with internal changes only has note lines, no behavior line and no `none` line. A `none` line and a note line for one chunk never appear together.
 - A chunk that changes only documentation the program does not read or show to a user, or only test or test-harness code (test files, test helpers, fixtures, step definitions), is `<id> | none`.
 - A chunk with no behavior and no internal change is `<id> | none`; a chunk with behavior has no `none` line.
-- A reformat or comment change is not behavior and not a note, and a rename that no caller can see (a local name, a private member) is neither: a chunk that holds only these is `<id> | none`. A rename of a name a caller uses (a public method, a route, a config key, a command-line flag) is an edge change: write a behavior line.
+- A reformat or comment change is not behavior and not a note, and a rename that no caller can see (a local name, a private member nothing outside the code reads by name) is neither: a chunk that holds only these is `<id> | none`. A rename of a name a caller uses (a public method, a route, a config key, a command-line flag) is an edge change: write a behavior line.
 - Do not mark a line as asked for or not asked for, and do not drop a line because it looks intended.
 
 ## Constraints

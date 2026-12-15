@@ -1,8 +1,8 @@
 """Assignment checker for the behavior index.
 
-Every manifest chunk must be accounted for by real index lines or by exactly
-one none line. Every verdict line must point at a real index line, and a
-covered title must appear verbatim in some scenario text.
+Every manifest chunk must be accounted for by real index lines, by note lines,
+or by exactly one none line. Every verdict line must point at a real index
+line, and a covered title must appear verbatim in some scenario text.
 
 A none line is exactly "<id> | none"; a real line needs a verdict line and ends in
 one repo-relative "<path>:<line>" location. agents/behavior-indexer.md states the
@@ -17,6 +17,7 @@ from pathlib import Path
 
 FIELD_SEPARATOR = " | "
 NONE_FIELD = "none"
+NOTE_FIELD = "note"
 RAISED = "raised"
 KEY_PATTERN = re.compile(r"^(\d+)#(\d+)$")
 COVERED_PATTERN = re.compile(r'^covered by "(.*)"$')
@@ -36,8 +37,12 @@ def _index_chunk_id(line):
     return line.split(FIELD_SEPARATOR, 1)[0].strip()
 
 
+def _stripped_fields(line):
+    return [field.strip() for field in line.split(FIELD_SEPARATOR)]
+
+
 def _fields_after_id(line):
-    return [field.strip() for field in line.split(FIELD_SEPARATOR)[1:]]
+    return _stripped_fields(line)[1:]
 
 
 def _is_none_line(line):
@@ -49,15 +54,23 @@ def _is_none_like(line):
     return bool(fields) and fields[0].startswith(NONE_FIELD)
 
 
+def _is_note_line(line):
+    fields = _stripped_fields(line)
+    return len(fields) > 1 and fields[1].lower() == NOTE_FIELD
+
+
 def _index_tables(index_lines):
     real_counts = Counter()
     none_ids = set()
+    note_ids = set()
     for line in _content_lines(index_lines):
         if _is_none_like(line):
             none_ids.add(_index_chunk_id(line))
+        elif _is_note_line(line):
+            note_ids.add(_index_chunk_id(line))
         else:
             real_counts[_index_chunk_id(line)] += 1
-    return real_counts, none_ids
+    return real_counts, none_ids, note_ids
 
 
 def _malformed_none_violations(index_lines):
@@ -87,19 +100,24 @@ def _malformed_location_violations(index_lines):
     return [
         f"{line}: malformed location"
         for line in _content_lines(index_lines)
-        if not _is_none_like(line) and not _is_valid_location(_last_field(line))
+        if not _is_none_like(line)
+        and not _is_note_line(line)
+        and not _is_valid_location(_last_field(line))
     ]
 
 
-def _coverage_violations(ids, real_counts, none_ids):
+def _coverage_violations(ids, real_counts, none_ids, note_ids):
     violations = []
     for chunk_id in ids:
         has_real = real_counts[chunk_id] > 0
         has_none = chunk_id in none_ids
-        if not has_real and not has_none:
+        has_note = chunk_id in note_ids
+        if not has_real and not has_none and not has_note:
             violations.append(f"chunk {chunk_id}: no index line and no none line")
         elif has_real and has_none:
             violations.append(f"chunk {chunk_id}: both a none line and a real index line")
+        elif has_none and has_note and not has_real:
+            violations.append(f"chunk {chunk_id}: both a none line and a note line")
     return violations
 
 
@@ -173,9 +191,9 @@ def _no_verdict_violations(real_counts, verdict_keys):
 
 def check_assignment(manifest, index_lines, verdicts, scenario_texts):
     ids = _chunk_ids(manifest)
-    real_counts, none_ids = _index_tables(index_lines)
+    real_counts, none_ids, note_ids = _index_tables(index_lines)
     return (
-        _coverage_violations(ids, real_counts, none_ids)
+        _coverage_violations(ids, real_counts, none_ids, note_ids)
         + _malformed_none_violations(index_lines)
         + _malformed_location_violations(index_lines)
         + _no_verdict_violations(real_counts, _verdict_keys(verdicts))

@@ -1,0 +1,390 @@
+"""Aggregate reporting and comparison table rendering for the portable eval runner."""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from .contracts import SCHEMA_VERSION, AggregateReport, CheckpointRecord, utc_timestamp_now
+
+REPORT_FILENAME = "aggregate-report.json"
+
+_ARM_ORDER = ("with", "without")
+_HARNESS_SUMMARY_HEADERS = (
+    "Harness",
+    "Runs",
+    "Scored",
+    "Unscored",
+    "Pass Rate",
+    "Mean Score",
+    "Delta",
+)
+
+
+def _is_unscored(record: CheckpointRecord) -> bool:
+    """Return True when a checkpoint record has no scored grader results."""
+    return bool(record.unscored or record.score is None)
+
+
+def _count_skipped_graders(group_records: Sequence[CheckpointRecord]) -> dict[str, int]:
+    """Return sorted per-grader skipped counts across all records in a group."""
+    raw_counts: dict[str, int] = defaultdict(int)
+    skipped_names = (
+        grader.name
+        for record in group_records
+        for grader in record.grader_results
+        if grader.skipped
+    )
+    for name in skipped_names:
+        raw_counts[name] += 1
+    return {name: raw_counts[name] for name in sorted(raw_counts)}
+
+
+def _aggregate_group(group_records: Sequence[CheckpointRecord]) -> dict[str, Any]:
+    """Compute run counts, pass rate, mean score, and skipped graders for a group."""
+    runs = len(group_records)
+    scored = [record for record in group_records if not _is_unscored(record)]
+    scored_runs = len(scored)
+    passed_runs = sum(1 for record in scored if record.passed is True)
+    pass_rate = (passed_runs / scored_runs) if scored_runs > 0 else None
+    mean_score = (
+        sum(float(record.score) for record in scored if record.score is not None)
+        / scored_runs
+        if scored_runs > 0
+        else None
+    )
+    skipped_grader_counts = _count_skipped_graders(group_records)
+    return {
+        "runs": runs,
+        "scored_runs": scored_runs,
+        "unscored_runs": runs - scored_runs,
+        "passed_runs": passed_runs,
+        "pass_rate": pass_rate,
+        "mean_score": mean_score,
+        "skipped_graders": sorted(skipped_grader_counts.keys()),
+        "skipped_grader_count": sum(skipped_grader_counts.values()),
+        "skipped_grader_counts": skipped_grader_counts,
+    }
+
+
+def _compute_ablation_delta(arm_stats: dict[str, dict[str, Any]]) -> float | None:
+    """Return with-minus-without mean score delta when both arms are scored."""
+    with_stats = arm_stats.get("with")
+    without_stats = arm_stats.get("without")
+    if with_stats is None or without_stats is None:
+        return None
+    with_mean = with_stats.get("mean_score")
+    without_mean = without_stats.get("mean_score")
+    if with_mean is None or without_mean is None:
+        return None
+    return float(with_mean) - float(without_mean)
+
+
+def _aggregate_arms(
+    arm_records_map: dict[str, list[CheckpointRecord]],
+) -> dict[str, dict[str, Any]]:
+    """Aggregate checkpoint records per arm in sorted arm order."""
+    return {
+        arm: _aggregate_group(arm_records_map[arm])
+        for arm in sorted(arm_records_map)
+    }
+
+
+def _build_cases_breakdown(
+    by_case: dict[str, dict[str, dict[str, list[CheckpointRecord]]]],
+) -> dict[str, Any]:
+    """Build nested case -> harness -> arm statistics with ablation deltas."""
+    cases: dict[str, Any] = {}
+    for case_id in sorted(by_case):
+        harness_map: dict[str, Any] = {}
+        for harness in sorted(by_case[case_id]):
+            arm_stats = _aggregate_arms(by_case[case_id][harness])
+            harness_entry: dict[str, Any] = dict(arm_stats)
+            harness_entry["ablation_delta"] = _compute_ablation_delta(arm_stats)
+            harness_map[harness] = harness_entry
+        cases[case_id] = harness_map
+    return cases
+
+
+def _build_harness_summary(
+    by_harness_all: dict[str, list[CheckpointRecord]],
+    by_harness_arm: dict[str, dict[str, list[CheckpointRecord]]],
+) -> dict[str, Any]:
+    """Build per-harness aggregate summaries including arm stats and deltas."""
+    by_harness: dict[str, Any] = {}
+    for harness in sorted(by_harness_all):
+        arm_stats = _aggregate_arms(by_harness_arm[harness])
+        harness_summary = _aggregate_group(by_harness_all[harness])
+        harness_summary["arms"] = arm_stats
+        harness_summary["ablation_delta"] = _compute_ablation_delta(arm_stats)
+        by_harness[harness] = harness_summary
+    return by_harness
+
+
+def _evaluate_threshold(records: Sequence[CheckpointRecord], threshold: float) -> bool:
+    """Return True when scored target runs meet or exceed the pass-rate threshold."""
+    if not records:
+        return True
+    with_records = [record for record in records if record.run_key.arm == "with"]
+    target_records = with_records if with_records else list(records)
+    scored_records = [record for record in target_records if not _is_unscored(record)]
+    if not scored_records:
+        return True
+    passed_count = sum(1 for record in scored_records if record.passed is True)
+    return (passed_count / len(scored_records)) >= threshold
+
+
+def build_aggregate_report(
+    records: Sequence[CheckpointRecord],
+    threshold: float = 1.0,
+    skipped_cases: Sequence[str] | None = None,
+) -> AggregateReport:
+    """Build an AggregateReport from checkpoint records and threshold settings."""
+    by_case: dict[str, dict[str, dict[str, list[CheckpointRecord]]]] = defaultdict(
+        lambda: defaultdict(lambda: defaultdict(list))
+    )
+    by_harness_all: dict[str, list[CheckpointRecord]] = defaultdict(list)
+    by_harness_arm: dict[str, dict[str, list[CheckpointRecord]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+
+    for record in records:
+        key = record.run_key
+        by_case[key.case_id][key.harness][key.arm].append(record)
+        by_harness_all[key.harness].append(record)
+        by_harness_arm[key.harness][key.arm].append(record)
+
+    cases = _build_cases_breakdown(by_case)
+    by_harness = _build_harness_summary(by_harness_all, by_harness_arm)
+
+    skipped_tuple = tuple(str(item) for item in (skipped_cases or ()))
+    numeric_threshold = float(threshold)
+    meets_threshold = _evaluate_threshold(records, numeric_threshold)
+    overall_stats = _aggregate_group(records)
+
+    summary: dict[str, Any] = {
+        "by_harness": by_harness,
+        "threshold": numeric_threshold,
+        "meets_threshold": meets_threshold,
+        "total_runs": len(records),
+        "scored_runs": overall_stats["scored_runs"],
+        "unscored_runs": overall_stats["unscored_runs"],
+        "passed_runs": overall_stats["passed_runs"],
+        "pass_rate": overall_stats["pass_rate"],
+        "mean_score": overall_stats["mean_score"],
+        "skipped_grader_count": overall_stats["skipped_grader_count"],
+        "skipped_grader_counts": overall_stats["skipped_grader_counts"],
+        "skipped_cases": list(skipped_tuple),
+    }
+
+    return AggregateReport(
+        schema_version=SCHEMA_VERSION,
+        timestamp=utc_timestamp_now(),
+        threshold=numeric_threshold,
+        meets_threshold=meets_threshold,
+        total_runs=len(records),
+        cases=cases,
+        summary=summary,
+        skipped_cases=skipped_tuple,
+    )
+
+
+def write_report(report: AggregateReport, path: Path | str) -> Path:
+    """Write an AggregateReport as JSON to the specified file or directory path."""
+    target = Path(path)
+    if target.is_dir() or (not target.exists() and str(path).endswith(("/", "\\"))):
+        target = target / REPORT_FILENAME
+    target.parent.mkdir(parents=True, exist_ok=True)
+    serialized = json.dumps(
+        report.to_dict(),
+        indent=2,
+        sort_keys=True,
+        ensure_ascii=True,
+    )
+    target.write_text(f"{serialized}\n", encoding="ascii")
+    return target
+
+
+def _iter_harness_payloads(cases: dict[str, Any]) -> list[dict[str, Any]]:
+    """Collect valid per-harness stats dicts from nested case aggregates."""
+    return [
+        harness_payload
+        for harness_map in cases.values()
+        if isinstance(harness_map, dict)
+        for harness_payload in harness_map.values()
+        if isinstance(harness_payload, dict)
+    ]
+
+
+def _ordered_arms(cases: dict[str, Any]) -> list[str]:
+    """Collect distinct arm names ordered with standard ablation arms first."""
+    discovered = {
+        key
+        for harness_payload in _iter_harness_payloads(cases)
+        for key, value in harness_payload.items()
+        if key != "ablation_delta" and isinstance(value, dict)
+    }
+    ordered = [arm for arm in _ARM_ORDER if arm in discovered]
+    ordered.extend(sorted(discovered - set(ordered)))
+    return ordered
+
+
+def _format_delta(delta: Any) -> str:
+    """Format an optional numeric ablation delta as signed ASCII text."""
+    if delta is None:
+        return "-"
+    return f"{float(delta):+.2f}"
+
+
+def _format_arm_cell(arm_stats: dict[str, Any] | None) -> str:
+    """Format a single arm stats dict into a compact plain-ASCII summary cell."""
+    if arm_stats is None:
+        return "-"
+    scored_runs = int(arm_stats.get("scored_runs", 0))
+    runs = int(arm_stats.get("runs", 0))
+    unscored_runs = int(arm_stats.get("unscored_runs", 0))
+    pass_rate = arm_stats.get("pass_rate")
+    mean_score = arm_stats.get("mean_score")
+    if scored_runs == 0 or pass_rate is None or mean_score is None:
+        return f"UNSCORED (0/{runs})"
+    passed_runs = int(arm_stats.get("passed_runs", 0))
+    pct = f"{float(pass_rate) * 100:.0f}%"
+    score_str = f"{float(mean_score):.2f}"
+    if unscored_runs > 0:
+        return f"{pct} ({passed_runs}/{scored_runs}, {score_str}, +{unscored_runs}u)"
+    return f"{pct} ({passed_runs}/{scored_runs}, {score_str})"
+
+
+def _render_ascii_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
+    """Render a plain-ASCII pipe-delimited table with column-width padding."""
+    widths = [len(header) for header in headers]
+    for row in rows:
+        for idx, cell in enumerate(row):
+            widths[idx] = max(widths[idx], len(cell))
+
+    def _format_row(values: Sequence[str]) -> str:
+        return " | ".join(val.ljust(widths[idx]) for idx, val in enumerate(values))
+
+    separator = "-+-".join("-" * width for width in widths)
+    lines = [_format_row(headers), separator]
+    lines.extend(_format_row(row) for row in rows)
+    return lines
+
+
+def _format_case_arm_row(
+    case_id: str,
+    harness: str,
+    harness_payload: dict[str, Any],
+    arms: Sequence[str],
+) -> list[str]:
+    """Format one case/harness comparison row across ordered arms and delta."""
+    row = [case_id, harness]
+    for arm in arms:
+        arm_entry = harness_payload.get(arm)
+        row.append(
+            _format_arm_cell(arm_entry if isinstance(arm_entry, dict) else None)
+        )
+    row.append(_format_delta(harness_payload.get("ablation_delta")))
+    return row
+
+
+def _build_case_table_rows(
+    cases: dict[str, Any],
+    arms: Sequence[str],
+) -> list[list[str]]:
+    """Build comparison table rows ordered by case_id then harness."""
+    case_rows: list[list[str]] = []
+    for case_id in sorted(cases):
+        harness_map = cases[case_id]
+        if not isinstance(harness_map, dict):
+            continue
+        for harness in sorted(harness_map):
+            harness_payload = harness_map[harness]
+            if isinstance(harness_payload, dict):
+                case_rows.append(
+                    _format_case_arm_row(case_id, harness, harness_payload, arms)
+                )
+    return case_rows
+
+
+def _format_harness_summary_row(harness: str, stats: dict[str, Any]) -> list[str]:
+    """Format one harness summary row for the Harness Summary table."""
+    scored_runs = int(stats.get("scored_runs", 0))
+    passed_runs = int(stats.get("passed_runs", 0))
+    pass_rate = stats.get("pass_rate")
+    mean_score = stats.get("mean_score")
+    pass_rate_str = (
+        "UNSCORED"
+        if (scored_runs == 0 or pass_rate is None)
+        else f"{float(pass_rate) * 100:.0f}% ({passed_runs}/{scored_runs})"
+    )
+    mean_score_str = (
+        "UNSCORED"
+        if (scored_runs == 0 or mean_score is None)
+        else f"{float(mean_score):.2f}"
+    )
+    return [
+        harness,
+        str(int(stats.get("runs", 0))),
+        str(scored_runs),
+        str(int(stats.get("unscored_runs", 0))),
+        pass_rate_str,
+        mean_score_str,
+        _format_delta(stats.get("ablation_delta")),
+    ]
+
+
+def _build_harness_summary_rows(raw_by_harness: Any) -> list[list[str]]:
+    """Build Harness Summary table rows sorted by harness name."""
+    if not isinstance(raw_by_harness, dict):
+        return []
+    summary_rows: list[list[str]] = []
+    for harness in sorted(raw_by_harness):
+        stats = raw_by_harness[harness]
+        if not isinstance(stats, dict):
+            continue
+        summary_rows.append(_format_harness_summary_row(harness, stats))
+    return summary_rows
+
+
+def render_comparison_table(report: AggregateReport) -> str:
+    """Render a plain-text comparison table summarizing an AggregateReport."""
+    status_label = "PASS" if report.meets_threshold else "FAIL"
+    lines: list[str] = [
+        f"Eval Report Summary (schema {report.schema_version}, timestamp {report.timestamp})",
+        (
+            f"Total runs: {report.total_runs} | "
+            f"Threshold: {report.threshold:.2f} | "
+            f"Meets threshold: {status_label}"
+        ),
+    ]
+
+    arms = _ordered_arms(report.cases)
+    case_rows = _build_case_table_rows(report.cases, arms)
+    if case_rows:
+        headers = ["Case", "Harness", *arms, "Delta"]
+        lines.append("")
+        lines.extend(_render_ascii_table(headers, case_rows))
+    elif report.total_runs == 0:
+        lines.append("")
+        lines.append("No runs recorded.")
+
+    raw_by_harness = (
+        report.summary.get("by_harness") if isinstance(report.summary, dict) else None
+    )
+    summary_rows = _build_harness_summary_rows(raw_by_harness)
+    if summary_rows:
+        lines.append("")
+        lines.append("Harness Summary")
+        lines.extend(_render_ascii_table(_HARNESS_SUMMARY_HEADERS, summary_rows))
+
+    if report.skipped_cases:
+        skipped_list = ", ".join(report.skipped_cases)
+        lines.append("")
+        lines.append(f"Skipped cases ({len(report.skipped_cases)}): {skipped_list}")
+
+    rendered = "\n".join(lines) + "\n"
+    return rendered.encode("ascii", errors="replace").decode("ascii")

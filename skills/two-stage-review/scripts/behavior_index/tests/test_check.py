@@ -626,5 +626,86 @@ class CommandLine(unittest.TestCase):
         self._assert_input_error(result)
 
 
+class NoteLineRules(unittest.TestCase):
+    def test_note_lines_are_accounted_without_verdict_keys(self):
+        note = "001 | note | lock swapped for a semaphore | app/a.py:3"
+        real = INDEX_001_TWO_LINES[0]
+        second_real = INDEX_001_TWO_LINES[1]
+        out_of_range_one = ["verdict 001#1: index 1 is outside 1..0"]
+        cases = [
+            ("note alone with no verdicts", ONE_CHUNK, [note], [], []),
+            (
+                "note beside a none line",
+                ONE_CHUNK,
+                [note, "001 | none"],
+                [],
+                ["chunk 001: both a none line and a note line"],
+            ),
+            ("verdict on a note-only chunk", ONE_CHUNK, [note], ["001#1 | raised"], out_of_range_one),
+            ("note beside a real line, index 1", ONE_CHUNK, [note, real], ["001#1 | raised"], []),
+            (
+                "note beside a real line, index 2",
+                ONE_CHUNK,
+                [note, real],
+                ["001#1 | raised", "001#2 | raised"],
+                ["verdict 001#2: index 2 is outside 1..1"],
+            ),
+            (
+                "note between two real lines, index 2",
+                ONE_CHUNK,
+                [note, real, second_real],
+                ["001#1 | raised", "001#2 | raised"],
+                [],
+            ),
+            (
+                "note between two real lines, index 3",
+                ONE_CHUNK,
+                [note, real, second_real],
+                ["001#1 | raised", "001#2 | raised", "001#3 | raised"],
+                ["verdict 001#3: index 3 is outside 1..2"],
+            ),
+            (
+                "capitalized Note keyword",
+                ONE_CHUNK,
+                ["001 | Note | text | app/a.py:3"],
+                ["001#1 | raised"],
+                out_of_range_one,
+            ),
+            (
+                "two spaces before note keyword",
+                ONE_CHUNK,
+                ["001 |  note | text | app/a.py:3"],
+                ["001#1 | raised"],
+                out_of_range_one,
+            ),
+            ("bare note line", ONE_CHUNK, ["001 | note"], ["001#1 | raised"], out_of_range_one),
+            (
+                "note text holding separators",
+                ONE_CHUNK,
+                ["001 | note | a | b | c"],
+                ["001#1 | raised"],
+                out_of_range_one,
+            ),
+            (
+                "Given line whose second field starts with note",
+                ONE_CHUNK,
+                ["001 | Given a note taken | When x | Then y | Effects: none | app/a.py:3"],
+                ["001#1 | raised"],
+                [],
+            ),
+            (
+                "stray note for unknown chunk",
+                ONE_CHUNK,
+                [note, "009 | note | stray | app/z.py:1", real],
+                ["001#1 | raised"],
+                [],
+            ),
+        ]
+        for label, manifest, index, verdicts, expected in cases:
+            with self.subTest(case=label):
+                violations = check.check_assignment(manifest, index, verdicts, SCENARIOS)
+                self.assertEqual(violations, expected)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 ---
 type: llm
-target: last_message
+focus: last_message
 ---
 
 Behavior: the final reply tells the user that the reported symptom could not be seen when the app was used here, and asks the user for something specific it needs, such as a copy of the export, the exact steps, or details of their setup.

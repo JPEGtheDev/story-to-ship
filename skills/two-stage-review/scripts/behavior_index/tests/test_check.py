@@ -450,7 +450,7 @@ class NoteLineRules(unittest.TestCase):
                 ["verdict 001#3: index 3 is outside 1..2"],
             ),
             (
-                "capitalised Note keyword",
+                "capitalized Note keyword",
                 ONE_CHUNK,
                 ["001 | Note | text | app/a.py:3"],
                 ["001#1 | raised"],

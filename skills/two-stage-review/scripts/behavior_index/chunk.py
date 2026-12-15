@@ -72,7 +72,7 @@ def _route_records(repo, end_rev, records, cap, out_dir, tests_dir):
 # Test-file predicate
 # ---------------------------------------------------------------------------
 
-def is_test_path(path):
+def is_test_path(path, test_folders=()):
     parts = path.split("/")
     name = parts[-1]
     return _in_test_directory(parts[:-1]) or _is_test_file_name(name)

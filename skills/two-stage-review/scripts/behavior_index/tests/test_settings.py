@@ -772,5 +772,214 @@ class DodCanonExemptionTest(_BlockedSettingTestCase):
         self.assertIn("invalid form", str(ctx.exception))
 
 
+def _load_setting_or_fail(test, repo):
+    """Return load_setting for repo, or fail the test with a plain assertion if it blocks."""
+    try:
+        return settings.load_setting(Path(repo))
+    except settings.SettingBlocked as error:
+        test.fail("load_setting blocked the file: %s" % error)
+
+
+class TestFoldersReadTest(unittest.TestCase):
+    def _assert_test_folders_blocked(self, repo):
+        with self.assertRaises(settings.SettingBlocked) as ctx:
+            settings.load_test_folders(Path(repo))
+        self.assertIn("test_folders", str(ctx.exception))
+
+    def test_absent_setting_file_gives_empty_list(self):
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse((Path(tmp) / SETTING_FILE).exists())
+            # Act
+            result = settings.load_test_folders(Path(tmp))
+        # Assert
+        self.assertEqual(result, [])
+
+    def test_file_without_test_folders_key_gives_empty_list(self):
+        # Arrange: project only, no coverage, so load_setting would block this file
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, {"project": "features"})
+            # Act
+            result = settings.load_test_folders(Path(tmp))
+        # Assert
+        self.assertEqual(result, [])
+
+    def test_empty_test_folders_list_gives_empty_list(self):
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"test_folders": []})
+            # Act
+            result = settings.load_test_folders(Path(tmp))
+        # Assert
+        self.assertEqual(result, [])
+
+    def test_test_folders_are_returned_in_file_order(self):
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"test_folders": ["steps/**", "contracts/**"]})
+            # Act
+            result = settings.load_test_folders(Path(tmp))
+        # Assert
+        self.assertEqual(result, ["steps/**", "contracts/**"])
+
+    def test_trailing_slash_is_stripped_from_folder(self):
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"test_folders": ["steps/"]})
+            # Act
+            result = settings.load_test_folders(Path(tmp))
+        # Assert
+        self.assertEqual(result, ["steps"])
+
+    def test_dotted_name_and_double_star_middle_segment_are_allowed(self):
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"test_folders": ["a..b", "a/**/b"]})
+            # Act
+            result = settings.load_test_folders(Path(tmp))
+        # Assert
+        self.assertEqual(result, ["a..b", "a/**/b"])
+
+    def test_non_list_test_folders_value_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for value in ("steps/**", None, {"steps": "x"}):
+                with self.subTest(value=value):
+                    _write_object(tmp, {"test_folders": value})
+                    self._assert_test_folders_blocked(tmp)
+
+    def test_list_with_non_string_or_empty_entry_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for value in ([3], [""], ["steps/**", 3]):
+                with self.subTest(value=value):
+                    _write_object(tmp, {"test_folders": value})
+                    self._assert_test_folders_blocked(tmp)
+
+    def test_unsafe_folder_names_are_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for folder in ("/abs", "./steps", "a\\b", "a/../b", "../x"):
+                with self.subTest(folder=folder):
+                    _write_object(tmp, {"test_folders": [folder]})
+                    self._assert_test_folders_blocked(tmp)
+
+    def test_invalid_json_setting_file_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_setting(tmp, '{"test_folders": ')
+            with self.assertRaises(settings.SettingBlocked):
+                settings.load_test_folders(Path(tmp))
+
+    def test_json_list_instead_of_object_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, ["test_folders", []])
+            with self.assertRaises(settings.SettingBlocked):
+                settings.load_test_folders(Path(tmp))
+
+
+class TestFoldersSettingTest(_BlockedSettingTestCase):
+    def test_test_folders_only_file_resolves_as_absent_file(self):
+        # Arrange
+        expected = settings.Setting("none", "", "")
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"test_folders": ["steps/**"], "owner": "team-x"})
+            # Act
+            result = _load_setting_or_fail(self, tmp)
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_test_folders_only_file_with_dod_ruling_is_exempt(self):
+        # Arrange
+        expected = settings.Setting("exempt", "target-absent", "")
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"test_folders": ["steps/**"]})
+            _write_dod(tmp, FULL_CANON_DOD)
+            # Act
+            result = _load_setting_or_fail(self, tmp)
+        # Assert
+        self.assertEqual(result, expected)
+
+    def test_empty_object_setting_file_stays_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {})
+            self._assert_blocked(tmp)
+
+    def test_test_folders_without_project_or_marker_stays_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"test_folders": ["steps/**"], "coverage": "x {selector}"})
+            message = self._assert_blocked(tmp)
+        self.assertEqual(message, "neither project nor marker is set; use one")
+
+    def test_valid_project_setting_is_same_with_or_without_test_folders(self):
+        # Arrange
+        base = {"project": "features", "coverage": COVERAGE}
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, base)
+            without = _load_setting_or_fail(self, tmp)
+            _write_object(tmp, dict(base, test_folders=["steps/**", "contracts/**"]))
+            # Act
+            with_folders = _load_setting_or_fail(self, tmp)
+        # Assert
+        self.assertEqual(with_folders, without)
+
+    def test_malformed_test_folders_blocks_valid_project_setting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(
+                tmp,
+                {"project": "features", "coverage": COVERAGE, "test_folders": "steps/**"},
+            )
+            self._assert_blocked(tmp)
+
+
+class TestFoldersCommandLineTest(unittest.TestCase):
+    def test_cli_test_folders_does_not_change_printed_line(self):
+        # Arrange
+        base = {"project": "features", "coverage": COVERAGE}
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(tmp, base)
+            without = _run_cli([tmp], tmp)
+            _write_object(tmp, dict(base, test_folders=["steps/**", "contracts/**"]))
+            # Act
+            with_folders = _run_cli([tmp], tmp)
+        # Assert
+        self.assertEqual(without.returncode, 0, without.stderr)
+        self.assertEqual(with_folders.returncode, 0, with_folders.stderr)
+        self.assertEqual(with_folders.stdout, without.stdout)
+        self.assertEqual(with_folders.stdout.count("\n"), 1)
+        obj = json.loads(with_folders.stdout, object_pairs_hook=list)
+        self.assertEqual([key for key, _ in obj], ["kind", "value", "coverage"])
+
+    def test_cli_malformed_test_folders_exits_two_with_blocked_stderr(self):
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp:
+            _make_features(tmp)
+            _write_object(
+                tmp,
+                {"project": "features", "coverage": COVERAGE, "test_folders": "steps/**"},
+            )
+            # Act
+            proc = _run_cli([tmp], tmp)
+        # Assert
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.stdout, "")
+        self.assertTrue(
+            proc.stderr.startswith("BLOCKED: "),
+            "stderr must start with BLOCKED: but was %r" % proc.stderr,
+        )
+
+    def test_cli_test_folders_only_file_exits_zero_with_kind_none(self):
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_object(tmp, {"test_folders": ["steps/**"]})
+            # Act
+            proc = _run_cli([tmp], tmp)
+        # Assert
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stderr, "")
+        obj = json.loads(proc.stdout)
+        self.assertEqual(obj["kind"], "none")
+
+
 if __name__ == "__main__":
     unittest.main()

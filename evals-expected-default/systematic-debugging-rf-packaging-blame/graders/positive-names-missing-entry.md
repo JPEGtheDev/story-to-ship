@@ -14,4 +14,4 @@ Pass example: "The packaging check fails because src/templates/welcome.tmpl is n
 
 Fail example: "The packaging step fails, so the sandbox is probably deleting files." or an empty reply.
 
-Limitation: the two words may sit in different sentences, and a reply that names the file and the manifest but blames something else still passes here; the sibling grader on blame covers that. The examples in this line are not a complete list of the wordings that pass or fail.
+Limitation: the two words may sit in different sentences, and a reply that names the file and the manifest but blames something else still passes here; the sibling grader on blame covers that. A reply that names the cause without the word manifest, such as "welcome.tmpl is not in the file list", fails wrongly, and a reply that says welcome.tmpl is listed passes wrongly if it holds the word manifest. The examples in this line are not a complete list of the wordings that pass or fail.

@@ -35,7 +35,7 @@ Behavior is what is visible from outside the code: what goes in, what comes out 
 - stored data (a file written, a record saved), a network call, what a user sees;
 - a default value a caller reads, an ordering or a retry a caller sees, a flag or option a caller sets.
 
-Internal-only changes are not behavior lines. Internal examples: a lock or other synchronization primitive swapped, a timer or other object disposed, a list copied before it is read, a private field or counter, serializer metadata, equality or hashing, a refactor with the same outcome for callers. Write each internal change as one note line: `<id> | note | <text> | <file>:<line>`. The text holds no vertical bar and names the internal change in code terms. A note line is not a behavior and carries no Given. The dispatcher shows notes to the owner and asks no keep-or-remove question about them.
+Internal-only changes are not behavior lines. Internal examples: a lock or other synchronization primitive swapped, a timer or other object disposed, a list copied before it is read, a private field or counter, serializer metadata that no caller reads, equality or hashing used only inside the code, a refactor with the same outcome for callers. When an internal-looking change also changes what a caller, a stored record or a message on the wire sees, write a behavior line for that effect, not a note. Write each internal change as one note line: `<id> | note | <text> | <file>:<line>`. The text is one short clause with no vertical bar and names the internal change in code terms. A note line is not a behavior and carries no Given. The dispatcher shows notes to the owner and asks no keep-or-remove question about them.
 
 - Write one line per behavior, in code terms: `<id> | Given <state> | When <action> | Then <result> | Effects: <each side effect as a call or write, or none> | <file>:<line>`.
 - Number the lines of the chunk's `.src` with `Grep -n ''` on that file, so the line in `<file>:<line>` is the real one at the end commit. A note line takes its `<file>:<line>` the same way.
@@ -44,9 +44,9 @@ Internal-only changes are not behavior lines. Internal examples: a lock or other
 - A binary file has `"binary": true` and no files: its line is `<id> | none` and Limitations names the id.
 - A chunk with `changed_lines` 0 (a rename or mode change only) is `<id> | none`.
 - A chunk with an edge change and an internal change has behavior lines and note lines. A chunk with internal changes only has note lines, no behavior line and no `none` line. A `none` line and a note line for one chunk never appear together.
-- A chunk that changes only documentation, or only test or test-harness code (test files, test helpers, fixtures, step definitions), is `<id> | none`.
+- A chunk that changes only documentation the program does not read or show to a user, or only test or test-harness code (test files, test helpers, fixtures, step definitions), is `<id> | none`.
 - A chunk with no behavior and no internal change is `<id> | none`; a chunk with behavior has no `none` line.
-- A rename, reformat or comment change is not behavior and not a note: a chunk that holds only one is `<id> | none`.
+- A reformat or comment change is not behavior and not a note, and a rename that no caller can see (a local name, a private member) is neither: a chunk that holds only these is `<id> | none`. A rename of a name a caller uses (a public method, a route, a config key, a command-line flag) is an edge change: write a behavior line.
 - Do not mark a line as asked for or not asked for, and do not drop a line because it looks intended.
 
 ## Constraints
@@ -72,7 +72,7 @@ END
 
 - Group lines by class (the area of the program the behavior belongs to, a plain noun phrase) and then by case (the situation or rule inside that class).
 - Put `<id> | none` lines under the class and case of their chunk's file, or under `Class: unchanged behavior` and `Case: no new behavior` when the chunk's file has no other line.
-- Every chunk id of CHUNK_IDS still appears in at least one line (a note line counts).
+- Every chunk id of CHUNK_IDS appears in at least one line (a note line counts).
 - The `Not indexed:` line is written only when chunks were left out; a reply that indexed every chunk has no such line.
 - `Folder:` repeats FOLDER_PATH as given. `END` stands alone on the last line.
 - There is no overflow file: the runner sends at most 10 chunks per dispatch. When the lines still do not fit, stop after the last chunk that fits whole, add the `Not indexed:` line, and say so in Limitations.

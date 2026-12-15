@@ -37,6 +37,11 @@ def load_setting(repo):
     return Setting("none", "", "")
 
 
+def load_test_folders(repo):
+    """Return the test_folders list for repo (stub: always empty)."""
+    return []
+
+
 def _read_dod_setting(dod_path):
     """Parse docs/DOD.md and return an exempt or none Setting."""
     text = _read_dod_text(dod_path)

@@ -8,4 +8,4 @@ skip:
   claude_code_version: 2.1.333
   with_skill: 60/60
   without_skill: 30/30
-  source: story 646 runs from 2026-12-09 (run 1, run 5, two 30-run batches, one 16-run batch), pooled scored runs; raw run files kept under /tmp/fl/s646 only
+  source: runs from 2026-12-09, 60 runs with the skill and 30 without, raw run files kept outside the repository

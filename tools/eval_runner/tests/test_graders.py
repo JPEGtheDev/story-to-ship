@@ -904,6 +904,48 @@ class TestDeterministicGraders(_GraderFixtureMixin, unittest.TestCase):
                 self.assertIn(expected_details_marker, result.details)
                 self.assertEqual(result.passed, expected, result.details)
 
+    def test_Regex_VariableWidthLookbehindAlternationLazyTailAndNestedVerbose_MatchesAllValidEndings(self) -> None:
+        # Arrange
+        expected_details_marker = "matched="
+        scenarios = [
+            ("group_alternation_longer_match", r"(?<=x+(?:foo|foobar))baz", "", "xfoobarbaz", True),
+            ("group_alternation_miss", r"(?<=x+(?:foo|foobar))baz", "", "xquxbaz", False),
+            ("lazy_quantifier_longer_match", r"(?<=a\w+?)z", "", "abcz", True),
+            ("lazy_quantifier_miss", r"(?<=a\w+?)z", "", "123z", False),
+            ("tail_earlier_end_later_start_match", r"(?<=(?:a.*d|b)[\s\S]*)x", "", "abxd", True),
+            ("tail_earlier_end_later_start_miss", r"(?<=(?:a.*d|b)[\s\S]*)x", "", "acxd", False),
+            ("tail_shorter_same_start_match", r"(?<=a(?:.*d)?[\s\S]*)x", "", "abxd", True),
+            ("nested_global_x_comment_match", "(?x)(?<=(?<=a+)b # inner comment\n)c", "", "abc", True),
+            ("nested_global_x_comment_miss", "(?x)(?<=(?<=a+)b # inner comment\n)c", "", "bbc", False),
+            ("nested_global_x_alt_match", "(?x)(?<=(?<=a+)b # first\n|(?<=x+)y # second\n)c", "", "xyc", True),
+            ("nested_scoped_x_comment_match", "(?<=(?x:(?<=a+)b # inner comment\n))c", "", "abc", True),
+            ("nested_scoped_x_then_literal_match", "(?<=(?x:(?<=a+)b # inner comment\n)d)c", "", "abdc", True),
+            ("nested_scoped_x_with_tail_match", "(?<=(?x:(?<=a+)b # inner comment\n)[\\s\\S]*)c", "", "abxyc", True),
+        ]
+
+        # Act
+        outcomes: list[tuple[str, GraderResult, bool]] = []
+        for label, pattern, flags, subject, expected in scenarios:
+            grader = GraderSpec(
+                name=f"lb-edge-{label}",
+                grader_type="regex",
+                config={
+                    "target": "last_message",
+                    "pattern": pattern,
+                    "match": "contains",
+                    "flags": flags,
+                },
+                body="Evaluates group alternation, lazy quantifier, tail earliest end, and nested inline (?x).",
+            )
+            trace = self._make_trace(assistant_final_message=subject)
+            outcomes.append((label, evaluate_grader(grader, trace), expected))
+
+        # Assert
+        for label, result, expected in outcomes:
+            with self.subTest(scenario=label):
+                self.assertIn(expected_details_marker, result.details)
+                self.assertEqual(result.passed, expected, result.details)
+
     def test_Regex_RealUnclaimedFinalCheckBacktracking_MatchesEarlierHelperBeforeDefExtra(self) -> None:
         # Arrange
         expected_details_marker = "matched="

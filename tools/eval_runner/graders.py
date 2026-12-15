@@ -209,11 +209,14 @@ def _ends_with_match_any_tail(pattern: str, flags: int) -> bool:
     return idx == target_bracket and depth == 0
 
 
-def _wrap_end_anchored(pattern: str, flags: int) -> str:
-    """Wrap pattern in a non-capturing group anchored at string end."""
-    if flags & re.VERBOSE:
-        return f"(?:{pattern}\n)\\Z"
-    return f"(?:{pattern})\\Z"
+def _ends_with_verbose_flag(pattern: str, flags: int) -> bool:
+    """Return True when re.VERBOSE is active at the end of pattern."""
+    flag_stack = [flags]
+    idx = 0
+    length = len(pattern)
+    while idx < length:
+        idx, _ = _step_regex_token(pattern, idx, flag_stack)
+    return bool(flag_stack[-1] & re.VERBOSE)
 
 
 def _positions_to_intervals(positions: list[int]) -> list[tuple[int, int]]:
@@ -269,8 +272,8 @@ def _collect_end_positions(
             break
         found.add(match.end())
         start = match.start()
-        for pos in range(start, match.end()):
-            if matches_end(start, pos):
+        for pos in range(start, limit + 1):
+            if pos not in found and matches_end(start, pos):
                 found.add(pos)
         cur = start + 1
     return sorted(found)
@@ -284,27 +287,56 @@ class _BranchMatcher:
         *,
         prefix_compiled: _CompiledPattern | None = None,
         compiled: _CompiledPattern | None = None,
-        anchored_z: re.Pattern[str] | None = None,
     ) -> None:
         self._prefix_compiled = prefix_compiled
         self._compiled = compiled
-        self._anchored_z = anchored_z
 
     def end_positions(self, subject: str) -> list[int]:
         """Return sorted unique end indices in subject where this branch matches."""
         if self._prefix_compiled is not None:
-            match = self._prefix_compiled.search(subject)
-            return [] if match is None else list(range(match.end(), len(subject) + 1))
+            return self._prefix_end_positions(self._prefix_compiled, subject)
         if isinstance(self._compiled, _VariableLookbehindPattern):
             return self._nested_end_positions(self._compiled, subject)
-        if isinstance(self._compiled, re.Pattern) and self._anchored_z is not None:
-            anchored_z = self._anchored_z
+        if isinstance(self._compiled, re.Pattern):
+            compiled = self._compiled
             return _collect_end_positions(
-                self._compiled,
+                compiled,
                 subject,
-                lambda start, pos: anchored_z.match(subject, start, pos) is not None,
+                lambda start, pos: compiled.fullmatch(subject, start, pos) is not None,
             )
         raise TypeError("invalid branch matcher configuration")
+
+    def _prefix_end_positions(
+        self,
+        prefix_compiled: _CompiledPattern,
+        subject: str,
+    ) -> list[int]:
+        limit = len(subject)
+        if isinstance(prefix_compiled, _VariableLookbehindPattern):
+            ends = self._nested_end_positions(prefix_compiled, subject)
+            return [] if not ends else list(range(ends[0], limit + 1))
+
+        best_end: int | None = None
+        cur = 0
+        while cur <= limit:
+            if best_end is not None and cur >= best_end:
+                break
+            match = prefix_compiled.search(subject, cur)
+            if match is None:
+                break
+            start = match.start()
+            if best_end is not None and start >= best_end:
+                break
+            match_end = match.end()
+            upper = match_end if best_end is None else min(match_end, best_end)
+            if best_end is None or match_end < best_end:
+                best_end = match_end
+            for pos in range(start, upper):
+                if prefix_compiled.fullmatch(subject, start, pos) is not None:
+                    best_end = pos
+                    break
+            cur = start + 1
+        return [] if best_end is None else list(range(best_end, limit + 1))
 
     def _nested_end_positions(
         self,
@@ -313,13 +345,18 @@ class _BranchMatcher:
     ) -> list[int]:
         concrete = compiled._build_concrete_pattern(subject)
         concrete_re = re.compile(concrete, compiled._flags)
-        wrapped = f"(?:{concrete}\n)" if (compiled._flags & re.VERBOSE) else f"(?:{concrete})"
+        needs_newline = _ends_with_verbose_flag(concrete, compiled._flags)
+        wrapped = f"(?:{concrete}\n)" if needs_newline else f"(?:{concrete})"
         limit = len(subject)
+        end_re_cache: dict[int, re.Pattern[str]] = {}
 
         def _matches_nested(start: int, pos: int) -> bool:
-            rem = limit - pos
-            tail = "\\Z" if rem == 0 else f"[\\s\\S]{{{rem}}}\\Z"
-            end_re = re.compile(f"{wrapped}(?={tail})", compiled._flags)
+            end_re = end_re_cache.get(pos)
+            if end_re is None:
+                rem = limit - pos
+                tail = "\\Z" if rem == 0 else f"[\\s\\S]{{{rem}}}\\Z"
+                end_re = re.compile(f"{wrapped}(?={tail})", compiled._flags)
+                end_re_cache[pos] = end_re
             return end_re.match(subject, start) is not None
 
         return _collect_end_positions(concrete_re, subject, _matches_nested)
@@ -347,10 +384,7 @@ def _compile_branch_matcher(branch: str, flags: int) -> _BranchMatcher:
         prefix_compiled = _compile_with_variable_lookbehinds(branch[:-7], flags)
         return _BranchMatcher(prefix_compiled=prefix_compiled)
     compiled = _compile_with_variable_lookbehinds(branch, flags)
-    if isinstance(compiled, _VariableLookbehindPattern):
-        return _BranchMatcher(compiled=compiled)
-    anchored_z = re.compile(_wrap_end_anchored(branch, flags), flags)
-    return _BranchMatcher(compiled=compiled, anchored_z=anchored_z)
+    return _BranchMatcher(compiled=compiled)
 
 
 def _compile_lookbehind_matcher(inner: str, flags: int) -> _LookbehindMatcher:

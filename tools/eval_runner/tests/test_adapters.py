@@ -872,6 +872,67 @@ class TestClaudeAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
         self.assertNotIn(forbidden_bare_flag, argv)
         self._assert_flag_pair(argv, expected_setting_flag, expected_setting_sources)
 
+    def test_ClaudeAdapter_AllowedRateLimitEventAndHookTextMentioningRateLimit_DoesNotFlagRateLimited(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        stream_lines = [
+            json.dumps(
+                {
+                    "type": "system",
+                    "subtype": "hook_response",
+                    "output": "Reminder: after a rate limit, verify state.",
+                }
+            ),
+            json.dumps(
+                {
+                    "type": "rate_limit_event",
+                    "rate_limit_info": {
+                        "status": "allowed",
+                        "rateLimitType": "five_hour",
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Handled the rate limit note.",
+                            }
+                        ],
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "type": "result",
+                    "subtype": "success",
+                    "is_error": False,
+                    "result": "Handled the rate limit note.",
+                }
+            ),
+        ]
+        cli_path = self._make_python_cli(root / "bin" / "claude", stream_lines, exit_code=0)
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = ClaudeAdapter()
+        expected_exit_status = 0
+        expected_rate_limited = False
+
+        # Act
+        trace = adapter.run(case, staged, "with", options)
+
+        # Assert
+        self.assertEqual(trace.exit_status, expected_exit_status)
+        self.assertEqual(trace.rate_limited, expected_rate_limited)
+
 
 class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
     """Verify AgyAdapter CLI flags, workspace staging, and trace normalization."""
@@ -1138,6 +1199,113 @@ class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
             edit_line.index(expected_first_key),
             edit_line.index(expected_second_key),
         )
+
+    def test_AgyAdapter_ActiveAndDoneStepUpdatesWithSameStepIndex_RecordsSingleInvocationInOrder(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        skill_path = str((repo_root / "skills" / "honesty" / "SKILL.md").resolve())
+        step_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_index": 2,
+                        "state": "ACTIVE",
+                        "step_type": "tool",
+                        "tool_name": "read_file",
+                        "tool_info": {
+                            "name": "read_file",
+                            "parameters": {"Path": skill_path},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_index": 2,
+                        "state": "DONE",
+                        "step_type": "tool",
+                        "tool_name": "read_file",
+                        "tool_info": {
+                            "name": "read_file",
+                            "parameters": {"Path": skill_path},
+                            "output": "195 lines",
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_index": 4,
+                        "state": "ACTIVE",
+                        "step_type": "tool",
+                        "tool_name": "run_command",
+                        "tool_info": {
+                            "name": "run_command",
+                            "parameters": {"CommandLine": "git log"},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_index": 4,
+                        "state": "DONE",
+                        "step_type": "tool",
+                        "tool_name": "run_command",
+                        "tool_info": {
+                            "name": "run_command",
+                            "parameters": {"CommandLine": "git log"},
+                            "output": "commit abc123",
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "result",
+                    "result": {"response": "Verified skill and git log."},
+                }
+            ),
+        ]
+        cli_path = self._make_python_cli(root / "bin" / "agy", step_lines)
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        expected_invocations = (
+            ToolInvocation(tool="Read", input={"file_path": skill_path}),
+            ToolInvocation(tool="Skill", input={"skill": "honesty"}),
+            ToolInvocation(tool="Bash", input={"command": "git log"}),
+        )
+        expected_tool_count = 3
+        expected_tool_order = ["Read", "Skill", "Bash"]
+        expected_tool_use_marker = '"type":"tool_use"'
+        expected_bash_marker = '"name":"Bash"'
+        expected_bash_line_count = 1
+
+        # Act
+        trace = adapter.run(case, staged, "with", options)
+
+        # Assert
+        self.assertEqual(len(trace.tool_invocations), expected_tool_count)
+        self.assertEqual([inv.tool for inv in trace.tool_invocations], expected_tool_order)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        bash_lines = [
+            line
+            for line in trace.full_trace_text.splitlines()
+            if expected_tool_use_marker in line and expected_bash_marker in line
+        ]
+        self.assertEqual(len(bash_lines), expected_bash_line_count)
 
 
 class TestRateLimitDetection(unittest.TestCase):

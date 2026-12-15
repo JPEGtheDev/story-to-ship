@@ -78,17 +78,61 @@ class MissingAndNoneRules(unittest.TestCase):
         violations = check.check_assignment(ONE_CHUNK, ["001"], ["001#1 | raised"], SCENARIOS)
         self.assertEqual(violations, [])
 
-    def test_extra_field_line_is_one_real_line(self):
-        violations = check.check_assignment(
-            ONE_CHUNK, ["001 | none | extra"], ["001#1 | raised"], SCENARIOS
-        )
-        self.assertEqual(violations, [])
+    def test_extra_field_none_line_is_a_malformed_none_line(self):
+        violations = check.check_assignment(ONE_CHUNK, ["001 | none | extra"], [], SCENARIOS)
+        self.assertEqual(violations, ["001 | none | extra: malformed none line"])
 
     def test_extra_field_line_mixed_with_none_line_is_named(self):
         violations = check.check_assignment(
-            ONE_CHUNK, ["001 | none | extra", "001 | none"], ["001#1 | raised"], SCENARIOS
+            ONE_CHUNK, ["001 | none | extra", "001 | none"], [], SCENARIOS
         )
-        self.assertEqual(violations, ["chunk 001: both a none line and a real index line"])
+        self.assertEqual(violations, ["001 | none | extra: malformed none line"])
+
+    def test_none_line_with_comment_text_is_a_malformed_none_line(self):
+        manifest = {"chunks": [{"id": "006"}]}
+        index = ["006 | none (comment-only changes in HostSession.cs)"]
+        violations = check.check_assignment(manifest, index, [], SCENARIOS)
+        self.assertEqual(
+            violations,
+            ["006 | none (comment-only changes in HostSession.cs): malformed none line"],
+        )
+
+    def test_none_line_with_nonempty_first_field_is_a_malformed_none_line(self):
+        index = ["001 | nonempty handler | When x | Then y | Effects: none | app/a.py:1"]
+        violations = check.check_assignment(ONE_CHUNK, index, [], SCENARIOS)
+        self.assertEqual(
+            violations,
+            ["001 | nonempty handler | When x | Then y | Effects: none | app/a.py:1: malformed none line"],
+        )
+
+    def test_malformed_none_line_next_to_real_line_is_named(self):
+        index = [
+            "001 | none (comment)",
+            INDEX_001_TWO_LINES[0],
+        ]
+        violations = check.check_assignment(ONE_CHUNK, index, ["001#1 | raised"], SCENARIOS)
+        self.assertEqual(
+            violations,
+            [
+                "chunk 001: both a none line and a real index line",
+                "001 | none (comment): malformed none line",
+            ],
+        )
+
+    def test_capitalised_none_lines_are_real_lines(self):
+        index = [
+            "001 | None | Given a quantity of 10 | When price_for runs"
+            " | Then the price is 90 | app/pricing.py:7",
+            "001 | NONE | Given a quantity of 1 | When price_for runs"
+            " | Then the price is 10 | app/pricing.py:12",
+        ]
+        verdicts = ["001#1 | raised", "001#2 | raised"]
+        violations = check.check_assignment(ONE_CHUNK, index, verdicts, SCENARIOS)
+        self.assertEqual(violations, [])
+
+    def test_two_valid_none_lines_for_one_chunk_count_as_one(self):
+        violations = check.check_assignment(ONE_CHUNK, ["001 | none", "001 | none"], [], SCENARIOS)
+        self.assertEqual(violations, [])
 
     def test_none_line_alone_for_chunk_is_accepted(self):
         violations = check.check_assignment(
@@ -342,6 +386,18 @@ class CommandLine(unittest.TestCase):
             result = self._run(*paths)
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("001#2: no verdict", result.stdout.splitlines())
+
+    def test_cli_none_line_with_comment_text_exits_one_and_names_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(
+                tmp,
+                {"chunks": [{"id": "006"}]},
+                ["006 | none (comment)"],
+                [],
+            )
+            result = self._run(*paths)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("006 | none (comment): malformed none line", result.stdout.splitlines())
 
     def test_cli_unreadable_manifest_exits_two_with_stderr_message(self):
         with tempfile.TemporaryDirectory() as tmp:

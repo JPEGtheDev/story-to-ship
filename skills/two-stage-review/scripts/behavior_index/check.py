@@ -108,11 +108,32 @@ def _verdict_violations(verdicts, ids, real_counts, scenario_texts):
     return violations
 
 
+def _verdict_keys(verdicts):
+    keys = set()
+    for line in _content_lines(verdicts):
+        key, separator, _ = line.partition(FIELD_SEPARATOR)
+        if separator:
+            keys.add(key.strip())
+    return keys
+
+
+def _no_verdict_violations(real_counts, verdict_keys):
+    # real_counts is in first-appearance order of the index file (dict insertion order).
+    return [
+        f"{chunk_id}#{k}: no verdict"
+        for chunk_id, count in real_counts.items()
+        for k in range(1, count + 1)
+        if f"{chunk_id}#{k}" not in verdict_keys
+    ]
+
+
 def check_assignment(manifest, index_lines, verdicts, scenario_texts):
     ids = _chunk_ids(manifest)
     real_counts, none_ids = _index_tables(index_lines)
-    return _coverage_violations(ids, real_counts, none_ids) + _verdict_violations(
-        verdicts, ids, real_counts, scenario_texts
+    return (
+        _coverage_violations(ids, real_counts, none_ids)
+        + _no_verdict_violations(real_counts, _verdict_keys(verdicts))
+        + _verdict_violations(verdicts, ids, real_counts, scenario_texts)
     )
 
 

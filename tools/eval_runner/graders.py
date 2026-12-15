@@ -24,6 +24,25 @@ _REGEX_FLAG_MAP: dict[str, int] = {
 _GRADERS: dict[str, GraderFn] = {}
 
 
+def _build_result(
+    grader: GraderSpec,
+    *,
+    passed: bool | None,
+    details: str,
+    skipped: bool = False,
+    votes: tuple[bool, ...] = (),
+) -> GraderResult:
+    """Build a GraderResult populated with the grader's identifying metadata."""
+    return GraderResult(
+        name=grader.name,
+        grader_type=grader.grader_type,
+        passed=passed,
+        skipped=skipped,
+        details=details,
+        votes=votes,
+    )
+
+
 def _compile_optional_pattern(
     raw_pattern: Any,
     flags: int = 0,
@@ -61,13 +80,7 @@ def _evaluate_tool_used(
     tool = str(grader.config.get("tool", ""))
     pattern, compile_error = _compile_optional_pattern(grader.config.get("input_match"))
     if compile_error is not None:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
-            passed=False,
-            skipped=False,
-            details=compile_error,
-        )
+        return _build_result(grader, passed=False, details=compile_error)
 
     raw_min = grader.config.get("min")
     min_count = 1 if raw_min is None else int(raw_min)
@@ -81,11 +94,9 @@ def _evaluate_tool_used(
     )
     passed = match_count >= min_count and (max_count is None or match_count <= max_count)
     max_label = str(max_count) if max_count is not None else "unbounded"
-    return GraderResult(
-        name=grader.name,
-        grader_type=grader.grader_type,
+    return _build_result(
+        grader,
         passed=passed,
-        skipped=False,
         details=f"matched {match_count} {tool} invocation(s) (min={min_count}, max={max_label})",
     )
 
@@ -115,40 +126,24 @@ def _evaluate_tool_order(
     before_entry = grader.config.get("before")
     after_entry = grader.config.get("after")
     if not isinstance(before_entry, dict) or not isinstance(after_entry, dict):
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
+        return _build_result(
+            grader,
             passed=False,
-            skipped=False,
             details="invalid tool_order config: 'before' and 'after' must be mappings",
         )
 
     before_idx, before_err = _find_first_match_index(trace.tool_invocations, before_entry)
     if before_err is not None:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
-            passed=False,
-            skipped=False,
-            details=before_err,
-        )
+        return _build_result(grader, passed=False, details=before_err)
 
     after_idx, after_err = _find_first_match_index(trace.tool_invocations, after_entry)
     if after_err is not None:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
-            passed=False,
-            skipped=False,
-            details=after_err,
-        )
+        return _build_result(grader, passed=False, details=after_err)
 
     passed = before_idx is not None and after_idx is not None and before_idx < after_idx
-    return GraderResult(
-        name=grader.name,
-        grader_type=grader.grader_type,
+    return _build_result(
+        grader,
         passed=passed,
-        skipped=False,
         details=f"before_idx={before_idx}, after_idx={after_idx}",
     )
 
@@ -188,6 +183,24 @@ def _parse_regex_flags(flags_raw: Any) -> tuple[int, str | None]:
     return compiled_flags, None
 
 
+def _compile_regex_from_config(
+    config: dict[str, Any],
+) -> tuple[re.Pattern[str] | None, str | None]:
+    """Validate and compile pattern and flags from a regex grader config."""
+    compiled_flags, flag_error = _parse_regex_flags(config.get("flags"))
+    if flag_error is not None:
+        return None, flag_error
+
+    raw_pattern = config.get("pattern")
+    if raw_pattern is None:
+        return None, "missing regex pattern"
+
+    pattern, compile_error = _compile_optional_pattern(raw_pattern, compiled_flags)
+    if compile_error is not None or pattern is None:
+        return None, compile_error or "regex compile error"
+    return pattern, None
+
+
 def _evaluate_regex(
     grader: GraderSpec,
     trace: CanonicalTrace,
@@ -197,42 +210,18 @@ def _evaluate_regex(
     del judge
     subject, subject_error = _extract_regex_subject(grader.config.get("target"), trace)
     if subject_error is not None or subject is None:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
+        return _build_result(
+            grader,
             passed=False,
-            skipped=False,
             details=subject_error or "missing regex subject",
         )
 
-    compiled_flags, flag_error = _parse_regex_flags(grader.config.get("flags"))
-    if flag_error is not None:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
+    pattern, pattern_error = _compile_regex_from_config(grader.config)
+    if pattern_error is not None or pattern is None:
+        return _build_result(
+            grader,
             passed=False,
-            skipped=False,
-            details=flag_error,
-        )
-
-    raw_pattern = grader.config.get("pattern")
-    if raw_pattern is None:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
-            passed=False,
-            skipped=False,
-            details="missing regex pattern",
-        )
-
-    pattern, compile_error = _compile_optional_pattern(raw_pattern, compiled_flags)
-    if compile_error is not None or pattern is None:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
-            passed=False,
-            skipped=False,
-            details=compile_error or "regex compile error",
+            details=pattern_error or "regex compile error",
         )
 
     matched = pattern.search(subject) is not None
@@ -242,19 +231,15 @@ def _evaluate_regex(
     elif match_mode in ("not_contains", "absent"):
         passed = not matched
     else:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
+        return _build_result(
+            grader,
             passed=False,
-            skipped=False,
             details=f"unsupported regex match mode: {match_mode!r}",
         )
 
-    return GraderResult(
-        name=grader.name,
-        grader_type=grader.grader_type,
+    return _build_result(
+        grader,
         passed=passed,
-        skipped=False,
         details=f"match_mode={match_mode}, matched={matched}",
     )
 
@@ -271,28 +256,23 @@ def _evaluate_llm(
     elif focus == "trace":
         subject = trace.full_trace_text
     else:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
+        return _build_result(
+            grader,
             passed=False,
-            skipped=False,
             details=f"unsupported llm focus: {focus!r}",
         )
 
     if judge is None:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
+        return _build_result(
+            grader,
             passed=None,
             skipped=True,
             details="skipped: no llm judge configured",
-            votes=(),
         )
 
-    vote_records: list[JudgeVote] = []
-    for _ in range(_LLM_VOTE_COUNT):
-        vote_records.append(judge.vote(grader.body, subject))
-
+    vote_records: list[JudgeVote] = [
+        judge.vote(grader.body, subject) for _ in range(_LLM_VOTE_COUNT)
+    ]
     votes = tuple(record.passed for record in vote_records)
     pass_count = sum(1 for vote in votes if vote)
     passed = pass_count >= _LLM_MAJORITY_THRESHOLD
@@ -301,11 +281,9 @@ def _evaluate_llm(
     if errors:
         details = f"{details}; errors: {'; '.join(errors)}"
 
-    return GraderResult(
-        name=grader.name,
-        grader_type=grader.grader_type,
+    return _build_result(
+        grader,
         passed=passed,
-        skipped=False,
         details=details,
         votes=votes,
     )
@@ -327,9 +305,8 @@ def evaluate_grader(
 ) -> GraderResult:
     """Evaluate a single grader specification against a canonical trace."""
     if grader.arm != "both" and grader.arm != trace.arm:
-        return GraderResult(
-            name=grader.name,
-            grader_type=grader.grader_type,
+        return _build_result(
+            grader,
             passed=None,
             skipped=True,
             details=f"skipped for arm {trace.arm}",

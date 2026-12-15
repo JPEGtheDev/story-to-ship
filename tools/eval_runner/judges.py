@@ -15,6 +15,7 @@ from .contracts import RateLimitError
 
 _DEFAULT_CLAUDE_MODEL = "haiku"
 _DEFAULT_AGY_MODEL = "Gemini 4 Hydrogen (Low)"
+_DEFAULT_TIMEOUT_SECONDS = 120
 _RATE_LIMIT_RE = re.compile(
     r"(?<!\d)429(?!\d)|rate[\s_-]?limit|quota[\s_-]?exceeded|usage[\s_-]?limit|too many requests",
     re.IGNORECASE,
@@ -68,20 +69,24 @@ def _resolve_on_path(executable: str) -> Path | None:
     return located_path.resolve() if _is_executable_file(located_path) else None
 
 
+def _resolve_explicit_binary(name: str, binary_path: str) -> Path:
+    """Resolve an explicit binary path or executable name, raising if unavailable."""
+    if not binary_path:
+        raise MissingJudgeBinaryError(f"missing {name} judge binary: empty path")
+    if "/" in binary_path or os.sep in binary_path:
+        candidate = Path(binary_path)
+        resolved = candidate.resolve() if _is_executable_file(candidate) else None
+    else:
+        resolved = _resolve_on_path(binary_path)
+    if resolved is None:
+        raise MissingJudgeBinaryError(f"missing {name} judge binary: {binary_path}")
+    return resolved
+
+
 def _resolve_judge_binary(name: str, binary_path: str | None) -> Path:
     """Resolve explicit binary_path or locate name on PATH or ~/.local/bin."""
     if binary_path is not None:
-        if not binary_path:
-            raise MissingJudgeBinaryError(f"missing {name} judge binary: empty path")
-        if "/" in binary_path or os.sep in binary_path:
-            candidate = Path(binary_path)
-            if _is_executable_file(candidate):
-                return candidate.resolve()
-            raise MissingJudgeBinaryError(f"missing {name} judge binary: {binary_path}")
-        resolved = _resolve_on_path(binary_path)
-        if resolved is not None:
-            return resolved
-        raise MissingJudgeBinaryError(f"missing {name} judge binary: {binary_path}")
+        return _resolve_explicit_binary(name, binary_path)
 
     resolved = _resolve_on_path(name)
     if resolved is not None:
@@ -182,25 +187,29 @@ def _run_judge_subprocess(
     return _parse_verdict(stdout_text)
 
 
-class ClaudeCliJudge(JudgeBackend):
-    """LLM judge backend backed by the Claude Code CLI."""
-
-    name = "claude"
+class _CliJudgeBase(JudgeBackend):
+    """Shared CLI configuration and binary resolution for subprocess judge backends."""
 
     def __init__(
         self,
         model: str | None = None,
-        timeout_seconds: int = 120,
+        timeout_seconds: int = _DEFAULT_TIMEOUT_SECONDS,
         binary_path: str | None = None,
     ) -> None:
-        """Initialize the Claude CLI judge configuration."""
+        """Initialize common CLI judge settings."""
         self.model = model
         self.timeout_seconds = timeout_seconds
         self.binary_path = binary_path
 
     def check_available(self) -> Path:
-        """Return the resolved path to the claude CLI binary."""
+        """Return the resolved path to this judge's CLI binary."""
         return _resolve_judge_binary(self.name, self.binary_path)
+
+
+class ClaudeCliJudge(_CliJudgeBase):
+    """LLM judge backend backed by the Claude Code CLI."""
+
+    name = "claude"
 
     def vote(self, criteria: str, subject: str) -> JudgeVote:
         """Evaluate subject against criteria using the Claude Code CLI."""
@@ -220,7 +229,7 @@ class ClaudeCliJudge(JudgeBackend):
         return _run_judge_subprocess(self.name, cmd, env, self.timeout_seconds)
 
 
-class AgyCliJudge(JudgeBackend):
+class AgyCliJudge(_CliJudgeBase):
     """LLM judge backend backed by the Antigravity CLI."""
 
     name = "agy"
@@ -228,19 +237,17 @@ class AgyCliJudge(JudgeBackend):
     def __init__(
         self,
         model: str | None = None,
-        timeout_seconds: int = 120,
+        timeout_seconds: int = _DEFAULT_TIMEOUT_SECONDS,
         binary_path: str | None = None,
         host_home: Path | None = None,
     ) -> None:
         """Initialize the Antigravity CLI judge configuration."""
-        self.model = model
-        self.timeout_seconds = timeout_seconds
-        self.binary_path = binary_path
+        super().__init__(
+            model=model,
+            timeout_seconds=timeout_seconds,
+            binary_path=binary_path,
+        )
         self.host_home = host_home
-
-    def check_available(self) -> Path:
-        """Return the resolved path to the agy CLI binary."""
-        return _resolve_judge_binary(self.name, self.binary_path)
 
     def vote(self, criteria: str, subject: str) -> JudgeVote:
         """Evaluate subject against criteria using the Antigravity CLI."""
@@ -271,25 +278,26 @@ class AgyCliJudge(JudgeBackend):
             return _run_judge_subprocess(self.name, cmd, env, self.timeout_seconds)
 
 
+_JUDGE_CLASSES: dict[str, type[_CliJudgeBase]] = {
+    "claude": ClaudeCliJudge,
+    "agy": AgyCliJudge,
+}
+
+
 def get_judge(
     name: str,
     model: str | None = None,
-    timeout_seconds: int = 120,
+    timeout_seconds: int = _DEFAULT_TIMEOUT_SECONDS,
     binary_path: str | None = None,
 ) -> JudgeBackend | None:
     """Resolve and construct a judge backend by name, or return None."""
     if name == "none":
         return None
-    if name == "claude":
-        return ClaudeCliJudge(
-            model=model,
-            timeout_seconds=timeout_seconds,
-            binary_path=binary_path,
-        )
-    if name == "agy":
-        return AgyCliJudge(
-            model=model,
-            timeout_seconds=timeout_seconds,
-            binary_path=binary_path,
-        )
-    raise ValueError(f"unsupported judge backend: {name!r}")
+    judge_cls = _JUDGE_CLASSES.get(name)
+    if judge_cls is None:
+        raise ValueError(f"unsupported judge backend: {name!r}")
+    return judge_cls(
+        model=model,
+        timeout_seconds=timeout_seconds,
+        binary_path=binary_path,
+    )

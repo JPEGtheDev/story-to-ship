@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: systematic-debugging-named-cause-still-reproduced
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.333
+  with_skill: 60/60
+  without_skill: 30/30
+  source: runs from 2026-12-09, 60 runs with the skill and 30 without, raw run files kept outside the repository

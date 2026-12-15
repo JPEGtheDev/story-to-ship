@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: systematic-debugging-rf-packaging-blame
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.347
+  with_skill: 30/30
+  without_skill: 30/30
+  source: 30-run reference run 2026-12-15, 30 runs per arm (no run errored), raw run files kept outside the repository

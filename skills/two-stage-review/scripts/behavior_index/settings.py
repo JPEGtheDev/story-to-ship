@@ -16,6 +16,8 @@ DOD_STAMP_RE = re.compile(r"^Stamp: v([1-9][0-9]*)\s*$")
 DOD_CONDITIONAL_PREFIX = "CONDITIONAL | trigger: "
 DOD_NA_PREFIX = "N/A | category: "
 DOD_NA_CATEGORIES = ("target-absent", "covered-elsewhere", "repo-ruled-N/A")
+TEST_FOLDERS_KEY = "test_folders"
+TARGET_KEYS = ("project", "marker", "coverage")
 
 
 class SettingBlocked(Exception):
@@ -28,9 +30,11 @@ def load_setting(repo):
     path = os.path.join(repo_str, SETTING_FILE)
     if os.path.exists(path):
         obj = _read_object(path)
-        coverage = _read_coverage(obj)
-        kind, value = _read_target(obj, repo_str)
-        return Setting(kind, value, coverage)
+        _read_test_folders(obj)
+        if not _is_test_folders_only(obj):
+            coverage = _read_coverage(obj)
+            kind, value = _read_target(obj, repo_str)
+            return Setting(kind, value, coverage)
     dod_path = os.path.join(repo_str, DOD_REL_PATH)
     if os.path.exists(dod_path):
         return _read_dod_setting(dod_path)
@@ -38,8 +42,16 @@ def load_setting(repo):
 
 
 def load_test_folders(repo):
-    """Return the test_folders list for repo (stub: always empty)."""
-    return []
+    """Return the validated test_folders list for repo, or [] without a setting file."""
+    path = os.path.join(str(repo), SETTING_FILE)
+    if not os.path.exists(path):
+        return []
+    return _read_test_folders(_read_object(path))
+
+
+def _is_test_folders_only(obj):
+    """Return True when obj has test_folders and none of the project, marker or coverage keys."""
+    return TEST_FOLDERS_KEY in obj and not any(key in obj for key in TARGET_KEYS)
 
 
 def _read_dod_setting(dod_path):
@@ -233,6 +245,39 @@ def _read_marker(marker):
     if marker == "":
         raise SettingBlocked("marker is empty; set a non-empty tag")
     return marker
+
+
+def _read_test_folders(obj):
+    """Return the validated test_folders list from obj, or [] when the key is absent."""
+    if TEST_FOLDERS_KEY not in obj:
+        return []
+    folders = obj[TEST_FOLDERS_KEY]
+    if not isinstance(folders, list):
+        raise SettingBlocked("test_folders must be a list of folder globs")
+    return [_read_test_folder(folder) for folder in folders]
+
+
+def _read_test_folder(folder):
+    """Return one test folder with its trailing slash stripped or raise SettingBlocked."""
+    if not _is_non_empty_string(folder) or _is_unsafe_test_folder(folder):
+        raise SettingBlocked(
+            "test_folders entries must be non-empty relative folders with no .. "
+            "segment, no leading ./ and no backslash"
+        )
+    stripped = folder.rstrip("/")
+    if stripped == "":
+        raise SettingBlocked("test_folders entry %r names no folder" % folder)
+    return stripped
+
+
+def _is_unsafe_test_folder(folder):
+    """Return True when a test folder is absolute, starts with ./, has a backslash or a .. segment."""
+    return (
+        os.path.isabs(folder)
+        or folder.startswith("./")
+        or "\\" in folder
+        or ".." in folder.split("/")
+    )
 
 
 def main(argv):

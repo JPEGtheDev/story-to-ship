@@ -1,0 +1,1160 @@
+"""Unit tests for aggregate reporting and plain-ASCII comparison tables."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from tools.eval_runner.contracts import (
+    SCHEMA_VERSION,
+    AggregateReport,
+    CanonicalTrace,
+    CheckpointRecord,
+    GraderResult,
+    RunKey,
+    ToolInvocation,
+)
+from tools.eval_runner.report import (
+    REPORT_FILENAME,
+    build_aggregate_report,
+    render_comparison_table,
+    write_report,
+)
+
+
+class _ReportFixtureMixin:
+    """Helpers for constructing CheckpointRecord and AggregateReport fixtures."""
+
+    def _create_temp_dir(self) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Path(tmp.name)
+
+    def _make_record(
+        self,
+        *,
+        case_id: str = "case-alpha",
+        harness: str = "claude",
+        arm: str = "with",
+        run_index: int = 0,
+        judge: str = "none",
+        score: float | None = 1.0,
+        passed: bool | None = True,
+        unscored: bool = False,
+        grader_results: tuple[GraderResult, ...] | None = None,
+        timestamp: str = "2026-12-15T05:00:00Z",
+    ) -> CheckpointRecord:
+        run_key = RunKey(
+            case_id=case_id,
+            harness=harness,
+            arm=arm,
+            run_index=run_index,
+            judge=judge,
+        )
+        trace = CanonicalTrace(
+            case_id=case_id,
+            harness=harness,
+            arm=arm,
+            exit_status=0,
+            tool_invocations=(
+                ToolInvocation(tool="Read", input={"file_path": "README.md"}),
+            ),
+            assistant_final_message="Completed task.",
+            full_trace_text="assistant: Completed task.",
+            rate_limited=False,
+            timed_out=False,
+            workspace_snapshot=None,
+            duration_seconds=1.0,
+            schema_version=SCHEMA_VERSION,
+        )
+        resolved_graders = (
+            grader_results
+            if grader_results is not None
+            else (
+                GraderResult(
+                    name="check-output",
+                    grader_type="regex",
+                    passed=passed,
+                    skipped=False,
+                    details="ok" if passed else "failed",
+                    votes=(),
+                ),
+            )
+        )
+        return CheckpointRecord(
+            run_key=run_key,
+            trace=trace,
+            grader_results=resolved_graders,
+            score=score,
+            passed=passed,
+            unscored=unscored,
+            timestamp=timestamp,
+            schema_version=SCHEMA_VERSION,
+        )
+
+
+class TestBuildAggregateReportGrouping(_ReportFixtureMixin, unittest.TestCase):
+    """Verify grouping, metadata, and per-harness summary aggregation."""
+
+    def test_BuildAggregateReport_MultipleHarnessesAndArms_GroupsRunsAndPopulatesSummary(self) -> None:
+        # Arrange
+        skipped_grader = GraderResult(
+            name="llm-rubric",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        scored_pass = GraderResult(
+            name="check-output",
+            grader_type="regex",
+            passed=True,
+            skipped=False,
+            details="matched",
+            votes=(),
+        )
+        scored_fail = GraderResult(
+            name="check-output",
+            grader_type="regex",
+            passed=False,
+            skipped=False,
+            details="missed",
+            votes=(),
+        )
+        records = [
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass, skipped_grader),
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=1,
+                score=0.5,
+                passed=False,
+                grader_results=(scored_fail,),
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="without",
+                run_index=0,
+                score=0.0,
+                passed=False,
+                grader_results=(scored_fail,),
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="agy",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass,),
+            ),
+            self._make_record(
+                case_id="case-beta",
+                harness="agy",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass,),
+            ),
+        ]
+        expected_schema_version = SCHEMA_VERSION
+        expected_threshold = 0.75
+        expected_total_runs = 5
+        expected_skipped_cases = ("case-skipped",)
+        expected_claude_with = {
+            "runs": 2,
+            "scored_runs": 2,
+            "unscored_runs": 0,
+            "passed_runs": 1,
+            "pass_rate": 0.5,
+            "mean_score": 0.75,
+            "skipped_graders": ["llm-rubric"],
+            "skipped_grader_count": 1,
+            "skipped_grader_counts": {"llm-rubric": 1},
+        }
+        expected_agy_alpha_runs = 1
+        expected_agy_beta_passed = 1
+        expected_agy_summary_runs = 2
+        expected_agy_summary_pass_rate = 1.0
+        expected_claude_summary_runs = 3
+        expected_claude_summary_passed = 1
+
+        # Act
+        report = build_aggregate_report(
+            records,
+            threshold=expected_threshold,
+            skipped_cases=expected_skipped_cases,
+        )
+
+        # Assert
+        self.assertEqual(report.schema_version, expected_schema_version)
+        self.assertTrue(report.timestamp)
+        parsed_timestamp = datetime.fromisoformat(report.timestamp.replace("Z", "+00:00"))
+        self.assertEqual(parsed_timestamp.tzinfo, timezone.utc)
+        self.assertEqual(report.threshold, expected_threshold)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertEqual(report.skipped_cases, expected_skipped_cases)
+        self.assertEqual(report.cases["case-alpha"]["claude"]["with"], expected_claude_with)
+        self.assertEqual(
+            report.cases["case-alpha"]["agy"]["with"]["runs"],
+            expected_agy_alpha_runs,
+        )
+        self.assertEqual(
+            report.cases["case-beta"]["agy"]["with"]["passed_runs"],
+            expected_agy_beta_passed,
+        )
+        by_harness = report.summary["by_harness"]
+        self.assertEqual(by_harness["claude"]["runs"], expected_claude_summary_runs)
+        self.assertEqual(by_harness["claude"]["passed_runs"], expected_claude_summary_passed)
+        self.assertEqual(by_harness["agy"]["runs"], expected_agy_summary_runs)
+        self.assertEqual(by_harness["agy"]["pass_rate"], expected_agy_summary_pass_rate)
+
+    def test_BuildAggregateReport_EmptyRecords_ReturnsValidPartialReport(self) -> None:
+        # Arrange
+        records: list[CheckpointRecord] = []
+        expected_threshold = 0.9
+        expected_skipped = ("case-rate-limited",)
+        expected_total_runs = 0
+        expected_cases: dict[str, object] = {}
+        expected_meets_threshold = True
+        expected_by_harness: dict[str, object] = {}
+
+        # Act
+        report = build_aggregate_report(
+            records,
+            threshold=expected_threshold,
+            skipped_cases=expected_skipped,
+        )
+
+        # Assert
+        self.assertEqual(report.schema_version, SCHEMA_VERSION)
+        self.assertTrue(report.timestamp)
+        self.assertEqual(report.threshold, expected_threshold)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertEqual(report.cases, expected_cases)
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+        self.assertEqual(report.skipped_cases, expected_skipped)
+        self.assertEqual(report.summary["by_harness"], expected_by_harness)
+
+    def test_BuildAggregateReport_MultipleSkippedGradersAcrossRuns_AccumulatesGroupHarnessAndSummaryCounts(self) -> None:
+        # Arrange
+        skipped_quality = GraderResult(
+            name="llm-quality",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        skipped_style = GraderResult(
+            name="llm-style",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        skipped_safety = GraderResult(
+            name="llm-safety",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        scored_pass = GraderResult(
+            name="check-output",
+            grader_type="regex",
+            passed=True,
+            skipped=False,
+            details="ok",
+            votes=(),
+        )
+        records = [
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass, skipped_quality),
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=1,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass, skipped_quality, skipped_style),
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="without",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass, skipped_quality),
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="agy",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass, skipped_safety),
+            ),
+        ]
+        expected_arm_skipped_graders = ["llm-quality", "llm-style"]
+        expected_arm_skipped_count = 3
+        expected_arm_skipped_counts = {"llm-quality": 2, "llm-style": 1}
+        expected_claude_skipped_count = 4
+        expected_claude_skipped_counts = {"llm-quality": 3, "llm-style": 1}
+        expected_summary_skipped_count = 5
+        expected_summary_skipped_counts = {
+            "llm-quality": 3,
+            "llm-safety": 1,
+            "llm-style": 1,
+        }
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.8)
+
+        # Assert
+        arm_stats = report.cases["case-alpha"]["claude"]["with"]
+        self.assertEqual(arm_stats["skipped_graders"], expected_arm_skipped_graders)
+        self.assertEqual(arm_stats["skipped_grader_count"], expected_arm_skipped_count)
+        self.assertEqual(arm_stats["skipped_grader_counts"], expected_arm_skipped_counts)
+        claude_summary = report.summary["by_harness"]["claude"]
+        self.assertEqual(
+            claude_summary["skipped_grader_count"],
+            expected_claude_skipped_count,
+        )
+        self.assertEqual(
+            claude_summary["skipped_grader_counts"],
+            expected_claude_skipped_counts,
+        )
+        self.assertEqual(
+            report.summary["skipped_grader_count"],
+            expected_summary_skipped_count,
+        )
+        self.assertEqual(
+            report.summary["skipped_grader_counts"],
+            expected_summary_skipped_counts,
+        )
+
+    def test_BuildAggregateReport_EmptyRecords_SetsZeroSkippedGraderCountsInSummary(self) -> None:
+        # Arrange
+        records: list[CheckpointRecord] = []
+        expected_skipped_grader_count = 0
+        expected_skipped_grader_counts: dict[str, int] = {}
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        self.assertEqual(
+            report.summary["skipped_grader_count"],
+            expected_skipped_grader_count,
+        )
+        self.assertEqual(
+            report.summary["skipped_grader_counts"],
+            expected_skipped_grader_counts,
+        )
+
+
+class TestBuildAggregateReportAblationDelta(_ReportFixtureMixin, unittest.TestCase):
+    """Verify with-minus-without ablation delta calculations."""
+
+    def test_BuildAggregateReport_BothArmsPresent_ComputesCaseAndHarnessDeltas(self) -> None:
+        # Arrange
+        records = [
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="without",
+                run_index=0,
+                score=0.25,
+                passed=False,
+            ),
+            self._make_record(
+                case_id="case-beta",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=0.8,
+                passed=True,
+            ),
+            self._make_record(
+                case_id="case-beta",
+                harness="claude",
+                arm="without",
+                run_index=0,
+                score=0.6,
+                passed=False,
+            ),
+        ]
+        expected_alpha_delta = 0.75
+        expected_beta_delta = 0.2
+        expected_harness_delta = 0.475
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.8)
+
+        # Assert
+        self.assertAlmostEqual(
+            report.cases["case-alpha"]["claude"]["ablation_delta"],
+            expected_alpha_delta,
+        )
+        self.assertAlmostEqual(
+            report.cases["case-beta"]["claude"]["ablation_delta"],
+            expected_beta_delta,
+        )
+        self.assertAlmostEqual(
+            report.summary["by_harness"]["claude"]["ablation_delta"],
+            expected_harness_delta,
+        )
+
+    def test_BuildAggregateReport_SingleArmOnly_LeavesAblationDeltaNone(self) -> None:
+        # Arrange
+        records = [
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="agy",
+                arm="without",
+                run_index=0,
+                score=0.5,
+                passed=False,
+            ),
+        ]
+        expected_delta = None
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.8)
+
+        # Assert
+        self.assertIs(report.cases["case-alpha"]["claude"]["ablation_delta"], expected_delta)
+        self.assertIs(report.cases["case-alpha"]["agy"]["ablation_delta"], expected_delta)
+        self.assertIs(report.summary["by_harness"]["claude"]["ablation_delta"], expected_delta)
+        self.assertIs(report.summary["by_harness"]["agy"]["ablation_delta"], expected_delta)
+
+
+class TestBuildAggregateReportThresholdAndUnscored(_ReportFixtureMixin, unittest.TestCase):
+    """Verify meets_threshold gating and unscored run accounting."""
+
+    def test_BuildAggregateReport_WithArmPassesAndWithoutArmFails_MeetsThreshold(self) -> None:
+        # Arrange
+        records = [
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="without",
+                run_index=0,
+                score=0.0,
+                passed=False,
+            ),
+        ]
+        expected_meets_threshold = True
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.8)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_WithoutArmOnlyBelowThreshold_FailsThreshold(self) -> None:
+        # Arrange
+        records = [
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="without",
+                run_index=0,
+                score=0.25,
+                passed=False,
+            ),
+        ]
+        expected_meets_threshold = False
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.8)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_WithoutArmOnlyAtOrAboveThreshold_MeetsThreshold(self) -> None:
+        # Arrange
+        records = [
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="without",
+                run_index=0,
+                score=1.0,
+                passed=True,
+            ),
+        ]
+        expected_meets_threshold = True
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.8)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_ScoredWithArmBelowThreshold_FailsThreshold(self) -> None:
+        # Arrange
+        records = [
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=1,
+                score=0.4,
+                passed=False,
+            ),
+        ]
+        expected_meets_threshold = False
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.8)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_AllRunsUnscored_PreservesMeetsThresholdAndCountsUnscored(self) -> None:
+        # Arrange
+        skipped_llm = GraderResult(
+            name="llm-quality",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        records = [
+            self._make_record(
+                case_id="case-llm-only",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=None,
+                passed=None,
+                unscored=True,
+                grader_results=(skipped_llm,),
+            ),
+            self._make_record(
+                case_id="case-llm-only",
+                harness="claude",
+                arm="with",
+                run_index=1,
+                score=None,
+                passed=None,
+                unscored=True,
+                grader_results=(skipped_llm,),
+            ),
+        ]
+        expected_arm_stats = {
+            "runs": 2,
+            "scored_runs": 0,
+            "unscored_runs": 2,
+            "passed_runs": 0,
+            "pass_rate": None,
+            "mean_score": None,
+            "skipped_graders": ["llm-quality"],
+            "skipped_grader_count": 2,
+            "skipped_grader_counts": {"llm-quality": 2},
+        }
+        expected_meets_threshold = True
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+        self.assertEqual(
+            report.cases["case-llm-only"]["claude"]["with"],
+            expected_arm_stats,
+        )
+
+    def test_BuildAggregateReport_MixedScoredAndUnscoredWithRuns_ExcludesUnscoredFromThreshold(self) -> None:
+        # Arrange
+        skipped_llm = GraderResult(
+            name="llm-quality",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        records = [
+            self._make_record(
+                case_id="case-scored",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+            ),
+            self._make_record(
+                case_id="case-unscored",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=None,
+                passed=None,
+                unscored=True,
+                grader_results=(skipped_llm,),
+            ),
+        ]
+        expected_meets_threshold = True
+        expected_unscored_runs = 1
+        expected_skipped_graders = ["llm-quality"]
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+        self.assertEqual(
+            report.cases["case-unscored"]["claude"]["with"]["unscored_runs"],
+            expected_unscored_runs,
+        )
+        self.assertEqual(
+            report.cases["case-unscored"]["claude"]["with"]["skipped_graders"],
+            expected_skipped_graders,
+        )
+
+    def test_BuildAggregateReport_MixedScoredAndUnscoredInSameGroup_DividesRatesByScoredRuns(self) -> None:
+        # Arrange
+        skipped_llm = GraderResult(
+            name="llm-quality",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        scored_pass = GraderResult(
+            name="check-output",
+            grader_type="regex",
+            passed=True,
+            skipped=False,
+            details="ok",
+            votes=(),
+        )
+        scored_fail = GraderResult(
+            name="check-output",
+            grader_type="regex",
+            passed=False,
+            skipped=False,
+            details="fail",
+            votes=(),
+        )
+        records = [
+            self._make_record(
+                case_id="case-mixed",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass,),
+            ),
+            self._make_record(
+                case_id="case-mixed",
+                harness="claude",
+                arm="with",
+                run_index=1,
+                score=0.5,
+                passed=False,
+                grader_results=(scored_fail,),
+            ),
+            self._make_record(
+                case_id="case-mixed",
+                harness="claude",
+                arm="with",
+                run_index=2,
+                score=None,
+                passed=None,
+                unscored=True,
+                grader_results=(skipped_llm,),
+            ),
+            self._make_record(
+                case_id="case-mixed",
+                harness="claude",
+                arm="with",
+                run_index=3,
+                score=None,
+                passed=None,
+                unscored=True,
+                grader_results=(skipped_llm,),
+            ),
+        ]
+        expected_runs = 4
+        expected_scored_runs = 2
+        expected_unscored_runs = 2
+        expected_passed_runs = 1
+        expected_pass_rate = 0.5
+        expected_mean_score = 0.75
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.5)
+
+        # Assert
+        group_stats = report.cases["case-mixed"]["claude"]["with"]
+        self.assertEqual(group_stats["runs"], expected_runs)
+        self.assertEqual(group_stats["scored_runs"], expected_scored_runs)
+        self.assertEqual(group_stats["unscored_runs"], expected_unscored_runs)
+        self.assertEqual(group_stats["passed_runs"], expected_passed_runs)
+        self.assertAlmostEqual(group_stats["pass_rate"], expected_pass_rate)
+        self.assertAlmostEqual(group_stats["mean_score"], expected_mean_score)
+        harness_summary = report.summary["by_harness"]["claude"]
+        self.assertAlmostEqual(harness_summary["pass_rate"], expected_pass_rate)
+        self.assertAlmostEqual(harness_summary["mean_score"], expected_mean_score)
+        self.assertAlmostEqual(report.summary["pass_rate"], expected_pass_rate)
+        self.assertAlmostEqual(report.summary["mean_score"], expected_mean_score)
+
+
+class TestWriteReport(_ReportFixtureMixin, unittest.TestCase):
+    """Verify deterministic ASCII JSON writing and round-trip fidelity."""
+
+    def test_WriteReport_NestedFilePath_CreatesParentsWritesAsciiJsonAndRoundTrips(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        target_file = root / "nested" / "reports" / "custom-report.json"
+        expected_report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=0.8,
+            meets_threshold=True,
+            total_runs=1,
+            cases={
+                "case-alpha": {
+                    "claude": {
+                        "with": {
+                            "runs": 1,
+                            "scored_runs": 1,
+                            "unscored_runs": 0,
+                            "passed_runs": 1,
+                            "pass_rate": 1.0,
+                            "mean_score": 1.0,
+                            "skipped_graders": [],
+                            "note": "caf\u00e9",
+                        },
+                        "ablation_delta": None,
+                    }
+                }
+            },
+            summary={"by_harness": {"claude": {"runs": 1, "ablation_delta": None}}},
+            skipped_cases=("case-skipped",),
+        )
+        expected_trailing_newline = "\n"
+        expected_indent_marker = "\n  "
+
+        # Act
+        written_path = write_report(expected_report, target_file)
+
+        # Assert
+        self.assertEqual(written_path, target_file)
+        self.assertTrue(written_path.is_file())
+        raw_text = written_path.read_text(encoding="utf-8")
+        self.assertTrue(raw_text.isascii())
+        self.assertTrue(raw_text.endswith(expected_trailing_newline))
+        self.assertIn(expected_indent_marker, raw_text)
+        parsed = AggregateReport.from_dict(json.loads(raw_text))
+        self.assertEqual(parsed, expected_report)
+
+    def test_WriteReport_DirectoryPath_WritesDefaultFilenameDeterministically(self) -> None:
+        # Arrange
+        target_dir = self._create_temp_dir() / "eval-out"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=1.0,
+            meets_threshold=True,
+            total_runs=0,
+            cases={},
+            summary={"by_harness": {}},
+            skipped_cases=(),
+        )
+        expected_path = target_dir / REPORT_FILENAME
+
+        # Act
+        first_path = write_report(report, target_dir)
+        first_bytes = first_path.read_bytes()
+        second_path = write_report(report, str(target_dir))
+        second_bytes = second_path.read_bytes()
+
+        # Assert
+        self.assertEqual(first_path, expected_path)
+        self.assertEqual(second_path, expected_path)
+        self.assertEqual(first_bytes, second_bytes)
+
+    def test_WriteReport_TrailingSlashNonexistentDirectory_CreatesDirectoryAndWritesDefaultFilename(self) -> None:
+        # Arrange
+        target_dir = self._create_temp_dir() / "new-eval-out"
+        trailing_slash_path = f"{target_dir}/"
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=1.0,
+            meets_threshold=True,
+            total_runs=0,
+            cases={},
+            summary={"by_harness": {}},
+            skipped_cases=(),
+        )
+        expected_path = target_dir / REPORT_FILENAME
+
+        # Act
+        written_path = write_report(report, trailing_slash_path)
+
+        # Assert
+        self.assertEqual(written_path, expected_path)
+        self.assertTrue(written_path.is_file())
+
+
+class TestRenderComparisonTable(unittest.TestCase):
+    """Verify plain-ASCII comparison table rendering."""
+
+    def test_RenderComparisonTable_MultiHarnessWithDeltaUnscoredAndSkipped_RendersPlainAscii(self) -> None:
+        # Arrange
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=0.8,
+            meets_threshold=True,
+            total_runs=5,
+            cases={
+                "case-alpha": {
+                    "claude": {
+                        "with": {
+                            "runs": 2,
+                            "scored_runs": 2,
+                            "unscored_runs": 0,
+                            "passed_runs": 2,
+                            "pass_rate": 1.0,
+                            "mean_score": 0.75,
+                            "skipped_graders": [],
+                        },
+                        "without": {
+                            "runs": 2,
+                            "scored_runs": 2,
+                            "unscored_runs": 0,
+                            "passed_runs": 0,
+                            "pass_rate": 0.0,
+                            "mean_score": 0.25,
+                            "skipped_graders": [],
+                        },
+                        "ablation_delta": 0.5,
+                    },
+                    "agy": {
+                        "with": {
+                            "runs": 1,
+                            "scored_runs": 0,
+                            "unscored_runs": 1,
+                            "passed_runs": 0,
+                            "pass_rate": None,
+                            "mean_score": None,
+                            "skipped_graders": ["llm-rubric"],
+                        },
+                        "ablation_delta": None,
+                    },
+                },
+            },
+            summary={
+                "by_harness": {
+                    "claude": {
+                        "runs": 4,
+                        "scored_runs": 4,
+                        "unscored_runs": 0,
+                        "passed_runs": 2,
+                        "pass_rate": 0.5,
+                        "mean_score": 0.5,
+                        "ablation_delta": 0.5,
+                    },
+                    "agy": {
+                        "runs": 1,
+                        "scored_runs": 0,
+                        "unscored_runs": 1,
+                        "passed_runs": 0,
+                        "pass_rate": None,
+                        "mean_score": None,
+                        "ablation_delta": None,
+                    },
+                }
+            },
+            skipped_cases=("case-skipped-one",),
+        )
+        expected_tokens = ("case-alpha", "claude", "agy", "with", "without", "UNSCORED", "case-skipped-one")
+        expected_score_markers = ("0.75", "75%")
+        expected_delta_markers = ("+0.50", "0.50", "+0.5", "0.5")
+        expected_skipped_marker = "skipped"
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        self.assertIsInstance(table, str)
+        self.assertTrue(table)
+        self.assertTrue(table.isascii())
+        for token in expected_tokens:
+            self.assertIn(token, table)
+        self.assertTrue(any(marker in table for marker in expected_score_markers))
+        self.assertTrue(any(marker in table for marker in expected_delta_markers))
+        self.assertIn(expected_skipped_marker, table.lower())
+
+    def test_RenderComparisonTable_EmptyReport_RendersPlainAsciiWithoutErrors(self) -> None:
+        # Arrange
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=1.0,
+            meets_threshold=True,
+            total_runs=0,
+            cases={},
+            summary={"by_harness": {}},
+            skipped_cases=(),
+        )
+        expected_zero_marker = "0"
+        expected_status_line = "Total runs: 0 | Threshold: 1.00 | Meets threshold: PASS"
+        expected_empty_notice = "No runs recorded."
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        self.assertIsInstance(table, str)
+        self.assertTrue(table)
+        self.assertTrue(table.isascii())
+        self.assertIn(expected_zero_marker, table)
+        self.assertIn(expected_status_line, table)
+        self.assertIn(expected_empty_notice, table)
+
+    def test_RenderComparisonTable_FailsThreshold_RendersMeetsThresholdFail(self) -> None:
+        # Arrange
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=0.9,
+            meets_threshold=False,
+            total_runs=1,
+            cases={
+                "case-alpha": {
+                    "claude": {
+                        "with": {
+                            "runs": 1,
+                            "scored_runs": 1,
+                            "unscored_runs": 0,
+                            "passed_runs": 0,
+                            "pass_rate": 0.0,
+                            "mean_score": 0.0,
+                        },
+                        "ablation_delta": None,
+                    }
+                }
+            },
+            summary={"by_harness": {}},
+            skipped_cases=(),
+        )
+        expected_fail_line = "Total runs: 1 | Threshold: 0.90 | Meets threshold: FAIL"
+        unexpected_pass_label = "Meets threshold: PASS"
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        self.assertIn(expected_fail_line, table)
+        self.assertNotIn(unexpected_pass_label, table)
+
+    def test_RenderComparisonTable_MixedScoredAndUnscoredCell_RendersUnscoredSuffix(self) -> None:
+        # Arrange
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=0.5,
+            meets_threshold=True,
+            total_runs=4,
+            cases={
+                "case-mixed": {
+                    "claude": {
+                        "with": {
+                            "runs": 4,
+                            "scored_runs": 2,
+                            "unscored_runs": 2,
+                            "passed_runs": 1,
+                            "pass_rate": 0.5,
+                            "mean_score": 0.75,
+                        },
+                        "ablation_delta": None,
+                    }
+                }
+            },
+            summary={"by_harness": {}},
+            skipped_cases=(),
+        )
+        expected_cell = "50% (1/2, 0.75, +2u)"
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        self.assertIn(expected_cell, table)
+
+    def test_RenderComparisonTable_HarnessSummarySection_RendersExactHeadersAndRows(self) -> None:
+        # Arrange
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=0.8,
+            meets_threshold=True,
+            total_runs=5,
+            cases={},
+            summary={
+                "by_harness": {
+                    "claude": {
+                        "runs": 4,
+                        "scored_runs": 4,
+                        "unscored_runs": 0,
+                        "passed_runs": 2,
+                        "pass_rate": 0.5,
+                        "mean_score": 0.5,
+                        "ablation_delta": 0.5,
+                    },
+                    "agy": {
+                        "runs": 1,
+                        "scored_runs": 0,
+                        "unscored_runs": 1,
+                        "passed_runs": 0,
+                        "pass_rate": None,
+                        "mean_score": None,
+                        "ablation_delta": None,
+                    },
+                }
+            },
+            skipped_cases=(),
+        )
+        expected_section_title = "Harness Summary"
+        expected_header_line = (
+            "Harness | Runs | Scored | Unscored | Pass Rate | Mean Score | Delta"
+        )
+        expected_agy_row = (
+            "agy     | 1    | 0      | 1        | UNSCORED  | UNSCORED   | -    "
+        )
+        expected_claude_row = (
+            "claude  | 4    | 4      | 0        | 50% (2/4) | 0.50       | +0.50"
+        )
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        lines = table.splitlines()
+        self.assertIn(expected_section_title, lines)
+        self.assertIn(expected_header_line, lines)
+        self.assertIn(expected_agy_row, lines)
+        self.assertIn(expected_claude_row, lines)
+
+    def test_RenderComparisonTable_CustomArmNames_OrdersStandardArmsThenSortedCustomArms(self) -> None:
+        # Arrange
+        arm_cell = {
+            "runs": 1,
+            "scored_runs": 1,
+            "unscored_runs": 0,
+            "passed_runs": 1,
+            "pass_rate": 1.0,
+            "mean_score": 1.0,
+        }
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=1.0,
+            meets_threshold=True,
+            total_runs=4,
+            cases={
+                "case-custom": {
+                    "claude": {
+                        "zebra": dict(arm_cell),
+                        "without": dict(arm_cell),
+                        "alpha": dict(arm_cell),
+                        "with": dict(arm_cell),
+                        "ablation_delta": 0.0,
+                    }
+                }
+            },
+            summary={"by_harness": {}},
+            skipped_cases=(),
+        )
+        expected_header_columns = [
+            "Case",
+            "Harness",
+            "with",
+            "without",
+            "alpha",
+            "zebra",
+            "Delta",
+        ]
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        header_line = table.splitlines()[3]
+        actual_columns = [col.strip() for col in header_line.split("|")]
+        self.assertEqual(actual_columns, expected_header_columns)
+
+
+if __name__ == "__main__":
+    unittest.main()

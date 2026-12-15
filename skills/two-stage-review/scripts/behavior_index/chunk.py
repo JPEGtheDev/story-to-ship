@@ -100,6 +100,7 @@ def _in_test_folder(path, test_folders):
 
 @functools.lru_cache(maxsize=None)
 def _compile_folder_globs(folders):
+    """Compile each test_folders glob once; the cache is keyed on the folder tuple."""
     return tuple(re.compile(_glob_to_regex(folder)) for folder in folders)
 
 

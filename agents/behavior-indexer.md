@@ -42,7 +42,7 @@ Internal-only changes are not behavior lines. Internal examples: a lock or other
 - Chunks of one file are split into parts (`part` of `of`). Read every part of that file's chunks before writing lines.
 - A deleted file has `"deleted": true` and no `.src`. Cite its behavior or note from the `.diff`, with the line number from the hunk header's old side, written `<file>:<line> (removed)`.
 - A binary file has `"binary": true` and no files: its line is `<id> | none` and Limitations names the id.
-- A chunk with `changed_lines` 0 (a rename or mode change only) is `<id> | none`.
+- A chunk with `changed_lines` 0 (a file rename or mode change only) is `<id> | none`.
 - A chunk with an edge change and an internal change has behavior lines and note lines. A chunk with internal changes only has note lines, no behavior line and no `none` line. A `none` line and a note line for one chunk never appear together.
 - A chunk that changes only documentation the program does not read or show to a user, or only test or test-harness code (test files, test helpers, fixtures, step definitions), is `<id> | none`.
 - A chunk with no behavior and no internal change is `<id> | none`; a chunk with behavior has no `none` line.

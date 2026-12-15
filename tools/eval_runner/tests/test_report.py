@@ -184,6 +184,8 @@ class TestBuildAggregateReportGrouping(_ReportFixtureMixin, unittest.TestCase):
             "pass_rate": 0.5,
             "mean_score": 0.75,
             "skipped_graders": ["llm-rubric"],
+            "skipped_grader_count": 1,
+            "skipped_grader_counts": {"llm-rubric": 1},
         }
         expected_agy_summary_runs = 2
         expected_agy_summary_pass_rate = 1.0
@@ -239,6 +241,135 @@ class TestBuildAggregateReportGrouping(_ReportFixtureMixin, unittest.TestCase):
         self.assertEqual(report.meets_threshold, expected_meets_threshold)
         self.assertEqual(report.skipped_cases, expected_skipped)
         self.assertEqual(report.summary["by_harness"], {})
+
+    def test_BuildAggregateReport_MultipleSkippedGradersAcrossRuns_AccumulatesGroupHarnessAndSummaryCounts(self) -> None:
+        # Arrange
+        skipped_quality = GraderResult(
+            name="llm-quality",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        skipped_style = GraderResult(
+            name="llm-style",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        skipped_safety = GraderResult(
+            name="llm-safety",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="judge=none",
+            votes=(),
+        )
+        scored_pass = GraderResult(
+            name="check-output",
+            grader_type="regex",
+            passed=True,
+            skipped=False,
+            details="ok",
+            votes=(),
+        )
+        records = [
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass, skipped_quality),
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=1,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass, skipped_quality, skipped_style),
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="claude",
+                arm="without",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass, skipped_quality),
+            ),
+            self._make_record(
+                case_id="case-alpha",
+                harness="agy",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                grader_results=(scored_pass, skipped_safety),
+            ),
+        ]
+        expected_arm_skipped_graders = ["llm-quality", "llm-style"]
+        expected_arm_skipped_count = 3
+        expected_arm_skipped_counts = {"llm-quality": 2, "llm-style": 1}
+        expected_claude_skipped_count = 4
+        expected_claude_skipped_counts = {"llm-quality": 3, "llm-style": 1}
+        expected_summary_skipped_count = 5
+        expected_summary_skipped_counts = {
+            "llm-quality": 3,
+            "llm-safety": 1,
+            "llm-style": 1,
+        }
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.8)
+
+        # Assert
+        arm_stats = report.cases["case-alpha"]["claude"]["with"]
+        self.assertEqual(arm_stats["skipped_graders"], expected_arm_skipped_graders)
+        self.assertEqual(arm_stats["skipped_grader_count"], expected_arm_skipped_count)
+        self.assertEqual(arm_stats["skipped_grader_counts"], expected_arm_skipped_counts)
+        claude_summary = report.summary["by_harness"]["claude"]
+        self.assertEqual(
+            claude_summary["skipped_grader_count"],
+            expected_claude_skipped_count,
+        )
+        self.assertEqual(
+            claude_summary["skipped_grader_counts"],
+            expected_claude_skipped_counts,
+        )
+        self.assertEqual(
+            report.summary["skipped_grader_count"],
+            expected_summary_skipped_count,
+        )
+        self.assertEqual(
+            report.summary["skipped_grader_counts"],
+            expected_summary_skipped_counts,
+        )
+
+    def test_BuildAggregateReport_EmptyRecords_SetsZeroSkippedGraderCountsInSummary(self) -> None:
+        # Arrange
+        records: list[CheckpointRecord] = []
+        expected_skipped_grader_count = 0
+        expected_skipped_grader_counts: dict[str, int] = {}
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        self.assertEqual(
+            report.summary["skipped_grader_count"],
+            expected_skipped_grader_count,
+        )
+        self.assertEqual(
+            report.summary["skipped_grader_counts"],
+            expected_skipped_grader_counts,
+        )
 
 
 class TestBuildAggregateReportAblationDelta(_ReportFixtureMixin, unittest.TestCase):
@@ -472,6 +603,8 @@ class TestBuildAggregateReportThresholdAndUnscored(_ReportFixtureMixin, unittest
             "pass_rate": None,
             "mean_score": None,
             "skipped_graders": ["llm-quality"],
+            "skipped_grader_count": 2,
+            "skipped_grader_counts": {"llm-quality": 2},
         }
         expected_meets_threshold = True
 

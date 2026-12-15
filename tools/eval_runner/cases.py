@@ -8,18 +8,12 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from .contracts import CaseSpec, GraderSpec
+from .contracts import REGEX_FLAG_MAP, CaseSpec, GraderSpec
 
 _ALLOWED_ARMS = frozenset({"with", "without", "both"})
 _ALLOWED_REGEX_MATCHES = frozenset({"contains", "not_contains", "absent"})
 _ALLOWED_STRING_TARGETS = frozenset({"last_message", "trace"})
 _ALLOWED_LLM_FOCUS = frozenset({"last_message", "trace"})
-_REGEX_FLAG_MAP: dict[str, int] = {
-    "i": re.IGNORECASE,
-    "m": re.MULTILINE,
-    "s": re.DOTALL,
-    "x": re.VERBOSE,
-}
 _INT_RE = re.compile(r"[+-]?[0-9]+")
 _HEX_ESCAPE_WIDTHS: dict[str, int] = {"x": 2, "u": 4, "U": 8}
 _DOUBLE_QUOTE_ESCAPES: dict[str, str] = {
@@ -80,11 +74,14 @@ def _parse_hex_escape(
         raise CaseLoadError(f"{source_path}:{lineno}: incomplete unicode/hex escape")
     try:
         code_point = int(hex_slice, 16)
+        if code_point < 0:
+            raise ValueError("negative code point")
+        ch = chr(code_point)
     except ValueError as exc:
         raise CaseLoadError(
             f"{source_path}:{lineno}: invalid hex escape {hex_slice!r}"
         ) from exc
-    return chr(code_point), idx + digits
+    return ch, idx + digits
 
 
 def _decode_double_quote_escape(
@@ -384,7 +381,7 @@ def _compile_regex(pattern: Any, flags: int, source_path: Path, field_name: str)
     try:
         re.compile(pattern, flags)
     except re.error as exc:
-        # Repo grader patterns target JS-compatible regexes, which allow variable-width
+        # Repo grader patterns target JavaScript-compatible regexes, which allow variable-width
         # lookbehinds; Python's re parser checks full syntax before raising this error.
         if "look-behind requires fixed-width pattern" in str(exc):
             return
@@ -427,9 +424,9 @@ def _validate_regex_grader(config: dict[str, Any], grader_path: Path) -> None:
 
     compiled_flags = 0
     for flag_char in flags_str:
-        if flag_char not in _REGEX_FLAG_MAP:
+        if flag_char not in REGEX_FLAG_MAP:
             raise CaseLoadError(f"{grader_path}: unsupported regex flag {flag_char!r}")
-        compiled_flags |= _REGEX_FLAG_MAP[flag_char]
+        compiled_flags |= REGEX_FLAG_MAP[flag_char]
 
     _compile_regex(config.get("pattern"), compiled_flags, grader_path, "pattern")
     _validate_regex_target(config.get("target"), grader_path)
@@ -607,12 +604,12 @@ def load_case(case_dir: Path) -> CaseSpec:
     prompt_fm, prompt_path, prompt_body, max_turns, allowed_tools = _load_prompt_spec(root_dir)
     graders = _load_case_graders(root_dir)
 
-    raw_description = (
-        case_data["description"]
-        if "description" in case_data
-        else prompt_fm.get("description", "")
-    )
-    description = _optional_str(raw_description, case_yaml_path, "description")
+    if "description" in case_data:
+        description = _optional_str(case_data["description"], case_yaml_path, "description")
+    elif "description" in prompt_fm:
+        description = _optional_str(prompt_fm["description"], prompt_path, "description")
+    else:
+        description = ""
 
     if "tags" in case_data:
         tags = _validate_string_list(case_data["tags"], case_yaml_path, "tags")

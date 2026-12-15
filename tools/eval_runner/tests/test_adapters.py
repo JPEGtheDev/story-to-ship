@@ -15,6 +15,7 @@ from unittest import mock
 
 import tools.eval_runner.adapters as adapters_mod
 from tools.eval_runner.adapters import (
+    AdapterError,
     AgyAdapter,
     ClaudeAdapter,
     HarnessAdapter,
@@ -180,6 +181,12 @@ class _AdapterFixtureMixin:
         path.write_text(body, encoding="utf-8")
         path.chmod(0o755)
         return path
+
+    def _assert_flag_pair(self, argv: list[str], flag: str, value: str) -> None:
+        for idx, item in enumerate(argv[:-1]):
+            if item == flag and argv[idx + 1] == value:
+                return
+        self.fail(f"expected consecutive args ({flag!r}, {value!r}) in {argv!r}")
 
     def _make_repo_root(self, root: Path) -> Path:
         repo_root = root / "repo"
@@ -786,15 +793,84 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
                 self.assertIn(expected_final_fragment, trace.assistant_final_message)
                 self.assertGreaterEqual(len(trace.tool_invocations), expected_min_tools)
 
+    def test_HarnessAdapter_BinaryPathNoneOnPath_ResolvesFromPath(self) -> None:
+        # Arrange
+        adapters: tuple[HarnessAdapter, ...] = (ClaudeAdapter(), AgyAdapter())
+        root = self._create_temp_dir()
+        path_bin = root / "path_bin"
+        empty_home = root / "empty_home"
+        empty_home.mkdir()
+        expected_paths = {
+            adapter.name: self._write_executable_script(
+                path_bin / adapter.name,
+                "#!/bin/sh\nexit 0\n",
+            ).resolve()
+            for adapter in adapters
+        }
+
+        # Act
+        with mock.patch.dict(os.environ, {"PATH": str(path_bin), "HOME": str(empty_home)}):
+            resolved = {
+                adapter.name: adapter.check_available(binary_path=None)
+                for adapter in adapters
+            }
+
+        # Assert
+        for name, expected_path in expected_paths.items():
+            with self.subTest(adapter=name):
+                self.assertEqual(resolved[name], expected_path)
+
+    def test_HarnessAdapter_BinaryPathNoneInLocalBin_ResolvesFromLocalBinFallback(self) -> None:
+        # Arrange
+        adapters: tuple[HarnessAdapter, ...] = (ClaudeAdapter(), AgyAdapter())
+        root = self._create_temp_dir()
+        empty_path_dir = root / "empty_path"
+        empty_path_dir.mkdir()
+        fake_home = root / "home"
+        expected_paths = {
+            adapter.name: self._write_executable_script(
+                fake_home / ".local" / "bin" / adapter.name,
+                "#!/bin/sh\nexit 0\n",
+            ).resolve()
+            for adapter in adapters
+        }
+
+        # Act
+        with mock.patch.dict(os.environ, {"PATH": str(empty_path_dir), "HOME": str(fake_home)}):
+            resolved = {
+                adapter.name: adapter.check_available(binary_path=None)
+                for adapter in adapters
+            }
+
+        # Assert
+        for name, expected_path in expected_paths.items():
+            with self.subTest(adapter=name):
+                self.assertEqual(resolved[name], expected_path)
+
+    def test_HarnessAdapter_InvalidArm_RaisesAdapterError(self) -> None:
+        # Arrange
+        adapters: tuple[HarnessAdapter, ...] = (ClaudeAdapter(), AgyAdapter())
+        invalid_arm = "invalid"
+
+        # Act & Assert
+        for adapter in adapters:
+            with self.subTest(adapter=adapter.name):
+                root = self._create_temp_dir()
+                repo_root = self._make_repo_root(root)
+                staged = self._make_staged_workspace(root)
+                cli_path = self._make_python_cli(root / "bin" / adapter.name, [])
+                case = self._make_case()
+                options = RunOptions(
+                    repo_root=repo_root,
+                    timeout_seconds=10,
+                    binary_path=str(cli_path),
+                )
+                with self.assertRaises(AdapterError):
+                    adapter.run(case, staged, invalid_arm, options)
+
 
 class TestClaudeAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
     """Verify ClaudeAdapter CLI flags, environment scrubbing, and arm behavior."""
-
-    def _assert_flag_pair(self, argv: list[str], flag: str, value: str) -> None:
-        for idx, item in enumerate(argv[:-1]):
-            if item == flag and argv[idx + 1] == value:
-                return
-        self.fail(f"expected consecutive args ({flag!r}, {value!r}) in {argv!r}")
 
     def test_ClaudeAdapter_WithArm_PassesRequiredFlagsPluginDirAndSanitizedEnv(self) -> None:
         # Arrange
@@ -933,15 +1009,173 @@ class TestClaudeAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
         self.assertEqual(trace.exit_status, expected_exit_status)
         self.assertEqual(trace.rate_limited, expected_rate_limited)
 
+    def test_ClaudeAdapter_StdoutOnlyRateLimitSignalsWithEmptyStderr_SetsRateLimitedTrue(
+        self,
+    ) -> None:
+        # Arrange
+        cases = (
+            (
+                "rejected_rate_limit_event",
+                [
+                    json.dumps(
+                        {
+                            "type": "rate_limit_event",
+                            "rate_limit_info": {"status": "rejected"},
+                        }
+                    )
+                ],
+                0,
+            ),
+            (
+                "result_api_error_status_429",
+                [
+                    json.dumps(
+                        {
+                            "type": "result",
+                            "is_error": True,
+                            "api_error_status": 429,
+                            "result": "Request failed",
+                        }
+                    )
+                ],
+                1,
+            ),
+            (
+                "raw_non_json_429_line",
+                ["upstream HTTP 429 error from proxy"],
+                1,
+            ),
+        )
+        expected_rate_limited = True
+        empty_stderr = ""
+        adapter = ClaudeAdapter()
+
+        # Act & Assert
+        for label, stdout_lines, exit_code in cases:
+            with self.subTest(signal=label):
+                root = self._create_temp_dir()
+                repo_root = self._make_repo_root(root)
+                staged = self._make_staged_workspace(root)
+                cli_path = self._make_python_cli(
+                    root / "bin" / "claude",
+                    stdout_lines,
+                    stderr_text=empty_stderr,
+                    exit_code=exit_code,
+                )
+                case = self._make_case()
+                options = RunOptions(
+                    repo_root=repo_root,
+                    timeout_seconds=60,
+                    binary_path=str(cli_path),
+                )
+                trace = adapter.run(case, staged, "with", options)
+                self.assertEqual(trace.rate_limited, expected_rate_limited)
+
+    def test_ClaudeAdapter_ModelAndAllowedToolsConfigured_ForwardsFlags(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        record_path = root / "invocation.json"
+        cli_path = self._make_python_cli(
+            root / "bin" / "claude",
+            self._golden_claude_lines(),
+            record_path=record_path,
+        )
+        case = self._make_case()
+        expected_model_flag = "--model"
+        expected_model_value = "sonnet"
+        expected_tools_flag = "--allowedTools"
+        expected_tools_value = ",".join(case.allowed_tools)
+        options = RunOptions(
+            repo_root=repo_root,
+            timeout_seconds=60,
+            model=expected_model_value,
+            binary_path=str(cli_path),
+        )
+        adapter = ClaudeAdapter()
+
+        # Act
+        adapter.run(case, staged, "with", options)
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+
+        # Assert
+        self._assert_flag_pair(argv, expected_model_flag, expected_model_value)
+        self._assert_flag_pair(argv, expected_tools_flag, expected_tools_value)
+
+    def test_ClaudeAdapter_EditInvocationWithOutOfOrderKeys_OrdersFilePathBeforeOldAndNewString(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        stream_lines = [
+            json.dumps(
+                {
+                    "type": "assistant",
+                    "message": {
+                        "id": "msg_edit",
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": "toolu_edit",
+                                "name": "Edit",
+                                "input": {
+                                    "new_string": "Good morning",
+                                    "old_string": "Good evening",
+                                    "file_path": "greet.sh",
+                                },
+                            }
+                        ],
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "type": "result",
+                    "subtype": "success",
+                    "is_error": False,
+                    "result": "Edited greet.sh.",
+                }
+            ),
+        ]
+        cli_path = self._make_python_cli(root / "bin" / "claude", stream_lines)
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = ClaudeAdapter()
+        expected_tool_use_marker = '"type":"tool_use"'
+        expected_edit_marker = '"name":"Edit"'
+        expected_edit_line_count = 1
+        expected_file_path_key = '"file_path"'
+        expected_old_string_key = '"old_string"'
+        expected_new_string_key = '"new_string"'
+
+        # Act
+        trace = adapter.run(case, staged, "with", options)
+        edit_lines = [
+            line
+            for line in trace.full_trace_text.splitlines()
+            if expected_tool_use_marker in line and expected_edit_marker in line
+        ]
+
+        # Assert
+        self.assertEqual(len(edit_lines), expected_edit_line_count)
+        edit_line = edit_lines[0]
+        self.assertLess(
+            edit_line.index(expected_file_path_key),
+            edit_line.index(expected_old_string_key),
+        )
+        self.assertLess(
+            edit_line.index(expected_file_path_key),
+            edit_line.index(expected_new_string_key),
+        )
+
 
 class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
     """Verify AgyAdapter CLI flags, workspace staging, and trace normalization."""
-
-    def _assert_flag_pair(self, argv: list[str], flag: str, value: str) -> None:
-        for idx, item in enumerate(argv[:-1]):
-            if item == flag and argv[idx + 1] == value:
-                return
-        self.fail(f"expected consecutive args ({flag!r}, {value!r}) in {argv!r}")
 
     def test_AgyAdapter_RunInvocation_PassesFlagsScrubsKeyAndPreservesStagedHome(self) -> None:
         # Arrange
@@ -1306,6 +1540,87 @@ class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
             if expected_tool_use_marker in line and expected_bash_marker in line
         ]
         self.assertEqual(len(bash_lines), expected_bash_line_count)
+
+    def test_AgyAdapter_ModelConfigured_ForwardsModelFlag(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        record_path = root / "invocation.json"
+        cli_path = self._make_python_cli(
+            root / "bin" / "agy",
+            self._golden_agy_lines(),
+            record_path=record_path,
+        )
+        case = self._make_case()
+        expected_model_flag = "--model"
+        expected_model_value = "Gemini 4 Hydrogen (Low)"
+        options = RunOptions(
+            repo_root=repo_root,
+            timeout_seconds=45,
+            model=expected_model_value,
+            binary_path=str(cli_path),
+        )
+        adapter = AgyAdapter()
+
+        # Act
+        adapter.run(case, staged, "without", options)
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+
+        # Assert
+        self._assert_flag_pair(argv, expected_model_flag, expected_model_value)
+
+    def test_AgyAdapter_NoneToolParameterValue_MapsToEmptyString(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        step_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_type": "tool",
+                        "tool_name": "edit_file",
+                        "tool_info": {
+                            "name": "edit_file",
+                            "parameters": {
+                                "Path": "greet.sh",
+                                "Target": None,
+                                "Replacement": "Good morning",
+                            },
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "result",
+                    "result": {"response": "Done."},
+                }
+            ),
+        ]
+        cli_path = self._make_python_cli(root / "bin" / "agy", step_lines)
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=45, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        expected_invocation = (
+            ToolInvocation(
+                tool="Edit",
+                input={
+                    "file_path": "greet.sh",
+                    "old_string": "",
+                    "new_string": "Good morning",
+                },
+            ),
+        )
+
+        # Act
+        trace = adapter.run(case, staged, "without", options)
+
+        # Assert
+        self.assertEqual(trace.tool_invocations, expected_invocation)
 
 
 class TestRateLimitDetection(unittest.TestCase):

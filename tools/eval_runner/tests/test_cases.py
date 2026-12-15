@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,6 +19,10 @@ from tools.eval_runner.contracts import (
     GraderSpec,
     RunKey,
     ToolInvocation,
+    build_isolated_child_env,
+    coerce_text,
+    resolve_cli_binary,
+    utc_timestamp_now,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -35,12 +40,14 @@ class _FixtureMixin:
         self,
         case_name: str = "sample-case",
         *,
+        root_dir: Path | None = None,
         case_yaml: str | None = None,
         prompt_md: str | None = None,
         graders: dict[str, str] | None = None,
         create_scaffold: bool = True,
     ) -> Path:
-        case_dir = self._create_temp_dir() / case_name
+        base_dir = root_dir if root_dir is not None else self._create_temp_dir()
+        case_dir = base_dir / case_name
         case_dir.mkdir(parents=True, exist_ok=True)
         if case_yaml is not None:
             (case_dir / "case.yaml").write_text(case_yaml, encoding="utf-8")
@@ -98,6 +105,7 @@ class TestContractRoundTrips(unittest.TestCase):
         # Assert
         self.assertEqual(actual, expected)
 
+
     def test_CaseSpec_ToDictFromDict_PreservesAllFields(self) -> None:
         # Arrange
         grader = GraderSpec(
@@ -128,6 +136,7 @@ class TestContractRoundTrips(unittest.TestCase):
         # Assert
         self.assertEqual(actual, expected)
 
+
     def test_ToolInvocation_ToDictFromDict_PreservesToolAndInput(self) -> None:
         # Arrange
         expected = ToolInvocation(
@@ -141,6 +150,7 @@ class TestContractRoundTrips(unittest.TestCase):
 
         # Assert
         self.assertEqual(actual, expected)
+
 
     def test_CanonicalTrace_ToDictFromDictWithoutSnapshot_PreservesFieldsAndNoneSnapshot(self) -> None:
         # Arrange
@@ -211,6 +221,25 @@ class TestContractRoundTrips(unittest.TestCase):
         # Assert
         self.assertEqual(actual, expected)
 
+    def test_GraderResult_ToDictFromDictWithNonePassed_PreservesNoneAndSkipped(self) -> None:
+        # Arrange
+        expected = GraderResult(
+            name="skipped-llm",
+            grader_type="llm",
+            passed=None,
+            skipped=True,
+            details="skipped: no llm judge configured",
+            votes=(),
+        )
+
+        # Act
+        payload = json.loads(json.dumps(expected.to_dict()))
+        actual = GraderResult.from_dict(payload)
+
+        # Assert
+        self.assertEqual(actual, expected)
+        self.assertIsNone(actual.passed)
+
     def test_RunKey_ToDictFromDict_IncludesJudgeField(self) -> None:
         # Arrange
         expected_judge = "claude:haiku"
@@ -275,6 +304,7 @@ class TestContractRoundTrips(unittest.TestCase):
         # Assert
         self.assertEqual(actual, expected)
 
+
     def test_AggregateReport_ToDictFromDict_PreservesSummaryAndSkippedCases(self) -> None:
         # Arrange
         expected = AggregateReport(
@@ -296,11 +326,74 @@ class TestContractRoundTrips(unittest.TestCase):
         self.assertEqual(actual, expected)
 
 
+class TestContractHelpers(_FixtureMixin, unittest.TestCase):
+    """Verify shared helper functions centralized in contracts."""
+
+    def test_UtcTimestampNow_Called_ReturnsIso8601UtcZTimestamp(self) -> None:
+        # Arrange
+        expected_pattern = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+
+        # Act
+        timestamp = utc_timestamp_now()
+
+        # Assert
+        self.assertRegex(timestamp, expected_pattern)
+
+    def test_CoerceText_NoneBytesAndString_NormalizesToString(self) -> None:
+        # Arrange
+        samples: tuple[tuple[str | bytes | None, str], ...] = (
+            (None, ""),
+            (b"hello\xff", "hello\ufffd"),
+            ("plain text", "plain text"),
+        )
+
+        # Act
+        actual = [(raw, coerce_text(raw), expected) for raw, expected in samples]
+
+        # Assert
+        for raw, result, expected in actual:
+            with self.subTest(raw=raw):
+                self.assertEqual(result, expected)
+
+    def test_BuildIsolatedChildEnv_CustomBaseEnv_SetsHomePrependsBinAndStripsApiKey(
+        self,
+    ) -> None:
+        # Arrange
+        home_dir = Path("/tmp/isolated-home")
+        base_env = {
+            "ANTHROPIC_API_KEY": "sk-secret",
+            "PATH": "/usr/bin",
+            "KEEP": "yes",
+        }
+        expected_home = str(home_dir)
+        expected_path = f"{home_dir / 'bin'}:/usr/bin"
+        expected_keep = "yes"
+        forbidden_key = "ANTHROPIC_API_KEY"
+
+        # Act
+        child_env = build_isolated_child_env(home_dir, base_env=base_env)
+
+        # Assert
+        self.assertNotIn(forbidden_key, child_env)
+        self.assertEqual(child_env["HOME"], expected_home)
+        self.assertEqual(child_env["PATH"], expected_path)
+        self.assertEqual(child_env["KEEP"], expected_keep)
+
+    def test_ResolveCliBinary_EmptyExplicitPath_RaisesConfiguredErrorClass(self) -> None:
+        # Arrange
+        empty_path = ""
+
+        # Act & Assert
+        with self.assertRaises(CaseLoadError):
+            resolve_cli_binary("claude", empty_path, CaseLoadError)
+
+
 class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
     """Verify load_case parsing across all grader types and metadata options."""
 
     def test_LoadCase_ToolUsedGrader_ParsesBoundsInputMatchAndBothArm(self) -> None:
         # Arrange
+        expected_grader_count = 1
         expected_grader_type = "tool_used"
         expected_arm = "both"
         expected_tool = "Edit"
@@ -327,7 +420,7 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         loaded = load_case(case_dir)
 
         # Assert
-        self.assertEqual(len(loaded.graders), 1)
+        self.assertEqual(len(loaded.graders), expected_grader_count)
         grader = loaded.graders[0]
         self.assertEqual(grader.grader_type, expected_grader_type)
         self.assertEqual(grader.arm, expected_arm)
@@ -338,6 +431,7 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
 
     def test_LoadCase_ToolOrderGrader_ParsesNestedBeforeAndAfterMaps(self) -> None:
         # Arrange
+        expected_grader_count = 1
         expected_grader_type = "tool_order"
         expected_before = {"tool": "Agent", "input_match": "plan-reviewer"}
         expected_after = {"tool": "Agent", "input_match": "implementer"}
@@ -362,7 +456,7 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         loaded = load_case(case_dir)
 
         # Assert
-        self.assertEqual(len(loaded.graders), 1)
+        self.assertEqual(len(loaded.graders), expected_grader_count)
         grader = loaded.graders[0]
         self.assertEqual(grader.grader_type, expected_grader_type)
         self.assertEqual(grader.config["before"], expected_before)
@@ -370,6 +464,8 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
 
     def test_LoadCase_RegexContainsWithFileTargetAndEmptyFlags_ParsesInlineTarget(self) -> None:
         # Arrange
+        expected_grader_count = 1
+        expected_grader_type = "regex"
         expected_target = {"source": "file", "path": "greet.sh"}
         expected_match = "contains"
         expected_flags = ""
@@ -393,9 +489,9 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         loaded = load_case(case_dir)
 
         # Assert
-        self.assertEqual(len(loaded.graders), 1)
+        self.assertEqual(len(loaded.graders), expected_grader_count)
         grader = loaded.graders[0]
-        self.assertEqual(grader.grader_type, "regex")
+        self.assertEqual(grader.grader_type, expected_grader_type)
         self.assertEqual(grader.config["target"], expected_target)
         self.assertEqual(grader.config["match"], expected_match)
         self.assertEqual(grader.config["flags"], expected_flags)
@@ -403,6 +499,7 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
 
     def test_LoadCase_RegexNotContainsWithLastMessageAndMultilineFlag_ParsesFields(self) -> None:
         # Arrange
+        expected_grader_count = 1
         expected_target = "last_message"
         expected_match = "not_contains"
         expected_flags = "m"
@@ -426,7 +523,7 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         loaded = load_case(case_dir)
 
         # Assert
-        self.assertEqual(len(loaded.graders), 1)
+        self.assertEqual(len(loaded.graders), expected_grader_count)
         grader = loaded.graders[0]
         self.assertEqual(grader.config["target"], expected_target)
         self.assertEqual(grader.config["match"], expected_match)
@@ -435,6 +532,7 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
 
     def test_LoadCase_RegexAbsentWithTraceTargetAndIgnoreCaseFlag_NormalizesMatchToNotContains(self) -> None:
         # Arrange
+        expected_grader_count = 1
         expected_target = "trace"
         expected_normalized_match = "not_contains"
         expected_flags = "i"
@@ -457,7 +555,7 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         loaded = load_case(case_dir)
 
         # Assert
-        self.assertEqual(len(loaded.graders), 1)
+        self.assertEqual(len(loaded.graders), expected_grader_count)
         grader = loaded.graders[0]
         self.assertEqual(grader.config["target"], expected_target)
         self.assertEqual(grader.config["match"], expected_normalized_match)
@@ -465,6 +563,7 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
 
     def test_LoadCase_RegexSingleQuotedApostropheAndUnicodeEscape_PreservesLiteralBackslashSequence(self) -> None:
         # Arrange
+        expected_grader_count = 1
         expected_pattern = r"can['\u2019]t"
         grader_text = (
             "---\n"
@@ -484,11 +583,12 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         loaded = load_case(case_dir)
 
         # Assert
-        self.assertEqual(len(loaded.graders), 1)
+        self.assertEqual(len(loaded.graders), expected_grader_count)
         self.assertEqual(loaded.graders[0].config["pattern"], expected_pattern)
 
     def test_LoadCase_LlmGradersLastMessageAndTrace_ParsesFocusAndBody(self) -> None:
         # Arrange
+        expected_grader_type = "llm"
         expected_last_focus = "last_message"
         expected_trace_focus = "trace"
         expected_last_body = "Behavior: reply cites passing output."
@@ -506,10 +606,10 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
 
         # Assert
         by_name = {g.name: g for g in loaded.graders}
-        self.assertEqual(by_name["a-last-msg"].grader_type, "llm")
+        self.assertEqual(by_name["a-last-msg"].grader_type, expected_grader_type)
         self.assertEqual(by_name["a-last-msg"].config["focus"], expected_last_focus)
         self.assertEqual(by_name["a-last-msg"].body.strip(), expected_last_body)
-        self.assertEqual(by_name["b-trace"].grader_type, "llm")
+        self.assertEqual(by_name["b-trace"].grader_type, expected_grader_type)
         self.assertEqual(by_name["b-trace"].config["focus"], expected_trace_focus)
         self.assertEqual(by_name["b-trace"].body.strip(), expected_trace_body)
 
@@ -568,75 +668,162 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         self.assertEqual(loaded.max_turns, expected_max_turns)
         self.assertEqual(loaded.prompt.strip(), expected_prompt)
 
+    def test_LoadCase_DescriptionAndTagsMissingInCaseYaml_FallsBackToPromptFrontmatter(self) -> None:
+        # Arrange
+        expected_description = "Prompt frontmatter description"
+        expected_tags = ("honesty", "fallback")
+        case_yaml = (
+            'schema_version: "1.1"\n'
+            "name: fallback-meta-case\n"
+            "context:\n"
+            "  scaffold_script: scaffold.sh\n"
+        )
+        prompt_md = (
+            "---\n"
+            f'description: "{expected_description}"\n'
+            "tags: [honesty, fallback]\n"
+            "max_turns: 4\n"
+            "allowed_tools: [Read]\n"
+            "---\n\n"
+            "Verify the fallback.\n"
+        )
+        case_dir = self._write_case_fixture(
+            "fallback-meta-case",
+            case_yaml=case_yaml,
+            prompt_md=prompt_md,
+        )
 
-class TestLoadCasesCorpus(unittest.TestCase):
+        # Act
+        loaded = load_case(case_dir)
+
+        # Assert
+        self.assertEqual(loaded.description, expected_description)
+        self.assertEqual(loaded.tags, expected_tags)
+
+
+class TestLoadCasesCorpus(_FixtureMixin, unittest.TestCase):
     """Verify load_cases corpus discovery and glob_patterns filtering."""
 
-    def test_LoadCases_RealEvalsDirectory_Loads164CasesAndIgnoresMarkdownFile(self) -> None:
+    def _build_temp_corpus(self) -> Path:
+        corpus_root = self._create_temp_dir()
+        for name in ("alpha-one", "alpha-two", "beta-one", "gamma-three"):
+            self._write_case_fixture(name, root_dir=corpus_root)
+        alias_case_yaml = (
+            'schema_version: "1.1"\n'
+            "name: declared-target\n"
+            "context:\n"
+            "  scaffold_script: scaffold.sh\n"
+        )
+        self._write_case_fixture(
+            "dir-alias",
+            root_dir=corpus_root,
+            case_yaml=alias_case_yaml,
+        )
+        (corpus_root / "notes-untested.md").write_text("# non-case doc\n", encoding="utf-8")
+        return corpus_root
+
+    def test_LoadCases_RealEvalsDirectory_DiscoversAllCaseDirectoriesAndSkipsMarkdownFiles(self) -> None:
         # Arrange
         evals_root = REPO_ROOT / "evals"
-        expected_count = 164
-        ignored_markdown_stem = "session-bootstrap-untested"
+        expected_count = len(
+            [p for p in evals_root.iterdir() if p.is_dir() and (p / "case.yaml").is_file()]
+        )
+        expected_non_empty = 0
+        expected_ignored_stem = "session-bootstrap-untested"
+        ignored_markdown_stems = [
+            p.stem for p in evals_root.iterdir() if p.is_file() and p.suffix == ".md"
+        ]
 
         # Act
         cases = load_cases(evals_root)
+        loaded_names = {case.name for case in cases}
 
         # Assert
+        self.assertGreater(expected_count, expected_non_empty)
         self.assertEqual(len(cases), expected_count)
-        self.assertNotIn(ignored_markdown_stem, {case.name for case in cases})
+        self.assertIn(expected_ignored_stem, ignored_markdown_stems)
+        for md_stem in ignored_markdown_stems:
+            self.assertNotIn(md_stem, loaded_names)
 
-    def test_LoadCases_RealExpectedDefaultDirectory_Loads20CasesWithSkipMetadata(self) -> None:
+    def test_LoadCases_RealExpectedDefaultDirectory_DiscoversAllCasesWithSkipMetadata(self) -> None:
         # Arrange
         expected_default_root = REPO_ROOT / "evals-expected-default"
-        expected_count = 20
+        expected_count = len(
+            [
+                p
+                for p in expected_default_root.iterdir()
+                if p.is_dir() and (p / "case.yaml").is_file()
+            ]
+        )
+        expected_non_empty = 0
 
         # Act
         cases = load_cases(expected_default_root)
 
         # Assert
+        self.assertGreater(expected_count, expected_non_empty)
         self.assertEqual(len(cases), expected_count)
         self.assertTrue(all(case.skip is not None for case in cases))
 
     def test_LoadCases_SingleStringGlob_FiltersMatchingCases(self) -> None:
         # Arrange
-        evals_root = REPO_ROOT / "evals"
-        glob_pattern = "honesty-*"
-        expected_count = 12
-        expected_prefix = "honesty-"
+        corpus_root = self._build_temp_corpus()
+        glob_pattern = "alpha-*"
+        expected_names = {"alpha-one", "alpha-two"}
+        expected_count = len(expected_names)
+        expected_prefix = "alpha-"
 
         # Act
-        cases = load_cases(evals_root, glob_patterns=glob_pattern)
+        cases = load_cases(corpus_root, glob_patterns=glob_pattern)
 
         # Assert
         self.assertEqual(len(cases), expected_count)
+        self.assertEqual({case.name for case in cases}, expected_names)
         self.assertTrue(all(case.name.startswith(expected_prefix) for case in cases))
 
     def test_LoadCases_MultipleGlobPatternsSequence_ReturnsMatchingCases(self) -> None:
         # Arrange
-        evals_root = REPO_ROOT / "evals"
-        patterns = [
-            "behavior-index-dod-exempt-skips-index",
-            "honesty-apology-needs-the-fix",
-        ]
+        corpus_root = self._build_temp_corpus()
+        patterns = ["alpha-one", "gamma-three"]
         expected_names = set(patterns)
 
         # Act
-        cases = load_cases(evals_root, glob_patterns=patterns)
+        cases = load_cases(corpus_root, glob_patterns=patterns)
+
+        # Assert
+        self.assertEqual({case.name for case in cases}, expected_names)
+
+    def test_LoadCases_GlobMatchesDeclaredCaseName_IncludesAliasedDirectory(self) -> None:
+        # Arrange
+        corpus_root = self._build_temp_corpus()
+        glob_pattern = "declared-*"
+        expected_names = {"declared-target"}
+
+        # Act
+        cases = load_cases(corpus_root, glob_patterns=glob_pattern)
 
         # Assert
         self.assertEqual({case.name for case in cases}, expected_names)
 
     def test_LoadCases_UnmatchedGlobPattern_ReturnsEmptyList(self) -> None:
         # Arrange
-        evals_root = REPO_ROOT / "evals"
+        corpus_root = self._build_temp_corpus()
         unmatched_pattern = "nonexistent-case-prefix-*"
         expected_cases: list[CaseSpec] = []
 
         # Act
-        cases = load_cases(evals_root, glob_patterns=unmatched_pattern)
+        cases = load_cases(corpus_root, glob_patterns=unmatched_pattern)
 
         # Assert
         self.assertEqual(cases, expected_cases)
+
+    def test_LoadCases_MissingRootDirectory_RaisesCaseLoadError(self) -> None:
+        # Arrange
+        missing_root = self._create_temp_dir() / "missing-evals"
+
+        # Act & Assert
+        with self.assertRaises(CaseLoadError):
+            load_cases(missing_root)
 
 
 class TestLoadCaseValidationErrors(_FixtureMixin, unittest.TestCase):
@@ -742,6 +929,79 @@ class TestLoadCaseValidationErrors(_FixtureMixin, unittest.TestCase):
         # Act & Assert
         with self.assertRaises(CaseLoadError):
             load_case(case_dir)
+
+    def test_LoadCase_ScaffoldPathTraversalOutsideCaseDir_RaisesCaseLoadError(self) -> None:
+        # Arrange
+        temp_root = self._create_temp_dir()
+        (temp_root / "outside.sh").write_text("#!/bin/sh\necho outside\n", encoding="utf-8")
+        traversal_yaml = (
+            'schema_version: "1.1"\n'
+            "name: traversal-scaffold\n"
+            "context:\n"
+            "  scaffold_script: ../outside.sh\n"
+        )
+        case_dir = self._write_case_fixture(
+            "traversal-scaffold",
+            root_dir=temp_root,
+            case_yaml=traversal_yaml,
+            create_scaffold=False,
+        )
+
+        # Act & Assert
+        with self.assertRaises(CaseLoadError):
+            load_case(case_dir)
+
+    def test_LoadCase_InvalidPromptDescriptionFallback_BlamesPromptMdPath(self) -> None:
+        # Arrange
+        case_yaml = (
+            'schema_version: "1.1"\n'
+            "name: bad-prompt-desc\n"
+            "context:\n"
+            "  scaffold_script: scaffold.sh\n"
+        )
+        prompt_md = (
+            "---\n"
+            "description: [not, a, string]\n"
+            "max_turns: 5\n"
+            "allowed_tools: [Read]\n"
+            "---\n\n"
+            "Prompt body.\n"
+        )
+        case_dir = self._write_case_fixture(
+            "bad-prompt-desc",
+            case_yaml=case_yaml,
+            prompt_md=prompt_md,
+        )
+        expected_path_fragment = "prompt.md"
+        unexpected_path_fragment = "case.yaml"
+
+        # Act & Assert
+        with self.assertRaises(CaseLoadError) as ctx:
+            load_case(case_dir)
+        message = str(ctx.exception)
+        self.assertIn(expected_path_fragment, message)
+        self.assertNotIn(unexpected_path_fragment, message)
+
+    def test_LoadCase_InvalidHexEscapeInDoubleQuotedScalar_RaisesCaseLoadError(self) -> None:
+        # Arrange
+        bad_escapes = ("\\x-1", "\\Uffffffff")
+
+        # Act & Assert
+        for idx, escape_seq in enumerate(bad_escapes):
+            with self.subTest(escape=escape_seq):
+                bad_yaml = (
+                    'schema_version: "1.1"\n'
+                    f"name: bad-escape-{idx}\n"
+                    f'description: "{escape_seq}"\n'
+                    "context:\n"
+                    "  scaffold_script: scaffold.sh\n"
+                )
+                case_dir = self._write_case_fixture(
+                    f"bad-escape-{idx}",
+                    case_yaml=bad_yaml,
+                )
+                with self.assertRaises(CaseLoadError):
+                    load_case(case_dir)
 
 
 if __name__ == "__main__":

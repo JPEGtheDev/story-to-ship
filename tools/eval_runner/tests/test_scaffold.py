@@ -204,6 +204,53 @@ class TestStageWorkspaceIsolation(_ScaffoldFixtureMixin, unittest.TestCase):
             expected_status,
         )
 
+    def test_StageWorkspace_RelativeCaseDirShadowedInCwd_ResolvesAgainstRepoRoot(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        cwd_dir = root / "cwd"
+        repo_root = root / "repo"
+        base_tmp = root / "tmp"
+        host_home = root / "host_home"
+        rel_case_dir = Path("evals") / "rel-case"
+        for d in (cwd_dir / rel_case_dir, repo_root / rel_case_dir, base_tmp, host_home):
+            d.mkdir(parents=True, exist_ok=True)
+        (cwd_dir / rel_case_dir / "scaffold.sh").write_text(
+            "#!/usr/bin/env bash\nset -eu\nprintf 'from_cwd\\n' > origin.txt\n",
+            encoding="utf-8",
+        )
+        (repo_root / rel_case_dir / "scaffold.sh").write_text(
+            "#!/usr/bin/env bash\nset -eu\nprintf 'from_repo\\n' > origin.txt\n",
+            encoding="utf-8",
+        )
+        case = CaseSpec(
+            name="rel-case",
+            schema_version="1.1",
+            case_dir=str(rel_case_dir),
+            scaffold_script="scaffold.sh",
+            prompt="Run the task.",
+            max_turns=3,
+            allowed_tools=("Read", "Bash"),
+            graders=(),
+        )
+        expected_origin = "from_repo\n"
+        prev_cwd = Path.cwd()
+        os.chdir(cwd_dir)
+        self.addCleanup(os.chdir, prev_cwd)
+
+        # Act
+        staged = stage_workspace(
+            case,
+            repo_root=repo_root,
+            base_tmp=base_tmp,
+            host_home=host_home,
+        )
+
+        # Assert
+        self.assertEqual(
+            (staged.workspace_dir / "origin.txt").read_text(encoding="utf-8"),
+            expected_origin,
+        )
+
     def test_StageWorkspace_ScaffoldRunsInWorkspace_LeavesRepoRootAndCaseDirUnmodified(self) -> None:
         # Arrange
         case, repo_root, base_tmp, host_home = self._make_stage_inputs(
@@ -288,6 +335,39 @@ class TestStageWorkspaceAuthSymlinks(_ScaffoldFixtureMixin, unittest.TestCase):
             self.assertFalse(entry.is_symlink())
             self.assertFalse(entry.exists())
 
+    def test_StageWorkspace_RelativeHostHome_CreatesWorkingAbsoluteAuthSymlinks(self) -> None:
+        # Arrange
+        case, repo_root, base_tmp, _ = self._make_stage_inputs(
+            "#!/usr/bin/env bash\nset -eu\n"
+        )
+        parent_dir = self._create_temp_dir()
+        rel_host_home = Path("rel-host-home")
+        claude_dir = parent_dir / rel_host_home / ".claude"
+        claude_dir.mkdir(parents=True)
+        expected_settings = '{"theme":"dark"}\n'
+        (claude_dir / "settings.json").write_text(expected_settings, encoding="utf-8")
+        prev_cwd = Path.cwd()
+        os.chdir(parent_dir)
+        self.addCleanup(os.chdir, prev_cwd)
+
+        # Act
+        staged = stage_workspace(
+            case,
+            repo_root=repo_root,
+            base_tmp=base_tmp,
+            host_home=rel_host_home,
+        )
+        staged_claude = staged.home_dir / ".claude"
+        raw_link_target = os.readlink(staged_claude)
+
+        # Assert
+        self.assertTrue(staged_claude.is_symlink())
+        self.assertTrue(Path(raw_link_target).is_absolute())
+        self.assertEqual(
+            (staged_claude / "settings.json").read_text(encoding="utf-8"),
+            expected_settings,
+        )
+
 
 class TestStageWorkspaceErrors(_ScaffoldFixtureMixin, unittest.TestCase):
     """Verify error handling for failing or timed-out scaffold scripts."""
@@ -329,6 +409,39 @@ class TestStageWorkspaceErrors(_ScaffoldFixtureMixin, unittest.TestCase):
                 base_tmp=base_tmp,
                 host_home=host_home,
                 timeout_seconds=timeout_seconds,
+            )
+
+    def test_StageWorkspace_NonZeroScaffoldExit_DeletesRunRootOnError(self) -> None:
+        # Arrange
+        case, repo_root, base_tmp, host_home = self._make_stage_inputs(
+            "#!/usr/bin/env bash\nexit 17\n"
+        )
+        expected_remaining_entries: list[Path] = []
+
+        # Act & Assert
+        with self.assertRaises(ScaffoldError):
+            stage_workspace(
+                case,
+                repo_root=repo_root,
+                base_tmp=base_tmp,
+                host_home=host_home,
+            )
+        self.assertEqual(list(base_tmp.iterdir()), expected_remaining_entries)
+
+    def test_StageWorkspace_MissingScaffoldScript_RaisesScaffoldError(self) -> None:
+        # Arrange
+        case, repo_root, base_tmp, host_home = self._make_stage_inputs(
+            "#!/usr/bin/env bash\nset -eu\n"
+        )
+        (Path(case.case_dir) / "scaffold.sh").unlink()
+
+        # Act & Assert
+        with self.assertRaises(ScaffoldError):
+            stage_workspace(
+                case,
+                repo_root=repo_root,
+                base_tmp=base_tmp,
+                host_home=host_home,
             )
 
 
@@ -399,25 +512,46 @@ class TestCaptureSnapshot(_ScaffoldFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(actual_snapshot, expected_snapshot)
 
-    def test_CaptureSnapshot_RelativeParentTraversal_RaisesScaffoldOrValueError(self) -> None:
+    def test_CaptureSnapshot_RelativeParentTraversal_RaisesScaffoldError(self) -> None:
         # Arrange
         workspace_dir = self._create_temp_dir()
         traversal_paths = ["../secret.txt"]
-        expected_errors = (ScaffoldError, ValueError)
 
         # Act & Assert
-        with self.assertRaises(expected_errors):
+        with self.assertRaises(ScaffoldError):
             capture_snapshot(workspace_dir, traversal_paths)
 
-    def test_CaptureSnapshot_AbsolutePath_RaisesScaffoldOrValueError(self) -> None:
+    def test_CaptureSnapshot_AbsolutePath_RaisesScaffoldError(self) -> None:
         # Arrange
         workspace_dir = self._create_temp_dir()
         absolute_paths = ["/etc/hosts"]
-        expected_errors = (ScaffoldError, ValueError)
 
         # Act & Assert
-        with self.assertRaises(expected_errors):
+        with self.assertRaises(ScaffoldError):
             capture_snapshot(workspace_dir, absolute_paths)
+
+    def test_CaptureSnapshot_EmptyRelPath_RaisesScaffoldError(self) -> None:
+        # Arrange
+        workspace_dir = self._create_temp_dir()
+        empty_paths = [""]
+
+        # Act & Assert
+        with self.assertRaises(ScaffoldError):
+            capture_snapshot(workspace_dir, empty_paths)
+
+    def test_CaptureSnapshot_SymlinkEscapingWorkspace_RaisesScaffoldError(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        workspace_dir = root / "workspace"
+        workspace_dir.mkdir()
+        outside_file = root / "outside-secret.txt"
+        outside_file.write_text("secret\n", encoding="utf-8")
+        (workspace_dir / "escape.txt").symlink_to(outside_file)
+        symlink_paths = ["escape.txt"]
+
+        # Act & Assert
+        with self.assertRaises(ScaffoldError):
+            capture_snapshot(workspace_dir, symlink_paths)
 
 
 class TestStagedWorkspaceCleanup(_ScaffoldFixtureMixin, unittest.TestCase):

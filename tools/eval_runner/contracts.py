@@ -3,10 +3,113 @@
 from __future__ import annotations
 
 import copy
+import os
+import re
+import shutil
+from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 SCHEMA_VERSION = "1.0"
+
+REGEX_FLAG_MAP: MappingProxyType[str, int] = MappingProxyType(
+    {
+        "i": re.IGNORECASE,
+        "m": re.MULTILINE,
+        "s": re.DOTALL,
+        "x": re.VERBOSE,
+    }
+)
+RATE_LIMIT_RE = re.compile(
+    r"(?<!\d)429(?!\d)|rate[\s_-]?limit|quota[\s_-]?exceeded|usage[\s_-]?limit|too many requests",
+    re.IGNORECASE,
+)
+
+
+def is_rate_limited(text: str) -> bool:
+    """Return whether raw harness or judge output indicates an upstream rate limit."""
+    return bool(text) and RATE_LIMIT_RE.search(text) is not None
+
+
+def _is_executable_file(path: Path) -> bool:
+    """Return True when path is an existing executable regular file."""
+    return path.is_file() and os.access(path, os.X_OK)
+
+
+def _resolve_on_path(executable: str) -> Path | None:
+    """Resolve an executable name on PATH, returning None if absent or non-executable."""
+    located = shutil.which(executable)
+    if located is None:
+        return None
+    located_path = Path(located)
+    return located_path.resolve() if _is_executable_file(located_path) else None
+
+
+def resolve_cli_binary(
+    binary_name: str,
+    binary_path: Path | str | None,
+    error_cls: type[Exception],
+) -> Path:
+    """Resolve explicit binary_path or locate binary_name on PATH or ~/.local/bin."""
+    if binary_path is not None:
+        raw_path = os.fspath(binary_path)
+        if not raw_path:
+            raise error_cls(f"missing {binary_name} binary: empty path")
+        if "/" in raw_path or os.sep in raw_path:
+            candidate = Path(raw_path)
+            if _is_executable_file(candidate):
+                return candidate.resolve()
+            raise error_cls(f"missing {binary_name} binary: {raw_path}")
+        resolved = _resolve_on_path(raw_path)
+        if resolved is not None:
+            return resolved
+        raise error_cls(f"missing {binary_name} binary: {raw_path}")
+
+    resolved = _resolve_on_path(binary_name)
+    if resolved is not None:
+        return resolved
+
+    fallback = Path.home() / ".local" / "bin" / binary_name
+    if _is_executable_file(fallback):
+        return fallback.resolve()
+
+    raise error_cls(f"missing {binary_name} binary on PATH or {fallback}")
+
+
+def coerce_text(value: str | bytes | None) -> str:
+    """Convert optional subprocess output to str using UTF-8 replacement."""
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value
+
+
+def utc_timestamp_now() -> str:
+    """Return the current UTC timestamp formatted as ISO-8601 with Z suffix."""
+    return (
+        datetime.now(timezone.utc)
+        .replace(microsecond=0)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
+
+
+def build_isolated_child_env(
+    home_dir: Path,
+    base_env: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    """Build sanitized child environment with HOME, <home_dir>/bin on PATH, and no API key."""
+    env = dict(os.environ if base_env is None else base_env)
+    env.pop("ANTHROPIC_API_KEY", None)
+    env["HOME"] = str(home_dir)
+    bin_dir = str(Path(home_dir) / "bin")
+    existing_path = env.get("PATH", "")
+    env["PATH"] = f"{bin_dir}{os.pathsep}{existing_path}" if existing_path else bin_dir
+    return env
 
 
 class RateLimitError(Exception):

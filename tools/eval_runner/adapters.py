@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -15,14 +14,20 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from .contracts import SCHEMA_VERSION, CanonicalTrace, CaseSpec, ToolInvocation
+from .contracts import (
+    RATE_LIMIT_RE,
+    SCHEMA_VERSION,
+    CanonicalTrace,
+    CaseSpec,
+    ToolInvocation,
+    build_isolated_child_env,
+    coerce_text,
+    is_rate_limited,
+    resolve_cli_binary,
+)
 from .scaffold import StagedWorkspace, capture_snapshot
 
 _VALID_ARMS: tuple[str, ...] = ("with", "without")
-_RATE_LIMIT_RE = re.compile(
-    r"(?<!\d)429(?!\d)|rate[\s_-]?limit|quota[\s_-]?exceeded|usage[\s_-]?limit|too many requests",
-    re.IGNORECASE,
-)
 _SKILL_MD_PATH_RE = re.compile(r"(?:^|[/\\])skills[/\\]([^/\\]+)[/\\]SKILL\.md$")
 _EDIT_KEY_ORDER: tuple[str, ...] = ("file_path", "old_string", "new_string")
 _AGY_TOOL_MAPPINGS: MappingProxyType[str, tuple[str, tuple[tuple[str, str], ...]]] = (
@@ -93,69 +98,10 @@ class HarnessAdapter(ABC):
         raise NotImplementedError
 
 
-def _is_executable_file(path: Path) -> bool:
-    """Return True when path is an existing executable regular file."""
-    return path.is_file() and os.access(path, os.X_OK)
-
-
-def _resolve_on_path(executable: str) -> Path | None:
-    """Resolve an executable name on PATH, returning None if absent or non-executable."""
-    located = shutil.which(executable)
-    if located is None:
-        return None
-    located_path = Path(located)
-    return located_path.resolve() if _is_executable_file(located_path) else None
-
-
-def _resolve_explicit_binary(name: str, binary_path: str) -> Path:
-    """Resolve an explicit binary_path as a filesystem path or PATH command."""
-    if not binary_path:
-        raise MissingBinaryError(f"missing {name} binary: empty path")
-    if "/" in binary_path or os.sep in binary_path:
-        candidate = Path(binary_path)
-        if _is_executable_file(candidate):
-            return candidate.resolve()
-        raise MissingBinaryError(f"missing {name} binary: {binary_path}")
-    resolved = _resolve_on_path(binary_path)
-    if resolved is not None:
-        return resolved
-    raise MissingBinaryError(f"missing {name} binary: {binary_path}")
-
-
-def _resolve_binary(name: str, binary_path: str | None = None) -> Path:
-    """Resolve an explicit binary_path or locate name on PATH or ~/.local/bin."""
-    if binary_path is not None:
-        return _resolve_explicit_binary(name, binary_path)
-
-    resolved = _resolve_on_path(name)
-    if resolved is not None:
-        return resolved
-
-    fallback = Path.home() / ".local" / "bin" / name
-    if _is_executable_file(fallback):
-        return fallback.resolve()
-
-    raise MissingBinaryError(f"missing {name} binary on PATH or {fallback}")
-
-
 def _validate_arm(arm: str) -> None:
     """Validate that arm is one of the supported eval arms."""
     if arm not in _VALID_ARMS:
         raise AdapterError(f"unsupported eval arm {arm!r}; expected one of {_VALID_ARMS}")
-
-
-def _build_run_env(staged: StagedWorkspace) -> dict[str, str]:
-    """Build sanitized child environment with staged HOME and PATH."""
-    env = dict(os.environ)
-    env.pop("ANTHROPIC_API_KEY", None)
-    env["HOME"] = str(staged.home_dir)
-    existing_path = env.get("PATH", "")
-    env["PATH"] = (
-        f"{staged.bin_dir}{os.pathsep}{existing_path}"
-        if existing_path
-        else str(staged.bin_dir)
-    )
-    return env
 
 
 def _snapshot_case_files(
@@ -173,15 +119,6 @@ def _snapshot_case_files(
     if not rel_paths:
         return None
     return capture_snapshot(workspace_dir, rel_paths)
-
-
-def _coerce_text(raw: str | bytes | None) -> str:
-    """Convert optional subprocess output to str using UTF-8 replacement."""
-    if raw is None:
-        return ""
-    if isinstance(raw, bytes):
-        return raw.decode("utf-8", errors="replace")
-    return raw
 
 
 def _normalize_tool_input(tool_name: str, raw_input: dict[str, Any]) -> dict[str, Any]:
@@ -321,7 +258,7 @@ def _normalize_agy_tool(raw_name: str, params: dict[str, Any]) -> tuple[ToolInvo
 
     canonical_tool, field_map = spec
     normalized_input = {
-        dst_key: str(params.get(src_key, ""))
+        dst_key: "" if (val := params.get(src_key)) is None else str(val)
         for dst_key, src_key in field_map
     }
     primary = ToolInvocation(tool=canonical_tool, input=normalized_input)
@@ -373,6 +310,22 @@ def _agy_tool_step_key(
     return key
 
 
+def _shift_seen_step_indices(
+    seen_steps: dict[tuple[Any, Any], tuple[list[int], list[int]]],
+    inv_insert_at: int,
+    trace_insert_at: int,
+    shift: int,
+) -> None:
+    """Shift stored step indices at or after insertion points by shift."""
+    for prev_inv_indices, prev_trace_indices in seen_steps.values():
+        prev_inv_indices[:] = [
+            idx + shift if idx >= inv_insert_at else idx for idx in prev_inv_indices
+        ]
+        prev_trace_indices[:] = [
+            idx + shift if idx >= trace_insert_at else idx for idx in prev_trace_indices
+        ]
+
+
 def _update_agy_step_entry(
     normalized: tuple[ToolInvocation, ...],
     inv_indices: list[int],
@@ -394,15 +347,7 @@ def _update_agy_step_entry(
     extra = normalized[overlap:]
     inv_insert_at = inv_indices[-1] + 1
     trace_insert_at = trace_indices[-1] + 1
-    shift = len(extra)
-
-    for prev_inv_indices, prev_trace_indices in seen_steps.values():
-        for j, idx in enumerate(prev_inv_indices):
-            if idx >= inv_insert_at:
-                prev_inv_indices[j] = idx + shift
-        for j, idx in enumerate(prev_trace_indices):
-            if idx >= trace_insert_at:
-                prev_trace_indices[j] = idx + shift
+    _shift_seen_step_indices(seen_steps, inv_insert_at, trace_insert_at, len(extra))
 
     for offset, inv in enumerate(extra):
         inv_pos = inv_insert_at + offset
@@ -411,6 +356,51 @@ def _update_agy_step_entry(
         trace_lines.insert(trace_pos, _format_tool_use_line(inv))
         inv_indices.append(inv_pos)
         trace_indices.append(trace_pos)
+
+
+def _record_agy_tool_step(
+    event: dict[str, Any],
+    step_update: dict[str, Any],
+    invocations: list[ToolInvocation],
+    trace_lines: list[str],
+    seen_steps: dict[tuple[Any, Any], tuple[list[int], list[int]]],
+) -> None:
+    """Record or update an Antigravity tool step_update in canonical trace lists."""
+    tool_call = _extract_agy_tool_call(step_update)
+    if tool_call is None:
+        return
+    normalized = _normalize_agy_tool(*tool_call)
+    step_key = _agy_tool_step_key(event, step_update)
+    if step_key is not None and step_key in seen_steps:
+        inv_indices, trace_indices = seen_steps[step_key]
+        _update_agy_step_entry(
+            normalized,
+            inv_indices,
+            trace_indices,
+            invocations,
+            trace_lines,
+            seen_steps,
+        )
+        return
+
+    inv_start = len(invocations)
+    trace_start = len(trace_lines)
+    _record_tool_invocations(normalized, invocations, trace_lines)
+    if step_key is not None:
+        seen_steps[step_key] = (
+            list(range(inv_start, len(invocations))),
+            list(range(trace_start, len(trace_lines))),
+        )
+
+
+def _flush_pending_text(pending_text: list[str], trace_lines: list[str]) -> None:
+    """Flush buffered streamed text deltas as a single trace line."""
+    if not pending_text:
+        return
+    joined = "".join(pending_text)
+    if joined:
+        trace_lines.append(joined)
+    pending_text.clear()
 
 
 def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]:
@@ -422,23 +412,16 @@ def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]
     result_responses: list[str] = []
     seen_steps: dict[tuple[Any, Any], tuple[list[int], list[int]]] = {}
 
-    def _flush_pending() -> None:
-        if pending_text:
-            joined = "".join(pending_text)
-            if joined:
-                trace_lines.append(joined)
-            pending_text.clear()
-
     for event in _iter_ndjson_dicts(stdout_text):
         event_kind = event.get("event")
         if event_kind == "result":
-            _flush_pending()
+            _flush_pending_text(pending_text, trace_lines)
             response = _extract_agy_result_response(event)
             if response is not None:
                 result_responses.append(response)
             continue
         if event_kind == "error" or event.get("type") == "error":
-            _flush_pending()
+            _flush_pending_text(pending_text, trace_lines)
             _record_error_line(event, trace_lines)
             continue
         if event_kind != "step_update":
@@ -448,38 +431,15 @@ def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]
             continue
         step_type = step_update.get("step_type")
         if step_type == "tool":
-            _flush_pending()
-            tool_call = _extract_agy_tool_call(step_update)
-            if tool_call is None:
-                continue
-            normalized = _normalize_agy_tool(*tool_call)
-            step_key = _agy_tool_step_key(event, step_update)
-            if step_key is not None and step_key in seen_steps:
-                inv_indices, trace_indices = seen_steps[step_key]
-                _update_agy_step_entry(
-                    normalized,
-                    inv_indices,
-                    trace_indices,
-                    invocations,
-                    trace_lines,
-                    seen_steps,
-                )
-            else:
-                inv_start = len(invocations)
-                trace_start = len(trace_lines)
-                _record_tool_invocations(normalized, invocations, trace_lines)
-                if step_key is not None:
-                    seen_steps[step_key] = (
-                        list(range(inv_start, len(invocations))),
-                        list(range(trace_start, len(trace_lines))),
-                    )
+            _flush_pending_text(pending_text, trace_lines)
+            _record_agy_tool_step(event, step_update, invocations, trace_lines, seen_steps)
         elif step_type == "agent_response":
             delta = step_update.get("text_delta")
             if isinstance(delta, str) and delta:
                 text_chunks.append(delta)
                 pending_text.append(delta)
 
-    _flush_pending()
+    _flush_pending_text(pending_text, trace_lines)
     streamed_text = "".join(text_chunks)
     combined_result = "\n".join(result_responses)
     final_message = combined_result if combined_result.strip() else streamed_text
@@ -495,7 +455,7 @@ def _run_harness_subprocess(
     timeout_seconds: int,
 ) -> tuple[int, str, str, bool]:
     """Run a harness CLI command inside staged workspace and return process outputs."""
-    env = _build_run_env(staged)
+    env = build_isolated_child_env(staged.home_dir)
     try:
         completed = subprocess.run(
             cmd,
@@ -510,7 +470,7 @@ def _run_harness_subprocess(
         )
         return completed.returncode, completed.stdout, completed.stderr, False
     except subprocess.TimeoutExpired as exc:
-        return -1, _coerce_text(exc.stdout), _coerce_text(exc.stderr), True
+        return -1, coerce_text(exc.stdout), coerce_text(exc.stderr), True
     except OSError as exc:
         raise AdapterError(f"failed to execute {harness_name}: {exc}") from exc
 
@@ -596,7 +556,7 @@ class ClaudeAdapter(HarnessAdapter):
 
     def check_available(self, binary_path: str | None = None) -> Path:
         """Return the resolved path to the claude binary."""
-        return _resolve_binary(self.name, binary_path)
+        return resolve_cli_binary(self.name, binary_path, MissingBinaryError)
 
     def run(
         self,
@@ -646,7 +606,7 @@ class AgyAdapter(HarnessAdapter):
 
     def check_available(self, binary_path: str | None = None) -> Path:
         """Return the resolved path to the agy binary."""
-        return _resolve_binary(self.name, binary_path)
+        return resolve_cli_binary(self.name, binary_path, MissingBinaryError)
 
     def run(
         self,
@@ -709,11 +669,6 @@ def list_adapters() -> tuple[str, ...]:
     return tuple(sorted(_ADAPTERS))
 
 
-def is_rate_limited(text: str) -> bool:
-    """Return whether raw harness output indicates an upstream rate limit."""
-    return bool(text) and _RATE_LIMIT_RE.search(text) is not None
-
-
 def _is_error_stream_event(event: dict[str, Any]) -> bool:
     """Return True when a parsed stream-json event represents an error condition."""
     if event.get("is_error") is True or event.get("is_api_error_message") is True:
@@ -758,11 +713,7 @@ def _detect_stream_rate_limit(stdout_text: str, stderr_text: str) -> bool:
             continue
 
         if _is_error_stream_event(event):
-            if (
-                event.get("api_error_status") == 429
-                or event.get("error") == "rate_limit"
-                or is_rate_limited(json.dumps(event))
-            ):
+            if event.get("api_error_status") == 429 or is_rate_limited(json.dumps(event)):
                 return True
 
     return False

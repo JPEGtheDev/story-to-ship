@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .contracts import CaseSpec
+from .contracts import CaseSpec, build_isolated_child_env, coerce_text
 
 _AUTH_ENTRY_REL_PATHS: tuple[str, ...] = (
     ".gemini/antigravity-cli",
@@ -111,20 +111,10 @@ def _symlink_host_auth(home_dir: Path, host_home: Path) -> None:
         dest_path.symlink_to(source_path, target_is_directory=source_path.is_dir())
 
 
-def _build_child_env(home_dir: Path, bin_dir: Path) -> dict[str, str]:
-    """Build an isolated subprocess environment for running a case scaffold."""
-    env = dict(os.environ)
-    env.pop("ANTHROPIC_API_KEY", None)
-    env["HOME"] = str(home_dir)
-    existing_path = env.get("PATH", "")
-    env["PATH"] = f"{bin_dir}{os.pathsep}{existing_path}" if existing_path else str(bin_dir)
-    return env
-
-
 def _resolve_scaffold_path(case: CaseSpec, repo_root: Path) -> Path:
     """Resolve the case scaffold script path and confirm it exists."""
     case_dir = Path(case.case_dir)
-    if not case_dir.is_absolute() and not case_dir.exists():
+    if not case_dir.is_absolute():
         case_dir = Path(repo_root) / case_dir
     scaffold_path = (case_dir / case.scaffold_script).resolve()
     if not scaffold_path.is_file():
@@ -136,10 +126,7 @@ def _resolve_scaffold_path(case: CaseSpec, repo_root: Path) -> Path:
 
 def _format_stderr_detail(raw: str | bytes | None) -> str:
     """Format optional subprocess stderr as a ': <text>' suffix or empty string."""
-    if raw is None:
-        return ""
-    text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
-    stripped = text.strip()
+    stripped = coerce_text(raw).strip()
     return f": {stripped}" if stripped else ""
 
 
@@ -155,6 +142,7 @@ def _run_scaffold_script(
             ["bash", str(scaffold_path)],
             cwd=workspace_dir,
             env=env,
+            stdin=subprocess.DEVNULL,
             timeout=timeout_seconds,
             capture_output=True,
             text=True,
@@ -208,10 +196,12 @@ def stage_workspace(
         bin_dir.mkdir(parents=True, exist_ok=True)
         (home_dir / _GEMINI_CONFIG_REL_PATH).mkdir(parents=True, exist_ok=True)
 
-        effective_host_home = Path(host_home) if host_home is not None else Path.home()
+        effective_host_home = (
+            Path(host_home) if host_home is not None else Path.home()
+        ).resolve()
         _symlink_host_auth(home_dir, effective_host_home)
 
-        env = _build_child_env(home_dir, bin_dir)
+        env = build_isolated_child_env(home_dir)
         scaffold_path = _resolve_scaffold_path(case, repo_root)
         _run_scaffold_script(scaffold_path, workspace_dir, env, timeout_seconds)
     except Exception as exc:

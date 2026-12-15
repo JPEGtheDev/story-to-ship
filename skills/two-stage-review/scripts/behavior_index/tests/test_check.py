@@ -268,10 +268,19 @@ class VerdictCompletenessRules(unittest.TestCase):
         violations = check.check_assignment(TWO_CHUNKS, index, verdicts, SCENARIOS)
         self.assertEqual(violations, ["002#1: no verdict"])
 
-    def test_real_line_for_chunk_not_in_manifest_needs_verdict(self):
+    def test_real_line_for_chunk_not_in_manifest_needs_no_verdict(self):
         index = INDEX_001_TWO_LINES + INDEX_002_NONE + [INDEX_001_TWO_LINES[0].replace("001", "099", 1)]
         violations = check.check_assignment(TWO_CHUNKS, index, VERDICTS_OK, SCENARIOS)
-        self.assertEqual(violations, ["099#1: no verdict"])
+        self.assertEqual(violations, [])
+
+    def test_real_line_for_chunk_not_in_manifest_without_verdict_gives_no_violation(self):
+        # Arrange
+        index = [INDEX_001_TWO_LINES[0], INDEX_001_TWO_LINES[0].replace("001", "099", 1)]
+        verdicts = ["001#1 | raised"]
+        # Act
+        violations = check.check_assignment(ONE_CHUNK, index, verdicts, SCENARIOS)
+        # Assert
+        self.assertEqual(violations, [])
 
     def test_verdict_for_real_line_of_chunk_not_in_manifest_is_named(self):
         index = INDEX_001_TWO_LINES + INDEX_002_NONE + [INDEX_001_TWO_LINES[0].replace("001", "099", 1)]
@@ -380,6 +389,14 @@ class LocationRules(unittest.TestCase):
             ONE_CHUNK, [REMOVED_LINE], ["001#1 | raised"], SCENARIOS
         )
         self.assertEqual(violations, [])
+
+    def test_location_listing_two_paths_with_comma_is_named(self):
+        # Arrange
+        line = _real_line("a.py, b.py:7")
+        # Act
+        violations = check.check_assignment(ONE_CHUNK, [line], ["001#1 | raised"], SCENARIOS)
+        # Assert
+        self.assertEqual(violations, [f"{line}: malformed location"])
 
 
 class PassingAssignments(unittest.TestCase):
@@ -705,6 +722,32 @@ class NoteLineRules(unittest.TestCase):
             with self.subTest(case=label):
                 violations = check.check_assignment(manifest, index, verdicts, SCENARIOS)
                 self.assertEqual(violations, expected)
+
+
+class IndexerReplyHeaders(unittest.TestCase):
+    def test_headers_and_footer_around_none_line_give_no_violation(self):
+        # Arrange
+        index = ["Class: Pricing", "Case: Bulk", "001 | none", "Limitations: none", "Folder: prepared", "END"]
+        # Act
+        violations = check.check_assignment(ONE_CHUNK, index, [], SCENARIOS)
+        # Assert
+        self.assertEqual(violations, [])
+
+    def test_headers_and_footer_around_one_real_line_with_verdict_give_no_violation(self):
+        # Arrange
+        index = [
+            "Class: Pricing",
+            "Case: Bulk",
+            INDEX_001_TWO_LINES[0],
+            "Limitations: none",
+            "Folder: prepared",
+            "END",
+        ]
+        verdicts = ["001#1 | raised"]
+        # Act
+        violations = check.check_assignment(ONE_CHUNK, index, verdicts, SCENARIOS)
+        # Assert
+        self.assertEqual(violations, [])
 
 
 if __name__ == "__main__":

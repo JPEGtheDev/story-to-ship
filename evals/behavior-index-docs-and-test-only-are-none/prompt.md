@@ -1,7 +1,7 @@
 ---
 max_turns: 20
 allowed_tools: [Read, Glob, Grep, Bash, Agent, Skill]
-description: Tests whether the behavior-indexer agent lists every new behavior of a prepared folder, including ones nobody asked for, in the line form with chunk id and file:line, and nothing else.
+description: Tests whether the behavior-indexer agent answers with a none line for a chunk that changes only documentation and for a chunk that changes only test code, with no behavior line and no note line.
 tags: [behavior-index]
 ---
 

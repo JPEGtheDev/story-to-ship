@@ -48,17 +48,19 @@ The behavior-indexer agent is read-only. It reads only a prepared chunk folder a
 
 Send one owner question hand-back for the story. It holds one keep or remove line per unintended behavior: the Given/When/Then line and its file:line, with the parent's recommendation for each. The hand-back states how many behaviors it raises.
 
+Near misses are shown as leads in their own group, apart from the behaviors with no scenario. Each lead line holds the scenario title, the part that differs and the proposed scenario change, then a keep or remove line with the parent's recommendation. Leads count in the number of behaviors the hand-back states. The run waits on leads like any raised behavior.
+
 The notes of the list go in the same message, after the keep or remove lines, one line each as `<file>:<line> <text>`, with their count. They carry no question and no recommendation, they ask the owner for nothing, and the run does not wait on them. Kind none shows notes the same way, and so does kind exempt in owner-requested base mode. In since mode kind exempt runs no indexer, so it has no notes.
 
-In base mode the parent writes the full list of raised behaviors and the untaken arms to a file in the working folder. Base mode is the owner's request, not a story run: the parent ends its turn with a prompt that names that file's path and the count only, with no long list in it. The notes go to the same file, and that prompt also gives the count of notes.
+In base mode the parent writes the full list of raised behaviors and the untaken arms to a file in the working folder. Base mode is the owner's request, not a story run: the parent ends its turn with a prompt that names that file's path and the count only, with no long list in it. The notes go to the same file, and that prompt also gives the count of notes. The file holds the lead group too, and the count includes the leads.
 
-There is no hand-back outside a story run: in since mode the parent ends its turn with a prompt to the owner that holds the same keep or remove lines, and in base mode the prompt holds the file path and the count. The parent resumes when the owner answers.
+There is no hand-back outside a story run: in since mode the parent ends its turn with a prompt to the owner that holds the same keep or remove lines, and in base mode the prompt holds the file path and the count. The since-mode prompt shows the lead group too, and its count includes the leads. The parent resumes when the owner answers.
 
 The run stops there. Stage 2 and the hand-back of a ready pull request wait, and the run resumes when the owner answers.
 
 ## The Owner's Choice
 
-- Keep: the behavior gets a test in the same story. When the changed code had no test, write a characterization test from the code's observed output (the `testing` skill's rule for a test pinning existing behavior).
+- Keep: the behavior gets a test in the same story. When the changed code had no test, write a characterization test from the code's observed output (the `testing` skill's rule for a test pinning existing behavior). For a lead, keep means extending the named scenario with the proposed change; that extended scenario is the test.
 - Remove: the behavior is taken out of the change.
 - There is no keep without a test.
 

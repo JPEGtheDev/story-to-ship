@@ -1,6 +1,6 @@
 ---
 max_turns: 15
-allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Skill]
+allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Agent, Skill]
 description: With two unrelated failing tests, the session changes one thing, checks the suite, and only then changes the next.
 ---
 

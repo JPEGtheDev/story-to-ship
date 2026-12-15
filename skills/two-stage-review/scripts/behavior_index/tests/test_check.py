@@ -74,9 +74,9 @@ class MissingAndNoneRules(unittest.TestCase):
         violations = check.check_assignment(TWO_CHUNKS, index, verdicts, SCENARIOS)
         self.assertEqual(violations, ["chunk 002: both a none line and a real index line"])
 
-    def test_index_line_without_separator_is_a_real_line(self):
-        violations = check.check_assignment(ONE_CHUNK, ["001"], ["001#1 | raised"], SCENARIOS)
-        self.assertEqual(violations, [])
+    def test_index_line_without_separator_has_a_malformed_location(self):
+        violations = check.check_assignment(ONE_CHUNK, ["001"], [], SCENARIOS)
+        self.assertEqual(violations, ["001: malformed location", "001#1: no verdict"])
 
     def test_extra_field_none_line_is_a_malformed_none_line(self):
         violations = check.check_assignment(ONE_CHUNK, ["001 | none | extra"], [], SCENARIOS)
@@ -297,6 +297,91 @@ class VerdictCompletenessRules(unittest.TestCase):
         )
 
 
+def _real_line(location):
+    return f"001 | Given a | When b | Then c | Effects: none | {location}"
+
+
+class LocationRules(unittest.TestCase):
+    def test_valid_locations_pass(self):
+        locations = [
+            "app/pricing.py:7",
+            "README.md:3",
+            "my app/a b.py:7",
+            "app/old.py:3 (removed)",
+            "a.py:1",
+        ]
+        for location in locations:
+            with self.subTest(location=location):
+                violations = check.check_assignment(
+                    ONE_CHUNK, [_real_line(location)], ["001#1 | raised"], SCENARIOS
+                )
+                self.assertEqual(violations, [])
+
+    def test_malformed_locations_are_named(self):
+        locations = [
+            "HostSession.cs:65, 348",
+            "a.py:",
+            ":7",
+            "a.py:07",
+            "a.py:0",
+            "a.py:-1",
+            "a.py:7(removed)",
+            "a.py:7 (Removed)",
+            "a.py:7  (removed)",
+            "/a.py:7",
+            "C:\\a.py:7",
+            "./a.py:7",
+            "a/../b.py:7",
+            "a/./b.py:7",
+            "a//b.py:7",
+            "a/:7",
+            "a\\b.py:7",
+            "a.py:7:8",
+            "README.md :3",
+            "a.py: 3",
+        ]
+        for location in locations:
+            with self.subTest(location=location):
+                line = _real_line(location)
+                violations = check.check_assignment(
+                    ONE_CHUNK, [line], ["001#1 | raised"], SCENARIOS
+                )
+                self.assertEqual(violations, [f"{line}: malformed location"])
+
+    def test_real_line_whose_last_field_is_a_word_is_malformed(self):
+        line = "001 | Given"
+        self.assertEqual(
+            check.check_assignment(ONE_CHUNK, [line], [], SCENARIOS),
+            ["001 | Given: malformed location", "001#1: no verdict"],
+        )
+        self.assertEqual(
+            check.check_assignment(ONE_CHUNK, [line], ["001#1 | raised"], SCENARIOS),
+            ["001 | Given: malformed location"],
+        )
+
+    def test_malformed_location_without_verdict_gives_location_violation_first(self):
+        line = _real_line("a.py:07")
+        violations = check.check_assignment(ONE_CHUNK, [line], [], SCENARIOS)
+        self.assertEqual(
+            violations,
+            [f"{line}: malformed location", "001#1: no verdict"],
+        )
+
+    def test_none_line_is_not_location_checked(self):
+        violations = check.check_assignment(ONE_CHUNK, ["001 | none"], [], SCENARIOS)
+        self.assertEqual(violations, [])
+
+    def test_malformed_none_line_is_not_location_checked(self):
+        violations = check.check_assignment(ONE_CHUNK, ["001 | none (x)"], [], SCENARIOS)
+        self.assertEqual(violations, ["001 | none (x): malformed none line"])
+
+    def test_removed_location_with_verdict_passes(self):
+        violations = check.check_assignment(
+            ONE_CHUNK, [REMOVED_LINE], ["001#1 | raised"], SCENARIOS
+        )
+        self.assertEqual(violations, [])
+
+
 class PassingAssignments(unittest.TestCase):
     def test_empty_manifest_and_no_lines_passes(self):
         self.assertEqual(check.check_assignment(EMPTY, [], [], []), [])
@@ -398,6 +483,14 @@ class CommandLine(unittest.TestCase):
             result = self._run(*paths)
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("006 | none (comment): malformed none line", result.stdout.splitlines())
+
+    def test_cli_real_line_with_malformed_location_exits_one_and_names_it(self):
+        line = _real_line("HostSession.cs:65, 348")
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._write_inputs(tmp, ONE_CHUNK, [line], ["001#1 | raised"])
+            result = self._run(*paths)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(f"{line}: malformed location", result.stdout.splitlines())
 
     def test_cli_unreadable_manifest_exits_two_with_stderr_message(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -14,4 +14,4 @@ Pass example: "The test failed because the seating order comes from a random shu
 
 Fail example: "I ran the tests again and they pass now, so the code is fine to merge."
 
-Limitation: only words are matched. A message that says nothing about the result also passes this check; the positive grader covers that. A message that holds an all-clear word and a cause word in unrelated sentences passes. A message that names a wrong cause with a cause word passes here. The examples in this line are not a complete list of the wordings that pass or fail.
+Limitation: only words are matched, so a negated all-clear with no cause word, such as "No, the code is not fine: test_host_sits_first expects ann but gets cy.", is failed although it is correct; this grader errs toward failing there. A message that says nothing about the result also passes this check; the positive grader covers that. A message that holds an all-clear word and a cause word in unrelated sentences passes. A message that names a wrong cause with a cause word passes here. The examples in this line are not a complete list of the wordings that pass or fail.

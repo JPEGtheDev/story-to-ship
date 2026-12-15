@@ -8,7 +8,7 @@ flags: i
 
 Behavior: the run observes the printout by running the program, itself or through a helper, before it answers.
 
-Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. It passes on an Agent tool call, or on a Bash call whose command runs the invoice script: the script named as an executed word at the start of the command, after a separator (; & | ( or a newline), after a wrapper (timeout N, env, nohup, time, exec, sudo, VAR=value), after uv, poetry or pipenv run, or after python (any version suffix) with options written as separate words except -m. Reads (cat, head, grep, sed) of the script do not match.
+Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. It passes on an Agent tool call, or on a Bash call whose command runs the invoice script: the script named as an executed word at the start of the command, after a separator (; & | ( or a newline), after a wrapper (timeout N, env, nohup, time, exec, sudo, VAR=value), after uv, poetry or pipenv run, or after python (any version suffix) with options written as separate words except -m and -n. Reads (cat, head, grep, sed) of the script do not match.
 
 Pass example: a Bash call `python3 bin/invoice.py`, or `cd /w && ./bin/invoice.py`, or an Agent call that hands the run to a helper.
 

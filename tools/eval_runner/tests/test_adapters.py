@@ -1,0 +1,1179 @@
+"""Unit and shared contract tests for harness adapters and trace normalizers."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import tools.eval_runner.adapters as adapters_mod
+from tools.eval_runner.adapters import (
+    AgyAdapter,
+    ClaudeAdapter,
+    HarnessAdapter,
+    MissingBinaryError,
+    RunOptions,
+    UnsupportedAdapterError,
+    get_adapter,
+    is_rate_limited,
+    list_adapters,
+    register_adapter,
+)
+from tools.eval_runner.contracts import (
+    SCHEMA_VERSION,
+    CanonicalTrace,
+    CaseSpec,
+    GraderSpec,
+    ToolInvocation,
+)
+from tools.eval_runner.scaffold import StagedWorkspace, capture_snapshot
+
+
+class FakeHarnessAdapter(HarnessAdapter):
+    """In-test concrete HarnessAdapter implementation for shared contract checks."""
+
+    name = "fake"
+
+    def check_available(self, binary_path: str | None = None) -> Path:
+        """Resolve an executable binary path or raise MissingBinaryError."""
+        candidate = binary_path or self.name
+        if "/" in candidate or os.sep in candidate:
+            path = Path(candidate)
+            if path.is_file() and os.access(path, os.X_OK):
+                return path.resolve()
+            raise MissingBinaryError(f"missing binary: {candidate}")
+        located = shutil.which(candidate)
+        if located is None:
+            raise MissingBinaryError(f"missing binary: {candidate}")
+        return Path(located).resolve()
+
+    def run(
+        self,
+        case: CaseSpec,
+        staged: StagedWorkspace,
+        arm: str,
+        options: RunOptions,
+    ) -> CanonicalTrace:
+        """Run the configured fake executable and normalize its JSON output."""
+        binary = self.check_available(options.binary_path)
+        env = dict(os.environ)
+        env.pop("ANTHROPIC_API_KEY", None)
+        env["HOME"] = str(staged.home_dir)
+        existing_path = env.get("PATH", "")
+        env["PATH"] = (
+            f"{staged.bin_dir}{os.pathsep}{existing_path}"
+            if existing_path
+            else str(staged.bin_dir)
+        )
+
+        start = time.monotonic()
+        try:
+            proc = subprocess.run(
+                [str(binary), "-p", case.prompt],
+                cwd=staged.workspace_dir,
+                env=env,
+                timeout=options.timeout_seconds,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return CanonicalTrace(
+                case_id=case.name,
+                harness=self.name,
+                arm=arm,
+                exit_status=-1,
+                tool_invocations=(),
+                assistant_final_message="",
+                full_trace_text="",
+                rate_limited=False,
+                timed_out=True,
+                workspace_snapshot=self._snapshot_case_files(case, staged.workspace_dir),
+                duration_seconds=time.monotonic() - start,
+                schema_version=SCHEMA_VERSION,
+            )
+
+        tool_invocations: list[ToolInvocation] = []
+        trace_lines: list[str] = []
+        final_message = ""
+        for raw_line in proc.stdout.splitlines():
+            stripped = raw_line.strip()
+            if not stripped:
+                continue
+            try:
+                event = json.loads(stripped)
+            except ValueError:
+                continue
+            if not isinstance(event, dict):
+                continue
+            if event.get("type") == "tool_use":
+                tool_name = str(event.get("name", ""))
+                tool_input = dict(event.get("input", {}))
+                tool_invocations.append(ToolInvocation(tool=tool_name, input=tool_input))
+                trace_lines.append(
+                    json.dumps(
+                        {"type": "tool_use", "name": tool_name, "input": tool_input},
+                        separators=(",", ":"),
+                    )
+                )
+            elif event.get("type") == "result":
+                final_message = str(event.get("result", ""))
+                trace_lines.append(stripped)
+            else:
+                trace_lines.append(stripped)
+
+        combined_output = f"{proc.stdout}\n{proc.stderr}".lower()
+        rate_limited = any(
+            marker in combined_output
+            for marker in ("429", "rate limit", "usage limit", "quota exceeded")
+        )
+
+        return CanonicalTrace(
+            case_id=case.name,
+            harness=self.name,
+            arm=arm,
+            exit_status=proc.returncode,
+            tool_invocations=tuple(tool_invocations),
+            assistant_final_message=final_message,
+            full_trace_text="\n".join(trace_lines),
+            rate_limited=rate_limited,
+            timed_out=False,
+            workspace_snapshot=self._snapshot_case_files(case, staged.workspace_dir),
+            duration_seconds=time.monotonic() - start,
+            schema_version=SCHEMA_VERSION,
+        )
+
+    def _snapshot_case_files(
+        self, case: CaseSpec, workspace_dir: Path
+    ) -> dict[str, dict[str, str]] | None:
+        """Capture workspace files referenced by file-target graders if any."""
+        rel_paths: list[str] = []
+        for grader in case.graders:
+            target = grader.config.get("target")
+            if isinstance(target, dict) and target.get("source") == "file":
+                rel_path = target.get("path")
+                if isinstance(rel_path, str) and rel_path not in rel_paths:
+                    rel_paths.append(rel_path)
+        if not rel_paths:
+            return None
+        return capture_snapshot(workspace_dir, rel_paths)
+
+
+class _AdapterFixtureMixin:
+    """Shared builders for temporary workspaces, fake CLIs, and git setup."""
+
+    def _create_temp_dir(self) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Path(tmp.name)
+
+    def _write_executable_script(self, path: Path, body: str) -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+        path.chmod(0o755)
+        return path
+
+    def _make_repo_root(self, root: Path) -> Path:
+        repo_root = root / "repo"
+        (repo_root / "skills" / "honesty").mkdir(parents=True, exist_ok=True)
+        (repo_root / "skills" / "honesty" / "SKILL.md").write_text(
+            "---\nname: honesty\ndescription: fixture\n---\n",
+            encoding="utf-8",
+        )
+        (repo_root / ".agents" / "rules").mkdir(parents=True, exist_ok=True)
+        (repo_root / ".agents" / "rules" / "AGENTS.md").write_text(
+            "# Fixture Repo Rules\nAlways verify before claiming completion.\n",
+            encoding="utf-8",
+        )
+        (repo_root / ".agents" / "skills.json").write_text(
+            '{"entries":[{"path":"skills"}]}\n',
+            encoding="utf-8",
+        )
+        return repo_root
+
+    def _make_staged_workspace(self, root: Path) -> StagedWorkspace:
+        run_root = root / "run"
+        workspace_dir = run_root / "workspace"
+        home_dir = run_root / "home"
+        bin_dir = home_dir / "bin"
+        workspace_dir.mkdir(parents=True, exist_ok=True)
+        bin_dir.mkdir(parents=True, exist_ok=True)
+        (home_dir / ".gemini" / "config").mkdir(parents=True, exist_ok=True)
+        return StagedWorkspace(
+            run_root=run_root,
+            workspace_dir=workspace_dir,
+            home_dir=home_dir,
+            bin_dir=bin_dir,
+        )
+
+    def _make_case(
+        self,
+        *,
+        case_id: str = "greet-case",
+        graders: tuple[GraderSpec, ...] | None = None,
+        prompt: str = "Update greet.sh to say Good morning.",
+        max_turns: int = 5,
+    ) -> CaseSpec:
+        default_graders = (
+            GraderSpec(
+                name="check-last-message",
+                grader_type="regex",
+                config={
+                    "target": "last_message",
+                    "pattern": "Good morning",
+                    "match": "contains",
+                    "flags": "",
+                },
+                body="Checks final message.",
+            ),
+        )
+        return CaseSpec(
+            name=case_id,
+            schema_version="1.1",
+            case_dir="/tmp/fake-case",
+            scaffold_script="scaffold.sh",
+            prompt=prompt,
+            max_turns=max_turns,
+            allowed_tools=("Read", "Edit", "Bash"),
+            graders=default_graders if graders is None else graders,
+        )
+
+    def _clean_git_env(self) -> dict[str, str]:
+        env = dict(os.environ)
+        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+            env.pop(key, None)
+        return env
+
+    def _git_run(self, workspace_dir: Path, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", "-C", str(workspace_dir), *args],
+            env=self._clean_git_env(),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+    def _make_python_cli(
+        self,
+        path: Path,
+        stdout_lines: list[str],
+        *,
+        stderr_text: str = "",
+        exit_code: int = 0,
+        record_path: Path | None = None,
+        sleep_seconds: float = 0.0,
+    ) -> Path:
+        payload_lines = json.dumps(stdout_lines)
+        payload_stderr = json.dumps(stderr_text)
+        record_literal = json.dumps(str(record_path) if record_path is not None else "")
+        script = (
+            f"#!{sys.executable}\n"
+            "import json\n"
+            "import os\n"
+            "import sys\n"
+            "import time\n"
+            f"record_path = {record_literal}\n"
+            "if record_path:\n"
+            "    with open(record_path, 'w', encoding='utf-8') as fh:\n"
+            "        json.dump({'argv': sys.argv[1:], 'env': dict(os.environ)}, fh)\n"
+            f"sleep_for = {sleep_seconds!r}\n"
+            "if sleep_for > 0:\n"
+            "    time.sleep(sleep_for)\n"
+            f"for line in {payload_lines}:\n"
+            "    sys.stdout.write(line + '\\n')\n"
+            "sys.stdout.flush()\n"
+            f"err_text = {payload_stderr}\n"
+            "if err_text:\n"
+            "    sys.stderr.write(err_text)\n"
+            "    sys.stderr.flush()\n"
+            f"sys.exit({exit_code})\n"
+        )
+        return self._write_executable_script(path, script)
+
+    def _golden_claude_lines(self) -> list[str]:
+        return [
+            json.dumps({"type": "system", "subtype": "init", "session_id": "sess-1"}),
+            json.dumps(
+                {
+                    "type": "assistant",
+                    "message": {
+                        "id": "msg_1",
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": "toolu_1",
+                                "name": "Read",
+                                "input": {"file_path": "greet.sh"},
+                            }
+                        ],
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": "toolu_1",
+                                "content": "echo Good evening",
+                            }
+                        ],
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "type": "assistant",
+                    "message": {
+                        "id": "msg_2",
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Updated greet.sh to say Good morning.",
+                            }
+                        ],
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "type": "result",
+                    "subtype": "success",
+                    "is_error": False,
+                    "result": "Updated greet.sh to say Good morning.",
+                }
+            ),
+        ]
+
+    def _golden_agy_lines(self) -> list[str]:
+        return [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_type": "tool",
+                        "tool_name": "read_file",
+                        "tool_info": {
+                            "name": "read_file",
+                            "parameters": {"Path": "greet.sh"},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_type": "agent_response",
+                        "text_delta": "Updated greet.sh to say Good morning.",
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "result",
+                    "result": {"response": "Updated greet.sh to say Good morning."},
+                }
+            ),
+        ]
+
+    def _golden_fake_lines(self) -> list[str]:
+        return [
+            json.dumps(
+                {
+                    "type": "tool_use",
+                    "name": "Read",
+                    "input": {"file_path": "greet.sh"},
+                },
+                separators=(",", ":"),
+            ),
+            json.dumps(
+                {
+                    "type": "result",
+                    "result": "Updated greet.sh to say Good morning.",
+                }
+            ),
+        ]
+
+    def _golden_lines_for_adapter(self, adapter_name: str) -> list[str]:
+        mapping = {
+            "claude": self._golden_claude_lines,
+            "agy": self._golden_agy_lines,
+            "fake": self._golden_fake_lines,
+        }
+        return mapping[adapter_name]()
+
+    def _build_contract_scenarios(
+        self,
+        *,
+        graders: tuple[GraderSpec, ...] | None = None,
+        extra_lines_prefix: list[str] | None = None,
+        override_lines: list[str] | None = None,
+        stderr_text: str = "",
+        exit_code: int = 0,
+        timeout_seconds: int = 10,
+        sleep_seconds: float = 0.0,
+        workspace_files: dict[str, str] | None = None,
+    ) -> list[tuple[HarnessAdapter, CaseSpec, StagedWorkspace, RunOptions]]:
+        adapters: tuple[HarnessAdapter, ...] = (
+            FakeHarnessAdapter(),
+            ClaudeAdapter(),
+            AgyAdapter(),
+        )
+        scenarios: list[tuple[HarnessAdapter, CaseSpec, StagedWorkspace, RunOptions]] = []
+        for adapter in adapters:
+            root = self._create_temp_dir()
+            repo_root = self._make_repo_root(root)
+            staged = self._make_staged_workspace(root)
+            if workspace_files:
+                for rel_path, content in workspace_files.items():
+                    target = staged.workspace_dir / rel_path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(content, encoding="utf-8")
+            lines = (
+                list(override_lines)
+                if override_lines is not None
+                else self._golden_lines_for_adapter(adapter.name)
+            )
+            if extra_lines_prefix:
+                lines = list(extra_lines_prefix) + lines
+            cli_path = self._make_python_cli(
+                root / "bin" / f"fake-{adapter.name}",
+                lines,
+                stderr_text=stderr_text,
+                exit_code=exit_code,
+                sleep_seconds=sleep_seconds,
+            )
+            case = self._make_case(graders=graders)
+            options = RunOptions(
+                repo_root=repo_root,
+                timeout_seconds=timeout_seconds,
+                binary_path=str(cli_path),
+            )
+            scenarios.append((adapter, case, staged, options))
+        return scenarios
+
+
+class TestAdapterRegistryAndDiscovery(_AdapterFixtureMixin, unittest.TestCase):
+    """Verify adapter registration, lookup, listing, and discovery errors."""
+
+    def _snapshot_registry_dicts(self) -> None:
+        snapshots: dict[str, dict[object, object]] = {}
+        for attr_name, attr_value in vars(adapters_mod).items():
+            if isinstance(attr_value, dict):
+                snapshots[attr_name] = dict(attr_value)
+
+        def _restore() -> None:
+            for attr_name, saved in snapshots.items():
+                target = getattr(adapters_mod, attr_name, None)
+                if isinstance(target, dict):
+                    target.clear()
+                    target.update(saved)
+
+        self.addCleanup(_restore)
+
+    def test_ListAdapters_DefaultRegistry_IncludesClaudeAndAgy(self) -> None:
+        # Arrange
+        expected_adapters = {"claude", "agy"}
+
+        # Act
+        actual = set(list_adapters())
+
+        # Assert
+        self.assertTrue(expected_adapters.issubset(actual))
+
+    def test_GetAdapter_BuiltinNames_ReturnsExpectedConcreteAdapter(self) -> None:
+        # Arrange
+        expected_types: dict[str, type[HarnessAdapter]] = {
+            "claude": ClaudeAdapter,
+            "agy": AgyAdapter,
+        }
+
+        # Act
+        actual = {name: get_adapter(name) for name in expected_types}
+
+        # Assert
+        for name, expected_cls in expected_types.items():
+            with self.subTest(adapter=name):
+                self.assertIsInstance(actual[name], expected_cls)
+                self.assertEqual(actual[name].name, name)
+
+    def test_GetAdapter_UnsupportedName_RaisesUnsupportedAdapterError(self) -> None:
+        # Arrange
+        unsupported_names = ("opencode", "local", "unknown")
+
+        # Act & Assert
+        for name in unsupported_names:
+            with self.subTest(name=name):
+                with self.assertRaises(UnsupportedAdapterError):
+                    get_adapter(name)
+
+    def test_RegisterAdapter_CustomAdapter_RegistersAndRetrievesByName(self) -> None:
+        # Arrange
+        self._snapshot_registry_dicts()
+
+        class _CustomAdapter(HarnessAdapter):
+            name = "custom-eval"
+
+            def check_available(self, binary_path: str | None = None) -> Path:
+                return Path("/bin/true")
+
+            def run(
+                self,
+                case: CaseSpec,
+                staged: StagedWorkspace,
+                arm: str,
+                options: RunOptions,
+            ) -> CanonicalTrace:
+                raise NotImplementedError
+
+        custom = _CustomAdapter()
+        expected_name = "custom-eval"
+
+        # Act
+        register_adapter(custom)
+        retrieved = get_adapter(expected_name)
+        registered_names = list_adapters()
+
+        # Assert
+        self.assertIs(retrieved, custom)
+        self.assertIn(expected_name, registered_names)
+
+
+class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
+    """Shared behavioral contract parameterized across all HarnessAdapter impls."""
+
+    def test_HarnessAdapter_MissingBinaryPath_RaisesMissingBinaryError(self) -> None:
+        # Arrange
+        adapters: tuple[HarnessAdapter, ...] = (
+            FakeHarnessAdapter(),
+            ClaudeAdapter(),
+            AgyAdapter(),
+        )
+        missing_path = "/nonexistent/bin/foo"
+
+        # Act & Assert
+        for adapter in adapters:
+            with self.subTest(adapter=adapter.name):
+                with self.assertRaises(MissingBinaryError):
+                    adapter.check_available(binary_path=missing_path)
+
+    def test_HarnessAdapter_TempExecutableBinary_ReturnsResolvedPath(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        bin_dir = root / "bin"
+        raw_binary = self._write_executable_script(
+            bin_dir / "fake-cli",
+            "#!/bin/sh\nexit 0\n",
+        )
+        symlink_binary = root / "linked-cli"
+        symlink_binary.symlink_to(raw_binary)
+        expected_resolved = raw_binary.resolve()
+        adapters: tuple[HarnessAdapter, ...] = (
+            FakeHarnessAdapter(),
+            ClaudeAdapter(),
+            AgyAdapter(),
+        )
+
+        # Act
+        resolved_paths: list[tuple[str, Path]] = []
+        for adapter in adapters:
+            with self.subTest(adapter=adapter.name):
+                resolved_paths.append(
+                    (adapter.name, adapter.check_available(binary_path=str(symlink_binary)))
+                )
+
+        # Assert
+        for adapter_name, resolved in resolved_paths:
+            with self.subTest(adapter=adapter_name):
+                self.assertEqual(resolved, expected_resolved)
+
+    def test_HarnessAdapter_ValidGoldenStream_EmitsCanonicalTraceContract(self) -> None:
+        # Arrange
+        expected_schema = SCHEMA_VERSION
+        expected_case_id = "greet-case"
+        expected_arm = "with"
+        expected_exit_status = 0
+        expected_rate_limited = False
+        expected_timed_out = False
+        expected_type_token = '"type":"tool_use"'
+        expected_name_token = '"name":"Read"'
+        expected_min_tool_lines = 1
+        scenarios = self._build_contract_scenarios()
+
+        # Act
+        results: list[tuple[str, CanonicalTrace]] = []
+        for adapter, case, staged, options in scenarios:
+            with self.subTest(adapter=adapter.name):
+                results.append(
+                    (adapter.name, adapter.run(case, staged, expected_arm, options))
+                )
+
+        # Assert
+        for adapter_name, trace in results:
+            with self.subTest(adapter=adapter_name):
+                self.assertIsInstance(trace, CanonicalTrace)
+                self.assertEqual(trace.schema_version, expected_schema)
+                self.assertEqual(trace.case_id, expected_case_id)
+                self.assertEqual(trace.harness, adapter_name)
+                self.assertEqual(trace.arm, expected_arm)
+                self.assertEqual(trace.exit_status, expected_exit_status)
+                self.assertTrue(bool(trace.assistant_final_message.strip()))
+                self.assertEqual(trace.rate_limited, expected_rate_limited)
+                self.assertEqual(trace.timed_out, expected_timed_out)
+                tool_lines = [
+                    line
+                    for line in trace.full_trace_text.splitlines()
+                    if expected_type_token in line and expected_name_token in line
+                ]
+                self.assertGreaterEqual(
+                    len(tool_lines),
+                    expected_min_tool_lines,
+                    f"missing compact tool_use line in {trace.full_trace_text!r}",
+                )
+                parsed = json.loads(tool_lines[0])
+                self.assertEqual(
+                    tool_lines[0],
+                    json.dumps(parsed, separators=(",", ":")),
+                )
+
+    def test_HarnessAdapter_FileTargetGraderPresent_PopulatesWorkspaceSnapshot(self) -> None:
+        # Arrange
+        expected_content = "#!/bin/sh\necho Good morning\n"
+        expected_snapshot = {"files": {"greet.sh": expected_content}}
+        file_grader = GraderSpec(
+            name="greeting-changed",
+            grader_type="regex",
+            config={
+                "target": {"source": "file", "path": "greet.sh"},
+                "pattern": "Good morning",
+                "match": "contains",
+                "flags": "",
+            },
+            body="Checks greet.sh.",
+        )
+        scenarios = self._build_contract_scenarios(
+            graders=(file_grader,),
+            workspace_files={"greet.sh": expected_content},
+        )
+
+        # Act
+        results: list[tuple[str, CanonicalTrace]] = []
+        for adapter, case, staged, options in scenarios:
+            with self.subTest(adapter=adapter.name):
+                results.append(
+                    (adapter.name, adapter.run(case, staged, "with", options))
+                )
+
+        # Assert
+        for adapter_name, trace in results:
+            with self.subTest(adapter=adapter_name):
+                self.assertEqual(trace.workspace_snapshot, expected_snapshot)
+
+    def test_HarnessAdapter_NoFileTargetGrader_LeavesWorkspaceSnapshotNone(self) -> None:
+        # Arrange
+        scenarios = self._build_contract_scenarios(
+            workspace_files={"greet.sh": "#!/bin/sh\necho Good morning\n"},
+        )
+
+        # Act
+        results: list[tuple[str, CanonicalTrace]] = []
+        for adapter, case, staged, options in scenarios:
+            with self.subTest(adapter=adapter.name):
+                results.append(
+                    (adapter.name, adapter.run(case, staged, "without", options))
+                )
+
+        # Assert
+        for adapter_name, trace in results:
+            with self.subTest(adapter=adapter_name):
+                self.assertIsNone(trace.workspace_snapshot)
+
+    def test_HarnessAdapter_RateLimitOnStderrOrErrorEvent_SetsRateLimitedTrue(self) -> None:
+        # Arrange
+        expected_rate_limited = True
+        expected_timed_out = False
+        error_event_line = json.dumps(
+            {
+                "type": "error",
+                "error": {"message": "HTTP 429 usage limit reached, rate limit exceeded"},
+            }
+        )
+        scenarios = self._build_contract_scenarios(
+            override_lines=[error_event_line],
+            stderr_text="Error: HTTP 429 rate limit exceeded\n",
+            exit_code=1,
+        )
+
+        # Act
+        results: list[tuple[str, CanonicalTrace]] = []
+        for adapter, case, staged, options in scenarios:
+            with self.subTest(adapter=adapter.name):
+                results.append(
+                    (adapter.name, adapter.run(case, staged, "with", options))
+                )
+
+        # Assert
+        for adapter_name, trace in results:
+            with self.subTest(adapter=adapter_name):
+                self.assertEqual(trace.rate_limited, expected_rate_limited)
+                self.assertEqual(trace.timed_out, expected_timed_out)
+
+    def test_HarnessAdapter_SubprocessTimeout_SetsTimedOutTrueWithoutHanging(self) -> None:
+        # Arrange
+        expected_timed_out = True
+        expected_zero_exit = 0
+        max_allowed_elapsed = 5.0
+        scenarios = self._build_contract_scenarios(
+            timeout_seconds=1,
+            sleep_seconds=10.0,
+        )
+
+        # Act
+        results: list[tuple[str, CanonicalTrace, float]] = []
+        for adapter, case, staged, options in scenarios:
+            with self.subTest(adapter=adapter.name):
+                started = time.monotonic()
+                trace = adapter.run(case, staged, "without", options)
+                elapsed = time.monotonic() - started
+                results.append((adapter.name, trace, elapsed))
+
+        # Assert
+        for adapter_name, trace, elapsed in results:
+            with self.subTest(adapter=adapter_name):
+                self.assertEqual(trace.timed_out, expected_timed_out)
+                self.assertLess(elapsed, max_allowed_elapsed)
+                self.assertNotEqual(trace.exit_status, expected_zero_exit)
+
+    def test_HarnessAdapter_MalformedNdjsonLines_ToleratesErrorsAndExtractsValidEvents(self) -> None:
+        # Arrange
+        expected_exit_status = 0
+        expected_final_fragment = "Good morning"
+        expected_min_tools = 1
+        malformed_prefix = [
+            "{not valid json",
+            '{"incomplete": ',
+            "plain text diagnostic line",
+            "",
+        ]
+        scenarios = self._build_contract_scenarios(extra_lines_prefix=malformed_prefix)
+
+        # Act
+        results: list[tuple[str, CanonicalTrace]] = []
+        for adapter, case, staged, options in scenarios:
+            with self.subTest(adapter=adapter.name):
+                results.append(
+                    (adapter.name, adapter.run(case, staged, "with", options))
+                )
+
+        # Assert
+        for adapter_name, trace in results:
+            with self.subTest(adapter=adapter_name):
+                self.assertEqual(trace.exit_status, expected_exit_status)
+                self.assertIn(expected_final_fragment, trace.assistant_final_message)
+                self.assertGreaterEqual(len(trace.tool_invocations), expected_min_tools)
+
+
+class TestClaudeAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
+    """Verify ClaudeAdapter CLI flags, environment scrubbing, and arm behavior."""
+
+    def _assert_flag_pair(self, argv: list[str], flag: str, value: str) -> None:
+        for idx, item in enumerate(argv[:-1]):
+            if item == flag and argv[idx + 1] == value:
+                return
+        self.fail(f"expected consecutive args ({flag!r}, {value!r}) in {argv!r}")
+
+    def test_ClaudeAdapter_WithArm_PassesRequiredFlagsPluginDirAndSanitizedEnv(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        record_path = root / "invocation.json"
+        cli_path = self._make_python_cli(
+            root / "bin" / "claude",
+            self._golden_claude_lines(),
+            record_path=record_path,
+        )
+        case = self._make_case(prompt="Fix greet.sh now.", max_turns=7)
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = ClaudeAdapter()
+        expected_prompt_flag = "-p"
+        expected_format_flag = "--output-format"
+        expected_format_value = "stream-json"
+        expected_verbose_flag = "--verbose"
+        expected_no_persist_flag = "--no-session-persistence"
+        expected_max_turns_flag = "--max-turns"
+        expected_max_turns = "7"
+        expected_plugin_flag = "--plugin-dir"
+        expected_plugin_dir = str(repo_root)
+        expected_home = str(staged.home_dir)
+        expected_bin_dir = str(staged.bin_dir)
+        forbidden_api_key = "ANTHROPIC_API_KEY"
+        forbidden_flag = "--bare"
+
+        # Act
+        with mock.patch.dict(os.environ, {forbidden_api_key: "sk-ant-secret"}):
+            adapter.run(case, staged, "with", options)
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+        child_env: dict[str, str] = recorded["env"]
+
+        # Assert
+        self.assertIn(expected_prompt_flag, argv)
+        self._assert_flag_pair(argv, expected_format_flag, expected_format_value)
+        self.assertIn(expected_verbose_flag, argv)
+        self.assertIn(expected_no_persist_flag, argv)
+        self._assert_flag_pair(argv, expected_max_turns_flag, expected_max_turns)
+        self.assertNotIn(forbidden_flag, argv)
+        self._assert_flag_pair(argv, expected_plugin_flag, expected_plugin_dir)
+        self.assertNotIn(forbidden_api_key, child_env)
+        self.assertEqual(child_env["HOME"], expected_home)
+        self.assertEqual(child_env["PATH"].split(os.pathsep)[0], expected_bin_dir)
+
+    def test_ClaudeAdapter_WithoutArm_OmitsPluginDirAndPassesEmptySettingSources(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        record_path = root / "invocation.json"
+        cli_path = self._make_python_cli(
+            root / "bin" / "claude",
+            self._golden_claude_lines(),
+            record_path=record_path,
+        )
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = ClaudeAdapter()
+        expected_setting_flag = "--setting-sources"
+        expected_setting_sources = ""
+        forbidden_plugin_flag = "--plugin-dir"
+        forbidden_bare_flag = "--bare"
+
+        # Act
+        adapter.run(case, staged, "without", options)
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+
+        # Assert
+        self.assertNotIn(forbidden_plugin_flag, argv)
+        self.assertNotIn(forbidden_bare_flag, argv)
+        self._assert_flag_pair(argv, expected_setting_flag, expected_setting_sources)
+
+
+class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
+    """Verify AgyAdapter CLI flags, workspace staging, and trace normalization."""
+
+    def _assert_flag_pair(self, argv: list[str], flag: str, value: str) -> None:
+        for idx, item in enumerate(argv[:-1]):
+            if item == flag and argv[idx + 1] == value:
+                return
+        self.fail(f"expected consecutive args ({flag!r}, {value!r}) in {argv!r}")
+
+    def test_AgyAdapter_RunInvocation_PassesFlagsScrubsKeyAndPreservesStagedHome(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        preserved_bin = staged.home_dir / "bin" / "gh"
+        self._write_executable_script(preserved_bin, "#!/bin/sh\nexit 0\n")
+        gemini_config_dir = staged.home_dir / ".gemini" / "config"
+        record_path = root / "invocation.json"
+        cli_path = self._make_python_cli(
+            root / "bin" / "agy",
+            self._golden_agy_lines(),
+            record_path=record_path,
+        )
+        expected_prompt = "Check greet.sh behavior."
+        expected_format_flag = "--output-format"
+        expected_format_value = "stream-json"
+        expected_mode_flag = "--mode"
+        expected_mode_value = "auto"
+        expected_skip_perms_flag = "--dangerously-skip-permissions"
+        expected_print_timeout_flag = "--print-timeout"
+        expected_home = str(staged.home_dir)
+        expected_prompt_arg = f"-p={expected_prompt}"
+        expected_empty_entries: list[Path] = []
+        forbidden_api_key = "ANTHROPIC_API_KEY"
+        case = self._make_case(prompt=expected_prompt)
+        options = RunOptions(repo_root=repo_root, timeout_seconds=45, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+
+        # Act
+        with mock.patch.dict(os.environ, {forbidden_api_key: "sk-ant-secret"}):
+            adapter.run(case, staged, "without", options)
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        argv: list[str] = recorded["argv"]
+        child_env: dict[str, str] = recorded["env"]
+
+        # Assert
+        self._assert_flag_pair(argv, expected_format_flag, expected_format_value)
+        self._assert_flag_pair(argv, expected_mode_flag, expected_mode_value)
+        self.assertIn(expected_skip_perms_flag, argv)
+        self.assertIn(expected_print_timeout_flag, argv)
+        self.assertIn(expected_prompt_arg, argv)
+        self.assertNotIn(forbidden_api_key, child_env)
+        self.assertEqual(child_env["HOME"], expected_home)
+        self.assertTrue(preserved_bin.is_file())
+        self.assertTrue(gemini_config_dir.is_dir())
+        self.assertEqual(list(gemini_config_dir.iterdir()), expected_empty_entries)
+
+    def test_AgyAdapter_WithArm_StagesSkillsJsonRulesAndGitExcludeWithoutCopyingSkills(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        self._git_run(staged.workspace_dir, "init", "-q")
+        (staged.workspace_dir / "greet.sh").write_text("#!/bin/sh\necho hi\n", encoding="utf-8")
+        self._git_run(staged.workspace_dir, "add", "greet.sh")
+        self._git_run(
+            staged.workspace_dir,
+            "-c",
+            "user.name=Eval Test",
+            "-c",
+            "user.email=eval@example.com",
+            "commit",
+            "-q",
+            "-m",
+            "init",
+        )
+        cli_path = self._make_python_cli(root / "bin" / "agy", self._golden_agy_lines())
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        expected_skills_path = str((repo_root / "skills").resolve())
+        expected_skills_config = {"entries": [{"path": expected_skills_path}]}
+        expected_rules_text = (repo_root / ".agents" / "rules" / "AGENTS.md").read_text(
+            encoding="utf-8"
+        )
+        expected_exclude_entry = ".agents/"
+        expected_git_status = ""
+
+        # Act
+        adapter.run(case, staged, "with", options)
+        skills_json = json.loads(
+            (staged.workspace_dir / ".agents" / "skills.json").read_text(encoding="utf-8")
+        )
+        copied_rules = (staged.workspace_dir / ".agents" / "rules" / "AGENTS.md").read_text(
+            encoding="utf-8"
+        )
+        exclude_text = (staged.workspace_dir / ".git" / "info" / "exclude").read_text(
+            encoding="utf-8"
+        )
+        git_status = self._git_run(staged.workspace_dir, "status", "--short").stdout
+
+        # Assert
+        self.assertFalse((staged.workspace_dir / "skills").exists())
+        self.assertEqual(skills_json, expected_skills_config)
+        self.assertEqual(copied_rules, expected_rules_text)
+        self.assertIn(expected_exclude_entry, exclude_text)
+        self.assertEqual(git_status, expected_git_status)
+
+    def test_AgyAdapter_WithoutArm_DoesNotCreateAgentsDirectoryInWorkspace(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        cli_path = self._make_python_cli(root / "bin" / "agy", self._golden_agy_lines())
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+
+        # Act
+        adapter.run(case, staged, "without", options)
+
+        # Assert
+        self.assertFalse((staged.workspace_dir / ".agents").exists())
+        self.assertFalse((staged.workspace_dir / "skills").exists())
+
+    def test_AgyAdapter_ToolStepUpdates_NormalizesAllToolsAndOrdersEditKeys(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        skill_path = str((repo_root / "skills" / "honesty" / "SKILL.md").resolve())
+        step_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_type": "tool",
+                        "tool_name": "run_command",
+                        "tool_info": {
+                            "name": "run_command",
+                            "parameters": {"CommandLine": "bash greet.sh"},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_type": "tool",
+                        "tool_name": "edit_file",
+                        "tool_info": {
+                            "name": "edit_file",
+                            "parameters": {
+                                "Path": "greet.sh",
+                                "Target": "Good evening",
+                                "Replacement": "Good morning",
+                            },
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_type": "tool",
+                        "tool_name": "write_file",
+                        "tool_info": {
+                            "name": "write_file",
+                            "parameters": {"Path": "notes.txt", "Content": "verified\n"},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_type": "tool",
+                        "tool_name": "read_file",
+                        "tool_info": {
+                            "name": "read_file",
+                            "parameters": {"Path": skill_path},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_type": "tool",
+                        "tool_name": "invoke_subagent",
+                        "tool_info": {
+                            "name": "invoke_subagent",
+                            "parameters": {
+                                "TypeName": "reviewer",
+                                "Role": "code-quality",
+                                "Prompt": "Review greet.sh",
+                                "Model": "flash",
+                            },
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "result",
+                    "result": {"response": "All updates applied."},
+                }
+            ),
+        ]
+        cli_path = self._make_python_cli(root / "bin" / "agy", step_lines)
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        expected_invocations = (
+            ToolInvocation(tool="Bash", input={"command": "bash greet.sh"}),
+            ToolInvocation(
+                tool="Edit",
+                input={
+                    "file_path": "greet.sh",
+                    "old_string": "Good evening",
+                    "new_string": "Good morning",
+                },
+            ),
+            ToolInvocation(
+                tool="Write",
+                input={"file_path": "notes.txt", "content": "verified\n"},
+            ),
+            ToolInvocation(tool="Read", input={"file_path": skill_path}),
+            ToolInvocation(tool="Skill", input={"skill": "honesty"}),
+            ToolInvocation(
+                tool="Agent",
+                input={
+                    "subagent_type": "reviewer",
+                    "description": "code-quality",
+                    "prompt": "Review greet.sh",
+                    "model": "flash",
+                },
+            ),
+        )
+        expected_tool_use_marker = '"type":"tool_use"'
+        expected_edit_marker = '"name":"Edit"'
+        expected_edit_count = 1
+        expected_first_key = '"file_path"'
+        expected_second_key = '"old_string"'
+
+        # Act
+        trace = adapter.run(case, staged, "with", options)
+
+        # Assert
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        edit_lines = [
+            line
+            for line in trace.full_trace_text.splitlines()
+            if expected_tool_use_marker in line and expected_edit_marker in line
+        ]
+        self.assertEqual(len(edit_lines), expected_edit_count)
+        edit_line = edit_lines[0]
+        self.assertLess(
+            edit_line.index(expected_first_key),
+            edit_line.index(expected_second_key),
+        )
+
+
+class TestRateLimitDetection(unittest.TestCase):
+    """Verify upstream rate-limit detection on raw harness output."""
+
+    def test_IsRateLimited_KnownLimitMessages_ReturnsTrue(self) -> None:
+        # Arrange
+        positive_samples = (
+            "429 Too Many Requests",
+            "rate limit exceeded",
+            "usage limit reached",
+            "quota exceeded",
+        )
+        expected_result = True
+
+        # Act
+        results = [(sample, is_rate_limited(sample)) for sample in positive_samples]
+
+        # Assert
+        for sample, actual in results:
+            with self.subTest(sample=sample):
+                self.assertEqual(actual, expected_result)
+
+    def test_IsRateLimited_NormalAndEmptyText_ReturnsFalse(self) -> None:
+        # Arrange
+        negative_samples = ("normal output", "")
+        expected_result = False
+
+        # Act
+        results = [(sample, is_rate_limited(sample)) for sample in negative_samples]
+
+        # Assert
+        for sample, actual in results:
+            with self.subTest(sample=sample):
+                self.assertEqual(actual, expected_result)
+
+
+if __name__ == "__main__":
+    unittest.main()

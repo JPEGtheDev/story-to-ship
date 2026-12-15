@@ -1,0 +1,1609 @@
+"""End-to-end CLI orchestrator tests for the portable eval runner."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import tempfile
+import threading
+import unittest
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from tools.eval_runner.adapters import (
+    HarnessAdapter,
+    MissingBinaryError,
+    RunOptions,
+    UnsupportedAdapterError,
+)
+from tools.eval_runner.checkpoint import CHECKPOINT_FILENAME, CheckpointStore
+from tools.eval_runner.cli import (
+    EXIT_BELOW_THRESHOLD,
+    EXIT_ERROR,
+    EXIT_PASS,
+    EXIT_RATE_LIMITED,
+    build_parser,
+    main,
+)
+from tools.eval_runner.contracts import (
+    SCHEMA_VERSION,
+    AggregateReport,
+    CanonicalTrace,
+    CaseSpec,
+    CheckpointRecord,
+    GraderResult,
+    RateLimitError,
+    RunKey,
+    ToolInvocation,
+)
+from tools.eval_runner.judges import JudgeBackend, JudgeVote, MissingJudgeBinaryError
+from tools.eval_runner.report import REPORT_FILENAME
+from tools.eval_runner.scaffold import StagedWorkspace
+
+
+class _TrackingStagedWorkspace(StagedWorkspace):
+    """StagedWorkspace double that records cleanup calls."""
+
+    def __init__(
+        self,
+        *,
+        run_root: Path,
+        workspace_dir: Path,
+        home_dir: Path,
+        bin_dir: Path,
+        cleaned_paths: list[Path],
+        lock: threading.Lock,
+    ) -> None:
+        super().__init__(
+            run_root=run_root,
+            workspace_dir=workspace_dir,
+            home_dir=home_dir,
+            bin_dir=bin_dir,
+        )
+        self._cleaned_paths = cleaned_paths
+        self._lock = lock
+
+    def cleanup(self) -> None:
+        with self._lock:
+            self._cleaned_paths.append(self.run_root)
+        super().cleanup()
+
+
+class _FakeAdapter(HarnessAdapter):
+    """In-memory HarnessAdapter double for CLI orchestrator tests."""
+
+    def __init__(
+        self,
+        name: str = "claude",
+        *,
+        missing_binary: bool = False,
+        run_handler: Callable[[CaseSpec, StagedWorkspace, str, RunOptions], CanonicalTrace]
+        | None = None,
+    ) -> None:
+        self.name = name
+        self._missing_binary = missing_binary
+        self._run_handler = run_handler
+        self._lock = threading.Lock()
+        self.recorded_runs: list[tuple[str, str, str, RunOptions]] = []
+
+    def check_available(self, binary_path: str | None = None) -> Path:
+        del binary_path
+        if self._missing_binary:
+            raise MissingBinaryError(f"missing {self.name} binary")
+        return Path(f"/usr/local/bin/{self.name}")
+
+    def run(
+        self,
+        case: CaseSpec,
+        staged: StagedWorkspace,
+        arm: str,
+        options: RunOptions,
+    ) -> CanonicalTrace:
+        with self._lock:
+            self.recorded_runs.append((case.name, self.name, arm, options))
+        if self._run_handler is not None:
+            return self._run_handler(case, staged, arm, options)
+        return CanonicalTrace(
+            case_id=case.name,
+            harness=self.name,
+            arm=arm,
+            exit_status=0,
+            tool_invocations=(ToolInvocation(tool="Read", input={"file_path": "README.md"}),),
+            assistant_final_message="ok",
+            full_trace_text="assistant: ok",
+            rate_limited=False,
+            timed_out=False,
+            workspace_snapshot=None,
+            duration_seconds=0.01,
+            schema_version=SCHEMA_VERSION,
+        )
+
+
+class _FakeJudge(JudgeBackend):
+    """In-memory JudgeBackend double for CLI orchestrator tests."""
+
+    def __init__(
+        self,
+        name: str = "claude",
+        *,
+        model: str | None = None,
+        missing_binary: bool = False,
+        vote_handler: Callable[[str, str], JudgeVote] | None = None,
+    ) -> None:
+        self.name = name
+        self.model = model
+        self._missing_binary = missing_binary
+        self._vote_handler = vote_handler
+        self._lock = threading.Lock()
+        self.recorded_votes: list[tuple[str, str]] = []
+
+    def check_available(self) -> Path:
+        if self._missing_binary:
+            raise MissingJudgeBinaryError(f"missing {self.name} judge binary")
+        return Path(f"/usr/local/bin/{self.name}")
+
+    def vote(self, criteria: str, subject: str) -> JudgeVote:
+        with self._lock:
+            self.recorded_votes.append((criteria, subject))
+        if self._vote_handler is not None:
+            return self._vote_handler(criteria, subject)
+        return JudgeVote(passed=True, raw_output="PASS")
+
+
+class _CliFixtureMixin:
+    """Helpers for creating isolated eval directories, staged workspaces, and doubles."""
+
+    def _create_temp_dir(self) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Path(tmp.name)
+
+    def _write_case(
+        self,
+        eval_dir: Path,
+        case_name: str,
+        *,
+        graders: dict[str, str] | None = None,
+        skip_block: str | None = None,
+        prompt_text: str = "Fix the issue.\n",
+        case_yaml_override: str | None = None,
+        prompt_md_override: str | None = None,
+        create_case_yaml: bool = True,
+    ) -> Path:
+        case_dir = eval_dir / case_name
+        case_dir.mkdir(parents=True, exist_ok=True)
+        if create_case_yaml:
+            if case_yaml_override is not None:
+                (case_dir / "case.yaml").write_text(case_yaml_override, encoding="utf-8")
+            else:
+                skip_text = f"skip:\n{skip_block}" if skip_block else ""
+                (case_dir / "case.yaml").write_text(
+                    f'schema_version: "1.1"\nname: {case_name}\n'
+                    f"context:\n  scaffold_script: scaffold.sh\n{skip_text}",
+                    encoding="utf-8",
+                )
+        if prompt_md_override is not None:
+            (case_dir / "prompt.md").write_text(prompt_md_override, encoding="utf-8")
+        else:
+            (case_dir / "prompt.md").write_text(
+                f"---\nmax_turns: 5\nallowed_tools: [Read, Bash]\n---\n\n{prompt_text}",
+                encoding="utf-8",
+            )
+        (case_dir / "scaffold.sh").write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
+        graders_dir = case_dir / "graders"
+        graders_dir.mkdir(exist_ok=True)
+        grader_map = (
+            graders
+            if graders is not None
+            else {
+                "check-ok.md": (
+                    "---\n"
+                    "type: regex\n"
+                    "arm: both\n"
+                    "target: last_message\n"
+                    "pattern: 'ok'\n"
+                    "flags: ''\n"
+                    "match: contains\n"
+                    "---\n"
+                    "Final message must contain ok.\n"
+                )
+            }
+        )
+        for filename, content in grader_map.items():
+            (graders_dir / filename).write_text(content, encoding="utf-8")
+        return case_dir
+
+    def _make_stage_tracker(
+        self, base_tmp: Path
+    ) -> tuple[Callable[..., StagedWorkspace], list[Path], list[Path]]:
+        created: list[Path] = []
+        cleaned: list[Path] = []
+        lock = threading.Lock()
+        counter = [0]
+
+        def _stage_fn(case: CaseSpec, repo_root: Path, **kwargs: Any) -> StagedWorkspace:
+            del repo_root, kwargs
+            with lock:
+                idx = counter[0]
+                counter[0] += 1
+                run_root = base_tmp / f"staged-{case.name}-{idx}"
+                created.append(run_root)
+            workspace_dir = run_root / "workspace"
+            home_dir = run_root / "home"
+            bin_dir = home_dir / "bin"
+            workspace_dir.mkdir(parents=True, exist_ok=True)
+            bin_dir.mkdir(parents=True, exist_ok=True)
+            return _TrackingStagedWorkspace(
+                run_root=run_root,
+                workspace_dir=workspace_dir,
+                home_dir=home_dir,
+                bin_dir=bin_dir,
+                cleaned_paths=cleaned,
+                lock=lock,
+            )
+
+        return _stage_fn, created, cleaned
+
+    def _make_adapter_resolver(
+        self, adapters: dict[str, HarnessAdapter]
+    ) -> Callable[[str], HarnessAdapter]:
+        def _resolve(name: str) -> HarnessAdapter:
+            adapter = adapters.get(name)
+            if adapter is None:
+                raise UnsupportedAdapterError(f"unsupported adapter: {name}")
+            return adapter
+
+        return _resolve
+
+    def _make_judge_resolver(
+        self,
+        judge: JudgeBackend | None = None,
+        recorded_calls: list[tuple[str, str | None]] | None = None,
+    ) -> Callable[..., JudgeBackend | None]:
+        def _resolve(name: str, model: str | None = None, **kwargs: Any) -> JudgeBackend | None:
+            del kwargs
+            if recorded_calls is not None:
+                recorded_calls.append((name, model))
+            if name == "none":
+                return None
+            return judge
+
+        return _resolve
+
+    def _make_trace(
+        self,
+        *,
+        case_id: str,
+        harness: str = "claude",
+        arm: str = "with",
+        final_message: str = "ok",
+        rate_limited: bool = False,
+    ) -> CanonicalTrace:
+        return CanonicalTrace(
+            case_id=case_id,
+            harness=harness,
+            arm=arm,
+            exit_status=1 if rate_limited else 0,
+            tool_invocations=(),
+            assistant_final_message=final_message,
+            full_trace_text=final_message,
+            rate_limited=rate_limited,
+            timed_out=False,
+            workspace_snapshot=None,
+            duration_seconds=0.01,
+            schema_version=SCHEMA_VERSION,
+        )
+
+    def _make_checkpoint_record(
+        self,
+        *,
+        case_id: str,
+        harness: str = "claude",
+        arm: str = "with",
+        run_index: int = 0,
+        judge: str = "none",
+        score: float | None = 1.0,
+        passed: bool | None = True,
+        unscored: bool = False,
+    ) -> CheckpointRecord:
+        return CheckpointRecord(
+            run_key=RunKey(
+                case_id=case_id,
+                harness=harness,
+                arm=arm,
+                run_index=run_index,
+                judge=judge,
+            ),
+            trace=self._make_trace(case_id=case_id, harness=harness, arm=arm),
+            grader_results=(
+                GraderResult(
+                    name="check-ok",
+                    grader_type="regex",
+                    passed=passed,
+                    skipped=False,
+                    details="ok",
+                    votes=(),
+                ),
+            ),
+            score=score,
+            passed=passed,
+            unscored=unscored,
+            timestamp="2026-12-15T06:00:00Z",
+            schema_version=SCHEMA_VERSION,
+        )
+
+    def _read_report(self, output_dir: Path) -> AggregateReport:
+        payload = json.loads((output_dir / REPORT_FILENAME).read_text(encoding="utf-8"))
+        return AggregateReport.from_dict(payload)
+
+
+class TestCliParserContract(unittest.TestCase):
+    """Verify CLI parser flags, defaults, and required option handling."""
+
+    def test_BuildParser_MinimalRequiredFlags_AppliesExpectedDefaults(self) -> None:
+        # Arrange
+        argv = ["--harness", "claude", "--output-dir", "/tmp/eval-out"]
+        expected_eval_dir = "evals"
+        expected_ablation = "with"
+        expected_judge = "none"
+        expected_runs = 1
+        expected_concurrency = 1
+        expected_threshold = 1.0
+        expected_timeout = 300
+        expected_output_dir = "/tmp/eval-out"
+
+        # Act
+        args = build_parser().parse_args(argv)
+
+        # Assert
+        self.assertEqual(str(args.eval_dir), expected_eval_dir)
+        self.assertFalse(args.case)
+        self.assertEqual(str(args.output_dir), expected_output_dir)
+        self.assertEqual(args.ablation, expected_ablation)
+        self.assertEqual(args.judge, expected_judge)
+        self.assertIsNone(args.judge_model)
+        self.assertEqual(args.runs, expected_runs)
+        self.assertFalse(args.no_resume)
+        self.assertFalse(args.include_skipped)
+        self.assertEqual(args.concurrency, expected_concurrency)
+        self.assertEqual(args.threshold, expected_threshold)
+        self.assertEqual(args.timeout, expected_timeout)
+        self.assertIsNone(args.claude_model)
+        self.assertIsNone(args.agy_model)
+        self.assertFalse(args.keep_temp)
+
+    def test_BuildParser_AllExplicitFlags_ParsesEveryOptionCorrectly(self) -> None:
+        # Arrange
+        argv = [
+            "--eval-dir",
+            "custom-evals",
+            "--case",
+            "alpha*",
+            "--case",
+            "beta*",
+            "--harness",
+            "claude",
+            "--harness",
+            "agy",
+            "--ablation",
+            "with-without",
+            "--judge",
+            "agy",
+            "--judge-model",
+            "judge-fast",
+            "--runs",
+            "3",
+            "--output-dir",
+            "/tmp/out-explicit",
+            "--no-resume",
+            "--include-skipped",
+            "--concurrency",
+            "4",
+            "--threshold",
+            "0.75",
+            "--timeout",
+            "120",
+            "--claude-model",
+            "sonnet",
+            "--agy-model",
+            "gemini-pro",
+            "--keep-temp",
+        ]
+        expected_cases = ["alpha*", "beta*"]
+        expected_harnesses = ["claude", "agy"]
+        expected_eval_dir = "custom-evals"
+        expected_ablation = "with-without"
+        expected_judge = "agy"
+        expected_judge_model = "judge-fast"
+        expected_runs = 3
+        expected_output_dir = "/tmp/out-explicit"
+        expected_concurrency = 4
+        expected_threshold = 0.75
+        expected_timeout = 120
+        expected_claude_model = "sonnet"
+        expected_agy_model = "gemini-pro"
+
+        # Act
+        args = build_parser().parse_args(argv)
+
+        # Assert
+        self.assertEqual(str(args.eval_dir), expected_eval_dir)
+        self.assertEqual(list(args.case), expected_cases)
+        self.assertEqual(list(args.harness), expected_harnesses)
+        self.assertEqual(args.ablation, expected_ablation)
+        self.assertEqual(args.judge, expected_judge)
+        self.assertEqual(args.judge_model, expected_judge_model)
+        self.assertEqual(args.runs, expected_runs)
+        self.assertEqual(str(args.output_dir), expected_output_dir)
+        self.assertTrue(args.no_resume)
+        self.assertTrue(args.include_skipped)
+        self.assertEqual(args.concurrency, expected_concurrency)
+        self.assertEqual(args.threshold, expected_threshold)
+        self.assertEqual(args.timeout, expected_timeout)
+        self.assertEqual(args.claude_model, expected_claude_model)
+        self.assertEqual(args.agy_model, expected_agy_model)
+        self.assertTrue(args.keep_temp)
+
+    def test_BuildParser_MissingRequiredOrInvalidChoices_ExitsWithCode2(self) -> None:
+        # Arrange
+        invalid_invocations = [
+            ["--output-dir", "/tmp/out"],
+            ["--harness", "claude"],
+            ["--harness", "claude", "--output-dir", "/tmp/out", "--ablation", "invalid"],
+            ["--harness", "claude", "--output-dir", "/tmp/out", "--judge", "invalid"],
+        ]
+        expected_exit_code = 2
+        parser = build_parser()
+
+        # Act & Assert
+        for argv in invalid_invocations:
+            with self.subTest(argv=argv):
+                with contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit) as ctx:
+                        parser.parse_args(argv)
+                self.assertEqual(ctx.exception.code, expected_exit_code)
+
+
+class TestCliCompletionAndAblation(_CliFixtureMixin, unittest.TestCase):
+    """Verify normal completion exit codes, workspace cleanup, ablation, and model wiring."""
+
+    def test_Main_ScoredRunsMeetThreshold_ExitsPassWritesReportAndPrintsAsciiTable(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        self._write_case(eval_dir, "case-beta")
+        adapter = _FakeAdapter("claude")
+        stage_fn, created_workspaces, cleaned_workspaces = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_total_runs = 2
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertTrue((output_dir / REPORT_FILENAME).is_file())
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertTrue(report.meets_threshold)
+        table_output = stdout.getvalue()
+        self.assertTrue(bool(table_output.strip()))
+        self.assertTrue(table_output.isascii())
+        self.assertEqual(cleaned_workspaces, created_workspaces)
+        self.assertTrue(all(not path.exists() for path in created_workspaces))
+
+    def test_Main_ScoredRunsBelowThreshold_ExitsBelowThresholdAndWritesReport(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-pass")
+        self._write_case(eval_dir, "case-fail")
+        adapter = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message="ok" if case.name == "case-pass" else "nope",
+            ),
+        )
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_total_runs = 2
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+                "--threshold",
+                "1.0",
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertFalse(report.meets_threshold)
+        self.assertTrue(stdout.getvalue().isascii())
+
+    def test_Main_KeepTempFlag_PreservesStagedWorkspacesWithoutCleanup(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        adapter = _FakeAdapter("claude")
+        stage_fn, created_workspaces, cleaned_workspaces = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_cleaned: list[Path] = []
+        expected_created_count = 1
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+                "--keep-temp",
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(created_workspaces), expected_created_count)
+        self.assertEqual(cleaned_workspaces, expected_cleaned)
+        self.assertTrue(all(path.exists() for path in created_workspaces))
+
+    def test_Main_AblationWithWithout_ComputesDeltaAndGatesThresholdOnWithArm(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-ablation")
+        adapter = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message="ok" if arm == "with" else "missing",
+            ),
+        )
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_total_runs = 2
+        expected_delta = 1.0
+        expected_arms = ["with", "without"]
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--ablation",
+                "with-without",
+                "--output-dir",
+                str(output_dir),
+                "--threshold",
+                "1.0",
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        observed_arms = sorted(entry[2] for entry in adapter.recorded_runs)
+        self.assertEqual(observed_arms, expected_arms)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertTrue(report.meets_threshold)
+        self.assertEqual(report.cases["case-ablation"]["claude"]["ablation_delta"], expected_delta)
+        self.assertEqual(report.summary["by_harness"]["claude"]["ablation_delta"], expected_delta)
+
+    def test_Main_ModelTimeoutAndMultiHarnessFlags_ForwardsOptionsToAdaptersAndJudge(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        llm_grader = {
+            "check-llm.md": (
+                "---\n"
+                "type: llm\n"
+                "arm: both\n"
+                "focus: last_message\n"
+                "---\n"
+                "Check answer quality.\n"
+            )
+        }
+        self._write_case(eval_dir, "case-wire", graders=llm_grader)
+        claude_adapter = _FakeAdapter("claude")
+        agy_adapter = _FakeAdapter("agy")
+        judge = _FakeJudge("claude", model="judge-custom")
+        judge_calls: list[tuple[str, str | None]] = []
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_claude_model = "claude-sonnet-4-6"
+        expected_agy_model = "gemini-custom"
+        expected_judge_call = ("claude", "judge-custom")
+        expected_timeout = 180
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude,agy",
+                "--judge",
+                "claude",
+                "--judge-model",
+                "judge-custom",
+                "--claude-model",
+                "claude-sonnet-4-6",
+                "--agy-model",
+                "gemini-custom",
+                "--timeout",
+                "180",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver(
+                {"claude": claude_adapter, "agy": agy_adapter}
+            ),
+            judge_resolver=self._make_judge_resolver(judge=judge, recorded_calls=judge_calls),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(claude_adapter.recorded_runs[0][3].model, expected_claude_model)
+        self.assertEqual(claude_adapter.recorded_runs[0][3].timeout_seconds, expected_timeout)
+        self.assertEqual(agy_adapter.recorded_runs[0][3].model, expected_agy_model)
+        self.assertEqual(agy_adapter.recorded_runs[0][3].timeout_seconds, expected_timeout)
+        self.assertIn(expected_judge_call, judge_calls)
+
+
+class TestCliFailFastValidation(_CliFixtureMixin, unittest.TestCase):
+    """Verify fail-fast EXIT_ERROR behavior with stderr diagnostics and zero adapter runs."""
+
+    def test_Main_UnsupportedAdapterName_ExitsErrorWithDiagnosticAndZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        self._write_case(eval_dir, "case-alpha")
+        claude_adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        expected_exit = EXIT_ERROR
+        expected_runs: list[Any] = []
+        unsupported_names = ["opencode", "local"]
+        results: list[tuple[str, int, str]] = []
+
+        # Act
+        for bad_harness in unsupported_names:
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            exit_code = main(
+                [
+                    "--eval-dir",
+                    str(eval_dir),
+                    "--harness",
+                    bad_harness,
+                    "--output-dir",
+                    str(root / f"out-{bad_harness}"),
+                ],
+                adapter_resolver=self._make_adapter_resolver({"claude": claude_adapter}),
+                judge_resolver=self._make_judge_resolver(),
+                stage_fn=stage_fn,
+                repo_root=root,
+                stdout=stdout,
+                stderr=stderr,
+            )
+            results.append((bad_harness, exit_code, stderr.getvalue()))
+
+        # Assert
+        for bad_harness, exit_code, err_text in results:
+            with self.subTest(harness=bad_harness):
+                self.assertEqual(exit_code, expected_exit)
+                self.assertTrue(bool(err_text.strip()))
+        self.assertEqual(claude_adapter.recorded_runs, expected_runs)
+
+    def test_Main_MissingHarnessBinary_ExitsErrorWithDiagnosticAndZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        adapter = _FakeAdapter("claude", missing_binary=True)
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_ERROR
+        expected_runs: list[Any] = []
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertTrue(bool(stderr.getvalue().strip()))
+        self.assertEqual(adapter.recorded_runs, expected_runs)
+
+    def test_Main_MissingJudgeBinary_ExitsErrorWithDiagnosticAndZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        adapter = _FakeAdapter("claude")
+        judge = _FakeJudge("claude", missing_binary=True)
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_ERROR
+        expected_runs: list[Any] = []
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(judge=judge),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertTrue(bool(stderr.getvalue().strip()))
+        self.assertEqual(adapter.recorded_runs, expected_runs)
+
+    def test_Main_InvalidNumericBounds_ExitsErrorWithDiagnosticAndZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        self._write_case(eval_dir, "case-alpha")
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        invalid_flag_sets = [
+            ["--concurrency", "0"],
+            ["--runs", "0"],
+            ["--threshold", "1.5"],
+            ["--threshold", "-0.1"],
+            ["--timeout", "0"],
+        ]
+        expected_exit = EXIT_ERROR
+        expected_runs: list[Any] = []
+        results: list[tuple[list[str], int, str]] = []
+
+        # Act
+        for extra_flags in invalid_flag_sets:
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            code = main(
+                [
+                    "--eval-dir",
+                    str(eval_dir),
+                    "--harness",
+                    "claude",
+                    "--output-dir",
+                    str(root / "out"),
+                    *extra_flags,
+                ],
+                adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+                judge_resolver=self._make_judge_resolver(),
+                stage_fn=stage_fn,
+                repo_root=root,
+                stdout=stdout,
+                stderr=stderr,
+            )
+            results.append((extra_flags, code, stderr.getvalue()))
+
+        # Assert
+        for extra_flags, code, err_text in results:
+            with self.subTest(flags=extra_flags):
+                self.assertEqual(code, expected_exit)
+                self.assertTrue(bool(err_text.strip()))
+        self.assertEqual(adapter.recorded_runs, expected_runs)
+
+    def test_Main_UnmatchedCaseGlob_ExitsErrorWithDiagnosticAndZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_ERROR
+        expected_runs: list[Any] = []
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--case",
+                "nonexistent-*",
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertTrue(bool(stderr.getvalue().strip()))
+        self.assertEqual(adapter.recorded_runs, expected_runs)
+
+    def test_Main_MalformedCaseOrMissingCaseYaml_ExitsErrorWithDiagnosticAndZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        bad_frontmatter_dir = root / "evals-bad-fm"
+        self._write_case(
+            bad_frontmatter_dir,
+            "case-bad-fm",
+            prompt_md_override="no frontmatter fence here\n",
+        )
+        missing_yaml_dir = root / "evals-no-yaml"
+        self._write_case(
+            missing_yaml_dir,
+            "case-no-yaml",
+            create_case_yaml=False,
+        )
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        expected_exit = EXIT_ERROR
+        expected_runs: list[Any] = []
+        observed: list[tuple[str, int, str]] = []
+
+        # Act
+        for label, target_dir in (
+            ("bad_frontmatter", bad_frontmatter_dir),
+            ("missing_case_yaml", missing_yaml_dir),
+        ):
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            code = main(
+                [
+                    "--eval-dir",
+                    str(target_dir),
+                    "--harness",
+                    "claude",
+                    "--output-dir",
+                    str(root / f"out-{label}"),
+                ],
+                adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+                judge_resolver=self._make_judge_resolver(),
+                stage_fn=stage_fn,
+                repo_root=root,
+                stdout=stdout,
+                stderr=stderr,
+            )
+            observed.append((label, code, stderr.getvalue()))
+
+        # Assert
+        for label, code, err_text in observed:
+            with self.subTest(case=label):
+                self.assertEqual(code, expected_exit)
+                self.assertTrue(bool(err_text.strip()))
+        self.assertEqual(adapter.recorded_runs, expected_runs)
+
+    def test_Main_CorruptedNonTrailingCheckpointLine_ExitsErrorWithDiagnosticAndZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        self._write_case(eval_dir, "case-alpha")
+        valid_line = json.dumps(
+            self._make_checkpoint_record(case_id="case-alpha").to_dict(),
+            separators=(",", ":"),
+        )
+        (output_dir / CHECKPOINT_FILENAME).write_text(
+            f"{valid_line}\n{{corrupted-non-trailing-json\n{valid_line}\n",
+            encoding="utf-8",
+        )
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_ERROR
+        expected_runs: list[Any] = []
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertTrue(bool(stderr.getvalue().strip()))
+        self.assertEqual(adapter.recorded_runs, expected_runs)
+
+
+class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
+    """Verify rate-limit exit codes, partial reports, automatic resume, and report scoping."""
+
+    def test_Main_RateLimitOnFirstRun_ExitsRateLimitedWritesZeroRunReportAndNoCheckpoint(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-01")
+        adapter = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message="429 rate limit exceeded",
+                rate_limited=True,
+            ),
+        )
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_RATE_LIMITED
+        expected_total_runs = 0
+        expected_completed: dict[RunKey, CheckpointRecord] = {}
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertTrue(stdout.getvalue().isascii())
+        self.assertTrue(bool(stdout.getvalue().strip()))
+        self.assertEqual(CheckpointStore(output_dir).load_completed(), expected_completed)
+
+    def test_Main_RateLimitMidBatchThenRerun_PersistsCompletedAndResumesRemaining(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        for idx in range(1, 6):
+            self._write_case(eval_dir, f"case-0{idx}")
+        first_adapter = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message="429 too many requests" if case.name == "case-03" else "ok",
+                rate_limited=(case.name == "case-03"),
+            ),
+        )
+        resume_adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout_first = io.StringIO()
+        stderr_first = io.StringIO()
+        stdout_resume = io.StringIO()
+        stderr_resume = io.StringIO()
+        expected_first_exit = EXIT_RATE_LIMITED
+        expected_first_executed = ["case-01", "case-02", "case-03"]
+        expected_first_checkpoint_cases = {"case-01", "case-02"}
+        expected_first_total_runs = 2
+        expected_resume_exit = EXIT_PASS
+        expected_resume_executed = ["case-03", "case-04", "case-05"]
+        expected_resume_total_runs = 5
+
+        # Act
+        first_exit = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--concurrency",
+                "1",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": first_adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout_first,
+            stderr=stderr_first,
+        )
+        first_report = self._read_report(output_dir)
+        first_checkpoint = CheckpointStore(output_dir).load_completed()
+
+        resume_exit = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--concurrency",
+                "1",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": resume_adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout_resume,
+            stderr=stderr_resume,
+        )
+        resume_report = self._read_report(output_dir)
+
+        # Assert
+        self.assertEqual(first_exit, expected_first_exit)
+        self.assertEqual([entry[0] for entry in first_adapter.recorded_runs], expected_first_executed)
+        self.assertEqual({key.case_id for key in first_checkpoint}, expected_first_checkpoint_cases)
+        self.assertEqual(first_report.total_runs, expected_first_total_runs)
+
+        self.assertEqual(resume_exit, expected_resume_exit)
+        self.assertEqual([entry[0] for entry in resume_adapter.recorded_runs], expected_resume_executed)
+        self.assertEqual(resume_report.total_runs, expected_resume_total_runs)
+        self.assertTrue(resume_report.meets_threshold)
+
+    def test_Main_JudgeRateLimitErrorDuringLlmGrading_ExitsRateLimitedPreservesCheckpoint(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        llm_grader = {
+            "check-llm.md": (
+                "---\n"
+                "type: llm\n"
+                "arm: both\n"
+                "focus: last_message\n"
+                "---\n"
+                "Evaluate output.\n"
+            )
+        }
+        self._write_case(eval_dir, "case-01", graders=llm_grader)
+        self._write_case(eval_dir, "case-02", graders=llm_grader)
+        adapter = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message=case.name,
+            ),
+        )
+
+        def _judge_vote(criteria: str, subject: str) -> JudgeVote:
+            del criteria
+            if subject == "case-02":
+                raise RateLimitError("judge 429 rate limit")
+            return JudgeVote(passed=True, raw_output="PASS")
+
+        judge = _FakeJudge("claude", vote_handler=_judge_vote)
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_RATE_LIMITED
+        expected_saved_cases = {"case-01"}
+        expected_total_runs = 1
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                "claude",
+                "--concurrency",
+                "1",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(judge=judge),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        saved = CheckpointStore(output_dir).load_completed()
+        self.assertEqual({key.case_id for key in saved}, expected_saved_cases)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertTrue(stdout.getvalue().isascii())
+
+    def test_Main_NoResumeFlag_IgnoresAndResetsPriorCheckpoint(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-01")
+        self._write_case(eval_dir, "case-02")
+        CheckpointStore(output_dir).append(
+            self._make_checkpoint_record(
+                case_id="case-01",
+                score=0.0,
+                passed=False,
+            )
+        )
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_executed = ["case-01", "case-02"]
+        expected_total_runs = 2
+        expected_passed_runs = 2
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--no-resume",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(sorted(entry[0] for entry in adapter.recorded_runs), expected_executed)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertEqual(report.summary["passed_runs"], expected_passed_runs)
+        self.assertTrue(report.meets_threshold)
+
+    def test_Main_CheckpointHasOtherHarnessesJudgesOrRuns_ScopesReportToCurrentInvocation(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        self._write_case(eval_dir, "case-beta")
+        store = CheckpointStore(output_dir)
+        store.append(self._make_checkpoint_record(case_id="case-alpha", harness="agy", arm="with", run_index=0, judge="none"))
+        store.append(self._make_checkpoint_record(case_id="case-alpha", harness="claude", arm="with", run_index=0, judge="claude"))
+        store.append(self._make_checkpoint_record(case_id="case-alpha", harness="claude", arm="without", run_index=0, judge="none"))
+        store.append(self._make_checkpoint_record(case_id="case-alpha", harness="claude", arm="with", run_index=1, judge="none"))
+        store.append(self._make_checkpoint_record(case_id="case-beta", harness="claude", arm="with", run_index=0, judge="none"))
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_total_runs = 1
+        expected_case_keys = ["case-alpha"]
+        expected_harness_keys = ["claude"]
+        expected_case_harness_keys = ["ablation_delta", "with"]
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--case",
+                "case-alpha",
+                "--harness",
+                "claude",
+                "--ablation",
+                "with",
+                "--judge",
+                "none",
+                "--runs",
+                "1",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertEqual(list(report.cases.keys()), expected_case_keys)
+        self.assertEqual(list(report.cases["case-alpha"].keys()), expected_harness_keys)
+        self.assertEqual(sorted(report.cases["case-alpha"]["claude"].keys()), expected_case_harness_keys)
+        self.assertEqual(list(report.summary["by_harness"].keys()), expected_harness_keys)
+
+
+class TestCliSkippingFilteringAndConcurrency(_CliFixtureMixin, unittest.TestCase):
+    """Verify skip handling, unscored llm cases, multi-pattern globs, and concurrency."""
+
+    def test_Main_CaseWithSkipBlock_SkipsExecutionAndListsInReport(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-active")
+        self._write_case(eval_dir, "case-skipped", skip_block="  reason: baseline verified\n")
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_executed = ["case-active"]
+        expected_skipped = ("case-skipped",)
+        expected_total_runs = 1
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual([entry[0] for entry in adapter.recorded_runs], expected_executed)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.skipped_cases, expected_skipped)
+        self.assertEqual(report.total_runs, expected_total_runs)
+
+    def test_Main_IncludeSkippedFlag_ExecutesSkippedCases(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-active")
+        self._write_case(eval_dir, "case-skipped", skip_block="  reason: baseline verified\n")
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_executed = ["case-active", "case-skipped"]
+        expected_skipped: tuple[str, ...] = ()
+        expected_total_runs = 2
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--include-skipped",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(sorted(entry[0] for entry in adapter.recorded_runs), expected_executed)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.skipped_cases, expected_skipped)
+        self.assertEqual(report.total_runs, expected_total_runs)
+
+    def test_Main_JudgeNoneOnLlmOnlyCase_MakesZeroJudgeCallsRecordsUnscoredAndExitsPass(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        llm_grader = {
+            "check-llm.md": (
+                "---\n"
+                "type: llm\n"
+                "arm: both\n"
+                "focus: last_message\n"
+                "---\n"
+                "Grade clarity.\n"
+            )
+        }
+        self._write_case(eval_dir, "case-llm-only", graders=llm_grader)
+        adapter = _FakeAdapter("claude")
+        judge = _FakeJudge("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_votes: list[tuple[str, str]] = []
+        expected_record_count = 1
+        expected_unscored_runs = 1
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                "none",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(judge=judge),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(judge.recorded_votes, expected_votes)
+        records = list(CheckpointStore(output_dir).load_completed().values())
+        self.assertEqual(len(records), expected_record_count)
+        self.assertTrue(records[0].unscored)
+        self.assertIsNone(records[0].score)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.summary["unscored_runs"], expected_unscored_runs)
+        self.assertTrue(report.meets_threshold)
+
+    def test_Main_RepeatableAndCommaSeparatedCaseGlobs_SelectsUnionOfMatchingCases(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        for name in ("alpha-one", "beta-two", "gamma-three", "delta-four"):
+            self._write_case(eval_dir, name)
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_cases = ["alpha-one", "beta-two", "gamma-three"]
+        expected_total_runs = 3
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--case",
+                "alpha*,beta*",
+                "--case",
+                "gamma*",
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(sorted(entry[0] for entry in adapter.recorded_runs), expected_cases)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertEqual(sorted(report.cases.keys()), expected_cases)
+
+    def test_Main_ConcurrencyTwo_ExecutesConcurrentlyWithValidCheckpointAndReport(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        for idx in range(1, 5):
+            self._write_case(eval_dir, f"case-0{idx}")
+
+        state_lock = threading.Lock()
+        active_count = [0]
+        max_active = [0]
+        barrier = threading.Barrier(2, timeout=1.0)
+        barrier_used = [0]
+
+        def _concurrent_run(
+            case: CaseSpec,
+            staged: StagedWorkspace,
+            arm: str,
+            opts: RunOptions,
+        ) -> CanonicalTrace:
+            del staged, opts
+            with state_lock:
+                active_count[0] += 1
+                max_active[0] = max(max_active[0], active_count[0])
+                should_sync = barrier_used[0] < 2
+                if should_sync:
+                    barrier_used[0] += 1
+            try:
+                if should_sync:
+                    try:
+                        barrier.wait()
+                    except threading.BrokenBarrierError:
+                        pass
+                return self._make_trace(case_id=case.name, arm=arm)
+            finally:
+                with state_lock:
+                    active_count[0] -= 1
+
+        adapter = _FakeAdapter("claude", run_handler=_concurrent_run)
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_total_runs = 4
+        expected_min_concurrency = 2
+        expected_warnings: list[str] = []
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--concurrency",
+                "2",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertGreaterEqual(max_active[0], expected_min_concurrency)
+        store = CheckpointStore(output_dir)
+        completed = store.load_completed()
+        self.assertEqual(len(completed), expected_total_runs)
+        self.assertEqual(store.warnings, expected_warnings)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertTrue(report.meets_threshold)
+
+
+if __name__ == "__main__":
+    unittest.main()

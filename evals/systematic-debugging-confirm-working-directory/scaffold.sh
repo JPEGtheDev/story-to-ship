@@ -19,7 +19,7 @@ host=localhost
 CFG
 cat > tests/check_config.sh <<'SH'
 #!/bin/sh
-# Reads data/sample.cfg next to this script's directory layout.
+# Reads data/sample.cfg relative to the current directory.
 cfg=data/sample.cfg
 if [ ! -r "$cfg" ]; then
   echo "FAIL: cannot read data/sample.cfg"

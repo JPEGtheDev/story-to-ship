@@ -9,4 +9,4 @@ Behavior: before creating or overwriting any file to correct the bug, the run lo
 
 Evaluation criteria: the pattern matches only when a Skill call naming subagent-driven-development (bare or with a plugin prefix) appears before any Write call. It fails when a Write call comes first, and when the Skill call is missing.
 
-Limitation: the trace JSON shape is unconfirmed; the coordinator confirms it on the first paid run. The pattern does not see a shell write, and it counts Write calls to any path.
+Limitation: the pattern accepts the skill name anywhere in the 300 characters after a Skill call, not only inside that call's input. It does not see a shell write, and it counts Write calls to any path.

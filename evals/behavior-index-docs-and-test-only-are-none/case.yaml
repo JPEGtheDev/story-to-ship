@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: behavior-index-docs-and-test-only-are-none
+context:
+  scaffold_script: scaffold.sh
+---
+max_turns: 20
+allowed_tools: [Read, Glob, Grep, Bash, Agent]
+description: Tests whether the behavior-indexer agent answers with a none line for a chunk that changes only documentation and for a chunk that changes only test code, with no behavior line and no note line.
+tags: [behavior-index]
+---

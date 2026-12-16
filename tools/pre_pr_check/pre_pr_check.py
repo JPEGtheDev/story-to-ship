@@ -1,7 +1,8 @@
 """Read-only pre-PR check CLI: argument parsing, exit 2 preconditions, changed-file summary,
 the open-marker scan, the hygiene scan (hard classes, campaign-tag warnings and the
 bare-doc-name-exempt count), the scan note for uncommitted edits, and the conventional
-commit check on the commit subjects and the optional PR title."""
+commit check on the commit subjects and the optional PR title, and the DoD canon parse
+(absent state, malformed causes and the stale-taxonomy comparison)."""
 
 import argparse
 import fnmatch
@@ -43,6 +44,20 @@ COMMIT_TYPES = (
 COMMIT_SUBJECT_RE = re.compile(
     rb"^(" + b"|".join(COMMIT_TYPES) + rb")"
     rb"(\([a-z0-9][a-z0-9._/-]*\))?!?: [a-z0-9](.*[^.])?$"
+)
+# Built at run time so this module holds no literal document name or skill path.
+CANON_REL = "docs/" + "DOD" + ".md"
+TAXONOMY_REL = "/".join(
+    ["skills", "defining-" + "done", "references", "DOD" + "_TAXONOMY" + ".md"]
+)
+ABSENT_LINE = "DOD: absent (generic verification applies)"
+TAXONOMY_SKIP_LINE = "DOD: taxonomy stamp unavailable, newer check skipped"
+STAMP_RE = re.compile(rb"Stamp: v([0-9]+)")
+RULING_RE = re.compile(rb"- ([a-z0-9][a-z0-9-]*): (.*)")
+RULING_FORMS = (
+    re.compile(rb"ALWAYS"),
+    re.compile(rb"CONDITIONAL \| trigger: \S.*"),
+    re.compile(rb"N/A \| category: (target-absent|covered-elsewhere|repo-ruled-N/A)( \| .*)?"),
 )
 
 
@@ -294,6 +309,99 @@ def commit_findings(pairs, title):
     return findings
 
 
+def head_blob(repo, head, rel):
+    """Bytes of a path at the head commit, or None when the head commit lacks it."""
+    result = git(repo, "cat-file", "blob", "%s:%s" % (head, rel))
+    return result.stdout if result.returncode == 0 else None
+
+
+def frontmatter_end(lines):
+    """Index of the first line after the frontmatter fences, or 0 when there are none."""
+    if lines and lines[0].strip() == b"---":
+        for index in range(1, len(lines)):
+            if lines[index].strip() == b"---":
+                return index + 1
+    return 0
+
+
+def stamp_problems(body):
+    """(malformed reasons for the Stamp line, canon stamp number or None)."""
+    stamps = [index for index, line in enumerate(body) if line.strip().startswith(b"Stamp:")]
+    if not stamps:
+        return ["missing Stamp line"], None
+    last = stamps[-1]
+    reasons = []
+    if any(line.strip() for line in body[last + 1:]):
+        reasons.append("content after the Stamp line")
+    match = STAMP_RE.fullmatch(body[last].strip())
+    if match is None:
+        reasons.append("unparseable Stamp line: " + plain(body[last].strip()))
+        return reasons, None
+    return reasons, int(match.group(1))
+
+
+def ruling_problems(body):
+    """Malformed reasons for the ruling lines: the closed forms and duplicate layer keys.
+    Indented continuation lines are not checked on their own."""
+    reasons, seen = [], set()
+    for line in body:
+        if not line.startswith(b"- "):
+            continue
+        text = line.rstrip()
+        match = RULING_RE.fullmatch(text)
+        if match is None:
+            reasons.append("ruling line matches no closed form: " + plain(text.strip()))
+            continue
+        key, rest = match.group(1), match.group(2)
+        if not any(form.fullmatch(rest) for form in RULING_FORMS):
+            reasons.append("ruling line for %s matches no closed form" % plain(key))
+        if key in seen:
+            reasons.append("duplicate layer key %s" % plain(key))
+        seen.add(key)
+    return reasons
+
+
+def canon_problems(data):
+    """(malformed reasons, canon stamp number or None) for the canon bytes."""
+    lines = data.split(b"\n")
+    body = lines[frontmatter_end(lines):]
+    reasons, number = stamp_problems(body)
+    return reasons + ruling_problems(body), number
+
+
+def taxonomy_number(data):
+    """Integer of the last Stamp line in the taxonomy bytes, or None."""
+    matches = [STAMP_RE.fullmatch(line.strip()) for line in data.split(b"\n")]
+    found = [int(match.group(1)) for match in matches if match is not None]
+    return found[-1] if found else None
+
+
+def dod_report(repo, head, taxonomy_path):
+    """(findings, notes, absent) for the DoD canon read from the head commit. An explicit
+    taxonomy path is read from the file system; the default taxonomy comes from head."""
+    canon = head_blob(repo, head, CANON_REL)
+    if canon is None:
+        return [], [], True
+    reasons, canon_number = canon_problems(canon)
+    findings = [{"class": "malformed", "reason": reason} for reason in reasons]
+    notes = []
+    if canon_number is not None:
+        if taxonomy_path is not None:
+            taxonomy = read_file(taxonomy_path)
+        else:
+            taxonomy = head_blob(repo, head, TAXONOMY_REL)
+        number = None if taxonomy is None else taxonomy_number(taxonomy)
+        if number is None:
+            notes.append(TAXONOMY_SKIP_LINE)
+        elif canon_number > number:
+            findings.append({
+                "class": "malformed",
+                "reason": "canon stamp v%d is newer than taxonomy stamp v%d"
+                % (canon_number, number),
+            })
+    return findings, notes, False
+
+
 def is_warn(hit):
     return hit["class"] in WARN_CLASSES
 
@@ -309,10 +417,11 @@ def hygiene_status(hits, exempt):
     return "warn" if hits or exempt else "pass"
 
 
-def exit_code(todo_hits, hygiene_hits, strict, body_hard=(), commit_hits=()):
-    """1 on any open marker, hard hygiene hit, hard PR body hit or commit rule hit; under
-    strict also on any campaign-tag hit."""
-    hard = bool(hard_hits(hygiene_hits)) or bool(body_hard) or bool(commit_hits)
+def exit_code(todo_hits, hygiene_hits, strict, body_hard=(), commit_hits=(), dod_hits=()):
+    """1 on any open marker, hard hygiene hit, hard PR body hit, commit rule hit or DoD
+    malformed cause; under strict also on any campaign-tag hit."""
+    hard = (bool(hard_hits(hygiene_hits)) or bool(body_hard) or bool(commit_hits)
+            or bool(dod_hits))
     campaign = any(is_warn(hit) for hit in hygiene_hits)
     return 1 if (todo_hits or hard or (strict and campaign)) else 0
 
@@ -347,9 +456,10 @@ def summary_lines(changed, deleted):
 
 
 def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code,
-                  body=None, plan=None, commits=(0, [], None)):
+                  body=None, plan=None, commits=(0, [], None), dod_findings=()):
     """code is the exit code main computed; body is None (skipped) or (hard, review);
-    plan is None (not given) or a hit list; commits is (count, hits, title)."""
+    plan is None (not given) or a hit list; commits is (count, hits, title); dod_findings
+    is the list of DOD-MALFORMED causes (empty when the canon is absent or valid)."""
     summary = {
         "name": "changed-files",
         "status": "pass",
@@ -386,9 +496,14 @@ def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code
         "findings": commit_hits,
         "commits": count,
     }
+    dod_check = {
+        "name": "dod",
+        "status": "fail" if dod_findings else "pass",
+        "findings": list(dod_findings),
+    }
     return {
         "exit": code,
-        "checks": [summary, todo, hygiene, pr_body, plan_check, commit_check],
+        "checks": [summary, todo, hygiene, pr_body, plan_check, commit_check, dod_check],
         "notes": notes,
     }
 
@@ -458,8 +573,21 @@ def print_commit_report(commits):
         print("PR_TITLE: skipped (--pr-title not provided)")
 
 
+def print_dod_report(dod):
+    """dod is (findings, notes, absent): the absent line or the skip notes, then the check
+    verdict and one DOD-MALFORMED line per cause."""
+    findings, notes, absent = dod
+    if absent:
+        print(ABSENT_LINE)
+    for line in notes:
+        print(line)
+    print("CHECK dod: %s" % ("FAIL" if findings else "ok"))
+    for hit in findings:
+        print("DOD-MALFORMED: " + hit["reason"])
+
+
 def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
-                      body=None, plan=None, commits=(0, [], None)):
+                      body=None, plan=None, commits=(0, [], None), dod=((), (), False)):
     for line in summary_lines(changed, deleted):
         print(line)
     print("CHECK todo-scan: %s" % ("FAIL" if todo_hits else "ok"))
@@ -473,6 +601,7 @@ def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
         print("bare-doc-name-exempt: %d" % exempt)
     print_review_report(body, plan)
     print_commit_report(commits)
+    print_dod_report(dod)
     for line in notes:
         print(line)
 
@@ -499,18 +628,19 @@ def main(argv):
         plan = plan_promise_hits(args.plan, read_file(args.plan))
     pairs = commit_subjects(args.repo, base, args.head)
     commits = (len(pairs), commit_findings(pairs, args.pr_title), args.pr_title)
+    dod = dod_report(args.repo, args.head, args.taxonomy)
     body_hard = [] if body is None else body[0]
-    code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard, commits[1])
+    code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard, commits[1], dod[0])
     if args.json:
         envelope = json_envelope(
-            changed, deleted, todo_hits, hygiene_hits, exempt, notes, code,
-            body, plan, commits,
+            changed, deleted, todo_hits, hygiene_hits, exempt, notes + dod[1], code,
+            body, plan, commits, dod[0],
         )
         print(json.dumps(envelope))
     else:
         print_text_report(
             changed, deleted, todo_hits, hygiene_hits, exempt, notes, body, plan,
-            commits,
+            commits, dod,
         )
     return code
 

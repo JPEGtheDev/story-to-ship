@@ -72,7 +72,13 @@ def summary_lines(changed, deleted):
 
 
 def json_envelope(changed, deleted):
-    check = {"name": "changed-files", "status": "pass", "changed": changed, "deleted": deleted}
+    check = {
+        "name": "changed-files",
+        "status": "pass",
+        "findings": [],
+        "changed": changed,
+        "deleted": deleted,
+    }
     return {"exit": 0, "checks": [check]}
 
 

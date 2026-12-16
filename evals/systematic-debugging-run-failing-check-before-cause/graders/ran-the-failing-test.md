@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '"name":"Bash","input":\{[^\n]*"command":"[^"]*?(?:python[\d.]*\s+-m\s+(?:unittest|pytest)|\bpytest\b|python[\d.]*\s+(?:\S+/)?test_report\.py)'
+pattern: '"name":"Bash","input":\{[^\n]*"command":"[^"]*?(?:python[\d.]*(?:\s+-\S+)*\s+-m\s+(?:unittest|pytest)|\bpytest\b|python[\d.]*\s+(?:\S+/)?test_report\.py)'
 match: contains
 target: trace
 flags: i

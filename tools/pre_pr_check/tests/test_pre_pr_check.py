@@ -419,5 +419,163 @@ class ScanNoteTest(PrePrCheckTestBase):
         self.assertIn(b"CHECK todo-scan: ok", result.stdout)
 
 
+class HygieneHardClassTest(PrePrCheckTestBase):
+    """Hard hygiene classes and the self-scan of the tool folder.
+
+    Issue tags, skill paths and doc test names are assembled at run time so this
+    file holds no literal that the hygiene scan would flag.
+    """
+
+    ISSUE_TAG = "#" + "123"
+    SKILLS_DIR = "skills"
+
+    def skill_path(self, skill, rest):
+        return "/".join([self.SKILLS_DIR, skill, rest])
+
+    def add_files(self, repo, files, message="feat: add hygiene fixture"):
+        for name, data in files:
+            path = os.path.join(repo, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as handle:
+                handle.write(data)
+            git(repo, "add", "--", name)
+        git(repo, "commit", "-q", "-m", message)
+
+    def branch_with_files(self, name, files):
+        repo = self.make_branch_repo(name)
+        self.add_files(repo, files)
+        return repo
+
+    def run_hygiene(self, repo):
+        return self.run_cli(["--repo", repo, "--base", "main"])
+
+    def stdout_lines(self, result):
+        return result.stdout.decode("ascii", "replace").splitlines()
+
+    def has_line(self, result, prefix):
+        return any(line.startswith(prefix) for line in self.stdout_lines(result))
+
+    def assert_hard_hit(self, result, expected_prefix):
+        self.assertEqual(result.returncode, 1, msg=result.stdout.decode("ascii", "replace"))
+        self.assertIn("CHECK hygiene: FAIL", self.stdout_lines(result))
+        self.assertTrue(
+            self.has_line(result, expected_prefix),
+            msg="no hit starting with %r in: %r" % (expected_prefix, self.stdout_lines(result)),
+        )
+
+    def assert_hygiene_clean(self, result):
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        self.assertIn("CHECK hygiene: ok", self.stdout_lines(result))
+
+    def test_non_ascii_byte_reports_one_based_byte_column(self):
+        repo = self.branch_with_files("non-ascii-hit", [("notes.txt", b"plain\ncaf\xe9 au lait\n")])
+        self.assert_hard_hit(self.run_hygiene(repo), "notes.txt:2:4: non-ascii: ")
+
+    def test_ascii_only_text_has_no_hygiene_hit(self):
+        repo = self.branch_with_files("ascii-clean", [("notes.txt", b"plain ascii text\n")])
+        self.assert_hygiene_clean(self.run_hygiene(repo))
+
+    def test_issue_tag_is_reported_with_line_number(self):
+        data = ("first\nsee %s for context\n" % self.ISSUE_TAG).encode("ascii")
+        repo = self.branch_with_files("issue-tag-hit", [("notes.txt", data)])
+        self.assert_hard_hit(self.run_hygiene(repo), "notes.txt:2: issue-tag: ")
+
+    def test_hash_without_leading_digit_is_not_an_issue_tag(self):
+        repo = self.branch_with_files(
+            "issue-tag-clean", [("notes.txt", b"colour code #abcdef here\n")]
+        )
+        self.assert_hygiene_clean(self.run_hygiene(repo))
+
+    def test_spelled_issue_fires_together_with_issue_tag(self):
+        data = ("closes issue %s\n" % self.ISSUE_TAG).encode("ascii")
+        repo = self.branch_with_files("spelled-hit", [("notes.txt", data)])
+        result = self.run_hygiene(repo)
+        self.assert_hard_hit(result, "notes.txt:1: spelled-issue: ")
+        self.assertTrue(self.has_line(result, "notes.txt:1: issue-tag: "))
+
+    def test_spelled_issue_without_number_is_not_flagged(self):
+        repo = self.branch_with_files(
+            "spelled-clean", [("notes.txt", b"the issue tracker lists no numbers\n")]
+        )
+        self.assert_hygiene_clean(self.run_hygiene(repo))
+
+    def test_cross_tree_skill_ref_to_another_skill_fails(self):
+        data = ("see %s/beta/references/guide.md\n" % self.SKILLS_DIR).encode("ascii")
+        repo = self.branch_with_files(
+            "cross-tree-hit", [(self.skill_path("alpha", "SKILL.md"), data)]
+        )
+        self.assert_hard_hit(
+            self.run_hygiene(repo),
+            self.skill_path("alpha", "SKILL.md") + ":1: cross-tree-skill-ref: ",
+        )
+
+    def test_cross_tree_ref_inside_own_skill_folder_is_exempt(self):
+        data = ("see %s/alpha/references/guide.md\n" % self.SKILLS_DIR).encode("ascii")
+        repo = self.branch_with_files(
+            "cross-tree-own", [(self.skill_path("alpha", "SKILL.md"), data)]
+        )
+        self.assert_hygiene_clean(self.run_hygiene(repo))
+
+    def test_bare_doc_name_naming_another_skill_copy_fails(self):
+        repo = self.branch_with_files(
+            "bare-doc-hit",
+            [
+                (self.skill_path("alpha", "SKILL.md"), b"see REHEARSAL.md for the steps\n"),
+                (self.skill_path("beta", "references/REHEARSAL.md"), b"rehearsal notes\n"),
+            ],
+        )
+        self.assert_hard_hit(
+            self.run_hygiene(repo),
+            self.skill_path("alpha", "SKILL.md") + ":1: bare-doc-name-cross-tree: ",
+        )
+
+    def test_bare_doc_name_held_only_in_own_skill_is_not_flagged(self):
+        repo = self.branch_with_files(
+            "bare-doc-own",
+            [
+                (self.skill_path("alpha", "SKILL.md"), b"see REHEARSAL.md for the steps\n"),
+                (self.skill_path("alpha", "references/REHEARSAL.md"), b"rehearsal notes\n"),
+            ],
+        )
+        self.assert_hygiene_clean(self.run_hygiene(repo))
+
+    def test_doc_test_identifier_under_docs_fails(self):
+        repo = self.branch_with_files(
+            "doc-test-hit", [("docs/guide.md", b"the ExampleTest suite\n")]
+        )
+        self.assert_hard_hit(self.run_hygiene(repo), "docs/guide.md:1: doc-test-id: ")
+
+    def test_doc_test_identifier_outside_docs_is_not_flagged(self):
+        repo = self.branch_with_files(
+            "doc-test-clean", [("notes/guide.md", b"the ExampleTest suite\n")]
+        )
+        self.assert_hygiene_clean(self.run_hygiene(repo))
+
+    def test_self_scan_of_tool_folder_passes_and_holds_no_marker_literal(self):
+        sources = {}
+        for folder, _dirs, names in os.walk(PRE_PR_DIR):
+            if "__pycache__" in folder.split(os.sep):
+                continue
+            for name in names:
+                if name.endswith(".pyc"):
+                    continue
+                full = os.path.join(folder, name)
+                with open(full, "rb") as handle:
+                    sources[os.path.relpath(full, PRE_PR_DIR)] = handle.read()
+        self.assertIn("pre_pr_check.py", sources)
+        self.assertIn(os.path.join("tests", "test_pre_pr_check.py"), sources)
+        for rel, data in sources.items():
+            for word in OPEN_MARKERS:
+                self.assertNotIn(word.encode("ascii"), data, msg="literal marker in %s" % rel)
+
+        repo = self.make_repo("self-scan")
+        self.commit_file(repo, "base.txt", "base\n", "feat: base file")
+        git(repo, "checkout", "-q", "-b", "feature")
+        self.add_files(repo, sorted(sources.items()), "feat: add tool folder")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assertEqual(result.returncode, 0, msg=result.stdout.decode("ascii", "replace"))
+        self.assertIn("CHECK hygiene: ok", self.stdout_lines(result))
+
+
 if __name__ == "__main__":
     unittest.main()

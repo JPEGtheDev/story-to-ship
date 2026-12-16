@@ -121,9 +121,211 @@ test_dispatcher_usage() {
   assert_stdout_contains "dispatcher --help: usage on stdout" "usage"
 }
 
+# physical DIR: absolute path of DIR with symlinks resolved.
+physical() {
+  (cd "$1" && pwd -P)
+}
+
+# run_from DIR ARGS...: run the script with DIR as the working directory.
+run_from() {
+  local dir="$1" prev="$PWD"
+  shift
+  cd "$dir" || return 1
+  run_script "$@"
+  cd "$prev" || return 1
+}
+
+# ignored_repo DIR PATTERN: make_repo plus a committed .gitignore holding PATTERN.
+ignored_repo() {
+  make_repo "$1"
+  printf '%s\n' "$2" >"$1/.gitignore"
+  git -C "$1" add .gitignore
+  git -C "$1" commit -q -m "ignore worktrees"
+}
+
+# assert_equals NAME ACTUAL EXPECTED
+assert_equals() {
+  local ok=1
+  if [ "$2" = "$3" ]; then ok=0; fi
+  check "$1" "$ok" "was [$2], expected [$3]"
+}
+
+# state_tree DIR: file listing of DIR, excluding .git.
+state_tree() {
+  (cd "$1" && find . -path ./.git -prune -o -print | LC_ALL=C sort)
+}
+
+# state_branches DIR: local branch list of DIR.
+state_branches() {
+  git -C "$1" branch --list 2>/dev/null
+}
+
+# state_worktrees DIR: worktree list of DIR.
+state_worktrees() {
+  git -C "$1" worktree list 2>/dev/null
+}
+
+# state_ignore DIR: checksum of DIR/.gitignore, or "absent".
+state_ignore() {
+  if [ -e "$1/.gitignore" ]; then
+    cksum <"$1/.gitignore"
+  else
+    printf 'absent\n'
+  fi
+}
+
+# check_created LABEL REPO NAME BRANCH: success contract after run_from.
+check_created() {
+  local label="$1" repo="$2" name="$3" branch="$4"
+  local wt top current base_branch lines ok=1
+  wt="$(physical "$repo")/.worktrees/agent-$name"
+  assert_status "$label: exit status" 0
+  assert_stdout_equals "$label: stdout" "Worktree: $wt"
+  lines="$(wc -l <"$SCRATCH/stdout.txt" | tr -d ' ')"
+  assert_equals "$label: stdout line count" "$lines" 1
+  assert_stderr_empty "$label: stderr"
+  top="$(git -C "$wt" rev-parse --show-toplevel 2>/dev/null)"
+  assert_equals "$label: worktree top-level" "$top" "$wt"
+  current="$(git -C "$wt" branch --show-current 2>/dev/null)"
+  assert_equals "$label: worktree branch" "$current" "$branch"
+  base_branch="$(git -C "$repo" branch --show-current 2>/dev/null)"
+  if [ "$current" != "$base_branch" ]; then ok=0; fi
+  check "$label: worktree branch differs from base checkout" "$ok" \
+    "base checkout on [$base_branch], worktree on [$current]"
+}
+
+# expect_create_failure LABEL STATUS NEEDLE REPO ARGS...: run create with
+# ARGS (which name REPO through --repo) and check the failure contract:
+# exit status, empty stdout, one stderr line with the prefix and NEEDLE,
+# and no change to the tree, branches, worktrees or .gitignore of REPO.
+expect_create_failure() {
+  local label="$1" status="$2" needle="$3" repo="$4"
+  local tree0 branches0 worktrees0 ignore0 lines ok=1
+  shift 4
+  tree0="$(state_tree "$repo")"
+  branches0="$(state_branches "$repo")"
+  worktrees0="$(state_worktrees "$repo")"
+  ignore0="$(state_ignore "$repo")"
+  run_from "$SCRATCH/elsewhere" create "$@"
+  assert_status "$label: exit status" "$status"
+  assert_stdout_empty "$label: stdout"
+  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
+  assert_equals "$label: stderr line count" "$lines" 1
+  case "$RUN_STDERR" in
+    "dispatch-preflight: create: "*) ok=0 ;;
+  esac
+  check "$label: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_stderr_contains "$label: stderr reason" "$needle"
+  assert_equals "$label: tree unchanged" "$(state_tree "$repo")" "$tree0"
+  assert_equals "$label: branches unchanged" "$(state_branches "$repo")" "$branches0"
+  assert_equals "$label: worktrees unchanged" "$(state_worktrees "$repo")" "$worktrees0"
+  assert_equals "$label: .gitignore unchanged" "$(state_ignore "$repo")" "$ignore0"
+}
+
+test_create() {
+  local root="$SCRATCH/create"
+  local elsewhere="$SCRATCH/elsewhere"
+  local repo older nl_name notrepo
+
+  mkdir -p "$root" "$elsewhere"
+
+  # AC1: success with a committed ".worktrees/" ignore pattern, run from
+  # outside the repository.
+  repo="$root/ok-slash"
+  ignored_repo "$repo" ".worktrees/"
+  run_from "$elsewhere" create worker-1 --base HEAD --repo "$repo"
+  check_created "success (.worktrees/)" "$repo" worker-1 agent/worker-1
+
+  # Same success with the plain ".worktrees" pattern (no trailing slash).
+  repo="$root/ok-plain"
+  ignored_repo "$repo" ".worktrees"
+  run_from "$elsewhere" create worker-1 --base HEAD --repo "$repo"
+  check_created "success (.worktrees)" "$repo" worker-1 agent/worker-1
+
+  # Default base with no origin/main ref: HEAD is the base.
+  repo="$root/default-head"
+  ignored_repo "$repo" ".worktrees/"
+  run_from "$elsewhere" create d3 --repo "$repo"
+  check_created "default base (no origin/main)" "$repo" d3 agent/d3
+  assert_equals "default base (no origin/main): branch tip" \
+    "$(git -C "$(physical "$repo")/.worktrees/agent-d3" rev-parse HEAD 2>/dev/null)" \
+    "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
+
+  # Default base with refs/remotes/origin/main at an older commit.
+  repo="$root/default-origin"
+  ignored_repo "$repo" ".worktrees/"
+  older="$(git -C "$repo" rev-parse HEAD~1 2>/dev/null)"
+  git -C "$repo" update-ref refs/remotes/origin/main "$older"
+  run_from "$elsewhere" create d3b --repo "$repo"
+  check_created "default base (origin/main)" "$repo" d3b agent/d3b
+  assert_equals "default base (origin/main): branch tip" \
+    "$(git -C "$(physical "$repo")/.worktrees/agent-d3b" rev-parse HEAD 2>/dev/null)" \
+    "$older"
+
+  # Detached HEAD base.
+  repo="$root/detached"
+  ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" checkout -q --detach
+  run_from "$elsewhere" create d4 --repo "$repo"
+  check_created "detached HEAD base" "$repo" d4 agent/d4
+
+  # Custom branch name; the worktree directory keeps the agent-<name> form.
+  repo="$root/custom-branch"
+  ignored_repo "$repo" ".worktrees/"
+  run_from "$elsewhere" create c5 --branch feature/x/y --repo "$repo"
+  check_created "custom branch" "$repo" c5 feature/x/y
+
+  # Failure contract rows that need only a plain ignored repository.
+  repo="$root/fail-args"
+  ignored_repo "$repo" ".worktrees/"
+  expect_create_failure "no name" 2 "missing name" "$repo" --repo "$repo"
+  expect_create_failure "unknown flag" 2 "unknown option" "$repo" x --bogus --repo "$repo"
+  expect_create_failure "flag without value" 2 "missing value for" "$repo" x --repo "$repo" --base
+  expect_create_failure "name Bad Name" 1 "invalid name" "$repo" "Bad Name" --repo "$repo"
+  expect_create_failure "name ../escape" 1 "invalid name" "$repo" "../escape" --repo "$repo"
+  expect_create_failure "name a/b" 1 "invalid name" "$repo" "a/b" --repo "$repo"
+  nl_name=$'ok\n'
+  expect_create_failure "name with trailing newline" 1 "invalid name" "$repo" "$nl_name" --repo "$repo"
+  expect_create_failure "branch a..b" 1 "invalid branch name" "$repo" "a..b" --repo "$repo"
+  expect_create_failure "branch x.lock" 1 "invalid branch name" "$repo" "x.lock" --repo "$repo"
+  expect_create_failure "unresolvable base" 1 "base ref not found" "$repo" ub --base no-such-ref --repo "$repo"
+
+  # Existing plain directory at the worktree path.
+  repo="$root/fail-plain-dir"
+  ignored_repo "$repo" ".worktrees/"
+  mkdir -p "$repo/.worktrees/agent-pd"
+  expect_create_failure "plain directory at worktree path" 1 "worktree path already exists" "$repo" pd --repo "$repo"
+
+  # Existing worktree at the worktree path.
+  repo="$root/fail-worktree"
+  ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" worktree add -q -b holder "$repo/.worktrees/agent-ew" HEAD
+  expect_create_failure "existing worktree" 1 "worktree path already exists" "$repo" ew --repo "$repo"
+
+  # Existing branch agent/<name>.
+  repo="$root/fail-branch"
+  ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" branch agent/eb
+  expect_create_failure "existing branch agent/<name>" 1 "branch already exists" "$repo" eb --repo "$repo"
+
+  # --repo names a directory that is not a git repository.
+  notrepo="$root/not-a-repo"
+  mkdir -p "$notrepo"
+  expect_create_failure "--repo not a repository" 1 "not a git repository" "$notrepo" x --repo "$notrepo"
+
+  # Repository without an ignore rule for .worktrees.
+  repo="$root/fail-not-ignored"
+  make_repo "$repo"
+  expect_create_failure "worktrees not ignored" 1 "not ignored" "$repo" x --repo "$repo"
+  local absent_ok=1
+  if [ ! -e "$repo/.gitignore" ]; then absent_ok=0; fi
+  check "worktrees not ignored: .gitignore still absent" "$absent_ok" "a .gitignore was created"
+}
+
 # Test list: later todos append their test function names here.
 TESTS=(
   test_dispatcher_usage
+  test_create
 )
 
 for test_name in "${TESTS[@]}"; do

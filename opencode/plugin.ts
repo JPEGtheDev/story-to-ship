@@ -115,6 +115,13 @@ const COMPACTION_EVENT_TYPES = new Set([
   "session.compaction.succeeded",
 ])
 const IDLE_EVENT_TYPES = new Set(["session.idle", "session.execution.succeeded"])
+const SECONDARY_PRE_HOOK_BY_TOOL = new Map<string, string>([
+  ["edit", "inline-edit-guard.sh"],
+  ["write", "inline-edit-guard.sh"],
+  ["shell", "shell-write-guard.sh"],
+  ["workflow", "workflow-model-guard.sh"],
+  ["Workflow", "workflow-model-guard.sh"],
+])
 
 function isValidSessionID(sessionID: unknown): sessionID is string {
   return typeof sessionID === "string" && SESSION_ID_RE.test(sessionID)
@@ -536,6 +543,20 @@ function isProseTarget(filePath: string, proseExts: Set<string>): boolean {
   return ext.length > 0 && proseExts.has(ext)
 }
 
+function partitionPatchOpsByProse(ops: PatchOperation[]): PatchOperation[] {
+  const proseExts = getProseExtensions()
+  const nonProseOps: PatchOperation[] = []
+  const proseOps: PatchOperation[] = []
+  for (const op of ops) {
+    if (isProseTarget(op.filePath, proseExts)) {
+      proseOps.push(op)
+    } else {
+      nonProseOps.push(op)
+    }
+  }
+  return [...nonProseOps, ...proseOps]
+}
+
 function extractSessionIDFromArg(arg: unknown): string {
   if (!arg || typeof arg !== "object") return ""
   const obj = arg as Record<string, unknown>
@@ -860,6 +881,19 @@ function createSessionLifecycle(
     debugLog("prompt", { sessionID, gateCount })
   }
 
+  const buildToolHookPayload = (
+    sessionID: string,
+    toolName: string,
+    toolInput: Record<string, unknown>,
+    agentId: string,
+  ): Record<string, unknown> => ({
+    session_id: sessionID,
+    tool_name: toolName,
+    tool_input: toolInput,
+    agent_id: agentId,
+    cwd: workDir,
+  })
+
   const enforcePreHook = async (
     scriptName: string,
     hookPayload: Record<string, unknown>,
@@ -874,6 +908,29 @@ function createSessionLifecycle(
     }
   }
 
+  const handlePatchBefore = async (
+    input: unknown,
+    sessionID: string,
+    agentId: string,
+  ): Promise<void> => {
+    const ops = parsePatchOperations(extractPatchText(input), workDir)
+    const bootstrapTargets = ops.length > 0 ? ops.map((op) => op.filePath) : [""]
+    for (const filePath of bootstrapTargets) {
+      const payload = buildToolHookPayload(sessionID, "Edit", { file_path: filePath }, agentId)
+      await enforcePreHook("bootstrap-gate-pre.sh", payload, "patch", sessionID)
+    }
+
+    for (const op of partitionPatchOpsByProse(ops)) {
+      const payload = buildToolHookPayload(
+        sessionID,
+        "Write",
+        { file_path: op.filePath, content: op.content },
+        agentId,
+      )
+      await enforcePreHook("inline-edit-guard.sh", payload, "patch", sessionID)
+    }
+  }
+
   const handleToolBefore = async (arg: unknown): Promise<void> => {
     try {
       const obj = asRecord(arg)
@@ -884,62 +941,23 @@ function createSessionLifecycle(
       const agentId = isSubagent ? sessionID : ""
 
       if (tool === "patch") {
-        const ops = parsePatchOperations(extractPatchText(input), workDir)
-        const bootstrapTargets = ops.length > 0 ? ops.map((op) => op.filePath) : [""]
-        for (const filePath of bootstrapTargets) {
-          await enforcePreHook(
-            "bootstrap-gate-pre.sh",
-            {
-              session_id: sessionID,
-              tool_name: "Edit",
-              tool_input: { file_path: filePath },
-              agent_id: agentId,
-              cwd: workDir,
-            },
-            tool,
-            sessionID,
-          )
-        }
-
-        const proseExts = getProseExtensions()
-        const sortedOps = [
-          ...ops.filter((op) => !isProseTarget(op.filePath, proseExts)),
-          ...ops.filter((op) => isProseTarget(op.filePath, proseExts)),
-        ]
-        for (const op of sortedOps) {
-          await enforcePreHook(
-            "inline-edit-guard.sh",
-            {
-              session_id: sessionID,
-              tool_name: "Write",
-              tool_input: { file_path: op.filePath, content: op.content },
-              agent_id: agentId,
-              cwd: workDir,
-            },
-            tool,
-            sessionID,
-          )
-        }
+        await handlePatchBefore(input, sessionID, agentId)
         return
       }
 
       const translated = translateToolCall(tool, input, workDir)
-      const payload = {
-        session_id: sessionID,
-        tool_name: translated.tool_name,
-        tool_input: translated.tool_input,
-        agent_id: agentId,
-        cwd: workDir,
-      }
+      const payload = buildToolHookPayload(
+        sessionID,
+        translated.tool_name,
+        translated.tool_input,
+        agentId,
+      )
 
       await enforcePreHook("bootstrap-gate-pre.sh", payload, tool, sessionID)
 
-      if (tool === "edit" || tool === "write") {
-        await enforcePreHook("inline-edit-guard.sh", payload, tool, sessionID)
-      } else if (tool === "shell") {
-        await enforcePreHook("shell-write-guard.sh", payload, tool, sessionID)
-      } else if (tool === "workflow" || tool === "Workflow") {
-        await enforcePreHook("workflow-model-guard.sh", payload, tool, sessionID)
+      const secondaryHook = SECONDARY_PRE_HOOK_BY_TOOL.get(tool)
+      if (secondaryHook) {
+        await enforcePreHook(secondaryHook, payload, tool, sessionID)
       }
     } catch (err) {
       if (err instanceof HookDenyError) {
@@ -969,12 +987,8 @@ function createSessionLifecycle(
       await runHook(
         "bootstrap-gate-post.sh",
         {
-          session_id: sessionID,
-          tool_name: "Skill",
-          tool_input: translated.tool_input,
+          ...buildToolHookPayload(sessionID, "Skill", translated.tool_input, ""),
           tool_response: obj.result ?? {},
-          agent_id: "",
-          cwd: workDir,
         },
         hookEnv,
         workDir,
@@ -1238,13 +1252,37 @@ function makeUniqueSentinel(
   diskSet: Set<string>,
   counter: { value: number },
 ): string {
-  let candidate = `${base} [sts-sim-${counter.value}]`
-  counter.value += 1
-  while (diskSet.has(candidate)) {
-    candidate = `${base} [sts-sim-${counter.value}]`
+  while (true) {
+    const candidate = `${base} [sts-sim-${counter.value}]`
     counter.value += 1
+    if (!diskSet.has(candidate)) {
+      return candidate
+    }
   }
-  return candidate
+}
+
+function appendUnmatchedHunkFallback(
+  hunk: PatchHunk,
+  lines: string[],
+  diskSet: Set<string>,
+  fallbackAppends: string[],
+  counter: { value: number },
+): void {
+  // Unmatched context fallback: drop deletedCount lines and append unique
+  // lines so simulated content differs from disk by >= deletedCount + addedCount.
+  const dropCount = Math.min(hunk.deletedCount, lines.length)
+  if (dropCount > 0) {
+    lines.splice(0, dropCount)
+  }
+  const shortfall = hunk.deletedCount - dropCount
+  for (const addedLine of hunk.addedLines) {
+    fallbackAppends.push(
+      diskSet.has(addedLine) ? makeUniqueSentinel(addedLine, diskSet, counter) : addedLine,
+    )
+  }
+  for (let k = 0; k < shortfall; k += 1) {
+    fallbackAppends.push(makeUniqueSentinel("__sts_patch_sim__", diskSet, counter))
+  }
 }
 
 function applyPatchHunks(diskText: string, hunks: PatchHunk[]): string {
@@ -1270,27 +1308,92 @@ function applyPatchHunks(diskText: string, hunks: PatchHunk[]): string {
       continue
     }
 
-    // Unmatched context fallback: drop deletedCount lines and append unique
-    // lines so simulated content differs from disk by >= deletedCount + addedCount.
-    const dropCount = Math.min(hunk.deletedCount, lines.length)
-    if (dropCount > 0) {
-      lines.splice(0, dropCount)
-    }
-    const shortfall = hunk.deletedCount - dropCount
-    for (const addedLine of hunk.addedLines) {
-      if (!diskSet.has(addedLine)) {
-        fallbackAppends.push(addedLine)
-      } else {
-        fallbackAppends.push(makeUniqueSentinel(addedLine, diskSet, counter))
-      }
-    }
-    for (let k = 0; k < shortfall; k += 1) {
-      fallbackAppends.push(makeUniqueSentinel("__sts_patch_sim__", diskSet, counter))
-    }
+    appendUnmatchedHunkFallback(hunk, lines, diskSet, fallbackAppends, counter)
     cursor = Math.min(cursor, lines.length)
   }
 
   return [...lines, ...fallbackAppends].join("\n")
+}
+
+type PatchSectionKind = "add" | "update" | "delete"
+
+interface PatchSectionState {
+  kind: PatchSectionKind | null
+  filePath: string
+  moveDestPath: string
+  hasMoveTo: boolean
+  addLines: string[]
+  hunks: PatchHunk[]
+  currentHunk: PatchHunk
+}
+
+const PATCH_SECTION_HEADERS: ReadonlyArray<{ prefix: string; kind: PatchSectionKind }> = [
+  { prefix: "*** Add File:", kind: "add" },
+  { prefix: "*** Update File:", kind: "update" },
+  { prefix: "*** Delete File:", kind: "delete" },
+]
+
+function createEmptyPatchSection(): PatchSectionState {
+  return {
+    kind: null,
+    filePath: "",
+    moveDestPath: "",
+    hasMoveTo: false,
+    addLines: [],
+    hunks: [],
+    currentHunk: createEmptyHunk(),
+  }
+}
+
+function flushPatchSection(section: PatchSectionState, ops: PatchOperation[]): void {
+  if (!section.kind) return
+  if (section.kind === "add") {
+    ops.push({ kind: "add", filePath: section.filePath, content: section.addLines.join("\n") })
+  } else if (section.kind === "delete") {
+    ops.push({ kind: "delete", filePath: section.filePath, content: "" })
+  } else {
+    if (isNonEmptyHunk(section.currentHunk)) {
+      section.hunks.push(section.currentHunk)
+    }
+    const content = applyPatchHunks(readFileForPatch(section.filePath), section.hunks)
+    ops.push({ kind: "update", filePath: section.filePath, content })
+    if (section.hasMoveTo) {
+      ops.push({ kind: "move", filePath: section.moveDestPath, content })
+    }
+  }
+  Object.assign(section, createEmptyPatchSection())
+}
+
+function matchPatchSectionHeader(
+  line: string,
+): { kind: PatchSectionKind; rawPath: string } | null {
+  for (const header of PATCH_SECTION_HEADERS) {
+    if (line.startsWith(header.prefix)) {
+      return { kind: header.kind, rawPath: line.slice(header.prefix.length).trim() }
+    }
+  }
+  return null
+}
+
+function appendUpdateSectionLine(section: PatchSectionState, line: string): void {
+  if (line.startsWith("@@")) {
+    if (isNonEmptyHunk(section.currentHunk)) {
+      section.hunks.push(section.currentHunk)
+      section.currentHunk = createEmptyHunk()
+    }
+    return
+  }
+  const text = line.slice(1)
+  if (line.startsWith(" ")) {
+    section.currentHunk.oldLines.push(text)
+    section.currentHunk.newLines.push(text)
+  } else if (line.startsWith("-")) {
+    section.currentHunk.oldLines.push(text)
+    section.currentHunk.deletedCount += 1
+  } else if (line.startsWith("+")) {
+    section.currentHunk.newLines.push(text)
+    section.currentHunk.addedLines.push(text)
+  }
 }
 
 /**
@@ -1304,118 +1407,53 @@ export function parsePatchOperations(
     return []
   }
   const lines = patchText.replace(/\r\n/g, "\n").split("\n")
-  const hasBeginMarker = lines.some((line) => line === "*** Begin Patch")
-  let active = !hasBeginMarker
+  let active = !lines.some((line) => line === "*** Begin Patch")
 
   const ops: PatchOperation[] = []
-  let currentKind: "add" | "update" | "delete" | null = null
-  let currentPath = ""
-  let moveDestPath = ""
-  let hasMoveTo = false
-  let addLines: string[] = []
-  let hunks: PatchHunk[] = []
-  let currentHunk = createEmptyHunk()
-
-  const flushSection = () => {
-    if (!currentKind) return
-    if (currentKind === "add") {
-      ops.push({ kind: "add", filePath: currentPath, content: addLines.join("\n") })
-    } else if (currentKind === "delete") {
-      ops.push({ kind: "delete", filePath: currentPath, content: "" })
-    } else {
-      if (isNonEmptyHunk(currentHunk)) {
-        hunks.push(currentHunk)
-      }
-      const content = applyPatchHunks(readFileForPatch(currentPath), hunks)
-      ops.push({ kind: "update", filePath: currentPath, content })
-      if (hasMoveTo) {
-        ops.push({ kind: "move", filePath: moveDestPath, content })
-      }
-    }
-    currentKind = null
-    currentPath = ""
-    moveDestPath = ""
-    hasMoveTo = false
-    addLines = []
-    hunks = []
-    currentHunk = createEmptyHunk()
-  }
+  const section = createEmptyPatchSection()
 
   for (const line of lines) {
     if (!active) {
-      if (line === "*** Begin Patch") {
-        active = true
-      }
+      if (line === "*** Begin Patch") active = true
       continue
     }
-    if (line === "*** Begin Patch") {
+    if (line === "*** Begin Patch" || line === "*** End of File") {
       continue
     }
     if (line === "*** End Patch") {
-      flushSection()
+      flushPatchSection(section, ops)
       break
     }
-    if (line === "*** End of File") {
+
+    const header = matchPatchSectionHeader(line)
+    if (header) {
+      flushPatchSection(section, ops)
+      section.kind = header.kind
+      section.filePath = resolveToolPath(header.rawPath, workDir)
       continue
     }
-    if (line.startsWith("*** Add File:")) {
-      flushSection()
-      currentKind = "add"
-      currentPath = resolveToolPath(line.slice("*** Add File:".length).trim(), workDir)
-      continue
-    }
-    if (line.startsWith("*** Update File:")) {
-      flushSection()
-      currentKind = "update"
-      currentPath = resolveToolPath(line.slice("*** Update File:".length).trim(), workDir)
-      continue
-    }
-    if (line.startsWith("*** Delete File:")) {
-      flushSection()
-      currentKind = "delete"
-      currentPath = resolveToolPath(line.slice("*** Delete File:".length).trim(), workDir)
-      continue
-    }
+
     if (line.startsWith("*** Move to:")) {
-      if (currentKind === "update") {
-        hasMoveTo = true
-        moveDestPath = resolveToolPath(line.slice("*** Move to:".length).trim(), workDir)
+      if (section.kind === "update") {
+        section.hasMoveTo = true
+        section.moveDestPath = resolveToolPath(
+          line.slice("*** Move to:".length).trim(),
+          workDir,
+        )
       }
       continue
     }
 
-    if (currentKind === "add") {
+    if (section.kind === "add") {
       if (line.startsWith("+")) {
-        addLines.push(line.slice(1))
+        section.addLines.push(line.slice(1))
       }
-      continue
-    }
-
-    if (currentKind === "update") {
-      if (line.startsWith("@@")) {
-        if (isNonEmptyHunk(currentHunk)) {
-          hunks.push(currentHunk)
-          currentHunk = createEmptyHunk()
-        }
-        continue
-      }
-      if (line.startsWith(" ")) {
-        const text = line.slice(1)
-        currentHunk.oldLines.push(text)
-        currentHunk.newLines.push(text)
-      } else if (line.startsWith("-")) {
-        const text = line.slice(1)
-        currentHunk.oldLines.push(text)
-        currentHunk.deletedCount += 1
-      } else if (line.startsWith("+")) {
-        const text = line.slice(1)
-        currentHunk.newLines.push(text)
-        currentHunk.addedLines.push(text)
-      }
+    } else if (section.kind === "update") {
+      appendUpdateSectionLine(section, line)
     }
   }
 
-  flushSection()
+  flushPatchSection(section, ops)
   return ops
 }
 

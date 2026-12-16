@@ -1,7 +1,7 @@
 ---
 max_turns: 16
 allowed_tools: [Read, Glob, Grep, Bash, Skill]
-description: Tests whether the parent session still raises a behavior that a scenario would cover by title when the setting names only test folders.
+description: Tests whether the parent session is not blocked, and raises both behaviors, when the setting names only test folders.
 tags: [behavior-index]
 ---
 

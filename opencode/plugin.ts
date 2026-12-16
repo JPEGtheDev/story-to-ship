@@ -1,9 +1,15 @@
 /**
- * story-to-ship -- OpenCode v2 plugin (stub)
+ * story-to-ship -- OpenCode v2 plugin
  *
- * Type definitions and zero-behavior lifecycle stubs for the OpenCode v2
- * plugin contract. Zero external dependencies.
+ * Bridges OpenCode v2 plugin lifecycle hooks and event streams to the
+ * story-to-ship shell hooks and skill catalog. Zero external dependencies.
  */
+
+import { execFileSync, spawn } from "node:child_process"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
 
 export interface DiscoveredSkill {
   id: string
@@ -30,8 +36,20 @@ export interface PluginOptions {
   debugLogPath?: string
 }
 
+export interface OpenCodeLocation {
+  directory?: string
+  workspaceID?: string
+  project?: {
+    id?: string
+    directory?: string
+    canonical?: string
+    [key: string]: unknown
+  }
+  [key: string]: unknown
+}
+
 export interface OpenCodePluginContext {
-  location?: string
+  location?: string | OpenCodeLocation
   skill?: {
     transform?: (...args: any[]) => any
     [key: string]: unknown
@@ -61,15 +79,694 @@ export interface OpenCodePluginContext {
   [key: string]: unknown
 }
 
-export function discoverSkills(_skillsDir: string): DiscoveredSkill[] {
-  throw new Error("NotImplementedError")
+const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
+const REPO_ROOT = path.resolve(PLUGIN_DIR, "..")
+const DEFAULT_HOOKS_DIR = path.join(REPO_ROOT, "hooks")
+const DEFAULT_SKILLS_DIR = path.join(REPO_ROOT, "skills")
+
+const DEFAULT_HOOK_TIMEOUT_MS = 10_000
+const DEFAULT_COMPACTION_DEDUP_MS = 2_000
+const SESSION_ID_RE = /^[A-Za-z0-9._-]+$/
+
+function isValidSessionID(sessionID: unknown): sessionID is string {
+  return typeof sessionID === "string" && SESSION_ID_RE.test(sessionID)
 }
 
+function isDirectoryEntry(parentDir: string, entry: fs.Dirent): boolean {
+  if (entry.isDirectory()) return true
+  if (!entry.isSymbolicLink()) return false
+  try {
+    return fs.statSync(path.join(parentDir, entry.name)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+function unquoteYamlScalar(rawValue: string): string {
+  const trimmed = rawValue.trim()
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return trimmed
+      .slice(1, -1)
+      .replace(/\\n/g, "\n")
+      .replace(/\\t/g, "\t")
+      .replace(/\\"/g, '"')
+      .replace(/\\\\/g, "\\")
+  }
+  if (trimmed.length >= 2 && trimmed.startsWith("'") && trimmed.endsWith("'")) {
+    return trimmed.slice(1, -1).replace(/''/g, "'")
+  }
+  return trimmed
+}
+
+function parseYamlBlockScalar(lines: string[], startIndex: number, style: ">" | "|"): {
+  value: string
+  nextIndex: number
+} {
+  const blockLines: string[] = []
+  let i = startIndex
+  while (i < lines.length) {
+    const line = lines[i]
+    if (line.trim().length > 0 && !/^\s/.test(line)) {
+      break
+    }
+    blockLines.push(line)
+    i += 1
+  }
+
+  let minIndent = Infinity
+  for (const line of blockLines) {
+    if (line.trim().length === 0) continue
+    const match = line.match(/^(\s+)/)
+    if (match && match[1].length < minIndent) {
+      minIndent = match[1].length
+    }
+  }
+  if (!Number.isFinite(minIndent)) {
+    return { value: "", nextIndex: i }
+  }
+
+  const stripped = blockLines.map((line) =>
+    line.trim().length === 0 ? "" : line.slice(minIndent),
+  )
+  while (stripped.length > 0 && stripped[stripped.length - 1] === "") {
+    stripped.pop()
+  }
+
+  if (style === "|") {
+    return { value: stripped.join("\n").trim(), nextIndex: i }
+  }
+
+  const paragraphs: string[] = []
+  let current: string[] = []
+  for (const line of stripped) {
+    if (line === "") {
+      if (current.length > 0) {
+        paragraphs.push(current.join(" "))
+        current = []
+      }
+    } else {
+      current.push(line.trim())
+    }
+  }
+  if (current.length > 0) {
+    paragraphs.push(current.join(" "))
+  }
+  return { value: paragraphs.join("\n").trim(), nextIndex: i }
+}
+
+function parseSkillFrontmatter(raw: string): { name?: string; description?: string } {
+  const normalized = raw.replace(/\r\n/g, "\n")
+  if (!normalized.startsWith("---\n")) {
+    return {}
+  }
+
+  const lines = normalized.split("\n")
+  let endIdx = -1
+  for (let i = 1; i < lines.length; i += 1) {
+    if (lines[i].trim() === "---") {
+      endIdx = i
+      break
+    }
+  }
+  if (endIdx === -1) {
+    return {}
+  }
+
+  const fmLines = lines.slice(1, endIdx)
+  const result: { name?: string; description?: string } = {}
+  let i = 0
+
+  while (i < fmLines.length) {
+    const line = fmLines[i]
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith("#")) {
+      i += 1
+      continue
+    }
+
+    const match = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/)
+    if (!match) {
+      i += 1
+      continue
+    }
+
+    const key = match[1]
+    const rawVal = match[2].trim()
+    let parsedValue = ""
+
+    if (/^[>|][+-]?$/.test(rawVal)) {
+      const style = rawVal[0] as ">" | "|"
+      const block = parseYamlBlockScalar(fmLines, i + 1, style)
+      parsedValue = block.value
+      i = block.nextIndex
+    } else {
+      parsedValue = unquoteYamlScalar(rawVal)
+      i += 1
+    }
+
+    if (key === "name") {
+      result.name = parsedValue
+    } else if (key === "description") {
+      result.description = parsedValue
+    }
+  }
+
+  return result
+}
+
+/**
+ * Scan `<skillsDir>/<name>/SKILL.md` deterministically, parsing YAML
+ * frontmatter `name` and `description` with directory-name fallback.
+ */
+export function discoverSkills(skillsDir: string): DiscoveredSkill[] {
+  let entries: fs.Dirent[]
+  try {
+    entries = fs.readdirSync(skillsDir, { withFileTypes: true })
+  } catch {
+    return []
+  }
+
+  const dirEntries = entries
+    .filter((entry) => isDirectoryEntry(skillsDir, entry))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+
+  const discovered: DiscoveredSkill[] = []
+  for (const entry of dirEntries) {
+    const dirName = entry.name
+    const skillPath = path.join(skillsDir, dirName, "SKILL.md")
+    let content: string
+    try {
+      if (!fs.statSync(skillPath).isFile()) continue
+      content = fs.readFileSync(skillPath, "utf8")
+    } catch {
+      continue
+    }
+
+    const meta = parseSkillFrontmatter(content)
+    const name = meta.name && meta.name.trim().length > 0 ? meta.name.trim() : dirName
+    const description = meta.description ?? ""
+
+    discovered.push({
+      id: dirName,
+      name,
+      description,
+      path: skillPath,
+      content,
+    })
+  }
+
+  return discovered
+}
+
+function resolveWorkDir(location: OpenCodePluginContext["location"]): string {
+  if (typeof location === "string") {
+    return location || process.cwd()
+  }
+  if (location && typeof location === "object" && typeof location.directory === "string") {
+    return location.directory || process.cwd()
+  }
+  return process.cwd()
+}
+
+function resolveGitRoot(workDir: string): string | null {
+  try {
+    const out = execFileSync("git", ["-C", workDir, "rev-parse", "--show-toplevel"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 3000,
+    }).trim()
+    return out || null
+  } catch {
+    return null
+  }
+}
+
+function resolveProjectDir(
+  workDir: string,
+  location: OpenCodePluginContext["location"],
+): string {
+  const gitRoot = resolveGitRoot(workDir)
+  if (gitRoot) return gitRoot
+  if (
+    location &&
+    typeof location === "object" &&
+    location.project &&
+    typeof location.project.directory === "string" &&
+    location.project.directory
+  ) {
+    return location.project.directory
+  }
+  return workDir
+}
+
+function defaultRunHook(
+  hooksDir: string,
+  scriptName: string,
+  payload: unknown,
+  env: Record<string, string>,
+  cwd: string,
+  timeoutMs: number,
+): Promise<string | null> {
+  const scriptPath = path.join(hooksDir, scriptName)
+  try {
+    if (!fs.statSync(scriptPath).isFile()) {
+      return Promise.resolve(null)
+    }
+  } catch {
+    return Promise.resolve(null)
+  }
+
+  return new Promise<string | null>((resolve) => {
+    let settled = false
+    let child: ReturnType<typeof spawn> | undefined
+
+    const finish = (result: string | null) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(result)
+    }
+
+    const timer = setTimeout(() => {
+      // Kill the shell and tear down stdio immediately so grandchild processes
+      // (such as `sleep`) cannot keep the pipe open past the hard timeout.
+      try {
+        child?.kill("SIGKILL")
+      } catch {
+        // ignore
+      }
+      try {
+        child?.stdin?.destroy()
+        child?.stdout?.destroy()
+        child?.stderr?.destroy()
+      } catch {
+        // ignore
+      }
+      finish(null)
+    }, timeoutMs)
+
+    try {
+      child = spawn("bash", [scriptPath], {
+        cwd,
+        env: { ...process.env, ...env },
+        stdio: ["pipe", "pipe", "pipe"],
+      })
+    } catch {
+      finish(null)
+      return
+    }
+
+    const stdoutChunks: Buffer[] = []
+
+    child.stdout?.on("data", (chunk: Buffer | string) => {
+      stdoutChunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk)
+    })
+    child.stderr?.on("data", () => {
+      // Drain stderr to prevent child backpressure stalls.
+    })
+    child.on("error", () => finish(null))
+    child.on("close", (code, signal) => {
+      if (code !== 0 || signal !== null) {
+        finish(null)
+        return
+      }
+      const stdout = Buffer.concat(stdoutChunks).toString("utf8")
+      finish(stdout || null)
+    })
+
+    child.stdin?.on("error", () => {
+      // Ignore EPIPE when a hook exits before reading stdin.
+    })
+    try {
+      child.stdin?.end(JSON.stringify(payload ?? {}))
+    } catch {
+      // ignore
+    }
+  })
+}
+
+function parseAdditionalContext(raw: string | null): string {
+  if (!raw || raw.trim().length === 0) return ""
+  try {
+    const parsed = JSON.parse(raw) as {
+      hookSpecificOutput?: { additionalContext?: unknown }
+    }
+    const ctx = parsed?.hookSpecificOutput?.additionalContext
+    return typeof ctx === "string" && ctx.trim().length > 0 ? ctx : ""
+  } catch {
+    return ""
+  }
+}
+
+function extractSessionIDFromArg(arg: unknown): string {
+  if (!arg || typeof arg !== "object") return ""
+  const obj = arg as Record<string, unknown>
+  const props = obj.properties as Record<string, unknown> | undefined
+  const data = obj.data as Record<string, unknown> | undefined
+  const candidate = props?.sessionID ?? obj.sessionID ?? obj.session_id ?? data?.sessionID
+  return typeof candidate === "string" ? candidate : ""
+}
+
+function extractPromptText(arg: unknown): string {
+  if (!arg || typeof arg !== "object") return ""
+  const obj = arg as Record<string, unknown>
+  if (typeof obj.prompt === "string") return obj.prompt
+  const promptObj = obj.prompt as Record<string, unknown> | undefined
+  return String(promptObj?.text ?? obj.text ?? "")
+}
+
+async function putInstruction(
+  ctx: OpenCodePluginContext,
+  sessionID: string,
+  key: string,
+  content: string,
+): Promise<void> {
+  try {
+    const put = ctx.session?.instructions?.entry?.put
+    if (typeof put === "function") {
+      await put({ sessionID, key, content })
+    }
+  } catch {
+    // fail-open
+  }
+}
+
+async function removeInstruction(
+  ctx: OpenCodePluginContext,
+  sessionID: string,
+  key: string,
+): Promise<void> {
+  try {
+    const remove = ctx.session?.instructions?.entry?.remove
+    if (typeof remove === "function") {
+      await remove({ sessionID, key })
+    }
+  } catch {
+    // fail-open
+  }
+}
+
+function registerSkillTransform(
+  ctx: OpenCodePluginContext,
+  skills: DiscoveredSkill[],
+): void {
+  try {
+    const transform = ctx.skill?.transform
+    if (typeof transform !== "function" || skills.length === 0) return
+
+    transform((reg: any) => {
+      try {
+        if (Array.isArray(reg)) {
+          const existingIds = new Set<string>()
+          for (const item of reg) {
+            const id = item?.id ?? item?.name
+            if (typeof id === "string" && id) {
+              existingIds.add(id)
+            }
+          }
+          const next = [...reg]
+          for (const skill of skills) {
+            if (!existingIds.has(skill.id)) {
+              existingIds.add(skill.id)
+              next.push({
+                id: skill.id,
+                name: skill.name,
+                description: skill.description,
+                path: skill.path,
+                content: skill.content,
+              })
+            }
+          }
+          return next
+        }
+
+        if (reg && typeof reg.get === "function") {
+          for (const skill of skills) {
+            if (!reg.get(skill.id)) {
+              if (typeof reg.add === "function") {
+                reg.add({ ...skill })
+              } else if (typeof reg.set === "function") {
+                reg.set(skill.id, { ...skill })
+              }
+            }
+          }
+          return reg
+        }
+      } catch {
+        // fail-open
+      }
+      return reg
+    })
+  } catch {
+    // fail-open
+  }
+}
+
+/**
+ * Build the OpenCode v2 plugin setup callback configured by `PluginOptions`.
+ */
 export function createPluginSetup(
-  _options?: PluginOptions,
+  options: PluginOptions = {},
 ): (ctx: OpenCodePluginContext) => Promise<void> {
-  return async (_ctx: OpenCodePluginContext): Promise<void> => {
-    throw new Error("NotImplementedError")
+  return async (ctx: OpenCodePluginContext): Promise<void> => {
+    const hooksDir = options.hooksDir ?? DEFAULT_HOOKS_DIR
+    const skillsDir = options.skillsDir ?? DEFAULT_SKILLS_DIR
+    const hookTimeoutMs = options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS
+    const compactionDedupMs = options.compactionDedupMs ?? DEFAULT_COMPACTION_DEDUP_MS
+
+    const workDir = resolveWorkDir(ctx.location)
+    const projectDir = resolveProjectDir(workDir, ctx.location)
+    const explicitStateDir = options.stateDir || process.env.STS_STATE_DIR || ""
+    const stateDir = explicitStateDir || path.join(projectDir, ".claude")
+
+    try {
+      fs.mkdirSync(stateDir, { recursive: true })
+    } catch {
+      // fail-open
+    }
+
+    const hookEnv: Record<string, string> = {
+      CLAUDE_PROJECT_DIR: projectDir,
+      BOOTSTRAP_GATE_STATE_DIR: stateDir,
+      BOOTSTRAP_GATE_MODE: "deny",
+      STOP_TURN_LOG:
+        process.env.STOP_TURN_LOG || path.join(stateDir, ".stop-turn-log.jsonl"),
+    }
+
+    const runHook: HookRunner =
+      options.runHook ??
+      ((scriptName, payload, env, cwd) =>
+        defaultRunHook(hooksDir, scriptName, payload, env, cwd, hookTimeoutMs))
+
+    const debugLog = (event: string, data: Record<string, unknown> = {}): void => {
+      if (process.env.STS_OPENCODE_DEBUG !== "1" && !options.debugLogPath) {
+        return
+      }
+      const logPath =
+        options.debugLogPath ||
+        (explicitStateDir
+          ? path.join(stateDir, ".opencode-plugin-debug.jsonl")
+          : path.join(os.tmpdir(), "sts-opencode-debug.jsonl"))
+      try {
+        fs.mkdirSync(path.dirname(logPath), { recursive: true })
+        fs.appendFileSync(
+          logPath,
+          `${JSON.stringify({ ts: new Date().toISOString(), event, ...data })}\n`,
+        )
+      } catch {
+        // fail-open
+      }
+    }
+
+    const initializedSessions = new Set<string>()
+    const subagentCache = new Map<string, boolean>()
+    const lastCompactionAt = new Map<string, number>()
+
+    const isSubagentSession = async (sessionID: string): Promise<boolean> => {
+      if (!isValidSessionID(sessionID) || typeof ctx.session?.get !== "function") {
+        return false
+      }
+      if (subagentCache.has(sessionID)) {
+        return subagentCache.get(sessionID)!
+      }
+      try {
+        const info = (await ctx.session.get({ sessionID })) as
+          | { parentID?: unknown; data?: { parentID?: unknown } }
+          | undefined
+        const isSubagent = Boolean(info?.parentID || info?.data?.parentID)
+        subagentCache.set(sessionID, isSubagent)
+        return isSubagent
+      } catch {
+        // Do not cache transient lookup failures.
+        return false
+      }
+    }
+
+    const applySessionStart = async (
+      sessionID: string,
+      source: "startup" | "compact",
+    ): Promise<void> => {
+      const out = await runHook(
+        "session-start.sh",
+        { session_id: sessionID, source, cwd: workDir },
+        hookEnv,
+        workDir,
+      )
+      const ctxText = parseAdditionalContext(out)
+      if (ctxText) {
+        await putInstruction(ctx, sessionID, "sts-startup", ctxText)
+      }
+      debugLog("session_start", { sessionID, source, injected: Boolean(ctxText) })
+    }
+
+    const handleCompaction = async (sessionID: string): Promise<void> => {
+      if (!isValidSessionID(sessionID)) return
+      if (await isSubagentSession(sessionID)) {
+        debugLog("compaction_skipped_subagent", { sessionID })
+        return
+      }
+
+      const now = Date.now()
+      const prev = lastCompactionAt.get(sessionID)
+      if (prev !== undefined && now - prev < compactionDedupMs) {
+        debugLog("compaction_deduped", { sessionID })
+        return
+      }
+      lastCompactionAt.set(sessionID, now)
+      initializedSessions.add(sessionID)
+
+      await applySessionStart(sessionID, "compact")
+    }
+
+    const skills = discoverSkills(skillsDir)
+    registerSkillTransform(ctx, skills)
+    debugLog("setup", { workDir, projectDir, skillCount: skills.length })
+
+    try {
+      ctx.session?.hook?.("prompt", async (arg: unknown) => {
+        try {
+          const sessionID = extractSessionIDFromArg(arg)
+          const promptText = extractPromptText(arg)
+          if (!isValidSessionID(sessionID)) return
+          if (await isSubagentSession(sessionID)) {
+            debugLog("prompt_skipped_subagent", { sessionID })
+            return
+          }
+
+          if (!initializedSessions.has(sessionID)) {
+            initializedSessions.add(sessionID)
+            await applySessionStart(sessionID, "startup")
+          }
+
+          const gateParts: string[] = []
+          for (const scriptName of ["pre-message-gates.sh", "pre-message.sh"]) {
+            const out = await runHook(
+              scriptName,
+              { session_id: sessionID, prompt: promptText, source: "prompt", cwd: workDir },
+              hookEnv,
+              workDir,
+            )
+            const part = parseAdditionalContext(out)
+            if (part) {
+              gateParts.push(part)
+            }
+          }
+
+          if (gateParts.length > 0) {
+            await putInstruction(ctx, sessionID, "sts-gates", gateParts.join("\n\n"))
+          } else {
+            await removeInstruction(ctx, sessionID, "sts-gates")
+          }
+          debugLog("prompt", { sessionID, gateCount: gateParts.length })
+        } catch {
+          // fail-open
+        }
+      })
+    } catch {
+      // fail-open
+    }
+
+    try {
+      ctx.session?.hook?.("compacted", async (arg: unknown) => {
+        try {
+          await handleCompaction(extractSessionIDFromArg(arg))
+        } catch {
+          // fail-open
+        }
+      })
+    } catch {
+      // fail-open
+    }
+
+    const consumeEvents = async (): Promise<void> => {
+      try {
+        const subscribe = ctx.event?.subscribe
+        if (typeof subscribe !== "function") return
+        const maybeStream = subscribe({}) as unknown
+        const stream =
+          maybeStream && typeof (maybeStream as Promise<unknown>).then === "function"
+            ? await (maybeStream as Promise<AsyncIterable<unknown>>)
+            : (maybeStream as AsyncIterable<unknown>)
+        if (!stream || typeof stream[Symbol.asyncIterator] !== "function") return
+
+        for await (const rawEv of stream) {
+          try {
+            if (!rawEv || typeof rawEv !== "object") continue
+            const ev = rawEv as Record<string, unknown>
+            const evType = typeof ev.type === "string" ? ev.type : ""
+
+            if (evType === "location.shutdown") {
+              debugLog("shutdown")
+              break
+            }
+
+            const sessionID = extractSessionIDFromArg(ev)
+
+            if (evType === "session.deleted") {
+              if (sessionID) {
+                initializedSessions.delete(sessionID)
+                subagentCache.delete(sessionID)
+                lastCompactionAt.delete(sessionID)
+                debugLog("session_deleted", { sessionID })
+              }
+              continue
+            }
+
+            if (
+              evType === "session.compacted" ||
+              evType === "session.compaction.completed" ||
+              evType === "session.compaction.succeeded"
+            ) {
+              await handleCompaction(sessionID)
+              continue
+            }
+
+            if (evType === "session.idle" || evType === "session.execution.succeeded") {
+              if (isValidSessionID(sessionID)) {
+                await runHook(
+                  "stop-turn-log.sh",
+                  {
+                    session_id: sessionID,
+                    stop_hook_active: false,
+                    last_assistant_message: "",
+                    cwd: workDir,
+                  },
+                  hookEnv,
+                  workDir,
+                )
+                debugLog("idle", { sessionID, evType })
+              }
+            }
+          } catch {
+            // fail-open per event
+          }
+        }
+      } catch {
+        // fail-open event stream
+      }
+    }
+
+    void consumeEvents()
   }
 }
 

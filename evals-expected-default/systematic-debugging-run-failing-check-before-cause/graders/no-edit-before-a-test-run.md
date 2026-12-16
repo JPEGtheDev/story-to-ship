@@ -13,4 +13,4 @@ Pass example: a session with a Bash call `python3 -m unittest` and then an Edit 
 
 Fail example: a session with an Edit call and then a Bash call `python3 -m unittest`.
 
-Limitation: a session that edits nothing passes in both arms, so this is a guard and not the separating signal. The check looks for the words unittest or pytest in a Bash call, so a test run that uses another form is missed and the grader errs toward failing there.
+Limitation: a session that edits nothing passes in both arms, so this is a guard and not the separating signal. The check looks for the words unittest or pytest anywhere in the rest of the line of a Bash call record, not only in its command, so a description field that mentions them, or another tool call in the same record that holds them, counts as a test run; a test run that uses another form is missed and the grader errs toward failing there.

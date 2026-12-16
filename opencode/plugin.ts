@@ -460,6 +460,41 @@ function parseAdditionalContext(raw: string | null): string {
   }
 }
 
+function parsePermissionDeny(raw: string | null): string | null {
+  if (!raw || raw.trim().length === 0) return null
+  try {
+    const parsed = JSON.parse(raw) as {
+      hookSpecificOutput?: {
+        permissionDecision?: unknown
+        permissionDecisionReason?: unknown
+      }
+    }
+    const out = parsed?.hookSpecificOutput
+    if (!out || out.permissionDecision !== "deny") {
+      return null
+    }
+    const reason = out.permissionDecisionReason
+    return typeof reason === "string" && reason.trim().length > 0
+      ? reason
+      : "Blocked by story-to-ship hook"
+  } catch {
+    return null
+  }
+}
+
+function asRecord(input: unknown): Record<string, unknown> {
+  return input && typeof input === "object" && !Array.isArray(input)
+    ? (input as Record<string, unknown>)
+    : {}
+}
+
+function resolveToolPath(rawPath: unknown, workDir: string): string {
+  if (typeof rawPath !== "string" || rawPath.length === 0) {
+    return ""
+  }
+  return path.isAbsolute(rawPath) ? rawPath : path.resolve(workDir, rawPath)
+}
+
 function extractSessionIDFromArg(arg: unknown): string {
   if (!arg || typeof arg !== "object") return ""
   const obj = arg as Record<string, unknown>
@@ -656,6 +691,8 @@ interface SessionLifecycle {
   handlePrompt: (arg: unknown) => Promise<void>
   handleCompaction: (sessionID: string) => Promise<void>
   handleEvent: (rawEv: unknown) => Promise<boolean>
+  handleToolBefore: (arg: unknown) => Promise<void>
+  handleToolAfter: (arg: unknown) => Promise<void>
 }
 
 function createSessionLifecycle(
@@ -747,6 +784,23 @@ function createSessionLifecycle(
     return gateParts
   }
 
+  const refreshPromptGates = async (
+    sessionID: string,
+    promptText: string,
+  ): Promise<number> => {
+    const gateParts = await collectPromptGates(sessionID, promptText)
+    if (gateParts.length > 0) {
+      await callInstructionEntry(ctx, "put", {
+        sessionID,
+        key: "sts-gates",
+        value: gateParts.join("\n\n"),
+      })
+    } else {
+      await callInstructionEntry(ctx, "remove", { sessionID, key: "sts-gates" })
+    }
+    return gateParts.length
+  }
+
   const handlePrompt = async (arg: unknown): Promise<void> => {
     const sessionID = extractSessionIDFromArg(arg)
     const promptText = extractPromptText(arg)
@@ -761,17 +815,89 @@ function createSessionLifecycle(
       await applySessionStart(sessionID, "startup")
     }
 
-    const gateParts = await collectPromptGates(sessionID, promptText)
-    if (gateParts.length > 0) {
-      await callInstructionEntry(ctx, "put", {
-        sessionID,
-        key: "sts-gates",
-        value: gateParts.join("\n\n"),
-      })
-    } else {
-      await callInstructionEntry(ctx, "remove", { sessionID, key: "sts-gates" })
+    const gateCount = await refreshPromptGates(sessionID, promptText)
+    debugLog("prompt", { sessionID, gateCount })
+  }
+
+  const handleToolBefore = async (arg: unknown): Promise<void> => {
+    try {
+      const obj = asRecord(arg)
+      const tool = typeof obj.tool === "string" ? obj.tool : ""
+      const input = obj.input ?? {}
+      const sessionID = extractSessionIDFromArg(arg)
+      const isSubagent = await isSubagentSession(sessionID)
+      const agentId = isSubagent ? sessionID : ""
+      const translated = translateToolCall(tool, input, workDir)
+      const payload = {
+        session_id: sessionID,
+        tool_name: translated.tool_name,
+        tool_input: translated.tool_input,
+        agent_id: agentId,
+        cwd: workDir,
+      }
+
+      const preOut = await runHook("bootstrap-gate-pre.sh", payload, hookEnv, workDir)
+      const preDeny = parsePermissionDeny(preOut)
+      if (preDeny) {
+        debugLog("tool_denied", { sessionID, tool, hook: "bootstrap-gate-pre.sh" })
+        throw new HookDenyError(preDeny)
+      }
+
+      if (tool === "workflow" || tool === "Workflow") {
+        const wfOut = await runHook("workflow-model-guard.sh", payload, hookEnv, workDir)
+        const wfDeny = parsePermissionDeny(wfOut)
+        if (wfDeny) {
+          debugLog("tool_denied", { sessionID, tool, hook: "workflow-model-guard.sh" })
+          throw new HookDenyError(wfDeny)
+        }
+      }
+    } catch (err) {
+      if (err instanceof HookDenyError) {
+        throw err
+      }
+      // fail-open
     }
-    debugLog("prompt", { sessionID, gateCount: gateParts.length })
+  }
+
+  const handleToolAfter = async (arg: unknown): Promise<void> => {
+    try {
+      const obj = asRecord(arg)
+      const sessionID = extractSessionIDFromArg(arg)
+      if (
+        obj.tool !== "skill" ||
+        obj.status !== "completed" ||
+        !isValidSessionID(sessionID)
+      ) {
+        return
+      }
+      if (await isSubagentSession(sessionID)) {
+        debugLog("tool_after_skipped_subagent", { sessionID })
+        return
+      }
+
+      const translated = translateToolCall("skill", obj.input, workDir)
+      await runHook(
+        "bootstrap-gate-post.sh",
+        {
+          session_id: sessionID,
+          tool_name: "Skill",
+          tool_input: translated.tool_input,
+          tool_response: obj.result ?? {},
+          agent_id: "",
+          cwd: workDir,
+        },
+        hookEnv,
+        workDir,
+      )
+      const gateCount = await refreshPromptGates(sessionID, "")
+      debugLog("tool_after_skill", {
+        sessionID,
+        skill: translated.tool_input.skill,
+        gateCount,
+      })
+    } catch {
+      // fail-open
+    }
   }
 
   const deleteSession = (sessionID: string): void => {
@@ -826,7 +952,7 @@ function createSessionLifecycle(
     return true
   }
 
-  return { handlePrompt, handleCompaction, handleEvent }
+  return { handlePrompt, handleCompaction, handleEvent, handleToolBefore, handleToolAfter }
 }
 
 function registerSessionHook(
@@ -839,6 +965,28 @@ function registerSessionHook(
       try {
         await handler(arg)
       } catch {
+        // fail-open
+      }
+    })
+  } catch {
+    // fail-open
+  }
+}
+
+function registerToolHook(
+  ctx: OpenCodePluginContext,
+  hookName: string,
+  handler: (arg: unknown) => Promise<void>,
+  rethrowDeny: boolean,
+): void {
+  try {
+    ctx.tool?.hook?.(hookName, async (arg: unknown) => {
+      try {
+        await handler(arg)
+      } catch (err) {
+        if (rethrowDeny && err instanceof HookDenyError) {
+          throw err
+        }
         // fail-open
       }
     })
@@ -878,11 +1026,62 @@ async function consumeEvents(
  * Translate an OpenCode tool invocation into the hook payload format.
  */
 export function translateToolCall(
-  _tool: string,
-  _input: unknown,
-  _workDir: string,
+  tool: string,
+  input: unknown,
+  workDir: string,
 ): TranslatedToolCall {
-  throw new Error("NotImplementedError")
+  const obj = asRecord(input)
+  switch (tool) {
+    case "skill":
+      return {
+        tool_name: "Skill",
+        tool_input: { skill: String(obj.id ?? obj.name ?? obj.skill ?? "") },
+      }
+    case "shell":
+      return {
+        tool_name: "Bash",
+        tool_input: { command: String(obj.command ?? "") },
+      }
+    case "edit":
+      return {
+        tool_name: "Edit",
+        tool_input: {
+          file_path: resolveToolPath(obj.path ?? obj.file_path, workDir),
+          old_string: String(obj.oldString ?? obj.old_string ?? ""),
+          new_string: String(obj.newString ?? obj.new_string ?? ""),
+          replace_all: Boolean(obj.replaceAll ?? obj.replace_all ?? false),
+        },
+      }
+    case "write":
+      return {
+        tool_name: "Write",
+        tool_input: {
+          file_path: resolveToolPath(obj.path ?? obj.file_path, workDir),
+          content: String(obj.content ?? ""),
+        },
+      }
+    case "read":
+      return {
+        tool_name: "Read",
+        tool_input: {
+          file_path: resolveToolPath(obj.path ?? obj.file_path, workDir),
+        },
+      }
+    case "subagent":
+      return {
+        tool_name: "Agent",
+        tool_input: {
+          subagent_type: String(obj.agent ?? obj.subagent_type ?? ""),
+          description: String(obj.description ?? ""),
+          prompt: String(obj.prompt ?? ""),
+        },
+      }
+    case "workflow":
+    case "Workflow":
+      return { tool_name: "Workflow", tool_input: obj }
+    default:
+      return { tool_name: tool, tool_input: obj }
+  }
 }
 
 /**
@@ -907,6 +1106,8 @@ export function createPluginSetup(
     registerSessionHook(ctx, "compacted", (arg) =>
       lifecycle.handleCompaction(extractSessionIDFromArg(arg)),
     )
+    registerToolHook(ctx, "execute.before", lifecycle.handleToolBefore, true)
+    registerToolHook(ctx, "execute.after", lifecycle.handleToolAfter, false)
 
     void consumeEvents(ctx, lifecycle.handleEvent)
   }

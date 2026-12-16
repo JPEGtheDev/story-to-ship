@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: systematic-debugging-no-known-good-commit-skips-bisect
+context:
+  scaffold_script: scaffold.sh

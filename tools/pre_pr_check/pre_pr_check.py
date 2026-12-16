@@ -1,9 +1,12 @@
-"""Read-only pre-PR check CLI: argument parsing and exit 2 preconditions."""
+"""Read-only pre-PR check CLI: argument parsing, exit 2 preconditions, changed-file summary."""
 
 import argparse
+import json
 import os
 import subprocess
 import sys
+
+GITLINK_MODE = b"160000"
 
 
 def git(repo, *args):
@@ -31,6 +34,42 @@ def resolves(repo, ref):
     return git(repo, "rev-parse", "--verify", "--quiet", ref + "^{commit}").returncode == 0
 
 
+def resolve_base(args):
+    if args.base is not None:
+        return args.base
+    return "origin/main" if resolves(args.repo, "origin/main") else "main"
+
+
+def changed_files(repo, base, head):
+    """Return sorted (changed, deleted) path lists; gitlink entries are skipped."""
+    raw = git(repo, "diff", "--raw", "-z", "--no-renames", base + "..." + head)
+    fields = raw.stdout.split(b"\0")
+    changed, deleted = [], []
+    for meta, path in zip(fields[0::2], fields[1::2]):
+        parts = meta.split()
+        if GITLINK_MODE in (parts[0][1:], parts[1]):
+            continue
+        name = os.fsdecode(path)
+        if parts[4] == b"D":
+            deleted.append(name)
+        else:
+            changed.append(name)
+    return sorted(changed), sorted(deleted)
+
+
+def summary_lines(changed, deleted):
+    lines = ["CHANGED: %d files" % len(changed)]
+    lines += ["  " + ascii(name)[1:-1] for name in changed]
+    lines += ["DELETED: %d files" % len(deleted)]
+    lines += ["  " + ascii(name)[1:-1] for name in deleted]
+    return lines
+
+
+def json_envelope(changed, deleted):
+    check = {"name": "changed-files", "status": "pass", "changed": changed, "deleted": deleted}
+    return {"exit": 0, "checks": [check]}
+
+
 def input_problem(label, path):
     if os.path.isdir(path):
         return "%s is a directory: %s" % (label, ascii(path))
@@ -44,9 +83,7 @@ def precondition_problem(args):
     if inside.returncode != 0 or inside.stdout.strip() != b"true":
         return "not a git repository: %s" % ascii(args.repo)
 
-    base = args.base
-    if base is None:
-        base = "origin/main" if resolves(args.repo, "origin/main") else "main"
+    base = resolve_base(args)
     if not resolves(args.repo, base):
         return "base ref does not resolve: %s" % ascii(base)
     if not resolves(args.repo, args.head):
@@ -72,6 +109,12 @@ def main(argv):
     if problem is not None:
         sys.stderr.write("pre-pr-check: error: " + problem + "\n")
         return 2
+    changed, deleted = changed_files(args.repo, resolve_base(args), args.head)
+    if args.json:
+        print(json.dumps(json_envelope(changed, deleted)))
+    else:
+        for line in summary_lines(changed, deleted):
+            print(line)
     return 0
 
 

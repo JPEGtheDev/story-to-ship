@@ -1,7 +1,7 @@
 """Read-only pre-PR check CLI: argument parsing, exit 2 preconditions, changed-file summary,
 the open-marker scan, the hygiene scan (hard classes, campaign-tag warnings and the
 bare-doc-name-exempt count), the scan note for uncommitted edits, and the conventional
-commit check on the commit subjects and the optional PR title, and the DoD canon parse
+commit check on the commit subjects and the optional PR title, and the DoD (Definition of Done) canon parse
 (absent state, malformed causes and the stale-taxonomy comparison)."""
 
 import argparse

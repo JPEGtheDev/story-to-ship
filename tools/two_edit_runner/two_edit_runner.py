@@ -222,14 +222,40 @@ def verify_proof(proof_path: str, repo: str = ".", expect_fail_regex=None) -> in
     return 1 if errors else 0
 
 
+def run_mutation(opts) -> int:
+    return 99
+
+
+def build_isolated_copy(repo: str, dest: str) -> None:
+    return None
+
+
+def write_proof(path: str, payload: dict) -> None:
+    return None
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command", required=True)
+    run = subparsers.add_parser("run", help="mutate a target and record a proof")
+    run.add_argument("--target", required=True)
+    run.add_argument("--out", required=True)
+    run.add_argument("--replace-old", default=None)
+    run.add_argument("--replace-new", default=None)
+    run.add_argument("--patch", default=None)
+    run.add_argument("--repo", default=".")
+    run.add_argument("--test-cmd", default=None)
+    run.add_argument("--manifest", default=None)
+    run.add_argument("--timeout", type=int, default=90)
+    run.add_argument("--expect-fail-regex", default=None)
+    run.add_argument("--in-place", action="store_true")
     verify = subparsers.add_parser("verify", help="check a proof read-only")
     verify.add_argument("--proof", required=True)
     verify.add_argument("--repo", default=".")
     verify.add_argument("--expect-fail-regex", default=None)
     args = parser.parse_args(argv)
+    if args.command == "run":
+        return run_mutation(args)
     return verify_proof(
         args.proof, repo=args.repo, expect_fail_regex=args.expect_fail_regex
     )

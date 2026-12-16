@@ -104,15 +104,43 @@ create_validate() {
   if git -C "$CREATE_TOP" show-ref --verify --quiet "refs/heads/$CREATE_BRANCH_NAME"; then
     die 1 "create: branch already exists: $(printf '%q' "$CREATE_BRANCH_NAME")"
   fi
+  CREATE_FALLBACK_REF=""
   if [ "$CREATE_HAS_BASE" -eq 1 ]; then
     CREATE_BASE_REF="$CREATE_BASE"
-  elif git -C "$CREATE_TOP" show-ref --verify --quiet refs/remotes/origin/main; then
+  else
+    create_default_base
+  fi
+  if ! resolves_commit "$CREATE_TOP" "$CREATE_BASE_REF"; then
+    die 1 "create: base ref not found: $(printf '%q' "$CREATE_BASE_REF")"
+  fi
+}
+
+# resolves_commit DIR REF: succeed when REF resolves to a commit in the
+# repository at DIR.
+resolves_commit() {
+  git -C "$1" rev-parse --verify --quiet "$2^{commit}" >/dev/null
+}
+
+# create_default_base: pick the default base, origin/main when it is a commit,
+# else local main, else HEAD. Falling past origin/main sets CREATE_FALLBACK_REF
+# to the label shown in the warning.
+create_default_base() {
+  if resolves_commit "$CREATE_TOP" refs/remotes/origin/main; then
     CREATE_BASE_REF="origin/main"
+  elif resolves_commit "$CREATE_TOP" refs/heads/main; then
+    CREATE_BASE_REF="refs/heads/main"
+    CREATE_FALLBACK_REF="main"
   else
     CREATE_BASE_REF="HEAD"
+    CREATE_FALLBACK_REF="HEAD"
   fi
-  if ! git -C "$CREATE_TOP" rev-parse --verify --quiet "$CREATE_BASE_REF^{commit}" >/dev/null; then
-    die 1 "create: base ref not found: $(printf '%q' "$CREATE_BASE_REF")"
+}
+
+# create_warn: print the fallback warning on stderr when the default base fell
+# past origin/main.
+create_warn() {
+  if [ -n "$CREATE_FALLBACK_REF" ]; then
+    printf 'dispatch-preflight: create: warning: origin/main not found, using base %s\n' "$CREATE_FALLBACK_REF" >&2
   fi
 }
 
@@ -120,6 +148,7 @@ create_validate() {
 # and prints its physical path.
 create_perform() {
   local err
+  create_warn
   if ! err="$(git -C "$CREATE_TOP" worktree add -q -b "$CREATE_BRANCH_NAME" "$CREATE_WORKTREE" "$CREATE_BASE_REF" 2>&1)"; then
     die 1 "create: git worktree add failed: $err"
   fi

@@ -8,4 +8,4 @@ skip:
   claude_code_version: 2.1.347
   with_skill: 30/30
   without_skill: 30/30
-  source: 30-run counts on the final case files, run 2026-12-16 (5 runs, then 10, then 15 more per arm; no run errored), measured under evals/ before this folder moved to evals-expected-default/; the case files were not changed by the move except this block; raw run files kept outside the repository
+  source: 30-run counts on the case files before a fix round that corrected two grader patterns and Limitation text (5 runs, then 10, then 15 more per arm, run 2026-12-16, no run errored; replaying the corrected patterns over the saved traces changes no outcome; a whole-suite run of 5 per arm after the fix read 5/5 vs 5/5); measured under evals/ before this folder moved to evals-expected-default/; raw run files kept outside the repository

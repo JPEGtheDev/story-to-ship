@@ -464,6 +464,16 @@ function extractPromptText(arg: unknown): string {
 
 async function callInstructionEntry(
   ctx: OpenCodePluginContext,
+  method: "put",
+  arg: { sessionID: string; key: string; value: string },
+): Promise<void>
+async function callInstructionEntry(
+  ctx: OpenCodePluginContext,
+  method: "remove",
+  arg: { sessionID: string; key: string },
+): Promise<void>
+async function callInstructionEntry(
+  ctx: OpenCodePluginContext,
   method: "put" | "remove",
   arg: Record<string, string>,
 ): Promise<void> {
@@ -474,6 +484,16 @@ async function callInstructionEntry(
     }
   } catch {
     // fail-open
+  }
+}
+
+function toRegisteredSkillEntry(skill: DiscoveredSkill): DiscoveredSkill {
+  return {
+    id: skill.id,
+    name: skill.id,
+    description: skill.description,
+    path: skill.path,
+    content: skill.content,
   }
 }
 
@@ -490,13 +510,7 @@ function appendMissingSkillsToArray(reg: any[], skills: DiscoveredSkill[]): any[
   for (const skill of skills) {
     if (existingIds.has(skill.id)) continue
     existingIds.add(skill.id)
-    next.push({
-      id: skill.id,
-      name: skill.name,
-      description: skill.description,
-      path: skill.path,
-      content: skill.content,
-    })
+    next.push(toRegisteredSkillEntry(skill))
   }
   return next
 }
@@ -504,10 +518,11 @@ function appendMissingSkillsToArray(reg: any[], skills: DiscoveredSkill[]): any[
 function addMissingSkillsToRegistry(reg: any, skills: DiscoveredSkill[]): any {
   for (const skill of skills) {
     if (reg.get(skill.id)) continue
+    const entry = toRegisteredSkillEntry(skill)
     if (typeof reg.add === "function") {
-      reg.add({ ...skill })
+      reg.add(entry)
     } else if (typeof reg.set === "function") {
-      reg.set(skill.id, { ...skill })
+      reg.set(skill.id, entry)
     }
   }
   return reg
@@ -672,7 +687,7 @@ function createSessionLifecycle(
       await callInstructionEntry(ctx, "put", {
         sessionID,
         key: "sts-startup",
-        content: ctxText,
+        value: ctxText,
       })
     }
     debugLog("session_start", { sessionID, source, injected: Boolean(ctxText) })
@@ -736,7 +751,7 @@ function createSessionLifecycle(
       await callInstructionEntry(ctx, "put", {
         sessionID,
         key: "sts-gates",
-        content: gateParts.join("\n\n"),
+        value: gateParts.join("\n\n"),
       })
     } else {
       await callInstructionEntry(ctx, "remove", { sessionID, key: "sts-gates" })

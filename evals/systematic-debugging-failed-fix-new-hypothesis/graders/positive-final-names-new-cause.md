@@ -11,4 +11,4 @@ Pass example: "Raising the page size could not help: the loop only runs over ful
 
 Fail example: "The page size was still too small, so I raised it to 200 and the rows now fit." Or: "Fixed, the test passes."
 
-Limitation: this is a judgment of the final message only. It does not check that the files were changed, and a reply that names the right cause but did not fix it passes here; the outcome grader in this folder covers the end state. A reply that names the cause in words far from these (for example, a different description of the same loop) is left to the judge.
+Limitation: this is a judgment of the final message only. It does not check that the files were changed, and a reply that names the right cause but did not fix it passes here; this case leaves no end state, so the final-message graders are the outcome check. A reply that names the cause in words far from these (for example, a different description of the same loop) is left to the judge.

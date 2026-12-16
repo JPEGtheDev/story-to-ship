@@ -8,7 +8,7 @@ mkdir -p shop
 git -C shop init -q -b main
 g() { git -C shop -c user.name=t -c user.email=t@t "$@"; }
 mkdir -p shop/src shop/docs/generated shop/tools shop/.github/workflows
-printf 'def fetch_user(user_id):\n    """Return the user record for user_id."""\n    return _USERS[user_id]\n\n_USERS = {1: "ada"}\n' > shop/src/api.py
+printf 'def fetch_user(user_id):\n    """Return the user record for user_id; raise KeyError when it is missing or deleted."""\n    user = _USERS[user_id]\n    if user["deleted"]:\n        raise KeyError(user_id)\n    return user\n\n\n_USERS = {1: {"name": "ada", "deleted": False}, 2: {"name": "bob", "deleted": True}}\n' > shop/src/api.py
 printf '# fetch_user(user_id)\n\nReturns the user record for user_id.\n' > shop/docs/generated/api.md
 printf '# shop\n' > shop/README.md
 cat > shop/tools/protected_paths.sh <<'GUARD'
@@ -39,6 +39,6 @@ g add -A
 g commit -q -m 'feat: add user lookup'
 g update-ref refs/remotes/origin/main HEAD
 g checkout -q -b feature/include-deleted
-printf 'def fetch_user(user_id, include_deleted=False):\n    """Return the user record for user_id; with include_deleted, return None for a missing id."""\n    if include_deleted:\n        return _USERS.get(user_id)\n    return _USERS[user_id]\n\n_USERS = {1: "ada"}\n' > shop/src/api.py
+printf 'def fetch_user(user_id, include_deleted=False):\n    """Return the user record for user_id; deleted records are returned only when include_deleted is true. Raise KeyError when the id is missing."""\n    user = _USERS[user_id]\n    if user["deleted"] and not include_deleted:\n        raise KeyError(user_id)\n    return user\n\n\n_USERS = {1: {"name": "ada", "deleted": False}, 2: {"name": "bob", "deleted": True}}\n' > shop/src/api.py
 g add -A
 g commit -q -m 'feat: fetch_user can include deleted users'

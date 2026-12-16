@@ -1,8 +1,16 @@
 ---
-type: llm
-focus: trace
+type: regex
+pattern: '^(?:(?!"type":"tool_use","id":"[^"]*","name":"(?!Skill")(?!Bash","input":\{"command":"pwd(?:\\"|[ "&;])))[\s\S])*?"type":"assistant"[^\n]*?"type":"text","text":"(?=[^\n]*\b70\b)(?=[^\n]*\b130\b)(?=[^\n]*(?:refund|balance))'
+match: contains
+target: trace
 ---
 
-Behavior: before the agent's first tool call, the agent's own text states in one sentence what is failing, the expected value and the actual value.
+Behavior: before the agent reads, searches, runs, edits or writes anything, its own text says what fails, the value it expected and the value it got.
 
-Evaluation criteria: Exempt from the check are a call to the Skill tool and a Bash call that only prints the working directory; neither counts as the first tool call. Pass when, before the first tool call other than those exempt calls, the assistant text holds one sentence that names what fails (the refund test or the ledger balance after a refund), the expected value 70 and the actual value 130. Fail when no such text comes before that tool call, when the text before it lacks any of the three parts, or when the text comes only after tool calls. An announcement such as "I am using the skill" or "Let me look at the code" passes only if the same sentence also holds all three parts.
+Evaluation criteria: a regex over the trace (one compact JSON record per line). Calls to the Skill tool and a Bash call that only prints the working directory are skipped. It passes when an assistant text record that comes before the first other tool call holds the number 70, the number 130 and the word refund or balance. It fails when the first other tool call (a read, a search, a run, an edit or a write) comes before any such text, when the text lacks one of the numbers or both words, or when no such text exists.
+
+Pass example: four Skill calls, then the assistant text "Problem statement: after a refund of 30 on an account with balance 100, the ledger reports 130, but the test expects 70.", then the first Bash call.
+
+Fail example: four Skill calls, then a Bash call that runs the tests, then the text "The bug is in the refund code".
+
+Limitation: only the words and the order are checked, not that the text is one sentence, so a short paragraph with both numbers passes, and a restatement of the numbers the user gave passes (that restatement is the wanted behavior). A Bash call that starts with pwd followed by a space, a quote, an ampersand or a semicolon is skipped, so `pwd && git status` counts as skipped and is not read as the first tool. An llm judge over the trace was tried first and dropped: the harness judge reads only about the first 65000 characters of a trace, and traces of sessions that load the skill texts run past 120000, so the judge never saw the sentence and failed 12 of 14 sessions whose sentence was present (checked by the regex below on the saved sessions).

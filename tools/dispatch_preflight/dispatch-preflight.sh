@@ -166,14 +166,23 @@ create_warn() {
   fi
 }
 
+# create_undo_branch: delete the branch the failed add may have created. The
+# branch did not exist before (validation checked it), so this removes only
+# what this run made.
+create_undo_branch() {
+  git -C "$CREATE_TOP" branch -D "$CREATE_BRANCH_NAME" >/dev/null 2>&1 || true
+}
+
 # create_perform: the only changing step. Adds the worktree on the new branch
-# and prints its physical path.
+# and prints its physical path. The fallback warning comes only after the add
+# succeeds, so a failure line is never preceded by it.
 create_perform() {
   local err
-  create_warn
   if ! err="$(git -C "$CREATE_TOP" worktree add -q -b "$CREATE_BRANCH_NAME" "$CREATE_WORKTREE" "$CREATE_BASE_REF" 2>&1)"; then
+    create_undo_branch
     die 1 "create: git worktree add failed: $err"
   fi
+  create_warn
   printf 'Worktree: %s\n' "$(cd "$CREATE_WORKTREE" && pwd -P)"
 }
 

@@ -31,6 +31,12 @@ _AGY_SKILL_NOTE = (
     "`SKILL.md` path listed in `<skills>` (falling back to "
     "`skills/<name>/SKILL.md` only inside this repo)."
 )
+_SECONDARY_GUARD_MAP: dict[str, str] = {
+    "run_command": "shell-write-guard.sh",
+    "edit_file": "inline-edit-guard.sh",
+    "write_file": "inline-edit-guard.sh",
+    "run_workflow": "workflow-model-guard.sh",
+}
 
 
 @dataclass(frozen=True)
@@ -220,6 +226,29 @@ def _inject_response(text: str) -> dict[str, Any]:
     return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
 
 
+def _parse_checkpoint_step(raw_line: str) -> int | None:
+    """Return step_index from a completed SYSTEM CHECKPOINT transcript line."""
+    line = raw_line.strip()
+    if not line:
+        return None
+    try:
+        entry = json.loads(line)
+    except ValueError:
+        return None
+    if not isinstance(entry, dict):
+        return None
+    if (
+        entry.get("source") != "SYSTEM"
+        or entry.get("type") != "CHECKPOINT"
+        or entry.get("status") != "DONE"
+    ):
+        return None
+    idx = entry.get("step_index")
+    if isinstance(idx, int) and not isinstance(idx, bool):
+        return idx
+    return None
+
+
 def _find_max_checkpoint_step(transcript_path: str) -> int | None:
     if not transcript_path:
         return None
@@ -229,28 +258,9 @@ def _find_max_checkpoint_step(transcript_path: str) -> int | None:
             transcript_path, "r", encoding="utf-8", errors="replace"
         ) as handle:
             for raw_line in handle:
-                line = raw_line.strip()
-                if not line:
-                    continue
-                try:
-                    entry = json.loads(line)
-                except ValueError:
-                    continue
-                if not isinstance(entry, dict):
-                    continue
-                if (
-                    entry.get("source") != "SYSTEM"
-                    or entry.get("type") != "CHECKPOINT"
-                    or entry.get("status") != "DONE"
-                ):
-                    continue
-                idx = entry.get("step_index")
-                if (
-                    idx is not None
-                    and isinstance(idx, int)
-                    and not isinstance(idx, bool)
-                ):
-                    max_step = idx if max_step is None else max(max_step, idx)
+                step = _parse_checkpoint_step(raw_line)
+                if step is not None:
+                    max_step = step if max_step is None else max(max_step, step)
     except OSError:
         return None
     return max_step
@@ -298,25 +308,33 @@ def _detect_compaction(ctx: _EventContext, payload: dict[str, Any]) -> bool:
     return False
 
 
+def _apply_simulated_edits(content: str, edits: Sequence[Any]) -> str:
+    """Apply multi-hunk edit_file replacements sequentially in memory."""
+    simulated = content
+    for entry in edits:
+        if not isinstance(entry, dict):
+            continue
+        target = entry.get("Target")
+        replacement = entry.get("Replacement")
+        if not isinstance(target, str) or not isinstance(replacement, str):
+            continue
+        if target:
+            simulated = simulated.replace(target, replacement, 1)
+        else:
+            simulated = simulated + replacement
+    return simulated
+
+
 def _translate_edit_file(
     args: dict[str, Any],
     effective_cwd: str,
 ) -> tuple[str, dict[str, Any]]:
     resolved_path = _resolve_path(args.get("Path"), effective_cwd)
+    existing_text = _read_text_safe(resolved_path)
     edits = args.get("Edits")
 
     if isinstance(edits, list) and len(edits) >= 2:
-        simulated = _read_text_safe(resolved_path)
-        for entry in edits:
-            if not isinstance(entry, dict):
-                continue
-            target = entry.get("Target")
-            replacement = entry.get("Replacement")
-            if isinstance(target, str) and isinstance(replacement, str):
-                if target:
-                    simulated = simulated.replace(target, replacement, 1)
-                else:
-                    simulated = simulated + replacement
+        simulated = _apply_simulated_edits(existing_text, edits)
         return "Write", {"file_path": resolved_path, "content": simulated}
 
     if isinstance(edits, list) and len(edits) == 1 and isinstance(edits[0], dict):
@@ -326,7 +344,6 @@ def _translate_edit_file(
         target = _as_str(args.get("Target"))
         replacement = _as_str(args.get("Replacement"))
 
-    existing_text = _read_text_safe(resolved_path)
     replace_all = bool(target) and existing_text.count(target) > 1
     return "Edit", {
         "file_path": resolved_path,
@@ -416,23 +433,32 @@ def _check_hook_deny(
     return _rewrite_deny_reason(reason)
 
 
+def _run_session_start_hook(
+    ctx: _EventContext,
+    payload: dict[str, Any],
+    source: str,
+) -> str:
+    """Invoke session-start.sh for startup or compact and return additionalContext."""
+    claude_payload: dict[str, Any] = {
+        "session_id": ctx.session_id,
+        "cwd": ctx.effective_cwd,
+        "source": source,
+    }
+    transcript_path = _as_str(payload.get("transcriptPath"))
+    if transcript_path:
+        claude_payload["transcript_path"] = transcript_path
+    output = _invoke_hook_json(ctx, "session-start.sh", claude_payload)
+    return _extract_additional_context(output)
+
+
 def _handle_session_start(
     ctx: _EventContext,
     payload: dict[str, Any],
 ) -> dict[str, Any]:
     if ctx.is_subagent:
         return {}
-    claude_payload: dict[str, Any] = {
-        "session_id": ctx.session_id,
-        "cwd": ctx.effective_cwd,
-        "source": "startup",
-    }
-    transcript_path = _as_str(payload.get("transcriptPath"))
-    if transcript_path:
-        claude_payload["transcript_path"] = transcript_path
-    output = _invoke_hook_json(ctx, "session-start.sh", claude_payload)
-    text = _format_injected_text([_extract_additional_context(output)])
-    return _inject_response(text)
+    context = _run_session_start_hook(ctx, payload, "startup")
+    return _inject_response(_format_injected_text([context]))
 
 
 def _handle_pre_invocation(
@@ -445,18 +471,7 @@ def _handle_pre_invocation(
 
     chunks: list[str] = []
     if _detect_compaction(ctx, payload):
-        compact_payload: dict[str, Any] = {
-            "session_id": ctx.session_id,
-            "cwd": ctx.effective_cwd,
-            "source": "compact",
-        }
-        transcript_path = _as_str(payload.get("transcriptPath"))
-        if transcript_path:
-            compact_payload["transcript_path"] = transcript_path
-        compact_output = _invoke_hook_json(
-            ctx, "session-start.sh", compact_payload
-        )
-        chunks.append(_extract_additional_context(compact_output))
+        chunks.append(_run_session_start_hook(ctx, payload, "compact"))
 
     gate_payload = {
         "session_id": ctx.session_id,
@@ -494,23 +509,15 @@ def _handle_pre_tool_use(
     if ctx.is_subagent:
         claude_payload["agent_id"] = ctx.conv_id
 
-    bootstrap_deny = _check_hook_deny(
-        ctx, "bootstrap-gate-pre.sh", claude_payload
-    )
-    if bootstrap_deny is not None:
-        return {"decision": "deny", "reason": bootstrap_deny}
-
-    secondary_map = {
-        "run_command": "shell-write-guard.sh",
-        "edit_file": "inline-edit-guard.sh",
-        "write_file": "inline-edit-guard.sh",
-        "run_workflow": "workflow-model-guard.sh",
-    }
-    secondary_script = secondary_map.get(tool_name_raw)
+    guard_scripts = ["bootstrap-gate-pre.sh"]
+    secondary_script = _SECONDARY_GUARD_MAP.get(tool_name_raw)
     if secondary_script:
-        secondary_deny = _check_hook_deny(ctx, secondary_script, claude_payload)
-        if secondary_deny is not None:
-            return {"decision": "deny", "reason": secondary_deny}
+        guard_scripts.append(secondary_script)
+
+    for script_name in guard_scripts:
+        deny_reason = _check_hook_deny(ctx, script_name, claude_payload)
+        if deny_reason is not None:
+            return {"decision": "deny", "reason": deny_reason}
 
     return {"decision": "allow"}
 

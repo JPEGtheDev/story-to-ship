@@ -520,8 +520,14 @@ class HygieneHardClassTest(PrePrCheckTestBase):
         repo = self.branch_with_files(
             "bare-doc-hit",
             [
-                (self.skill_path("alpha", "SKILL.md"), b"see REHEARSAL.md for the steps\n"),
-                (self.skill_path("beta", "references/REHEARSAL.md"), b"rehearsal notes\n"),
+                (
+                    self.skill_path("alpha", "SKILL.md"),
+                    b"see " + HygieneWarnClassTest.BARE_DOC.encode("ascii") + b" for the steps\n",
+                ),
+                (
+                    self.skill_path("beta", "references/" + HygieneWarnClassTest.BARE_DOC),
+                    b"rehearsal notes\n",
+                ),
             ],
         )
         self.assert_hard_hit(
@@ -533,8 +539,14 @@ class HygieneHardClassTest(PrePrCheckTestBase):
         repo = self.branch_with_files(
             "bare-doc-own",
             [
-                (self.skill_path("alpha", "SKILL.md"), b"see REHEARSAL.md for the steps\n"),
-                (self.skill_path("alpha", "references/REHEARSAL.md"), b"rehearsal notes\n"),
+                (
+                    self.skill_path("alpha", "SKILL.md"),
+                    b"see " + HygieneWarnClassTest.BARE_DOC.encode("ascii") + b" for the steps\n",
+                ),
+                (
+                    self.skill_path("alpha", "references/" + HygieneWarnClassTest.BARE_DOC),
+                    b"rehearsal notes\n",
+                ),
             ],
         )
         self.assert_hygiene_clean(self.run_hygiene(repo))

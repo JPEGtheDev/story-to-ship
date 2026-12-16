@@ -264,10 +264,7 @@ def _read_test_folder(folder):
             "test_folders entries must be non-empty relative folders with no .. "
             "segment, no leading ./ and no backslash"
         )
-    stripped = folder.rstrip("/")
-    if stripped == "":
-        raise SettingBlocked("test_folders entry %r names no folder" % folder)
-    return stripped
+    return folder.rstrip("/")
 
 
 def _is_unsafe_test_folder(folder):

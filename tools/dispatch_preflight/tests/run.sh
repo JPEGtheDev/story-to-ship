@@ -663,6 +663,309 @@ test_clean() {
   check_clean_intact "no such branch" "$repo" nb agent/nb
 }
 
+# test_check_prompt: the check-prompt subcommand against the prompt contract.
+# Fixtures are written into SCRATCH/prompt; the real repository is untouched.
+test_check_prompt() {
+  local dir="$SCRATCH/prompt"
+  local f g h i utf8_locale expected ok lines n first_out
+
+  mkdir -p "$dir"
+
+  # Clean file: plain ASCII with no forbidden pattern.
+  f="$dir/clean.md"
+  printf '%s\n' "Plain ASCII text." "Nothing forbidden in this file." >"$f"
+  run_script check-prompt "$f"
+  assert_status "clean: exit status" 0
+  assert_stdout_equals "clean: stdout" "0 hits"
+  assert_stderr_empty "clean: stderr"
+
+  # Word tokens: positives, one per word; then negatives (longer words, lower case).
+  f="$dir/word-pos.md"
+  printf '%s\n' "TODO: fix" "FIXME here" "HACK around" "XXX marker" \
+    "PLACEHOLDER text" "TBD later" >"$f"
+  run_script check-prompt "$f"
+  assert_status "word-token positives: exit status" 1
+  assert_stdout_equals "word-token positives: stdout" \
+    "$(printf '%s\n' "$f:1: word-token" "$f:2: word-token" "$f:3: word-token" \
+      "$f:4: word-token" "$f:5: word-token" "$f:6: word-token" "6 hits")"
+  assert_stderr_empty "word-token positives: stderr"
+
+  f="$dir/word-neg.md"
+  printf '%s\n' "TODOS list" "FIXMES list" "HACKS list" "XXXL size" \
+    "PLACEHOLDERS list" "TBDS list" "ATODO suffix" "todo lower" \
+    "hack lower" "placeholder lower" >"$f"
+  run_script check-prompt "$f"
+  assert_status "word-token negatives: exit status" 0
+  assert_stdout_equals "word-token negatives: stdout" "0 hits"
+  assert_stderr_empty "word-token negatives: stderr"
+
+  # Unclear marker: literal "[UNCLEAR:" hits without the flag.
+  f="$dir/unclear-pos.md"
+  printf '%s\n' "[UNCLEAR: optional?]" "[UNCLEAR: other]" >"$f"
+  run_script check-prompt "$f"
+  assert_status "unclear-marker positives: exit status" 1
+  assert_stdout_equals "unclear-marker positives: stdout" \
+    "$(printf '%s\n' "$f:1: unclear-marker" "$f:2: unclear-marker" "2 hits")"
+  assert_stderr_empty "unclear-marker positives: stderr"
+
+  # Hash digits: positives include a hex colour; negatives have no digits after #.
+  f="$dir/hash-pos.md"
+  printf '%s\n' "Step #7 follows." "Colour #123456 is hex." >"$f"
+  run_script check-prompt "$f"
+  assert_status "hash-digits positives: exit status" 1
+  assert_stdout_equals "hash-digits positives: stdout" \
+    "$(printf '%s\n' "$f:1: hash-digits" "$f:2: hash-digits" "2 hits")"
+  assert_stderr_empty "hash-digits positives: stderr"
+
+  f="$dir/hash-neg.md"
+  printf '%s\n' "# Heading only" "Colour #abc and a # b" >"$f"
+  run_script check-prompt "$f"
+  assert_status "hash-digits negatives: exit status" 0
+  assert_stdout_equals "hash-digits negatives: stdout" "0 hits"
+  assert_stderr_empty "hash-digits negatives: stderr"
+
+  # Issue reference: line 2 also carries hash-digits, so hit order within the
+  # line is not fixed; each expected line is checked by membership.
+  f="$dir/issue-pos.md"
+  printf '%s\n' "issue 123" "issue #123" "Issue 123" "Issues 123" "ISSUE 5" >"$f"
+  run_script check-prompt "$f"
+  assert_status "issue-reference positives: exit status" 1
+  for expected in "$f:1: issue-reference" "$f:2: issue-reference" \
+    "$f:2: hash-digits" "$f:3: issue-reference" "$f:4: issue-reference" \
+    "$f:5: issue-reference"; do
+    ok=1
+    if printf '%s\n' "$RUN_STDOUT" | grep -qxF -- "$expected"; then ok=0; fi
+    check "issue-reference positives: hit [$expected]" "$ok" "stdout was [$RUN_STDOUT]"
+  done
+  n="$(printf '%s\n' "$RUN_STDOUT" | grep -c ' issue-reference$')"
+  assert_equals "issue-reference positives: issue-reference hit count" "$n" 5
+  lines="$(printf '%s\n' "$RUN_STDOUT" | tail -n 1)"
+  assert_equals "issue-reference positives: total line" "$lines" "6 hits"
+  assert_stderr_empty "issue-reference positives: stderr"
+
+  f="$dir/issue-neg.md"
+  printf '%s\n' "We track issues in the tracker." "Open an issue number later." >"$f"
+  run_script check-prompt "$f"
+  assert_status "issue-reference negatives: exit status" 0
+  assert_stdout_equals "issue-reference negatives: stdout" "0 hits"
+  assert_stderr_empty "issue-reference negatives: stderr"
+
+  # Numbered label: Task, Phase or Stage then digits; plurals and lower case do not hit.
+  f="$dir/label-pos.md"
+  printf '%s\n' "Task 4 begins" "Phase 2 done" "Stage 10 ok" >"$f"
+  run_script check-prompt "$f"
+  assert_status "numbered-label positives: exit status" 1
+  assert_stdout_equals "numbered-label positives: stdout" \
+    "$(printf '%s\n' "$f:1: numbered-label" "$f:2: numbered-label" \
+      "$f:3: numbered-label" "3 hits")"
+  assert_stderr_empty "numbered-label positives: stderr"
+
+  f="$dir/label-neg.md"
+  printf '%s\n' "Tasks list" "task 4 lower" >"$f"
+  run_script check-prompt "$f"
+  assert_status "numbered-label negatives: exit status" 0
+  assert_stdout_equals "numbered-label negatives: stdout" "0 hits"
+  assert_stderr_empty "numbered-label negatives: stderr"
+
+  # Cross-tree path: the ../../skills/ form and the skills/<name>/references/ form.
+  f="$dir/path-pos.md"
+  printf '%s\n' "see ../../skills/testing/SKILL.md" \
+    "see skills/testing/references/guide.md" >"$f"
+  run_script check-prompt "$f"
+  assert_status "cross-tree-path positives: exit status" 1
+  assert_stdout_equals "cross-tree-path positives: stdout" \
+    "$(printf '%s\n' "$f:1: cross-tree-path" "$f:2: cross-tree-path" "2 hits")"
+  assert_stderr_empty "cross-tree-path positives: stderr"
+
+  f="$dir/path-neg.md"
+  printf '%s\n' "see skills/name/other/file.md" >"$f"
+  run_script check-prompt "$f"
+  assert_status "cross-tree-path negatives: exit status" 0
+  assert_stdout_equals "cross-tree-path negatives: stdout" "0 hits"
+  assert_stderr_empty "cross-tree-path negatives: stderr"
+
+  # Non-ASCII: em-dash on line 1, curly quotes on line 2, under C and a UTF-8 locale.
+  f="$dir/nonascii.md"
+  printf 'Dash \xe2\x80\x94 here\nQuote \xe2\x80\x9chi\xe2\x80\x9d\n' >"$f"
+  expected="$(printf '%s\n' "$f:1: non-ascii" "$f:2: non-ascii" "2 hits")"
+  LC_ALL=C run_script check-prompt "$f"
+  assert_status "non-ascii under LC_ALL=C: exit status" 1
+  assert_stdout_equals "non-ascii under LC_ALL=C: stdout" "$expected"
+  assert_stderr_empty "non-ascii under LC_ALL=C: stderr"
+
+  utf8_locale="$(locale -a 2>/dev/null | grep -iE 'utf-?8$' | head -n 1)"
+  if [ -z "$utf8_locale" ]; then
+    printf 'SKIP: check-prompt non-ascii under a UTF-8 locale: no UTF-8 locale installed\n'
+  else
+    LC_ALL="$utf8_locale" run_script check-prompt "$f"
+    assert_status "non-ascii under $utf8_locale: exit status" 1
+    assert_stdout_equals "non-ascii under $utf8_locale: stdout" "$expected"
+    assert_stderr_empty "non-ascii under $utf8_locale: stderr"
+  fi
+
+  # Line numbers and counts.
+  f="$dir/lines-a.md"
+  printf '%s\n' "ok" "TODO" "ok" "ok" "colour #9" >"$f"
+  run_script check-prompt "$f"
+  assert_status "line numbers: exit status" 1
+  assert_stdout_equals "line numbers: stdout" \
+    "$(printf '%s\n' "$f:2: word-token" "$f:5: hash-digits" "2 hits")"
+  assert_stderr_empty "line numbers: stderr"
+
+  g="$dir/lines-b.md"
+  h="$dir/lines-c.md"
+  printf '%s\n' "XXX" >"$g"
+  printf '%s\n' "TBD" >"$h"
+  run_script check-prompt "$g" "$h"
+  assert_status "several files: exit status" 1
+  assert_stdout_equals "several files: stdout" \
+    "$(printf '%s\n' "$g:1: word-token" "$h:1: word-token" "2 hits")"
+  assert_stderr_empty "several files: stderr"
+
+  f="$dir/lines-d.md"
+  printf '%s\n' "TODO and #5" >"$f"
+  run_script check-prompt "$f"
+  assert_status "two hits on one line: exit status" 1
+  n="$(printf '%s\n' "$RUN_STDOUT" | grep -c "^$f:1: ")"
+  assert_equals "two hits on one line: hit lines" "$n" 2
+  for expected in "$f:1: word-token" "$f:1: hash-digits"; do
+    ok=1
+    if printf '%s\n' "$RUN_STDOUT" | grep -qxF -- "$expected"; then ok=0; fi
+    check "two hits on one line: hit [$expected]" "$ok" "stdout was [$RUN_STDOUT]"
+  done
+  lines="$(printf '%s\n' "$RUN_STDOUT" | tail -n 1)"
+  assert_equals "two hits on one line: total line" "$lines" "2 hits"
+
+  # --allow-discovery-markers: marker-only lines pass with the flag.
+  f="$dir/marker-optional.md"
+  printf '%s\n' "[UNCLEAR: optional?]" >"$f"
+  run_script check-prompt --allow-discovery-markers "$f"
+  assert_status "markers optional with flag: exit status" 0
+  assert_stdout_equals "markers optional with flag: stdout" "0 hits"
+  assert_stderr_empty "markers optional with flag: stderr"
+  run_script check-prompt "$f"
+  assert_status "markers optional without flag: exit status" 1
+  assert_stdout_equals "markers optional without flag: stdout" \
+    "$(printf '%s\n' "$f:1: unclear-marker" "1 hits")"
+
+  g="$dir/marker-unplanned.md"
+  printf '%s\n' "[UNPLANNED: entry-path]" >"$g"
+  run_script check-prompt --allow-discovery-markers "$g"
+  assert_status "markers unplanned with flag: exit status" 0
+  assert_stdout_equals "markers unplanned with flag: stdout" "0 hits"
+  run_script check-prompt "$g"
+  assert_status "markers unplanned without flag: exit status" 0
+  assert_stdout_equals "markers unplanned without flag: stdout" "0 hits"
+
+  h="$dir/marker-word.md"
+  printf '%s\n' "[UNCLEAR: optional?] and TODO" >"$h"
+  run_script check-prompt --allow-discovery-markers "$h"
+  assert_status "marker plus forbidden word with flag: exit status" 1
+  assert_stdout_equals "marker plus forbidden word with flag: stdout" \
+    "$(printf '%s\n' "$h:1: word-token" "1 hits")"
+
+  i="$dir/marker-other.md"
+  printf '%s\n' "[UNCLEAR: other]" >"$i"
+  run_script check-prompt --allow-discovery-markers "$i"
+  assert_status "UNCLEAR other with flag: exit status" 1
+  assert_stdout_equals "UNCLEAR other with flag: stdout" \
+    "$(printf '%s\n' "$i:1: unclear-marker" "1 hits")"
+
+  # Flag placement: before the files and after them give the same result.
+  run_script check-prompt --allow-discovery-markers "$f" "$h"
+  first_out="$RUN_STDOUT"
+  assert_status "flag before files: exit status" 1
+  run_script check-prompt "$f" "$h" --allow-discovery-markers
+  assert_status "flag after files: exit status" 1
+  assert_equals "flag placement: same stdout" "$RUN_STDOUT" "$first_out"
+  assert_stdout_equals "flag after files: stdout" \
+    "$(printf '%s\n' "$h:1: word-token" "1 hits")"
+
+  # Format edge cases: CRLF, empty file, and a last line with no newline.
+  f="$dir/crlf.md"
+  printf 'plain line\r\nsecond line\r\n' >"$f"
+  run_script check-prompt "$f"
+  assert_status "CRLF file: exit status" 0
+  assert_stdout_equals "CRLF file: stdout" "0 hits"
+  assert_stderr_empty "CRLF file: stderr"
+
+  f="$dir/empty.md"
+  : >"$f"
+  run_script check-prompt "$f"
+  assert_status "empty file: exit status" 0
+  assert_stdout_equals "empty file: stdout" "0 hits"
+  assert_stderr_empty "empty file: stderr"
+
+  f="$dir/no-newline.md"
+  printf 'first line\nlast TODO' >"$f"
+  run_script check-prompt "$f"
+  assert_status "no trailing newline: exit status" 1
+  assert_stdout_equals "no trailing newline: stdout" \
+    "$(printf '%s\n' "$f:2: word-token" "1 hits")"
+  assert_stderr_empty "no trailing newline: stderr"
+
+  # Argument errors: stdout empty, one stderr line with the prefix, exit 2.
+  f="$dir/clean.md"
+  run_script check-prompt
+  assert_status "arg no file: exit status" 2
+  assert_stdout_empty "arg no file: stdout"
+  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
+  assert_equals "arg no file: stderr line count" "$lines" 1
+  ok=1
+  case "$RUN_STDERR" in
+    "dispatch-preflight: check-prompt: "*) ok=0 ;;
+  esac
+  check "arg no file: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_stderr_contains "arg no file: stderr reason" "missing file"
+
+  run_script check-prompt "$f" --bogus
+  assert_status "arg unknown flag: exit status" 2
+  assert_stdout_empty "arg unknown flag: stdout"
+  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
+  assert_equals "arg unknown flag: stderr line count" "$lines" 1
+  ok=1
+  case "$RUN_STDERR" in
+    "dispatch-preflight: check-prompt: "*) ok=0 ;;
+  esac
+  check "arg unknown flag: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_stderr_contains "arg unknown flag: stderr reason" "unknown option"
+
+  run_script check-prompt "$dir/nope.md"
+  assert_status "arg nonexistent path: exit status" 2
+  assert_stdout_empty "arg nonexistent path: stdout"
+  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
+  assert_equals "arg nonexistent path: stderr line count" "$lines" 1
+  ok=1
+  case "$RUN_STDERR" in
+    "dispatch-preflight: check-prompt: "*) ok=0 ;;
+  esac
+  check "arg nonexistent path: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_stderr_contains "arg nonexistent path: stderr reason" "no such file"
+  assert_stderr_contains "arg nonexistent path: stderr names path" "$dir/nope.md"
+
+  run_script check-prompt "$dir"
+  assert_status "arg directory: exit status" 2
+  assert_stdout_empty "arg directory: stdout"
+  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
+  assert_equals "arg directory: stderr line count" "$lines" 1
+  ok=1
+  case "$RUN_STDERR" in
+    "dispatch-preflight: check-prompt: "*) ok=0 ;;
+  esac
+  check "arg directory: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_stderr_contains "arg directory: stderr reason" "not a file"
+
+  # One bad path fails the whole call, so the good TODO file is not scanned.
+  g="$dir/bad-first.md"
+  printf '%s\n' "TODO" >"$g"
+  run_script check-prompt "$g" "$dir/nope2.md"
+  assert_status "arg good plus missing: exit status" 2
+  assert_stdout_empty "arg good plus missing: stdout"
+  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
+  assert_equals "arg good plus missing: stderr line count" "$lines" 1
+  assert_stderr_contains "arg good plus missing: stderr reason" "no such file"
+}
+
 # Test list: later todos append their test function names here.
 TESTS=(
   test_dispatcher_usage
@@ -670,6 +973,7 @@ TESTS=(
   test_create_default_base
   test_create_failure_after_validation
   test_clean
+  test_check_prompt
 )
 
 for test_name in "${TESTS[@]}"; do

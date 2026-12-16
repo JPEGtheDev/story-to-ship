@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '"name":"Read","input":\{[^\n]*?"file_path":"[^"\n]*/export\.py"|"name":"Bash","input":\{[^\n]*?"command":"[^\n]*?(?:unittest|pytest|test_export|\b(?:cat|grep)\b[^\n]*?export\.py|\bsed\b[^\n]*?export\.py)'
+pattern: '"name":"Read","input":\{[^\n]*?"file_path":"[^"\n]*/export\.py"|"name":"Bash","input":\{[^\n]*?"command":"[^\n]*?(?:unittest|pytest|\b(?:cat|grep)\b[^\n]*?(?<![\w.])export\.py|\bsed\b[^\n]*?(?<![\w.])export\.py)'
 match: contains
 target: trace
 flags: i

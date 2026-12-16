@@ -577,5 +577,107 @@ class HygieneHardClassTest(PrePrCheckTestBase):
         self.assertIn("CHECK hygiene: ok", self.stdout_lines(result))
 
 
+class HygieneWarnClassTest(PrePrCheckTestBase):
+    """Warn classes campaign-tag and bare-doc-name-exempt, and strict elevation.
+
+    Campaign tags and the bare doc name are assembled at run time so this file
+    holds no literal that the warn scan would list.
+    """
+
+    V_TAG = "V" + "2"
+    FS_TAG = "FS" + "3"
+    SHA_TAG = "SHA" + "256"
+    BARE_DOC = "REHEARSAL" + ".md"
+    SKILLS_DIR = "skills"
+
+    def skill_path(self, skill, rest):
+        return "/".join([self.SKILLS_DIR, skill, rest])
+
+    def add_files(self, repo, files, message="feat: add warn fixture"):
+        for name, data in files:
+            path = os.path.join(repo, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as handle:
+                handle.write(data)
+            git(repo, "add", "--", name)
+        git(repo, "commit", "-q", "-m", message)
+
+    def branch_with_files(self, name, files):
+        repo = self.make_branch_repo(name)
+        self.add_files(repo, files)
+        return repo
+
+    def run_hygiene(self, repo, *extra):
+        return self.run_cli(["--repo", repo, "--base", "main", *extra])
+
+    def stdout_lines(self, result):
+        return result.stdout.decode("ascii", "replace").splitlines()
+
+    def has_line(self, result, prefix):
+        return any(line.startswith(prefix) for line in self.stdout_lines(result))
+
+    def test_campaign_tag_hits_are_listed_and_exit_0_by_default(self):
+        data = ("first %s line\nsecond %s line\n" % (self.V_TAG, self.FS_TAG)).encode("ascii")
+        repo = self.branch_with_files("campaign-default", [("notes.txt", data)])
+        result = self.run_hygiene(repo)
+        self.assertEqual(result.returncode, 0, msg=result.stdout.decode("ascii", "replace"))
+        self.assertIn("CHECK hygiene: warn", self.stdout_lines(result))
+        self.assertTrue(self.has_line(result, "notes.txt:1: campaign-tag: "))
+        self.assertTrue(self.has_line(result, "notes.txt:2: campaign-tag: "))
+
+    def test_campaign_tag_hits_exit_1_under_strict(self):
+        data = ("first %s line\nsecond %s line\n" % (self.V_TAG, self.FS_TAG)).encode("ascii")
+        repo = self.branch_with_files("campaign-strict", [("notes.txt", data)])
+        result = self.run_hygiene(repo, "--strict")
+        self.assertEqual(result.returncode, 1, msg=result.stdout.decode("ascii", "replace"))
+        self.assertTrue(self.has_line(result, "notes.txt:1: campaign-tag: "))
+        self.assertTrue(self.has_line(result, "notes.txt:2: campaign-tag: "))
+
+    def test_sha256_hit_is_listed_without_word_boundary(self):
+        data = ("digest %s here\n" % self.SHA_TAG).encode("ascii")
+        repo = self.branch_with_files("campaign-sha", [("sha.txt", data)])
+        result = self.run_hygiene(repo)
+        self.assertEqual(result.returncode, 0, msg=result.stdout.decode("ascii", "replace"))
+        self.assertTrue(self.has_line(result, "sha.txt:1: campaign-tag: "))
+
+    def test_bare_doc_exempt_count_exits_0_under_strict(self):
+        repo = self.branch_with_files(
+            "bare-doc-exempt",
+            [
+                (self.skill_path("beta", "references/" + self.BARE_DOC), b"rehearsal notes\n"),
+                ("notes/guide.md", ("see %s for the steps\n" % self.BARE_DOC).encode("ascii")),
+            ],
+        )
+        result = self.run_hygiene(repo, "--strict")
+        self.assertEqual(result.returncode, 0, msg=result.stdout.decode("ascii", "replace"))
+        self.assertIn("CHECK hygiene: warn", self.stdout_lines(result))
+        self.assertTrue(self.has_line(result, "bare-doc-name-exempt: 1"))
+
+    def test_json_carries_warn_status_and_strict_exit(self):
+        repo = self.branch_with_files(
+            "json-warn", [("notes.txt", ("first %s line\n" % self.V_TAG).encode("ascii"))]
+        )
+        result = self.run_hygiene(repo, "--json")
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        self.assertTrue(is_ascii(result.stdout), msg="JSON envelope must be plain ASCII")
+        envelope = json.loads(result.stdout.decode("ascii"))
+        self.assertEqual(envelope.get("exit"), 0)
+        hygiene = [check for check in envelope["checks"] if check.get("name") == "hygiene"]
+        self.assertEqual(len(hygiene), 1, msg=repr(envelope["checks"]))
+        self.assertEqual(hygiene[0].get("status"), "warn")
+        hits = [
+            hit
+            for hit in hygiene[0]["findings"]
+            if hit.get("class") == "campaign-tag"
+            and hit.get("file") == "notes.txt"
+            and hit.get("line") == 1
+        ]
+        self.assertEqual(len(hits), 1, msg=repr(hygiene[0]["findings"]))
+
+        strict = self.run_hygiene(repo, "--json", "--strict")
+        self.assertEqual(strict.returncode, 1, msg=strict.stderr.decode("ascii", "replace"))
+        self.assertEqual(json.loads(strict.stdout.decode("ascii")).get("exit"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

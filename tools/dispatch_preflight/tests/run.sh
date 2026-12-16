@@ -382,11 +382,82 @@ test_create_default_base() {
     "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
 }
 
+# readonly_skip_reason REPO: prints why the read-only .worktrees cases cannot
+# run (root user, or mode 555 does not block writes); prints nothing when they can.
+readonly_skip_reason() {
+  if [ "$(id -u)" -eq 0 ]; then
+    printf 'running as root, mode 555 does not block writes'
+  elif mkdir "$1/.worktrees/probe" 2>/dev/null; then
+    rmdir "$1/.worktrees/probe"
+    printf 'mode 555 does not block writes here'
+  fi
+}
+
+# test_create_failure_after_validation: when git worktree add fails after
+# validation, create leaves no branch and no worktree, and stderr holds only
+# the failure line (the fallback warning is never printed before a failure).
+test_create_failure_after_validation() {
+  local root="$SCRATCH/failure-after-validation"
+  local elsewhere="$SCRATCH/elsewhere"
+  local repo reason
+
+  mkdir -p "$root" "$elsewhere"
+
+  # Case 1: .worktrees is read-only; base given explicitly, so no warning.
+  repo="$root/readonly-explicit"
+  ignored_repo "$repo" ".worktrees/"
+  mkdir -p "$repo/.worktrees"
+  chmod 555 "$repo/.worktrees"
+  reason="$(readonly_skip_reason "$repo")"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: read-only .worktrees, explicit --base: %s\n' "$reason"
+  else
+    expect_create_failure "read-only .worktrees (explicit --base)" 1 "git worktree add failed" \
+      "$repo" w4 --base HEAD --repo "$repo"
+    check "read-only .worktrees: no branch left" \
+      "$([ -z "$(git -C "$repo" branch --list agent/w4 2>/dev/null)" ] && echo 0 || echo 1)" \
+      "branch agent/w4 was left behind"
+    check "read-only .worktrees: no worktree directory" \
+      "$([ ! -e "$repo/.worktrees/agent-w4" ] && echo 0 || echo 1)" \
+      "worktree directory was created"
+  fi
+  chmod 755 "$repo/.worktrees"
+
+  # Case 2: no origin/main and no local main, so the default base falls to
+  # HEAD and would warn; the failure must print only the failure line.
+  repo="$root/readonly-default"
+  ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" branch -m trunk
+  mkdir -p "$repo/.worktrees"
+  chmod 555 "$repo/.worktrees"
+  reason="$(readonly_skip_reason "$repo")"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: read-only .worktrees, default base: %s\n' "$reason"
+  else
+    expect_create_failure "read-only .worktrees (default base)" 1 "git worktree add failed" \
+      "$repo" w5 --repo "$repo"
+    check "read-only .worktrees (default base): no fallback warning" \
+      "$(contains_fixed "$RUN_STDERR" "warning" && echo 1 || echo 0)" \
+      "stderr held the fallback warning: [$RUN_STDERR]"
+    check "read-only .worktrees (default base): no branch left" \
+      "$([ -z "$(git -C "$repo" branch --list agent/w5 2>/dev/null)" ] && echo 0 || echo 1)" \
+      "branch agent/w5 was left behind"
+  fi
+  chmod 755 "$repo/.worktrees"
+
+  # Case 3: a second positional argument is rejected before any change.
+  repo="$root/second-positional"
+  ignored_repo "$repo" ".worktrees/"
+  expect_create_failure "second positional argument" 2 "unexpected argument" \
+    "$repo" a b --repo "$repo"
+}
+
 # Test list: later todos append their test function names here.
 TESTS=(
   test_dispatcher_usage
   test_create
   test_create_default_base
+  test_create_failure_after_validation
 )
 
 for test_name in "${TESTS[@]}"; do

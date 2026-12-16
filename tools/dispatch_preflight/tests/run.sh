@@ -257,7 +257,7 @@ test_create() {
 
   mkdir -p "$root" "$elsewhere"
 
-  # AC1: success with a committed ".worktrees/" ignore pattern, run from
+  # success with a committed ".worktrees/" ignore pattern, run from
   # outside the repository.
   repo="$root/ok-slash"
   ignored_repo "$repo" ".worktrees/"
@@ -537,13 +537,13 @@ test_clean() {
 
   mkdir -p "$root" "$elsewhere"
 
-  # AC5 success: clean worktree and branch agent/rev-1 at HEAD, run from
+  # Clean worktree and branch agent/rev-1 at HEAD, run from
   # inside the repository (default --repo) with --require-clean and
   # --force-branch.
   repo="$root/ac5"
   clean_fixture "$repo" rev-1
   run_from "$repo" clean rev-1 --require-clean --force-branch
-  check_clean_removed "AC5 success" "$repo" rev-1 agent/rev-1
+  check_clean_removed "removal of a clean worktree" "$repo" rev-1 agent/rev-1
 
   # Success without --force-branch when the branch is merged into HEAD, run
   # from another directory with --repo.
@@ -564,7 +564,7 @@ test_clean() {
   run_from "$elsewhere" clean rev-5 --repo "$repo" --checkout "$repo"
   check_clean_removed "explicit --checkout" "$repo" rev-5 agent/rev-5
 
-  # AC5 refusal: a modified tracked file.
+  # refusal: a modified tracked file.
   repo="$root/dirty-tracked"
   clean_fixture "$repo" rev-3
   printf 'changed\n' >"$repo/.worktrees/agent-rev-3/seed.txt"
@@ -574,7 +574,7 @@ test_clean() {
   assert_equals "modified tracked file: content kept" \
     "$(cat "$repo/.worktrees/agent-rev-3/seed.txt")" "changed"
 
-  # AC5 refusal: an untracked file notes.txt.
+  # refusal: an untracked file notes.txt.
   repo="$root/dirty-untracked"
   clean_fixture "$repo" rev-3b
   printf 'notes\n' >"$repo/.worktrees/agent-rev-3b/notes.txt"
@@ -957,7 +957,7 @@ test_check_readset() {
 
   mkdir -p "$dir"
 
-  # AC4 success: two paths, two briefs that each hold both.
+  # readset success: two paths, two briefs that each hold both.
   paths="$dir/ac4-ok.paths"
   printf '%s\n' "skills/a.md" "skills/b.md" >"$paths"
   b1="$dir/ac4-ok-1.md"
@@ -965,22 +965,22 @@ test_check_readset() {
   printf '%s\n' "uses skills/a.md" "and skills/b.md" >"$b1"
   printf '%s\n' "skills/b.md then skills/a.md" >"$b2"
   run_script check-readset --paths-file "$paths" --brief "$b1" --brief "$b2"
-  assert_status "AC4 success: exit status" 0
-  assert_stdout_equals "AC4 success: stdout" "0 missing"
-  assert_stderr_empty "AC4 success: stderr"
+  assert_status "readset success: exit status" 0
+  assert_stdout_equals "readset success: stdout" "0 missing"
+  assert_stderr_empty "readset success: stderr"
 
-  # AC4 failure: one brief lacks one path.
+  # readset failure: one brief lacks one path.
   paths="$dir/ac4-fail.paths"
   printf '%s\n' "skills/a.md" "skills/b.md" >"$paths"
   b1="$dir/ac4-fail-1.md"
   printf '%s\n' "skills/a.md" >"$b1"
   run_script check-readset --paths-file "$paths" --brief "$b1"
-  assert_status "AC4 one path missing: exit status" 1
-  assert_stdout_equals "AC4 one path missing: stdout" \
+  assert_status "readset one path missing: exit status" 1
+  assert_stdout_equals "readset one path missing: stdout" \
     "$(printf '%s\n' "$b1: skills/b.md" "1 missing")"
-  assert_stderr_empty "AC4 one path missing: stderr"
+  assert_stderr_empty "readset one path missing: stderr"
 
-  # AC4 failure: two briefs each missing a different path, one missing two.
+  # readset failure: two briefs each missing a different path, one missing two.
   # Briefs are given m2 then m1, so brief order must follow the command line.
   paths="$dir/ac4-multi.paths"
   printf '%s\n' "skills/a.md" "skills/b.md" "skills/c.md" >"$paths"
@@ -989,10 +989,10 @@ test_check_readset() {
   printf '%s\n' "skills/b.md" "skills/c.md" >"$m1"
   printf '%s\n' "skills/a.md" >"$m2"
   run_script check-readset --paths-file "$paths" --brief "$m2" --brief "$m1"
-  assert_status "AC4 two briefs missing: exit status" 1
-  assert_stdout_equals "AC4 two briefs missing: stdout" \
+  assert_status "readset two briefs missing: exit status" 1
+  assert_stdout_equals "readset two briefs missing: stdout" \
     "$(printf '%s\n' "$m2: skills/b.md" "$m2: skills/c.md" "$m1: skills/a.md" "3 missing")"
-  assert_stderr_empty "AC4 two briefs missing: stderr"
+  assert_stderr_empty "readset two briefs missing: stderr"
 
   # Parsing: blank lines, whitespace-only lines, whole-line and indented
   # comments, leading and trailing whitespace, and a duplicate path are all

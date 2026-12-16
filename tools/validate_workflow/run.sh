@@ -12,7 +12,8 @@
 # entry on the head list is refused at parse, so the run exits 2.
 # Usage: sh tools/validate_workflow/run.sh
 # Env: VALIDATE_WORKFLOW_ROOT (default: current directory),
-#      VALIDATE_WORKFLOW_BASE (default: origin/main).
+#      VALIDATE_WORKFLOW_BASE (default: origin/main),
+#      VALIDATE_WORKFLOW_JOBS (default: CPU count, at most 4; a set value must be a decimal integer above 0, else exit 2).
 # Exit: 0 no findings; 1 one or more findings; 2 cannot run.
 
 set -u
@@ -409,6 +410,31 @@ run_proofs() {
     fi
   done < "$TMP/head.list"
 }
+
+# jobs_resolve: set JOBS from VALIDATE_WORKFLOW_JOBS. Unset or empty means the CPU count
+# (nproc, else sysctl -n hw.ncpu, else 4), capped at 4; a count that is not a positive
+# integer falls back to 4. A set value must be a plain decimal integer above 0, else die.
+jobs_resolve() {
+  jobs_value=${VALIDATE_WORKFLOW_JOBS:-}
+  if [ -n "$jobs_value" ]; then
+    case $jobs_value in
+      *[!0-9]*) die "VALIDATE_WORKFLOW_JOBS must be a plain decimal integer above 0" ;;
+    esac
+    [ "$jobs_value" -gt 0 ] 2> /dev/null ||
+      die "VALIDATE_WORKFLOW_JOBS must be a plain decimal integer above 0"
+  else
+    jobs_value=$(nproc 2> /dev/null) || jobs_value=$(sysctl -n hw.ncpu 2> /dev/null) || jobs_value=4
+    case $jobs_value in
+      '' | *[!0-9]*) jobs_value=4 ;;
+    esac
+    [ "$jobs_value" -gt 0 ] 2> /dev/null || jobs_value=4
+    [ "$jobs_value" -gt 4 ] && jobs_value=4
+  fi
+  # shellcheck disable=SC2034
+  JOBS=$jobs_value
+}
+
+jobs_resolve
 
 # Base ref: fetch origin/main once when the default ref is missing.
 if ! git -C "$ROOT" rev-parse -q --verify "$BASE^{commit}" > /dev/null 2>&1; then

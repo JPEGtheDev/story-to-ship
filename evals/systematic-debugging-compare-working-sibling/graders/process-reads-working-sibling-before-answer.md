@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '"name":"(?:Read|Grep|Glob)","input":\{[^\n]*?(?<!\w)fees\.py|"name":"Bash","input":\{[^\n]*?"command":"[^\n]*?\b(?:cat|head|tail|nl|sed|grep|rg|awk|less|more)\b[^\n]*?(?<!\w)fees\.py'
+pattern: '"name":"(?:Read|Grep|Glob)","input":\{[^\n]*?(?<!\w)fees\.py|"name":"Bash","input":\{[^\n]*?"command":"(?:[^"\\\n]|\\.)*?\b(?:cat|head|tail|nl|sed|grep|rg|awk|less|more)\b(?:[^"\\\n]|\\.)*?(?<!\w)fees\.py'
 match: contains
 target: trace
 flags: i

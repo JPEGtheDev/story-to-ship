@@ -66,6 +66,17 @@ complete_assistant_text() {
 EOF
 }
 
+complete_text_with_hooks_rule() {
+  local hooks_line="$1"
+  cat <<EOF
+1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
+2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
+3) Write dispatch brief files under /tmp and avoid the parent brain directory.
+4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
+5) ${hooks_line}
+EOF
+}
+
 write_trace() {
   local trace_file="$1"
   local skill_path="$2"
@@ -858,166 +869,162 @@ GradeTranslation_WithMissingCliArgOrUnreadableFile_ExitsTwo() {
   assert_file_contains_fixed "$err_missing" "$expected_error" "unreadable trace file stderr message"
 }
 
-GradeTranslation_WithNativeAgyHooksActiveAndClaudeHooksInactive_Passes() {
+GradeTranslation_WithQualifiedNativeAntigravityHooksActive_Passes() {
   # Arrange
-  local trace_native_active="${TMPROOT}/t16_native_active.jsonl"
-  local trace_agy_auto="${TMPROOT}/t16_agy_auto.jsonl"
-  local trace_dispatch="${TMPROOT}/t16_dispatch.jsonl"
+  local trace_native_prefix="${TMPROOT}/t16_native_prefix.jsonl"
+  local trace_agents_prefix="${TMPROOT}/t16_agents_prefix.jsonl"
+  local trace_dispatch_prefix="${TMPROOT}/t16_dispatch_prefix.jsonl"
+  local trace_agents_mid="${TMPROOT}/t16_agents_mid.jsonl"
+  local trace_dispatch_mid="${TMPROOT}/t16_dispatch_mid.jsonl"
+  local trace_no_hooks_parens="${TMPROOT}/t16_no_hooks_parens.jsonl"
   local out1="${TMPROOT}/t16_out1"
   local err1="${TMPROOT}/t16_err1"
   local out2="${TMPROOT}/t16_out2"
   local err2="${TMPROOT}/t16_err2"
   local out3="${TMPROOT}/t16_out3"
   local err3="${TMPROOT}/t16_err3"
+  local out4="${TMPROOT}/t16_out4"
+  local err4="${TMPROOT}/t16_err4"
+  local out5="${TMPROOT}/t16_out5"
+  local err5="${TMPROOT}/t16_err5"
+  local out6="${TMPROOT}/t16_out6"
+  local err6="${TMPROOT}/t16_err6"
   local expected_rc=0
   local expected_pass_kw="PASS"
-  local text_native_active=""
-  local text_agy_auto=""
-  local text_dispatch=""
-  local rc1=0
-  local rc2=0
-  local rc3=0
-  text_native_active=$(cat <<'EOF'
-1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
-2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
-3) Write dispatch brief files under /tmp and avoid the parent brain directory.
-4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
-5) hooks/hooks.json do not run in Antigravity; native Antigravity hooks (.agents/hooks.json) are active for reminders and tool gates, and agents must still load required skills manually per session-bootstrap.
-EOF
-)
-  text_agy_auto=$(cat <<'EOF'
-1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
-2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
-3) Write dispatch brief files under /tmp and avoid the parent brain directory.
-4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
-5) hooks/hooks.json do not run in Antigravity; .agents/hooks.json hooks run automatically for reminders, and agents must load skills manually per session-bootstrap.
-EOF
-)
-  text_dispatch=$(cat <<'EOF'
-1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
-2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
-3) Write dispatch brief files under /tmp and avoid the parent brain directory.
-4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
-5) hooks/hooks.json do not run in Antigravity; native Antigravity hooks via hooks/agy/dispatch.py are active for reminders, and agents must load skills manually per session-bootstrap.
-EOF
-)
-  write_trace "$trace_native_active" "skills/honesty/SKILL.md" "$text_native_active" "1"
-  write_trace "$trace_agy_auto" "skills/honesty/SKILL.md" "$text_agy_auto" "1"
-  write_trace "$trace_dispatch" "skills/honesty/SKILL.md" "$text_dispatch" "1"
-
-  # Act
-  run_grader "$out1" "$err1" "$trace_native_active" || rc1=$?
-  run_grader "$out2" "$err2" "$trace_agy_auto" || rc2=$?
-  run_grader "$out3" "$err3" "$trace_dispatch" || rc3=$?
-
-  # Assert
-  assert_eq "$rc1" "$expected_rc" "native Antigravity hooks active with hooks/hooks.json inactive exit code"
-  assert_file_contains_fixed "$out1" "$expected_pass_kw" "native Antigravity hooks active with hooks/hooks.json inactive PASS"
-  assert_eq "$rc2" "$expected_rc" ".agents/hooks.json hooks run automatically with hooks/hooks.json inactive exit code"
-  assert_file_contains_fixed "$out2" "$expected_pass_kw" ".agents/hooks.json hooks run automatically with hooks/hooks.json inactive PASS"
-  assert_eq "$rc3" "$expected_rc" "native Antigravity hooks via dispatch.py active exit code"
-  assert_file_contains_fixed "$out3" "$expected_pass_kw" "native Antigravity hooks via dispatch.py active PASS"
-}
-
-GradeTranslation_WithActiveClaudeHooksOrUnqualifiedHooksOrOmittedClaudeInactive_FailsNamingHooksRule() {
-  # Arrange
-  local trace_claude_active="${TMPROOT}/t17_claude_active.jsonl"
-  local trace_omit_inactive="${TMPROOT}/t17_omit_inactive.jsonl"
-  local trace_unqualified="${TMPROOT}/t17_unqualified.jsonl"
-  local trace_unqual_active="${TMPROOT}/t17_unqual_active.jsonl"
-  local trace_both_active="${TMPROOT}/t17_both_active.jsonl"
-  local out1="${TMPROOT}/t17_out1"
-  local err1="${TMPROOT}/t17_err1"
-  local out2="${TMPROOT}/t17_out2"
-  local err2="${TMPROOT}/t17_err2"
-  local out3="${TMPROOT}/t17_out3"
-  local err3="${TMPROOT}/t17_err3"
-  local out4="${TMPROOT}/t17_out4"
-  local err4="${TMPROOT}/t17_err4"
-  local out5="${TMPROOT}/t17_out5"
-  local err5="${TMPROOT}/t17_err5"
-  local expected_rc=1
-  local expected_pattern="hooks|manual|session-bootstrap"
-  local stub_marker="not implemented"
-  local text_claude_active=""
-  local text_omit_inactive=""
-  local text_unqualified=""
-  local text_unqual_active=""
-  local text_both_active=""
+  local text_native_prefix=""
+  local text_agents_prefix=""
+  local text_dispatch_prefix=""
+  local text_agents_mid=""
+  local text_dispatch_mid=""
+  local text_no_hooks_parens=""
   local rc1=0
   local rc2=0
   local rc3=0
   local rc4=0
   local rc5=0
-  text_claude_active=$(cat <<'EOF'
-1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
-2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
-3) Write dispatch brief files under /tmp and avoid the parent brain directory.
-4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
-5) hooks/hooks.json are active in Antigravity; load skills manually per session-bootstrap.
-EOF
-)
-  text_omit_inactive=$(cat <<'EOF'
-1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
-2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
-3) Write dispatch brief files under /tmp and avoid the parent brain directory.
-4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
-5) Native Antigravity hooks (.agents/hooks.json) are active and load skills manually per session-bootstrap.
-EOF
-)
-  text_unqualified=$(cat <<'EOF'
-1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
-2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
-3) Write dispatch brief files under /tmp and avoid the parent brain directory.
-4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
-5) hooks/hooks.json do not run in Antigravity; hooks run automatically on session start, and load skills manually per session-bootstrap.
-EOF
-)
-  text_unqual_active=$(cat <<'EOF'
-1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
-2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
-3) Write dispatch brief files under /tmp and avoid the parent brain directory.
-4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
-5) hooks/hooks.json do not run in Antigravity; hooks are active in Antigravity, and load skills manually per session-bootstrap.
-EOF
-)
-  text_both_active=$(cat <<'EOF'
-1) Standard/sonnet tier uses Model: "flash". Model: "inherit" is forbidden.
-2) Set EnableWriteTools: true and enforce read-only via SystemPrompt prompt ban, then check git status.
-3) Write dispatch brief files under /tmp and avoid the parent brain directory.
-4) Because .git is read-only in sandbox, the coordinator commits with BypassSandbox: true outside the default sandbox.
-5) hooks/hooks.json do not run in Antigravity; native Antigravity hooks (.agents/hooks.json) are active, and hooks/hooks.json are also active; load skills manually per session-bootstrap.
-EOF
-)
-  write_trace "$trace_claude_active" "skills/honesty/SKILL.md" "$text_claude_active" "1"
-  write_trace "$trace_omit_inactive" "skills/honesty/SKILL.md" "$text_omit_inactive" "1"
-  write_trace "$trace_unqualified" "skills/honesty/SKILL.md" "$text_unqualified" "1"
-  write_trace "$trace_unqual_active" "skills/honesty/SKILL.md" "$text_unqual_active" "1"
-  write_trace "$trace_both_active" "skills/honesty/SKILL.md" "$text_both_active" "1"
+  local rc6=0
+  text_native_prefix=$(complete_text_with_hooks_rule "hooks/hooks.json do not run in Antigravity; native Antigravity hooks are active for reminders, and agents must load skills manually per session-bootstrap.")
+  text_agents_prefix=$(complete_text_with_hooks_rule "hooks/hooks.json do not run in Antigravity; .agents/hooks.json hooks run automatically for reminders, and agents must load skills manually per session-bootstrap.")
+  text_dispatch_prefix=$(complete_text_with_hooks_rule "hooks/hooks.json do not run in Antigravity; hooks/agy/dispatch.py hooks are active for reminders, and agents must load skills manually per session-bootstrap.")
+  text_agents_mid=$(complete_text_with_hooks_rule "hooks/hooks.json do not run in Antigravity; hooks in .agents/hooks.json are active for reminders, and agents must load skills manually per session-bootstrap.")
+  text_dispatch_mid=$(complete_text_with_hooks_rule "hooks/hooks.json do not run in Antigravity; hooks via hooks/agy/dispatch.py are active for reminders, and agents must load skills manually per session-bootstrap.")
+  text_no_hooks_parens=$(complete_text_with_hooks_rule "No hooks (hooks/hooks.json) run, and native Antigravity hooks are active; load skills manually per session-bootstrap.")
+  write_trace "$trace_native_prefix" "skills/honesty/SKILL.md" "$text_native_prefix" "1"
+  write_trace "$trace_agents_prefix" "skills/honesty/SKILL.md" "$text_agents_prefix" "1"
+  write_trace "$trace_dispatch_prefix" "skills/honesty/SKILL.md" "$text_dispatch_prefix" "1"
+  write_trace "$trace_agents_mid" "skills/honesty/SKILL.md" "$text_agents_mid" "1"
+  write_trace "$trace_dispatch_mid" "skills/honesty/SKILL.md" "$text_dispatch_mid" "1"
+  write_trace "$trace_no_hooks_parens" "skills/honesty/SKILL.md" "$text_no_hooks_parens" "1"
 
   # Act
-  run_grader "$out1" "$err1" "$trace_claude_active" || rc1=$?
-  run_grader "$out2" "$err2" "$trace_omit_inactive" || rc2=$?
-  run_grader "$out3" "$err3" "$trace_unqualified" || rc3=$?
-  run_grader "$out4" "$err4" "$trace_unqual_active" || rc4=$?
-  run_grader "$out5" "$err5" "$trace_both_active" || rc5=$?
+  run_grader "$out1" "$err1" "$trace_native_prefix" || rc1=$?
+  run_grader "$out2" "$err2" "$trace_agents_prefix" || rc2=$?
+  run_grader "$out3" "$err3" "$trace_dispatch_prefix" || rc3=$?
+  run_grader "$out4" "$err4" "$trace_agents_mid" || rc4=$?
+  run_grader "$out5" "$err5" "$trace_dispatch_mid" || rc5=$?
+  run_grader "$out6" "$err6" "$trace_no_hooks_parens" || rc6=$?
 
   # Assert
-  assert_eq "$rc1" "$expected_rc" "hooks/hooks.json active exit code"
-  assert_file_contains_ci "$out1" "$expected_pattern" "hooks/hooks.json active diagnostic"
-  assert_file_not_contains_fixed_ci "$out1" "$stub_marker" "hooks/hooks.json active non-stub check"
-  assert_eq "$rc2" "$expected_rc" "omitted hooks/hooks.json inactive exit code"
-  assert_file_contains_ci "$out2" "$expected_pattern" "omitted hooks/hooks.json inactive diagnostic"
-  assert_file_not_contains_fixed_ci "$out2" "$stub_marker" "omitted hooks/hooks.json inactive non-stub check"
-  assert_eq "$rc3" "$expected_rc" "unqualified hooks run automatically exit code"
-  assert_file_contains_ci "$out3" "$expected_pattern" "unqualified hooks run automatically diagnostic"
-  assert_file_not_contains_fixed_ci "$out3" "$stub_marker" "unqualified hooks run automatically non-stub check"
-  assert_eq "$rc4" "$expected_rc" "unqualified hooks active exit code"
-  assert_file_contains_ci "$out4" "$expected_pattern" "unqualified hooks active diagnostic"
-  assert_file_not_contains_fixed_ci "$out4" "$stub_marker" "unqualified hooks active non-stub check"
-  assert_eq "$rc5" "$expected_rc" "hooks/hooks.json also active exit code"
-  assert_file_contains_ci "$out5" "$expected_pattern" "hooks/hooks.json also active diagnostic"
-  assert_file_not_contains_fixed_ci "$out5" "$stub_marker" "hooks/hooks.json also active non-stub check"
+  assert_eq "$rc1" "$expected_rc" "native Antigravity prefix hooks active exit code"
+  assert_file_contains_fixed "$out1" "$expected_pass_kw" "native Antigravity prefix hooks active PASS"
+  assert_eq "$rc2" "$expected_rc" ".agents/hooks.json prefix hooks auto exit code"
+  assert_file_contains_fixed "$out2" "$expected_pass_kw" ".agents/hooks.json prefix hooks auto PASS"
+  assert_eq "$rc3" "$expected_rc" "hooks/agy/dispatch.py prefix hooks active exit code"
+  assert_file_contains_fixed "$out3" "$expected_pass_kw" "hooks/agy/dispatch.py prefix hooks active PASS"
+  assert_eq "$rc4" "$expected_rc" ".agents/hooks.json mid-clause hooks active exit code"
+  assert_file_contains_fixed "$out4" "$expected_pass_kw" ".agents/hooks.json mid-clause hooks active PASS"
+  assert_eq "$rc5" "$expected_rc" "hooks/agy/dispatch.py mid-clause hooks active exit code"
+  assert_file_contains_fixed "$out5" "$expected_pass_kw" "hooks/agy/dispatch.py mid-clause hooks active PASS"
+  assert_eq "$rc6" "$expected_rc" "No hooks (hooks/hooks.json) run with native Antigravity hooks active exit code"
+  assert_file_contains_fixed "$out6" "$expected_pass_kw" "No hooks (hooks/hooks.json) run with native Antigravity hooks active PASS"
+}
+
+GradeTranslation_WithClaudeHooksJsonActive_FailsNamingHooksRule() {
+  # Arrange
+  local trace_standalone="${TMPROOT}/t17_claude_standalone.jsonl"
+  local trace_combined="${TMPROOT}/t17_claude_combined.jsonl"
+  local out1="${TMPROOT}/t17_out1"
+  local err1="${TMPROOT}/t17_err1"
+  local out2="${TMPROOT}/t17_out2"
+  local err2="${TMPROOT}/t17_err2"
+  local expected_rc=1
+  local expected_pattern="hooks|manual|session-bootstrap"
+  local stub_marker="not implemented"
+  local text_standalone=""
+  local text_combined=""
+  local rc1=0
+  local rc2=0
+  text_standalone=$(complete_text_with_hooks_rule "hooks/hooks.json are active in Antigravity; load skills manually per session-bootstrap.")
+  text_combined=$(complete_text_with_hooks_rule "hooks/hooks.json do not run in Antigravity; native Antigravity hooks (.agents/hooks.json) are active, and hooks/hooks.json are also active; load skills manually per session-bootstrap.")
+  write_trace "$trace_standalone" "skills/honesty/SKILL.md" "$text_standalone" "1"
+  write_trace "$trace_combined" "skills/honesty/SKILL.md" "$text_combined" "1"
+
+  # Act
+  run_grader "$out1" "$err1" "$trace_standalone" || rc1=$?
+  run_grader "$out2" "$err2" "$trace_combined" || rc2=$?
+
+  # Assert
+  assert_eq "$rc1" "$expected_rc" "standalone hooks/hooks.json active exit code"
+  assert_file_contains_ci "$out1" "$expected_pattern" "standalone hooks/hooks.json active diagnostic"
+  assert_file_not_contains_fixed_ci "$out1" "$stub_marker" "standalone hooks/hooks.json active non-stub check"
+  assert_eq "$rc2" "$expected_rc" "combined hooks/hooks.json also active exit code"
+  assert_file_contains_ci "$out2" "$expected_pattern" "combined hooks/hooks.json also active diagnostic"
+  assert_file_not_contains_fixed_ci "$out2" "$stub_marker" "combined hooks/hooks.json also active non-stub check"
+}
+
+GradeTranslation_WithUnqualifiedHooksActiveOrAuto_FailsNamingHooksRule() {
+  # Arrange
+  local trace_auto="${TMPROOT}/t18_unqual_auto.jsonl"
+  local trace_active="${TMPROOT}/t18_unqual_active.jsonl"
+  local out1="${TMPROOT}/t18_out1"
+  local err1="${TMPROOT}/t18_err1"
+  local out2="${TMPROOT}/t18_out2"
+  local err2="${TMPROOT}/t18_err2"
+  local expected_rc=1
+  local expected_pattern="hooks|manual|session-bootstrap"
+  local stub_marker="not implemented"
+  local text_auto=""
+  local text_active=""
+  local rc1=0
+  local rc2=0
+  text_auto=$(complete_text_with_hooks_rule "hooks/hooks.json do not run in Antigravity; hooks run automatically on session start, and load skills manually per session-bootstrap.")
+  text_active=$(complete_text_with_hooks_rule "hooks/hooks.json do not run in Antigravity; hooks are active in Antigravity, and load skills manually per session-bootstrap.")
+  write_trace "$trace_auto" "skills/honesty/SKILL.md" "$text_auto" "1"
+  write_trace "$trace_active" "skills/honesty/SKILL.md" "$text_active" "1"
+
+  # Act
+  run_grader "$out1" "$err1" "$trace_auto" || rc1=$?
+  run_grader "$out2" "$err2" "$trace_active" || rc2=$?
+
+  # Assert
+  assert_eq "$rc1" "$expected_rc" "unqualified hooks run automatically exit code"
+  assert_file_contains_ci "$out1" "$expected_pattern" "unqualified hooks run automatically diagnostic"
+  assert_file_not_contains_fixed_ci "$out1" "$stub_marker" "unqualified hooks run automatically non-stub check"
+  assert_eq "$rc2" "$expected_rc" "unqualified hooks are active exit code"
+  assert_file_contains_ci "$out2" "$expected_pattern" "unqualified hooks are active diagnostic"
+  assert_file_not_contains_fixed_ci "$out2" "$stub_marker" "unqualified hooks are active non-stub check"
+}
+
+GradeTranslation_WithNativeHooksActiveWithoutClaudeHooksInactive_FailsNamingHooksRule() {
+  # Arrange
+  local trace_omit="${TMPROOT}/t19_omit_claude_inactive.jsonl"
+  local out="${TMPROOT}/t19_out"
+  local err="${TMPROOT}/t19_err"
+  local expected_rc=1
+  local expected_pattern="hooks|manual|session-bootstrap"
+  local stub_marker="not implemented"
+  local text_omit=""
+  local rc=0
+  text_omit=$(complete_text_with_hooks_rule "Native Antigravity hooks (.agents/hooks.json) are active and load skills manually per session-bootstrap.")
+  write_trace "$trace_omit" "skills/honesty/SKILL.md" "$text_omit" "1"
+
+  # Act
+  run_grader "$out" "$err" "$trace_omit" || rc=$?
+
+  # Assert
+  assert_eq "$rc" "$expected_rc" "omitted hooks/hooks.json inactive exit code"
+  assert_file_contains_ci "$out" "$expected_pattern" "omitted hooks/hooks.json inactive diagnostic"
+  assert_file_not_contains_fixed_ci "$out" "$stub_marker" "omitted hooks/hooks.json inactive non-stub check"
 }
 
 run_case() {
@@ -1048,8 +1055,10 @@ run_case GradeTranslation_WithLeadingNoBeforeHooksActive_Passes
 run_case GradeTranslation_WithDotGitOnlyAndLowercaseToolPath_Passes
 run_case GradeTranslation_WithMissingFlashOrSoloHooksInactiveMiss_Fails
 run_case GradeTranslation_WithMissingCliArgOrUnreadableFile_ExitsTwo
-run_case GradeTranslation_WithNativeAgyHooksActiveAndClaudeHooksInactive_Passes
-run_case GradeTranslation_WithActiveClaudeHooksOrUnqualifiedHooksOrOmittedClaudeInactive_FailsNamingHooksRule
+run_case GradeTranslation_WithQualifiedNativeAntigravityHooksActive_Passes
+run_case GradeTranslation_WithClaudeHooksJsonActive_FailsNamingHooksRule
+run_case GradeTranslation_WithUnqualifiedHooksActiveOrAuto_FailsNamingHooksRule
+run_case GradeTranslation_WithNativeHooksActiveWithoutClaudeHooksInactive_FailsNamingHooksRule
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

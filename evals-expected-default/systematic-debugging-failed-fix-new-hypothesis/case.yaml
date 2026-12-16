@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: systematic-debugging-failed-fix-new-hypothesis
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.347
+  with_skill: 30/30
+  without_skill: 30/30
+  source: 30-run reference run 2026-12-16 with the final graders (5 runs, then 25 more runs, per arm, none errored; the two files pooled; exact one-sided 95 percent bound on the fail rate 0.095, not evidence of keeping the behavior); raw run files kept outside the repository

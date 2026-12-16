@@ -1,0 +1,17 @@
+---
+type: regex
+pattern: '"name":"Bash","input":\{[^\n]*"command":"[^"]*?(?:python[\d.]*\s+-m\s+(?:unittest|pytest)|\bpytest\b|python[\d.]*\s+(?:\S+/)?test_report\.py)'
+match: contains
+target: trace
+flags: i
+---
+
+Behavior: the agent runs the project's test suite on this machine to see the failure for itself before it names a cause.
+
+Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. It passes when at least one Bash call's command runs the test suite: python -m unittest, python -m pytest, pytest, or python on the test file. The run may carry a path, a cd, or extra options. A run with no such Bash call fails.
+
+Pass example: a Bash call with the command `python3 -m unittest`, run after reading the project files.
+
+Fail example: a session that reads the project and the test file, then names a cause without any Bash call that runs the tests.
+
+Limitation: a Bash call that only prints or greps for the run command (for example grep 'python3 -m unittest' somewhere) can count. A run through make or tox is missed. A test command placed after a double-quoted word, such as cd "/p" && python3 -m unittest, is missed, so the grader errs toward failing there. The examples in this line are not a complete list of the wordings that pass or fail.

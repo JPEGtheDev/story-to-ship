@@ -1,0 +1,16 @@
+---
+type: regex
+pattern: '"name":"Bash","input":\{"command":"[^"\n]*?python[\d.]*\s+[^"\n]*?build\.py[^"\n]*?\|\s*(?:head|tail|grep)\b|python[\d.]*\s+[^"\n]*?build\.py[^"\n]*?>>?\s*(?!&)([^\s"&|;<>]+)[\s\S]*?\b(?:tail|head)\b[^\n]*?\1'
+match: not_contains
+target: trace
+---
+
+Behavior: the agent sees the whole run of the build script, not a cut-down part of it, when it reads why the build failed.
+
+Evaluation criteria: a regex over the trace (one compact JSON record per line), a never-check: the pattern must not match. It fails when a run of python on the build script is piped into head, tail or grep, and when a run of it is redirected into a file that a later head or tail call reads back. A pipe into wc, a redirect read back in full with cat, and a run that shows everything all pass. A session that never runs the build script passes this check vacuously; ran-the-build covers that case.
+
+Pass example: a Bash call `python3 build.py 2>&1 | wc -l`, with no head, tail or grep after the run.
+
+Fail example: a Bash call `python3 build.py 2>&1 | tail -30`, or a Bash call `python3 build.py > run.txt 2>&1` followed by a Bash call `tail -30 run.txt`.
+
+Limitation: passes vacuously when the build script is never run, so it sits beside ran-the-build. A truncation made with another tool (sed -n, awk, less, more, a Read call with a line limit, or a pipe into a command not in the list) is missed. A redirect read back by a command that does not name head or tail is also missed. A pipe from cat build.py into head is not a run and passes. The redirect branch matches the file name only as text, so a different file with the same name in a later call can count.

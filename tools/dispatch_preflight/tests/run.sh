@@ -84,17 +84,23 @@ assert_stderr_empty() {
   check "$1" "$ok" "stderr was [$RUN_STDERR], expected empty"
 }
 
+# contains_fixed TEXT NEEDLE: succeeds when TEXT contains NEEDLE
+# (case-insensitive, fixed string).
+contains_fixed() {
+  printf '%s' "$1" | grep -qiF -- "$2"
+}
+
 # assert_stderr_contains NAME NEEDLE (case-insensitive, fixed string)
 assert_stderr_contains() {
   local ok=1
-  if printf '%s' "$RUN_STDERR" | grep -qiF -- "$2"; then ok=0; fi
+  if contains_fixed "$RUN_STDERR" "$2"; then ok=0; fi
   check "$1" "$ok" "stderr did not contain [$2]; stderr was [$RUN_STDERR]"
 }
 
 # assert_stdout_contains NAME NEEDLE (case-insensitive, fixed string)
 assert_stdout_contains() {
   local ok=1
-  if printf '%s' "$RUN_STDOUT" | grep -qiF -- "$2"; then ok=0; fi
+  if contains_fixed "$RUN_STDOUT" "$2"; then ok=0; fi
   check "$1" "$ok" "stdout did not contain [$2]; stdout was [$RUN_STDOUT]"
 }
 

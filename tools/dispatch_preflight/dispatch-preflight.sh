@@ -42,21 +42,21 @@ cmd_check_readset() {
 }
 
 main() {
-  case "${1:-}" in
+  local subcommand="${1:-}"
+  if [ $# -gt 0 ]; then
+    shift
+  fi
+  case "$subcommand" in
     create)
-      shift
       cmd_create "$@"
       ;;
     clean)
-      shift
       cmd_clean "$@"
       ;;
     check-prompt)
-      shift
       cmd_check_prompt "$@"
       ;;
     check-readset)
-      shift
       cmd_check_readset "$@"
       ;;
     -h | --help)

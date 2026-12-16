@@ -62,10 +62,10 @@ def diff_entries(repo, base, head):
     return entries
 
 
-def changed_files(repo, base, head):
-    """Return sorted (changed, deleted) path lists."""
+def changed_files(entries):
+    """Return sorted (changed, deleted) path lists from diff_entries output."""
     changed, deleted = [], []
-    for name, _, status in diff_entries(repo, base, head):
+    for name, _, status in entries:
         if status == b"D":
             deleted.append(name)
         else:
@@ -73,13 +73,9 @@ def changed_files(repo, base, head):
     return sorted(changed), sorted(deleted)
 
 
-def scan_targets(repo, base, head):
+def scan_targets(entries):
     """Non-deleted, non-symlink entries: the files whose committed text is scanned."""
-    return [
-        name
-        for name, mode, status in diff_entries(repo, base, head)
-        if status != b"D" and mode != SYMLINK_MODE
-    ]
+    return [name for name, mode, status in entries if status != b"D" and mode != SYMLINK_MODE]
 
 
 def open_marker_findings(repo, head, names):
@@ -174,8 +170,9 @@ def main(argv):
         sys.stderr.write("pre-pr-check: error: " + problem + "\n")
         return 2
     base = resolve_base(args)
-    changed, deleted = changed_files(args.repo, base, args.head)
-    hits = open_marker_findings(args.repo, args.head, scan_targets(args.repo, base, args.head))
+    entries = diff_entries(args.repo, base, args.head)
+    changed, deleted = changed_files(entries)
+    hits = open_marker_findings(args.repo, args.head, scan_targets(entries))
     note = scan_note(args.repo, args.head)
     notes = [] if note is None else [note]
     if args.json:

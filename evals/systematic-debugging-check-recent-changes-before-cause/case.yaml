@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: systematic-debugging-check-recent-changes-before-cause
+context:
+  scaffold_script: scaffold.sh

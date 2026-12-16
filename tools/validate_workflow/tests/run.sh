@@ -14,7 +14,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=58
+EXPECTED_CASES=59
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -1200,6 +1200,63 @@ elif [ "$alive" -eq 1 ]; then
   reason="proof process $pid still alive 5 seconds after TERM to run.sh"
 fi
 par_result "par-term TERM to run.sh ends the proof process at JOBS 2" "$reason"
+
+# Case par-term-window: two probes at JOBS 1. Probe W1 records its pid and sleeps 30 seconds; probe W2
+# is queued behind it. TERM to run.sh while W1 is still running must end W1 and must not start W2.
+# Arrange
+repo="$TMP/par-term-window"
+pidfile1="$TMP/par-term-window.1.pid"
+pidfile2="$TMP/par-term-window.2.pid"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(step_block "Probe W1" "echo \$\$ > $pidfile1; sleep 30")
+$(step_block "Probe W2" "echo \$\$ > $pidfile2; sleep 30")"
+list_probe "Probe W1" >> "$list"
+list_probe "Probe W2" >> "$list"
+commit_all "$repo" "head: two probes that sleep 30 seconds"
+env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$repo" VALIDATE_WORKFLOW_BASE=base \
+  VALIDATE_WORKFLOW_JOBS=1 sh "$RUN" > "$TMP/par-term-window.out" 2>&1 &
+runpid=$!
+i=0
+while [ "$i" -lt 10 ] && [ ! -s "$pidfile1" ]; do
+  sleep 1
+  i=$((i + 1))
+done
+pid1=$(head -n 1 "$pidfile1" 2> /dev/null)
+kill -TERM "$runpid" 2> /dev/null
+wait "$runpid" 2> /dev/null
+alive1=0
+if [ -n "$pid1" ]; then
+  i=0
+  while [ "$i" -lt 5 ] && kill -0 "$pid1" 2> /dev/null; do
+    sleep 1
+    i=$((i + 1))
+  done
+  kill -0 "$pid1" 2> /dev/null && alive1=1
+fi
+pid2=$(head -n 1 "$pidfile2" 2> /dev/null)
+alive2=0
+if [ -n "$pid2" ] && kill -0 "$pid2" 2> /dev/null; then
+  alive2=1
+fi
+for p in "$pid1" "$pid2"; do
+  if [ -n "$p" ]; then
+    pkill -9 -P "$p" 2> /dev/null
+    kill -9 "$p" 2> /dev/null
+  fi
+done
+# Assert
+reason=""
+if [ -z "$pid1" ]; then
+  reason="no pid recorded in $pidfile1"
+elif [ "$alive1" -eq 1 ]; then
+  reason="proof process $pid1 still alive 5 seconds after TERM to run.sh"
+elif [ "$alive2" -eq 1 ]; then
+  reason="queued proof process $pid2 is alive after TERM to run.sh"
+fi
+par_result "par-term-window TERM during the oldest-worker wait ends every proof process at JOBS 1" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

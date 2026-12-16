@@ -36,13 +36,13 @@ OWNER_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 PLAN_PROMISE_RE = re.compile(rb"PR[ -]body|pull request body|PR description", re.IGNORECASE)
-COMMIT_SUBJECT_RE = re.compile(
-    rb"^(feat|fix|docs|test|chore|refactor|style|perf|build|ci|revert)"
-    rb"(\([a-z0-9][a-z0-9._/-]*\))?!?: [a-z0-9](.*[^.])?$"
-)
 COMMIT_TYPES = (
     b"feat", b"fix", b"docs", b"test", b"chore", b"refactor",
     b"style", b"perf", b"build", b"ci", b"revert",
+)
+COMMIT_SUBJECT_RE = re.compile(
+    rb"^(" + b"|".join(COMMIT_TYPES) + rb")"
+    rb"(\([a-z0-9][a-z0-9._/-]*\))?!?: [a-z0-9](.*[^.])?$"
 )
 
 

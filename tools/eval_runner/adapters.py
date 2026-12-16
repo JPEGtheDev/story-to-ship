@@ -6,6 +6,7 @@ import difflib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import time
@@ -563,8 +564,25 @@ def _exclude_agents_from_git(workspace_dir: Path) -> None:
         exclude_path.write_text(f"{existing}{prefix}.agents/\n", encoding="utf-8")
 
 
+def _build_agy_hooks_config(dispatch_path: Path) -> dict[str, Any]:
+    """Build the Antigravity .agents/hooks.json config for dispatch_path."""
+    handler = {
+        "type": "command",
+        "command": f"python3 {shlex.quote(str(dispatch_path.resolve()))}",
+        "timeout": 15,
+    }
+    return {
+        "story-to-ship": {
+            "SessionStart": [dict(handler)],
+            "PreInvocation": [dict(handler)],
+            "PreToolUse": [{"matcher": "*", "hooks": [dict(handler)]}],
+            "PostToolUse": [{"matcher": "read_file", "hooks": [dict(handler)]}],
+        }
+    }
+
+
 def _stage_agy_with_arm(workspace_dir: Path, repo_root: Path) -> None:
-    """Stage .agents/skills.json, optional AGENTS.md, and git exclude for with arm."""
+    """Stage .agents/skills.json, optional AGENTS.md and hooks.json, and git exclude for with arm."""
     agents_dir = workspace_dir / ".agents"
     agents_dir.mkdir(parents=True, exist_ok=True)
     skills_path = str((Path(repo_root) / "skills").resolve())
@@ -579,6 +597,14 @@ def _stage_agy_with_arm(workspace_dir: Path, repo_root: Path) -> None:
         rules_dst = agents_dir / "rules" / "AGENTS.md"
         rules_dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(rules_src, rules_dst)
+
+    dispatch_src = Path(repo_root) / "hooks" / "agy" / "dispatch.py"
+    if dispatch_src.is_file():
+        hooks_config = _build_agy_hooks_config(dispatch_src)
+        (agents_dir / "hooks.json").write_text(
+            json.dumps(hooks_config, indent=2, ensure_ascii=True) + "\n",
+            encoding="utf-8",
+        )
 
     _exclude_agents_from_git(workspace_dir)
 

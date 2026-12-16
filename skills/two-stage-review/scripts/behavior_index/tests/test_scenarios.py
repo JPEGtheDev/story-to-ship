@@ -55,6 +55,21 @@ class ScenarioWalkTest(unittest.TestCase):
             "features/pricing.feature\npackages/a/f/z.feature\n",
         )
 
+    def test_a_missing_repo_path_exits_2_with_blocked(self):
+        with tempfile.TemporaryDirectory() as parent:
+            missing = os.path.join(parent, "does-not-exist")
+
+            out = io.StringIO()
+            err = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                status = scenarios.main([missing])
+
+        self.assertEqual(status, 2)
+        self.assertEqual(out.getvalue(), "")
+        lines = err.getvalue().splitlines()
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("BLOCKED: "), lines[0])
+
 
 if __name__ == "__main__":
     unittest.main()

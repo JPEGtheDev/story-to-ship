@@ -19,6 +19,11 @@ WRAPPER = os.path.join(PRE_PR_DIR, "pre-pr-check.sh")
 
 GIT_REDIRECT_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
 
+# The open-marker words are assembled at run time so this file holds no literal.
+OPEN_MARKERS = ("TO" + "DO", "FIX" + "ME", "HA" + "CK", "X" + "XX")
+NOTE_PREFIX = "NOTE: scan read commit "
+NOTE_SUFFIX = ", not uncommitted edits"
+
 
 def hermetic_env():
     env = {k: v for k, v in os.environ.items() if k not in GIT_REDIRECT_VARS}
@@ -278,6 +283,140 @@ class ChangedFileSummaryTest(PrePrCheckTestBase):
         repo = self.make_branch_repo("json-strict-repo")
         result = self.run_cli(["--repo", repo, "--base", "main", "--json", "--strict"])
         self.assert_json_envelope(result)
+
+
+class OpenMarkerScanTest(PrePrCheckTestBase):
+    def commit_bytes(self, repo, name, data, message="feat: add file"):
+        with open(os.path.join(repo, name), "wb") as handle:
+            handle.write(data)
+        git(repo, "add", "--", name)
+        git(repo, "commit", "-q", "-m", message)
+
+    def open_marker_hits(self, result):
+        lines = result.stdout.decode("ascii", "replace").splitlines()
+        return [line for line in lines if ": todo: " in line]
+
+    def assert_scan(self, result, exit_code, check_status):
+        self.assertEqual(result.returncode, exit_code, msg=result.stderr.decode("ascii", "replace"))
+        self.assertNotIn(b"Traceback", result.stderr)
+        expected = "CHECK todo-scan: %s" % check_status
+        self.assertIn(expected.encode("ascii"), result.stdout)
+
+    def test_modified_file_hit_fails_and_deleted_file_is_skipped(self):
+        marker = OPEN_MARKERS[0]
+        repo = self.make_repo("ac2-open-marker")
+        self.commit_file(repo, "keep.txt", "first\n", "feat: keep file")
+        self.commit_file(repo, "gone.txt", "# %s old note\n" % marker, "feat: gone file")
+        git(repo, "checkout", "-q", "-b", "feature")
+        self.commit_file(repo, "keep.txt", "first\n# %s fix me\n" % marker, "feat: edit keep file")
+        git(repo, "rm", "-q", "--", "gone.txt")
+        git(repo, "commit", "-q", "-m", "feat: remove gone file")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assert_scan(result, 1, "FAIL")
+        hits = self.open_marker_hits(result)
+        self.assertEqual(len(hits), 1, msg=result.stdout.decode("ascii", "replace"))
+        self.assertTrue(hits[0].startswith("keep.txt:2: todo: "), msg=hits[0])
+
+    def test_lowercase_marker_words_are_not_flagged(self):
+        repo = self.make_branch_repo("lowercase-markers")
+        text = "".join(
+            "# %s: lower case is not an open marker\n" % word.lower() for word in OPEN_MARKERS
+        )
+        self.commit_file(repo, "notes.txt", text, "feat: add notes")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assert_scan(result, 0, "ok")
+        self.assertEqual(self.open_marker_hits(result), [])
+
+    def test_nul_byte_file_is_skipped(self):
+        repo = self.make_branch_repo("nul-file")
+        data = b"\x00\x01" + OPEN_MARKERS[1].encode("ascii") + b" binary\n"
+        self.commit_bytes(repo, "blob.dat", data, "feat: add blob")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assert_scan(result, 0, "ok")
+        self.assertEqual(self.open_marker_hits(result), [])
+
+    def test_crlf_line_numbers_count_each_line(self):
+        repo = self.make_branch_repo("crlf-file")
+        data = b"one\r\ntwo\r\n# " + OPEN_MARKERS[2].encode("ascii") + b" here\r\n"
+        self.commit_bytes(repo, "crlf.txt", data, "feat: add crlf file")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assert_scan(result, 1, "FAIL")
+        hits = self.open_marker_hits(result)
+        self.assertEqual(len(hits), 1, msg=result.stdout.decode("ascii", "replace"))
+        self.assertTrue(hits[0].startswith("crlf.txt:3: todo: "), msg=hits[0])
+
+    def test_last_line_without_newline_is_scanned(self):
+        repo = self.make_branch_repo("no-eol-file")
+        data = ("one\n# %s end of file" % OPEN_MARKERS[3]).encode("ascii")
+        self.commit_bytes(repo, "noeol.txt", data, "feat: add file without newline")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assert_scan(result, 1, "FAIL")
+        hits = self.open_marker_hits(result)
+        self.assertEqual(len(hits), 1, msg=result.stdout.decode("ascii", "replace"))
+        self.assertTrue(hits[0].startswith("noeol.txt:2: todo: "), msg=hits[0])
+
+    def test_symlink_entry_is_skipped(self):
+        repo = self.make_branch_repo("symlink-entry")
+        os.symlink("# %s target" % OPEN_MARKERS[0], os.path.join(repo, "link.txt"))
+        git(repo, "add", "--", "link.txt")
+        git(repo, "commit", "-q", "-m", "feat: add link")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assert_scan(result, 0, "ok")
+        self.assertEqual(self.open_marker_hits(result), [])
+
+
+class ScanNoteTest(PrePrCheckTestBase):
+    def scan_notes(self, result):
+        lines = result.stdout.decode("ascii", "replace").splitlines()
+        return [line for line in lines if line.startswith(NOTE_PREFIX)]
+
+    def assert_note_names_head(self, repo, note):
+        self.assertTrue(note.endswith(NOTE_SUFFIX), msg=note)
+        short = note[len(NOTE_PREFIX):-len(NOTE_SUFFIX)]
+        head = git(repo, "rev-parse", "HEAD").stdout.decode("ascii").strip()
+        self.assertTrue(short and head.startswith(short), msg=note)
+
+    def dirty_repo(self, name):
+        repo = self.make_branch_repo(name)
+        with open(os.path.join(repo, "added.txt"), "w", encoding="ascii") as handle:
+            handle.write("edited but not committed\n")
+        return repo
+
+    def test_dirty_tree_adds_scan_note_and_keeps_exit_0(self):
+        repo = self.dirty_repo("dirty-repo")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        notes = self.scan_notes(result)
+        self.assertEqual(len(notes), 1, msg=result.stdout.decode("ascii", "replace"))
+        self.assert_note_names_head(repo, notes[0])
+
+    def test_dirty_tree_note_appears_in_json_notes_list(self):
+        repo = self.dirty_repo("dirty-json-repo")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--json"])
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        self.assertTrue(is_ascii(result.stdout), msg="JSON envelope must be plain ASCII")
+        envelope = json.loads(result.stdout.decode("ascii"))
+        notes = envelope.get("notes")
+        self.assertIsInstance(notes, list)
+        self.assertEqual(len(notes), 1, msg=repr(notes))
+        self.assert_note_names_head(repo, notes[0])
+
+    def test_clean_tree_has_no_scan_note(self):
+        repo = self.make_branch_repo("clean-note-repo")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        self.assertEqual(self.scan_notes(result), [])
+        self.assertIn(b"CHECK todo-scan: ok", result.stdout)
+
+    def test_head_other_than_head_has_no_scan_note(self):
+        repo = self.make_branch_repo("other-head-repo")
+        git(repo, "checkout", "-q", "main")
+        with open(os.path.join(repo, "base.txt"), "w", encoding="ascii") as handle:
+            handle.write("edited but not committed\n")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--head", "feature"])
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        self.assertEqual(self.scan_notes(result), [])
+        self.assertIn(b"CHECK todo-scan: ok", result.stdout)
 
 
 if __name__ == "__main__":

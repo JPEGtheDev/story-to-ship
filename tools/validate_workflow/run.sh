@@ -15,6 +15,7 @@
 #      VALIDATE_WORKFLOW_BASE (default: origin/main),
 #      VALIDATE_WORKFLOW_JOBS (default: CPU count, at most 4; a set value must be a decimal integer above 0, else exit 2).
 # Exit: 0 no findings; 1 one or more findings; 2 cannot run.
+# Proofs run in bounded parallel workers; their results print in checks.list order.
 
 set -u
 
@@ -26,7 +27,36 @@ TAB=$(printf '\t')
 FINDINGS=0
 
 TMP=$(mktemp -d) || exit 2
-trap 'rm -rf "$TMP"' EXIT
+RUNNING=
+
+# kill_tree PID: kill the descendants of PID first (found with pgrep -P), then PID itself.
+# shellcheck disable=SC2317
+kill_tree() {
+  if command -v pgrep > /dev/null 2>&1; then
+    for kt_child in $(pgrep -P "$1" 2> /dev/null); do
+      kill_tree "$kt_child"
+    done
+  fi
+  kill -TERM "$1" 2> /dev/null
+}
+
+# cleanup: kill every running proof worker and its descendants, wait for the workers, then
+# remove TMP. It runs on EXIT and keeps the exit status of run.sh.
+# shellcheck disable=SC2317
+cleanup() {
+  cl_status=$?
+  for cl_pid in $RUNNING; do
+    kill_tree "$cl_pid"
+  done
+  for cl_pid in $RUNNING; do
+    wait "$cl_pid" 2> /dev/null
+  done
+  rm -rf "$TMP"
+  exit "$cl_status"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
 
 # finding ID DETAIL: print one FINDING line and count it.
 finding() {
@@ -370,45 +400,83 @@ apply_mode() {
   esac
 }
 
+# run_one_proof N STEP ENVS TARGET MODE TEXT ADDTEXT: the work of proof N, run in a worker. It prints
+# the PROOF ok line or the FINDING lines to standard output. A die exits the worker with 2.
+# finding() counts are lost in the worker, so run_proofs counts the FINDING lines of each result.
+run_one_proof() {
+  n=$1 step=$2 envs=$3 target=$4 mode=$5 text=$6 addtext=$7
+  body=$TMP/body.$n.sh
+  if ! extract_run "$step" "$ROOT/$WF" "$body"; then
+    finding R2 "proof for \"$step\" has no run block in the head workflow"
+    return 0
+  fi
+  if [ "$mode" = delete-line ] && [ -f "$ROOT/$target" ]; then
+    need_one_line "$ROOT/$target" "$addtext" "$target"
+  fi
+  ctl=$TMP/control.$n
+  copy_tree "$ctl"
+  if ! run_block "$ctl" "$envs" "$body" "$TMP/control.$n.out"; then
+    finding R2 "proof control for \"$step\" failed"
+    return 0
+  fi
+  fail=$TMP/fail.$n
+  copy_tree "$fail"
+  if [ ! -f "$fail/$target" ]; then
+    finding R2 "proof target \"$target\" of step \"$step\" is absent from the tree"
+    return 0
+  fi
+  apply_mode "$fail/$target" "$mode" "$addtext" "$target"
+  if ! run_block "$fail" "$envs" "$body" "$TMP/fail.$n.out" &&
+    grep -Fq -- "$text" "$TMP/fail.$n.out"; then
+    printf 'PROOF ok: %s\n' "$step"
+  else
+    finding R2 "proof for \"$step\" did not fail with the expected output"
+  fi
+  return 0
+}
+
 # run_proofs: for each head proof line, run the step's run block on an unmodified copy
 # (control: exit 0), then on a fresh copy with the target changed by the mode (must-fail:
 # non-zero exit and the expected substring in the output). A proof for a step absent from
-# the head is left to R5.
+# the head is left to R5. Proofs run as workers, at most JOBS at once; the window waits on the
+# oldest worker. After all workers end, the results replay in list order.
 run_proofs() {
   prepare_tree
   n=0
+  running_n=0
   while IFS="$TAB" read -r kind step envs target mode text addtext; do
     [ "$kind" = proof ] || continue
     has_head_step "$step" || continue
     n=$((n + 1))
-    body=$TMP/body.$n.sh
-    if ! extract_run "$step" "$ROOT/$WF" "$body"; then
-      finding R2 "proof for \"$step\" has no run block in the head workflow"
-      continue
+    if [ "$running_n" -ge "$JOBS" ]; then
+      oldest=${RUNNING%% *}
+      case $RUNNING in
+        *' '*) RUNNING=${RUNNING#* } ;;
+        *) RUNNING= ;;
+      esac
+      wait "$oldest"
+      running_n=$((running_n - 1))
     fi
-    if [ "$mode" = delete-line ] && [ -f "$ROOT/$target" ]; then
-      need_one_line "$ROOT/$target" "$addtext" "$target"
-    fi
-    ctl=$TMP/control.$n
-    copy_tree "$ctl"
-    if ! run_block "$ctl" "$envs" "$body" "$TMP/control.$n.out"; then
-      finding R2 "proof control for \"$step\" failed"
-      continue
-    fi
-    fail=$TMP/fail.$n
-    copy_tree "$fail"
-    if [ ! -f "$fail/$target" ]; then
-      finding R2 "proof target \"$target\" of step \"$step\" is absent from the tree"
-      continue
-    fi
-    apply_mode "$fail/$target" "$mode" "$addtext" "$target"
-    if ! run_block "$fail" "$envs" "$body" "$TMP/fail.$n.out" &&
-      grep -Fq -- "$text" "$TMP/fail.$n.out"; then
-      printf 'PROOF ok: %s\n' "$step"
-    else
-      finding R2 "proof for \"$step\" did not fail with the expected output"
-    fi
+    { ( run_one_proof "$n" "$step" "$envs" "$target" "$mode" "$text" "$addtext" ) < /dev/null > "$TMP/res.$n.out" 2> "$TMP/res.$n.err"; echo $? > "$TMP/res.$n.rc"; } &
+    RUNNING="${RUNNING:+$RUNNING }$!"
+    running_n=$((running_n + 1))
   done < "$TMP/head.list"
+
+  for rp_pid in $RUNNING; do
+    wait "$rp_pid"
+  done
+  RUNNING=
+
+  i=1
+  while [ "$i" -le "$n" ]; do
+    cat "$TMP/res.$i.out"
+    FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/res.$i.out")))
+    if [ "$(cat "$TMP/res.$i.rc")" -ne 0 ]; then
+      cat "$TMP/res.$i.err" >&2
+      exit 2
+    fi
+    i=$((i + 1))
+  done
 }
 
 # jobs_resolve: set JOBS from VALIDATE_WORKFLOW_JOBS. Unset or empty means the CPU count
@@ -430,7 +498,6 @@ jobs_resolve() {
     [ "$jobs_value" -gt 0 ] 2> /dev/null || jobs_value=4
     [ "$jobs_value" -gt 4 ] && jobs_value=4
   fi
-  # shellcheck disable=SC2034
   JOBS=$jobs_value
 }
 

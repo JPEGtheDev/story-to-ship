@@ -1,5 +1,6 @@
 """Read-only pre-PR check CLI: argument parsing, exit 2 preconditions, changed-file summary,
-the open-marker scan and the scan note for uncommitted edits."""
+the open-marker scan, the hygiene scan (hard classes, campaign-tag warnings and the
+bare-doc-name-exempt count) and the scan note for uncommitted edits."""
 
 import argparse
 import fnmatch
@@ -22,8 +23,10 @@ SPELLED_ISSUE_RE = re.compile(rb"\b[Ii]ssues?[ ]+#?[0-9]+\b")
 CROSS_TREE_RE = re.compile(
     rb"\.\./\.\./skills/([A-Za-z0-9_-]+)?|skills/([A-Za-z0-9_-]+)/references/"
 )
-BARE_DOC_RE = re.compile(rb"\b[A-Z][A-Z0-9_]{2,}\.md\b")
+BARE_DOC_RE = re.compile(rb"\b[A-Z][0-9A-Z_]{2,}\.md\b")
 DOC_TEST_RE = re.compile(rb"[A-Za-z0-9_.]+Tests?\b")
+CAMPAIGN_TAG_RE = re.compile(rb"[A-Z][0-9]{1,2}")
+WARN_CLASSES = ("campaign-tag",)
 
 
 def git(repo, *args):
@@ -162,13 +165,25 @@ def line_hygiene(raw, own, bare_scope, doc_scope, index):
         found.append(("bare-doc-name-cross-tree", None))
     if doc_scope and DOC_TEST_RE.search(raw):
         found.append(("doc-test-id", None))
+    if CAMPAIGN_TAG_RE.search(raw):
+        found.append(("campaign-tag", None))
     return found
 
 
-def hygiene_findings(texts, names):
-    """Hard hygiene hits per line of each committed text file."""
+def bare_doc_exempt_count(raw, bare_scope, index):
+    """Bare doc-name matches in a file outside skills/ and agents/ that name a file held
+    by some skill folder. The hard cross-tree rule covers the skills/ and agents/ side."""
+    if bare_scope:
+        return 0
+    names = [match.group().decode("ascii") for match in BARE_DOC_RE.finditer(raw)]
+    return sum(1 for name in names if index.get(name))
+
+
+def hygiene_scan(texts, names):
+    """Hygiene hits per line of each committed text file, and the bare-doc-name-exempt count."""
     index = bare_doc_index(names)
     findings = []
+    exempt = 0
     for name, data in texts:
         own = skill_of(name)
         bare_scope = name.startswith(("skills/", "agents/"))
@@ -179,7 +194,26 @@ def hygiene_findings(texts, names):
                 if col is not None:
                     hit["col"] = col
                 findings.append(hit)
-    return findings
+            exempt += bare_doc_exempt_count(raw, bare_scope, index)
+    return findings, exempt
+
+
+def is_warn(hit):
+    return hit["class"] in WARN_CLASSES
+
+
+def hygiene_status(hits, exempt):
+    """fail on any hard hit; warn on campaign-tag hits or exempt names; else pass."""
+    if any(not is_warn(hit) for hit in hits):
+        return "fail"
+    return "warn" if hits or exempt else "pass"
+
+
+def exit_code(todo_hits, hygiene_hits, strict):
+    """1 on any open marker or hard hit; under strict also on any campaign-tag hit."""
+    hard = any(not is_warn(hit) for hit in hygiene_hits)
+    campaign = any(is_warn(hit) for hit in hygiene_hits)
+    return 1 if (todo_hits or hard or (strict and campaign)) else 0
 
 
 def finding_line(hit):
@@ -211,7 +245,7 @@ def summary_lines(changed, deleted):
     return lines
 
 
-def json_envelope(changed, deleted, todo_hits, hygiene_hits, notes):
+def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, strict):
     summary = {
         "name": "changed-files",
         "status": "pass",
@@ -226,11 +260,15 @@ def json_envelope(changed, deleted, todo_hits, hygiene_hits, notes):
     }
     hygiene = {
         "name": "hygiene",
-        "status": "fail" if hygiene_hits else "pass",
+        "status": hygiene_status(hygiene_hits, exempt),
         "findings": hygiene_hits,
+        "bare_doc_name_exempt": exempt,
     }
-    exit_code = 1 if (todo_hits or hygiene_hits) else 0
-    return {"exit": exit_code, "checks": [summary, todo, hygiene], "notes": notes}
+    return {
+        "exit": exit_code(todo_hits, hygiene_hits, strict),
+        "checks": [summary, todo, hygiene],
+        "notes": notes,
+    }
 
 
 def input_problem(label, path):
@@ -277,11 +315,13 @@ def main(argv):
     changed, deleted = changed_files(entries)
     texts = committed_texts(args.repo, args.head, scan_targets(entries))
     todo_hits = open_marker_findings(texts)
-    hygiene_hits = hygiene_findings(texts, tree_names(args.repo, args.head))
+    hygiene_hits, exempt = hygiene_scan(texts, tree_names(args.repo, args.head))
     note = scan_note(args.repo, args.head)
     notes = [] if note is None else [note]
     if args.json:
-        envelope = json_envelope(changed, deleted, todo_hits, hygiene_hits, notes)
+        envelope = json_envelope(
+            changed, deleted, todo_hits, hygiene_hits, exempt, notes, args.strict
+        )
         print(json.dumps(envelope))
     else:
         for line in summary_lines(changed, deleted):
@@ -289,12 +329,15 @@ def main(argv):
         print("CHECK todo-scan: %s" % ("FAIL" if todo_hits else "ok"))
         for hit in todo_hits:
             print(finding_line(hit))
-        print("CHECK hygiene: %s" % ("FAIL" if hygiene_hits else "ok"))
+        status = hygiene_status(hygiene_hits, exempt)
+        print("CHECK hygiene: %s" % {"fail": "FAIL", "warn": "warn", "pass": "ok"}[status])
         for hit in hygiene_hits:
             print(finding_line(hit))
+        if exempt:
+            print("bare-doc-name-exempt: %d" % exempt)
         for line in notes:
             print(line)
-    return 1 if (todo_hits or hygiene_hits) else 0
+    return exit_code(todo_hits, hygiene_hits, args.strict)
 
 
 if __name__ == "__main__":

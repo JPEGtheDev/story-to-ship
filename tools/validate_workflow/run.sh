@@ -435,6 +435,24 @@ run_one_proof() {
   return 0
 }
 
+# start_proof N STEP ENVS TARGET MODE TEXT ADDTEXT: run proof N as a background worker with
+# the arguments of run_one_proof. Its standard output, standard error and exit status go to
+# TMP/res.N.out, TMP/res.N.err and TMP/res.N.rc; its pid is appended to RUNNING.
+start_proof() {
+  { ( run_one_proof "$@" ) < /dev/null > "$TMP/res.$1.out" 2> "$TMP/res.$1.err"; echo $? > "$TMP/res.$1.rc"; } &
+  RUNNING="${RUNNING:+$RUNNING }$!"
+}
+
+# wait_oldest: drop the first pid of RUNNING, then wait for that worker.
+wait_oldest() {
+  oldest=${RUNNING%% *}
+  case $RUNNING in
+    *' '*) RUNNING=${RUNNING#* } ;;
+    *) RUNNING= ;;
+  esac
+  wait "$oldest"
+}
+
 # run_proofs: for each head proof line, run the step's run block on an unmodified copy
 # (control: exit 0), then on a fresh copy with the target changed by the mode (must-fail:
 # non-zero exit and the expected substring in the output). A proof for a step absent from
@@ -449,16 +467,10 @@ run_proofs() {
     has_head_step "$step" || continue
     n=$((n + 1))
     if [ "$running_n" -ge "$JOBS" ]; then
-      oldest=${RUNNING%% *}
-      case $RUNNING in
-        *' '*) RUNNING=${RUNNING#* } ;;
-        *) RUNNING= ;;
-      esac
-      wait "$oldest"
+      wait_oldest
       running_n=$((running_n - 1))
     fi
-    { ( run_one_proof "$n" "$step" "$envs" "$target" "$mode" "$text" "$addtext" ) < /dev/null > "$TMP/res.$n.out" 2> "$TMP/res.$n.err"; echo $? > "$TMP/res.$n.rc"; } &
-    RUNNING="${RUNNING:+$RUNNING }$!"
+    start_proof "$n" "$step" "$envs" "$target" "$mode" "$text" "$addtext"
     running_n=$((running_n + 1))
   done < "$TMP/head.list"
 

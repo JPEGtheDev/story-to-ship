@@ -399,13 +399,14 @@ check_parse() {
   done
 }
 
-# check_path PATH: exit 2 unless PATH names a regular file.
+# check_path SUB PATH: exit 2 unless PATH names a regular file. SUB labels the
+# error line with the subcommand that refused it.
 check_path() {
-  if ! [ -e "$1" ]; then
-    die 2 "check-prompt: no such file: $(printf '%q' "$1")"
+  if ! [ -e "$2" ]; then
+    die 2 "$1: no such file: $(printf '%q' "$2")"
   fi
-  if ! [ -f "$1" ]; then
-    die 2 "check-prompt: not a file: $(printf '%q' "$1")"
+  if ! [ -f "$2" ]; then
+    die 2 "$1: not a file: $(printf '%q' "$2")"
   fi
 }
 
@@ -416,7 +417,7 @@ check_validate() {
     die 2 "check-prompt: missing file"
   fi
   for path in "${CHECK_FILES[@]}"; do
-    check_path "$path"
+    check_path check-prompt "$path"
   done
 }
 
@@ -512,8 +513,136 @@ cmd_check_prompt() {
   check_finish
 }
 
+# in_list VALUE ITEMS...: succeed when VALUE equals one of ITEMS.
+in_list() {
+  local value="$1" item
+  shift
+  for item in "$@"; do
+    if [ "$item" = "$value" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# readset_take FLAG VALUE: record VALUE for FLAG. A brief path given twice
+# counts once; a repeated --paths-file replaces the earlier one.
+readset_take() {
+  if [ "$1" = "--paths-file" ]; then
+    READSET_PATHS_FILE="$2"
+    READSET_HAS_PATHS=1
+  elif ! in_list "$2" ${READSET_BRIEFS[@]+"${READSET_BRIEFS[@]}"}; then
+    READSET_BRIEFS+=("$2")
+  fi
+}
+
+# readset_parse ARGS...: set READSET_PATHS_FILE and READSET_BRIEFS. Flags may
+# come in any order. Exits 2 on an unknown option, a flag without a value or a
+# positional argument, as each argument is read.
+readset_parse() {
+  READSET_PATHS_FILE=""
+  READSET_HAS_PATHS=0
+  READSET_BRIEFS=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --paths-file | --brief)
+        if [ $# -lt 2 ]; then
+          die 2 "check-readset: missing value for $1"
+        fi
+        readset_take "$1" "$2"
+        shift 2
+        ;;
+      -*)
+        die 2 "check-readset: unknown option $(printf '%q' "$1")"
+        ;;
+      *)
+        die 2 "check-readset: unexpected argument $(printf '%q' "$1")"
+        ;;
+    esac
+  done
+}
+
+# readset_load FILE: set READSET_PATHS to the usable lines of FILE in file
+# order, each trimmed and listed once. A trailing carriage return is removed
+# first; blank lines and whole-line comments are skipped.
+readset_load() {
+  local line
+  READSET_PATHS=()
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    line="$(printf '%s' "$line" | LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    case "$line" in
+      '' | '#'*) continue ;;
+    esac
+    if ! in_list "$line" ${READSET_PATHS[@]+"${READSET_PATHS[@]}"}; then
+      READSET_PATHS+=("$line")
+    fi
+  done <"$1"
+}
+
+# readset_validate: every argument error, checked before any file is read
+# for matching. Order: missing flags, then the file checks (paths file first,
+# briefs in command-line order), then the empty paths file check.
+readset_validate() {
+  local brief
+  if [ "$READSET_HAS_PATHS" -eq 0 ]; then
+    die 2 "check-readset: missing --paths-file"
+  fi
+  if [ "${#READSET_BRIEFS[@]}" -eq 0 ]; then
+    die 2 "check-readset: missing --brief"
+  fi
+  check_path check-readset "$READSET_PATHS_FILE"
+  for brief in "${READSET_BRIEFS[@]}"; do
+    check_path check-readset "$brief"
+  done
+  readset_load "$READSET_PATHS_FILE"
+  if [ "${#READSET_PATHS[@]}" -eq 0 ]; then
+    die 2 "check-readset: empty paths file: $(printf '%q' "$READSET_PATHS_FILE")"
+  fi
+}
+
+# readset_present PATH BRIEF: succeed when BRIEF contains PATH as a literal
+# substring. Byte-wise and binary-safe (LC_ALL=C, -a). Exits 1 when BRIEF
+# cannot be read, so an unreadable brief is never counted as missing.
+readset_present() {
+  local status=0
+  LC_ALL=C grep -a -F -q -- "$1" "$2" 2>/dev/null || status=$?
+  case "$status" in
+    0) return 0 ;;
+    1) return 1 ;;
+  esac
+  die 1 "check-readset: cannot read $(printf '%q' "$2")"
+}
+
+# readset_scan: print one line per missing pair, briefs in command-line order
+# and paths in paths-file order, and count them in READSET_MISSING.
+readset_scan() {
+  local brief path
+  READSET_MISSING=0
+  for brief in "${READSET_BRIEFS[@]}"; do
+    for path in "${READSET_PATHS[@]}"; do
+      if ! readset_present "$path" "$brief"; then
+        printf '%s: %s\n' "$brief" "$path"
+        READSET_MISSING=$((READSET_MISSING + 1))
+      fi
+    done
+  done
+}
+
+# readset_finish: print the missing count, then exit 1 when it is above 0.
+readset_finish() {
+  printf '%s missing\n' "$READSET_MISSING"
+  if [ "$READSET_MISSING" -gt 0 ]; then
+    exit 1
+  fi
+  exit 0
+}
+
 cmd_check_readset() {
-  die 2 "check-readset: not implemented"
+  readset_parse "$@"
+  readset_validate
+  readset_scan
+  readset_finish
 }
 
 main() {

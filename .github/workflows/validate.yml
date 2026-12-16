@@ -59,6 +59,13 @@ jobs:
           shellcheck tools/rule_text_order/tests/run.sh
           echo "[+] All shell scripts pass shellcheck"
 
+      # Cap raised from 470 to 495 to fit the communication skill into the
+      # "Core Skill Routing (per turn)" block in hooks/pre-message-gates.md
+      # and the Skill-call check in hooks/pre-message.md (both now name
+      # honesty and communication); slack kept <=20 words above the actual
+      # combined total (gates + message, 477 when the cap was set) to
+      # preserve the budget's anti-creep function (a large buffer defeats
+      # the point of the gate).
       - name: Enforce pre-message hook word budget
         run: |
           gates=$(wc -w < hooks/pre-message-gates.md)
@@ -1715,14 +1722,6 @@ jobs:
           test "$out" = "{}" || { echo "FAILED: empty-stdin did not yield {}"; exit 1; }
           printf '%s' "$out" | jq empty || { echo "FAILED: empty-stdin output not valid JSON"; exit 1; }
           echo "[+] Stop turn-log hook: fixture suite passed and empty-stdin is wedge-safe"
-
-      # Cap raised from 470 to 495 to fit the communication skill into the
-      # "Core Skill Routing (per turn)" block in hooks/pre-message-gates.md
-      # and the Skill-call check in hooks/pre-message.md (both now name
-      # honesty and communication); slack kept <=20 words above the actual
-      # combined total (gates + message, 477 when the cap was set) to
-      # preserve the budget's anti-creep function (a large buffer defeats
-      # the point of the gate).
 
       - name: Hook script smoke test
         run: |

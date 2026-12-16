@@ -549,6 +549,62 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         escaped_files = list(parent_root.rglob("*escape*"))
         self.assertEqual(escaped_files, expected_escaped_matches)
 
+    def test_HandleEvent_SessionStartRelativeHooksDirWithSeparateCwd_InvokesHookAndStampsFlags(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        payload = self._base_payload(
+            "SessionStart",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            root_id=conv_id,
+        )
+        relative_hooks_dir = Path("hooks")
+        expected_top_keys = {"injectSteps"}
+        expected_flags = [
+            state_dir / f".bootstrap-pending-{conv_id}",
+            state_dir / f".honesty-pending-{conv_id}",
+            state_dir / f".communication-pending-{conv_id}",
+        ]
+        original_cwd = os.getcwd()
+        self.addCleanup(os.chdir, original_cwd)
+
+        # Act
+        os.chdir(str(_REPO_ROOT))
+        result = dispatch.handle_event(payload, hooks_dir=relative_hooks_dir)
+
+        # Assert
+        self.assertEqual(set(result.keys()), expected_top_keys)
+        for flag_path in expected_flags:
+            self.assertTrue(flag_path.exists(), f"Missing flag {flag_path}")
+
+    def test_HandleEvent_SessionStartOmittedArtifactDirInRepoSubdir_FallsBackToRepoRootClaudeDir(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, _artifact_dir, _transcript, _state_dir = self._create_workspace()
+        subdir = repo_dir / "nested" / "subdir"
+        subdir.mkdir(parents=True, exist_ok=True)
+        conv_id = "conv-main-alpha"
+        payload: dict[str, Any] = {
+            "hookEventName": "SessionStart",
+            "conversationId": conv_id,
+            "rootConversationId": conv_id,
+            "cwd": str(subdir),
+        }
+        expected_flag = repo_dir.resolve() / ".claude" / f".bootstrap-pending-{conv_id}"
+        unexpected_subdir_flag = subdir.resolve() / ".claude" / f".bootstrap-pending-{conv_id}"
+
+        # Act
+        dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertTrue(expected_flag.exists(), f"Missing flag {expected_flag}")
+        self.assertFalse(unexpected_subdir_flag.exists())
+
 
 class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
     """Tests for PreToolUse bootstrap/reload gates and PostToolUse skill clearing."""
@@ -989,6 +1045,85 @@ class TestDelegatedWriteAndWorkflowGuards(_DispatchWorkspaceMixin, unittest.Test
         self.assertIn(expected_guard, result["reason"])
         self.assertFalse(ledger_path.exists())
 
+    def test_HandleEvent_PreToolUseMultiEditsRepeatedTargetExceedingCap_DeniesAtomicallyWithoutLedgerWrite(
+        self,
+    ) -> None:
+        # Arrange
+        repeated_block = "\n".join(
+            f"section {idx}\nplaceholder line" for idx in range(1, 7)
+        )
+        content = f"{repeated_block}\ntail line\n"
+        conv_id = "conv-main-alpha"
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace(
+            files={"notes.md": content}
+        )
+        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
+        payload = self._base_payload(
+            "PreToolUse",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            root_id=conv_id,
+        )
+        payload["toolCall"] = {
+            "name": "edit_file",
+            "args": {
+                "Path": "notes.md",
+                "Edits": [
+                    {"Target": "placeholder line", "Replacement": "updated line"},
+                    {"Target": "tail line", "Replacement": "updated tail"},
+                ],
+            },
+        }
+        expected_decision = "deny"
+        expected_guard = "inline-edit guard"
+        ledger_path = state_dir / f".inline-edit-ledger-{conv_id}.jsonl"
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result["decision"], expected_decision)
+        self.assertIn(expected_guard, result["reason"])
+        self.assertFalse(ledger_path.exists())
+
+    def test_HandleEvent_PreToolUseSingleEditRepeatedTargetExceedingCap_DeniesWithoutLedgerWrite(
+        self,
+    ) -> None:
+        # Arrange
+        content = "\n".join(f"section {idx}\nplaceholder line" for idx in range(1, 7)) + "\n"
+        conv_id = "conv-main-alpha"
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace(
+            files={"notes.md": content}
+        )
+        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
+        payload = self._base_payload(
+            "PreToolUse",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            root_id=conv_id,
+        )
+        payload["toolCall"] = {
+            "name": "edit_file",
+            "args": {
+                "Path": "notes.md",
+                "Target": "placeholder line",
+                "Replacement": "updated line",
+            },
+        }
+        expected_decision = "deny"
+        expected_guard = "inline-edit guard"
+        ledger_path = state_dir / f".inline-edit-ledger-{conv_id}.jsonl"
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result["decision"], expected_decision)
+        self.assertIn(expected_guard, result["reason"])
+        self.assertFalse(ledger_path.exists())
+
     def test_HandleEvent_PreToolUseWriteFileAppendSmallOnLargeMarkdown_CountsOnlyAppendedLines(
         self,
     ) -> None:
@@ -1044,6 +1179,34 @@ class TestDelegatedWriteAndWorkflowGuards(_DispatchWorkspaceMixin, unittest.Test
                 "Path": "notes.md",
                 "Content": appended,
                 "Append": True,
+            },
+        }
+        expected_decision = "deny"
+        expected_guard = "inline-edit guard"
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result["decision"], expected_decision)
+        self.assertIn(expected_guard, result["reason"])
+
+    def test_HandleEvent_PreToolUseWriteFileStringFalseAppend_DoesNotAppendAndDeniesOverwrite(
+        self,
+    ) -> None:
+        # Arrange
+        existing_lines = "\n".join(f"existing line {idx}" for idx in range(1, 13)) + "\n"
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace(
+            files={"notes.md": existing_lines}
+        )
+        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["toolCall"] = {
+            "name": "write_file",
+            "args": {
+                "Path": "notes.md",
+                "Content": "replacement only\n",
+                "Append": "false",
             },
         }
         expected_decision = "deny"
@@ -1357,6 +1520,31 @@ class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected_result)
 
+    def test_HandleEventAndMain_UnhandledExceptionOnPreToolUse_FailOpenWithAllow(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo hi"}}
+        stdin_stream = io.StringIO(json.dumps(payload))
+        stdout_stream = io.StringIO()
+        expected_result = {"decision": "allow"}
+        expected_exit_code = 0
+
+        # Act
+        with mock.patch.object(dispatch, "_build_context", side_effect=RuntimeError("boom")):
+            handle_result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        with (
+            mock.patch("sys.stdin", stdin_stream),
+            mock.patch("sys.stdout", stdout_stream),
+            mock.patch.object(dispatch, "handle_event", side_effect=RuntimeError("boom")),
+        ):
+            exit_code = dispatch.main([])
+
+        # Assert
+        self.assertEqual(handle_result, expected_result)
+        self.assertEqual(exit_code, expected_exit_code)
+        self.assertEqual(json.loads(stdout_stream.getvalue()), expected_result)
+
     def test_Main_ValidSessionStartStdin_ExitsZeroWithStrictProtojsonStdout(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
@@ -1365,6 +1553,8 @@ class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):
         stdout_stream = io.StringIO()
         expected_exit_code = 0
         expected_top_keys = {"injectSteps"}
+        expected_step_count = 1
+        expected_step_keys = {"systemMessage"}
         expected_read_file_marker = "read_file"
 
         # Act
@@ -1375,7 +1565,15 @@ class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):
         self.assertEqual(exit_code, expected_exit_code)
         parsed = json.loads(stdout_stream.getvalue())
         self.assertEqual(set(parsed.keys()), expected_top_keys)
-        message_text = parsed["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertIsInstance(parsed["injectSteps"], list)
+        self.assertEqual(len(parsed["injectSteps"]), expected_step_count)
+        step = parsed["injectSteps"][0]
+        self.assertIsInstance(step, dict)
+        self.assertEqual(set(step.keys()), expected_step_keys)
+        self.assertIsInstance(step["systemMessage"], dict)
+        self.assertEqual(set(step["systemMessage"].keys()), expected_step_keys)
+        message_text = step["systemMessage"]["systemMessage"]
+        self.assertIsInstance(message_text, str)
         self.assertIn(expected_read_file_marker, message_text)
 
 

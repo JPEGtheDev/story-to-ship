@@ -97,7 +97,7 @@ def _resolve_project_dir(effective_cwd: str) -> str:
     return effective_cwd
 
 
-def _resolve_state_dir(payload: dict[str, Any], effective_cwd: str) -> Path:
+def _resolve_state_dir(payload: dict[str, Any], project_dir: str) -> Path:
     artifact_dir = _as_str(payload.get("artifactDirectoryPath"))
     if artifact_dir.strip():
         state_dir = Path(artifact_dir) / "scratch" / "sts-hooks"
@@ -106,7 +106,7 @@ def _resolve_state_dir(payload: dict[str, Any], effective_cwd: str) -> Path:
         except OSError:
             pass
         return state_dir
-    return Path(effective_cwd) / ".claude"
+    return Path(project_dir) / ".claude"
 
 
 def _build_context(
@@ -119,8 +119,8 @@ def _build_context(
     root_id = _as_str(payload.get("rootConversationId"))
     is_subagent = bool(root_id and conv_id and conv_id != root_id)
     session_id = root_id or conv_id
-    state_dir = _resolve_state_dir(payload, effective_cwd)
     project_dir = _resolve_project_dir(effective_cwd)
+    state_dir = _resolve_state_dir(payload, project_dir)
 
     hook_env = os.environ.copy()
     hook_env["BOOTSTRAP_GATE_STATE_DIR"] = str(state_dir)
@@ -319,7 +319,7 @@ def _apply_simulated_edits(content: str, edits: Sequence[Any]) -> str:
         if not isinstance(target, str) or not isinstance(replacement, str):
             continue
         if target:
-            simulated = simulated.replace(target, replacement, 1)
+            simulated = simulated.replace(target, replacement)
         else:
             simulated = simulated + replacement
     return simulated
@@ -359,7 +359,7 @@ def _translate_write_file(
 ) -> tuple[str, dict[str, Any]]:
     resolved_path = _resolve_path(args.get("Path"), effective_cwd)
     content = _as_str(args.get("Content"))
-    if args.get("Append"):
+    if args.get("Append") is True:
         content = _read_text_safe(resolved_path) + content
     return "Write", {"file_path": resolved_path, "content": content}
 
@@ -565,7 +565,7 @@ def handle_event(
     event_name = payload.get("hookEventName")
     try:
         resolved_hooks_dir = (
-            hooks_dir
+            hooks_dir.resolve()
             if hooks_dir is not None
             else Path(__file__).resolve().parent.parent
         )

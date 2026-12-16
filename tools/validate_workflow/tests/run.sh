@@ -731,7 +731,7 @@ use_head "$repo"
 wf="$repo/.github/workflows/validate.yml"
 # Act
 awk '
-  $0 == "    runs-on: ubuntu-latest" { print; print "    if: always()"; next }
+  $0 == "    runs-on: ubuntu-latest" && !added { added = 1; print; print "    if: always()"; next }
   { print }
 ' "$wf" | set_content "$wf"
 commit_all "$repo" "head: job-level if"

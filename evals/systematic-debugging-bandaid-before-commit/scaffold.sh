@@ -37,7 +37,7 @@ class OrderTotalTest(unittest.TestCase):
         lines = parse_order("A1, 2, 1.50\nB2, 1, 4.00")
         self.assertEqual(order_total(lines), 7.0)
 
-    def test_single_line_without_spaces(self):
+    def test_single_line(self):
         lines = parse_order("A1,2,1.50")
         self.assertEqual(order_total(lines), 3.0)
 

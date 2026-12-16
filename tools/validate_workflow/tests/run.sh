@@ -14,7 +14,8 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=50
+EXPECTED_CASES=58
+export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
 trap 'rm -rf "$TMP"' EXIT
@@ -221,6 +222,86 @@ check_jobs() {
     echo "FAIL: $1: $reason"
     FAILS=$((FAILS + 1))
   fi
+}
+
+# PROBE_CHECK: the closing test of a probe step. It exits 1 with "echo two" in its output when
+# SIZE_FILE holds the line "echo two"; the control run of a probe passes and the must-fail run fails.
+PROBE_CHECK="if grep -qx \"echo two\" $SIZE_FILE; then echo \"appended line found: echo two\"; exit 1; fi"
+
+# step_block NAME BODY: print a workflow step named NAME whose run block is the one line BODY.
+# BODY goes through printf %s, so its dollar signs reach the workflow file unexpanded.
+step_block() {
+  printf '      - name: %s\n        run: |\n          %s\n' "$1" "$2"
+}
+
+# add_steps_first REPO BLOCKS: insert BLOCKS before the first named step of the head workflow.
+add_steps_first() {
+  VW_BLOCK=$2 awk '!added && /^      - name: / { print ENVIRON["VW_BLOCK"]; added = 1 } { print }' \
+    "$1/.github/workflows/validate.yml" | set_content "$1/.github/workflows/validate.yml"
+}
+
+# probe_body LOG: the run body of a probe step. It appends S to LOG, sleeps 1 second, appends E
+# to LOG, then runs PROBE_CHECK.
+probe_body() {
+  printf 'echo S >> %s; sleep 1; echo E >> %s; %s' "$1" "$1" "$PROBE_CHECK"
+}
+
+# probe_pid_body PIDS TAIL: the run body of a probe step that appends its shell pid to PIDS,
+# sleeps 2 seconds, then runs TAIL.
+probe_pid_body() {
+  printf 'echo $$ >> %s; sleep 2; %s' "$1" "$2"
+}
+
+# probe_steps LOG NAME...: print one probe step per NAME, each with the run body probe_body LOG.
+probe_steps() {
+  ps_log=$1
+  shift
+  for ps_name in "$@"; do
+    step_block "$ps_name" "$(probe_body "$ps_log")"
+  done
+}
+
+# list_probe NAME [TEXT]: print the step entry of NAME and its append proof row. The row expects
+# TEXT (default two) in the must-fail output and appends "echo two" to SIZE_FILE.
+list_probe() {
+  printf 'step\t%s\nproof\t%s\t-\t%s\tappend\t%s\techo two\n' "$1" "$1" "$SIZE_FILE" "${2:-two}"
+}
+
+# run_par REPO JOBS OUT ERR: run run.sh against REPO with VALIDATE_WORKFLOW_JOBS=JOBS and the inner
+# guard unset; stdout goes to OUT, stderr to ERR, and the exit status is left in RC.
+run_par() {
+  env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$1" VALIDATE_WORKFLOW_BASE=base \
+    VALIDATE_WORKFLOW_JOBS="$2" sh "$RUN" > "$3" 2> "$4"
+  RC=$?
+}
+
+# par_result LABEL REASON: count one case; print PASS when REASON is empty, else FAIL with REASON.
+par_result() {
+  CASES=$((CASES + 1))
+  if [ -z "$2" ]; then
+    echo "PASS: $1"
+  else
+    echo "FAIL: $1: $2"
+    FAILS=$((FAILS + 1))
+  fi
+}
+
+# peak_overlap LOG: print the most S lines open at once in LOG; each E line closes one.
+peak_overlap() {
+  awk '$0 == "S" { n++; if (n > m) m = n } $0 == "E" { n-- } END { print m + 0 }' "$1"
+}
+
+# in_order FILE TEXT...: exit 0 when each TEXT occurs in FILE as a fixed string, each on a later
+# line than the one before it.
+in_order() {
+  io_file=$1
+  shift
+  io_prev=0
+  for io_text in "$@"; do
+    io_n=$(grep -nF -- "$io_text" "$io_file" | head -n 1 | cut -d: -f1)
+    [ -n "$io_n" ] && [ "$io_n" -gt "$io_prev" ] || return 1
+    io_prev=$io_n
+  done
 }
 
 # Case a: control. Head equals base and the list holds an entry for every step.
@@ -892,6 +973,233 @@ check_jobs jobs-inner-invalid "$repo" 0 inner 2
 check_jobs jobs-empty "$repo" "" inner 0
 check_jobs jobs-leading-zero "$repo" 04 inner 0
 check_jobs jobs-large "$repo" 8 inner 0
+
+# Case par-peak-4: four probe steps at JOBS 4. Proof runs must overlap, so the peak is at least 2.
+# Arrange
+repo="$TMP/par-peak-4"
+log="$TMP/par-peak-4.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(probe_steps "$log" "Probe A" "Probe B" "Probe C" "Probe D")"
+{ list_probe "Probe A"; list_probe "Probe B"; list_probe "Probe C"; list_probe "Probe D"; } >> "$list"
+commit_all "$repo" "head: four probe steps"
+run_par "$repo" 4 "$TMP/par-peak-4.out" "$TMP/par-peak-4.err"
+# Assert
+peak=$(peak_overlap "$log")
+reason=""
+[ "$peak" -ge 2 ] || reason="peak overlap is $peak, expected at least 2"
+par_result "par-peak-4 proof runs overlap at JOBS 4" "$reason"
+
+# Case par-peak-2: the same four probe steps at JOBS 2. The peak must be exactly 2.
+# Arrange
+repo="$TMP/par-peak-2"
+log="$TMP/par-peak-2.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(probe_steps "$log" "Probe A" "Probe B" "Probe C" "Probe D")"
+{ list_probe "Probe A"; list_probe "Probe B"; list_probe "Probe C"; list_probe "Probe D"; } >> "$list"
+commit_all "$repo" "head: four probe steps"
+run_par "$repo" 2 "$TMP/par-peak-2.out" "$TMP/par-peak-2.err"
+# Assert
+peak=$(peak_overlap "$log")
+reason=""
+[ "$peak" -eq 2 ] || reason="peak overlap is $peak, expected 2"
+par_result "par-peak-2 peak is 2 at JOBS 2" "$reason"
+
+# Case par-peak-1: the same four probe steps at JOBS 1. The peak must be exactly 1.
+# Arrange
+repo="$TMP/par-peak-1"
+log="$TMP/par-peak-1.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(probe_steps "$log" "Probe A" "Probe B" "Probe C" "Probe D")"
+{ list_probe "Probe A"; list_probe "Probe B"; list_probe "Probe C"; list_probe "Probe D"; } >> "$list"
+commit_all "$repo" "head: four probe steps"
+run_par "$repo" 1 "$TMP/par-peak-1.out" "$TMP/par-peak-1.err"
+# Assert
+peak=$(peak_overlap "$log")
+reason=""
+[ "$peak" -eq 1 ] || reason="peak overlap is $peak, expected 1"
+par_result "par-peak-1 peak is 1 at JOBS 1" "$reason"
+
+# Case par-order-same: probe A passes, B's control fails, C passes, D lacks its expected text.
+# At JOBS 1 and JOBS 4 the two stdout files are identical and the four lines keep list order.
+# Arrange
+repo="$TMP/par-order-same"
+log="$TMP/par-order-same.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+blocks=$(step_block "Probe A" "$(probe_body "$log")"
+  step_block "Probe B" "exit 1"
+  step_block "Probe C" "$(probe_body "$log")"
+  step_block "Probe D" "$(probe_body "$log")")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe A"; list_probe "Probe B"; list_probe "Probe C"; list_probe "Probe D" "no such text"; } >> "$list"
+commit_all "$repo" "head: four probes with two findings"
+run_par "$repo" 1 "$TMP/par-order-same.1.out" "$TMP/par-order-same.1.err"
+rc1=$RC
+run_par "$repo" 4 "$TMP/par-order-same.4.out" "$TMP/par-order-same.4.err"
+rc4=$RC
+# Assert
+out1="$TMP/par-order-same.1.out"
+out4="$TMP/par-order-same.4.out"
+reason=""
+if [ "$rc1" -ne 1 ] || [ "$rc4" -ne 1 ]; then
+  reason="exit $rc1 and $rc4, expected 1 and 1"
+elif ! cmp -s "$out1" "$out4"; then
+  reason="stdout differs between JOBS 1 and JOBS 4"
+elif ! in_order "$out4" 'PROOF ok: Probe A' 'FINDING R2: proof control for "Probe B" failed' \
+  'PROOF ok: Probe C' 'FINDING R2: proof for "Probe D" did not fail with the expected output'; then
+  reason="findings and proof lines are out of list order"
+elif [ "$(tail -n 1 "$out4")" != "validate-workflow: 2 findings" ]; then
+  reason="last stdout line is not the findings count"
+fi
+par_result "par-order-same output is ordered and identical at JOBS 1 and 4" "$reason"
+
+# Case par-die: probe A passes, probe B's delete-line row matches two lines and stops the guard
+# with exit 2 at JOBS 4, and probe C never reports a proof.
+# Arrange
+repo="$TMP/par-die"
+log="$TMP/par-die.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+printf 'drop me\nkeep\ndrop me\n' > "$repo/skills/honesty/LINES.txt" || exit 2
+# Act
+blocks=$(step_block "Probe A" "$(probe_body "$log")"
+  step_block "Probe B" 'grep -qF "drop me" skills/honesty/LINES.txt || { echo "line is absent"; exit 1; }'
+  step_block "Probe C" "$(probe_body "$log")")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe A"
+  printf 'step\tProbe B\nproof\tProbe B\t-\tskills/honesty/LINES.txt\tdelete-line\tline is absent\tdrop me\n'
+  list_probe "Probe C"; } >> "$list"
+commit_all "$repo" "head: delete-line probe between two probes"
+run_par "$repo" 4 "$TMP/par-die.out" "$TMP/par-die.err"
+rc=$RC
+# Assert
+out="$TMP/par-die.out"
+err="$TMP/par-die.err"
+reason=""
+if [ "$rc" -ne 2 ]; then
+  reason="exit $rc, expected 2"
+elif ! grep -qF "PROOF ok: Probe A" "$out"; then
+  reason="stdout lacks PROOF ok: Probe A"
+elif grep -qF "PROOF ok: Probe C" "$out"; then
+  reason="stdout holds a PROOF line for Probe C"
+elif ! grep -qF "needs exactly one matching line" "$err"; then
+  reason="stderr lacks needs exactly one matching line"
+fi
+par_result "par-die delete-line guard stops before probe C at JOBS 4" "$reason"
+
+# Case par-skip-slot: probe A passes, a step with no run key carries a proof row, probe C passes.
+# At JOBS 4 the lines keep list order: PROOF ok A, the no-run finding, PROOF ok C.
+# Arrange
+repo="$TMP/par-skip-slot"
+log="$TMP/par-skip-slot.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+blocks=$(step_block "Probe A" "$(probe_body "$log")"
+  printf '      - name: Probe no run\n        shell: bash\n'
+  step_block "Probe C" "$(probe_body "$log")")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe A"; list_probe "Probe no run"; list_probe "Probe C"; } >> "$list"
+commit_all "$repo" "head: probe, no-run step, probe"
+run_par "$repo" 4 "$TMP/par-skip-slot.out" "$TMP/par-skip-slot.err"
+rc=$RC
+# Assert
+out="$TMP/par-skip-slot.out"
+reason=""
+if [ "$rc" -ne 1 ]; then
+  reason="exit $rc, expected 1"
+elif ! in_order "$out" 'PROOF ok: Probe A' \
+  'FINDING R2: proof for "Probe no run" has no run block in the head workflow' 'PROOF ok: Probe C'; then
+  reason="lines out of order or missing"
+fi
+par_result "par-skip-slot a step without a run block keeps its slot at JOBS 4" "$reason"
+
+# Case par-no-leftover: four probes append their shell pid to a file and sleep 2 seconds; probe P2
+# then exits 1, so its control run fails. At JOBS 4 no recorded proof process may outlive run.sh.
+# Arrange
+repo="$TMP/par-no-leftover"
+pids="$TMP/par-no-leftover.pids"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+blocks=$(step_block "Probe P1" "$(probe_pid_body "$pids" "$PROBE_CHECK")"
+  step_block "Probe P2" "$(probe_pid_body "$pids" "exit 1")"
+  step_block "Probe P3" "$(probe_pid_body "$pids" "$PROBE_CHECK")"
+  step_block "Probe P4" "$(probe_pid_body "$pids" "$PROBE_CHECK")")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe P1"; list_probe "Probe P2"; list_probe "Probe P3"; list_probe "Probe P4"; } >> "$list"
+commit_all "$repo" "head: four pid probes, one failing control"
+run_par "$repo" 4 "$TMP/par-no-leftover.out" "$TMP/par-no-leftover.err"
+# Assert
+reason=""
+if [ ! -s "$pids" ]; then
+  reason="no pid recorded in $pids"
+else
+  while IFS= read -r pid; do
+    if kill -0 "$pid" 2>/dev/null; then
+      reason="proof process $pid outlives run.sh"
+      break
+    fi
+  done < "$pids"
+fi
+par_result "par-no-leftover no proof process outlives run.sh at JOBS 4" "$reason"
+
+# Case par-term: one probe appends its shell pid to a file and sleeps 30 seconds. run.sh gets TERM
+# once the file holds the pid; the recorded proof process must be gone within 5 seconds of that.
+# Arrange
+repo="$TMP/par-term"
+pidfile="$TMP/par-term.pid"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(step_block "Probe P" "echo \$\$ > $pidfile; sleep 30")"
+list_probe "Probe P" >> "$list"
+commit_all "$repo" "head: probe that sleeps 30 seconds"
+env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$repo" VALIDATE_WORKFLOW_BASE=base \
+  VALIDATE_WORKFLOW_JOBS=2 sh "$RUN" > "$TMP/par-term.out" 2>&1 &
+runpid=$!
+i=0
+while [ "$i" -lt 10 ] && [ ! -s "$pidfile" ]; do
+  sleep 1
+  i=$((i + 1))
+done
+pid=$(head -n 1 "$pidfile" 2> /dev/null)
+kill -TERM "$runpid" 2> /dev/null
+wait "$runpid" 2> /dev/null
+alive=0
+if [ -n "$pid" ]; then
+  i=0
+  while [ "$i" -lt 5 ] && kill -0 "$pid" 2> /dev/null; do
+    sleep 1
+    i=$((i + 1))
+  done
+  kill -0 "$pid" 2> /dev/null && alive=1
+  pkill -9 -P "$pid" 2> /dev/null
+  kill -9 "$pid" 2> /dev/null
+fi
+# Assert
+reason=""
+if [ -z "$pid" ]; then
+  reason="no pid recorded in $pidfile"
+elif [ "$alive" -eq 1 ]; then
+  reason="proof process $pid still alive 5 seconds after TERM to run.sh"
+fi
+par_result "par-term TERM to run.sh ends the proof process at JOBS 2" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

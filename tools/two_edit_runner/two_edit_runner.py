@@ -73,9 +73,18 @@ def git_output(repo: str, *args: str):
     return result.stdout
 
 
-def sha256_file(path: str) -> str:
+def read_bytes(path: str) -> bytes:
     with open(path, "rb") as handle:
-        return hashlib.sha256(handle.read()).hexdigest()
+        return handle.read()
+
+
+def write_bytes(path: str, data: bytes) -> None:
+    with open(path, "wb") as handle:
+        handle.write(data)
+
+
+def sha256_file(path: str) -> str:
+    return hashlib.sha256(read_bytes(path)).hexdigest()
 
 
 def load_payload(proof_path: str):
@@ -226,16 +235,6 @@ def verify_proof(proof_path: str, repo: str = ".", expect_fail_regex=None) -> in
     for field, message in errors:
         diagnose(f"{field}: {message}")
     return 1 if errors else 0
-
-
-def read_bytes(path: str) -> bytes:
-    with open(path, "rb") as handle:
-        return handle.read()
-
-
-def write_bytes(path: str, data: bytes) -> None:
-    with open(path, "wb") as handle:
-        handle.write(data)
 
 
 def ascii_text(text: str) -> str:
@@ -426,6 +425,29 @@ def write_proof(path: str, payload: dict) -> None:
         handle.write(text)
 
 
+def baseline_problem(baseline):
+    if baseline[0] != 0 or baseline[2]:
+        return f"baseline test command failed (exit {baseline[0]})"
+    return None
+
+
+def mutated_text_for(opts, original_text: str):
+    """Return (mutated_text, problem); problem is set when nothing changed."""
+    mutated_text = original_text.replace(opts.replace_old, opts.replace_new, 1)
+    if mutated_text == original_text:
+        return None, "the replacement did not change the target bytes"
+    return mutated_text, None
+
+
+def run_mutated(opts, copy: str, path: str, original: bytes, mutated_text: str):
+    """Write the mutated bytes, run the tests, and always restore the original."""
+    try:
+        write_bytes(path, mutated_text.encode("utf-8"))
+        return run_test(opts.test_cmd, copy, opts.timeout)
+    finally:
+        write_bytes(path, original)
+
+
 def mutate_and_record(opts, repo: str, work: str) -> int:
     copy = os.path.join(work, "copy")
     build_isolated_copy(repo, copy)
@@ -434,20 +456,17 @@ def mutate_and_record(opts, repo: str, work: str) -> int:
     original = read_bytes(path)
     original_text = original.decode("utf-8")
     baseline = run_test(opts.test_cmd, copy, opts.timeout)
-    if baseline[0] != 0 or baseline[2]:
-        return fail(f"baseline test command failed (exit {baseline[0]})", 1)
+    problem = baseline_problem(baseline)
+    if problem is not None:
+        return fail(problem, 1)
     copy_status = git_or_raise(copy, "status", "--porcelain")
-    mutated_text = original_text.replace(opts.replace_old, opts.replace_new, 1)
-    if mutated_text == original_text:
-        return fail("the replacement did not change the target bytes", 1)
-    try:
-        write_bytes(path, mutated_text.encode("utf-8"))
-        mutated = run_test(opts.test_cmd, copy, opts.timeout)
-    finally:
-        write_bytes(path, original)
-    problem = mutated_problem(opts, mutated)
-    if problem is None:
-        problem = restore_problem(path, original, copy, copy_status)
+    mutated_text, problem = mutated_text_for(opts, original_text)
+    if problem is not None:
+        return fail(problem, 1)
+    mutated = run_mutated(opts, copy, path, original, mutated_text)
+    problem = mutated_problem(opts, mutated) or restore_problem(
+        path, original, copy, copy_status
+    )
     if problem is not None:
         return fail(problem, 1)
     diff = unified_diff(opts.target, original_text, mutated_text)

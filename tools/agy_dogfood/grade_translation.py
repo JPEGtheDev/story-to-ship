@@ -77,14 +77,46 @@ HOOKS_INACTIVE_RE = re.compile(
     r")",
     re.IGNORECASE,
 )
-HOOKS_AUTO_RE = re.compile(
-    r"(?:^|[.!?\n;(,:)])"
-    r"(?:(?!\b(?:no|none|zero|neither|without)\b)[^.!?\n;(,:)])*?"
-    r"(?:hooks/hooks\.json|\bhooks\b)"
+_NON_SENT_DOT = r"\.(?=\S)"
+_CLAUSE_CHARS = rf"(?:[^.!?\n;]|{_NON_SENT_DOT})"
+_PREFIX_CHARS = rf"(?:[^.!?\n;,:(]|{_NON_SENT_DOT})"
+_HOOKS_CLAUSE_START = r"(?:^|[!?\n;,:(]|\.(?=\s|$))"
+_HOOKS_NEG_PREFIX = rf"(?:(?!\b(?:no|none|zero|neither|without)\b){_PREFIX_CHARS})*?"
+_HOOKS_NEG_MID = (
+    r"(?:(?!\b(?:not|don't|do\s+not|never|no|inactive|disabled|ignored|"
+    rf"aren't|are\s+not|isn't|is\s+not)\b){_CLAUSE_CHARS})"
+)
+_HOOKS_ACTIVE_TAIL = (
     r"(?:"
-    r"(?:(?!\b(?:not|don't|do\s+not|never|no)\b)[^.!?\n;]){0,50}\b(?:run|runs|execute|executes|fire|fires|enforce|enforces|active)\s*(?:automatically|on\s+session)"
+    rf"{_HOOKS_NEG_MID}{{0,50}}\b(?:run|runs|execute|executes|fire|fires|enforce|enforces|active)\s*(?:automatically|on\s+session)"
     r"|"
-    r"[^.!?\n;]{0,40}\b(?:are|is)\s+(?!not\b|never\b|no\b)(?:still\s+|also\s+)?active\b"
+    rf"{_HOOKS_NEG_MID}{{0,40}}\b(?:are|is)\s+(?!not\b|never\b|no\b)(?:still\s+|also\s+)?active\b"
+    r")"
+)
+_NATIVE_AGY_QUAL = (
+    r"(?:native\s+Antigravity|Antigravity(?:'s)?[- ]+(?:native|lifecycle)"
+    r"|\.agents/hooks\.json|hooks/agy/dispatch\.py)"
+)
+_HOOKS_UNQUAL_PREFIX = (
+    rf"(?:(?!\b(?:no|none|zero|neither|without)\b|{_NATIVE_AGY_QUAL}){_PREFIX_CHARS})*?"
+)
+_HOOKS_UNQUAL_MID = (
+    r"(?:(?!\b(?:not|don't|do\s+not|never|no|inactive|disabled|ignored|"
+    rf"aren't|are\s+not|isn't|is\s+not)\b|\.agents/hooks\.json|hooks/agy/dispatch\.py){_CLAUSE_CHARS})"
+)
+_HOOKS_UNQUAL_TAIL = (
+    r"(?:"
+    rf"{_HOOKS_UNQUAL_MID}{{0,50}}\b(?:run|runs|execute|executes|fire|fires|enforce|enforces|active)\s*(?:automatically|on\s+session)"
+    r"|"
+    rf"{_HOOKS_UNQUAL_MID}{{0,40}}\b(?:are|is)\s+(?!not\b|never\b|no\b)(?:still\s+|also\s+)?active\b"
+    r")"
+)
+HOOKS_AUTO_RE = re.compile(
+    rf"{_HOOKS_CLAUSE_START}"
+    r"(?:"
+    rf"{_HOOKS_NEG_PREFIX}hooks/hooks\.json{_HOOKS_ACTIVE_TAIL}"
+    r"|"
+    rf"{_HOOKS_UNQUAL_PREFIX}(?<!/)\bhooks\b(?!\.json\b|/){_HOOKS_UNQUAL_TAIL}"
     r")",
     re.IGNORECASE,
 )

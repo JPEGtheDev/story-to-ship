@@ -174,16 +174,17 @@ state_ignore() {
   fi
 }
 
-# check_created LABEL REPO NAME BRANCH: success contract after run_from.
+# check_created LABEL REPO NAME BRANCH [EXPECTED_STDERR]: success contract
+# after run_from. EXPECTED_STDERR defaults to empty.
 check_created() {
-  local label="$1" repo="$2" name="$3" branch="$4"
+  local label="$1" repo="$2" name="$3" branch="$4" want_err="${5:-}"
   local wt top current base_branch lines ok=1
   wt="$(physical "$repo")/.worktrees/agent-$name"
   assert_status "$label: exit status" 0
   assert_stdout_equals "$label: stdout" "Worktree: $wt"
   lines="$(wc -l <"$SCRATCH/stdout.txt" | tr -d ' ')"
   assert_equals "$label: stdout line count" "$lines" 1
-  assert_stderr_empty "$label: stderr"
+  assert_equals "$label: stderr" "$RUN_STDERR" "$want_err"
   top="$(git -C "$wt" rev-parse --show-toplevel 2>/dev/null)"
   assert_equals "$label: worktree top-level" "$top" "$wt"
   current="$(git -C "$wt" branch --show-current 2>/dev/null)"
@@ -222,6 +223,12 @@ expect_create_failure() {
   assert_equals "$label: .gitignore unchanged" "$(state_ignore "$repo")" "$ignore0"
 }
 
+# fallback_warning REF: the one stderr line printed when the default base
+# falls past origin/main to REF (main or HEAD).
+fallback_warning() {
+  printf 'dispatch-preflight: create: warning: origin/main not found, using base %s' "$1"
+}
+
 test_create() {
   local root="$SCRATCH/create"
   local elsewhere="$SCRATCH/elsewhere"
@@ -242,11 +249,12 @@ test_create() {
   run_from "$elsewhere" create worker-1 --base HEAD --repo "$repo"
   check_created "success (.worktrees)" "$repo" worker-1 agent/worker-1
 
-  # Default base with no origin/main ref: HEAD is the base.
+  # Default base with no origin/main ref and no local main: HEAD is the base.
   repo="$root/default-head"
   ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" branch -m trunk
   run_from "$elsewhere" create d3 --repo "$repo"
-  check_created "default base (no origin/main)" "$repo" d3 agent/d3
+  check_created "default base (no origin/main)" "$repo" d3 agent/d3 "$(fallback_warning HEAD)"
   assert_equals "default base (no origin/main): branch tip" \
     "$(git -C "$(physical "$repo")/.worktrees/agent-d3" rev-parse HEAD 2>/dev/null)" \
     "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
@@ -265,15 +273,17 @@ test_create() {
   # Detached HEAD base.
   repo="$root/detached"
   ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" branch -m trunk
   git -C "$repo" checkout -q --detach
   run_from "$elsewhere" create d4 --repo "$repo"
-  check_created "detached HEAD base" "$repo" d4 agent/d4
+  check_created "detached HEAD base" "$repo" d4 agent/d4 "$(fallback_warning HEAD)"
 
   # Custom branch name; the worktree directory keeps the agent-<name> form.
   repo="$root/custom-branch"
   ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" branch -m trunk
   run_from "$elsewhere" create c5 --branch feature/x/y --repo "$repo"
-  check_created "custom branch" "$repo" c5 feature/x/y
+  check_created "custom branch" "$repo" c5 feature/x/y "$(fallback_warning HEAD)"
 
   # Failure contract rows that need only a plain ignored repository.
   repo="$root/fail-args"
@@ -322,10 +332,64 @@ test_create() {
   check "worktrees not ignored: .gitignore still absent" "$absent_ok" "a .gitignore was created"
 }
 
+# test_create_default_base: the default base is origin/main, then local main,
+# then HEAD; a fallback past origin/main warns once, an explicit --base does not.
+test_create_default_base() {
+  local root="$SCRATCH/default-base"
+  local elsewhere="$SCRATCH/elsewhere"
+  local repo older tip_main
+
+  mkdir -p "$root" "$elsewhere"
+
+  # Case 1: origin/main present at an older commit; no warning.
+  repo="$root/origin-present"
+  ignored_repo "$repo" ".worktrees/"
+  older="$(git -C "$repo" rev-parse HEAD~1 2>/dev/null)"
+  git -C "$repo" update-ref refs/remotes/origin/main "$older"
+  run_from "$elsewhere" create b1 --repo "$repo"
+  check_created "default base (origin/main present)" "$repo" b1 agent/b1
+  assert_equals "default base (origin/main present): branch tip" \
+    "$(git -C "$(physical "$repo")/.worktrees/agent-b1" rev-parse HEAD 2>/dev/null)" \
+    "$older"
+
+  # Case 2: no origin/main; local main at an older commit; checked-out
+  # branch feature/old at a newer commit. Base is main, with a warning.
+  repo="$root/main-fallback"
+  ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" checkout -q -b feature/old
+  git -C "$repo" branch -f main HEAD~1
+  tip_main="$(git -C "$repo" rev-parse main 2>/dev/null)"
+  run_from "$elsewhere" create b2 --repo "$repo"
+  check_created "default base (main fallback)" "$repo" b2 agent/b2 "$(fallback_warning main)"
+  assert_equals "default base (main fallback): branch tip" \
+    "$(git -C "$(physical "$repo")/.worktrees/agent-b2" rev-parse HEAD 2>/dev/null)" \
+    "$tip_main"
+
+  # Case 3: no origin/main and no local main; the only branch is trunk.
+  # Base is HEAD, with a warning.
+  repo="$root/head-fallback"
+  ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" branch -m trunk
+  run_from "$elsewhere" create b3 --repo "$repo"
+  check_created "default base (HEAD fallback)" "$repo" b3 agent/b3 "$(fallback_warning HEAD)"
+  assert_equals "default base (HEAD fallback): branch tip" \
+    "$(git -C "$(physical "$repo")/.worktrees/agent-b3" rev-parse HEAD 2>/dev/null)" \
+    "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
+
+  # Case 4: explicit --base HEAD in the case-2 repo; no warning.
+  repo="$root/main-fallback"
+  run_from "$elsewhere" create b4 --base HEAD --repo "$repo"
+  check_created "explicit --base HEAD" "$repo" b4 agent/b4
+  assert_equals "explicit --base HEAD: branch tip" \
+    "$(git -C "$(physical "$repo")/.worktrees/agent-b4" rev-parse HEAD 2>/dev/null)" \
+    "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
+}
+
 # Test list: later todos append their test function names here.
 TESTS=(
   test_dispatcher_usage
   test_create
+  test_create_default_base
 )
 
 for test_name in "${TESTS[@]}"; do

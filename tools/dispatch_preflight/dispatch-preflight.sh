@@ -78,11 +78,24 @@ create_parse() {
 # create_validate: every check that can fail. Runs before any change and sets
 # CREATE_TOP, CREATE_WORKTREE, CREATE_BRANCH_NAME and CREATE_BASE_REF.
 create_validate() {
+  create_check_name
+  create_check_location
+  create_check_branch
+  create_check_base
+}
+
+# create_check_name: the name must match the name pattern.
+create_check_name() {
   local name_pattern='^[a-z0-9][a-z0-9._-]*$'
-  local rel
   if ! [[ $CREATE_NAME =~ $name_pattern ]]; then
     die 1 "create: invalid name $(printf '%q' "$CREATE_NAME"): use lowercase letters, digits, '.', '_' or '-', starting with a letter or digit"
   fi
+}
+
+# create_check_location: --repo must be a git repository, .worktrees/ must
+# ignore the worktree path, and that path must be free.
+create_check_location() {
+  local rel
   CREATE_TOP="$(git -C "$CREATE_REPO" rev-parse --show-toplevel 2>/dev/null)" ||
     die 1 "create: not a git repository: $(printf '%q' "$CREATE_REPO")"
   rel=".worktrees/agent-$CREATE_NAME"
@@ -93,6 +106,10 @@ create_validate() {
   if [ -e "$CREATE_WORKTREE" ] || [ -L "$CREATE_WORKTREE" ]; then
     die 1 "create: worktree path already exists: $(printf '%q' "$CREATE_WORKTREE")"
   fi
+}
+
+# create_check_branch: the branch name must be valid and not yet present.
+create_check_branch() {
   if [ "$CREATE_HAS_BRANCH" -eq 1 ]; then
     CREATE_BRANCH_NAME="$CREATE_BRANCH"
   else
@@ -104,6 +121,11 @@ create_validate() {
   if git -C "$CREATE_TOP" show-ref --verify --quiet "refs/heads/$CREATE_BRANCH_NAME"; then
     die 1 "create: branch already exists: $(printf '%q' "$CREATE_BRANCH_NAME")"
   fi
+}
+
+# create_check_base: an explicit --base must resolve to a commit; otherwise
+# the default base is chosen and must resolve.
+create_check_base() {
   CREATE_FALLBACK_REF=""
   if [ "$CREATE_HAS_BASE" -eq 1 ]; then
     CREATE_BASE_REF="$CREATE_BASE"

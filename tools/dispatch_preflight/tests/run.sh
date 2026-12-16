@@ -150,6 +150,12 @@ assert_equals() {
   check "$1" "$ok" "was [$2], expected [$3]"
 }
 
+# assert_worktree_tip NAME REPO WORKTREE_NAME EXPECTED: HEAD of the worktree
+# .worktrees/agent-WORKTREE_NAME under REPO equals EXPECTED.
+assert_worktree_tip() {
+  assert_equals "$1" "$(git -C "$(physical "$2")/.worktrees/agent-$3" rev-parse HEAD 2>/dev/null)" "$4"
+}
+
 # state_tree DIR: file listing of DIR, excluding .git.
 state_tree() {
   (cd "$1" && find . -path ./.git -prune -o -print | LC_ALL=C sort)
@@ -255,8 +261,7 @@ test_create() {
   git -C "$repo" branch -m trunk
   run_from "$elsewhere" create d3 --repo "$repo"
   check_created "default base (no origin/main)" "$repo" d3 agent/d3 "$(fallback_warning HEAD)"
-  assert_equals "default base (no origin/main): branch tip" \
-    "$(git -C "$(physical "$repo")/.worktrees/agent-d3" rev-parse HEAD 2>/dev/null)" \
+  assert_worktree_tip "default base (no origin/main): branch tip" "$repo" d3 \
     "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
 
   # Default base with refs/remotes/origin/main at an older commit.
@@ -266,9 +271,7 @@ test_create() {
   git -C "$repo" update-ref refs/remotes/origin/main "$older"
   run_from "$elsewhere" create d3b --repo "$repo"
   check_created "default base (origin/main)" "$repo" d3b agent/d3b
-  assert_equals "default base (origin/main): branch tip" \
-    "$(git -C "$(physical "$repo")/.worktrees/agent-d3b" rev-parse HEAD 2>/dev/null)" \
-    "$older"
+  assert_worktree_tip "default base (origin/main): branch tip" "$repo" d3b "$older"
 
   # Detached HEAD base.
   repo="$root/detached"
@@ -348,9 +351,7 @@ test_create_default_base() {
   git -C "$repo" update-ref refs/remotes/origin/main "$older"
   run_from "$elsewhere" create b1 --repo "$repo"
   check_created "default base (origin/main present)" "$repo" b1 agent/b1
-  assert_equals "default base (origin/main present): branch tip" \
-    "$(git -C "$(physical "$repo")/.worktrees/agent-b1" rev-parse HEAD 2>/dev/null)" \
-    "$older"
+  assert_worktree_tip "default base (origin/main present): branch tip" "$repo" b1 "$older"
 
   # Case 2: no origin/main; local main at an older commit; checked-out
   # branch feature/old at a newer commit. Base is main, with a warning.
@@ -361,9 +362,7 @@ test_create_default_base() {
   tip_main="$(git -C "$repo" rev-parse main 2>/dev/null)"
   run_from "$elsewhere" create b2 --repo "$repo"
   check_created "default base (main fallback)" "$repo" b2 agent/b2 "$(fallback_warning main)"
-  assert_equals "default base (main fallback): branch tip" \
-    "$(git -C "$(physical "$repo")/.worktrees/agent-b2" rev-parse HEAD 2>/dev/null)" \
-    "$tip_main"
+  assert_worktree_tip "default base (main fallback): branch tip" "$repo" b2 "$tip_main"
 
   # Case 3: no origin/main and no local main; the only branch is trunk.
   # Base is HEAD, with a warning.
@@ -372,16 +371,14 @@ test_create_default_base() {
   git -C "$repo" branch -m trunk
   run_from "$elsewhere" create b3 --repo "$repo"
   check_created "default base (HEAD fallback)" "$repo" b3 agent/b3 "$(fallback_warning HEAD)"
-  assert_equals "default base (HEAD fallback): branch tip" \
-    "$(git -C "$(physical "$repo")/.worktrees/agent-b3" rev-parse HEAD 2>/dev/null)" \
+  assert_worktree_tip "default base (HEAD fallback): branch tip" "$repo" b3 \
     "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
 
   # Case 4: explicit --base HEAD in the case-2 repo; no warning.
   repo="$root/main-fallback"
   run_from "$elsewhere" create b4 --base HEAD --repo "$repo"
   check_created "explicit --base HEAD" "$repo" b4 agent/b4
-  assert_equals "explicit --base HEAD: branch tip" \
-    "$(git -C "$(physical "$repo")/.worktrees/agent-b4" rev-parse HEAD 2>/dev/null)" \
+  assert_worktree_tip "explicit --base HEAD: branch tip" "$repo" b4 \
     "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
 }
 

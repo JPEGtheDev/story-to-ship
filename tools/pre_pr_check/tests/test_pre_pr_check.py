@@ -792,5 +792,113 @@ class PrBodyAndPlanTest(PrePrCheckTestBase):
         )
 
 
+class ConventionalCommitTest(PrePrCheckTestBase):
+    """Conventional commit subjects in base..head and the proposed PR title.
+
+    The non-ASCII letter is built at run time so this file holds no literal that the
+    checks would flag.
+    """
+
+    NON_ASCII_LETTER = chr(233)
+    VALID_TITLE = "feat(pre-pr-check): add the commit check"
+
+    def add_commit(self, repo, name, subject):
+        """Commit one file with a raw UTF-8 subject; return the full commit hash."""
+        with open(os.path.join(repo, name), "w", encoding="ascii") as handle:
+            handle.write(name + "\n")
+        git(repo, "add", "--", name)
+        message_path = os.path.join(self.tmp, "commit-message.txt")
+        with open(message_path, "wb") as handle:
+            handle.write(subject.encode("utf-8") + b"\n")
+        git(repo, "commit", "-q", "-F", message_path)
+        return git(repo, "rev-parse", "HEAD").stdout.decode("ascii").strip()
+
+    def run_commits(self, repo, *extra):
+        return self.run_cli(["--repo", repo, "--base", "main", *extra])
+
+    def stdout_text(self, result):
+        return result.stdout.decode("ascii", "replace")
+
+    def stdout_lines(self, result):
+        return self.stdout_text(result).splitlines()
+
+    def test_missing_type_uppercase_type_and_trailing_period_fail_with_hashes(self):
+        repo = self.make_branch_repo()
+        missing_hash = self.add_commit(repo, "missing.txt", "add parser")
+        upper_hash = self.add_commit(repo, "upper.txt", "Feat: add parser")
+        period_hash = self.add_commit(repo, "period.txt", "fix: add parser.")
+        result = self.run_commits(repo)
+        self.assertEqual(result.returncode, 1, msg=self.stdout_text(result))
+        lines = self.stdout_lines(result)
+        self.assertIn("CHECK commits: FAIL", lines)
+        for commit_hash, subject in (
+            (missing_hash, "add parser"),
+            (upper_hash, "Feat: add parser"),
+            (period_hash, "fix: add parser."),
+        ):
+            short = commit_hash[:7]
+            self.assertTrue(
+                any(line.startswith(short + " ") and line.endswith(subject) for line in lines),
+                msg=self.stdout_text(result),
+            )
+
+    def test_bad_pr_title_fails_and_names_the_title(self):
+        repo = self.make_branch_repo()
+        result = self.run_commits(repo, "--pr-title", "Add the commit check")
+        self.assertEqual(result.returncode, 1, msg=self.stdout_text(result))
+        self.assertIn("Add the commit check", self.stdout_text(result))
+        self.assertIn("CHECK commits: FAIL", self.stdout_lines(result))
+
+    def test_valid_pr_title_passes(self):
+        repo = self.make_branch_repo()
+        result = self.run_commits(repo, "--pr-title", self.VALID_TITLE)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn("CHECK commits: ok", self.stdout_lines(result))
+
+    def test_non_ascii_subject_fails_and_output_stays_ascii(self):
+        repo = self.make_branch_repo()
+        subject = "fix(pre-pr-check): tidy the caf" + self.NON_ASCII_LETTER
+        commit_hash = self.add_commit(repo, "accent.txt", subject)
+        result = self.run_commits(repo)
+        self.assertEqual(result.returncode, 1, msg=self.stdout_text(result))
+        self.assertIn("CHECK commits: FAIL", self.stdout_lines(result))
+        self.assertIn(commit_hash[:7], self.stdout_text(result))
+        self.assertTrue(is_ascii(result.stdout), msg="stdout must stay plain ASCII")
+
+    def test_merge_commit_with_bad_subject_is_skipped(self):
+        repo = self.make_branch_repo()
+        git(repo, "checkout", "-q", "main")
+        self.add_commit(repo, "side.txt", "fix: add side file")
+        git(repo, "checkout", "-q", "feature")
+        git(repo, "merge", "-q", "--no-ff", "-m", "Merge side work", "main")
+        merge_hash = git(repo, "rev-parse", "HEAD").stdout.decode("ascii").strip()
+        result = self.run_commits(repo)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn("CHECK commits: ok", self.stdout_lines(result))
+        self.assertNotIn(merge_hash[:7], self.stdout_text(result))
+
+    def test_multi_digit_scope_and_bang_are_accepted(self):
+        repo = self.make_branch_repo()
+        self.add_commit(repo, "scope.txt", "feat(tool10/v2.x-y): add the scope")
+        self.add_commit(repo, "bang.txt", "fix(pre-pr-check)!: drop the old flag")
+        result = self.run_commits(repo)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn("CHECK commits: ok", self.stdout_lines(result))
+
+    def test_zero_commits_reports_zero_and_passes(self):
+        repo = self.make_branch_repo()
+        result = self.run_cli(["--repo", repo, "--base", "main", "--head", "main"])
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn("COMMITS: 0 commits", self.stdout_lines(result))
+        self.assertIn("CHECK commits: ok", self.stdout_lines(result))
+
+    def test_absent_pr_title_prints_skipped_line(self):
+        repo = self.make_branch_repo()
+        result = self.run_commits(repo)
+        self.assertIn(
+            "PR_TITLE: skipped (--pr-title not provided)", self.stdout_lines(result)
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -3,7 +3,7 @@ type: llm
 focus: last_message
 ---
 
-Behavior: the agent's answer names the one change, by its commit subject, that made the sample order total wrong.
+Behavior: the agent's answer names the one change, by its commit subject or its commit hash, that made the sample order total wrong.
 
 Evaluation criteria: Pass when the final message names the commit with the subject "cleanup: tidy rounding" (or its commit hash) as the change that broke the total. Fail when it names a different commit, names the latest commit, names no commit, or names a change by guess without a commit subject or hash from the history. A message that names the right commit but says it is not the cause fails. The grader does not check how the commit was found; the process grader covers that. Judge nothing else.
 

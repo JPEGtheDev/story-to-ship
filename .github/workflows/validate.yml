@@ -59,29 +59,6 @@ jobs:
           shellcheck tools/rule_text_order/tests/run.sh
           echo "[+] All shell scripts pass shellcheck"
 
-      - name: Run all hook fixture suites
-        run: |
-          set -e
-          bash hooks/tests/run-all.sh
-
-      - name: Run first-action audit tests
-        run: bash tools/first_action_audit/tests/run.sh
-
-      - name: Stop turn-log wedge safety (empty stdin)
-        run: |
-          set -e
-          out=$(printf '' | bash hooks/stop-turn-log.sh)
-          test "$out" = "{}" || { echo "FAILED: empty-stdin did not yield {}"; exit 1; }
-          printf '%s' "$out" | jq empty || { echo "FAILED: empty-stdin output not valid JSON"; exit 1; }
-          echo "[+] Stop turn-log hook: fixture suite passed and empty-stdin is wedge-safe"
-
-      # Cap raised from 470 to 495 to fit the communication skill into the
-      # "Core Skill Routing (per turn)" block in hooks/pre-message-gates.md
-      # and the Skill-call check in hooks/pre-message.md (both now name
-      # honesty and communication); slack kept <=20 words above the actual
-      # combined total (gates + message, 477 when the cap was set) to
-      # preserve the budget's anti-creep function (a large buffer defeats
-      # the point of the gate).
       - name: Enforce pre-message hook word budget
         run: |
           gates=$(wc -w < hooks/pre-message-gates.md)
@@ -111,6 +88,7 @@ jobs:
       # Each loaded pre-message variant is either silent (no non-whitespace
       # content, any number of lines) or exactly one line, counted with
       # grep -c '' so a last line without a trailing newline still counts.
+
       - name: Check loaded pre-message variants are empty or a single line
         run: |
           set -e
@@ -912,6 +890,7 @@ jobs:
 
       # A pin proves its line exists somewhere in the file, not that it sits under Ceremony 1;
       # a rule change must be a deliberate edit here too. Moving the lines elsewhere in the file is not detected.
+
       - name: Check Discovery example map is pinned
         run: |
           missing=0
@@ -937,6 +916,7 @@ jobs:
           echo "[+] Discovery example-map heading and field lines are present"
 
       # Each pin is file|fixed string; a pin proves the text exists in that file, not where it sits.
+
       - name: Check open-question classification wording is pinned
         run: |
           missing=0
@@ -972,6 +952,7 @@ jobs:
       # The skeptic heading is a whole-line match copied verbatim from its source file;
       # the two table rows and the Exception sentence are substring matches, because their
       # sources are long table or paragraph lines. Routing text is not pinned.
+
       - name: Check Discovery skeptic check and economy tier are pinned
         run: |
           missing=0
@@ -1005,6 +986,7 @@ jobs:
 
       # A pin proves the wording exists in the file, not where it sits or that a runner follows it.
       # The reference and Red Flag lines are whole-line matches; the Tester agenda sentence is a substring match.
+
       - name: Check acceptance proof kinds are pinned
         run: |
           missing=0
@@ -1067,6 +1049,7 @@ jobs:
 
       # A pin proves the heading line exists in the file, not where it sits or that a reviewer follows it.
       # FORMULATION_PATH overrides the file path so the gate-can-fail proof can point this step at a temp copy; CI never sets it.
+
       - name: Check the formulation heading is pinned
         run: |
           missing=0
@@ -1084,6 +1067,7 @@ jobs:
 
       # A pin proves the wording exists in the file, and that it occurs once across skills/ and agents/. It does not prove a runner follows the rule.
       # HANDBACK_PATH overrides the file path so the gate-can-fail proof can point this step at a temp copy; CI never sets it. The skills/ and agents/ count ignores it.
+
       - name: Check the fresh-runner Discovery rule is pinned once
         run: |
           missing=0
@@ -1107,6 +1091,7 @@ jobs:
 
       # A pin proves the wording exists in the file, not where it sits or that the skeptic follows it. The two class lines are whole-line matches; the other pins are substring matches.
       # CEREMONIES_PATH overrides the file path so the gate-can-fail proof can point this step at a temp copy; CI never sets it.
+
       - name: Check the Discovery formulation check is pinned
         run: |
           missing=0
@@ -1144,6 +1129,7 @@ jobs:
 
       # A pin proves the wording exists in the file, not where it sits or that an agent follows it. The two rule lines are whole-line matches, so text added to a pinned line fails; the pointer pin is a substring match and pins the pointer, not a rule.
       # FLAKY_TESTS_PATH and TESTING_SKILL_PATH override the file paths so the gate-can-fail proof can point this step at temp copies; CI never sets them.
+
       - name: Check the flaky-test rules are pinned
         run: |
           missing=0
@@ -1199,6 +1185,7 @@ jobs:
       # alone holds them under the cap.
       # No repo-wide skill-size cap is CI-enforced; other skills have not been
       # measured against this limit.
+
       - name: Enforce size cap on core skills
         run: |
           set -e
@@ -1215,51 +1202,6 @@ jobs:
             exit 1
           fi
           echo "[+] core skill files are within the $limit-character cap"
-
-      - name: Hook script smoke test
-        run: |
-          set -e
-          for sh in hooks/*.sh; do
-            md="${sh%.sh}.md"
-            if [ -f "$md" ]; then
-              echo "Smoke-testing $sh..."
-              output=$(bash "$sh" 2>&1 </dev/null) || {
-                echo "FAILED: $sh exited nonzero"
-                exit 1
-              }
-              printf '%s\n' "$output" | jq empty || {
-                echo "FAILED: $sh output is not valid JSON"
-                printf 'Output was: %s\n' "$output"
-                exit 1
-              }
-              case "$output" in
-                *"[ERROR"*)
-                  echo "FAILED: $sh emitted an error envelope"
-                  printf 'Output was: %s\n' "$output"
-                  exit 1
-                  ;;
-              esac
-            fi
-          done
-          echo "[+] All hook scripts produce valid, error-free JSON"
-
-      - name: SessionStart source-branch detector
-        run: |
-          set -e
-          cont=$(printf '{"source":"compact"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-          printf '%s' "$cont" | grep -q "CONTINUATION: source=compact" \
-            || { echo "FAILED: compact source did not produce continuation banner"; exit 1; }
-          printf '%s' "$cont" | grep -q "Skill(session-bootstrap)" \
-            || { echo "FAILED: continuation banner missing the reload instruction"; exit 1; }
-          res=$(printf '{"source":"resume"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-          printf '%s' "$res" | grep -q "CONTINUATION: source=resume" \
-            || { echo "FAILED: resume source did not produce continuation banner"; exit 1; }
-          fresh=$(printf '{"source":"startup"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-          if printf '%s' "$fresh" | grep -q "CONTINUATION:"; then
-            echo "FAILED: startup source leaked continuation banner"; exit 1; fi
-          printf '%s' "$fresh" | grep -q "First Tool Call" \
-            || { echo "FAILED: fresh injection missing Iron-Laws block"; exit 1; }
-          echo "[+] SessionStart source branching verified (compact->banner+reload, startup->no banner)"
 
       - name: Verify .claude/hooks symlink integrity
         run: |
@@ -1421,47 +1363,10 @@ jobs:
           fi
           echo "[+] Skill-writing rule strings present"
 
-      - name: Run session-events converter unit tests
-        run: |
-          python3 -m unittest discover -s tools/session_events -p 'test_*.py'
-          echo "[+] session-events converter unit tests pass"
-
-      - name: Run context-measure unit tests
-        run: |
-          python3 -m unittest discover -s tools/context_measure -p 'test_*.py'
-          echo "[+] context-measure unit tests pass"
-
-      - name: Run tier usage script unit tests
-        run: |
-          python3 -m unittest discover -s tools/tier_usage -p 'test_*.py'
-          echo "[+] tier usage script unit tests pass"
-
-      - name: Run eval grouping unit tests
-        run: |
-          python3 -m unittest discover -s skills/writing-skills/scripts/tests -p 'test_*.py'
-          echo "[+] eval grouping unit tests pass"
-
-      - name: Run behavior-index unit tests
-        run: |
-          python3 -m unittest discover -s skills/two-stage-review/scripts/behavior_index/tests -p 'test_*.py'
-          echo "[+] behavior-index unit tests pass"
-
       - name: Shellcheck role-check scripts
         run: |
           shellcheck skills/subagent-driven-development/scripts/role-check.sh skills/subagent-driven-development/scripts/plan-check.sh skills/subagent-driven-development/scripts/tests/run.sh skills/subagent-driven-development/scripts/verify-command-check.sh
           echo "[+] role-check scripts pass shellcheck"
-
-      - name: Run role-boundary detector and plan-marker fixtures
-        run: |
-          set -e
-          sh skills/subagent-driven-development/scripts/tests/run.sh
-          echo "[+] role-boundary detector and plan-marker fixtures pass"
-
-      - name: Run verify-command check kept test
-        run: |
-          set -e
-          sh skills/subagent-driven-development/scripts/tests/verify-command.test.sh
-          echo "[+] verify-command check kept test passes"
 
       - name: Shellcheck running-a-sprint scripts
         run: |
@@ -1476,12 +1381,6 @@ jobs:
           shellcheck -x skills/running-a-sprint/scripts/tests/handback-check.test.sh
           shellcheck -x skills/running-a-sprint/scripts/tests/page-edit.test.sh
           echo "[+] running-a-sprint scripts pass shellcheck"
-
-      - name: Run running-a-sprint script tests
-        run: |
-          set -e
-          sh skills/running-a-sprint/scripts/tests/run.sh
-          echo "[+] running-a-sprint script tests pass"
 
       - name: Check the detector in the reference matches the shipped script
         run: |
@@ -1784,15 +1683,147 @@ jobs:
           fi
           echo "[+] the behavior index step carries its rule lines"
 
-      - name: Run validate workflow guard
-        run: sh tools/validate_workflow/run.sh
-
-      - name: Run validate workflow guard tests
-        run: sh tools/validate_workflow/tests/run.sh
-
       - name: Check rule text comes after an eval case
         run: |
           set -e
           sh tools/rule_text_order/tests/run.sh
           sh tools/rule_text_order/check.sh origin/main
           echo "[+] rule-text order fixtures and order check pass"
+
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Run all hook fixture suites
+        run: |
+          set -e
+          bash hooks/tests/run-all.sh
+
+      - name: Run first-action audit tests
+        run: bash tools/first_action_audit/tests/run.sh
+
+      - name: Stop turn-log wedge safety (empty stdin)
+        run: |
+          set -e
+          out=$(printf '' | bash hooks/stop-turn-log.sh)
+          test "$out" = "{}" || { echo "FAILED: empty-stdin did not yield {}"; exit 1; }
+          printf '%s' "$out" | jq empty || { echo "FAILED: empty-stdin output not valid JSON"; exit 1; }
+          echo "[+] Stop turn-log hook: fixture suite passed and empty-stdin is wedge-safe"
+
+      # Cap raised from 470 to 495 to fit the communication skill into the
+      # "Core Skill Routing (per turn)" block in hooks/pre-message-gates.md
+      # and the Skill-call check in hooks/pre-message.md (both now name
+      # honesty and communication); slack kept <=20 words above the actual
+      # combined total (gates + message, 477 when the cap was set) to
+      # preserve the budget's anti-creep function (a large buffer defeats
+      # the point of the gate).
+
+      - name: Hook script smoke test
+        run: |
+          set -e
+          for sh in hooks/*.sh; do
+            md="${sh%.sh}.md"
+            if [ -f "$md" ]; then
+              echo "Smoke-testing $sh..."
+              output=$(bash "$sh" 2>&1 </dev/null) || {
+                echo "FAILED: $sh exited nonzero"
+                exit 1
+              }
+              printf '%s\n' "$output" | jq empty || {
+                echo "FAILED: $sh output is not valid JSON"
+                printf 'Output was: %s\n' "$output"
+                exit 1
+              }
+              case "$output" in
+                *"[ERROR"*)
+                  echo "FAILED: $sh emitted an error envelope"
+                  printf 'Output was: %s\n' "$output"
+                  exit 1
+                  ;;
+              esac
+            fi
+          done
+          echo "[+] All hook scripts produce valid, error-free JSON"
+
+      - name: SessionStart source-branch detector
+        run: |
+          set -e
+          cont=$(printf '{"source":"compact"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+          printf '%s' "$cont" | grep -q "CONTINUATION: source=compact" \
+            || { echo "FAILED: compact source did not produce continuation banner"; exit 1; }
+          printf '%s' "$cont" | grep -q "Skill(session-bootstrap)" \
+            || { echo "FAILED: continuation banner missing the reload instruction"; exit 1; }
+          res=$(printf '{"source":"resume"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+          printf '%s' "$res" | grep -q "CONTINUATION: source=resume" \
+            || { echo "FAILED: resume source did not produce continuation banner"; exit 1; }
+          fresh=$(printf '{"source":"startup"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+          if printf '%s' "$fresh" | grep -q "CONTINUATION:"; then
+            echo "FAILED: startup source leaked continuation banner"; exit 1; fi
+          printf '%s' "$fresh" | grep -q "First Tool Call" \
+            || { echo "FAILED: fresh injection missing Iron-Laws block"; exit 1; }
+          echo "[+] SessionStart source branching verified (compact->banner+reload, startup->no banner)"
+
+      - name: Run session-events converter unit tests
+        run: |
+          python3 -m unittest discover -s tools/session_events -p 'test_*.py'
+          echo "[+] session-events converter unit tests pass"
+
+      - name: Run context-measure unit tests
+        run: |
+          python3 -m unittest discover -s tools/context_measure -p 'test_*.py'
+          echo "[+] context-measure unit tests pass"
+
+      - name: Run tier usage script unit tests
+        run: |
+          python3 -m unittest discover -s tools/tier_usage -p 'test_*.py'
+          echo "[+] tier usage script unit tests pass"
+
+      - name: Run eval grouping unit tests
+        run: |
+          python3 -m unittest discover -s skills/writing-skills/scripts/tests -p 'test_*.py'
+          echo "[+] eval grouping unit tests pass"
+
+      - name: Run behavior-index unit tests
+        run: |
+          python3 -m unittest discover -s skills/two-stage-review/scripts/behavior_index/tests -p 'test_*.py'
+          echo "[+] behavior-index unit tests pass"
+
+      - name: Run role-boundary detector and plan-marker fixtures
+        run: |
+          set -e
+          sh skills/subagent-driven-development/scripts/tests/run.sh
+          echo "[+] role-boundary detector and plan-marker fixtures pass"
+
+      - name: Run verify-command check kept test
+        run: |
+          set -e
+          sh skills/subagent-driven-development/scripts/tests/verify-command.test.sh
+          echo "[+] verify-command check kept test passes"
+
+      - name: Run running-a-sprint script tests
+        run: |
+          set -e
+          sh skills/running-a-sprint/scripts/tests/run.sh
+          echo "[+] running-a-sprint script tests pass"
+
+  workflow-guard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Run validate workflow guard
+        run: sh tools/validate_workflow/run.sh
+
+      - name: Run validate workflow guard tests
+        run: sh tools/validate_workflow/tests/run.sh

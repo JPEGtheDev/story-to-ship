@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 RUNNER_DIR = os.path.dirname(TESTS_DIR)
@@ -981,6 +982,212 @@ class ManifestTest(VerifyTestCase):
         self.assertEqual(rc, 2, err)
         self.assertIn("test command", err, err)
         self.assertFalse(os.path.exists(out), "proof written with no test command")
+
+
+PATCH_OUTSIDE_TARGET_DIFF = (
+    "--- a/docs/x.md\n"
+    "+++ b/docs/x.md\n"
+    "@@ -1 +1 @@\n"
+    "-old line\n"
+    "+new line\n"
+)
+PATCH_STALE_CONTEXT_DIFF = (
+    "--- a/src/calc.py\n"
+    "+++ b/src/calc.py\n"
+    "@@ -1,2 +1,2 @@\n"
+    " def apply(total, discount):\n"
+    "-    return total * discount\n"
+    "+    return total + discount\n"
+)
+
+
+class PatchInPlaceTest(VerifyTestCase):
+    # Reuse the RunTest fixture helpers without copying RunTest's test methods.
+    make_tmp_dir = RunTest.make_tmp_dir
+    make_check_repo = RunTest.make_check_repo
+    out_path = RunTest.out_path
+    valid_args = RunTest.valid_args
+    run_runner = RunTest.run_runner
+    args_with_cmd = RunFailureTest.args_with_cmd
+
+    def write_patch(self, text):
+        path = os.path.join(self.make_tmp_dir(), "change.patch")
+        write_file(path, text)
+        return path
+
+    def patch_args(self, patch, target="src/calc.py"):
+        return [
+            "--target",
+            target,
+            "--patch",
+            patch,
+            "--test-cmd",
+            RUN_TEST_CMD,
+        ]
+
+    def in_place_args(self):
+        return self.valid_args() + ["--in-place"]
+
+    def snapshot(self, repo):
+        tracked = [name for name in git(repo, "ls-files", "-z").split("\0") if name]
+        data = {name: read_bytes(os.path.join(repo, name)) for name in tracked}
+        return data, git(repo, "status", "--porcelain")
+
+    def test_patch_file_with_unified_diff_writes_verifying_proof(self):
+        repo = self.make_check_repo()
+        patch = self.write_patch(MUTATION_DIFF)
+        out = self.out_path()
+        head = git(repo, "rev-parse", "HEAD").strip()
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.patch_args(patch)
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(os.path.isfile(out), "no proof file was written")
+        proof = json.loads(read_bytes(out).decode("ascii"))
+        self.assertEqual(proof["repo_head_sha"], head)
+        self.assertEqual(proof["target_path"], "src/calc.py")
+        self.assertTrue(proof["mutation_diff"], "mutation_diff is empty")
+        self.assertIn("total + discount", proof["mutation_diff"])
+        rc, err = self.run_verify(out, repo=repo)
+        self.assertEqual(rc, 0, err)
+
+    def test_patch_file_problems_exit_two_and_write_no_proof(self):
+        repo = self.make_check_repo()
+        missing = os.path.join(self.make_tmp_dir(), "no-such.patch")
+        empty = self.write_patch("")
+        cases = (
+            ("missing patch file", missing),
+            ("empty patch file", empty),
+        )
+        for label, patch in cases:
+            with self.subTest(label=label):
+                out = self.out_path()
+                rc, err = self.run_runner(
+                    repo, out, self.make_tmp_dir(), self.patch_args(patch)
+                )
+                self.assertEqual(rc, 2, err)
+                self.assertFalse(os.path.exists(out), "proof written for " + label)
+
+    def test_patch_touching_second_file_exits_two_and_writes_no_proof(self):
+        repo = self.make_check_repo()
+        before = self.snapshot(repo)
+        patch = self.write_patch(MUTATION_DIFF + PATCH_OUTSIDE_TARGET_DIFF)
+        out = self.out_path()
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.patch_args(patch)
+        )
+        self.assertEqual(rc, 2, err)
+        self.assertFalse(os.path.exists(out), "proof written for a second-file patch")
+        self.assertEqual(self.snapshot(repo), before)
+
+    def test_patch_that_does_not_apply_exits_two_and_writes_no_proof(self):
+        repo = self.make_check_repo()
+        before = self.snapshot(repo)
+        patch = self.write_patch(PATCH_STALE_CONTEXT_DIFF)
+        out = self.out_path()
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.patch_args(patch)
+        )
+        self.assertEqual(rc, 2, err)
+        self.assertFalse(
+            os.path.exists(out), "proof written for a patch that does not apply"
+        )
+        self.assertEqual(self.snapshot(repo), before)
+
+    def test_in_place_valid_run_restores_target_and_writes_verifying_proof(self):
+        repo = self.make_check_repo()
+        target = os.path.join(repo, "src", "calc.py")
+        before_bytes = read_bytes(target)
+        before_status = git(repo, "status", "--porcelain")
+        out = self.out_path()
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.in_place_args()
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(read_bytes(target), before_bytes)
+        self.assertEqual(git(repo, "status", "--porcelain"), before_status)
+        self.assertTrue(os.path.isfile(out), "no proof file was written")
+        rc, err = self.run_verify(out, repo=repo)
+        self.assertEqual(rc, 0, err)
+
+    def test_in_place_failing_run_restores_target_and_writes_no_proof(self):
+        cases = (
+            ("failing baseline", "exit 1", 1),
+            ("mutated test passes", "true", 1),
+        )
+        for label, cmd, expected in cases:
+            with self.subTest(label=label):
+                repo = self.make_check_repo()
+                target = os.path.join(repo, "src", "calc.py")
+                before_bytes = read_bytes(target)
+                before_status = git(repo, "status", "--porcelain")
+                out = self.out_path()
+                args = self.args_with_cmd(cmd) + ["--in-place"]
+                rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+                self.assertEqual(rc, expected, err)
+                self.assertFalse(os.path.exists(out), "proof written for " + label)
+                self.assertEqual(read_bytes(target), before_bytes)
+                self.assertEqual(git(repo, "status", "--porcelain"), before_status)
+
+    def test_in_place_restores_target_when_write_proof_raises(self):
+        repo = self.make_check_repo()
+        target = os.path.join(repo, "src", "calc.py")
+        before_bytes = read_bytes(target)
+        out = self.out_path()
+        argv = [
+            "run",
+            "--target",
+            "src/calc.py",
+            "--repo",
+            repo,
+            "--out",
+            out,
+            "--replace-old",
+            "total - discount",
+            "--replace-new",
+            "total + discount",
+            "--test-cmd",
+            RUN_TEST_CMD,
+            "--in-place",
+        ]
+        with mock.patch.object(
+            two_edit_runner, "write_proof", side_effect=RuntimeError("injected")
+        ) as write_proof:
+            try:
+                two_edit_runner.main(argv)
+            except (RuntimeError, SystemExit):
+                pass
+        self.assertTrue(write_proof.called, "write_proof was never reached")
+        self.assertEqual(read_bytes(target), before_bytes)
+
+    def test_in_place_allows_dirty_unrelated_tracked_file(self):
+        repo = self.make_check_repo()
+        other = os.path.join(repo, "tests", "check.sh")
+        write_file(other, CHECK_SCRIPT + "# local edit\n")
+        target = os.path.join(repo, "src", "calc.py")
+        before_target = read_bytes(target)
+        before_other = read_bytes(other)
+        before_status = git(repo, "status", "--porcelain")
+        out = self.out_path()
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), self.in_place_args())
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(read_bytes(other), before_other)
+        self.assertEqual(read_bytes(target), before_target)
+        self.assertEqual(git(repo, "status", "--porcelain"), before_status)
+
+    def test_in_place_with_patch_restores_target(self):
+        repo = self.make_check_repo()
+        target = os.path.join(repo, "src", "calc.py")
+        before_bytes = read_bytes(target)
+        before_status = git(repo, "status", "--porcelain")
+        patch = self.write_patch(MUTATION_DIFF)
+        out = self.out_path()
+        args = self.patch_args(patch) + ["--in-place"]
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(read_bytes(target), before_bytes)
+        self.assertEqual(git(repo, "status", "--porcelain"), before_status)
+        self.assertTrue(os.path.isfile(out), "no proof file was written")
 
 
 if __name__ == "__main__":

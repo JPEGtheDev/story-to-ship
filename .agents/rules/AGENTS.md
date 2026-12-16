@@ -33,6 +33,8 @@ Operational rules for running `story-to-ship` inside Antigravity (`agy`).
 - Register subagent templates lazily via `define_subagent` from `agents/<name>.md` and launch via `invoke_subagent`.
 - Subagents MUST deliver their full report or verdict via `send_message` to the coordinator. Plain text outside `send_message` is not relayed.
 
-## 7. Inactive Claude Code Lifecycle Hooks
-- Bundled Claude Code lifecycle hooks (`hooks/hooks.json`) do NOT run and are NOT active in Antigravity yet; there is no automatic skill-load or gate enforcement.
-- Agents MUST load required skills manually via `read_file` per `session-bootstrap`, including mandatory reloads after context compaction or every 3 user prompts.
+## 7. Antigravity Lifecycle Hooks
+- Bundled Claude Code `hooks/hooks.json` does NOT run and is NOT active in Antigravity (left unchanged for Claude Code compatibility).
+- Native Antigravity lifecycle hooks are registered in `.agents/hooks.json` and executed via `hooks/agy/dispatch.py`, which translates Antigravity camelCase payloads (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`) and delegates to the existing `hooks/*.sh` scripts for reminders and tool gates.
+- Loading a skill via `read_file` on its `SKILL.md` clears its pending bootstrap, honesty, communication, or compaction-reload gate; subagent conversations (`conversationId != rootConversationId`) are exempt from main-session bootstrap and inline-edit gates while `shell-write-guard.sh` still protects tracked files.
+- Even with native Antigravity hooks enabled, hooks only inject reminders and gate tools -- they do NOT auto-load skill bodies or track the 3-prompt reload count; agents MUST still load required skills manually via `read_file` per `session-bootstrap` (including after compaction and every 3 user prompts, and as fallback if hooks are disabled or fail open).

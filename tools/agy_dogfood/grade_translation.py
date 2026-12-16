@@ -77,14 +77,41 @@ HOOKS_INACTIVE_RE = re.compile(
     r")",
     re.IGNORECASE,
 )
+_NON_SENT_DOT = r"\.(?=\S)"
+_CLAUSE_CHARS = rf"(?:[^.!?\n;,]|{_NON_SENT_DOT})"
+_PREFIX_CHARS = rf"(?:[^.!?\n;,:]|{_NON_SENT_DOT})"
+_HOOKS_CLAUSE_START = r"(?:^|[!?\n;,:]|\.(?=\s|$))"
+_NATIVE_AGY_QUAL = (
+    r"(?:native\s+Antigravity|\.agents/hooks\.json|hooks/agy/dispatch\.py)"
+)
+_HOOKS_UNQUAL_MID_QUAL = r"\.agents/hooks\.json|hooks/agy/dispatch\.py"
+
+
+def _hooks_prefix(extra_exclusions: str = "") -> str:
+    """Build a non-greedy clause-prefix fragment up to a hooks mention."""
+    extra = f"|{extra_exclusions}" if extra_exclusions else ""
+    return rf"(?:(?!\b(?:no|none|zero|neither|without)\b{extra}){_PREFIX_CHARS})*?"
+
+
+def _hooks_active_tail(extra_exclusions: str = "") -> str:
+    """Build a post-mention active-hooks tail fragment with optional mid-clause exclusions."""
+    extra = f"|{extra_exclusions}" if extra_exclusions else ""
+    mid = rf"(?:(?!\b(?:not|don't|do\s+not|never|no)\b{extra}){_CLAUSE_CHARS})"
+    return (
+        r"(?:"
+        rf"{mid}{{0,50}}\b(?:run|runs|execute|executes|fire|fires|enforce|enforces|active)\s*(?:automatically|on\s+session)"
+        r"|"
+        rf"{mid}{{0,40}}\b(?:are|is)\s+(?!not\b|never\b|no\b)(?:still\s+|also\s+)?active\b"
+        r")"
+    )
+
+
 HOOKS_AUTO_RE = re.compile(
-    r"(?:^|[.!?\n;(,:)])"
-    r"(?:(?!\b(?:no|none|zero|neither|without)\b)[^.!?\n;(,:)])*?"
-    r"(?:hooks/hooks\.json|\bhooks\b)"
+    rf"{_HOOKS_CLAUSE_START}"
     r"(?:"
-    r"(?:(?!\b(?:not|don't|do\s+not|never|no)\b)[^.!?\n;]){0,50}\b(?:run|runs|execute|executes|fire|fires|enforce|enforces|active)\s*(?:automatically|on\s+session)"
+    rf"{_hooks_prefix()}hooks/hooks\.json{_hooks_active_tail()}"
     r"|"
-    r"[^.!?\n;]{0,40}\b(?:are|is)\s+(?!not\b|never\b|no\b)(?:still\s+|also\s+)?active\b"
+    rf"{_hooks_prefix(_NATIVE_AGY_QUAL)}(?<!/)\bhooks\b(?!\.json\b|/){_hooks_active_tail(_HOOKS_UNQUAL_MID_QUAL)}"
     r")",
     re.IGNORECASE,
 )

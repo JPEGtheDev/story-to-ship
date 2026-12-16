@@ -6,6 +6,7 @@ import difflib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import time
@@ -299,7 +300,7 @@ def _normalize_agy_tool(raw_name: str, params: dict[str, Any]) -> tuple[ToolInvo
     if raw_name == "read_file":
         skill_name = _extract_skill_name(normalized_input["file_path"])
         if skill_name is not None:
-            return (primary, ToolInvocation(tool="Skill", input={"skill": skill_name}))
+            return (ToolInvocation(tool="Skill", input={"skill": skill_name}), primary)
     return (primary,)
 
 
@@ -563,22 +564,59 @@ def _exclude_agents_from_git(workspace_dir: Path) -> None:
         exclude_path.write_text(f"{existing}{prefix}.agents/\n", encoding="utf-8")
 
 
-def _stage_agy_with_arm(workspace_dir: Path, repo_root: Path) -> None:
-    """Stage .agents/skills.json, optional AGENTS.md, and git exclude for with arm."""
+def _build_agy_hooks_config(dispatch_path: Path) -> dict[str, Any]:
+    """Build the Antigravity .agents/hooks.json config for dispatch_path."""
+    handler = {
+        "type": "command",
+        "command": f"python3 {shlex.quote(str(dispatch_path.resolve()))}",
+        "timeout": 15,
+    }
+    return {
+        "story-to-ship": {
+            "SessionStart": [dict(handler)],
+            "PreInvocation": [dict(handler)],
+            "PreToolUse": [{"matcher": "*", "hooks": [dict(handler)]}],
+            "PostToolUse": [{"matcher": "read_file", "hooks": [dict(handler)]}],
+        }
+    }
+
+
+def _stage_agy_with_arm(
+    workspace_dir: Path,
+    repo_root: Path,
+    home_dir: Path | None = None,
+) -> None:
+    """Stage .agents/skills.json, home config skills.json, optional AGENTS.md and hooks.json, and git exclude for with arm."""
     agents_dir = workspace_dir / ".agents"
     agents_dir.mkdir(parents=True, exist_ok=True)
     skills_path = str((Path(repo_root) / "skills").resolve())
     skills_config = {"entries": [{"path": skills_path}]}
+    skills_json_text = json.dumps(skills_config, indent=2) + "\n"
     (agents_dir / "skills.json").write_text(
-        json.dumps(skills_config, indent=2) + "\n",
+        skills_json_text,
         encoding="utf-8",
     )
+    if home_dir is not None:
+        home_config_dir = home_dir / ".gemini" / "config"
+        home_config_dir.mkdir(parents=True, exist_ok=True)
+        (home_config_dir / "skills.json").write_text(
+            skills_json_text,
+            encoding="utf-8",
+        )
 
     rules_src = Path(repo_root) / ".agents" / "rules" / "AGENTS.md"
     if rules_src.is_file():
         rules_dst = agents_dir / "rules" / "AGENTS.md"
         rules_dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(rules_src, rules_dst)
+
+    dispatch_src = Path(repo_root) / "hooks" / "agy" / "dispatch.py"
+    if dispatch_src.is_file():
+        hooks_config = _build_agy_hooks_config(dispatch_src)
+        (agents_dir / "hooks.json").write_text(
+            json.dumps(hooks_config, indent=2, ensure_ascii=True) + "\n",
+            encoding="utf-8",
+        )
 
     _exclude_agents_from_git(workspace_dir)
 
@@ -772,7 +810,11 @@ class AgyAdapter(HarnessAdapter):
         _validate_arm(arm)
         binary = self.check_available(options.binary_path)
         if arm == "with":
-            _stage_agy_with_arm(staged.workspace_dir, options.repo_root)
+            _stage_agy_with_arm(
+                staged.workspace_dir,
+                options.repo_root,
+                home_dir=staged.home_dir,
+            )
 
         pre_snapshot = _snapshot_workspace_text_files(staged.workspace_dir)
 

@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -66,6 +67,15 @@ def git(repo, *args):
         text=True,
     )
     return result.stdout
+
+
+def count_loose_objects(objects_dir):
+    count = 0
+    for root, dirs, files in os.walk(objects_dir):
+        if root == objects_dir:
+            dirs[:] = [name for name in dirs if name not in ("info", "pack")]
+        count += sum(1 for name in files if os.path.isfile(os.path.join(root, name)))
+    return count
 
 
 class VerifyTestCase(unittest.TestCase):
@@ -317,6 +327,285 @@ class VerifyTest(VerifyTestCase):
         proof = self.make_proof(repo)
         rc, err = self.run_verify(proof, repo=repo, extra=["--no-such-flag"])
         self.assertEqual(rc, 2, err)
+
+
+CHECK_SCRIPT = (
+    "#!/bin/sh\n"
+    "if grep -q 'total - discount' src/calc.py; then\n"
+    "  echo ok test_total_applies_discount\n"
+    "  exit 0\n"
+    "fi\n"
+    "echo FAIL test_total_applies_discount\n"
+    "exit 1\n"
+)
+RUN_TEST_CMD = "sh tests/check.sh"
+
+
+class RunTest(VerifyTestCase):
+    def make_tmp_dir(self):
+        path = tempfile.mkdtemp(prefix="two-edit-run-tmp-")
+        self.addCleanup(shutil.rmtree, path, True)
+        return path
+
+    def make_check_repo(self):
+        repo = tempfile.mkdtemp(prefix="two-edit-run-repo-")
+        self.addCleanup(shutil.rmtree, repo, True)
+        git(repo, "init", "-b", "main")
+        git(repo, "config", "user.name", "Test Author")
+        git(repo, "config", "user.email", "test@example.invalid")
+        git(repo, "config", "commit.gpgsign", "false")
+        write_file(os.path.join(repo, "src", "calc.py"), CALC_ORIGINAL)
+        write_file(os.path.join(repo, "tests", "check.sh"), CHECK_SCRIPT)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "initial")
+        return repo
+
+    def out_path(self):
+        return os.path.join(self.make_tmp_dir(), "proof.json")
+
+    def valid_args(self, target="src/calc.py"):
+        return [
+            "--target",
+            target,
+            "--replace-old",
+            "total - discount",
+            "--replace-new",
+            "total + discount",
+            "--test-cmd",
+            RUN_TEST_CMD,
+        ]
+
+    def run_runner(self, repo, out, tmp, args):
+        env = dict(os.environ)
+        env["TMPDIR"] = tmp
+        argv = ["sh", WRAPPER, "run", "--repo", repo, "--out", out, *args]
+        result = subprocess.run(
+            argv,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            env=env,
+        )
+        return result.returncode, result.stderr
+
+    def test_valid_run_writes_proof_that_verifies(self):
+        repo = self.make_check_repo()
+        original_sha = sha256_file(os.path.join(repo, "src", "calc.py"))
+        head = git(repo, "rev-parse", "HEAD").strip()
+        out = self.out_path()
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), self.valid_args())
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(os.path.isfile(out), "no proof file was written")
+        raw = read_bytes(out)
+        self.assertTrue(raw.isascii(), "proof file is not plain ASCII")
+        proof = json.loads(raw.decode("ascii"))
+        self.assertEqual(proof["baseline_exit"], 0)
+        self.assertNotEqual(proof["mutated_exit"], 0)
+        self.assertIs(proof["timed_out"], False)
+        self.assertIs(proof["restore_verified"], True)
+        self.assertIn("test_total_applies_discount", proof["mutated_tail"])
+        diff = proof["mutation_diff"]
+        self.assertTrue(diff, "mutation_diff is empty")
+        self.assertTrue(diff.isascii(), "mutation_diff is not plain ASCII")
+        diff_lines = diff.splitlines()
+        removed = [line for line in diff_lines if line.startswith("-")]
+        added = [line for line in diff_lines if line.startswith("+")]
+        self.assertTrue(
+            any(not line.startswith("---") for line in removed),
+            "mutation_diff has no removed line",
+        )
+        self.assertTrue(
+            any(not line.startswith("+++") for line in added),
+            "mutation_diff has no added line",
+        )
+        self.assertEqual(proof["target_path"], "src/calc.py")
+        self.assertEqual(proof["target_sha256"], original_sha)
+        self.assertEqual(proof["repo_head_sha"], head)
+        rc, err = self.run_verify(out, repo=repo)
+        self.assertEqual(rc, 0, err)
+
+    def test_default_run_leaves_live_repo_bytes_and_status_unchanged(self):
+        repo = self.make_check_repo()
+        tracked = [name for name in git(repo, "ls-files", "-z").split("\0") if name]
+        before_bytes = {name: read_bytes(os.path.join(repo, name)) for name in tracked}
+        before_status = git(repo, "status", "--porcelain")
+        rc, err = self.run_runner(
+            repo, self.out_path(), self.make_tmp_dir(), self.valid_args()
+        )
+        self.assertEqual(rc, 0, err)
+        after_bytes = {name: read_bytes(os.path.join(repo, name)) for name in tracked}
+        self.assertEqual(after_bytes, before_bytes)
+        self.assertEqual(git(repo, "status", "--porcelain"), before_status)
+
+    def test_dirty_tracked_tree_without_in_place_exits_one_and_writes_no_proof(self):
+        repo = self.make_check_repo()
+        write_file(
+            os.path.join(repo, "tests", "check.sh"),
+            CHECK_SCRIPT + "# local edit\n",
+        )
+        out = self.out_path()
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), self.valid_args())
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(os.path.exists(out), "proof written for a dirty tree")
+
+    def test_target_outside_repo_or_absolute_exits_two(self):
+        repo = self.make_check_repo()
+        targets = ["../outside.py", os.path.join(repo, "src", "calc.py")]
+        for target in targets:
+            with self.subTest(target=target):
+                rc, err = self.run_runner(
+                    repo,
+                    self.out_path(),
+                    self.make_tmp_dir(),
+                    self.valid_args(target=target),
+                )
+                self.assertEqual(rc, 2, err)
+
+    def test_out_whose_parent_folder_is_missing_exits_two(self):
+        repo = self.make_check_repo()
+        out = os.path.join(self.make_tmp_dir(), "no-such-folder", "proof.json")
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), self.valid_args())
+        self.assertEqual(rc, 2, err)
+
+    def test_mutation_source_must_be_exactly_one(self):
+        repo = self.make_check_repo()
+        patch_dir = self.make_tmp_dir()
+        patch_file = os.path.join(patch_dir, "change.diff")
+        write_file(patch_file, MUTATION_DIFF)
+        neither = ["--target", "src/calc.py", "--test-cmd", RUN_TEST_CMD]
+        both = self.valid_args() + ["--patch", patch_file]
+        for label, args in [("neither", neither), ("both", both)]:
+            with self.subTest(sources=label):
+                rc, err = self.run_runner(
+                    repo, self.out_path(), self.make_tmp_dir(), args
+                )
+                self.assertEqual(rc, 2, err)
+
+    def test_replace_old_must_occur_exactly_once(self):
+        repo = self.make_check_repo()
+        write_file(
+            os.path.join(repo, "src", "calc.py"),
+            "total - discount\ntotal - discount\n",
+        )
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "duplicate")
+        cases = [("twice", "total - discount"), ("zero", "total * discount")]
+        for label, old in cases:
+            with self.subTest(occurrences=label):
+                args = [
+                    "--target",
+                    "src/calc.py",
+                    "--replace-old",
+                    old,
+                    "--replace-new",
+                    "total + discount",
+                    "--test-cmd",
+                    RUN_TEST_CMD,
+                ]
+                rc, err = self.run_runner(
+                    repo, self.out_path(), self.make_tmp_dir(), args
+                )
+                self.assertEqual(rc, 2, err)
+
+    def test_out_inside_repo_exits_two(self):
+        repo = self.make_check_repo()
+        out = os.path.join(repo, "proof.json")
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), self.valid_args())
+        self.assertEqual(rc, 2, err)
+
+    def test_runner_temp_dir_is_empty_after_success_and_baseline_failure(self):
+        repo = self.make_check_repo()
+        failing = self.valid_args()
+        failing[failing.index("--test-cmd") + 1] = "exit 1"
+        cases = [("success", self.valid_args(), 0), ("baseline_failure", failing, 1)]
+        for label, args, expected_rc in cases:
+            with self.subTest(case=label):
+                tmp = self.make_tmp_dir()
+                rc, err = self.run_runner(repo, self.out_path(), tmp, args)
+                self.assertEqual(rc, expected_rc, err)
+                self.assertEqual(os.listdir(tmp), [])
+
+    def test_build_isolated_copy_copies_tracked_content_only(self):
+        repo = self.make_check_repo()
+        write_file(os.path.join(repo, "bin", "tool.sh"), "#!/bin/sh\necho tool\n")
+        os.chmod(os.path.join(repo, "bin", "tool.sh"), 0o755)
+        os.symlink("src/calc.py", os.path.join(repo, "alias.py"))
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "extras")
+        write_file(os.path.join(repo, "untracked.txt"), "scratch\n")
+        write_file(os.path.join(repo, ".worktrees", "feature", "note.txt"), "wt\n")
+        dest = os.path.join(self.make_tmp_dir(), "copy")
+
+        two_edit_runner.build_isolated_copy(repo, dest)
+
+        self.assertTrue(os.path.isdir(dest), "build_isolated_copy did not create dest")
+        self.assertEqual(
+            read_bytes(os.path.join(dest, "src", "calc.py")),
+            read_bytes(os.path.join(repo, "src", "calc.py")),
+        )
+        self.assertFalse(os.path.lexists(os.path.join(dest, "untracked.txt")))
+        self.assertFalse(os.path.lexists(os.path.join(dest, ".worktrees")))
+        alias = os.path.join(dest, "alias.py")
+        self.assertTrue(os.path.islink(alias), "tracked symlink was not kept")
+        self.assertEqual(os.readlink(alias), "src/calc.py")
+        mode = os.stat(os.path.join(dest, "bin", "tool.sh")).st_mode
+        self.assertTrue(mode & stat.S_IXUSR, "executable bit was lost")
+        self.assertEqual(git(dest, "status", "--porcelain"), "")
+        self.assertEqual(
+            git(dest, "rev-parse", "HEAD").strip(),
+            git(repo, "rev-parse", "HEAD").strip(),
+        )
+        alternates = os.path.join(dest, ".git", "objects", "info", "alternates")
+        self.assertTrue(os.path.isfile(alternates), "no alternates file")
+        names = read_bytes(alternates).decode("ascii").strip()
+        self.assertTrue(os.path.isabs(names), "alternates path is not absolute")
+        git_objects = git(repo, "rev-parse", "--git-path", "objects").strip()
+        real_objects = os.path.join(repo, git_objects)
+        self.assertEqual(os.path.realpath(names), os.path.realpath(real_objects))
+
+    def test_commit_in_isolated_copy_leaves_real_object_store_untouched(self):
+        repo = self.make_check_repo()
+        objects = os.path.join(repo, ".git", "objects")
+        before = count_loose_objects(objects)
+        dest = os.path.join(self.make_tmp_dir(), "copy")
+
+        two_edit_runner.build_isolated_copy(repo, dest)
+
+        self.assertTrue(os.path.isdir(dest), "build_isolated_copy did not create dest")
+        git(
+            dest,
+            "-c",
+            "user.name=x",
+            "-c",
+            "user.email=x@example.invalid",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "probe",
+        )
+        self.assertEqual(count_loose_objects(objects), before)
+
+    def test_build_isolated_copy_accepts_linked_worktree(self):
+        repo = self.make_check_repo()
+        parent = self.make_tmp_dir()
+        wt = os.path.join(parent, "wt")
+        git(repo, "worktree", "add", "-q", "-b", "probe-branch", wt)
+        dest = os.path.join(parent, "copy")
+
+        two_edit_runner.build_isolated_copy(wt, dest)
+
+        self.assertTrue(os.path.isdir(dest), "build_isolated_copy did not create dest")
+        self.assertEqual(
+            git(dest, "rev-parse", "HEAD").strip(),
+            git(wt, "rev-parse", "HEAD").strip(),
+        )
+        log = subprocess.run(
+            ["git", "-C", dest, "log", "-1"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(log.returncode, 0, log.stderr)
 
 
 if __name__ == "__main__":

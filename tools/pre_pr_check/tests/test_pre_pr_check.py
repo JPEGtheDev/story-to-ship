@@ -213,6 +213,14 @@ class ChangedFileSummaryTest(PrePrCheckTestBase):
         self.assertIsInstance(envelope, dict)
         self.assertEqual(envelope.get("exit"), 0)
         self.assertIsInstance(envelope.get("checks"), list)
+        for check in envelope["checks"]:
+            self.assertIsInstance(check, dict)
+            self.assertIn("name", check)
+            self.assertIn("status", check)
+            self.assertIn("findings", check, msg="every check object needs a findings key")
+            self.assertIsInstance(check["findings"], list)
+            if check["name"] == "changed-files":
+                self.assertEqual(check["findings"], [])
 
     def test_modified_and_deleted_files_are_listed_in_sorted_sections(self):
         repo = self.make_repo("delete-modify")

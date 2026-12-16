@@ -900,5 +900,192 @@ class ConventionalCommitTest(PrePrCheckTestBase):
         )
 
 
+class DodCanonParseTest(PrePrCheckTestBase):
+    """The DoD canon index: the absent notice, a valid parse, and each malformed cause.
+
+    The canon is a copy of this repo's real index (frontmatter, narrative line, one
+    ruling per layer, Stamp line). The taxonomy and index document names are built at
+    run time, so this file holds no literal document name for the tool's scan to count.
+    Every fixture commits the canon on the branch, because the canon is read from head.
+    """
+
+    TAXONOMY_NAME = "DOD" + "_TAXONOMY" + ".md"
+    TAXONOMY_REL = "/".join(["skills", "defining-" + "done", "references", TAXONOMY_NAME])
+    CANON_REL = "docs/" + "DOD" + ".md"
+    INDEX_NAME = "INDEX" + ".md"
+    ABSENT_LINE = "DOD: absent (generic verification applies)"
+
+    FRONT_LINES = [
+        "---",
+        'title: "Definition of Done"',
+        "description: \"This repo's ratified Definition of Done canon: one owner ruling"
+        " per verification layer of the defining-done taxonomy, stamped.\"",
+        "domain: cross-cutting",
+        "tags: [cross-cutting, standards, dod]",
+        "related:",
+        '  - "{INDEX}"',
+        '  - "dod/non-functional-verification/performance-spend-budgets.md"',
+        '  - "dod/process-static-gates/lint-format-static-analysis.md"',
+        '  - "dod/process-static-gates/2-stage-review.md"',
+        '  - "dod/process-static-gates/versioning-conventional-commits.md"',
+        '  - "dod/process-static-gates/documentation-updates.md"',
+        '  - "dod/release-readiness/exploratory-testing.md"',
+        '  - "dod/release-readiness/definition-of-ready.md"',
+        "---",
+        "",
+        "Ratified against {TAXONOMY} v1.",
+    ]
+
+    RULINGS = [
+        "- bdd-tests: N/A | category: target-absent",
+        "- uat: N/A | category: target-absent | the repo's product is its skills and",
+        "  process files, exercised through real use in live working sessions; there",
+        "  is no separate user-facing surface to test",
+        "- automated-acceptance-tests: N/A | category: target-absent",
+        "- ac-to-test-traceability: N/A | category: target-absent",
+        "- mutation-testing: N/A | category: target-absent",
+        "- contract-tests: N/A | category: target-absent",
+        "- property-based-tests: N/A | category: target-absent",
+        "- integration-e2e-split: N/A | category: target-absent",
+        "- coverage: N/A | category: target-absent",
+        "- visual-regression: N/A | category: target-absent",
+        "- performance-spend-budgets: CONDITIONAL | trigger: diff modifies any file",
+        "  under skills/",
+        "- security-scanning: N/A | category: target-absent",
+        "- observability-diagnosability: N/A | category: target-absent",
+        "- lint-format-static-analysis: ALWAYS",
+        "- 2-stage-review: ALWAYS",
+        "- versioning-conventional-commits: ALWAYS",
+        "- documentation-updates: CONDITIONAL | trigger: diff modifies any file",
+        "  under skills/",
+        "- exploratory-testing: CONDITIONAL | trigger: the change's linked issue is",
+        "  a spike or research issue, named as such in its title or labels",
+        "- rollback-release-criteria: N/A | category: covered-elsewhere | git revert",
+        "  of individual files or commits is the standing rollback mechanism",
+        "- definition-of-ready: CONDITIONAL | trigger: the commit type is feat: or",
+        "  the change implements a linked GitHub issue",
+    ]
+
+    LINT_RULING = "- lint-format-static-analysis: ALWAYS"
+
+    def canon_text(self, rulings=None, stamp="Stamp: v1", tail=""):
+        lines = list(self.FRONT_LINES) + list(self.RULINGS if rulings is None else rulings)
+        if stamp is not None:
+            lines.append(stamp)
+        text = "\n".join(lines) + "\n" + tail
+        text = text.replace("{TAXONOMY}", self.TAXONOMY_NAME).replace("{INDEX}", self.INDEX_NAME)
+        return text.encode("ascii")
+
+    def taxonomy_text(self, stamp):
+        return ("# Definition of Done taxonomy\n\n%s\n" % stamp).encode("ascii")
+
+    def build_repo(self, canon=None, taxonomy_stamp="Stamp: v1"):
+        """main plus a feature branch that commits the canon and the default taxonomy."""
+        repo = self.make_branch_repo()
+        files = []
+        if canon is not None:
+            files.append((self.CANON_REL, canon))
+        if taxonomy_stamp is not None:
+            files.append((self.TAXONOMY_REL, self.taxonomy_text(taxonomy_stamp)))
+        for rel, data in files:
+            path = os.path.join(repo, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as handle:
+                handle.write(data)
+            git(repo, "add", "--", rel)
+        git(repo, "commit", "-q", "-m", "feat: add canon fixtures")
+        return repo
+
+    def run_dod(self, repo, *extra):
+        return self.run_cli(["--repo", repo, "--base", "main", *extra])
+
+    def stdout_text(self, result):
+        return result.stdout.decode("ascii", "replace")
+
+    def stdout_lines(self, result):
+        return self.stdout_text(result).splitlines()
+
+    def assert_valid(self, result):
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn("CHECK dod: ok", self.stdout_lines(result))
+        self.assertFalse(
+            any(line.startswith("DOD-MALFORMED") for line in self.stdout_lines(result)),
+            msg=self.stdout_text(result),
+        )
+
+    def assert_malformed(self, result):
+        self.assertEqual(result.returncode, 1, msg=self.stdout_text(result))
+        self.assertTrue(
+            any(line.startswith("DOD-MALFORMED: ") for line in self.stdout_lines(result)),
+            msg=self.stdout_text(result),
+        )
+        self.assertIn("CHECK dod: FAIL", self.stdout_lines(result))
+
+    def test_absent_canon_prints_absent_line_and_passes(self):
+        repo = self.build_repo(canon=None)
+        result = self.run_dod(repo)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn(self.ABSENT_LINE, self.stdout_lines(result))
+
+    def test_valid_canon_copy_passes(self):
+        repo = self.build_repo(canon=self.canon_text())
+        self.assert_valid(self.run_dod(repo))
+
+    def test_equal_two_digit_stamps_pass(self):
+        repo = self.build_repo(
+            canon=self.canon_text(stamp="Stamp: v10"), taxonomy_stamp="Stamp: v10"
+        )
+        self.assert_valid(self.run_dod(repo))
+
+    def test_indented_continuation_belongs_to_preceding_ruling(self):
+        rulings = []
+        for line in self.RULINGS:
+            rulings.append(line)
+            if line == self.LINT_RULING:
+                rulings.append("  this indented text is not a ruling form on its own")
+        repo = self.build_repo(canon=self.canon_text(rulings=rulings))
+        self.assert_valid(self.run_dod(repo))
+
+    def test_absent_taxonomy_skips_newer_check_and_passes(self):
+        repo = self.build_repo(canon=self.canon_text(stamp="Stamp: v10"), taxonomy_stamp=None)
+        self.assert_valid(self.run_dod(repo))
+
+    def test_newer_canon_stamp_than_taxonomy_is_malformed_as_integers(self):
+        repo = self.build_repo(
+            canon=self.canon_text(stamp="Stamp: v10"), taxonomy_stamp="Stamp: v9"
+        )
+        self.assert_malformed(self.run_dod(repo))
+
+    def test_missing_stamp_line_is_malformed(self):
+        repo = self.build_repo(canon=self.canon_text(stamp=None))
+        self.assert_malformed(self.run_dod(repo))
+
+    def test_unparseable_stamp_is_malformed(self):
+        repo = self.build_repo(canon=self.canon_text(stamp="Stamp: vNine"))
+        self.assert_malformed(self.run_dod(repo))
+
+    def test_content_after_stamp_is_malformed(self):
+        repo = self.build_repo(
+            canon=self.canon_text(tail="Closing prose after the stamp.\n")
+        )
+        self.assert_malformed(self.run_dod(repo))
+
+    def test_duplicate_layer_key_is_malformed(self):
+        repo = self.build_repo(canon=self.canon_text(rulings=self.RULINGS + [self.LINT_RULING]))
+        self.assert_malformed(self.run_dod(repo))
+
+    def test_ruling_line_matching_no_closed_form_is_malformed(self):
+        bad = "- lint-format-static-analysis: SOMETIMES"
+        rulings = [bad if line == self.LINT_RULING else line for line in self.RULINGS]
+        repo = self.build_repo(canon=self.canon_text(rulings=rulings))
+        self.assert_malformed(self.run_dod(repo))
+
+    def test_malformed_canon_under_strict_exits_1(self):
+        bad = "- lint-format-static-analysis: SOMETIMES"
+        rulings = [bad if line == self.LINT_RULING else line for line in self.RULINGS]
+        repo = self.build_repo(canon=self.canon_text(rulings=rulings))
+        self.assert_malformed(self.run_dod(repo, "--strict"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,9 +1,11 @@
-"""Hermetic tests for the pre-PR check CLI: argument parsing and exit 2 preconditions.
+"""Hermetic tests for the pre-PR check CLI: argument parsing, exit 2 preconditions,
+the changed-file summary, and the JSON envelope.
 
 Every fixture is a temporary git repository built in setUp. The CLI is run as a
 subprocess through python3 -B, so no test imports the module under test.
 """
 
+import json
 import os
 import shutil
 import subprocess
@@ -170,6 +172,104 @@ class DefaultBaseAndWrapperTest(PrePrCheckTestBase):
         self.assertEqual(result.returncode, 2, msg=result.stderr.decode("ascii", "replace"))
         self.assertEqual(result.stdout, b"")
         self.assertIn(b"plain-wrapper", result.stderr)
+
+
+class ChangedFileSummaryTest(PrePrCheckTestBase):
+    def summary_block(self, result, label):
+        """Return the header line for label and the indented entries under it."""
+        lines = result.stdout.decode("ascii", "replace").splitlines()
+        for index, line in enumerate(lines):
+            if line.startswith(label + ":"):
+                entries = []
+                for entry in lines[index + 1:]:
+                    if not entry.startswith("  "):
+                        break
+                    entries.append(entry.strip())
+                return line, entries
+        return None, []
+
+    def assert_summary(self, result, changed, deleted):
+        """Check the CHANGED block; check the DELETED block when deleted is a list.
+
+        Entries are the ascii() form of each path without the outer quotes, so a
+        path with a newline is expected in its escaped form.
+        """
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        header, entries = self.summary_block(result, "CHANGED")
+        self.assertEqual(header, "CHANGED: %d files" % len(changed))
+        self.assertEqual(entries, sorted(changed))
+        if deleted is not None:
+            header, entries = self.summary_block(result, "DELETED")
+            self.assertEqual(header, "DELETED: %d files" % len(deleted))
+            self.assertEqual(entries, sorted(deleted))
+
+    def assert_json_envelope(self, result):
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        self.assertTrue(is_ascii(result.stdout), msg="JSON envelope must be plain ASCII")
+        try:
+            envelope = json.loads(result.stdout.decode("ascii"))
+        except ValueError as exc:
+            self.fail("stdout is not one JSON object: %s" % exc)
+        self.assertIsInstance(envelope, dict)
+        self.assertEqual(envelope.get("exit"), 0)
+        self.assertIsInstance(envelope.get("checks"), list)
+
+    def test_modified_and_deleted_files_are_listed_in_sorted_sections(self):
+        repo = self.make_repo("delete-modify")
+        self.commit_file(repo, "keep.txt", "keep\n", "feat: keep file")
+        self.commit_file(repo, "gone.txt", "gone\n", "feat: gone file")
+        git(repo, "checkout", "-q", "-b", "feature")
+        self.commit_file(repo, "keep.txt", "changed\n", "feat: change keep file")
+        git(repo, "rm", "-q", "--", "gone.txt")
+        git(repo, "commit", "-q", "-m", "feat: remove gone file")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--head", "feature"])
+        self.assert_summary(result, ["keep.txt"], ["gone.txt"])
+
+    def test_rename_is_listed_as_add_and_delete(self):
+        repo = self.make_repo("rename")
+        self.commit_file(repo, "moved-old.txt", "moved\n", "feat: add file")
+        git(repo, "checkout", "-q", "-b", "feature")
+        git(repo, "mv", "moved-old.txt", "moved-new.txt")
+        git(repo, "commit", "-q", "-m", "feat: rename file")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--head", "feature"])
+        self.assert_summary(result, ["moved-new.txt"], ["moved-old.txt"])
+
+    def test_odd_paths_with_space_quote_and_newline_survive(self):
+        repo = self.make_repo("odd-paths")
+        self.commit_file(repo, "base.txt", "base\n", "feat: base file")
+        git(repo, "checkout", "-q", "-b", "feature")
+        names = ["with space.txt", 'quo"te.txt', "new\nline.txt"]
+        for name in names:
+            self.commit_file(repo, name, "odd\n", "feat: add odd file")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--head", "feature"])
+        self.assert_summary(result, [ascii(name)[1:-1] for name in names], None)
+
+    def test_gitlink_entry_is_skipped(self):
+        repo = self.make_repo("gitlink")
+        self.commit_file(repo, "base.txt", "base\n", "feat: base file")
+        git(repo, "checkout", "-q", "-b", "feature")
+        head_sha = git(repo, "rev-parse", "HEAD").stdout.strip().decode("ascii")
+        git(repo, "update-index", "--add", "--cacheinfo", "160000,%s,sub-module" % head_sha)
+        git(repo, "commit", "-q", "-m", "feat: add submodule pointer")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--head", "feature"])
+        self.assert_summary(result, [], None)
+        self.assertNotIn(b"sub-module", result.stdout)
+
+    def test_zero_changed_files_passes(self):
+        repo = self.make_repo("zero")
+        self.commit_file(repo, "base.txt", "base\n", "feat: base file")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--head", "main"])
+        self.assert_summary(result, [], None)
+
+    def test_json_envelope_parses(self):
+        repo = self.make_branch_repo("json-repo")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--json"])
+        self.assert_json_envelope(result)
+
+    def test_json_with_strict_parses(self):
+        repo = self.make_branch_repo("json-strict-repo")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--json", "--strict"])
+        self.assert_json_envelope(result)
 
 
 if __name__ == "__main__":

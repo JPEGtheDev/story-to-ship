@@ -47,6 +47,25 @@ worktree_rel() {
   printf '.worktrees/agent-%s' "$1"
 }
 
+# branch_resolve HAS BRANCH NAME: set BRANCH_RESOLVED to BRANCH when HAS is 1,
+# else to agent/NAME. A variable, not command output, so a value that ends in
+# a newline reaches the branch-name check unchanged.
+branch_resolve() {
+  if [ "$1" -eq 1 ]; then
+    BRANCH_RESOLVED="$2"
+  else
+    BRANCH_RESOLVED="agent/$3"
+  fi
+}
+
+# need_value SUB FLAG ARGC: exit 2 when fewer than 2 arguments remain (ARGC
+# is the count left, flag included), so FLAG has no value.
+need_value() {
+  if [ "$3" -lt 2 ]; then
+    die 2 "$1: missing value for $2"
+  fi
+}
+
 # create_parse ARGS...: set the CREATE_* variables from the create arguments.
 # Flags may come before or after the name. Exits 2 on an unknown option, a
 # flag without a value, a second positional argument or a missing name.
@@ -61,9 +80,7 @@ create_parse() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --base | --branch | --repo)
-        if [ $# -lt 2 ]; then
-          die 2 "create: missing value for $1"
-        fi
+        need_value create "$1" $#
         case "$1" in
           --base)
             CREATE_BASE="$2"
@@ -124,11 +141,8 @@ create_check_location() {
 
 # create_check_branch: the branch name must be valid and not yet present.
 create_check_branch() {
-  if [ "$CREATE_HAS_BRANCH" -eq 1 ]; then
-    CREATE_BRANCH_NAME="$CREATE_BRANCH"
-  else
-    CREATE_BRANCH_NAME="agent/$CREATE_NAME"
-  fi
+  branch_resolve "$CREATE_HAS_BRANCH" "$CREATE_BRANCH" "$CREATE_NAME"
+  CREATE_BRANCH_NAME="$BRANCH_RESOLVED"
   if ! git -C "$CREATE_TOP" check-ref-format --branch "$CREATE_BRANCH_NAME" >/dev/null 2>&1; then
     die 1 "create: invalid branch name: $(printf '%q' "$CREATE_BRANCH_NAME")"
   fi
@@ -230,9 +244,7 @@ clean_parse() {
         shift
         ;;
       --branch | --checkout | --repo)
-        if [ $# -lt 2 ]; then
-          die 2 "clean: missing value for $1"
-        fi
+        need_value clean "$1" $#
         case "$1" in
           --branch)
             CLEAN_BRANCH="$2"
@@ -311,11 +323,8 @@ clean_check_worktree() {
 # clean_check_branch: the branch (--branch, default agent/<name>) must exist.
 # Sets CLEAN_BRANCH_NAME.
 clean_check_branch() {
-  if [ "$CLEAN_HAS_BRANCH" -eq 1 ]; then
-    CLEAN_BRANCH_NAME="$CLEAN_BRANCH"
-  else
-    CLEAN_BRANCH_NAME="agent/$CLEAN_NAME"
-  fi
+  branch_resolve "$CLEAN_HAS_BRANCH" "$CLEAN_BRANCH" "$CLEAN_NAME"
+  CLEAN_BRANCH_NAME="$BRANCH_RESOLVED"
   if ! git -C "$CLEAN_CHECKOUT" show-ref --verify --quiet "refs/heads/$CLEAN_BRANCH_NAME"; then
     die 1 "clean: no such branch: $(printf '%q' "$CLEAN_BRANCH_NAME")"
   fi
@@ -546,9 +555,7 @@ readset_parse() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --paths-file | --brief)
-        if [ $# -lt 2 ]; then
-          die 2 "check-readset: missing value for $1"
-        fi
+        need_value check-readset "$1" $#
         readset_take "$1" "$2"
         shift 2
         ;;

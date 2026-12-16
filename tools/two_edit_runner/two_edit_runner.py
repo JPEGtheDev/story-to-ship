@@ -2,6 +2,7 @@
 
 import argparse
 import difflib
+import fnmatch
 import hashlib
 import json
 import os
@@ -13,6 +14,9 @@ import sys
 import tempfile
 
 TAIL_LINES = 40
+
+DEFAULT_MANIFEST = os.path.join(".story-to-ship", "test-commands.json")
+NO_TEST_CMD = "no test command: give --test-cmd"
 
 REQUIRED_FIELDS = {
     "schema_version": str,
@@ -277,6 +281,69 @@ def git_or_raise(repo: str, *args: str) -> str:
     return output
 
 
+def manifest_rule_problem(rule) -> bool:
+    return not (
+        isinstance(rule, dict)
+        and isinstance(rule.get("glob"), str)
+        and isinstance(rule.get("cmd"), str)
+    )
+
+
+def manifest_rules(path: str, data):
+    """Return (rules, problem) from parsed manifest data."""
+    if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
+        return None, (
+            "manifest " + path + ': top level must be an object with a "rules" list'
+        )
+    for index, rule in enumerate(data["rules"]):
+        if manifest_rule_problem(rule):
+            return None, (
+                "manifest " + path + ": rule " + str(index)
+                + " must be an object with string glob and cmd"
+            )
+    return data["rules"], None
+
+
+def load_manifest(path: str):
+    """Return (rules, problem) read from the manifest file at path."""
+    try:
+        raw = read_bytes(path)
+    except OSError as exc:
+        return None, "manifest " + path + " cannot be read: " + str(exc)
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except ValueError as exc:
+        return None, "manifest " + path + " is malformed JSON: " + str(exc)
+    return manifest_rules(path, data)
+
+
+def first_matching_cmd(rules: list, target: str):
+    for rule in rules:
+        if fnmatch.fnmatchcase(target, rule["glob"]):
+            return rule["cmd"]
+    return None
+
+
+def resolve_test_cmd(test_cmd, manifest_path, repo: str, target: str):
+    """Return (cmd, problem): --test-cmd, else the first matching manifest rule."""
+    if test_cmd:
+        return test_cmd, None
+    if manifest_path is None:
+        default = os.path.join(repo, DEFAULT_MANIFEST)
+        if not os.path.isfile(default):
+            return None, NO_TEST_CMD
+        manifest_path = default
+    rules, problem = load_manifest(manifest_path)
+    if problem is not None:
+        return None, problem
+    cmd = first_matching_cmd(rules, target)
+    if cmd is None:
+        return None, (
+            "manifest " + manifest_path + ": no manifest rule matches " + target
+        )
+    return cmd, None
+
+
 def option_problem(opts):
     """Check options that need no repo; return a message or None."""
     has_pair = opts.replace_old is not None and opts.replace_new is not None
@@ -290,8 +357,6 @@ def option_problem(opts):
         return "patch not supported yet"
     if opts.in_place:
         return "in-place not supported yet"
-    if not opts.test_cmd:
-        return "no test command: give --test-cmd"
     if opts.replace_old == "":
         return "--replace-old must not be empty"
     if opts.expect_fail_regex is not None:
@@ -483,6 +548,10 @@ def run_in_repo(opts) -> int:
     problem = repo_problem(opts, repo)
     if problem is not None:
         return fail(problem, 2)
+    cmd, problem = resolve_test_cmd(opts.test_cmd, opts.manifest, repo, opts.target)
+    if problem is not None:
+        return fail(problem, 2)
+    opts.test_cmd = cmd
     status = git_or_raise(repo, "status", "--porcelain", "--untracked-files=no")
     if status:
         dirty = "; ".join(status.splitlines())

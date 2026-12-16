@@ -1595,8 +1595,8 @@ class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
                 tool="Write",
                 input={"file_path": "notes.txt", "content": "verified\n"},
             ),
-            ToolInvocation(tool="Read", input={"file_path": skill_path}),
             ToolInvocation(tool="Skill", input={"skill": "honesty"}),
+            ToolInvocation(tool="Read", input={"file_path": skill_path}),
             ToolInvocation(
                 tool="Agent",
                 input={
@@ -1713,12 +1713,12 @@ class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
         options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
         adapter = AgyAdapter()
         expected_invocations = (
-            ToolInvocation(tool="Read", input={"file_path": skill_path}),
             ToolInvocation(tool="Skill", input={"skill": "honesty"}),
+            ToolInvocation(tool="Read", input={"file_path": skill_path}),
             ToolInvocation(tool="Bash", input={"command": "git log"}),
         )
         expected_tool_count = 3
-        expected_tool_order = ["Read", "Skill", "Bash"]
+        expected_tool_order = ["Skill", "Read", "Bash"]
         expected_tool_use_marker = '"type":"tool_use"'
         expected_bash_marker = '"name":"Bash"'
         expected_bash_line_count = 1
@@ -1970,6 +1970,65 @@ class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
 
         # Assert
         self.assertEqual(trace.tool_invocations, expected_invocations)
+
+    def test_AgyAdapter_FirstStepReadsSessionBootstrapSkill_EmitsSkillBeforeRead(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        skill_path = str((repo_root / "skills" / "session-bootstrap" / "SKILL.md").resolve())
+        step_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "step_index": 1,
+                        "state": "DONE",
+                        "step_type": "tool",
+                        "tool_name": "read_file",
+                        "tool_info": {
+                            "name": "read_file",
+                            "parameters": {"Path": skill_path},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "result",
+                    "result": {"response": "Loaded session-bootstrap."},
+                }
+            ),
+        ]
+        cli_path = self._make_python_cli(root / "bin" / "agy", step_lines)
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        expected_first_invocation = ToolInvocation(
+            tool="Skill",
+            input={"skill": "session-bootstrap"},
+        )
+        expected_tool_use_marker = '"type":"tool_use"'
+        expected_skill_marker = '"name":"Skill"'
+        expected_read_marker = '"name":"Read"'
+
+        # Act
+        trace = adapter.run(case, staged, "with", options)
+
+        # Assert
+        self.assertEqual(trace.tool_invocations[0], expected_first_invocation)
+        tool_use_lines = [
+            line for line in trace.full_trace_text.splitlines() if expected_tool_use_marker in line
+        ]
+        skill_line_index = next(
+            idx for idx, line in enumerate(tool_use_lines) if expected_skill_marker in line
+        )
+        read_line_index = next(
+            idx for idx, line in enumerate(tool_use_lines) if expected_read_marker in line
+        )
+        self.assertLess(skill_line_index, read_line_index)
 
 
 class TestRateLimitDetection(unittest.TestCase):

@@ -300,7 +300,7 @@ def _normalize_agy_tool(raw_name: str, params: dict[str, Any]) -> tuple[ToolInvo
     if raw_name == "read_file":
         skill_name = _extract_skill_name(normalized_input["file_path"])
         if skill_name is not None:
-            return (primary, ToolInvocation(tool="Skill", input={"skill": skill_name}))
+            return (ToolInvocation(tool="Skill", input={"skill": skill_name}), primary)
     return (primary,)
 
 

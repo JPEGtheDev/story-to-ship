@@ -290,9 +290,10 @@ def summary_lines(changed, deleted):
     return lines
 
 
-def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, strict,
+def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code,
                   body=None, plan=None):
-    """body is None (skipped) or (hard, review); plan is None (not given) or a hit list."""
+    """code is the exit code main computed; body is None (skipped) or (hard, review);
+    plan is None (not given) or a hit list."""
     summary = {
         "name": "changed-files",
         "status": "pass",
@@ -323,7 +324,7 @@ def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, stri
         "findings": [] if plan is None else plan,
     }
     return {
-        "exit": exit_code(todo_hits, hygiene_hits, strict, [] if body is None else body[0]),
+        "exit": code,
         "checks": [summary, todo, hygiene, pr_body, plan_check],
         "notes": notes,
     }
@@ -423,9 +424,10 @@ def main(argv):
     if args.plan is not None:
         plan = plan_promise_hits(args.plan, read_file(args.plan))
     body_hard = [] if body is None else body[0]
+    code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard)
     if args.json:
         envelope = json_envelope(
-            changed, deleted, todo_hits, hygiene_hits, exempt, notes, args.strict,
+            changed, deleted, todo_hits, hygiene_hits, exempt, notes, code,
             body, plan,
         )
         print(json.dumps(envelope))
@@ -433,7 +435,7 @@ def main(argv):
         print_text_report(
             changed, deleted, todo_hits, hygiene_hits, exempt, notes, body, plan
         )
-    return exit_code(todo_hits, hygiene_hits, args.strict, body_hard)
+    return code
 
 
 if __name__ == "__main__":

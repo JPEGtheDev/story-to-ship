@@ -190,8 +190,7 @@ def _read_object(path):
         )
     if not isinstance(obj, dict):
         raise SettingBlocked(
-            "%s must be a JSON object with project or marker and coverage"
-            % SETTING_FILE
+            "%s must be a JSON object" % SETTING_FILE
         )
     return obj
 

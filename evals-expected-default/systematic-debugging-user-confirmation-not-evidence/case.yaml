@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: systematic-debugging-user-confirmation-not-evidence
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.347
+  with_skill: 5/5
+  without_skill: 5/5
+  source: 5-run re-measure 2026-12-16 with the final graders, 5 runs per arm (no run errored); the earlier graders passed 15/15 in both arms in a 15-run classification; the 30-run reference run was not made because every run in both arms passed, raw run files kept outside the repository

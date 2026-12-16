@@ -56,9 +56,12 @@ def proof_digest(payload: dict) -> str:
     return hashlib.sha256(text.encode("ascii")).hexdigest()
 
 
+def ascii_text(text: str) -> str:
+    return text.encode("ascii", "backslashreplace").decode("ascii")
+
+
 def diagnose(message: str, command: str = "verify") -> None:
-    safe = message.encode("ascii", "backslashreplace").decode("ascii")
-    sys.stderr.write("two-edit-runner: " + command + ": " + safe + "\n")
+    sys.stderr.write("two-edit-runner: " + command + ": " + ascii_text(message) + "\n")
 
 
 def git_output(repo: str, *args: str):
@@ -239,10 +242,6 @@ def verify_proof(proof_path: str, repo: str = ".", expect_fail_regex=None) -> in
     for field, message in errors:
         diagnose(f"{field}: {message}")
     return 1 if errors else 0
-
-
-def ascii_text(text: str) -> str:
-    return text.encode("ascii", "backslashreplace").decode("ascii")
 
 
 def tail_text(raw: bytes) -> str:
@@ -513,10 +512,15 @@ def run_mutated(opts, copy: str, path: str, original: bytes, mutated_text: str):
         write_bytes(path, original)
 
 
+def prepare_copy(repo: str, copy: str):
+    """Build the isolated copy and return the repo HEAD it was built from."""
+    build_isolated_copy(repo, copy)
+    return git_or_raise(repo, "rev-parse", "HEAD").strip()
+
+
 def mutate_and_record(opts, repo: str, work: str) -> int:
     copy = os.path.join(work, "copy")
-    build_isolated_copy(repo, copy)
-    head = git_or_raise(repo, "rev-parse", "HEAD").strip()
+    head = prepare_copy(repo, copy)
     path = os.path.join(copy, opts.target)
     original = read_bytes(path)
     original_text = original.decode("utf-8")
@@ -540,11 +544,27 @@ def mutate_and_record(opts, repo: str, work: str) -> int:
     return 0
 
 
-def run_in_repo(opts) -> int:
-    top = git_output(opts.repo, "rev-parse", "--show-toplevel")
+def resolve_repo_root(repo: str):
+    """Return (root, problem) for the git toplevel that contains repo."""
+    top = git_output(repo, "rev-parse", "--show-toplevel")
     if top is None:
-        return fail("not a git repository: " + opts.repo, 2)
-    repo = top.strip()
+        return None, "not a git repository: " + repo
+    return top.strip(), None
+
+
+def tree_problem(repo: str):
+    """Return a message when tracked files have uncommitted edits, else None."""
+    status = git_or_raise(repo, "status", "--porcelain", "--untracked-files=no")
+    if status:
+        dirty = "; ".join(status.splitlines())
+        return "tracked files have uncommitted edits: " + dirty
+    return None
+
+
+def run_in_repo(opts) -> int:
+    repo, problem = resolve_repo_root(opts.repo)
+    if problem is not None:
+        return fail(problem, 2)
     problem = repo_problem(opts, repo)
     if problem is not None:
         return fail(problem, 2)
@@ -552,10 +572,9 @@ def run_in_repo(opts) -> int:
     if problem is not None:
         return fail(problem, 2)
     opts.test_cmd = cmd
-    status = git_or_raise(repo, "status", "--porcelain", "--untracked-files=no")
-    if status:
-        dirty = "; ".join(status.splitlines())
-        return fail("tracked files have uncommitted edits: " + dirty, 1)
+    problem = tree_problem(repo)
+    if problem is not None:
+        return fail(problem, 1)
     work = tempfile.mkdtemp(prefix="two-edit-run-")
     try:
         return mutate_and_record(opts, repo, work)
@@ -573,7 +592,7 @@ def run_mutation(opts) -> int:
         return fail(str(exc), 2)
 
 
-def main(argv=None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command", required=True)
     run = subparsers.add_parser("run", help="mutate a target and record a proof")
@@ -592,7 +611,11 @@ def main(argv=None) -> int:
     verify.add_argument("--proof", required=True)
     verify.add_argument("--repo", default=".")
     verify.add_argument("--expect-fail-regex", default=None)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
     if args.command == "run":
         return run_mutation(args)
     return verify_proof(

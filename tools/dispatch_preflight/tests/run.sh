@@ -274,9 +274,9 @@ test_create() {
   repo="$root/default-head"
   ignored_repo "$repo" ".worktrees/"
   git -C "$repo" branch -m trunk
-  run_from "$elsewhere" create d3 --repo "$repo"
-  check_created "default base (no origin/main)" "$repo" d3 agent/d3 "$(fallback_warning HEAD)"
-  assert_worktree_tip "default base (no origin/main): branch tip" "$repo" d3 \
+  run_from "$elsewhere" create default-base-head --repo "$repo"
+  check_created "default base (no origin/main)" "$repo" default-base-head agent/default-base-head "$(fallback_warning HEAD)"
+  assert_worktree_tip "default base (no origin/main): branch tip" "$repo" default-base-head \
     "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
 
   # Default base with refs/remotes/origin/main at an older commit.
@@ -284,24 +284,24 @@ test_create() {
   ignored_repo "$repo" ".worktrees/"
   older="$(git -C "$repo" rev-parse HEAD~1 2>/dev/null)"
   git -C "$repo" update-ref refs/remotes/origin/main "$older"
-  run_from "$elsewhere" create d3b --repo "$repo"
-  check_created "default base (origin/main)" "$repo" d3b agent/d3b
-  assert_worktree_tip "default base (origin/main): branch tip" "$repo" d3b "$older"
+  run_from "$elsewhere" create default-base-origin --repo "$repo"
+  check_created "default base (origin/main)" "$repo" default-base-origin agent/default-base-origin
+  assert_worktree_tip "default base (origin/main): branch tip" "$repo" default-base-origin "$older"
 
   # Detached HEAD base.
   repo="$root/detached"
   ignored_repo "$repo" ".worktrees/"
   git -C "$repo" branch -m trunk
   git -C "$repo" checkout -q --detach
-  run_from "$elsewhere" create d4 --repo "$repo"
-  check_created "detached HEAD base" "$repo" d4 agent/d4 "$(fallback_warning HEAD)"
+  run_from "$elsewhere" create detached-head --repo "$repo"
+  check_created "detached HEAD base" "$repo" detached-head agent/detached-head "$(fallback_warning HEAD)"
 
   # Custom branch name; the worktree directory keeps the agent-<name> form.
   repo="$root/custom-branch"
   ignored_repo "$repo" ".worktrees/"
   git -C "$repo" branch -m trunk
-  run_from "$elsewhere" create c5 --branch feature/x/y --repo "$repo"
-  check_created "custom branch" "$repo" c5 feature/x/y "$(fallback_warning HEAD)"
+  run_from "$elsewhere" create custom-branch --branch feature/x/y --repo "$repo"
+  check_created "custom branch" "$repo" custom-branch feature/x/y "$(fallback_warning HEAD)"
 
   # Failure contract rows that need only a plain ignored repository.
   repo="$root/fail-args"
@@ -395,6 +395,18 @@ test_create_default_base() {
   check_created "explicit --base HEAD" "$repo" b4 agent/b4
   assert_worktree_tip "explicit --base HEAD: branch tip" "$repo" b4 \
     "$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
+
+  # Case 5: a local branch named origin/main at HEAD sits beside
+  # refs/remotes/origin/main at HEAD~1. The default base is the remote-tracking
+  # ref, so the worktree starts at HEAD~1, not at the local branch.
+  repo="$root/ambiguous-origin"
+  ignored_repo "$repo" ".worktrees/"
+  older="$(git -C "$repo" rev-parse HEAD~1 2>/dev/null)"
+  git -C "$repo" update-ref refs/remotes/origin/main "$older"
+  git -C "$repo" branch origin/main HEAD
+  run_from "$elsewhere" create b5 --repo "$repo"
+  check_created "default base (local origin/main beside remote-tracking)" "$repo" b5 agent/b5
+  assert_worktree_tip "default base (local origin/main beside remote-tracking): branch tip" "$repo" b5 "$older"
 }
 
 # readonly_skip_reason REPO: prints why the read-only .worktrees cases cannot
@@ -405,6 +417,15 @@ readonly_skip_reason() {
   elif mkdir "$1/.worktrees/probe" 2>/dev/null; then
     rmdir "$1/.worktrees/probe"
     printf 'mode 555 does not block writes here'
+  fi
+}
+
+# unreadable_skip_reason: prints why a mode 000 fixture cannot make a file
+# unreadable (running as root, where reads always succeed); prints nothing
+# when it can.
+unreadable_skip_reason() {
+  if [ "$(id -u)" -eq 0 ]; then
+    printf 'running as root, mode 000 does not block reads'
   fi
 }
 
@@ -540,7 +561,7 @@ test_clean() {
   # Clean worktree and branch agent/rev-1 at HEAD, run from
   # inside the repository (default --repo) with --require-clean and
   # --force-branch.
-  repo="$root/ac5"
+  repo="$root/clean-rev1"
   clean_fixture "$repo" rev-1
   run_from "$repo" clean rev-1 --require-clean --force-branch
   check_clean_removed "removal of a clean worktree" "$repo" rev-1 agent/rev-1
@@ -622,6 +643,36 @@ test_clean() {
   run_from "$elsewhere" clean un1 --repo "$repo" --force-branch
   check_clean_removed "unmerged with --force-branch" "$repo" un1 agent/un1
 
+  # Branch checked out in another worktree: the branch main is checked out in
+  # the repository, while the worktree agent-ce1 is on agent/ce1. git refuses
+  # to delete a branch checked out elsewhere with -d or -D, so clean refuses
+  # with and without --force-branch, before any change.
+  repo="$root/checked-out-elsewhere"
+  clean_fixture "$repo" ce1
+  ce_main="$(git -C "$repo" branch --show-current)"
+  expect_clean_failure "branch checked out in another worktree" 1 "checked out in another worktree" \
+    "$repo" ce1 --branch "$ce_main" --repo "$repo"
+  check_clean_intact "branch checked out in another worktree" "$repo" ce1 "$ce_main"
+  expect_clean_failure "branch checked out in another worktree, --force-branch" 1 "checked out in another worktree" \
+    "$repo" ce1 --branch "$ce_main" --repo "$repo" --force-branch
+  check_clean_intact "branch checked out in another worktree, --force-branch" "$repo" ce1 "$ce_main"
+
+  # Upstream rule: agent/ub1 has an upstream at the first commit, and a second
+  # commit merged into HEAD but not pushed. git branch -d compares with the
+  # upstream and refuses, so clean refuses before any change.
+  repo="$root/upstream-unmerged"
+  clean_fixture "$repo" ub1
+  git init -q --bare "$root/upstream-unmerged-origin.git"
+  git -C "$repo" remote add origin "$root/upstream-unmerged-origin.git"
+  git -C "$repo/.worktrees/agent-ub1" push -q -u origin agent/ub1
+  printf 'more\n' >"$repo/.worktrees/agent-ub1/more.txt"
+  git -C "$repo/.worktrees/agent-ub1" add more.txt
+  git -C "$repo/.worktrees/agent-ub1" commit -q -m "unpushed work"
+  git -C "$repo" merge -q --ff-only agent/ub1
+  expect_clean_failure "merged into HEAD, not into upstream" 1 "branch is not fully merged" \
+    "$repo" ub1 --repo "$repo"
+  check_clean_intact "merged into HEAD, not into upstream" "$repo" ub1 agent/ub1
+
   # Argument and name failures, on a repository with a live worktree rev-1.
   repo="$root/fail-args"
   clean_fixture "$repo" rev-1
@@ -674,7 +725,7 @@ test_clean() {
 # Fixtures are written into SCRATCH/prompt; the real repository is untouched.
 test_check_prompt() {
   local dir="$SCRATCH/prompt"
-  local f g h i utf8_locale expected ok lines n first_out
+  local f g h i utf8_locale expected ok lines n first_out reason
 
   mkdir -p "$dir"
 
@@ -911,6 +962,24 @@ test_check_prompt() {
     "$(printf '%s\n' "$f:2: word-token" "1 hits")"
   assert_stderr_empty "no trailing newline: stderr"
 
+  # Unreadable prompt file: exit 1 before any scan, so no hits line and no
+  # grep error reaches the output; one stderr line names the file.
+  f="$dir/unreadable.md"
+  printf '%s\n' "TODO" >"$f"
+  reason="$(unreadable_skip_reason)"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: check-prompt unreadable file: %s\n' "$reason"
+  else
+    chmod 000 "$f"
+    run_script check-prompt "$f"
+    chmod 644 "$f"
+    assert_status "unreadable prompt file: exit status" 1
+    assert_stdout_empty "unreadable prompt file: stdout"
+    assert_one_error_line check-prompt "unreadable prompt file"
+    assert_stderr_contains "unreadable prompt file: stderr reason" "cannot read"
+    assert_stderr_contains "unreadable prompt file: stderr names file" "$f"
+  fi
+
   # Argument errors: stdout empty, one stderr line with the prefix, exit 2.
   f="$dir/clean.md"
   run_script check-prompt
@@ -953,15 +1022,15 @@ test_check_prompt() {
 # Fixtures are written into SCRATCH/readset; the real repository is untouched.
 test_check_readset() {
   local dir="$SCRATCH/readset"
-  local paths b1 b2 m1 m2 e e2 c good miss first_out
+  local paths b1 b2 m1 m2 e e2 c good miss first_out reason
 
   mkdir -p "$dir"
 
   # readset success: two paths, two briefs that each hold both.
-  paths="$dir/ac4-ok.paths"
+  paths="$dir/readset-ok.paths"
   printf '%s\n' "skills/a.md" "skills/b.md" >"$paths"
-  b1="$dir/ac4-ok-1.md"
-  b2="$dir/ac4-ok-2.md"
+  b1="$dir/readset-ok-1.md"
+  b2="$dir/readset-ok-2.md"
   printf '%s\n' "uses skills/a.md" "and skills/b.md" >"$b1"
   printf '%s\n' "skills/b.md then skills/a.md" >"$b2"
   run_script check-readset --paths-file "$paths" --brief "$b1" --brief "$b2"
@@ -970,9 +1039,9 @@ test_check_readset() {
   assert_stderr_empty "readset success: stderr"
 
   # readset failure: one brief lacks one path.
-  paths="$dir/ac4-fail.paths"
+  paths="$dir/readset-fail.paths"
   printf '%s\n' "skills/a.md" "skills/b.md" >"$paths"
-  b1="$dir/ac4-fail-1.md"
+  b1="$dir/readset-fail-1.md"
   printf '%s\n' "skills/a.md" >"$b1"
   run_script check-readset --paths-file "$paths" --brief "$b1"
   assert_status "readset one path missing: exit status" 1
@@ -982,10 +1051,10 @@ test_check_readset() {
 
   # readset failure: two briefs each missing a different path, one missing two.
   # Briefs are given m2 then m1, so brief order must follow the command line.
-  paths="$dir/ac4-multi.paths"
+  paths="$dir/readset-multi.paths"
   printf '%s\n' "skills/a.md" "skills/b.md" "skills/c.md" >"$paths"
-  m1="$dir/ac4-multi-1.md"
-  m2="$dir/ac4-multi-2.md"
+  m1="$dir/readset-multi-1.md"
+  m2="$dir/readset-multi-2.md"
   printf '%s\n' "skills/b.md" "skills/c.md" >"$m1"
   printf '%s\n' "skills/a.md" >"$m2"
   run_script check-readset --paths-file "$paths" --brief "$m2" --brief "$m1"
@@ -1103,7 +1172,7 @@ test_check_readset() {
   assert_stderr_empty "match empty brief: stderr"
 
   # Flag order: the same flags in another order give the same result.
-  paths="$dir/ac4-multi.paths"
+  paths="$dir/readset-multi.paths"
   run_script check-readset --paths-file "$paths" --brief "$m2" --brief "$m1"
   assert_status "flag order paths first: exit status" 1
   first_out="$RUN_STDOUT"
@@ -1111,6 +1180,43 @@ test_check_readset() {
   assert_status "flag order paths last: exit status" 1
   assert_equals "flag order: same stdout" "$RUN_STDOUT" "$first_out"
   assert_stderr_empty "flag order: stderr"
+
+  # Unreadable brief: exit 1 from the validation phase, so stdout stays empty
+  # and one stderr line says the file cannot be read.
+  paths="$dir/readset-unreadable.paths"
+  printf '%s\n' "skills/a.md" >"$paths"
+  b1="$dir/readset-unreadable-brief.md"
+  printf '%s\n' "skills/a.md" >"$b1"
+  reason="$(unreadable_skip_reason)"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: check-readset unreadable brief: %s\n' "$reason"
+  else
+    chmod 000 "$b1"
+    run_script check-readset --paths-file "$paths" --brief "$b1"
+    chmod 644 "$b1"
+    assert_status "unreadable brief: exit status" 1
+    assert_stdout_empty "unreadable brief: stdout"
+    assert_one_error_line check-readset "unreadable brief"
+    assert_stderr_contains "unreadable brief: stderr reason" "cannot read"
+  fi
+
+  # Unreadable paths file: exit 2 as an argument error, one stderr line that
+  # says the file cannot be read.
+  b1="$dir/readset-unreadable-paths-brief.md"
+  printf '%s\n' "skills/a.md" >"$b1"
+  paths="$dir/readset-unreadable-paths.paths"
+  printf '%s\n' "skills/a.md" >"$paths"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: check-readset unreadable paths file: %s\n' "$reason"
+  else
+    chmod 000 "$paths"
+    run_script check-readset --paths-file "$paths" --brief "$b1"
+    chmod 644 "$paths"
+    assert_status "unreadable paths file: exit status" 2
+    assert_stdout_empty "unreadable paths file: stdout"
+    assert_one_error_line check-readset "unreadable paths file"
+    assert_stderr_contains "unreadable paths file: stderr reason" "cannot read"
+  fi
 
   # Argument errors: stdout empty, one stderr line with the prefix, exit 2.
   good="$dir/args-good.md"
@@ -1206,7 +1312,7 @@ test_check_readset() {
   assert_stderr_contains "arg good plus missing brief: stderr reason" "no such file"
 }
 
-# Test list: later todos append their test function names here.
+# Test list: each test function name is appended here.
 TESTS=(
   test_dispatcher_usage
   test_create

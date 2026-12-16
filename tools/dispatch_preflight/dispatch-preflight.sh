@@ -176,7 +176,7 @@ resolves_commit() {
 # to the label shown in the warning.
 create_default_base() {
   if resolves_commit "$CREATE_TOP" refs/remotes/origin/main; then
-    CREATE_BASE_REF="origin/main"
+    CREATE_BASE_REF="refs/remotes/origin/main"
   elif resolves_commit "$CREATE_TOP" refs/heads/main; then
     CREATE_BASE_REF="refs/heads/main"
     CREATE_FALLBACK_REF="main"
@@ -288,6 +288,7 @@ clean_validate() {
   clean_check_worktree
   clean_check_branch
   clean_check_clean
+  clean_check_elsewhere
   clean_check_merged
 }
 
@@ -338,11 +339,30 @@ clean_check_clean() {
   fi
 }
 
+# clean_check_elsewhere: the branch must not be checked out in another
+# worktree. git branch -d and -D both refuse that, with or without
+# --force-branch, so the refusal is made here, before any change.
+clean_check_elsewhere() {
+  local where
+  where="$(git -C "$CLEAN_CHECKOUT" for-each-ref --format='%(worktreepath)' "refs/heads/$CLEAN_BRANCH_NAME")"
+  if [ -n "$where" ] && [ "$where" != "$CLEAN_WORKTREE" ]; then
+    die 1 "clean: branch is checked out in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$where")"
+  fi
+}
+
 # clean_check_merged: unless --force-branch, the branch tip must be an
-# ancestor of the checkout's HEAD, the condition under which branch -d runs.
+# ancestor of the branch's upstream when the upstream resolves to a commit,
+# else of the checkout's HEAD. This is the rule git branch -d applies.
 clean_check_merged() {
-  if [ "$CLEAN_FORCE_BRANCH" -eq 0 ] &&
-    ! git -C "$CLEAN_CHECKOUT" merge-base --is-ancestor "refs/heads/$CLEAN_BRANCH_NAME" HEAD; then
+  local upstream target="HEAD"
+  if [ "$CLEAN_FORCE_BRANCH" -eq 1 ]; then
+    return 0
+  fi
+  upstream="$(git -C "$CLEAN_CHECKOUT" for-each-ref --format='%(upstream)' "refs/heads/$CLEAN_BRANCH_NAME")"
+  if [ -n "$upstream" ] && resolves_commit "$CLEAN_CHECKOUT" "$upstream"; then
+    target="$upstream"
+  fi
+  if ! git -C "$CLEAN_CHECKOUT" merge-base --is-ancestor "refs/heads/$CLEAN_BRANCH_NAME" "$target"; then
     die 1 "clean: branch is not fully merged: $(printf '%q' "$CLEAN_BRANCH_NAME") (use --force-branch to delete it anyway)"
   fi
 }
@@ -419,6 +439,15 @@ check_path() {
   fi
 }
 
+# check_readable SUB CODE PATH: exit CODE unless PATH can be read. SUB labels
+# the error line with the subcommand that refused it. Checked up front, so a
+# file that cannot be read never reaches a scan that would hide the failure.
+check_readable() {
+  if ! [ -r "$3" ]; then
+    die "$2" "$1: cannot read $(printf '%q' "$3")"
+  fi
+}
+
 # check_validate: every argument error, checked before any file is scanned.
 check_validate() {
   local path
@@ -427,6 +456,7 @@ check_validate() {
   fi
   for path in "${CHECK_FILES[@]}"; do
     check_path check-prompt "$path"
+    check_readable check-prompt 1 "$path"
   done
 }
 
@@ -599,8 +629,10 @@ readset_validate() {
     die 2 "check-readset: missing --brief"
   fi
   check_path check-readset "$READSET_PATHS_FILE"
+  check_readable check-readset 2 "$READSET_PATHS_FILE"
   for brief in "${READSET_BRIEFS[@]}"; do
     check_path check-readset "$brief"
+    check_readable check-readset 1 "$brief"
   done
   readset_load "$READSET_PATHS_FILE"
   if [ "${#READSET_PATHS[@]}" -eq 0 ]; then

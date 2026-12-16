@@ -949,6 +949,263 @@ test_check_prompt() {
   assert_stderr_contains "arg good plus missing: stderr reason" "no such file"
 }
 
+# test_check_readset: the check-readset subcommand against the readset contract.
+# Fixtures are written into SCRATCH/readset; the real repository is untouched.
+test_check_readset() {
+  local dir="$SCRATCH/readset"
+  local paths b1 b2 m1 m2 e e2 c good miss first_out
+
+  mkdir -p "$dir"
+
+  # AC4 success: two paths, two briefs that each hold both.
+  paths="$dir/ac4-ok.paths"
+  printf '%s\n' "skills/a.md" "skills/b.md" >"$paths"
+  b1="$dir/ac4-ok-1.md"
+  b2="$dir/ac4-ok-2.md"
+  printf '%s\n' "uses skills/a.md" "and skills/b.md" >"$b1"
+  printf '%s\n' "skills/b.md then skills/a.md" >"$b2"
+  run_script check-readset --paths-file "$paths" --brief "$b1" --brief "$b2"
+  assert_status "AC4 success: exit status" 0
+  assert_stdout_equals "AC4 success: stdout" "0 missing"
+  assert_stderr_empty "AC4 success: stderr"
+
+  # AC4 failure: one brief lacks one path.
+  paths="$dir/ac4-fail.paths"
+  printf '%s\n' "skills/a.md" "skills/b.md" >"$paths"
+  b1="$dir/ac4-fail-1.md"
+  printf '%s\n' "skills/a.md" >"$b1"
+  run_script check-readset --paths-file "$paths" --brief "$b1"
+  assert_status "AC4 one path missing: exit status" 1
+  assert_stdout_equals "AC4 one path missing: stdout" \
+    "$(printf '%s\n' "$b1: skills/b.md" "1 missing")"
+  assert_stderr_empty "AC4 one path missing: stderr"
+
+  # AC4 failure: two briefs each missing a different path, one missing two.
+  # Briefs are given m2 then m1, so brief order must follow the command line.
+  paths="$dir/ac4-multi.paths"
+  printf '%s\n' "skills/a.md" "skills/b.md" "skills/c.md" >"$paths"
+  m1="$dir/ac4-multi-1.md"
+  m2="$dir/ac4-multi-2.md"
+  printf '%s\n' "skills/b.md" "skills/c.md" >"$m1"
+  printf '%s\n' "skills/a.md" >"$m2"
+  run_script check-readset --paths-file "$paths" --brief "$m2" --brief "$m1"
+  assert_status "AC4 two briefs missing: exit status" 1
+  assert_stdout_equals "AC4 two briefs missing: stdout" \
+    "$(printf '%s\n' "$m2: skills/b.md" "$m2: skills/c.md" "$m1: skills/a.md" "3 missing")"
+  assert_stderr_empty "AC4 two briefs missing: stderr"
+
+  # Parsing: blank lines, whitespace-only lines, whole-line and indented
+  # comments, leading and trailing whitespace, and a duplicate path are all
+  # handled; the brief holds both real paths, so the result is 0 missing.
+  paths="$dir/parse-mixed.paths"
+  printf '%s\n' "" "   " "# whole-line comment" "   # indented comment" \
+    "skills/a.md" "  skills/b.md  " "skills/a.md" >"$paths"
+  b1="$dir/parse-mixed-1.md"
+  printf '%s\n' "skills/a.md skills/b.md" >"$b1"
+  run_script check-readset --paths-file "$paths" --brief "$b1"
+  assert_status "parse mixed lines: exit status" 0
+  assert_stdout_equals "parse mixed lines: stdout" "0 missing"
+  assert_stderr_empty "parse mixed lines: stderr"
+
+  # Parsing: "skills/a.md # note" is the literal path, so it is missing from
+  # a brief holding only skills/a.md and present in a brief holding the line.
+  paths="$dir/parse-note.paths"
+  printf '%s\n' "skills/a.md # note" >"$paths"
+  b1="$dir/parse-note-1.md"
+  b2="$dir/parse-note-2.md"
+  printf '%s\n' "skills/a.md" >"$b1"
+  printf '%s\n' "skills/a.md # note" >"$b2"
+  run_script check-readset --paths-file "$paths" --brief "$b1" --brief "$b2"
+  assert_status "parse inline note: exit status" 1
+  assert_stdout_equals "parse inline note: stdout" \
+    "$(printf '%s\n' "$b1: skills/a.md # note" "1 missing")"
+  assert_stderr_empty "parse inline note: stderr"
+
+  # Parsing: CRLF line endings in the paths file are removed, both for the
+  # match and in the printed path.
+  paths="$dir/parse-crlf.paths"
+  printf 'skills/a.md\r\nskills/b.md\r\n' >"$paths"
+  b1="$dir/parse-crlf-1.md"
+  b2="$dir/parse-crlf-2.md"
+  printf '%s\n' "skills/a.md" "skills/b.md" >"$b1"
+  printf '%s\n' "skills/a.md" >"$b2"
+  run_script check-readset --paths-file "$paths" --brief "$b1"
+  assert_status "parse CRLF present: exit status" 0
+  assert_stdout_equals "parse CRLF present: stdout" "0 missing"
+  assert_stderr_empty "parse CRLF present: stderr"
+  run_script check-readset --paths-file "$paths" --brief "$b2"
+  assert_status "parse CRLF missing: exit status" 1
+  assert_stdout_equals "parse CRLF missing: stdout" \
+    "$(printf '%s\n' "$b2: skills/b.md" "1 missing")"
+  assert_stderr_empty "parse CRLF missing: stderr"
+
+  # Parsing: a path listed twice counts once.
+  paths="$dir/parse-dup.paths"
+  printf '%s\n' "skills/a.md" "skills/a.md" "skills/b.md" >"$paths"
+  b1="$dir/parse-dup-1.md"
+  printf '%s\n' "skills/b.md" >"$b1"
+  run_script check-readset --paths-file "$paths" --brief "$b1"
+  assert_status "parse duplicate path: exit status" 1
+  assert_stdout_equals "parse duplicate path: stdout" \
+    "$(printf '%s\n' "$b1: skills/a.md" "1 missing")"
+  assert_stderr_empty "parse duplicate path: stderr"
+
+  # Parsing: the same brief given twice counts once.
+  run_script check-readset --paths-file "$paths" --brief "$b1" --brief "$b1"
+  assert_status "parse duplicate brief: exit status" 1
+  assert_stdout_equals "parse duplicate brief: stdout" \
+    "$(printf '%s\n' "$b1: skills/a.md" "1 missing")"
+  assert_stderr_empty "parse duplicate brief: stderr"
+
+  # Matching: a path inside a longer path in the brief counts as present.
+  paths="$dir/match-sub.paths"
+  printf '%s\n' "skills/a.md" >"$paths"
+  b1="$dir/match-sub-1.md"
+  printf '%s\n' "xskills/a.mdx" >"$b1"
+  run_script check-readset --paths-file "$paths" --brief "$b1"
+  assert_status "match substring: exit status" 0
+  assert_stdout_equals "match substring: stdout" "0 missing"
+  assert_stderr_empty "match substring: stderr"
+
+  # Matching: "." is literal, so "axb" does not satisfy "a.b".
+  paths="$dir/match-dot.paths"
+  printf '%s\n' "a.b" >"$paths"
+  b1="$dir/match-dot-1.md"
+  printf '%s\n' "axb" >"$b1"
+  run_script check-readset --paths-file "$paths" --brief "$b1"
+  assert_status "match dot literal: exit status" 1
+  assert_stdout_equals "match dot literal: stdout" \
+    "$(printf '%s\n' "$b1: a.b" "1 missing")"
+  assert_stderr_empty "match dot literal: stderr"
+
+  # Matching: "[" is literal, so "a[1]" is satisfied by "a[1]" but not "a1".
+  paths="$dir/match-bracket.paths"
+  printf '%s\n' "a[1]" >"$paths"
+  b1="$dir/match-bracket-1.md"
+  b2="$dir/match-bracket-2.md"
+  printf '%s\n' "a[1]" >"$b1"
+  printf '%s\n' "a1" >"$b2"
+  run_script check-readset --paths-file "$paths" --brief "$b1" --brief "$b2"
+  assert_status "match bracket literal: exit status" 1
+  assert_stdout_equals "match bracket literal: stdout" \
+    "$(printf '%s\n' "$b2: a[1]" "1 missing")"
+  assert_stderr_empty "match bracket literal: stderr"
+
+  # Matching: a 0-byte brief misses every path.
+  paths="$dir/match-empty.paths"
+  printf '%s\n' "skills/a.md" "skills/b.md" >"$paths"
+  e="$dir/match-empty.md"
+  : >"$e"
+  run_script check-readset --paths-file "$paths" --brief "$e"
+  assert_status "match empty brief: exit status" 1
+  assert_stdout_equals "match empty brief: stdout" \
+    "$(printf '%s\n' "$e: skills/a.md" "$e: skills/b.md" "2 missing")"
+  assert_stderr_empty "match empty brief: stderr"
+
+  # Flag order: the same flags in another order give the same result.
+  paths="$dir/ac4-multi.paths"
+  run_script check-readset --paths-file "$paths" --brief "$m2" --brief "$m1"
+  assert_status "flag order paths first: exit status" 1
+  first_out="$RUN_STDOUT"
+  run_script check-readset --brief "$m2" --brief "$m1" --paths-file "$paths"
+  assert_status "flag order paths last: exit status" 1
+  assert_equals "flag order: same stdout" "$RUN_STDOUT" "$first_out"
+  assert_stderr_empty "flag order: stderr"
+
+  # Argument errors: stdout empty, one stderr line with the prefix, exit 2.
+  good="$dir/args-good.md"
+  printf '%s\n' "skills/a.md" >"$good"
+  paths="$dir/args.paths"
+  printf '%s\n' "skills/a.md" >"$paths"
+
+  run_script check-readset --brief "$good"
+  assert_status "arg no paths file: exit status" 2
+  assert_stdout_empty "arg no paths file: stdout"
+  assert_one_error_line check-readset "arg no paths file"
+  assert_stderr_contains "arg no paths file: stderr reason" "missing --paths-file"
+
+  run_script check-readset --paths-file "$paths"
+  assert_status "arg no brief: exit status" 2
+  assert_stdout_empty "arg no brief: stdout"
+  assert_one_error_line check-readset "arg no brief"
+  assert_stderr_contains "arg no brief: stderr reason" "missing --brief"
+
+  run_script check-readset --paths-file "$paths" --brief "$good" --bogus
+  assert_status "arg unknown flag: exit status" 2
+  assert_stdout_empty "arg unknown flag: stdout"
+  assert_one_error_line check-readset "arg unknown flag"
+  assert_stderr_contains "arg unknown flag: stderr reason" "unknown option"
+
+  run_script check-readset --brief "$good" --paths-file
+  assert_status "arg paths-file without value: exit status" 2
+  assert_stdout_empty "arg paths-file without value: stdout"
+  assert_one_error_line check-readset "arg paths-file without value"
+  assert_stderr_contains "arg paths-file without value: stderr reason" "missing value for"
+
+  run_script check-readset --paths-file "$paths" --brief
+  assert_status "arg brief without value: exit status" 2
+  assert_stdout_empty "arg brief without value: stdout"
+  assert_one_error_line check-readset "arg brief without value"
+  assert_stderr_contains "arg brief without value: stderr reason" "missing value for"
+
+  run_script check-readset --paths-file "$paths" --brief "$good" extra
+  assert_status "arg positional: exit status" 2
+  assert_stdout_empty "arg positional: stdout"
+  assert_one_error_line check-readset "arg positional"
+  assert_stderr_contains "arg positional: stderr reason" "unexpected argument"
+
+  run_script check-readset --paths-file "$dir/nope.paths" --brief "$good"
+  assert_status "arg nonexistent paths file: exit status" 2
+  assert_stdout_empty "arg nonexistent paths file: stdout"
+  assert_one_error_line check-readset "arg nonexistent paths file"
+  assert_stderr_contains "arg nonexistent paths file: stderr reason" "no such file"
+  assert_stderr_contains "arg nonexistent paths file: stderr names path" "$dir/nope.paths"
+
+  run_script check-readset --paths-file "$paths" --brief "$dir/nope.md"
+  assert_status "arg nonexistent brief: exit status" 2
+  assert_stdout_empty "arg nonexistent brief: stdout"
+  assert_one_error_line check-readset "arg nonexistent brief"
+  assert_stderr_contains "arg nonexistent brief: stderr reason" "no such file"
+
+  run_script check-readset --paths-file "$dir" --brief "$good"
+  assert_status "arg directory as paths file: exit status" 2
+  assert_stdout_empty "arg directory as paths file: stdout"
+  assert_one_error_line check-readset "arg directory as paths file"
+  assert_stderr_contains "arg directory as paths file: stderr reason" "not a file"
+
+  run_script check-readset --paths-file "$paths" --brief "$dir"
+  assert_status "arg directory as brief: exit status" 2
+  assert_stdout_empty "arg directory as brief: stdout"
+  assert_one_error_line check-readset "arg directory as brief"
+  assert_stderr_contains "arg directory as brief: stderr reason" "not a file"
+
+  e2="$dir/args-empty.paths"
+  : >"$e2"
+  run_script check-readset --paths-file "$e2" --brief "$good"
+  assert_status "arg empty paths file: exit status" 2
+  assert_stdout_empty "arg empty paths file: stdout"
+  assert_one_error_line check-readset "arg empty paths file"
+  assert_stderr_contains "arg empty paths file: stderr reason" "empty paths file"
+
+  c="$dir/args-comments.paths"
+  printf '%s\n' "# only a comment" "" "   " >"$c"
+  run_script check-readset --paths-file "$c" --brief "$good"
+  assert_status "arg comments-only paths file: exit status" 2
+  assert_stdout_empty "arg comments-only paths file: stdout"
+  assert_one_error_line check-readset "arg comments-only paths file"
+  assert_stderr_contains "arg comments-only paths file: stderr reason" "empty paths file"
+
+  # One missing brief fails the whole call: the good brief misses skills/a.md,
+  # so a scan would print a line; stdout must stay empty.
+  miss="$dir/args-miss.md"
+  printf '%s\n' "nothing relevant" >"$miss"
+  run_script check-readset --paths-file "$paths" --brief "$miss" --brief "$dir/nope2.md"
+  assert_status "arg good plus missing brief: exit status" 2
+  assert_stdout_empty "arg good plus missing brief: stdout"
+  assert_one_error_line check-readset "arg good plus missing brief"
+  assert_stderr_contains "arg good plus missing brief: stderr reason" "no such file"
+}
+
 # Test list: later todos append their test function names here.
 TESTS=(
   test_dispatcher_usage
@@ -957,6 +1214,7 @@ TESTS=(
   test_create_failure_after_validation
   test_clean
   test_check_prompt
+  test_check_readset
 )
 
 for test_name in "${TESTS[@]}"; do

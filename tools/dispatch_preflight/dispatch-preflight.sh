@@ -41,6 +41,12 @@ repo_top() {
     die 1 "$1: not a git repository: $(printf '%q' "$2")"
 }
 
+# worktree_rel NAME: print the worktree path of NAME relative to the
+# repository top-level directory.
+worktree_rel() {
+  printf '.worktrees/agent-%s' "$1"
+}
+
 # create_parse ARGS...: set the CREATE_* variables from the create arguments.
 # Flags may come before or after the name. Exits 2 on an unknown option, a
 # flag without a value, a second positional argument or a missing name.
@@ -106,7 +112,7 @@ create_check_location() {
   local rel
   repo_top create "$CREATE_REPO"
   CREATE_TOP="$GIT_TOP"
-  rel=".worktrees/agent-$CREATE_NAME"
+  rel="$(worktree_rel "$CREATE_NAME")"
   CREATE_WORKTREE="$CREATE_TOP/$rel"
   if ! git -C "$CREATE_TOP" check-ignore -q -- "$rel"; then
     die 1 "create: $rel is not ignored by git; add .worktrees/ to .gitignore"
@@ -292,7 +298,7 @@ clean_check_checkout() {
 # to its physical path.
 clean_check_worktree() {
   local path listed
-  path="$CLEAN_TOP/.worktrees/agent-$CLEAN_NAME"
+  path="$CLEAN_TOP/$(worktree_rel "$CLEAN_NAME")"
   if ! [ -d "$path" ] || ! listed="$(cd "$path" && pwd -P)"; then
     die 1 "clean: no such worktree: $(printf '%q' "$path")"
   fi

@@ -201,32 +201,40 @@ check_created() {
     "base checkout on [$base_branch], worktree on [$current]"
 }
 
-# expect_create_failure LABEL STATUS NEEDLE REPO ARGS...: run create with
-# ARGS (which name REPO through --repo) and check the failure contract:
-# exit status, empty stdout, one stderr line with the prefix and NEEDLE,
-# and no change to the tree, branches, worktrees or .gitignore of REPO.
-expect_create_failure() {
-  local label="$1" status="$2" needle="$3" repo="$4"
-  local tree0 branches0 worktrees0 ignore0 lines ok=1
-  shift 4
+# expect_failure SUB LABEL STATUS NEEDLE REPO ARGS...: run SUB (create or
+# clean) from outside REPO with ARGS, and check the failure contract: exit
+# status, empty stdout, one stderr line with the prefix "dispatch-preflight:
+# SUB: " and NEEDLE, and no change to the tree, branches or worktrees of REPO.
+expect_failure() {
+  local sub="$1" label="$2" status="$3" needle="$4" repo="$5"
+  local tree0 branches0 worktrees0 lines ok=1
+  shift 5
   tree0="$(state_tree "$repo")"
   branches0="$(state_branches "$repo")"
   worktrees0="$(state_worktrees "$repo")"
-  ignore0="$(state_ignore "$repo")"
-  run_from "$SCRATCH/elsewhere" create "$@"
+  run_from "$SCRATCH/elsewhere" "$sub" "$@"
   assert_status "$label: exit status" "$status"
   assert_stdout_empty "$label: stdout"
   lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
   assert_equals "$label: stderr line count" "$lines" 1
   case "$RUN_STDERR" in
-    "dispatch-preflight: create: "*) ok=0 ;;
+    "dispatch-preflight: $sub: "*) ok=0 ;;
   esac
   check "$label: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
   assert_stderr_contains "$label: stderr reason" "$needle"
   assert_equals "$label: tree unchanged" "$(state_tree "$repo")" "$tree0"
   assert_equals "$label: branches unchanged" "$(state_branches "$repo")" "$branches0"
   assert_equals "$label: worktrees unchanged" "$(state_worktrees "$repo")" "$worktrees0"
-  assert_equals "$label: .gitignore unchanged" "$(state_ignore "$repo")" "$ignore0"
+}
+
+# expect_create_failure LABEL STATUS NEEDLE REPO ARGS...: expect_failure for
+# the create subcommand, plus the .gitignore check (create is the only
+# subcommand that could edit it, so only create checks it).
+expect_create_failure() {
+  local ignore0
+  ignore0="$(state_ignore "$4")"
+  expect_failure create "$@"
+  assert_equals "$1: .gitignore unchanged" "$(state_ignore "$4")" "$ignore0"
 }
 
 # fallback_warning REF: the one stderr line printed when the default base
@@ -509,30 +517,10 @@ check_clean_intact() {
   check "$label: branch intact" "$ok" "branch $branch was removed"
 }
 
-# expect_clean_failure LABEL STATUS NEEDLE REPO ARGS...: run clean with ARGS
-# from an outside directory and check the failure contract: exit status,
-# empty stdout, one stderr line with the prefix and NEEDLE, and no change to
-# the tree, branches or worktrees of REPO.
+# expect_clean_failure LABEL STATUS NEEDLE REPO ARGS...: expect_failure for
+# the clean subcommand.
 expect_clean_failure() {
-  local label="$1" status="$2" needle="$3" repo="$4"
-  local tree0 branches0 worktrees0 lines ok=1
-  shift 4
-  tree0="$(state_tree "$repo")"
-  branches0="$(state_branches "$repo")"
-  worktrees0="$(state_worktrees "$repo")"
-  run_from "$SCRATCH/elsewhere" clean "$@"
-  assert_status "$label: exit status" "$status"
-  assert_stdout_empty "$label: stdout"
-  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
-  assert_equals "$label: stderr line count" "$lines" 1
-  case "$RUN_STDERR" in
-    "dispatch-preflight: clean: "*) ok=0 ;;
-  esac
-  check "$label: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
-  assert_stderr_contains "$label: stderr reason" "$needle"
-  assert_equals "$label: tree unchanged" "$(state_tree "$repo")" "$tree0"
-  assert_equals "$label: branches unchanged" "$(state_branches "$repo")" "$branches0"
-  assert_equals "$label: worktrees unchanged" "$(state_worktrees "$repo")" "$worktrees0"
+  expect_failure clean "$@"
 }
 
 test_clean() {

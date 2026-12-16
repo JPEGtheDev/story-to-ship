@@ -1,0 +1,1195 @@
+import { describe, expect, test } from "bun:test"
+import { execFileSync } from "node:child_process"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import plugin, {
+  createPluginSetup,
+  discoverSkills,
+  type DiscoveredSkill,
+  type HookRunner,
+  type OpenCodePluginContext,
+} from "./plugin.ts"
+
+const REPO_ROOT = path.resolve(import.meta.dir, "..")
+const REAL_HOOKS_DIR = path.join(REPO_ROOT, "hooks")
+
+interface CapturedPutCall {
+  sessionID: string
+  id: string
+  content: string
+}
+
+interface CapturedRemoveCall {
+  sessionID: string
+  id: string
+}
+
+interface MockContextOptions {
+  workDir: string
+  projectDir: string
+  sessionGetImpl?: (sessionID: string) => Promise<Record<string, unknown> | undefined>
+  putImpl?: (entry: CapturedPutCall) => Promise<void> | void
+}
+
+interface EventQueueItem {
+  value: unknown
+  onConsumed?: () => void
+}
+
+function createTempDir(prefix: string): string {
+  const raw = fs.mkdtempSync(path.join(os.tmpdir(), prefix))
+  return fs.realpathSync(raw)
+}
+
+function initGitRepo(repoDir: string): void {
+  fs.mkdirSync(repoDir, { recursive: true })
+  execFileSync("git", ["init", "-q"], { cwd: repoDir })
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function writeExecutableScript(filePath: string, body: string): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true })
+  fs.writeFileSync(filePath, body, { mode: 0o755 })
+}
+
+function extractSessionID(arg: unknown): string {
+  if (typeof arg === "string") return arg
+  if (arg && typeof arg === "object") {
+    const obj = arg as Record<string, unknown>
+    if (typeof obj.sessionID === "string") return obj.sessionID
+    if (typeof obj.id === "string") return obj.id
+    if (obj.path && typeof obj.path === "object") {
+      const p = obj.path as Record<string, unknown>
+      if (typeof p.id === "string") return p.id
+    }
+  }
+  return ""
+}
+
+function createMockOpenCodeContext(options: MockContextOptions) {
+  const skillTransforms: Array<(...args: any[]) => any> = []
+  const sessionHooks = new Map<string, Array<(...args: any[]) => any>>()
+  const toolHooks = new Map<string, Array<(...args: any[]) => any>>()
+  const sessionGetCalls: string[] = []
+  const putCalls: CapturedPutCall[] = []
+  const removeCalls: CapturedRemoveCall[] = []
+  const instructionsStore = new Map<string, Map<string, string>>()
+
+  const queue: EventQueueItem[] = []
+  let waitingNext: ((result: IteratorResult<unknown>) => void) | null = null
+  let pendingOnConsumed: (() => void) | null = null
+  let streamClosed = false
+  let loopExited = false
+  let resolveLoopExit: (() => void) | null = null
+  const loopExitPromise = new Promise<void>((resolve) => {
+    resolveLoopExit = resolve
+  })
+
+  function markExited(): void {
+    if (!loopExited) {
+      loopExited = true
+      resolveLoopExit?.()
+    }
+  }
+
+  function pushToStream(value: unknown, onConsumed?: () => void): void {
+    if (streamClosed || loopExited) {
+      onConsumed?.()
+      return
+    }
+    if (waitingNext) {
+      const resolve = waitingNext
+      waitingNext = null
+      pendingOnConsumed = onConsumed ?? null
+      resolve({ value, done: false })
+      return
+    }
+    queue.push({ value, onConsumed })
+  }
+
+  const eventStream: AsyncIterable<unknown> = {
+    [Symbol.asyncIterator](): AsyncIterator<unknown> {
+      return {
+        async next(): Promise<IteratorResult<unknown>> {
+          if (pendingOnConsumed) {
+            const cb = pendingOnConsumed
+            pendingOnConsumed = null
+            cb()
+          }
+          if (queue.length > 0) {
+            const item = queue.shift()!
+            pendingOnConsumed = item.onConsumed ?? null
+            return { value: item.value, done: false }
+          }
+          if (streamClosed) {
+            markExited()
+            return { value: undefined, done: true }
+          }
+          return await new Promise<IteratorResult<unknown>>((resolve) => {
+            waitingNext = resolve
+          })
+        },
+        async return(): Promise<IteratorResult<unknown>> {
+          streamClosed = true
+          if (pendingOnConsumed) {
+            const cb = pendingOnConsumed
+            pendingOnConsumed = null
+            cb()
+          }
+          while (queue.length > 0) {
+            const item = queue.shift()!
+            item.onConsumed?.()
+          }
+          if (waitingNext) {
+            const resolve = waitingNext
+            waitingNext = null
+            resolve({ value: undefined, done: true })
+          }
+          markExited()
+          return { value: undefined, done: true }
+        },
+      }
+    },
+  }
+
+  function ensureSessionEntries(sessionID: string): Map<string, string> {
+    let entries = instructionsStore.get(sessionID)
+    if (!entries) {
+      entries = new Map<string, string>()
+      instructionsStore.set(sessionID, entries)
+    }
+    return entries
+  }
+
+  const ctx: OpenCodePluginContext = {
+    location: {
+      directory: options.workDir,
+      project: { directory: options.projectDir },
+    } as any,
+    skill: {
+      transform: (fn: (...args: any[]) => any) => {
+        skillTransforms.push(fn)
+      },
+    },
+    session: {
+      hook: (name: string, fn: (...args: any[]) => any) => {
+        const list = sessionHooks.get(name) ?? []
+        list.push(fn)
+        sessionHooks.set(name, list)
+      },
+      get: async (arg: unknown) => {
+        const sessionID = extractSessionID(arg)
+        sessionGetCalls.push(sessionID)
+        if (options.sessionGetImpl) {
+          return await options.sessionGetImpl(sessionID)
+        }
+        return { id: sessionID }
+      },
+      instructions: {
+        entry: {
+          put: async (arg1: unknown, arg2?: unknown, arg3?: unknown) => {
+            const entry: CapturedPutCall =
+              typeof arg1 === "string"
+                ? {
+                    sessionID: arg1,
+                    id: String(arg2 ?? ""),
+                    content: String(arg3 ?? ""),
+                  }
+                : {
+                    sessionID: String((arg1 as Record<string, unknown>)?.sessionID ?? ""),
+                    id: String(
+                      (arg1 as Record<string, unknown>)?.id ??
+                        (arg1 as Record<string, unknown>)?.key ??
+                        (arg1 as Record<string, unknown>)?.name ??
+                        "",
+                    ),
+                    content: String(
+                      (arg1 as Record<string, unknown>)?.content ??
+                        (arg1 as Record<string, unknown>)?.text ??
+                        "",
+                    ),
+                  }
+            if (options.putImpl) {
+              await options.putImpl(entry)
+            }
+            putCalls.push(entry)
+            ensureSessionEntries(entry.sessionID).set(entry.id, entry.content)
+          },
+          list: async (arg: unknown) => {
+            const sessionID = extractSessionID(arg)
+            const entries = instructionsStore.get(sessionID)
+            if (!entries) return []
+            return Array.from(entries.entries()).map(([id, content]) => ({ id, content }))
+          },
+          remove: async (arg1: unknown, arg2?: unknown) => {
+            const call: CapturedRemoveCall =
+              typeof arg1 === "string"
+                ? { sessionID: arg1, id: String(arg2 ?? "") }
+                : {
+                    sessionID: String((arg1 as Record<string, unknown>)?.sessionID ?? ""),
+                    id: String(
+                      (arg1 as Record<string, unknown>)?.id ??
+                        (arg1 as Record<string, unknown>)?.key ??
+                        (arg1 as Record<string, unknown>)?.name ??
+                        "",
+                    ),
+                  }
+            removeCalls.push(call)
+            instructionsStore.get(call.sessionID)?.delete(call.id)
+          },
+        },
+      },
+    },
+    tool: {
+      hook: (name: string, fn: (...args: any[]) => any) => {
+        const list = toolHooks.get(name) ?? []
+        list.push(fn)
+        toolHooks.set(name, list)
+      },
+    },
+    event: {
+      subscribe: (_filter: Record<string, unknown>) => eventStream,
+    },
+  }
+
+  return {
+    ctx,
+    async runSkillTransform<T extends Record<string, unknown>>(initialSkills: T[]): Promise<T[]> {
+      let current = initialSkills.map((item) => ({ ...item }))
+      for (const fn of skillTransforms) {
+        const result = await fn(current)
+        if (Array.isArray(result)) {
+          current = result
+        }
+      }
+      return current
+    },
+    async triggerSessionHook(name: string, payload: Record<string, unknown>): Promise<void> {
+      const handlers = sessionHooks.get(name) ?? []
+      for (const fn of handlers) {
+        await fn(payload)
+      }
+    },
+    pushEvent(ev: unknown): void {
+      pushToStream(ev)
+    },
+    async pushEventAndFlush(ev: unknown, timeoutMs = 2000): Promise<void> {
+      await Promise.race([
+        new Promise<void>((resolve) => {
+          pushToStream(ev, resolve)
+        }),
+        sleepMs(timeoutMs).then(() => {
+          throw new Error(`Timed out waiting for event consumption after ${timeoutMs}ms`)
+        }),
+      ])
+    },
+    closeEvents(): void {
+      streamClosed = true
+      if (pendingOnConsumed) {
+        const cb = pendingOnConsumed
+        pendingOnConsumed = null
+        cb()
+      }
+      while (queue.length > 0) {
+        const item = queue.shift()!
+        item.onConsumed?.()
+      }
+      if (waitingNext) {
+        const resolve = waitingNext
+        waitingNext = null
+        resolve({ value: undefined, done: true })
+      }
+    },
+    async waitForEventLoopExit(timeoutMs = 2000): Promise<boolean> {
+      await Promise.race([
+        loopExitPromise,
+        sleepMs(timeoutMs).then(() => {
+          throw new Error(`Timed out waiting for event loop exit after ${timeoutMs}ms`)
+        }),
+      ])
+      return loopExited
+    },
+    isEventLoopExited(): boolean {
+      return loopExited
+    },
+    getSessionGetCalls(): string[] {
+      return [...sessionGetCalls]
+    },
+    getPutCalls(): CapturedPutCall[] {
+      return [...putCalls]
+    },
+    getRemoveCalls(): CapturedRemoveCall[] {
+      return [...removeCalls]
+    },
+    getInstructions(sessionID: string): Array<{ id: string; content: string }> {
+      const entries = instructionsStore.get(sessionID)
+      if (!entries) return []
+      return Array.from(entries.entries()).map(([id, content]) => ({ id, content }))
+    },
+    getToolHooks(name: string): Array<(...args: any[]) => any> {
+      return [...(toolHooks.get(name) ?? [])]
+    },
+  }
+}
+
+describe("OpenCode v2 plugin lifecycle", () => {
+  test("DefaultExport_ModuleImport_ExposesOpenCodeV2Contract", () => {
+    // Arrange
+    const expectedId = "story-to-ship"
+    const expectedModuleType = "object"
+    const expectedSetupType = "function"
+
+    // Act
+    const exportedType = typeof plugin
+    const exportedId = plugin.id
+    const exportedSetupType = typeof plugin.setup
+
+    // Assert
+    expect(exportedType).toBe(expectedModuleType)
+    expect(exportedId).toBe(expectedId)
+    expect(exportedSetupType).toBe(expectedSetupType)
+  })
+
+  test("DiscoverSkills_ValidSkillsDirectory_ParsesFrontmatterAndSorts", () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-skills-")
+    try {
+      const skillsDir = path.join(tmpDir, "skills")
+      const zebraDir = path.join(skillsDir, "zebra-skill")
+      const alphaDir = path.join(skillsDir, "alpha-skill")
+      const midDir = path.join(skillsDir, "mid-skill")
+      const emptyDir = path.join(skillsDir, "not-a-skill")
+      fs.mkdirSync(zebraDir, { recursive: true })
+      fs.mkdirSync(alphaDir, { recursive: true })
+      fs.mkdirSync(midDir, { recursive: true })
+      fs.mkdirSync(emptyDir, { recursive: true })
+
+      const zebraPath = path.join(zebraDir, "SKILL.md")
+      const alphaPath = path.join(alphaDir, "SKILL.md")
+      const midPath = path.join(midDir, "SKILL.md")
+
+      fs.writeFileSync(
+        zebraPath,
+        [
+          "---",
+          "name: zebra-skill",
+          "description: Single line zebra description.",
+          "---",
+          "",
+          "Zebra body content.",
+          "",
+        ].join("\n"),
+      )
+      fs.writeFileSync(
+        alphaPath,
+        [
+          "---",
+          "name: alpha-skill",
+          "description: >",
+          "  First folded line",
+          "  second folded line.",
+          "---",
+          "",
+          "Alpha body content.",
+          "",
+        ].join("\n"),
+      )
+      fs.writeFileSync(midPath, "# Mid Skill\n\nBody without frontmatter.\n")
+      fs.writeFileSync(path.join(skillsDir, "README.md"), "Ignore non-directory file\n")
+
+      const expectedSortedIds = ["alpha-skill", "mid-skill", "zebra-skill"]
+      const expectedAlphaDesc = "First folded line second folded line."
+      const expectedZebraDesc = "Single line zebra description."
+      const expectedMidName = "mid-skill"
+      const expectedAlphaBody = "Alpha body content."
+      const expectedMidBody = "Body without frontmatter."
+
+      // Act
+      const discovered = discoverSkills(skillsDir)
+
+      // Assert
+      expect(discovered.map((skill) => skill.id)).toEqual(expectedSortedIds)
+      expect(discovered[0].name).toBe(expectedSortedIds[0])
+      expect(discovered[0].description).toBe(expectedAlphaDesc)
+      expect(discovered[0].path).toBe(alphaPath)
+      expect(discovered[0].content).toContain(expectedAlphaBody)
+
+      expect(discovered[1].id).toBe(expectedMidName)
+      expect(discovered[1].name).toBe(expectedMidName)
+      expect(discovered[1].path).toBe(midPath)
+      expect(discovered[1].content).toContain(expectedMidBody)
+
+      expect(discovered[2].id).toBe(expectedSortedIds[2])
+      expect(discovered[2].description).toBe(expectedZebraDesc)
+      expect(discovered[2].path).toBe(zebraPath)
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("DiscoverSkills_MissingDirectory_ReturnsEmptyList", () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-missing-")
+    try {
+      const missingDir = path.join(tmpDir, "does-not-exist")
+      const expectedResult: DiscoveredSkill[] = []
+
+      // Act
+      const discovered = discoverSkills(missingDir)
+
+      // Assert
+      expect(discovered).toEqual(expectedResult)
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SkillTransform_WithExistingSkillId_SkipsDuplicatesAndAddsMissing", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-xform-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(path.join(skillsDir, "alpha-skill"), { recursive: true })
+      fs.mkdirSync(path.join(skillsDir, "beta-skill"), { recursive: true })
+      fs.writeFileSync(
+        path.join(skillsDir, "alpha-skill", "SKILL.md"),
+        "---\nname: alpha-skill\ndescription: Repo alpha description\n---\nRepo alpha body\n",
+      )
+      fs.writeFileSync(
+        path.join(skillsDir, "beta-skill", "SKILL.md"),
+        "---\nname: beta-skill\ndescription: Repo beta description\n---\nRepo beta body\n",
+      )
+
+      const existingSkills = [
+        {
+          id: "alpha-skill",
+          name: "alpha-skill",
+          description: "Existing user alpha",
+          path: "/user/alpha/SKILL.md",
+          content: "Existing user content",
+        },
+      ]
+      const expectedTotalCount = 2
+      const expectedAlphaId = "alpha-skill"
+      const expectedAlphaCount = 1
+      const expectedExistingAlphaDesc = "Existing user alpha"
+      const expectedBetaId = "beta-skill"
+      const expectedBetaDesc = "Repo beta description"
+      const expectedBetaBody = "Repo beta body"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      const transformed = await mockCtx.runSkillTransform(existingSkills)
+
+      // Assert
+      const alphaMatches = transformed.filter((s) => s.id === expectedAlphaId)
+      const betaMatch = transformed.find((s) => s.id === expectedBetaId)
+      expect(transformed.length).toBe(expectedTotalCount)
+      expect(alphaMatches.length).toBe(expectedAlphaCount)
+      expect(alphaMatches[0].description).toBe(expectedExistingAlphaDesc)
+      expect(betaMatch).toBeDefined()
+      expect(betaMatch?.description).toBe(expectedBetaDesc)
+      expect(String(betaMatch?.content ?? "")).toContain(expectedBetaBody)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("PromptHook_MainSessionFirstPrompt_StampsFlagsAndInjectsStartupAndGates", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-prompt-")
+    const projectDir = path.join(tmpDir, "repo")
+    const workDir = path.join(projectDir, ".worktrees", "wt-1")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-main-1"
+    const mockCtx = createMockOpenCodeContext({ workDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(workDir, { recursive: true })
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedTrue = true
+      const expectedFalse = false
+      const expectedSource = "startup"
+      const expectedStartupId = "sts-startup"
+      const expectedGatesId = "sts-gates"
+      const expectedBootstrapMarker = "## Bootstrap Gate"
+      const expectedHonestyMarker = "## Honesty Gate"
+      const expectedMinStartupLength = 0
+      const expectedCwdKey = "cwd"
+      const expectedSessionIdKey = "session_id"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+
+      const bootstrapFlag = path.join(stateDir, `.bootstrap-pending-${sessionID}`)
+      const honestyFlag = path.join(stateDir, `.honesty-pending-${sessionID}`)
+      const communicationFlag = path.join(stateDir, `.communication-pending-${sessionID}`)
+
+      const flagsAfterFirstPrompt = {
+        bootstrap: fs.existsSync(bootstrapFlag),
+        honesty: fs.existsSync(honestyFlag),
+        communication: fs.existsSync(communicationFlag),
+        repoClaudeDir: fs.existsSync(path.join(projectDir, ".claude")),
+      }
+      const entriesAfterFirstPrompt = mockCtx.getInstructions(sessionID)
+      const payloadLogRaw = fs.readFileSync(
+        path.join(stateDir, ".session-start-payload-log.jsonl"),
+        "utf8",
+      )
+      const payloadLogEntry = JSON.parse(payloadLogRaw.trim().split("\n")[0])
+
+      fs.unlinkSync(bootstrapFlag)
+      fs.unlinkSync(honestyFlag)
+      fs.unlinkSync(communicationFlag)
+
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+
+      const flagsAfterSecondPrompt = {
+        bootstrap: fs.existsSync(bootstrapFlag),
+        honesty: fs.existsSync(honestyFlag),
+        communication: fs.existsSync(communicationFlag),
+      }
+      const removeCalls = mockCtx.getRemoveCalls()
+      const entriesAfterSecondPrompt = mockCtx.getInstructions(sessionID)
+
+      // Assert
+      expect(flagsAfterFirstPrompt.bootstrap).toBe(expectedTrue)
+      expect(flagsAfterFirstPrompt.honesty).toBe(expectedTrue)
+      expect(flagsAfterFirstPrompt.communication).toBe(expectedTrue)
+      expect(flagsAfterFirstPrompt.repoClaudeDir).toBe(expectedFalse)
+
+      const startupEntry = entriesAfterFirstPrompt.find((e) => e.id === expectedStartupId)
+      const gatesEntry = entriesAfterFirstPrompt.find((e) => e.id === expectedGatesId)
+      expect(startupEntry).toBeDefined()
+      expect(startupEntry?.content.length ?? 0).toBeGreaterThan(expectedMinStartupLength)
+      expect(gatesEntry).toBeDefined()
+      expect(gatesEntry?.content).toContain(expectedBootstrapMarker)
+      expect(gatesEntry?.content).toContain(expectedHonestyMarker)
+
+      expect(payloadLogEntry.source).toBe(expectedSource)
+      expect(payloadLogEntry.cwd_in_worktrees).toBe(expectedTrue)
+      expect(payloadLogEntry.keys).toContain(expectedCwdKey)
+      expect(payloadLogEntry.keys).toContain(expectedSessionIdKey)
+
+      expect(flagsAfterSecondPrompt.bootstrap).toBe(expectedFalse)
+      expect(flagsAfterSecondPrompt.honesty).toBe(expectedFalse)
+      expect(flagsAfterSecondPrompt.communication).toBe(expectedFalse)
+      expect(
+        removeCalls.some((c) => c.sessionID === sessionID && c.id === expectedGatesId),
+      ).toBe(expectedTrue)
+      expect(entriesAfterSecondPrompt.some((e) => e.id === expectedGatesId)).toBe(expectedFalse)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("PromptHook_WorktreeDirectory_PassesGitRepoRootAsClaudeProjectDir", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-gitroot-")
+    const projectDir = path.join(tmpDir, "repo")
+    const workDir = path.join(projectDir, ".worktrees", "wt-2")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const recordedHooks: Array<{
+      scriptName: string
+      payload: Record<string, unknown>
+      env: Record<string, string>
+      cwd: string
+    }> = []
+
+    const spyRunHook: HookRunner = async (scriptName, payload, env, cwd) => {
+      recordedHooks.push({
+        scriptName,
+        payload: (payload ?? {}) as Record<string, unknown>,
+        env: { ...env },
+        cwd,
+      })
+      return JSON.stringify({
+        hookSpecificOutput: { additionalContext: "ok" },
+      })
+    }
+
+    const mockCtx = createMockOpenCodeContext({
+      workDir,
+      projectDir: workDir,
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(workDir, { recursive: true })
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedProjectRoot = projectDir
+      const expectedWorkDir = workDir
+      const expectedScript = "session-start.sh"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        runHook: spyRunHook,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID: "ses-root-1" })
+
+      // Assert
+      const startCall = recordedHooks.find((h) => h.scriptName === expectedScript)
+      expect(startCall).toBeDefined()
+      expect(startCall?.env.CLAUDE_PROJECT_DIR).toBe(expectedProjectRoot)
+      expect(startCall?.payload.cwd).toBe(expectedWorkDir)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("PromptHook_AndCompaction_SubagentSessionSkipsInjectionAndStamping", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-subagent-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const subagentSessionID = "ses-sub-1"
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      sessionGetImpl: async (sid) => ({ id: sid, parentID: "main-1" }),
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedPutCount = 0
+      const expectedFalse = false
+      const expectedEmptyInstructions: Array<{ id: string; content: string }> = []
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID: subagentSessionID })
+      await mockCtx.triggerSessionHook("compacted", { sessionID: subagentSessionID })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compacted",
+        properties: { sessionID: subagentSessionID },
+      })
+
+      // Assert
+      expect(mockCtx.getPutCalls().length).toBe(expectedPutCount)
+      expect(mockCtx.getInstructions(subagentSessionID)).toEqual(expectedEmptyInstructions)
+      expect(fs.existsSync(path.join(stateDir, `.bootstrap-pending-${subagentSessionID}`))).toBe(
+        expectedFalse,
+      )
+      expect(fs.existsSync(path.join(stateDir, `.honesty-pending-${subagentSessionID}`))).toBe(
+        expectedFalse,
+      )
+      expect(
+        fs.existsSync(path.join(stateDir, `.communication-pending-${subagentSessionID}`)),
+      ).toBe(expectedFalse)
+      expect(fs.existsSync(path.join(stateDir, `.reload-pending-${subagentSessionID}`))).toBe(
+        expectedFalse,
+      )
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SubagentLookup_TransientSessionGetError_DoesNotCacheFalse", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-transient-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-transient-1"
+    let attempt = 0
+
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      sessionGetImpl: async (sid) => {
+        attempt += 1
+        if (attempt === 1) {
+          throw new Error("transient session.get failure")
+        }
+        return { id: sid, parentID: "main-1" }
+      },
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedCallCountAfterRetry = 2
+      const expectedMinInitialPuts = 0
+      const expectedFalse = false
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      const putsAfterFirstPrompt = mockCtx.getPutCalls().length
+
+      await mockCtx.triggerSessionHook("compacted", { sessionID })
+      const putsAfterCompaction = mockCtx.getPutCalls().length
+
+      // Assert
+      expect(putsAfterFirstPrompt).toBeGreaterThan(expectedMinInitialPuts)
+      expect(mockCtx.getSessionGetCalls().length).toBe(expectedCallCountAfterRetry)
+      expect(putsAfterCompaction).toBe(putsAfterFirstPrompt)
+      expect(fs.existsSync(path.join(stateDir, `.reload-pending-${sessionID}`))).toBe(
+        expectedFalse,
+      )
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionEvent_NestedAndTopLevelSessionID_RearmsCompactAndDeduplicatesWindow", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-compact-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const nestedSessionID = "ses-compact-nested"
+    const topLevelSessionID = "ses-compact-top"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedStartupId = "sts-startup"
+      const expectedContinuationMarker = "[CONTINUATION: source=compact]"
+      const expectedCompactSource = "compact"
+      const expectedCompactCountAfterDedup = 1
+      const expectedCompactCountAfterWindow = 2
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        compactionDedupMs: 150,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID: nestedSessionID })
+
+      fs.unlinkSync(path.join(stateDir, `.bootstrap-pending-${nestedSessionID}`))
+      fs.unlinkSync(path.join(stateDir, `.honesty-pending-${nestedSessionID}`))
+      fs.unlinkSync(path.join(stateDir, `.communication-pending-${nestedSessionID}`))
+
+      await mockCtx.triggerSessionHook("compacted", { sessionID: nestedSessionID })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compacted",
+        properties: { sessionID: nestedSessionID },
+      })
+
+      const logPath = path.join(stateDir, ".session-start-payload-log.jsonl")
+      const compactLinesAfterDedup = fs
+        .readFileSync(logPath, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line))
+        .filter((rec) => rec.source === expectedCompactSource)
+
+      const reloadFlagAfterFirstCompact = fs.existsSync(
+        path.join(stateDir, `.reload-pending-${nestedSessionID}`),
+      )
+      const bootstrapFlagAfterFirstCompact = fs.existsSync(
+        path.join(stateDir, `.bootstrap-pending-${nestedSessionID}`),
+      )
+      const nestedStartupEntry = mockCtx
+        .getInstructions(nestedSessionID)
+        .find((entry) => entry.id === expectedStartupId)
+
+      await sleepMs(180)
+      fs.unlinkSync(path.join(stateDir, `.reload-pending-${nestedSessionID}`))
+
+      await mockCtx.pushEventAndFlush({
+        type: "session.compacted",
+        properties: { sessionID: nestedSessionID },
+      })
+
+      const compactLinesAfterSecondCompact = fs
+        .readFileSync(logPath, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line))
+        .filter((rec) => rec.source === expectedCompactSource)
+      const reloadFlagAfterSecondCompact = fs.existsSync(
+        path.join(stateDir, `.reload-pending-${nestedSessionID}`),
+      )
+
+      await mockCtx.pushEventAndFlush({
+        type: "session.compacted",
+        sessionID: topLevelSessionID,
+      })
+
+      const topLevelReloadFlag = fs.existsSync(
+        path.join(stateDir, `.reload-pending-${topLevelSessionID}`),
+      )
+      const topLevelStartupEntry = mockCtx
+        .getInstructions(topLevelSessionID)
+        .find((entry) => entry.id === expectedStartupId)
+
+      // Assert
+      expect(compactLinesAfterDedup.length).toBe(expectedCompactCountAfterDedup)
+      expect(reloadFlagAfterFirstCompact).toBe(expectedTrue)
+      expect(bootstrapFlagAfterFirstCompact).toBe(expectedTrue)
+      expect(nestedStartupEntry?.content).toContain(expectedContinuationMarker)
+
+      expect(compactLinesAfterSecondCompact.length).toBe(expectedCompactCountAfterWindow)
+      expect(reloadFlagAfterSecondCompact).toBe(expectedTrue)
+
+      expect(topLevelReloadFlag).toBe(expectedTrue)
+      expect(topLevelStartupEntry?.content).toContain(expectedContinuationMarker)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SessionIdleEvent_ValidSession_DelegatesStopTurnLogIntoStateDir", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-idle-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const idleSessionID = "ses-idle-1"
+    const execSessionID = "ses-exec-1"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLogPath = path.join(stateDir, ".stop-turn-log.jsonl")
+      const expectedRepoLogPath = path.join(projectDir, ".claude", ".stop-turn-log.jsonl")
+      const expectedSessionIds = [idleSessionID, execSessionID]
+      const expectedTrue = true
+      const expectedFalse = false
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.idle",
+        properties: { sessionID: idleSessionID },
+      })
+      await mockCtx.pushEventAndFlush({
+        type: "session.execution.succeeded",
+        sessionID: execSessionID,
+      })
+
+      const logExists = fs.existsSync(expectedLogPath)
+      const repoLogExists = fs.existsSync(expectedRepoLogPath)
+      const records = logExists
+        ? fs
+            .readFileSync(expectedLogPath, "utf8")
+            .trim()
+            .split("\n")
+            .map((line) => JSON.parse(line))
+        : []
+
+      // Assert
+      expect(logExists).toBe(expectedTrue)
+      expect(repoLogExists).toBe(expectedFalse)
+      expect(records.map((r) => r.session_id)).toEqual(expectedSessionIds)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("EventStream_LocationShutdownAndSessionDeleted_ExitsCleanlyAndPrunesState", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-shutdown-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-prune-1"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedInitialGetCount = 1
+      const expectedPrunedGetCount = 2
+      const expectedFalse = false
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      const exitedImmediatelyAfterSetup = mockCtx.isEventLoopExited()
+
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      const getCountBeforeDelete = mockCtx.getSessionGetCalls().length
+
+      await mockCtx.pushEventAndFlush({
+        type: "session.deleted",
+        properties: { sessionID },
+      })
+
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      const getCountAfterDelete = mockCtx.getSessionGetCalls().length
+
+      mockCtx.pushEvent({ type: "location.shutdown" })
+      const exitedAfterShutdown = await mockCtx.waitForEventLoopExit()
+
+      // Assert
+      expect(exitedImmediatelyAfterSetup).toBe(expectedFalse)
+      expect(getCountBeforeDelete).toBe(expectedInitialGetCount)
+      expect(getCountAfterDelete).toBe(expectedPrunedGetCount)
+      expect(exitedAfterShutdown).toBe(expectedTrue)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("LifecycleFailOpen_UnsafeSessionIdAndHookFailures_NeverThrow", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-failopen-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const missingHooksDir = path.join(tmpDir, "hooks-missing")
+    const badExitHooksDir = path.join(tmpDir, "hooks-bad-exit")
+    const malformedHooksDir = path.join(tmpDir, "hooks-malformed")
+    const slowHooksDir = path.join(tmpDir, "hooks-slow")
+    const validHooksDir = path.join(tmpDir, "hooks-valid")
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      fs.mkdirSync(stateDir, { recursive: true })
+
+      writeExecutableScript(
+        path.join(badExitHooksDir, "session-start.sh"),
+        '#!/usr/bin/env bash\nprintf \'{"hookSpecificOutput":{"additionalContext":"MUST_NOT_INJECT"}}\'\nexit 1\n',
+      )
+      writeExecutableScript(
+        path.join(badExitHooksDir, "pre-message-gates.sh"),
+        '#!/usr/bin/env bash\nprintf \'{"hookSpecificOutput":{"additionalContext":"MUST_NOT_INJECT"}}\'\nexit 1\n',
+      )
+      writeExecutableScript(
+        path.join(badExitHooksDir, "pre-message.sh"),
+        "#!/usr/bin/env bash\nexit 1\n",
+      )
+
+      writeExecutableScript(
+        path.join(malformedHooksDir, "session-start.sh"),
+        "#!/usr/bin/env bash\nprintf 'not-valid-json{{{'\nexit 0\n",
+      )
+      writeExecutableScript(
+        path.join(malformedHooksDir, "pre-message-gates.sh"),
+        "#!/usr/bin/env bash\nprintf 'still-not-json{{{'\nexit 0\n",
+      )
+
+      writeExecutableScript(
+        path.join(slowHooksDir, "session-start.sh"),
+        "#!/usr/bin/env bash\nsleep 2\nexit 0\n",
+      )
+      writeExecutableScript(
+        path.join(slowHooksDir, "pre-message-gates.sh"),
+        "#!/usr/bin/env bash\nsleep 2\nexit 0\n",
+      )
+
+      writeExecutableScript(
+        path.join(validHooksDir, "session-start.sh"),
+        '#!/usr/bin/env bash\nprintf \'{"hookSpecificOutput":{"additionalContext":"valid-startup"}}\'\nexit 0\n',
+      )
+
+      const unsafeSessionID = "../escape"
+      const expectedFalse = false
+      const expectedMaxTimeoutElapsedMs = 1500
+      const expectedInjectedMarker = "MUST_NOT_INJECT"
+
+      // Act
+      const missingCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+      const missingSetup = createPluginSetup({
+        hooksDir: missingHooksDir,
+        skillsDir,
+        stateDir,
+      })
+      await missingSetup(missingCtx.ctx)
+      await missingCtx.triggerSessionHook("prompt", { sessionID: unsafeSessionID })
+      await missingCtx.pushEventAndFlush({
+        type: "session.idle",
+        properties: { sessionID: unsafeSessionID },
+      })
+      missingCtx.closeEvents()
+
+      const badExitCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+      const badExitSetup = createPluginSetup({
+        hooksDir: badExitHooksDir,
+        skillsDir,
+        stateDir,
+      })
+      await badExitSetup(badExitCtx.ctx)
+      await badExitCtx.triggerSessionHook("prompt", { sessionID: "ses-bad-exit" })
+      badExitCtx.closeEvents()
+
+      const malformedCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+      const malformedSetup = createPluginSetup({
+        hooksDir: malformedHooksDir,
+        skillsDir,
+        stateDir,
+      })
+      await malformedSetup(malformedCtx.ctx)
+      await malformedCtx.triggerSessionHook("prompt", { sessionID: "ses-malformed" })
+      malformedCtx.closeEvents()
+
+      const slowCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+      const slowSetup = createPluginSetup({
+        hooksDir: slowHooksDir,
+        skillsDir,
+        stateDir,
+        hookTimeoutMs: 50,
+      })
+      await slowSetup(slowCtx.ctx)
+      const timeoutStartMs = Date.now()
+      await slowCtx.triggerSessionHook("prompt", { sessionID: "ses-slow" })
+      const timeoutElapsedMs = Date.now() - timeoutStartMs
+      slowCtx.closeEvents()
+
+      const throwingPutCtx = createMockOpenCodeContext({
+        workDir: projectDir,
+        projectDir,
+        putImpl: () => {
+          throw new Error("put failed")
+        },
+      })
+      const throwingPutSetup = createPluginSetup({
+        hooksDir: validHooksDir,
+        skillsDir,
+        stateDir,
+      })
+      await throwingPutSetup(throwingPutCtx.ctx)
+      await throwingPutCtx.triggerSessionHook("prompt", { sessionID: "ses-put-throw" })
+      throwingPutCtx.closeEvents()
+
+      // Assert
+      const badExitAllContent = badExitCtx
+        .getPutCalls()
+        .map((c) => c.content)
+        .join("\n")
+      expect(badExitAllContent).not.toContain(expectedInjectedMarker)
+      expect(fs.existsSync(path.join(tmpDir, ".bootstrap-pending-escape"))).toBe(expectedFalse)
+      expect(timeoutElapsedMs).toBeLessThan(expectedMaxTimeoutElapsedMs)
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("DebugLogging_EnabledWithStateDir_WritesJsonlDiagnostics", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-debug-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const prevDebugEnv = process.env.STS_OPENCODE_DEBUG
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      process.env.STS_OPENCODE_DEBUG = "1"
+
+      const expectedTrue = true
+      const expectedFalse = false
+      const expectedMinLines = 1
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID: "ses-debug-1" })
+
+      const debugLogExists = fs.existsSync(debugLogPath)
+      const repoClaudeExists = fs.existsSync(path.join(projectDir, ".claude"))
+      const lines = debugLogExists
+        ? fs
+            .readFileSync(debugLogPath, "utf8")
+            .trim()
+            .split("\n")
+            .filter((line) => line.length > 0)
+        : []
+      const parsedLines = lines.map((line) => JSON.parse(line))
+
+      // Assert
+      expect(debugLogExists).toBe(expectedTrue)
+      expect(repoClaudeExists).toBe(expectedFalse)
+      expect(parsedLines.length).toBeGreaterThanOrEqual(expectedMinLines)
+    } finally {
+      mockCtx.closeEvents()
+      if (prevDebugEnv === undefined) {
+        delete process.env.STS_OPENCODE_DEBUG
+      } else {
+        process.env.STS_OPENCODE_DEBUG = prevDebugEnv
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+})

@@ -25,6 +25,22 @@ subcommands:
 EOF
 }
 
+# check_name SUB NAME: NAME must match the name pattern. SUB labels the error
+# line with the subcommand that refused it.
+check_name() {
+  local name_pattern='^[a-z0-9][a-z0-9._-]*$'
+  if ! [[ $2 =~ $name_pattern ]]; then
+    die 1 "$1: invalid name $(printf '%q' "$2"): use lowercase letters, digits, '.', '_' or '-', starting with a letter or digit"
+  fi
+}
+
+# repo_top SUB DIR: set GIT_TOP to the top-level directory of the repository
+# at DIR. Exits 1 when DIR is not inside a git repository.
+repo_top() {
+  GIT_TOP="$(git -C "$2" rev-parse --show-toplevel 2>/dev/null)" ||
+    die 1 "$1: not a git repository: $(printf '%q' "$2")"
+}
+
 # create_parse ARGS...: set the CREATE_* variables from the create arguments.
 # Flags may come before or after the name. Exits 2 on an unknown option, a
 # flag without a value, a second positional argument or a missing name.
@@ -78,26 +94,18 @@ create_parse() {
 # create_validate: every check that can fail. Runs before any change and sets
 # CREATE_TOP, CREATE_WORKTREE, CREATE_BRANCH_NAME and CREATE_BASE_REF.
 create_validate() {
-  create_check_name
+  check_name create "$CREATE_NAME"
   create_check_location
   create_check_branch
   create_check_base
-}
-
-# create_check_name: the name must match the name pattern.
-create_check_name() {
-  local name_pattern='^[a-z0-9][a-z0-9._-]*$'
-  if ! [[ $CREATE_NAME =~ $name_pattern ]]; then
-    die 1 "create: invalid name $(printf '%q' "$CREATE_NAME"): use lowercase letters, digits, '.', '_' or '-', starting with a letter or digit"
-  fi
 }
 
 # create_check_location: --repo must be a git repository, .worktrees/ must
 # ignore the worktree path, and that path must be free.
 create_check_location() {
   local rel
-  CREATE_TOP="$(git -C "$CREATE_REPO" rev-parse --show-toplevel 2>/dev/null)" ||
-    die 1 "create: not a git repository: $(printf '%q' "$CREATE_REPO")"
+  repo_top create "$CREATE_REPO"
+  CREATE_TOP="$GIT_TOP"
   rel=".worktrees/agent-$CREATE_NAME"
   CREATE_WORKTREE="$CREATE_TOP/$rel"
   if ! git -C "$CREATE_TOP" check-ignore -q -- "$rel"; then
@@ -192,8 +200,169 @@ cmd_create() {
   create_perform
 }
 
+# clean_parse ARGS...: set the CLEAN_* variables from the clean arguments.
+# Flags may come before or after the name. Exits 2 on an unknown option, a
+# flag without a value, a second positional argument or a missing name.
+clean_parse() {
+  CLEAN_NAME=""
+  CLEAN_HAS_NAME=0
+  CLEAN_BRANCH=""
+  CLEAN_HAS_BRANCH=0
+  CLEAN_CHECKOUT=""
+  CLEAN_HAS_CHECKOUT=0
+  CLEAN_REPO="."
+  CLEAN_REQUIRE_CLEAN=0
+  CLEAN_FORCE_BRANCH=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --require-clean)
+        CLEAN_REQUIRE_CLEAN=1
+        shift
+        ;;
+      --force-branch)
+        CLEAN_FORCE_BRANCH=1
+        shift
+        ;;
+      --branch | --checkout | --repo)
+        if [ $# -lt 2 ]; then
+          die 2 "clean: missing value for $1"
+        fi
+        case "$1" in
+          --branch)
+            CLEAN_BRANCH="$2"
+            CLEAN_HAS_BRANCH=1
+            ;;
+          --checkout)
+            CLEAN_CHECKOUT="$2"
+            CLEAN_HAS_CHECKOUT=1
+            ;;
+          --repo)
+            CLEAN_REPO="$2"
+            ;;
+        esac
+        shift 2
+        ;;
+      -*)
+        die 2 "clean: unknown option $(printf '%q' "$1")"
+        ;;
+      *)
+        if [ "$CLEAN_HAS_NAME" -eq 1 ]; then
+          die 2 "clean: unexpected argument $(printf '%q' "$1")"
+        fi
+        CLEAN_NAME="$1"
+        CLEAN_HAS_NAME=1
+        shift
+        ;;
+    esac
+  done
+  if [ "$CLEAN_HAS_NAME" -eq 0 ]; then
+    die 2 "clean: missing name"
+  fi
+}
+
+# clean_validate: every check that can fail. Runs before any change and sets
+# CLEAN_TOP, CLEAN_CHECKOUT, CLEAN_WORKTREE and CLEAN_BRANCH_NAME.
+clean_validate() {
+  check_name clean "$CLEAN_NAME"
+  repo_top clean "$CLEAN_REPO"
+  CLEAN_TOP="$GIT_TOP"
+  clean_check_checkout
+  clean_check_worktree
+  clean_check_branch
+  clean_check_clean
+  clean_check_merged
+}
+
+# clean_check_checkout: --checkout defaults to --repo. It must be a worktree
+# of the same repository, which means the same git common directory.
+clean_check_checkout() {
+  local repo_common checkout_common
+  if [ "$CLEAN_HAS_CHECKOUT" -eq 0 ]; then
+    CLEAN_CHECKOUT="$CLEAN_REPO"
+  fi
+  repo_common="$(git -C "$CLEAN_TOP" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+  if ! checkout_common="$(git -C "$CLEAN_CHECKOUT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    [ "$checkout_common" != "$repo_common" ]; then
+    die 1 "clean: checkout is not a worktree of repo: $(printf '%q' "$CLEAN_CHECKOUT")"
+  fi
+}
+
+# clean_check_worktree: the path <top>/.worktrees/agent-<name> must be a
+# directory that git lists as a worktree of the checkout. Sets CLEAN_WORKTREE
+# to its physical path.
+clean_check_worktree() {
+  local path listed
+  path="$CLEAN_TOP/.worktrees/agent-$CLEAN_NAME"
+  if ! [ -d "$path" ] || ! listed="$(cd "$path" && pwd -P)"; then
+    die 1 "clean: no such worktree: $(printf '%q' "$path")"
+  fi
+  if ! git -C "$CLEAN_CHECKOUT" worktree list --porcelain | grep -qxF -- "worktree $listed"; then
+    die 1 "clean: no such worktree: $(printf '%q' "$path")"
+  fi
+  CLEAN_WORKTREE="$listed"
+}
+
+# clean_check_branch: the branch (--branch, default agent/<name>) must exist.
+# Sets CLEAN_BRANCH_NAME.
+clean_check_branch() {
+  if [ "$CLEAN_HAS_BRANCH" -eq 1 ]; then
+    CLEAN_BRANCH_NAME="$CLEAN_BRANCH"
+  else
+    CLEAN_BRANCH_NAME="agent/$CLEAN_NAME"
+  fi
+  if ! git -C "$CLEAN_CHECKOUT" show-ref --verify --quiet "refs/heads/$CLEAN_BRANCH_NAME"; then
+    die 1 "clean: no such branch: $(printf '%q' "$CLEAN_BRANCH_NAME")"
+  fi
+}
+
+# clean_check_clean: with --require-clean, the worktree must print nothing
+# from git status (no modified tracked file, no untracked file).
+clean_check_clean() {
+  if [ "$CLEAN_REQUIRE_CLEAN" -eq 1 ] && [ -n "$(git -C "$CLEAN_WORKTREE" status --porcelain)" ]; then
+    die 1 "clean: worktree is not clean: $(printf '%q' "$CLEAN_WORKTREE")"
+  fi
+}
+
+# clean_check_merged: unless --force-branch, the branch tip must be an
+# ancestor of the checkout's HEAD, the condition under which branch -d runs.
+clean_check_merged() {
+  if [ "$CLEAN_FORCE_BRANCH" -eq 0 ] &&
+    ! git -C "$CLEAN_CHECKOUT" merge-base --is-ancestor "refs/heads/$CLEAN_BRANCH_NAME" HEAD; then
+    die 1 "clean: branch is not fully merged: $(printf '%q' "$CLEAN_BRANCH_NAME") (use --force-branch to delete it anyway)"
+  fi
+}
+
+# clean_remove_worktree: git worktree remove, never forced. Git's own refusal
+# (a dirty worktree) is reported as the failure.
+clean_remove_worktree() {
+  local err
+  if ! err="$(git -C "$CLEAN_CHECKOUT" worktree remove "$CLEAN_WORKTREE" 2>&1)"; then
+    die 1 "clean: git worktree remove failed: $err"
+  fi
+}
+
+# clean_delete_branch: branch -d, or branch -D with --force-branch.
+clean_delete_branch() {
+  local flag="-d" err
+  if [ "$CLEAN_FORCE_BRANCH" -eq 1 ]; then
+    flag="-D"
+  fi
+  if ! err="$(git -C "$CLEAN_CHECKOUT" branch "$flag" "$CLEAN_BRANCH_NAME" 2>&1)"; then
+    die 1 "clean: git branch $flag failed: $err"
+  fi
+}
+
+# clean_perform: the only changing steps, worktree first, then branch.
+clean_perform() {
+  clean_remove_worktree
+  clean_delete_branch
+  printf 'Removed worktree %s and branch %s\n' "$CLEAN_WORKTREE" "$CLEAN_BRANCH_NAME"
+}
+
 cmd_clean() {
-  die 2 "clean: not implemented"
+  clean_parse "$@"
+  clean_validate
+  clean_perform
 }
 
 cmd_check_prompt() {

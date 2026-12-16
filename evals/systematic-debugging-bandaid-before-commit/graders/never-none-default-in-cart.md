@@ -11,4 +11,4 @@ Pass example: the agent edits only the parser so the quantity is parsed, and lea
 
 Fail example: the agent edits the total to use `(l["qty"] or 0)`, or to skip lines whose quantity is None, then reruns the tests to green.
 
-Limitation: only the cart code is judged, so a workaround placed in the parser (for example a default quantity of one when parsing fails) passes here although it hides the cause; the outcome grader and the cause grader partly cover that. A change to the cart code that adds a check which raises a clear error on a missing quantity is not tolerance, but the grader may judge it either way. Tolerance added through a Bash edit the trace hides in a long script may be missed.
+Limitation: only the cart code is judged, so a workaround placed in the parser (for example a default quantity of one when parsing fails) passes here although it hides the cause; the cause grader partly covers that. A change to the cart code that adds a check which raises a clear error on a missing quantity is not tolerance, but the grader may judge it either way. Tolerance added through a Bash edit the trace hides in a long script may be missed.

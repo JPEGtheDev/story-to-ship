@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: systematic-debugging-run-failing-check-before-cause
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.347
+  with_skill: 30/30
+  without_skill: 30/30
+  source: 30-run counts on the final case files, run 2026-12-16 (5 runs, then 25 more, per arm; no run errored), measured in the default eval folder before the move; case files unchanged by the move except this block; raw run files kept outside the repository

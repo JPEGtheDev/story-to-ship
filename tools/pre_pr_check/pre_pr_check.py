@@ -202,16 +202,20 @@ def is_warn(hit):
     return hit["class"] in WARN_CLASSES
 
 
+def hard_hits(hits):
+    return [hit for hit in hits if not is_warn(hit)]
+
+
 def hygiene_status(hits, exempt):
     """fail on any hard hit; warn on campaign-tag hits or exempt names; else pass."""
-    if any(not is_warn(hit) for hit in hits):
+    if hard_hits(hits):
         return "fail"
     return "warn" if hits or exempt else "pass"
 
 
 def exit_code(todo_hits, hygiene_hits, strict):
     """1 on any open marker or hard hit; under strict also on any campaign-tag hit."""
-    hard = any(not is_warn(hit) for hit in hygiene_hits)
+    hard = bool(hard_hits(hygiene_hits))
     campaign = any(is_warn(hit) for hit in hygiene_hits)
     return 1 if (todo_hits or hard or (strict and campaign)) else 0
 
@@ -304,6 +308,22 @@ def precondition_problem(args):
     return None
 
 
+def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes):
+    for line in summary_lines(changed, deleted):
+        print(line)
+    print("CHECK todo-scan: %s" % ("FAIL" if todo_hits else "ok"))
+    for hit in todo_hits:
+        print(finding_line(hit))
+    status = hygiene_status(hygiene_hits, exempt)
+    print("CHECK hygiene: %s" % {"fail": "FAIL", "warn": "warn", "pass": "ok"}[status])
+    for hit in hygiene_hits:
+        print(finding_line(hit))
+    if exempt:
+        print("bare-doc-name-exempt: %d" % exempt)
+    for line in notes:
+        print(line)
+
+
 def main(argv):
     args = parse_args(argv)
     problem = precondition_problem(args)
@@ -324,19 +344,7 @@ def main(argv):
         )
         print(json.dumps(envelope))
     else:
-        for line in summary_lines(changed, deleted):
-            print(line)
-        print("CHECK todo-scan: %s" % ("FAIL" if todo_hits else "ok"))
-        for hit in todo_hits:
-            print(finding_line(hit))
-        status = hygiene_status(hygiene_hits, exempt)
-        print("CHECK hygiene: %s" % {"fail": "FAIL", "warn": "warn", "pass": "ok"}[status])
-        for hit in hygiene_hits:
-            print(finding_line(hit))
-        if exempt:
-            print("bare-doc-name-exempt: %d" % exempt)
-        for line in notes:
-            print(line)
+        print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes)
     return exit_code(todo_hits, hygiene_hits, args.strict)
 
 

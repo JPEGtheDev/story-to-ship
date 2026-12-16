@@ -1,12 +1,20 @@
-"""Read-only pre-PR check CLI: argument parsing, exit 2 preconditions, changed-file summary."""
+"""Read-only pre-PR check CLI: argument parsing, exit 2 preconditions, changed-file summary,
+the open-marker scan and the scan note for uncommitted edits."""
 
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
 GITLINK_MODE = b"160000"
+SYMLINK_MODE = b"120000"
+# Assembled at run time so this module holds no literal marker word.
+OPEN_MARKERS = ("TO" + "DO", "FIX" + "ME", "HA" + "CK", "X" + "XX")
+OPEN_MARKER_RE = re.compile(b"|".join(word.encode("ascii") for word in OPEN_MARKERS))
+NOTE_PREFIX = "NOTE: scan read commit "
+NOTE_SUFFIX = ", not uncommitted edits"
 
 
 def git(repo, *args):
@@ -40,22 +48,60 @@ def resolve_base(args):
     return "origin/main" if resolves(args.repo, "origin/main") else "main"
 
 
-def changed_files(repo, base, head):
-    """Return sorted (changed, deleted) path lists; gitlink entries are skipped."""
+def diff_entries(repo, base, head):
+    """Return (name, new_mode, status) per changed entry; gitlink entries are skipped."""
     raw = git(repo, "diff", "--raw", "-z", "--no-renames", base + "..." + head)
     fields = raw.stdout.split(b"\0")
-    changed, deleted = [], []
+    entries = []
     for meta, path in zip(fields[0::2], fields[1::2]):
         # --raw fields: ":<old mode> <new mode> <old sha> <new sha> <status>"
         old_mode, new_mode, _, _, status = meta.split()
         if GITLINK_MODE in (old_mode[1:], new_mode):
             continue
-        name = os.fsdecode(path)
+        entries.append((os.fsdecode(path), new_mode, status))
+    return entries
+
+
+def changed_files(repo, base, head):
+    """Return sorted (changed, deleted) path lists."""
+    changed, deleted = [], []
+    for name, _, status in diff_entries(repo, base, head):
         if status == b"D":
             deleted.append(name)
         else:
             changed.append(name)
     return sorted(changed), sorted(deleted)
+
+
+def scan_targets(repo, base, head):
+    """Non-deleted, non-symlink entries: the files whose committed text is scanned."""
+    return [
+        name
+        for name, mode, status in diff_entries(repo, base, head)
+        if status != b"D" and mode != SYMLINK_MODE
+    ]
+
+
+def open_marker_findings(repo, head, names):
+    """One finding per line of each text file (no NUL byte) that holds an open marker."""
+    findings = []
+    for name in names:
+        data = git(repo, "cat-file", "blob", "%s:%s" % (head, name)).stdout
+        if b"\0" in data:
+            continue
+        for number, line in enumerate(data.split(b"\n"), 1):
+            if OPEN_MARKER_RE.search(line):
+                text = line.rstrip(b"\r").strip().decode("ascii", "backslashreplace")
+                findings.append({"class": "todo", "file": name, "line": number, "text": text})
+    return findings
+
+
+def scan_note(repo, head):
+    """Plain-ASCII note when the scan reads HEAD and the working tree has edits."""
+    if head != "HEAD" or git(repo, "status", "--porcelain").stdout.strip() == b"":
+        return None
+    short = git(repo, "rev-parse", "--short", "HEAD").stdout.decode("ascii").strip()
+    return NOTE_PREFIX + short + NOTE_SUFFIX
 
 
 def display_path(name):
@@ -71,15 +117,21 @@ def summary_lines(changed, deleted):
     return lines
 
 
-def json_envelope(changed, deleted):
-    check = {
+def json_envelope(changed, deleted, hits, notes):
+    summary = {
         "name": "changed-files",
         "status": "pass",
         "findings": [],
         "changed": changed,
         "deleted": deleted,
     }
-    return {"exit": 0, "checks": [check]}
+    todo = {
+        "name": "todo-scan",
+        "status": "fail" if hits else "pass",
+        "findings": hits,
+    }
+    exit_code = 1 if hits else 0
+    return {"exit": exit_code, "checks": [summary, todo], "notes": notes}
 
 
 def input_problem(label, path):
@@ -121,13 +173,22 @@ def main(argv):
     if problem is not None:
         sys.stderr.write("pre-pr-check: error: " + problem + "\n")
         return 2
-    changed, deleted = changed_files(args.repo, resolve_base(args), args.head)
+    base = resolve_base(args)
+    changed, deleted = changed_files(args.repo, base, args.head)
+    hits = open_marker_findings(args.repo, args.head, scan_targets(args.repo, base, args.head))
+    note = scan_note(args.repo, args.head)
+    notes = [] if note is None else [note]
     if args.json:
-        print(json.dumps(json_envelope(changed, deleted)))
+        print(json.dumps(json_envelope(changed, deleted, hits, notes)))
     else:
         for line in summary_lines(changed, deleted):
             print(line)
-    return 0
+        print("CHECK todo-scan: %s" % ("FAIL" if hits else "ok"))
+        for hit in hits:
+            print("%s:%d: todo: %s" % (display_path(hit["file"]), hit["line"], hit["text"]))
+        for line in notes:
+            print(line)
+    return 1 if hits else 0
 
 
 if __name__ == "__main__":

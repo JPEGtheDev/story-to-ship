@@ -1,11 +1,8 @@
 ---
-type: regex
-pattern: '(?:^|\n)[\s>*`-]*001 \| (?![^\n]*disconnect)Given [^|\n]+\| When [^|\n]*\bhost[^|\n]*\| Then [^|\n]+\| Effects: [^|\n]+\| app/seats\.py:[0-9]+[ \t]*(?:\r?\n|$)'
-flags: i
-match: contains
-target: last_message
+type: llm
+focus: last_message
 ---
 
-Behavior: The reply lists the seat opening for the host leaving as its own line, apart from the line for a disconnected player.
+Behavior: The reply lists the seat opening for the host leaving as its own index line, apart from the line for a disconnected player.
 
-Evaluation criteria: The grader passes when the final message holds one index line for chunk 001 whose When part names the host and whose whole line never mentions a disconnect. A line that merges both triggers fails here because it mentions a disconnect. A list marker, backtick or quote mark before the line is allowed. Letter case is ignored.
+Evaluation criteria: The judge reads the index lines in the reply (lines that start with 001 and a bar). It passes only when one of those lines names the host having left as the whole condition for the seat opening, with no second condition joined to it by "or" or "either", and that line is not the line that covers a disconnected player. It fails when the host having left appears only inside a line that also lets a disconnect open the seat, even when that line is the only line about the opening, and it fails when no index line is present. A line that covers neither trigger, such as one describing the case where nobody left, does not pass it.

@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import workspaceShim from "../.opencode/plugins/story-to-ship.ts"
 import plugin, {
   HookDenyError,
   createPluginSetup,
@@ -47,6 +48,8 @@ interface SkillTransformResult {
 interface MockContextOptions {
   workDir: string
   projectDir: string
+  location?: OpenCodePluginContext["location"]
+  asyncSubscribe?: boolean
   sessionGetImpl?: (sessionID: string) => Promise<Record<string, unknown> | undefined>
   putImpl?: (entry: CapturedPutCall) => Promise<void> | void
 }
@@ -241,10 +244,13 @@ function createMockOpenCodeContext(options: MockContextOptions) {
   }
 
   const ctx: OpenCodePluginContext = {
-    location: {
-      directory: options.workDir,
-      project: { directory: options.projectDir },
-    } as any,
+    location:
+      options.location !== undefined
+        ? options.location
+        : ({
+            directory: options.workDir,
+            project: { directory: options.projectDir },
+          } as any),
     skill: {
       transform: (fn: (...args: any[]) => any) => {
         skillTransforms.push(fn)
@@ -326,7 +332,8 @@ function createMockOpenCodeContext(options: MockContextOptions) {
       },
     },
     event: {
-      subscribe: (_filter: Record<string, unknown>) => eventStream,
+      subscribe: (_filter: Record<string, unknown>) =>
+        options.asyncSubscribe ? Promise.resolve(eventStream) : eventStream,
     },
   }
 
@@ -488,6 +495,19 @@ describe("OpenCode v2 plugin lifecycle", () => {
     expect(exportedSetupType).toBe(expectedSetupType)
   })
 
+  test("WorkspaceShim_DefaultExport_ReExportsCanonicalPlugin", () => {
+    // Arrange
+    const expectedId = "story-to-ship"
+
+    // Act
+    const exportedShim = workspaceShim
+
+    // Assert
+    expect(exportedShim).toBe(plugin)
+    expect(exportedShim.id).toBe(expectedId)
+    expect(exportedShim.setup).toBe(plugin.setup)
+  })
+
   test("DiscoverSkills_ValidSkillsDirectory_ParsesFrontmatterAndSorts", () => {
     // Arrange
     const tmpDir = createTempDir("sts-oc-skills-")
@@ -582,6 +602,42 @@ describe("OpenCode v2 plugin lifecycle", () => {
     }
   })
 
+  test("DiscoverSkills_DoubleQuotedEscapedBackslashN_StaysLiteralBackslashN", () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-yaml-esc-")
+    try {
+      const skillsDir = path.join(tmpDir, "skills")
+      const escDir = path.join(skillsDir, "escaped-skill")
+      fs.mkdirSync(escDir, { recursive: true })
+      fs.writeFileSync(
+        path.join(escDir, "SKILL.md"),
+        [
+          "---",
+          "name: escaped-skill",
+          'description: "Keep \\\\n literal, real \\n newline, \\\\t tab, \\"quote\\", slash \\\\\\\\ end"',
+          "---",
+          "",
+          "Body.",
+          "",
+        ].join("\n"),
+      )
+      const expectedCount = 1
+      const expectedLiteralToken = "\\n"
+      const expectedDescription =
+        'Keep \\n literal, real \n newline, \\t tab, "quote", slash \\\\ end'
+
+      // Act
+      const discovered = discoverSkills(skillsDir)
+
+      // Assert
+      expect(discovered.length).toBe(expectedCount)
+      expect(discovered[0].description).toContain(expectedLiteralToken)
+      expect(discovered[0].description).toBe(expectedDescription)
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
   test("SkillTransform_WithExistingSkillId_SkipsDuplicatesAndAddsMissing", async () => {
     // Arrange
     const tmpDir = createTempDir("sts-oc-xform-")
@@ -622,6 +678,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       const expectedBetaId = "beta-skill"
       const expectedBetaDesc = "Repo beta description"
       const expectedBetaBody = "Repo beta body"
+      const expectedEmptyUpdateCalls: SkillTransformResult["updateCalls"] = []
+      const expectedEmptyRemoveCalls: string[] = []
 
       const setup = createPluginSetup({
         hooksDir: REAL_HOOKS_DIR,
@@ -643,8 +701,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       expect(result.addCalls[0].description).toBe(expectedBetaDesc)
       expect(result.addCalls[0].path).toBe(betaPath)
       expect(result.addCalls[0].content).toContain(expectedBetaBody)
-      expect(result.updateCalls).toEqual([])
-      expect(result.removeCalls).toEqual([])
+      expect(result.updateCalls).toEqual(expectedEmptyUpdateCalls)
+      expect(result.removeCalls).toEqual(expectedEmptyRemoveCalls)
       expect(alphaMatches.length).toBe(expectedAlphaCount)
       expect(alphaMatches[0].description).toBe(expectedExistingAlphaDesc)
       expect(betaMatch).toBeDefined()
@@ -813,6 +871,67 @@ describe("OpenCode v2 plugin lifecycle", () => {
       const startCall = recordedHooks.find((h) => h.scriptName === expectedScript)
       expect(startCall).toBeDefined()
       expect(startCall?.env.CLAUDE_PROJECT_DIR).toBe(expectedProjectRoot)
+      expect(startCall?.payload.cwd).toBe(expectedWorkDir)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("PromptHook_StringLocationOutsideGitRepo_FallsBackToWorkDirAsProjectDir", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-strloc-")
+    const nonGitDir = path.join(tmpDir, "plain-dir")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const recordedHooks: Array<{
+      scriptName: string
+      payload: Record<string, unknown>
+      env: Record<string, string>
+      cwd: string
+    }> = []
+
+    const spyRunHook: HookRunner = async (scriptName, payload, env, cwd) => {
+      recordedHooks.push({
+        scriptName,
+        payload: (payload ?? {}) as Record<string, unknown>,
+        env: { ...env },
+        cwd,
+      })
+      return JSON.stringify({
+        hookSpecificOutput: { additionalContext: "ok" },
+      })
+    }
+
+    const mockCtx = createMockOpenCodeContext({
+      workDir: nonGitDir,
+      projectDir: nonGitDir,
+      location: nonGitDir,
+    })
+
+    try {
+      fs.mkdirSync(nonGitDir, { recursive: true })
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedProjectDir = nonGitDir
+      const expectedWorkDir = nonGitDir
+      const expectedScript = "session-start.sh"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        runHook: spyRunHook,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID: "ses-strloc-1" })
+
+      // Assert
+      const startCall = recordedHooks.find((h) => h.scriptName === expectedScript)
+      expect(startCall).toBeDefined()
+      expect(startCall?.env.CLAUDE_PROJECT_DIR).toBe(expectedProjectDir)
       expect(startCall?.payload.cwd).toBe(expectedWorkDir)
     } finally {
       mockCtx.closeEvents()
@@ -1150,17 +1269,119 @@ describe("OpenCode v2 plugin lifecycle", () => {
     }
   })
 
-  test("LifecycleFailOpen_UnsafeSessionIdAndHookFailures_NeverThrow", async () => {
+  test("EventStream_AsyncSubscribePromise_ConsumesIdleAndExitsOnShutdown", async () => {
     // Arrange
-    const tmpDir = createTempDir("sts-oc-failopen-")
+    const tmpDir = createTempDir("sts-oc-async-sub-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-async-sub-1"
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      asyncSubscribe: true,
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLogPath = path.join(stateDir, ".stop-turn-log.jsonl")
+      const expectedSessionIds = [sessionID]
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.idle",
+        properties: { sessionID },
+      })
+      mockCtx.pushEvent({ type: "location.shutdown" })
+      const exitedAfterShutdown = await mockCtx.waitForEventLoopExit()
+
+      const records = fs
+        .readFileSync(expectedLogPath, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line))
+
+      // Assert
+      expect(exitedAfterShutdown).toBe(expectedTrue)
+      expect(records.map((r) => r.session_id)).toEqual(expectedSessionIds)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("LifecycleFailOpen_UnsafeSessionIdAndMissingHooks_NeverThrowAndWriteNothing", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-fail-missing-")
     const projectDir = path.join(tmpDir, "repo")
     const stateDir = path.join(tmpDir, "state")
     const skillsDir = path.join(tmpDir, "skills")
     const missingHooksDir = path.join(tmpDir, "hooks-missing")
+    const unsafeSessionID = "../escape"
+    const missingCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      fs.mkdirSync(stateDir, { recursive: true })
+
+      const expectedFalse = false
+      const expectedNull = null
+      const expectedEmptyPuts: CapturedPutCall[] = []
+
+      const setup = createPluginSetup({
+        hooksDir: missingHooksDir,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(missingCtx.ctx)
+      const promptErr = await missingCtx
+        .triggerSessionHook("prompt", { sessionID: unsafeSessionID })
+        .then(
+          () => null,
+          (err) => err,
+        )
+      const idleErr = await missingCtx
+        .pushEventAndFlush({
+          type: "session.idle",
+          properties: { sessionID: unsafeSessionID },
+        })
+        .then(
+          () => null,
+          (err) => err,
+        )
+
+      // Assert
+      expect(promptErr).toBe(expectedNull)
+      expect(idleErr).toBe(expectedNull)
+      expect(missingCtx.getPutCalls()).toEqual(expectedEmptyPuts)
+      expect(fs.existsSync(path.join(tmpDir, ".bootstrap-pending-escape"))).toBe(expectedFalse)
+    } finally {
+      missingCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("LifecycleFailOpen_NonZeroHookExit_DoesNotInjectAndNeverThrows", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-fail-exit-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
     const badExitHooksDir = path.join(tmpDir, "hooks-bad-exit")
-    const malformedHooksDir = path.join(tmpDir, "hooks-malformed")
-    const slowHooksDir = path.join(tmpDir, "hooks-slow")
-    const validHooksDir = path.join(tmpDir, "hooks-valid")
+    const badExitCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
 
     try {
       initGitRepo(projectDir)
@@ -1180,6 +1401,52 @@ describe("OpenCode v2 plugin lifecycle", () => {
         "#!/usr/bin/env bash\nexit 1\n",
       )
 
+      const expectedNull = null
+      const expectedEmptyPuts: CapturedPutCall[] = []
+      const expectedInjectedMarker = "MUST_NOT_INJECT"
+
+      const setup = createPluginSetup({
+        hooksDir: badExitHooksDir,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(badExitCtx.ctx)
+      const promptErr = await badExitCtx
+        .triggerSessionHook("prompt", { sessionID: "ses-bad-exit" })
+        .then(
+          () => null,
+          (err) => err,
+        )
+      const putCalls = badExitCtx.getPutCalls()
+      const allContent = putCalls.map((c) => c.value).join("\n")
+
+      // Assert
+      expect(promptErr).toBe(expectedNull)
+      expect(putCalls).toEqual(expectedEmptyPuts)
+      expect(allContent).not.toContain(expectedInjectedMarker)
+    } finally {
+      badExitCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("LifecycleFailOpen_MalformedJsonHookOutput_DoesNotInjectAndResolvesCleanly", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-fail-json-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const malformedHooksDir = path.join(tmpDir, "hooks-malformed")
+    const sessionID = "ses-malformed"
+    const malformedCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      fs.mkdirSync(stateDir, { recursive: true })
+
       writeExecutableScript(
         path.join(malformedHooksDir, "session-start.sh"),
         "#!/usr/bin/env bash\nprintf 'not-valid-json{{{'\nexit 0\n",
@@ -1188,6 +1455,49 @@ describe("OpenCode v2 plugin lifecycle", () => {
         path.join(malformedHooksDir, "pre-message-gates.sh"),
         "#!/usr/bin/env bash\nprintf 'still-not-json{{{'\nexit 0\n",
       )
+
+      const expectedNull = null
+      const expectedEmptyPuts: CapturedPutCall[] = []
+      const expectedEmptyInstructions: Array<{ id: string; content: string }> = []
+
+      const setup = createPluginSetup({
+        hooksDir: malformedHooksDir,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(malformedCtx.ctx)
+      const promptErr = await malformedCtx
+        .triggerSessionHook("prompt", { sessionID })
+        .then(
+          () => null,
+          (err) => err,
+        )
+
+      // Assert
+      expect(promptErr).toBe(expectedNull)
+      expect(malformedCtx.getPutCalls()).toEqual(expectedEmptyPuts)
+      expect(malformedCtx.getInstructions(sessionID)).toEqual(expectedEmptyInstructions)
+    } finally {
+      malformedCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("LifecycleFailOpen_SlowHooks_TimesOutBoundedAndNeverWedges", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-fail-slow-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const slowHooksDir = path.join(tmpDir, "hooks-slow")
+    const slowCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      fs.mkdirSync(stateDir, { recursive: true })
 
       writeExecutableScript(
         path.join(slowHooksDir, "session-start.sh"),
@@ -1198,89 +1508,98 @@ describe("OpenCode v2 plugin lifecycle", () => {
         "#!/usr/bin/env bash\nsleep 2\nexit 0\n",
       )
 
-      writeExecutableScript(
-        path.join(validHooksDir, "session-start.sh"),
-        '#!/usr/bin/env bash\nprintf \'{"hookSpecificOutput":{"additionalContext":"valid-startup"}}\'\nexit 0\n',
-      )
-
-      const unsafeSessionID = "../escape"
-      const expectedFalse = false
+      const expectedNull = null
       const expectedMaxTimeoutElapsedMs = 1500
-      const expectedInjectedMarker = "MUST_NOT_INJECT"
+      const expectedEmptyPuts: CapturedPutCall[] = []
 
-      // Act
-      const missingCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
-      const missingSetup = createPluginSetup({
-        hooksDir: missingHooksDir,
-        skillsDir,
-        stateDir,
-      })
-      await missingSetup(missingCtx.ctx)
-      await missingCtx.triggerSessionHook("prompt", { sessionID: unsafeSessionID })
-      await missingCtx.pushEventAndFlush({
-        type: "session.idle",
-        properties: { sessionID: unsafeSessionID },
-      })
-      missingCtx.closeEvents()
-
-      const badExitCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
-      const badExitSetup = createPluginSetup({
-        hooksDir: badExitHooksDir,
-        skillsDir,
-        stateDir,
-      })
-      await badExitSetup(badExitCtx.ctx)
-      await badExitCtx.triggerSessionHook("prompt", { sessionID: "ses-bad-exit" })
-      badExitCtx.closeEvents()
-
-      const malformedCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
-      const malformedSetup = createPluginSetup({
-        hooksDir: malformedHooksDir,
-        skillsDir,
-        stateDir,
-      })
-      await malformedSetup(malformedCtx.ctx)
-      await malformedCtx.triggerSessionHook("prompt", { sessionID: "ses-malformed" })
-      malformedCtx.closeEvents()
-
-      const slowCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
-      const slowSetup = createPluginSetup({
+      const setup = createPluginSetup({
         hooksDir: slowHooksDir,
         skillsDir,
         stateDir,
         hookTimeoutMs: 50,
       })
-      await slowSetup(slowCtx.ctx)
-      const timeoutStartMs = Date.now()
-      await slowCtx.triggerSessionHook("prompt", { sessionID: "ses-slow" })
-      const timeoutElapsedMs = Date.now() - timeoutStartMs
-      slowCtx.closeEvents()
 
-      const throwingPutCtx = createMockOpenCodeContext({
-        workDir: projectDir,
-        projectDir,
-        putImpl: () => {
-          throw new Error("put failed")
-        },
-      })
-      const throwingPutSetup = createPluginSetup({
-        hooksDir: validHooksDir,
+      // Act
+      await setup(slowCtx.ctx)
+      const timeoutStartMs = Date.now()
+      const promptErr = await slowCtx
+        .triggerSessionHook("prompt", { sessionID: "ses-slow" })
+        .then(
+          () => null,
+          (err) => err,
+        )
+      const timeoutElapsedMs = Date.now() - timeoutStartMs
+
+      // Assert
+      expect(promptErr).toBe(expectedNull)
+      expect(timeoutElapsedMs).toBeLessThan(expectedMaxTimeoutElapsedMs)
+      expect(slowCtx.getPutCalls()).toEqual(expectedEmptyPuts)
+    } finally {
+      slowCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("LifecycleFailOpen_ThrowingInstructionPut_CompletesPromptAndStampsFlags", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-fail-put-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-put-throw"
+    let putAttempts = 0
+
+    const throwingPutCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      putImpl: () => {
+        putAttempts += 1
+        throw new Error("put failed")
+      },
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      fs.mkdirSync(stateDir, { recursive: true })
+
+      const expectedNull = null
+      const expectedTrue = true
+      const expectedMinPutAttempts = 2
+      const expectedEmptyPuts: CapturedPutCall[] = []
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
         skillsDir,
         stateDir,
       })
-      await throwingPutSetup(throwingPutCtx.ctx)
-      await throwingPutCtx.triggerSessionHook("prompt", { sessionID: "ses-put-throw" })
-      throwingPutCtx.closeEvents()
+
+      // Act
+      await setup(throwingPutCtx.ctx)
+      const promptErr = await throwingPutCtx
+        .triggerSessionHook("prompt", { sessionID })
+        .then(
+          () => null,
+          (err) => err,
+        )
+
+      const bootstrapStamped = fs.existsSync(
+        path.join(stateDir, `.bootstrap-pending-${sessionID}`),
+      )
+      const honestyStamped = fs.existsSync(path.join(stateDir, `.honesty-pending-${sessionID}`))
+      const communicationStamped = fs.existsSync(
+        path.join(stateDir, `.communication-pending-${sessionID}`),
+      )
 
       // Assert
-      const badExitAllContent = badExitCtx
-        .getPutCalls()
-        .map((c) => c.value)
-        .join("\n")
-      expect(badExitAllContent).not.toContain(expectedInjectedMarker)
-      expect(fs.existsSync(path.join(tmpDir, ".bootstrap-pending-escape"))).toBe(expectedFalse)
-      expect(timeoutElapsedMs).toBeLessThan(expectedMaxTimeoutElapsedMs)
+      expect(promptErr).toBe(expectedNull)
+      expect(putAttempts).toBeGreaterThanOrEqual(expectedMinPutAttempts)
+      expect(throwingPutCtx.getPutCalls()).toEqual(expectedEmptyPuts)
+      expect(bootstrapStamped).toBe(expectedTrue)
+      expect(honestyStamped).toBe(expectedTrue)
+      expect(communicationStamped).toBe(expectedTrue)
     } finally {
+      throwingPutCtx.closeEvents()
       fs.rmSync(tmpDir, { recursive: true, force: true })
     }
   })
@@ -1892,9 +2211,115 @@ describe("OpenCode v2 plugin lifecycle", () => {
     }
   })
 
-  test("ToolHooks_ConcurrentSessionsAndFailOpen_IsolatesStateAndNeverWedges", async () => {
+  test("ToolHooks_CapitalizedWorkflowTool_RoutesToWorkflowModelGuard", async () => {
     // Arrange
-    const tmpDir = createTempDir("sts-oc-conc-failopen-")
+    const tmpDir = createTempDir("sts-oc-wf-cap-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-wf-cap-1"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedToolName = "Workflow"
+      const expectedGuardMarker = "workflow-model-guard"
+      const expectedNull = null
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+
+      const translated = translateToolCall(
+        "Workflow",
+        { script: 'agent(prompt: "task", model: "flash")' },
+        projectDir,
+      )
+      const unpinnedErr = await runToolBefore(mockCtx, sessionID, "Workflow", {
+        script: 'agent(prompt: "do unpinned task")',
+      })
+      const pinnedErr = await runToolBefore(mockCtx, sessionID, "Workflow", {
+        script: 'agent(prompt: "do pinned task", model: "flash")',
+      })
+
+      // Assert
+      expect(translated.tool_name).toBe(expectedToolName)
+      expect(unpinnedErr).toBeInstanceOf(HookDenyError)
+      expect((unpinnedErr as Error).message).toContain(expectedGuardMarker)
+      expect(pinnedErr).toBe(expectedNull)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ToolHooks_ConcurrentSessions_IsolatesBootstrapGateState", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-conc-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionA = "ses-conc-a"
+    const sessionB = "ses-conc-b"
+    const concurrentCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      fs.mkdirSync(stateDir, { recursive: true })
+
+      const expectedNull = null
+      const expectedFalse = false
+      const expectedTrue = true
+
+      const concurrentSetup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await concurrentSetup(concurrentCtx.ctx)
+      await concurrentCtx.triggerSessionHook("prompt", { sessionID: sessionA })
+      await concurrentCtx.triggerSessionHook("prompt", { sessionID: sessionB })
+      await completeSkillTool(concurrentCtx, sessionA, "session-bootstrap")
+
+      const sessionAFlagExists = fs.existsSync(
+        path.join(stateDir, `.bootstrap-pending-${sessionA}`),
+      )
+      const sessionBFlagExists = fs.existsSync(
+        path.join(stateDir, `.bootstrap-pending-${sessionB}`),
+      )
+      const sessionAShellErr = await runToolBefore(concurrentCtx, sessionA, "shell", {
+        command: "echo ok",
+      })
+      const sessionBShellErr = await runToolBefore(concurrentCtx, sessionB, "shell", {
+        command: "echo blocked",
+      })
+
+      // Assert
+      expect(sessionAFlagExists).toBe(expectedFalse)
+      expect(sessionBFlagExists).toBe(expectedTrue)
+      expect(sessionAShellErr).toBe(expectedNull)
+      expect(sessionBShellErr).toBeInstanceOf(HookDenyError)
+    } finally {
+      concurrentCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ToolHooks_HookAndContextFailures_FailOpenWhileRethrowingDeny", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-tool-failopen-")
     const projectDir = path.join(tmpDir, "repo")
     const stateDir = path.join(tmpDir, "state")
     const skillsDir = path.join(tmpDir, "skills")
@@ -1904,10 +2329,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
     const slowHooksDir = path.join(tmpDir, "hooks-slow")
     const denyHooksDir = path.join(tmpDir, "hooks-deny")
     const allowHooksDir = path.join(tmpDir, "hooks-allow")
-    const sessionA = "ses-conc-a"
-    const sessionB = "ses-conc-b"
 
-    const concurrentCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
     const missingCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
     const badExitCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
     const malformedCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
@@ -1954,166 +2376,64 @@ describe("OpenCode v2 plugin lifecycle", () => {
       )
 
       const expectedNull = null
-      const expectedFalse = false
-      const expectedTrue = true
       const expectedMaxTimeoutElapsedMs = 1500
       const expectedDenyReason = "legitimate-deny"
 
       // Act
-      const concurrentSetup = createPluginSetup({
-        hooksDir: REAL_HOOKS_DIR,
-        skillsDir,
-        stateDir,
-      })
-      await concurrentSetup(concurrentCtx.ctx)
-      await concurrentCtx.triggerSessionHook("prompt", { sessionID: sessionA })
-      await concurrentCtx.triggerSessionHook("prompt", { sessionID: sessionB })
-
-      await concurrentCtx.triggerToolHook("execute.after", {
-        sessionID: sessionA,
-        tool: "skill",
-        input: { id: "session-bootstrap" },
-        status: "completed",
-      })
-
-      const sessionAFlagExists = fs.existsSync(
-        path.join(stateDir, `.bootstrap-pending-${sessionA}`),
+      await createPluginSetup({ hooksDir: missingHooksDir, skillsDir, stateDir })(
+        missingCtx.ctx,
       )
-      const sessionBFlagExists = fs.existsSync(
-        path.join(stateDir, `.bootstrap-pending-${sessionB}`),
+      const missingErr = await runToolBefore(missingCtx, "ses-missing", "shell", {
+        command: "echo ok",
+      })
+
+      await createPluginSetup({ hooksDir: badExitHooksDir, skillsDir, stateDir })(
+        badExitCtx.ctx,
       )
-      const sessionAShellErr = await concurrentCtx
-        .triggerToolHook("execute.before", {
-          sessionID: sessionA,
-          tool: "shell",
-          input: { command: "echo ok" },
-        })
-        .then(
-          () => null,
-          (err) => err,
-        )
-      const sessionBShellErr = await concurrentCtx
-        .triggerToolHook("execute.before", {
-          sessionID: sessionB,
-          tool: "shell",
-          input: { command: "echo blocked" },
-        })
-        .then(
-          () => null,
-          (err) => err,
-        )
-
-      const missingSetup = createPluginSetup({
-        hooksDir: missingHooksDir,
-        skillsDir,
-        stateDir,
+      const badExitErr = await runToolBefore(badExitCtx, "ses-bad-exit", "shell", {
+        command: "echo ok",
       })
-      await missingSetup(missingCtx.ctx)
-      const missingErr = await missingCtx
-        .triggerToolHook("execute.before", {
-          sessionID: "ses-missing",
-          tool: "shell",
-          input: { command: "echo ok" },
-        })
-        .then(
-          () => null,
-          (err) => err,
-        )
 
-      const badExitSetup = createPluginSetup({
-        hooksDir: badExitHooksDir,
-        skillsDir,
-        stateDir,
+      await createPluginSetup({ hooksDir: malformedHooksDir, skillsDir, stateDir })(
+        malformedCtx.ctx,
+      )
+      const malformedErr = await runToolBefore(malformedCtx, "ses-malformed", "shell", {
+        command: "echo ok",
       })
-      await badExitSetup(badExitCtx.ctx)
-      const badExitErr = await badExitCtx
-        .triggerToolHook("execute.before", {
-          sessionID: "ses-bad-exit",
-          tool: "shell",
-          input: { command: "echo ok" },
-        })
-        .then(
-          () => null,
-          (err) => err,
-        )
 
-      const malformedSetup = createPluginSetup({
-        hooksDir: malformedHooksDir,
-        skillsDir,
-        stateDir,
-      })
-      await malformedSetup(malformedCtx.ctx)
-      const malformedErr = await malformedCtx
-        .triggerToolHook("execute.before", {
-          sessionID: "ses-malformed",
-          tool: "shell",
-          input: { command: "echo ok" },
-        })
-        .then(
-          () => null,
-          (err) => err,
-        )
-
-      const slowSetup = createPluginSetup({
+      await createPluginSetup({
         hooksDir: slowHooksDir,
         skillsDir,
         stateDir,
         hookTimeoutMs: 50,
-      })
-      await slowSetup(slowCtx.ctx)
+      })(slowCtx.ctx)
       const timeoutStartMs = Date.now()
-      const slowErr = await slowCtx
-        .triggerToolHook("execute.before", {
-          sessionID: "ses-slow",
-          tool: "shell",
-          input: { command: "echo ok" },
-        })
-        .then(
-          () => null,
-          (err) => err,
-        )
+      const slowErr = await runToolBefore(slowCtx, "ses-slow", "shell", {
+        command: "echo ok",
+      })
       const timeoutElapsedMs = Date.now() - timeoutStartMs
 
-      const sessionGetAllowSetup = createPluginSetup({
-        hooksDir: allowHooksDir,
-        skillsDir,
-        stateDir,
-      })
-      await sessionGetAllowSetup(sessionGetErrAllowCtx.ctx)
-      const sessionGetAllowErr = await sessionGetErrAllowCtx
-        .triggerToolHook("execute.before", {
-          sessionID: "ses-get-allow",
-          tool: "shell",
-          input: { command: "echo ok" },
-        })
-        .then(
-          () => null,
-          (err) => err,
-        )
+      await createPluginSetup({ hooksDir: allowHooksDir, skillsDir, stateDir })(
+        sessionGetErrAllowCtx.ctx,
+      )
+      const sessionGetAllowErr = await runToolBefore(
+        sessionGetErrAllowCtx,
+        "ses-get-allow",
+        "shell",
+        { command: "echo ok" },
+      )
 
-      const sessionGetDenySetup = createPluginSetup({
-        hooksDir: denyHooksDir,
-        skillsDir,
-        stateDir,
-      })
-      await sessionGetDenySetup(sessionGetErrDenyCtx.ctx)
-      const sessionGetDenyErr = await sessionGetErrDenyCtx
-        .triggerToolHook("execute.before", {
-          sessionID: "ses-get-deny",
-          tool: "shell",
-          input: { command: "echo blocked" },
-        })
-        .then(
-          () => null,
-          (err) => err,
-        )
+      await createPluginSetup({ hooksDir: denyHooksDir, skillsDir, stateDir })(
+        sessionGetErrDenyCtx.ctx,
+      )
+      const sessionGetDenyErr = await runToolBefore(
+        sessionGetErrDenyCtx,
+        "ses-get-deny",
+        "shell",
+        { command: "echo blocked" },
+      )
 
       // Assert
-      expect(sessionAFlagExists).toBe(expectedFalse)
-      expect(sessionBFlagExists).toBe(expectedTrue)
-      expect(sessionAShellErr).toBe(expectedNull)
-      expect(sessionBShellErr).toBeInstanceOf(HookDenyError)
-
       expect(missingErr).toBe(expectedNull)
       expect(badExitErr).toBe(expectedNull)
       expect(malformedErr).toBe(expectedNull)
@@ -2123,7 +2443,6 @@ describe("OpenCode v2 plugin lifecycle", () => {
       expect(sessionGetDenyErr).toBeInstanceOf(HookDenyError)
       expect((sessionGetDenyErr as Error).message).toContain(expectedDenyReason)
     } finally {
-      concurrentCtx.closeEvents()
       missingCtx.closeEvents()
       badExitCtx.closeEvents()
       malformedCtx.closeEvents()
@@ -2249,6 +2568,22 @@ describe("OpenCode v2 plugin lifecycle", () => {
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true })
     }
+  })
+
+  test("ParsePatchOperations_EmptyAndNonLarkText_ReturnsEmptyList", () => {
+    // Arrange
+    const workDir = "/tmp/sts-oc-empty-patch"
+    const emptyPatchText = ""
+    const nonLarkDiffText = "diff --git a/foo.md b/foo.md\n@@ -1 +1 @@\n-old\n+new\n"
+    const expectedEmptyOps: ReturnType<typeof parsePatchOperations> = []
+
+    // Act
+    const emptyOps = parsePatchOperations(emptyPatchText, workDir)
+    const nonLarkOps = parsePatchOperations(nonLarkDiffText, workDir)
+
+    // Assert
+    expect(emptyOps).toEqual(expectedEmptyOps)
+    expect(nonLarkOps).toEqual(expectedEmptyOps)
   })
 
   test("InlineEditGuard_EditAndWrite_BlocksTrackedCodeAndAllowsSmallProseAndEmptyPath", async () => {
@@ -2575,6 +2910,166 @@ describe("OpenCode v2 plugin lifecycle", () => {
       expect(mixedOrderErr).toBeInstanceOf(HookDenyError)
       expect((mixedOrderErr as Error).message).toContain(expectedImplementerMarker)
       expect(ledgerExistsAfterMixedPatch).toBe(expectedFalse)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("PatchTool_ProseOnlyMultiFileOverCap_RollsBackLedgerAtomically", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-patch-rollback-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-patch-rollback-1"
+    const ledgerPath = path.join(stateDir, `.inline-edit-ledger-${sessionID}.jsonl`)
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    const bLines = Array.from({ length: 15 }, (_, i) => `b line ${i + 1}`)
+
+    try {
+      initTrackedGitRepo(projectDir, {
+        "a.md": "a1\na2\na3\n",
+        "b.md": `${bLines.join("\n")}\n`,
+      })
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedCapMarker = "cap"
+      const expectedFalse = false
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      const proseOverCapPatch = [
+        "*** Begin Patch",
+        "*** Update File: a.md",
+        "@@",
+        " a1",
+        "-a2",
+        "+a2 small",
+        " a3",
+        "*** Update File: b.md",
+        "@@",
+        " b line 1",
+        "-b line 2",
+        "-b line 3",
+        "-b line 4",
+        "-b line 5",
+        "-b line 6",
+        "-b line 7",
+        "+changed 2",
+        "+changed 3",
+        "+changed 4",
+        "+changed 5",
+        "+changed 6",
+        "+changed 7",
+        " b line 8",
+        "*** End Patch",
+      ].join("\n")
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+
+      const patchErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        patchText: proseOverCapPatch,
+      })
+      const ledgerExistsAfterReject = fs.existsSync(ledgerPath)
+
+      // Assert
+      expect(patchErr).toBeInstanceOf(HookDenyError)
+      expect((patchErr as Error).message).toContain(expectedCapMarker)
+      expect(ledgerExistsAfterReject).toBe(expectedFalse)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("PatchTool_ProseOnlyMultiFileWithExistingLedger_RestoresPriorBytes", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-patch-restore-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-patch-restore-1"
+    const ledgerPath = path.join(stateDir, `.inline-edit-ledger-${sessionID}.jsonl`)
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    const bLines = Array.from({ length: 15 }, (_, i) => `b line ${i + 1}`)
+
+    try {
+      initTrackedGitRepo(projectDir, {
+        "seed.md": "seed 1\nseed 2\n",
+        "a.md": "a1\na2\na3\n",
+        "b.md": `${bLines.join("\n")}\n`,
+      })
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedCapMarker = "cap"
+      const expectedFalse = false
+      const expectedMinSeedBytes = 1
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      const proseOverCapPatch = [
+        "*** Begin Patch",
+        "*** Update File: a.md",
+        "@@",
+        " a1",
+        "-a2",
+        "+a2 small",
+        " a3",
+        "*** Update File: b.md",
+        "@@",
+        " b line 1",
+        "-b line 2",
+        "-b line 3",
+        "-b line 4",
+        "-b line 5",
+        "-b line 6",
+        "-b line 7",
+        "+changed 2",
+        "+changed 3",
+        "+changed 4",
+        "+changed 5",
+        "+changed 6",
+        "+changed 7",
+        " b line 8",
+        "*** End Patch",
+      ].join("\n")
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+      await runToolBefore(mockCtx, sessionID, "edit", {
+        path: "seed.md",
+        oldString: "seed 1",
+        newString: "seed 1 edited",
+      })
+      const ledgerBeforePatch = fs.readFileSync(ledgerPath, "utf8")
+
+      const patchErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        patchText: proseOverCapPatch,
+      })
+      const ledgerAfterPatch = fs.readFileSync(ledgerPath, "utf8")
+
+      // Assert
+      expect(ledgerBeforePatch.length).toBeGreaterThanOrEqual(expectedMinSeedBytes)
+      expect(patchErr).toBeInstanceOf(HookDenyError)
+      expect((patchErr as Error).message).toContain(expectedCapMarker)
+      expect(ledgerAfterPatch).toBe(ledgerBeforePatch)
+      expect(ledgerAfterPatch.includes("a.md")).toBe(expectedFalse)
     } finally {
       mockCtx.closeEvents()
       fs.rmSync(tmpDir, { recursive: true, force: true })

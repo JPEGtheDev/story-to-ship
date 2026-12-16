@@ -107,6 +107,7 @@ const DEFAULT_SKILLS_DIR = path.join(REPO_ROOT, "skills")
 
 const DEFAULT_HOOK_TIMEOUT_MS = 10_000
 const DEFAULT_COMPACTION_DEDUP_MS = 2_000
+const GIT_ROOT_TIMEOUT_MS = 3_000
 const SESSION_ID_RE = /^[A-Za-z0-9._-]+$/
 const PROMPT_GATE_SCRIPTS = ["pre-message-gates.sh", "pre-message.sh"] as const
 const COMPACTION_EVENT_TYPES = new Set([
@@ -142,10 +143,7 @@ function unquoteYamlScalar(rawValue: string): string {
   if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
     return trimmed
       .slice(1, -1)
-      .replace(/\\n/g, "\n")
-      .replace(/\\t/g, "\t")
-      .replace(/\\"/g, '"')
-      .replace(/\\\\/g, "\\")
+      .replace(/\\([nt"\\])/g, (_, ch) => (ch === "n" ? "\n" : ch === "t" ? "\t" : ch))
   }
   if (trimmed.length >= 2 && trimmed.startsWith("'") && trimmed.endsWith("'")) {
     return trimmed.slice(1, -1).replace(/''/g, "'")
@@ -344,7 +342,7 @@ function resolveGitRoot(workDir: string): string | null {
     const out = execFileSync("git", ["-C", workDir, "rev-parse", "--show-toplevel"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
-      timeout: 3000,
+      timeout: GIT_ROOT_TIMEOUT_MS,
     }).trim()
     return out || null
   } catch {
@@ -387,6 +385,47 @@ function terminateChildProcess(child: ReturnType<typeof spawn> | undefined): voi
   }
 }
 
+function isReadableHookFile(filePath: string): boolean {
+  try {
+    return fs.statSync(filePath).isFile()
+  } catch {
+    return false
+  }
+}
+
+function wireHookChildProcess(
+  child: ReturnType<typeof spawn>,
+  payload: unknown,
+  finish: (result: string | null) => void,
+): void {
+  const stdoutChunks: Buffer[] = []
+
+  child.stdout?.on("data", (chunk: Buffer | string) => {
+    stdoutChunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk)
+  })
+  child.stderr?.on("data", () => {
+    // Drain stderr to prevent child backpressure stalls.
+  })
+  child.on("error", () => finish(null))
+  child.on("close", (code, signal) => {
+    if (code !== 0 || signal !== null) {
+      finish(null)
+      return
+    }
+    const stdout = Buffer.concat(stdoutChunks).toString("utf8")
+    finish(stdout || null)
+  })
+
+  child.stdin?.on("error", () => {
+    // Ignore EPIPE when a hook exits before reading stdin.
+  })
+  try {
+    child.stdin?.end(JSON.stringify(payload ?? {}))
+  } catch {
+    // ignore
+  }
+}
+
 function defaultRunHook(
   hooksDir: string,
   scriptName: string,
@@ -396,11 +435,7 @@ function defaultRunHook(
   timeoutMs: number,
 ): Promise<string | null> {
   const scriptPath = path.join(hooksDir, scriptName)
-  try {
-    if (!fs.statSync(scriptPath).isFile()) {
-      return Promise.resolve(null)
-    }
-  } catch {
+  if (!isReadableHookFile(scriptPath)) {
     return Promise.resolve(null)
   }
 
@@ -431,32 +466,7 @@ function defaultRunHook(
       return
     }
 
-    const stdoutChunks: Buffer[] = []
-
-    child.stdout?.on("data", (chunk: Buffer | string) => {
-      stdoutChunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk)
-    })
-    child.stderr?.on("data", () => {
-      // Drain stderr to prevent child backpressure stalls.
-    })
-    child.on("error", () => finish(null))
-    child.on("close", (code, signal) => {
-      if (code !== 0 || signal !== null) {
-        finish(null)
-        return
-      }
-      const stdout = Buffer.concat(stdoutChunks).toString("utf8")
-      finish(stdout || null)
-    })
-
-    child.stdin?.on("error", () => {
-      // Ignore EPIPE when a hook exits before reading stdin.
-    })
-    try {
-      child.stdin?.end(JSON.stringify(payload ?? {}))
-    } catch {
-      // ignore
-    }
+    wireHookChildProcess(child, payload, finish)
   })
 }
 
@@ -674,6 +684,7 @@ interface PluginEnvironment {
   compactionDedupMs: number
   workDir: string
   projectDir: string
+  stateDir: string
   hookEnv: Record<string, string>
   runHook: HookRunner
   debugLog: DebugLogger
@@ -743,6 +754,7 @@ function resolvePluginEnvironment(
     compactionDedupMs,
     workDir,
     projectDir,
+    stateDir,
     hookEnv,
     runHook,
     debugLog: createDebugLogger(options, explicitStateDir, stateDir),
@@ -757,16 +769,59 @@ interface SessionLifecycle {
   handleToolAfter: (arg: unknown) => Promise<void>
 }
 
-function createSessionLifecycle(
-  ctx: OpenCodePluginContext,
-  env: PluginEnvironment,
-): SessionLifecycle {
-  const { compactionDedupMs, workDir, hookEnv, runHook, debugLog } = env
-  const initializedSessions = new Set<string>()
-  const subagentCache = new Map<string, boolean>()
-  const lastCompactionAt = new Map<string, number>()
+interface SessionRuntime {
+  ctx: OpenCodePluginContext
+  env: PluginEnvironment
+  initializedSessions: Set<string>
+  subagentCache: Map<string, boolean>
+  lastCompactionAt: Map<string, number>
+  isSubagentSession: (sessionID: string) => Promise<boolean>
+  refreshPromptGates: (sessionID: string, promptText: string) => Promise<number>
+}
 
-  const isSubagentSession = async (sessionID: string): Promise<boolean> => {
+interface LedgerSnapshot {
+  ledgerPath: string
+  previousBytes: Buffer | null
+}
+
+function snapshotPatchLedger(
+  stateDir: string,
+  sessionID: string,
+  isSubagent: boolean,
+): LedgerSnapshot | null {
+  if (!stateDir || !isValidSessionID(sessionID) || isSubagent) {
+    return null
+  }
+  const ledgerPath = path.join(stateDir, `.inline-edit-ledger-${sessionID}.jsonl`)
+  try {
+    return { ledgerPath, previousBytes: fs.readFileSync(ledgerPath) }
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException | undefined)?.code
+    if (code === "ENOENT") {
+      return { ledgerPath, previousBytes: null }
+    }
+    return null
+  }
+}
+
+function restorePatchLedger(snapshot: LedgerSnapshot | null): void {
+  if (!snapshot) return
+  try {
+    if (snapshot.previousBytes === null) {
+      fs.unlinkSync(snapshot.ledgerPath)
+    } else {
+      fs.writeFileSync(snapshot.ledgerPath, snapshot.previousBytes)
+    }
+  } catch {
+    // fail-open
+  }
+}
+
+function createSubagentLookup(
+  ctx: OpenCodePluginContext,
+  subagentCache: Map<string, boolean>,
+): (sessionID: string) => Promise<boolean> {
+  return async (sessionID: string): Promise<boolean> => {
     if (!isValidSessionID(sessionID) || typeof ctx.session?.get !== "function") {
       return false
     }
@@ -785,72 +840,58 @@ function createSessionLifecycle(
       return false
     }
   }
+}
 
-  const applySessionStart = async (
-    sessionID: string,
-    source: "startup" | "compact",
-  ): Promise<void> => {
-    const out = await runHook(
-      "session-start.sh",
-      { session_id: sessionID, source, cwd: workDir },
-      hookEnv,
-      workDir,
+async function runSessionStartHook(
+  ctx: OpenCodePluginContext,
+  env: PluginEnvironment,
+  sessionID: string,
+  source: "startup" | "compact",
+): Promise<void> {
+  const out = await env.runHook(
+    "session-start.sh",
+    { session_id: sessionID, source, cwd: env.workDir },
+    env.hookEnv,
+    env.workDir,
+  )
+  const ctxText = parseAdditionalContext(out)
+  if (ctxText) {
+    await callInstructionEntry(ctx, "put", {
+      sessionID,
+      key: "sts-startup",
+      value: ctxText,
+    })
+  }
+  env.debugLog("session_start", { sessionID, source, injected: Boolean(ctxText) })
+}
+
+async function collectPromptGates(
+  env: PluginEnvironment,
+  sessionID: string,
+  promptText: string,
+): Promise<string[]> {
+  const gateParts: string[] = []
+  for (const scriptName of PROMPT_GATE_SCRIPTS) {
+    const out = await env.runHook(
+      scriptName,
+      { session_id: sessionID, prompt: promptText, source: "prompt", cwd: env.workDir },
+      env.hookEnv,
+      env.workDir,
     )
-    const ctxText = parseAdditionalContext(out)
-    if (ctxText) {
-      await callInstructionEntry(ctx, "put", {
-        sessionID,
-        key: "sts-startup",
-        value: ctxText,
-      })
+    const part = parseAdditionalContext(out)
+    if (part) {
+      gateParts.push(part)
     }
-    debugLog("session_start", { sessionID, source, injected: Boolean(ctxText) })
   }
+  return gateParts
+}
 
-  const handleCompaction = async (sessionID: string): Promise<void> => {
-    if (!isValidSessionID(sessionID)) return
-    if (await isSubagentSession(sessionID)) {
-      debugLog("compaction_skipped_subagent", { sessionID })
-      return
-    }
-
-    const now = Date.now()
-    const prev = lastCompactionAt.get(sessionID)
-    if (prev !== undefined && now - prev < compactionDedupMs) {
-      debugLog("compaction_deduped", { sessionID })
-      return
-    }
-    lastCompactionAt.set(sessionID, now)
-    initializedSessions.add(sessionID)
-
-    await applySessionStart(sessionID, "compact")
-  }
-
-  const collectPromptGates = async (
-    sessionID: string,
-    promptText: string,
-  ): Promise<string[]> => {
-    const gateParts: string[] = []
-    for (const scriptName of PROMPT_GATE_SCRIPTS) {
-      const out = await runHook(
-        scriptName,
-        { session_id: sessionID, prompt: promptText, source: "prompt", cwd: workDir },
-        hookEnv,
-        workDir,
-      )
-      const part = parseAdditionalContext(out)
-      if (part) {
-        gateParts.push(part)
-      }
-    }
-    return gateParts
-  }
-
-  const refreshPromptGates = async (
-    sessionID: string,
-    promptText: string,
-  ): Promise<number> => {
-    const gateParts = await collectPromptGates(sessionID, promptText)
+function createPromptGateRefresher(
+  ctx: OpenCodePluginContext,
+  env: PluginEnvironment,
+): (sessionID: string, promptText: string) => Promise<number> {
+  return async (sessionID: string, promptText: string): Promise<number> => {
+    const gateParts = await collectPromptGates(env, sessionID, promptText)
     if (gateParts.length > 0) {
       await callInstructionEntry(ctx, "put", {
         sessionID,
@@ -862,171 +903,240 @@ function createSessionLifecycle(
     }
     return gateParts.length
   }
+}
 
-  const handlePrompt = async (arg: unknown): Promise<void> => {
+function createPromptHandler(runtime: SessionRuntime): (arg: unknown) => Promise<void> {
+  const { ctx, env, initializedSessions, isSubagentSession, refreshPromptGates } = runtime
+  return async (arg: unknown): Promise<void> => {
     const sessionID = extractSessionIDFromArg(arg)
     const promptText = extractPromptText(arg)
     if (!isValidSessionID(sessionID)) return
     if (await isSubagentSession(sessionID)) {
-      debugLog("prompt_skipped_subagent", { sessionID })
+      env.debugLog("prompt_skipped_subagent", { sessionID })
       return
     }
 
     if (!initializedSessions.has(sessionID)) {
       initializedSessions.add(sessionID)
-      await applySessionStart(sessionID, "startup")
+      await runSessionStartHook(ctx, env, sessionID, "startup")
     }
 
     const gateCount = await refreshPromptGates(sessionID, promptText)
-    debugLog("prompt", { sessionID, gateCount })
+    env.debugLog("prompt", { sessionID, gateCount })
   }
+}
 
-  const buildToolHookPayload = (
-    sessionID: string,
-    toolName: string,
-    toolInput: Record<string, unknown>,
-    agentId: string,
-  ): Record<string, unknown> => ({
+function buildToolHookPayload(
+  workDir: string,
+  sessionID: string,
+  toolName: string,
+  toolInput: Record<string, unknown>,
+  agentId: string,
+): Record<string, unknown> {
+  return {
     session_id: sessionID,
     tool_name: toolName,
     tool_input: toolInput,
     agent_id: agentId,
     cwd: workDir,
-  })
+  }
+}
 
-  const enforcePreHook = async (
-    scriptName: string,
-    hookPayload: Record<string, unknown>,
-    tool: string,
-    sessionID: string,
-  ): Promise<void> => {
-    const out = await runHook(scriptName, hookPayload, hookEnv, workDir)
-    const denyReason = parsePermissionDeny(out)
-    if (denyReason) {
-      debugLog("tool_denied", { sessionID, tool, hook: scriptName })
-      throw new HookDenyError(denyReason)
-    }
+async function enforcePreHook(
+  env: PluginEnvironment,
+  scriptName: string,
+  hookPayload: Record<string, unknown>,
+  tool: string,
+  sessionID: string,
+): Promise<void> {
+  const out = await env.runHook(scriptName, hookPayload, env.hookEnv, env.workDir)
+  const denyReason = parsePermissionDeny(out)
+  if (denyReason) {
+    env.debugLog("tool_denied", { sessionID, tool, hook: scriptName })
+    throw new HookDenyError(denyReason)
+  }
+}
+
+async function handlePatchBefore(
+  env: PluginEnvironment,
+  input: unknown,
+  sessionID: string,
+  agentId: string,
+): Promise<void> {
+  const ops = parsePatchOperations(extractPatchText(input), env.workDir)
+  const bootstrapTargets = ops.length > 0 ? ops.map((op) => op.filePath) : [""]
+  for (const filePath of bootstrapTargets) {
+    const payload = buildToolHookPayload(
+      env.workDir,
+      sessionID,
+      "Edit",
+      { file_path: filePath },
+      agentId,
+    )
+    await enforcePreHook(env, "bootstrap-gate-pre.sh", payload, "patch", sessionID)
   }
 
-  const handlePatchBefore = async (
-    input: unknown,
-    sessionID: string,
-    agentId: string,
-  ): Promise<void> => {
-    const ops = parsePatchOperations(extractPatchText(input), workDir)
-    const bootstrapTargets = ops.length > 0 ? ops.map((op) => op.filePath) : [""]
-    for (const filePath of bootstrapTargets) {
-      const payload = buildToolHookPayload(sessionID, "Edit", { file_path: filePath }, agentId)
-      await enforcePreHook("bootstrap-gate-pre.sh", payload, "patch", sessionID)
-    }
-
-    for (const op of partitionPatchOpsByProse(ops)) {
+  const partitionedOps = partitionPatchOpsByProse(ops)
+  const ledgerSnapshot =
+    partitionedOps.length > 0
+      ? snapshotPatchLedger(env.stateDir, sessionID, Boolean(agentId))
+      : null
+  try {
+    for (const op of partitionedOps) {
       const payload = buildToolHookPayload(
+        env.workDir,
         sessionID,
         "Write",
         { file_path: op.filePath, content: op.content },
         agentId,
       )
-      await enforcePreHook("inline-edit-guard.sh", payload, "patch", sessionID)
+      await enforcePreHook(env, "inline-edit-guard.sh", payload, "patch", sessionID)
     }
-  }
-
-  const handleToolBefore = async (arg: unknown): Promise<void> => {
-    try {
-      const obj = asRecord(arg)
-      const tool = typeof obj.tool === "string" ? obj.tool : ""
-      const input = obj.input ?? {}
-      const sessionID = extractSessionIDFromArg(arg)
-      const isSubagent = await isSubagentSession(sessionID)
-      const agentId = isSubagent ? sessionID : ""
-
-      if (tool === "patch") {
-        await handlePatchBefore(input, sessionID, agentId)
-        return
-      }
-
-      const translated = translateToolCall(tool, input, workDir)
-      const payload = buildToolHookPayload(
-        sessionID,
-        translated.tool_name,
-        translated.tool_input,
-        agentId,
-      )
-
-      await enforcePreHook("bootstrap-gate-pre.sh", payload, tool, sessionID)
-
-      const secondaryHook = SECONDARY_PRE_HOOK_BY_TOOL.get(tool)
-      if (secondaryHook) {
-        await enforcePreHook(secondaryHook, payload, tool, sessionID)
-      }
-    } catch (err) {
-      if (err instanceof HookDenyError) {
-        throw err
-      }
-      // fail-open
+  } catch (err) {
+    if (err instanceof HookDenyError) {
+      restorePatchLedger(ledgerSnapshot)
     }
+    throw err
   }
+}
 
-  const handleToolAfter = async (arg: unknown): Promise<void> => {
-    try {
-      const obj = asRecord(arg)
-      const sessionID = extractSessionIDFromArg(arg)
-      if (
-        obj.tool !== "skill" ||
-        obj.status !== "completed" ||
-        !isValidSessionID(sessionID)
-      ) {
-        return
-      }
-      if (await isSubagentSession(sessionID)) {
-        debugLog("tool_after_skipped_subagent", { sessionID })
-        return
-      }
+async function executeToolBefore(runtime: SessionRuntime, arg: unknown): Promise<void> {
+  const { env, isSubagentSession } = runtime
+  try {
+    const obj = asRecord(arg)
+    const tool = typeof obj.tool === "string" ? obj.tool : ""
+    const input = obj.input ?? {}
+    const sessionID = extractSessionIDFromArg(arg)
+    const isSubagent = await isSubagentSession(sessionID)
+    const agentId = isSubagent ? sessionID : ""
 
-      const translated = translateToolCall("skill", obj.input, workDir)
-      await runHook(
-        "bootstrap-gate-post.sh",
-        {
-          ...buildToolHookPayload(sessionID, "Skill", translated.tool_input, ""),
-          tool_response: obj.result ?? {},
-        },
-        hookEnv,
-        workDir,
-      )
-      const gateCount = await refreshPromptGates(sessionID, "")
-      debugLog("tool_after_skill", {
-        sessionID,
-        skill: translated.tool_input.skill,
-        gateCount,
-      })
-    } catch {
-      // fail-open
+    if (tool === "patch") {
+      await handlePatchBefore(env, input, sessionID, agentId)
+      return
     }
-  }
 
-  const deleteSession = (sessionID: string): void => {
-    if (!sessionID) return
-    initializedSessions.delete(sessionID)
-    subagentCache.delete(sessionID)
-    lastCompactionAt.delete(sessionID)
-    debugLog("session_deleted", { sessionID })
-  }
-
-  const handleIdle = async (sessionID: string, evType: string): Promise<void> => {
-    if (!isValidSessionID(sessionID)) return
-    await runHook(
-      "stop-turn-log.sh",
-      {
-        session_id: sessionID,
-        stop_hook_active: false,
-        last_assistant_message: "",
-        cwd: workDir,
-      },
-      hookEnv,
-      workDir,
+    const translated = translateToolCall(tool, input, env.workDir)
+    const payload = buildToolHookPayload(
+      env.workDir,
+      sessionID,
+      translated.tool_name,
+      translated.tool_input,
+      agentId,
     )
-    debugLog("idle", { sessionID, evType })
+    await enforcePreHook(env, "bootstrap-gate-pre.sh", payload, tool, sessionID)
+
+    const secondaryHook = SECONDARY_PRE_HOOK_BY_TOOL.get(tool)
+    if (secondaryHook) {
+      await enforcePreHook(env, secondaryHook, payload, tool, sessionID)
+    }
+  } catch (err) {
+    if (err instanceof HookDenyError) {
+      throw err
+    }
+    // fail-open
   }
+}
+
+async function executeToolAfter(runtime: SessionRuntime, arg: unknown): Promise<void> {
+  const { env, isSubagentSession, refreshPromptGates } = runtime
+  try {
+    const obj = asRecord(arg)
+    const sessionID = extractSessionIDFromArg(arg)
+    if (
+      obj.tool !== "skill" ||
+      obj.status !== "completed" ||
+      !isValidSessionID(sessionID)
+    ) {
+      return
+    }
+    if (await isSubagentSession(sessionID)) {
+      env.debugLog("tool_after_skipped_subagent", { sessionID })
+      return
+    }
+
+    const translated = translateToolCall("skill", obj.input, env.workDir)
+    await env.runHook(
+      "bootstrap-gate-post.sh",
+      {
+        ...buildToolHookPayload(env.workDir, sessionID, "Skill", translated.tool_input, ""),
+        tool_response: obj.result ?? {},
+      },
+      env.hookEnv,
+      env.workDir,
+    )
+    const gateCount = await refreshPromptGates(sessionID, "")
+    env.debugLog("tool_after_skill", {
+      sessionID,
+      skill: translated.tool_input.skill,
+      gateCount,
+    })
+  } catch {
+    // fail-open
+  }
+}
+
+function createToolGateHandlers(runtime: SessionRuntime): {
+  handleToolBefore: (arg: unknown) => Promise<void>
+  handleToolAfter: (arg: unknown) => Promise<void>
+} {
+  return {
+    handleToolBefore: (arg: unknown) => executeToolBefore(runtime, arg),
+    handleToolAfter: (arg: unknown) => executeToolAfter(runtime, arg),
+  }
+}
+
+function deleteSessionState(runtime: SessionRuntime, sessionID: string): void {
+  if (!sessionID) return
+  runtime.initializedSessions.delete(sessionID)
+  runtime.subagentCache.delete(sessionID)
+  runtime.lastCompactionAt.delete(sessionID)
+  runtime.env.debugLog("session_deleted", { sessionID })
+}
+
+async function executeCompaction(runtime: SessionRuntime, sessionID: string): Promise<void> {
+  if (!isValidSessionID(sessionID)) return
+  if (await runtime.isSubagentSession(sessionID)) {
+    runtime.env.debugLog("compaction_skipped_subagent", { sessionID })
+    return
+  }
+
+  const now = Date.now()
+  const prev = runtime.lastCompactionAt.get(sessionID)
+  if (prev !== undefined && now - prev < runtime.env.compactionDedupMs) {
+    runtime.env.debugLog("compaction_deduped", { sessionID })
+    return
+  }
+  runtime.lastCompactionAt.set(sessionID, now)
+  runtime.initializedSessions.add(sessionID)
+
+  await runSessionStartHook(runtime.ctx, runtime.env, sessionID, "compact")
+}
+
+async function executeIdleEvent(
+  env: PluginEnvironment,
+  sessionID: string,
+  evType: string,
+): Promise<void> {
+  if (!isValidSessionID(sessionID)) return
+  await env.runHook(
+    "stop-turn-log.sh",
+    {
+      session_id: sessionID,
+      stop_hook_active: false,
+      last_assistant_message: "",
+      cwd: env.workDir,
+    },
+    env.hookEnv,
+    env.workDir,
+  )
+  env.debugLog("idle", { sessionID, evType })
+}
+
+function createEventHandlers(runtime: SessionRuntime): {
+  handleCompaction: (sessionID: string) => Promise<void>
+  handleEvent: (rawEv: unknown) => Promise<boolean>
+} {
+  const handleCompaction = (sessionID: string) => executeCompaction(runtime, sessionID)
 
   const handleEvent = async (rawEv: unknown): Promise<boolean> => {
     if (!rawEv || typeof rawEv !== "object") return true
@@ -1034,27 +1144,49 @@ function createSessionLifecycle(
     const evType = typeof ev.type === "string" ? ev.type : ""
 
     if (evType === "location.shutdown") {
-      debugLog("shutdown")
+      runtime.env.debugLog("shutdown")
       return false
     }
 
     const sessionID = extractSessionIDFromArg(ev)
-
     if (evType === "session.deleted") {
-      deleteSession(sessionID)
+      deleteSessionState(runtime, sessionID)
       return true
     }
-
     if (COMPACTION_EVENT_TYPES.has(evType)) {
       await handleCompaction(sessionID)
       return true
     }
-
     if (IDLE_EVENT_TYPES.has(evType)) {
-      await handleIdle(sessionID, evType)
+      await executeIdleEvent(runtime.env, sessionID, evType)
     }
     return true
   }
+
+  return { handleCompaction, handleEvent }
+}
+
+function createSessionLifecycle(
+  ctx: OpenCodePluginContext,
+  env: PluginEnvironment,
+): SessionLifecycle {
+  const initializedSessions = new Set<string>()
+  const subagentCache = new Map<string, boolean>()
+  const lastCompactionAt = new Map<string, number>()
+
+  const runtime: SessionRuntime = {
+    ctx,
+    env,
+    initializedSessions,
+    subagentCache,
+    lastCompactionAt,
+    isSubagentSession: createSubagentLookup(ctx, subagentCache),
+    refreshPromptGates: createPromptGateRefresher(ctx, env),
+  }
+
+  const handlePrompt = createPromptHandler(runtime)
+  const { handleCompaction, handleEvent } = createEventHandlers(runtime)
+  const { handleToolBefore, handleToolAfter } = createToolGateHandlers(runtime)
 
   return { handlePrompt, handleCompaction, handleEvent, handleToolBefore, handleToolAfter }
 }
@@ -1396,6 +1528,49 @@ function appendUpdateSectionLine(section: PatchSectionState, line: string): void
   }
 }
 
+function processPatchLine(
+  line: string,
+  section: PatchSectionState,
+  ops: PatchOperation[],
+  workDir: string,
+): boolean {
+  if (line === "*** Begin Patch" || line === "*** End of File") {
+    return true
+  }
+  if (line === "*** End Patch") {
+    flushPatchSection(section, ops)
+    return false
+  }
+
+  const header = matchPatchSectionHeader(line)
+  if (header) {
+    flushPatchSection(section, ops)
+    section.kind = header.kind
+    section.filePath = resolveToolPath(header.rawPath, workDir)
+    return true
+  }
+
+  if (line.startsWith("*** Move to:")) {
+    if (section.kind === "update") {
+      section.hasMoveTo = true
+      section.moveDestPath = resolveToolPath(
+        line.slice("*** Move to:".length).trim(),
+        workDir,
+      )
+    }
+    return true
+  }
+
+  if (section.kind === "add") {
+    if (line.startsWith("+")) {
+      section.addLines.push(line.slice(1))
+    }
+  } else if (section.kind === "update") {
+    appendUpdateSectionLine(section, line)
+  }
+  return true
+}
+
 /**
  * Parse patch text into structured file operations relative to `workDir`.
  */
@@ -1417,39 +1592,8 @@ export function parsePatchOperations(
       if (line === "*** Begin Patch") active = true
       continue
     }
-    if (line === "*** Begin Patch" || line === "*** End of File") {
-      continue
-    }
-    if (line === "*** End Patch") {
-      flushPatchSection(section, ops)
+    if (!processPatchLine(line, section, ops, workDir)) {
       break
-    }
-
-    const header = matchPatchSectionHeader(line)
-    if (header) {
-      flushPatchSection(section, ops)
-      section.kind = header.kind
-      section.filePath = resolveToolPath(header.rawPath, workDir)
-      continue
-    }
-
-    if (line.startsWith("*** Move to:")) {
-      if (section.kind === "update") {
-        section.hasMoveTo = true
-        section.moveDestPath = resolveToolPath(
-          line.slice("*** Move to:".length).trim(),
-          workDir,
-        )
-      }
-      continue
-    }
-
-    if (section.kind === "add") {
-      if (line.startsWith("+")) {
-        section.addLines.push(line.slice(1))
-      }
-    } else if (section.kind === "update") {
-      appendUpdateSectionLine(section, line)
     }
   }
 

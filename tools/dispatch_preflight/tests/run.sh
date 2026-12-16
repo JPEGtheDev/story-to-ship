@@ -201,13 +201,25 @@ check_created() {
     "base checkout on [$base_branch], worktree on [$current]"
 }
 
+# assert_one_error_line SUB LABEL: stderr of the last run is exactly one line
+# and starts with the prefix "dispatch-preflight: SUB: ".
+assert_one_error_line() {
+  local lines ok=1
+  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
+  assert_equals "$2: stderr line count" "$lines" 1
+  case "$RUN_STDERR" in
+    "dispatch-preflight: $1: "*) ok=0 ;;
+  esac
+  check "$2: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+}
+
 # expect_failure SUB LABEL STATUS NEEDLE REPO ARGS...: run SUB (create or
 # clean) from outside REPO with ARGS, and check the failure contract: exit
 # status, empty stdout, one stderr line with the prefix "dispatch-preflight:
 # SUB: " and NEEDLE, and no change to the tree, branches or worktrees of REPO.
 expect_failure() {
   local sub="$1" label="$2" status="$3" needle="$4" repo="$5"
-  local tree0 branches0 worktrees0 lines ok=1
+  local tree0 branches0 worktrees0
   shift 5
   tree0="$(state_tree "$repo")"
   branches0="$(state_branches "$repo")"
@@ -215,12 +227,7 @@ expect_failure() {
   run_from "$SCRATCH/elsewhere" "$sub" "$@"
   assert_status "$label: exit status" "$status"
   assert_stdout_empty "$label: stdout"
-  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
-  assert_equals "$label: stderr line count" "$lines" 1
-  case "$RUN_STDERR" in
-    "dispatch-preflight: $sub: "*) ok=0 ;;
-  esac
-  check "$label: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_one_error_line "$sub" "$label"
   assert_stderr_contains "$label: stderr reason" "$needle"
   assert_equals "$label: tree unchanged" "$(state_tree "$repo")" "$tree0"
   assert_equals "$label: branches unchanged" "$(state_branches "$repo")" "$branches0"
@@ -909,50 +916,26 @@ test_check_prompt() {
   run_script check-prompt
   assert_status "arg no file: exit status" 2
   assert_stdout_empty "arg no file: stdout"
-  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
-  assert_equals "arg no file: stderr line count" "$lines" 1
-  ok=1
-  case "$RUN_STDERR" in
-    "dispatch-preflight: check-prompt: "*) ok=0 ;;
-  esac
-  check "arg no file: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_one_error_line check-prompt "arg no file"
   assert_stderr_contains "arg no file: stderr reason" "missing file"
 
   run_script check-prompt "$f" --bogus
   assert_status "arg unknown flag: exit status" 2
   assert_stdout_empty "arg unknown flag: stdout"
-  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
-  assert_equals "arg unknown flag: stderr line count" "$lines" 1
-  ok=1
-  case "$RUN_STDERR" in
-    "dispatch-preflight: check-prompt: "*) ok=0 ;;
-  esac
-  check "arg unknown flag: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_one_error_line check-prompt "arg unknown flag"
   assert_stderr_contains "arg unknown flag: stderr reason" "unknown option"
 
   run_script check-prompt "$dir/nope.md"
   assert_status "arg nonexistent path: exit status" 2
   assert_stdout_empty "arg nonexistent path: stdout"
-  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
-  assert_equals "arg nonexistent path: stderr line count" "$lines" 1
-  ok=1
-  case "$RUN_STDERR" in
-    "dispatch-preflight: check-prompt: "*) ok=0 ;;
-  esac
-  check "arg nonexistent path: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_one_error_line check-prompt "arg nonexistent path"
   assert_stderr_contains "arg nonexistent path: stderr reason" "no such file"
   assert_stderr_contains "arg nonexistent path: stderr names path" "$dir/nope.md"
 
   run_script check-prompt "$dir"
   assert_status "arg directory: exit status" 2
   assert_stdout_empty "arg directory: stdout"
-  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
-  assert_equals "arg directory: stderr line count" "$lines" 1
-  ok=1
-  case "$RUN_STDERR" in
-    "dispatch-preflight: check-prompt: "*) ok=0 ;;
-  esac
-  check "arg directory: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_one_error_line check-prompt "arg directory"
   assert_stderr_contains "arg directory: stderr reason" "not a file"
 
   # One bad path fails the whole call, so the good TODO file is not scanned.

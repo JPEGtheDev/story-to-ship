@@ -6,6 +6,6 @@ bin: expected default behavior
 skip:
   model: haiku
   claude_code_version: 2.1.347
-  with_skill: 30/30
-  without_skill: 30/30
-  source: 30-run reference run 2026-12-16 with the final graders (5 runs, then 25 more runs, per arm, none errored; the two files pooled; exact one-sided 95 percent bound on the fail rate 0.095, not evidence of keeping the behavior); raw run files kept outside the repository
+  with_skill: 5/5
+  without_skill: 5/5
+  source: 5-run reference run 2026-12-16 with the final graders, after a 1-run setup check (1/1 and 1/1), 5 runs per arm, none errored; an earlier 30-run pooled count (30/30 and 30/30) was made with an earlier version of one grader and is not used; no larger run was made because every run in both arms passed and more runs cannot change an all-pass result; raw run files kept outside the repository

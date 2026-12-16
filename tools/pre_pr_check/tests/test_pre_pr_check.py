@@ -691,5 +691,106 @@ class HygieneWarnClassTest(PrePrCheckTestBase):
         self.assertEqual(json.loads(strict.stdout.decode("ascii")).get("exit"), 1)
 
 
+class PrBodyAndPlanTest(PrePrCheckTestBase):
+    """PR body hard errors, owner-approval claim lines, and plan promise lines.
+
+    The curly quote and the session link are assembled at run time so this file
+    holds no literal that the body checks would flag.
+    """
+
+    BODY_NAME = "pr-body.md"
+    PLAN_NAME = "plan.md"
+    CURLY_QUOTE = chr(0x2019)
+    SESSION_LINK = "https://" + "claude" + ".ai/code/session_" + "0123abc"
+    CLAIM = "The owner approved the rollout plan."
+    UPPER_CLAIM = "OWNER CONFIRMED THE SCOPE."
+    PROMISE = "The PR body names the six covered checks."
+
+    def write_file(self, name, data):
+        path = os.path.join(self.tmp, name)
+        with open(path, "wb") as handle:
+            handle.write(data)
+        return path
+
+    def run_body(self, body, *extra):
+        repo = self.make_branch_repo()
+        path = self.write_file(self.BODY_NAME, body)
+        return self.run_cli(["--repo", repo, "--base", "main", "--pr-body", path, *extra])
+
+    def stdout_text(self, result):
+        return result.stdout.decode("ascii", "replace")
+
+    def stdout_lines(self, result):
+        return self.stdout_text(result).splitlines()
+
+    def test_curly_quote_in_body_fails_at_line_and_byte_column(self):
+        filler = [
+            "Summary of the change.",
+            "Second line.",
+            "Third line.",
+            "Fourth line.",
+            "Fifth line.",
+            "Sixth line.",
+        ]
+        body_line = "Don" + self.CURLY_QUOTE + "t ship yet."
+        body = ("\n".join(filler + [body_line]) + "\n").encode("utf-8")
+        result = self.run_body(body)
+        self.assertEqual(result.returncode, 1, msg=self.stdout_text(result))
+        self.assertIn("pr-body.md:7:4: non-ascii", self.stdout_text(result))
+        self.assertIn("CHECK pr-body: FAIL", self.stdout_lines(result))
+
+    def test_session_link_in_body_fails(self):
+        body = ("Summary of the change.\nSession: %s\n" % self.SESSION_LINK).encode("ascii")
+        result = self.run_body(body)
+        self.assertEqual(result.returncode, 1, msg=self.stdout_text(result))
+        self.assertIn("pr-body.md:2: ", self.stdout_text(result))
+        self.assertIn("CHECK pr-body: FAIL", self.stdout_lines(result))
+
+    def test_plain_body_passes_and_lists_owner_claim(self):
+        body = ("Summary of the change.\n%s\nTests: unit suite green.\n" % self.CLAIM).encode(
+            "ascii"
+        )
+        result = self.run_body(body)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn(self.CLAIM, self.stdout_text(result))
+        self.assertNotIn("CHECK pr-body: FAIL", self.stdout_lines(result))
+
+    def test_upper_case_owner_claim_is_listed(self):
+        body = ("Summary of the change.\n%s\n" % self.UPPER_CLAIM).encode("ascii")
+        result = self.run_body(body)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn(self.UPPER_CLAIM, self.stdout_text(result))
+
+    def test_empty_body_file_passes(self):
+        result = self.run_body(b"")
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn("CHECK pr-body: ok", self.stdout_lines(result))
+
+    def test_plan_with_zero_promise_lines_prints_none(self):
+        plan = self.write_file(self.PLAN_NAME, b"Task 1: scaffold the module.\nTask 2: summary.\n")
+        result = self.run_body(b"Summary of the change.\n", "--plan", plan)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertTrue(
+            any("none" in line for line in self.stdout_lines(result)),
+            msg=self.stdout_text(result),
+        )
+
+    def test_plan_promise_line_is_listed(self):
+        plan = self.write_file(
+            self.PLAN_NAME, ("Task 1: scaffold the module.\n%s\n" % self.PROMISE).encode("ascii")
+        )
+        result = self.run_body(b"Summary of the change.\n", "--plan", plan)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn(self.PROMISE, self.stdout_text(result))
+
+    def test_absent_body_prints_skipped_line(self):
+        repo = self.make_branch_repo()
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn(
+            "PR_BODY: skipped (--pr-body not provided)", self.stdout_lines(result)
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

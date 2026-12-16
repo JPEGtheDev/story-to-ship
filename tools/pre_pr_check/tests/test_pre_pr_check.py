@@ -5,6 +5,7 @@ Every fixture is a temporary git repository built in setUp. The CLI is run as a
 subprocess through python3 -B, so no test imports the module under test.
 """
 
+import hashlib
 import json
 import os
 import shutil
@@ -1085,6 +1086,166 @@ class DodCanonParseTest(PrePrCheckTestBase):
         rulings = [bad if line == self.LINT_RULING else line for line in self.RULINGS]
         repo = self.build_repo(canon=self.canon_text(rulings=rulings))
         self.assert_malformed(self.run_dod(repo, "--strict"))
+
+    ALWAYS_KEYS = ("lint-format-static-analysis", "2-stage-review", "versioning-conventional-commits")
+    NOT_APPLICABLE_KEYS = ("bdd-tests", "rollback-release-criteria")
+    # Statuses for the canon fixture when the default taxonomy (a skills/ file) is committed.
+    VALID_CONDITIONAL = {
+        "performance-spend-budgets": "FIRED",
+        "documentation-updates": "FIRED",
+        "exploratory-testing": "MANUAL_CHECK",
+        "definition-of-ready": "FIRED",
+    }
+
+    def write_canon(self, repo, data):
+        """Write the canon bytes into the working tree without staging them."""
+        path = os.path.join(repo, self.CANON_REL)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as handle:
+            handle.write(data)
+
+    def make_chore_branch(self):
+        """main plus a feature branch whose only commit is chore-typed and adds the canon."""
+        repo = self.make_repo("repo")
+        self.commit_file(repo, "base.txt", "base\n", "chore: base file")
+        git(repo, "checkout", "-q", "-b", "feature")
+        self.write_canon(repo, self.canon_text())
+        git(repo, "add", "--", self.CANON_REL)
+        git(repo, "commit", "-q", "-m", "chore: add canon")
+        return repo
+
+    def assert_layer_line(self, result, key, status):
+        line = "DOD CONDITIONAL %s: %s" % (key, status)
+        self.assertIn(line, self.stdout_lines(result), msg=self.stdout_text(result))
+
+    def assert_warning_only(self, result):
+        """Exit 0, a plain warning line, and no marker-word line for the DoD canon."""
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        lines = self.stdout_lines(result)
+        self.assertTrue(
+            any(line.startswith("DOD: warning:") for line in lines),
+            msg=self.stdout_text(result),
+        )
+        for line in lines:
+            self.assertFalse("DOD-STALE" in line or "DOD-MALFORMED" in line, msg=line)
+
+    def tracked_hashes(self, repo):
+        names = git(repo, "ls-files", "-z").stdout.split(b"\0")
+        hashes = {}
+        for name in names:
+            if name:
+                with open(os.path.join(repo, name.decode("ascii")), "rb") as handle:
+                    hashes[name] = hashlib.sha256(handle.read()).hexdigest()
+        return hashes
+
+    def pycache_dirs(self):
+        found = []
+        for root, dirs, _files in os.walk(PRE_PR_DIR):
+            found += [os.path.join(root, name) for name in dirs if name == "__pycache__"]
+        return sorted(found)
+
+    def test_valid_canon_lists_always_layers_and_hides_not_applicable_ones(self):
+        repo = self.build_repo(canon=self.canon_text())
+        result = self.run_dod(repo)
+        self.assert_valid(result)
+        lines = self.stdout_lines(result)
+        for key in self.ALWAYS_KEYS:
+            self.assertIn("DOD ALWAYS: " + key, lines, msg=self.stdout_text(result))
+        for line in lines:
+            for key in self.NOT_APPLICABLE_KEYS:
+                self.assertFalse(line.startswith("DOD ") and key in line, msg=line)
+
+    def test_valid_canon_prints_status_for_each_conditional_layer(self):
+        repo = self.build_repo(canon=self.canon_text())
+        result = self.run_dod(repo)
+        self.assert_valid(result)
+        for key, status in self.VALID_CONDITIONAL.items():
+            self.assert_layer_line(result, key, status)
+
+    def test_path_trigger_with_no_matching_file_is_not_fired(self):
+        repo = self.make_chore_branch()
+        result = self.run_dod(repo)
+        self.assert_layer_line(result, "performance-spend-budgets", "NOT_FIRED")
+        self.assert_layer_line(result, "documentation-updates", "NOT_FIRED")
+        self.assert_layer_line(result, "definition-of-ready", "MANUAL_CHECK")
+
+    def test_pr_title_with_commit_type_fires_the_commit_type_trigger(self):
+        repo = self.make_chore_branch()
+        result = self.run_dod(repo, "--pr-title", "feat: add canon")
+        self.assert_layer_line(result, "definition-of-ready", "FIRED")
+
+    def test_stale_canon_prints_marker_keeps_layers_and_strict_exits_1(self):
+        repo = self.build_repo(
+            canon=self.canon_text(stamp="Stamp: v9"), taxonomy_stamp="Stamp: v10"
+        )
+        result = self.run_dod(repo)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn("DOD-STALE: canon v9 behind taxonomy v10", self.stdout_lines(result))
+        self.assertIn("DOD ALWAYS: lint-format-static-analysis", self.stdout_lines(result))
+        strict = self.run_dod(repo, "--strict")
+        self.assertEqual(strict.returncode, 1, msg=self.stdout_text(strict))
+
+    def test_equal_stamps_print_no_stale_line_and_list_layers(self):
+        repo = self.build_repo(
+            canon=self.canon_text(stamp="Stamp: v10"), taxonomy_stamp="Stamp: v10"
+        )
+        result = self.run_dod(repo)
+        self.assert_valid(result)
+        lines = self.stdout_lines(result)
+        self.assertFalse(any(line.startswith("DOD-STALE") for line in lines))
+        self.assertIn("DOD ALWAYS: lint-format-static-analysis", lines)
+
+    def test_uncommitted_canon_edit_warns_without_marker_word(self):
+        repo = self.build_repo(canon=self.canon_text())
+        self.write_canon(
+            repo, self.canon_text().replace(b"Ratified against", b"Edited against")
+        )
+        result = self.run_dod(repo)
+        self.assert_warning_only(result)
+        self.assertIn("DOD ALWAYS: lint-format-static-analysis", self.stdout_lines(result))
+        strict = self.run_dod(repo, "--strict")
+        self.assertEqual(strict.returncode, 1, msg=self.stdout_text(strict))
+
+    def test_untracked_canon_with_head_lacking_it_warns_and_prints_absent_line(self):
+        repo = self.make_branch_repo()
+        self.write_canon(repo, self.canon_text())
+        result = self.run_dod(repo)
+        self.assert_warning_only(result)
+        self.assertIn(self.ABSENT_LINE, self.stdout_lines(result))
+        strict = self.run_dod(repo, "--strict")
+        self.assertEqual(strict.returncode, 1, msg=self.stdout_text(strict))
+
+    def test_json_dod_block_lists_layers_and_is_empty_without_canon(self):
+        repo = self.build_repo(canon=self.canon_text())
+        result = self.run_dod(repo, "--json")
+        envelope = json.loads(result.stdout.decode("ascii"))
+        self.assertIn("dod", envelope)
+        self.assertEqual(sorted(envelope["dod"]["always"]), sorted(self.ALWAYS_KEYS))
+        statuses = {entry["key"]: entry["status"] for entry in envelope["dod"]["conditional"]}
+        self.assertEqual(statuses, self.VALID_CONDITIONAL)
+        absent = self.run_dod(self.build_repo(canon=None), "--json")
+        absent_envelope = json.loads(absent.stdout.decode("ascii"))
+        self.assertEqual(absent_envelope.get("dod"), {"always": [], "conditional": []})
+
+    def test_clean_branch_exits_0_names_checks_and_layers_and_changes_nothing(self):
+        repo = self.build_repo(canon=self.canon_text())
+        status_before = git(repo, "status", "--porcelain").stdout
+        hashes_before = self.tracked_hashes(repo)
+        pycache_before = self.pycache_dirs()
+        result = self.run_dod(repo)
+        lines = self.stdout_lines(result)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertTrue(is_ascii(result.stdout), msg=self.stdout_text(result))
+        for check in ("todo-scan", "hygiene", "commits", "dod"):
+            self.assertTrue(
+                any(line.startswith("CHECK %s: " % check) for line in lines),
+                msg=self.stdout_text(result),
+            )
+        self.assertIn("DOD ALWAYS: lint-format-static-analysis", lines)
+        self.assert_layer_line(result, "exploratory-testing", "MANUAL_CHECK")
+        self.assertEqual(git(repo, "status", "--porcelain").stdout, status_before)
+        self.assertEqual(self.tracked_hashes(repo), hashes_before)
+        self.assertEqual(self.pycache_dirs(), pycache_before)
 
 
 if __name__ == "__main__":

@@ -96,8 +96,7 @@ def sha256_file(path: str) -> str:
 
 def load_payload(proof_path: str):
     try:
-        with open(proof_path, "rb") as handle:
-            raw = handle.read()
+        raw = read_bytes(proof_path)
     except OSError as exc:
         diagnose(f"cannot read proof {proof_path}: {exc}")
         return None, 2
@@ -280,6 +279,10 @@ def git_or_raise(repo: str, *args: str) -> str:
     return output
 
 
+def git_status(root: str) -> str:
+    return git_or_raise(root, "status", "--porcelain")
+
+
 def manifest_rule_problem(rule) -> bool:
     return not (
         isinstance(rule, dict)
@@ -445,16 +448,18 @@ def mutated_problem(opts, result):
         return "mutated test command timed out"
     if exit_code == 0:
         return "mutated test command passed: the mutation did not break the tests"
-    if opts.expect_fail_regex is not None:
-        if re.search(opts.expect_fail_regex, tail) is None:
-            return "mutated tail does not match --expect-fail-regex"
+    if (
+        opts.expect_fail_regex is not None
+        and re.search(opts.expect_fail_regex, tail) is None
+    ):
+        return "mutated tail does not match --expect-fail-regex"
     return None
 
 
 def restore_problem(path: str, original: bytes, copy: str, status: str):
     if read_bytes(path) != original:
         return "restore check failed: target bytes differ from the original"
-    if git_or_raise(copy, "status", "--porcelain") != status:
+    if git_status(copy) != status:
         return "restore check failed: git status differs from the baseline"
     return None
 
@@ -580,22 +585,20 @@ def run_mutated(opts, root: str, path: str, backup: str, original_text: str):
         write_bytes(path, read_bytes(backup))
 
 
-def prepare_copy(repo: str, copy: str):
-    """Build the isolated copy and return the repo HEAD it was built from."""
+def workspace_root(opts, repo: str, work: str) -> str:
+    """Return the real repo for --in-place, else a freshly built isolated copy."""
+    if opts.in_place:
+        return repo
+    copy = os.path.join(work, "copy")
     build_isolated_copy(repo, copy)
-    return git_or_raise(repo, "rev-parse", "HEAD").strip()
+    return copy
 
 
 def prepare_workspace(opts, repo: str, work: str):
-    """Return (root, head): the real repo for --in-place, else a fresh isolated copy."""
-    if opts.in_place:
-        return repo, git_or_raise(repo, "rev-parse", "HEAD").strip()
-    copy = os.path.join(work, "copy")
-    return copy, prepare_copy(repo, copy)
-
-
-def git_status(root: str) -> str:
-    return git_or_raise(root, "status", "--porcelain")
+    """Return (root, head): the workspace root and the repo HEAD the run records."""
+    root = workspace_root(opts, repo, work)
+    head = git_or_raise(repo, "rev-parse", "HEAD").strip()
+    return root, head
 
 
 def mutate_and_record(opts, repo: str, work: str) -> int:

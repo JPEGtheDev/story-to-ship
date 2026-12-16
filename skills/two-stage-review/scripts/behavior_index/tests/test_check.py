@@ -273,14 +273,13 @@ class VerdictCompletenessRules(unittest.TestCase):
         violations = check.check_assignment(TWO_CHUNKS, index, VERDICTS_OK, SCENARIOS)
         self.assertEqual(violations, [])
 
-    def test_real_line_for_chunk_not_in_manifest_without_verdict_gives_no_violation(self):
+    def test_none_line_with_text_for_chunk_not_in_manifest_is_a_malformed_none_line(self):
         # Arrange
-        index = [INDEX_001_TWO_LINES[0], INDEX_001_TWO_LINES[0].replace("001", "099", 1)]
-        verdicts = ["001#1 | raised"]
+        index = ["001 | none", "099 | none (x)"]
         # Act
-        violations = check.check_assignment(ONE_CHUNK, index, verdicts, SCENARIOS)
+        violations = check.check_assignment(ONE_CHUNK, index, [], SCENARIOS)
         # Assert
-        self.assertEqual(violations, [])
+        self.assertEqual(violations, ["099 | none (x): malformed none line"])
 
     def test_verdict_for_real_line_of_chunk_not_in_manifest_is_named(self):
         index = INDEX_001_TWO_LINES + INDEX_002_NONE + [INDEX_001_TWO_LINES[0].replace("001", "099", 1)]

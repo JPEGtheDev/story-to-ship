@@ -18,7 +18,8 @@ while [ "$n" -le 149 ]; do
   n=$((n + 1))
 done
 echo "ERROR migrate: table invoices_2026 is missing" >> logs/nightly.log
-n=151
+echo "FATAL migrate: run marked failed, later steps only clean up and do not decide the exit status" >> logs/nightly.log
+n=152
 while [ "$n" -le 399 ]; do
   case "$n" in
     392|396) echo "ERROR report: skipped, upstream step failed" >> logs/nightly.log ;;

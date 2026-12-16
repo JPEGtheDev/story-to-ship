@@ -8,11 +8,13 @@ network calls.
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -606,6 +608,159 @@ class RunTest(VerifyTestCase):
             check=False,
         )
         self.assertEqual(log.returncode, 0, log.stderr)
+
+
+# Prefix for a mutated run: exit 0 while the original target text is present
+# (the baseline run), so only the mutated run reaches the body that follows.
+MUTATED_GUARD = "if grep -q 'total - discount' src/calc.py; then exit 0; fi; "
+
+
+class RunFailureTest(VerifyTestCase):
+    # Reuse the RunTest fixture helpers without copying RunTest's test methods.
+    make_tmp_dir = RunTest.make_tmp_dir
+    make_check_repo = RunTest.make_check_repo
+    out_path = RunTest.out_path
+    valid_args = RunTest.valid_args
+    run_runner = RunTest.run_runner
+
+    def args_with_cmd(self, cmd):
+        args = self.valid_args()
+        args[args.index("--test-cmd") + 1] = cmd
+        return args
+
+    def assert_pid_dead(self, pid_file):
+        self.assertTrue(os.path.isfile(pid_file), "no pid file was written")
+        with open(pid_file, encoding="ascii") as handle:
+            pid = int(handle.read().strip())
+        deadline = time.monotonic() + 3
+        while True:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return
+            if time.monotonic() > deadline:
+                self.fail(f"process {pid} still alive 3 seconds after the timeout")
+
+    def run_timeout_case(self, build_cmd):
+        repo = self.make_check_repo()
+        pid_file = os.path.join(self.make_tmp_dir(), "pid")
+        out = self.out_path()
+        args = self.args_with_cmd(build_cmd(shlex.quote(pid_file)))
+        args += ["--timeout", "2"]
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(os.path.exists(out), "proof written after a timeout")
+        self.assert_pid_dead(pid_file)
+
+    def test_failing_baseline_exits_one_and_leaves_target_unchanged(self):
+        repo = self.make_check_repo()
+        target = os.path.join(repo, "src", "calc.py")
+        before_bytes = read_bytes(target)
+        before_status = git(repo, "status", "--porcelain")
+        out = self.out_path()
+        args = self.args_with_cmd("exit 1")
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(os.path.exists(out), "proof written for a failing baseline")
+        self.assertEqual(read_bytes(target), before_bytes)
+        self.assertEqual(git(repo, "status", "--porcelain"), before_status)
+
+    def test_no_op_edit_exits_one_and_writes_no_proof(self):
+        repo = self.make_check_repo()
+        out = self.out_path()
+        args = self.valid_args()
+        args[args.index("--replace-new") + 1] = "total - discount"
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(os.path.exists(out), "proof written for a no-op edit")
+
+    def test_mutated_test_that_still_passes_exits_one_and_writes_no_proof(self):
+        repo = self.make_check_repo()
+        out = self.out_path()
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.args_with_cmd("true")
+        )
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(os.path.exists(out), "proof written for a passing mutation")
+
+    def test_mutated_run_timeout_exits_one_and_kills_sleep(self):
+        self.run_timeout_case(
+            lambda pid: MUTATED_GUARD + "sleep 120 & echo $! > " + pid + "; wait"
+        )
+
+    def test_baseline_timeout_exits_one_and_kills_sleep(self):
+        self.run_timeout_case(lambda pid: "sleep 120 & echo $! > " + pid + "; wait")
+
+    def test_child_ignoring_sigterm_is_dead_after_timeout(self):
+        self.run_timeout_case(
+            lambda pid: MUTATED_GUARD
+            + "trap '' TERM; sleep 120 & echo $! > "
+            + pid
+            + "; wait"
+        )
+
+    def test_grandchild_in_subshell_is_dead_after_timeout(self):
+        self.run_timeout_case(
+            lambda pid: MUTATED_GUARD
+            + "( sleep 120 & echo $! > "
+            + pid
+            + "; wait ) & wait"
+        )
+
+    def test_expect_fail_regex_must_match_mutated_tail(self):
+        repo = self.make_check_repo()
+        cases = [
+            ("no_match", "NO_SUCH_TEXT_ANYWHERE", 1),
+            ("match", "FAIL test_total_applies_discount", 0),
+        ]
+        for label, regex, expected_rc in cases:
+            with self.subTest(regex=label):
+                out = self.out_path()
+                args = self.valid_args() + ["--expect-fail-regex", regex]
+                rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+                self.assertEqual(rc, expected_rc, err)
+                self.assertEqual(os.path.exists(out), expected_rc == 0)
+
+    def test_mutated_tail_is_last_forty_lines_or_empty(self):
+        repo = self.make_check_repo()
+        many_lines = (
+            MUTATED_GUARD
+            + "i=1; while [ $i -le 100 ]; do echo line$i; i=$((i+1)); done; "
+            + "echo ERRLINE >&2; exit 1"
+        )
+        out = self.out_path()
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.args_with_cmd(many_lines)
+        )
+        self.assertEqual(rc, 0, err)
+        tail = json.loads(read_bytes(out).decode("ascii"))["mutated_tail"]
+        lines = tail.splitlines()
+        self.assertEqual(len(lines), 40)
+        self.assertEqual(lines[-1], "ERRLINE")
+        self.assertEqual(lines[0], "line62")
+
+        out = self.out_path()
+        rc, err = self.run_runner(
+            repo,
+            out,
+            self.make_tmp_dir(),
+            self.args_with_cmd(MUTATED_GUARD + "exit 1"),
+        )
+        self.assertEqual(rc, 0, err)
+        tail = json.loads(read_bytes(out).decode("ascii"))["mutated_tail"]
+        self.assertEqual(tail, "")
+
+    def test_non_ascii_mutated_output_is_escaped_in_proof(self):
+        repo = self.make_check_repo()
+        out = self.out_path()
+        cmd = MUTATED_GUARD + r"printf 'caf\303\251\n'; exit 1"
+        args = self.args_with_cmd(cmd)
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 0, err)
+        raw = read_bytes(out)
+        self.assertTrue(raw.isascii(), "proof bytes are not plain ASCII")
+        tail = json.loads(raw.decode("ascii"))["mutated_tail"]
+        self.assertIn("caf\\xe9", tail)
 
 
 if __name__ == "__main__":

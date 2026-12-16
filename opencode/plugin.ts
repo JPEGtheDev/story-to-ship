@@ -87,6 +87,13 @@ const DEFAULT_SKILLS_DIR = path.join(REPO_ROOT, "skills")
 const DEFAULT_HOOK_TIMEOUT_MS = 10_000
 const DEFAULT_COMPACTION_DEDUP_MS = 2_000
 const SESSION_ID_RE = /^[A-Za-z0-9._-]+$/
+const PROMPT_GATE_SCRIPTS = ["pre-message-gates.sh", "pre-message.sh"] as const
+const COMPACTION_EVENT_TYPES = new Set([
+  "session.compacted",
+  "session.compaction.completed",
+  "session.compaction.succeeded",
+])
+const IDLE_EVENT_TYPES = new Set(["session.idle", "session.execution.succeeded"])
 
 function isValidSessionID(sessionID: unknown): sessionID is string {
   return typeof sessionID === "string" && SESSION_ID_RE.test(sessionID)
@@ -118,10 +125,10 @@ function unquoteYamlScalar(rawValue: string): string {
   return trimmed
 }
 
-function parseYamlBlockScalar(lines: string[], startIndex: number, style: ">" | "|"): {
-  value: string
-  nextIndex: number
-} {
+function collectBlockLines(
+  lines: string[],
+  startIndex: number,
+): { blockLines: string[]; nextIndex: number } {
   const blockLines: string[] = []
   let i = startIndex
   while (i < lines.length) {
@@ -132,7 +139,10 @@ function parseYamlBlockScalar(lines: string[], startIndex: number, style: ">" | 
     blockLines.push(line)
     i += 1
   }
+  return { blockLines, nextIndex: i }
+}
 
+function stripCommonIndent(blockLines: string[]): string[] {
   let minIndent = Infinity
   for (const line of blockLines) {
     if (line.trim().length === 0) continue
@@ -142,7 +152,7 @@ function parseYamlBlockScalar(lines: string[], startIndex: number, style: ">" | 
     }
   }
   if (!Number.isFinite(minIndent)) {
-    return { value: "", nextIndex: i }
+    return []
   }
 
   const stripped = blockLines.map((line) =>
@@ -151,11 +161,10 @@ function parseYamlBlockScalar(lines: string[], startIndex: number, style: ">" | 
   while (stripped.length > 0 && stripped[stripped.length - 1] === "") {
     stripped.pop()
   }
+  return stripped
+}
 
-  if (style === "|") {
-    return { value: stripped.join("\n").trim(), nextIndex: i }
-  }
-
+function foldBlockLines(stripped: string[]): string {
   const paragraphs: string[] = []
   let current: string[] = []
   for (const line of stripped) {
@@ -171,28 +180,42 @@ function parseYamlBlockScalar(lines: string[], startIndex: number, style: ">" | 
   if (current.length > 0) {
     paragraphs.push(current.join(" "))
   }
-  return { value: paragraphs.join("\n").trim(), nextIndex: i }
+  return paragraphs.join("\n").trim()
+}
+
+function parseYamlBlockScalar(lines: string[], startIndex: number, style: ">" | "|"): {
+  value: string
+  nextIndex: number
+} {
+  const { blockLines, nextIndex } = collectBlockLines(lines, startIndex)
+  const stripped = stripCommonIndent(blockLines)
+  if (stripped.length === 0) {
+    return { value: "", nextIndex }
+  }
+  const value = style === "|" ? stripped.join("\n").trim() : foldBlockLines(stripped)
+  return { value, nextIndex }
+}
+
+function extractFrontmatterLines(raw: string): string[] | null {
+  const normalized = raw.replace(/\r\n/g, "\n")
+  if (!normalized.startsWith("---\n")) {
+    return null
+  }
+  const lines = normalized.split("\n")
+  for (let i = 1; i < lines.length; i += 1) {
+    if (lines[i].trim() === "---") {
+      return lines.slice(1, i)
+    }
+  }
+  return null
 }
 
 function parseSkillFrontmatter(raw: string): { name?: string; description?: string } {
-  const normalized = raw.replace(/\r\n/g, "\n")
-  if (!normalized.startsWith("---\n")) {
+  const fmLines = extractFrontmatterLines(raw)
+  if (!fmLines) {
     return {}
   }
 
-  const lines = normalized.split("\n")
-  let endIdx = -1
-  for (let i = 1; i < lines.length; i += 1) {
-    if (lines[i].trim() === "---") {
-      endIdx = i
-      break
-    }
-  }
-  if (endIdx === -1) {
-    return {}
-  }
-
-  const fmLines = lines.slice(1, endIdx)
   const result: { name?: string; description?: string } = {}
   let i = 0
 
@@ -319,6 +342,23 @@ function resolveProjectDir(
   return workDir
 }
 
+function terminateChildProcess(child: ReturnType<typeof spawn> | undefined): void {
+  // Kill the shell and tear down stdio immediately so grandchild processes
+  // (such as `sleep`) cannot keep the pipe open past the hard timeout.
+  try {
+    child?.kill("SIGKILL")
+  } catch {
+    // ignore
+  }
+  try {
+    child?.stdin?.destroy()
+    child?.stdout?.destroy()
+    child?.stderr?.destroy()
+  } catch {
+    // ignore
+  }
+}
+
 function defaultRunHook(
   hooksDir: string,
   scriptName: string,
@@ -348,20 +388,7 @@ function defaultRunHook(
     }
 
     const timer = setTimeout(() => {
-      // Kill the shell and tear down stdio immediately so grandchild processes
-      // (such as `sleep`) cannot keep the pipe open past the hard timeout.
-      try {
-        child?.kill("SIGKILL")
-      } catch {
-        // ignore
-      }
-      try {
-        child?.stdin?.destroy()
-        child?.stdout?.destroy()
-        child?.stderr?.destroy()
-      } catch {
-        // ignore
-      }
+      terminateChildProcess(child)
       finish(null)
     }, timeoutMs)
 
@@ -435,35 +462,69 @@ function extractPromptText(arg: unknown): string {
   return String(promptObj?.text ?? obj.text ?? "")
 }
 
-async function putInstruction(
+async function callInstructionEntry(
   ctx: OpenCodePluginContext,
-  sessionID: string,
-  key: string,
-  content: string,
+  method: "put" | "remove",
+  arg: Record<string, string>,
 ): Promise<void> {
   try {
-    const put = ctx.session?.instructions?.entry?.put
-    if (typeof put === "function") {
-      await put({ sessionID, key, content })
+    const fn = ctx.session?.instructions?.entry?.[method]
+    if (typeof fn === "function") {
+      await fn(arg)
     }
   } catch {
     // fail-open
   }
 }
 
-async function removeInstruction(
-  ctx: OpenCodePluginContext,
-  sessionID: string,
-  key: string,
-): Promise<void> {
+function appendMissingSkillsToArray(reg: any[], skills: DiscoveredSkill[]): any[] {
+  const existingIds = new Set<string>()
+  for (const item of reg) {
+    const id = item?.id ?? item?.name
+    if (typeof id === "string" && id) {
+      existingIds.add(id)
+    }
+  }
+
+  const next = [...reg]
+  for (const skill of skills) {
+    if (existingIds.has(skill.id)) continue
+    existingIds.add(skill.id)
+    next.push({
+      id: skill.id,
+      name: skill.name,
+      description: skill.description,
+      path: skill.path,
+      content: skill.content,
+    })
+  }
+  return next
+}
+
+function addMissingSkillsToRegistry(reg: any, skills: DiscoveredSkill[]): any {
+  for (const skill of skills) {
+    if (reg.get(skill.id)) continue
+    if (typeof reg.add === "function") {
+      reg.add({ ...skill })
+    } else if (typeof reg.set === "function") {
+      reg.set(skill.id, { ...skill })
+    }
+  }
+  return reg
+}
+
+function applySkillTransform(reg: any, skills: DiscoveredSkill[]): any {
   try {
-    const remove = ctx.session?.instructions?.entry?.remove
-    if (typeof remove === "function") {
-      await remove({ sessionID, key })
+    if (Array.isArray(reg)) {
+      return appendMissingSkillsToArray(reg, skills)
+    }
+    if (reg && typeof reg.get === "function") {
+      return addMissingSkillsToRegistry(reg, skills)
     }
   } catch {
     // fail-open
   }
+  return reg
 }
 
 function registerSkillTransform(
@@ -473,52 +534,313 @@ function registerSkillTransform(
   try {
     const transform = ctx.skill?.transform
     if (typeof transform !== "function" || skills.length === 0) return
+    transform((reg: any) => applySkillTransform(reg, skills))
+  } catch {
+    // fail-open
+  }
+}
 
-    transform((reg: any) => {
+type DebugLogger = (event: string, data?: Record<string, unknown>) => void
+
+interface PluginEnvironment {
+  skillsDir: string
+  compactionDedupMs: number
+  workDir: string
+  projectDir: string
+  hookEnv: Record<string, string>
+  runHook: HookRunner
+  debugLog: DebugLogger
+}
+
+function createDebugLogger(
+  options: PluginOptions,
+  explicitStateDir: string,
+  stateDir: string,
+): DebugLogger {
+  return (event: string, data: Record<string, unknown> = {}): void => {
+    if (process.env.STS_OPENCODE_DEBUG !== "1" && !options.debugLogPath) {
+      return
+    }
+    const logPath =
+      options.debugLogPath ||
+      (explicitStateDir
+        ? path.join(stateDir, ".opencode-plugin-debug.jsonl")
+        : path.join(os.tmpdir(), "sts-opencode-debug.jsonl"))
+    try {
+      fs.mkdirSync(path.dirname(logPath), { recursive: true })
+      fs.appendFileSync(
+        logPath,
+        `${JSON.stringify({ ts: new Date().toISOString(), event, ...data })}\n`,
+      )
+    } catch {
+      // fail-open
+    }
+  }
+}
+
+function resolvePluginEnvironment(
+  options: PluginOptions,
+  ctx: OpenCodePluginContext,
+): PluginEnvironment {
+  const hooksDir = options.hooksDir ?? DEFAULT_HOOKS_DIR
+  const skillsDir = options.skillsDir ?? DEFAULT_SKILLS_DIR
+  const hookTimeoutMs = options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS
+  const compactionDedupMs = options.compactionDedupMs ?? DEFAULT_COMPACTION_DEDUP_MS
+
+  const workDir = resolveWorkDir(ctx.location)
+  const projectDir = resolveProjectDir(workDir, ctx.location)
+  const explicitStateDir = options.stateDir || process.env.STS_STATE_DIR || ""
+  const stateDir = explicitStateDir || path.join(projectDir, ".claude")
+
+  try {
+    fs.mkdirSync(stateDir, { recursive: true })
+  } catch {
+    // fail-open
+  }
+
+  const hookEnv: Record<string, string> = {
+    CLAUDE_PROJECT_DIR: projectDir,
+    BOOTSTRAP_GATE_STATE_DIR: stateDir,
+    BOOTSTRAP_GATE_MODE: "deny",
+    STOP_TURN_LOG:
+      process.env.STOP_TURN_LOG || path.join(stateDir, ".stop-turn-log.jsonl"),
+  }
+
+  const runHook: HookRunner =
+    options.runHook ??
+    ((scriptName, payload, env, cwd) =>
+      defaultRunHook(hooksDir, scriptName, payload, env, cwd, hookTimeoutMs))
+
+  return {
+    skillsDir,
+    compactionDedupMs,
+    workDir,
+    projectDir,
+    hookEnv,
+    runHook,
+    debugLog: createDebugLogger(options, explicitStateDir, stateDir),
+  }
+}
+
+interface SessionLifecycle {
+  handlePrompt: (arg: unknown) => Promise<void>
+  handleCompaction: (sessionID: string) => Promise<void>
+  handleEvent: (rawEv: unknown) => Promise<boolean>
+}
+
+function createSessionLifecycle(
+  ctx: OpenCodePluginContext,
+  env: PluginEnvironment,
+): SessionLifecycle {
+  const { compactionDedupMs, workDir, hookEnv, runHook, debugLog } = env
+  const initializedSessions = new Set<string>()
+  const subagentCache = new Map<string, boolean>()
+  const lastCompactionAt = new Map<string, number>()
+
+  const isSubagentSession = async (sessionID: string): Promise<boolean> => {
+    if (!isValidSessionID(sessionID) || typeof ctx.session?.get !== "function") {
+      return false
+    }
+    if (subagentCache.has(sessionID)) {
+      return subagentCache.get(sessionID)!
+    }
+    try {
+      const info = (await ctx.session.get({ sessionID })) as
+        | { parentID?: unknown; data?: { parentID?: unknown } }
+        | undefined
+      const isSubagent = Boolean(info?.parentID || info?.data?.parentID)
+      subagentCache.set(sessionID, isSubagent)
+      return isSubagent
+    } catch {
+      // Do not cache transient lookup failures.
+      return false
+    }
+  }
+
+  const applySessionStart = async (
+    sessionID: string,
+    source: "startup" | "compact",
+  ): Promise<void> => {
+    const out = await runHook(
+      "session-start.sh",
+      { session_id: sessionID, source, cwd: workDir },
+      hookEnv,
+      workDir,
+    )
+    const ctxText = parseAdditionalContext(out)
+    if (ctxText) {
+      await callInstructionEntry(ctx, "put", {
+        sessionID,
+        key: "sts-startup",
+        content: ctxText,
+      })
+    }
+    debugLog("session_start", { sessionID, source, injected: Boolean(ctxText) })
+  }
+
+  const handleCompaction = async (sessionID: string): Promise<void> => {
+    if (!isValidSessionID(sessionID)) return
+    if (await isSubagentSession(sessionID)) {
+      debugLog("compaction_skipped_subagent", { sessionID })
+      return
+    }
+
+    const now = Date.now()
+    const prev = lastCompactionAt.get(sessionID)
+    if (prev !== undefined && now - prev < compactionDedupMs) {
+      debugLog("compaction_deduped", { sessionID })
+      return
+    }
+    lastCompactionAt.set(sessionID, now)
+    initializedSessions.add(sessionID)
+
+    await applySessionStart(sessionID, "compact")
+  }
+
+  const collectPromptGates = async (
+    sessionID: string,
+    promptText: string,
+  ): Promise<string[]> => {
+    const gateParts: string[] = []
+    for (const scriptName of PROMPT_GATE_SCRIPTS) {
+      const out = await runHook(
+        scriptName,
+        { session_id: sessionID, prompt: promptText, source: "prompt", cwd: workDir },
+        hookEnv,
+        workDir,
+      )
+      const part = parseAdditionalContext(out)
+      if (part) {
+        gateParts.push(part)
+      }
+    }
+    return gateParts
+  }
+
+  const handlePrompt = async (arg: unknown): Promise<void> => {
+    const sessionID = extractSessionIDFromArg(arg)
+    const promptText = extractPromptText(arg)
+    if (!isValidSessionID(sessionID)) return
+    if (await isSubagentSession(sessionID)) {
+      debugLog("prompt_skipped_subagent", { sessionID })
+      return
+    }
+
+    if (!initializedSessions.has(sessionID)) {
+      initializedSessions.add(sessionID)
+      await applySessionStart(sessionID, "startup")
+    }
+
+    const gateParts = await collectPromptGates(sessionID, promptText)
+    if (gateParts.length > 0) {
+      await callInstructionEntry(ctx, "put", {
+        sessionID,
+        key: "sts-gates",
+        content: gateParts.join("\n\n"),
+      })
+    } else {
+      await callInstructionEntry(ctx, "remove", { sessionID, key: "sts-gates" })
+    }
+    debugLog("prompt", { sessionID, gateCount: gateParts.length })
+  }
+
+  const deleteSession = (sessionID: string): void => {
+    if (!sessionID) return
+    initializedSessions.delete(sessionID)
+    subagentCache.delete(sessionID)
+    lastCompactionAt.delete(sessionID)
+    debugLog("session_deleted", { sessionID })
+  }
+
+  const handleIdle = async (sessionID: string, evType: string): Promise<void> => {
+    if (!isValidSessionID(sessionID)) return
+    await runHook(
+      "stop-turn-log.sh",
+      {
+        session_id: sessionID,
+        stop_hook_active: false,
+        last_assistant_message: "",
+        cwd: workDir,
+      },
+      hookEnv,
+      workDir,
+    )
+    debugLog("idle", { sessionID, evType })
+  }
+
+  const handleEvent = async (rawEv: unknown): Promise<boolean> => {
+    if (!rawEv || typeof rawEv !== "object") return true
+    const ev = rawEv as Record<string, unknown>
+    const evType = typeof ev.type === "string" ? ev.type : ""
+
+    if (evType === "location.shutdown") {
+      debugLog("shutdown")
+      return false
+    }
+
+    const sessionID = extractSessionIDFromArg(ev)
+
+    if (evType === "session.deleted") {
+      deleteSession(sessionID)
+      return true
+    }
+
+    if (COMPACTION_EVENT_TYPES.has(evType)) {
+      await handleCompaction(sessionID)
+      return true
+    }
+
+    if (IDLE_EVENT_TYPES.has(evType)) {
+      await handleIdle(sessionID, evType)
+    }
+    return true
+  }
+
+  return { handlePrompt, handleCompaction, handleEvent }
+}
+
+function registerSessionHook(
+  ctx: OpenCodePluginContext,
+  hookName: string,
+  handler: (arg: unknown) => Promise<void>,
+): void {
+  try {
+    ctx.session?.hook?.(hookName, async (arg: unknown) => {
       try {
-        if (Array.isArray(reg)) {
-          const existingIds = new Set<string>()
-          for (const item of reg) {
-            const id = item?.id ?? item?.name
-            if (typeof id === "string" && id) {
-              existingIds.add(id)
-            }
-          }
-          const next = [...reg]
-          for (const skill of skills) {
-            if (!existingIds.has(skill.id)) {
-              existingIds.add(skill.id)
-              next.push({
-                id: skill.id,
-                name: skill.name,
-                description: skill.description,
-                path: skill.path,
-                content: skill.content,
-              })
-            }
-          }
-          return next
-        }
-
-        if (reg && typeof reg.get === "function") {
-          for (const skill of skills) {
-            if (!reg.get(skill.id)) {
-              if (typeof reg.add === "function") {
-                reg.add({ ...skill })
-              } else if (typeof reg.set === "function") {
-                reg.set(skill.id, { ...skill })
-              }
-            }
-          }
-          return reg
-        }
+        await handler(arg)
       } catch {
         // fail-open
       }
-      return reg
     })
   } catch {
     // fail-open
+  }
+}
+
+async function consumeEvents(
+  ctx: OpenCodePluginContext,
+  handleEvent: (rawEv: unknown) => Promise<boolean>,
+): Promise<void> {
+  try {
+    const subscribe = ctx.event?.subscribe
+    if (typeof subscribe !== "function") return
+    const maybeStream = subscribe({}) as unknown
+    const stream =
+      maybeStream && typeof (maybeStream as Promise<unknown>).then === "function"
+        ? await (maybeStream as Promise<AsyncIterable<unknown>>)
+        : (maybeStream as AsyncIterable<unknown>)
+    if (!stream || typeof stream[Symbol.asyncIterator] !== "function") return
+
+    for await (const rawEv of stream) {
+      try {
+        const shouldContinue = await handleEvent(rawEv)
+        if (!shouldContinue) break
+      } catch {
+        // fail-open per event
+      }
+    }
+  } catch {
+    // fail-open event stream
   }
 }
 
@@ -529,244 +851,23 @@ export function createPluginSetup(
   options: PluginOptions = {},
 ): (ctx: OpenCodePluginContext) => Promise<void> {
   return async (ctx: OpenCodePluginContext): Promise<void> => {
-    const hooksDir = options.hooksDir ?? DEFAULT_HOOKS_DIR
-    const skillsDir = options.skillsDir ?? DEFAULT_SKILLS_DIR
-    const hookTimeoutMs = options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS
-    const compactionDedupMs = options.compactionDedupMs ?? DEFAULT_COMPACTION_DEDUP_MS
+    const env = resolvePluginEnvironment(options, ctx)
+    const lifecycle = createSessionLifecycle(ctx, env)
 
-    const workDir = resolveWorkDir(ctx.location)
-    const projectDir = resolveProjectDir(workDir, ctx.location)
-    const explicitStateDir = options.stateDir || process.env.STS_STATE_DIR || ""
-    const stateDir = explicitStateDir || path.join(projectDir, ".claude")
-
-    try {
-      fs.mkdirSync(stateDir, { recursive: true })
-    } catch {
-      // fail-open
-    }
-
-    const hookEnv: Record<string, string> = {
-      CLAUDE_PROJECT_DIR: projectDir,
-      BOOTSTRAP_GATE_STATE_DIR: stateDir,
-      BOOTSTRAP_GATE_MODE: "deny",
-      STOP_TURN_LOG:
-        process.env.STOP_TURN_LOG || path.join(stateDir, ".stop-turn-log.jsonl"),
-    }
-
-    const runHook: HookRunner =
-      options.runHook ??
-      ((scriptName, payload, env, cwd) =>
-        defaultRunHook(hooksDir, scriptName, payload, env, cwd, hookTimeoutMs))
-
-    const debugLog = (event: string, data: Record<string, unknown> = {}): void => {
-      if (process.env.STS_OPENCODE_DEBUG !== "1" && !options.debugLogPath) {
-        return
-      }
-      const logPath =
-        options.debugLogPath ||
-        (explicitStateDir
-          ? path.join(stateDir, ".opencode-plugin-debug.jsonl")
-          : path.join(os.tmpdir(), "sts-opencode-debug.jsonl"))
-      try {
-        fs.mkdirSync(path.dirname(logPath), { recursive: true })
-        fs.appendFileSync(
-          logPath,
-          `${JSON.stringify({ ts: new Date().toISOString(), event, ...data })}\n`,
-        )
-      } catch {
-        // fail-open
-      }
-    }
-
-    const initializedSessions = new Set<string>()
-    const subagentCache = new Map<string, boolean>()
-    const lastCompactionAt = new Map<string, number>()
-
-    const isSubagentSession = async (sessionID: string): Promise<boolean> => {
-      if (!isValidSessionID(sessionID) || typeof ctx.session?.get !== "function") {
-        return false
-      }
-      if (subagentCache.has(sessionID)) {
-        return subagentCache.get(sessionID)!
-      }
-      try {
-        const info = (await ctx.session.get({ sessionID })) as
-          | { parentID?: unknown; data?: { parentID?: unknown } }
-          | undefined
-        const isSubagent = Boolean(info?.parentID || info?.data?.parentID)
-        subagentCache.set(sessionID, isSubagent)
-        return isSubagent
-      } catch {
-        // Do not cache transient lookup failures.
-        return false
-      }
-    }
-
-    const applySessionStart = async (
-      sessionID: string,
-      source: "startup" | "compact",
-    ): Promise<void> => {
-      const out = await runHook(
-        "session-start.sh",
-        { session_id: sessionID, source, cwd: workDir },
-        hookEnv,
-        workDir,
-      )
-      const ctxText = parseAdditionalContext(out)
-      if (ctxText) {
-        await putInstruction(ctx, sessionID, "sts-startup", ctxText)
-      }
-      debugLog("session_start", { sessionID, source, injected: Boolean(ctxText) })
-    }
-
-    const handleCompaction = async (sessionID: string): Promise<void> => {
-      if (!isValidSessionID(sessionID)) return
-      if (await isSubagentSession(sessionID)) {
-        debugLog("compaction_skipped_subagent", { sessionID })
-        return
-      }
-
-      const now = Date.now()
-      const prev = lastCompactionAt.get(sessionID)
-      if (prev !== undefined && now - prev < compactionDedupMs) {
-        debugLog("compaction_deduped", { sessionID })
-        return
-      }
-      lastCompactionAt.set(sessionID, now)
-      initializedSessions.add(sessionID)
-
-      await applySessionStart(sessionID, "compact")
-    }
-
-    const skills = discoverSkills(skillsDir)
+    const skills = discoverSkills(env.skillsDir)
     registerSkillTransform(ctx, skills)
-    debugLog("setup", { workDir, projectDir, skillCount: skills.length })
+    env.debugLog("setup", {
+      workDir: env.workDir,
+      projectDir: env.projectDir,
+      skillCount: skills.length,
+    })
 
-    try {
-      ctx.session?.hook?.("prompt", async (arg: unknown) => {
-        try {
-          const sessionID = extractSessionIDFromArg(arg)
-          const promptText = extractPromptText(arg)
-          if (!isValidSessionID(sessionID)) return
-          if (await isSubagentSession(sessionID)) {
-            debugLog("prompt_skipped_subagent", { sessionID })
-            return
-          }
+    registerSessionHook(ctx, "prompt", lifecycle.handlePrompt)
+    registerSessionHook(ctx, "compacted", (arg) =>
+      lifecycle.handleCompaction(extractSessionIDFromArg(arg)),
+    )
 
-          if (!initializedSessions.has(sessionID)) {
-            initializedSessions.add(sessionID)
-            await applySessionStart(sessionID, "startup")
-          }
-
-          const gateParts: string[] = []
-          for (const scriptName of ["pre-message-gates.sh", "pre-message.sh"]) {
-            const out = await runHook(
-              scriptName,
-              { session_id: sessionID, prompt: promptText, source: "prompt", cwd: workDir },
-              hookEnv,
-              workDir,
-            )
-            const part = parseAdditionalContext(out)
-            if (part) {
-              gateParts.push(part)
-            }
-          }
-
-          if (gateParts.length > 0) {
-            await putInstruction(ctx, sessionID, "sts-gates", gateParts.join("\n\n"))
-          } else {
-            await removeInstruction(ctx, sessionID, "sts-gates")
-          }
-          debugLog("prompt", { sessionID, gateCount: gateParts.length })
-        } catch {
-          // fail-open
-        }
-      })
-    } catch {
-      // fail-open
-    }
-
-    try {
-      ctx.session?.hook?.("compacted", async (arg: unknown) => {
-        try {
-          await handleCompaction(extractSessionIDFromArg(arg))
-        } catch {
-          // fail-open
-        }
-      })
-    } catch {
-      // fail-open
-    }
-
-    const consumeEvents = async (): Promise<void> => {
-      try {
-        const subscribe = ctx.event?.subscribe
-        if (typeof subscribe !== "function") return
-        const maybeStream = subscribe({}) as unknown
-        const stream =
-          maybeStream && typeof (maybeStream as Promise<unknown>).then === "function"
-            ? await (maybeStream as Promise<AsyncIterable<unknown>>)
-            : (maybeStream as AsyncIterable<unknown>)
-        if (!stream || typeof stream[Symbol.asyncIterator] !== "function") return
-
-        for await (const rawEv of stream) {
-          try {
-            if (!rawEv || typeof rawEv !== "object") continue
-            const ev = rawEv as Record<string, unknown>
-            const evType = typeof ev.type === "string" ? ev.type : ""
-
-            if (evType === "location.shutdown") {
-              debugLog("shutdown")
-              break
-            }
-
-            const sessionID = extractSessionIDFromArg(ev)
-
-            if (evType === "session.deleted") {
-              if (sessionID) {
-                initializedSessions.delete(sessionID)
-                subagentCache.delete(sessionID)
-                lastCompactionAt.delete(sessionID)
-                debugLog("session_deleted", { sessionID })
-              }
-              continue
-            }
-
-            if (
-              evType === "session.compacted" ||
-              evType === "session.compaction.completed" ||
-              evType === "session.compaction.succeeded"
-            ) {
-              await handleCompaction(sessionID)
-              continue
-            }
-
-            if (evType === "session.idle" || evType === "session.execution.succeeded") {
-              if (isValidSessionID(sessionID)) {
-                await runHook(
-                  "stop-turn-log.sh",
-                  {
-                    session_id: sessionID,
-                    stop_hook_active: false,
-                    last_assistant_message: "",
-                    cwd: workDir,
-                  },
-                  hookEnv,
-                  workDir,
-                )
-                debugLog("idle", { sessionID, evType })
-              }
-            }
-          } catch {
-            // fail-open per event
-          }
-        }
-      } catch {
-        // fail-open event stream
-      }
-    }
-
-    void consumeEvents()
+    void consumeEvents(ctx, lifecycle.handleEvent)
   }
 }
 

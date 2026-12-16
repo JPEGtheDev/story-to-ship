@@ -3,6 +3,10 @@
 Every manifest chunk must be accounted for by real index lines, by note lines,
 or by exactly one none line. Every verdict line must point at a real index
 line, and a covered title must appear verbatim in some scenario text.
+
+A none line is exactly "<id> | none"; a real line needs a verdict line and ends in
+one repo-relative "<path>:<line>" location. The behavior-indexer agent text states
+the same two line rules for the indexer.
 """
 
 import json
@@ -17,6 +21,7 @@ NOTE_FIELD = "note"
 RAISED = "raised"
 KEY_PATTERN = re.compile(r"^(\d+)#(\d+)$")
 COVERED_PATTERN = re.compile(r'^covered by "(.*)"$')
+LOCATION_PATTERN = re.compile(r"([^:]+):([1-9][0-9]*)( \(removed\))?")
 USAGE = "usage: check.py <manifest.json> <index file> <verdict file> <scenario dir>"
 
 
@@ -36,8 +41,18 @@ def _stripped_fields(line):
     return [field.strip() for field in line.split(FIELD_SEPARATOR)]
 
 
+def _fields_after_id(line):
+    return _stripped_fields(line)[1:]
+
+
 def _is_none_line(line):
-    return _stripped_fields(line)[1:] == [NONE_FIELD]
+    return _fields_after_id(line) == [NONE_FIELD]
+
+
+# On purpose: a first field that merely starts with none is a none line, so a none line with text is named.
+def _is_none_like(line):
+    fields = _fields_after_id(line)
+    return bool(fields) and fields[0].startswith(NONE_FIELD)
 
 
 def _is_note_line(line):
@@ -50,13 +65,47 @@ def _index_tables(index_lines):
     none_ids = set()
     note_ids = set()
     for line in _content_lines(index_lines):
-        if _is_none_line(line):
+        if _is_none_like(line):
             none_ids.add(_index_chunk_id(line))
         elif _is_note_line(line):
             note_ids.add(_index_chunk_id(line))
         else:
             real_counts[_index_chunk_id(line)] += 1
     return real_counts, none_ids, note_ids
+
+
+def _malformed_none_violations(index_lines):
+    return [
+        f"{line}: malformed none line"
+        for line in _content_lines(index_lines)
+        if _is_none_like(line) and not _is_none_line(line)
+    ]
+
+
+def _last_field(line):
+    return line.split(FIELD_SEPARATOR)[-1].strip()
+
+
+def _is_valid_path(path):
+    if "\\" in path or ", " in path or path != path.strip():
+        return False
+    return all(segment not in ("", ".", "..") for segment in path.split("/"))
+
+
+def _is_valid_location(location):
+    match = LOCATION_PATTERN.fullmatch(location)
+    return bool(match) and _is_valid_path(match.group(1))
+
+
+def _malformed_location_violations(ids, index_lines):
+    return [
+        f"{line}: malformed location"
+        for line in _content_lines(index_lines)
+        if _index_chunk_id(line) in ids
+        and not _is_none_like(line)
+        and not _is_note_line(line)
+        and not _is_valid_location(_last_field(line))
+    ]
 
 
 def _coverage_violations(ids, real_counts, none_ids, note_ids):
@@ -106,12 +155,16 @@ def _one_verdict_violations(key, ids, real_counts, verdict, scenario_texts):
     )
 
 
+def _verdict_entries(verdicts):
+    for line in _content_lines(verdicts):
+        key, separator, verdict = line.partition(FIELD_SEPARATOR)
+        yield line, key.strip(), separator, verdict
+
+
 def _verdict_violations(verdicts, ids, real_counts, scenario_texts):
     violations = []
     seen_keys = set()
-    for line in _content_lines(verdicts):
-        key, separator, verdict = line.partition(FIELD_SEPARATOR)
-        key = key.strip()
+    for line, key, separator, verdict in _verdict_entries(verdicts):
         if not separator:
             violations.append(f"malformed verdict line (no ' | '): {line}")
         elif key in seen_keys:
@@ -124,11 +177,30 @@ def _verdict_violations(verdicts, ids, real_counts, scenario_texts):
     return violations
 
 
+def _verdict_keys(verdicts):
+    return {key for _, key, separator, _ in _verdict_entries(verdicts) if separator}
+
+
+def _no_verdict_violations(ids, real_counts, verdict_keys):
+    # real_counts is in first-appearance order of the index file (dict insertion order).
+    return [
+        f"{chunk_id}#{k}: no verdict"
+        for chunk_id, count in real_counts.items()
+        if chunk_id in ids
+        for k in range(1, count + 1)
+        if f"{chunk_id}#{k}" not in verdict_keys
+    ]
+
+
 def check_assignment(manifest, index_lines, verdicts, scenario_texts):
     ids = _chunk_ids(manifest)
     real_counts, none_ids, note_ids = _index_tables(index_lines)
-    return _coverage_violations(ids, real_counts, none_ids, note_ids) + _verdict_violations(
-        verdicts, ids, real_counts, scenario_texts
+    return (
+        _coverage_violations(ids, real_counts, none_ids, note_ids)
+        + _malformed_none_violations(index_lines)
+        + _malformed_location_violations(ids, index_lines)
+        + _no_verdict_violations(ids, real_counts, _verdict_keys(verdicts))
+        + _verdict_violations(verdicts, ids, real_counts, scenario_texts)
     )
 
 

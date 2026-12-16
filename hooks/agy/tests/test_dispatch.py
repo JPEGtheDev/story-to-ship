@@ -315,6 +315,24 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         # Assert
         self.assertEqual(result, expected_result)
 
+    def test_HandleEvent_PreInvocationBoolFalseInvocationNum_ReturnsEmpty(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        dispatch.handle_event(
+            self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
+            hooks_dir=HOOKS_DIR,
+        )
+        payload = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["invocationNum"] = False
+        payload["transcriptPath"] = str(transcript_path)
+        expected_result: dict[str, Any] = {}
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+
     def test_HandleEvent_PreInvocationSubagent_SuppressesInjection(self) -> None:
         # Arrange
         repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
@@ -655,6 +673,56 @@ class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
 
         # Assert
         self.assertEqual(result, expected_result)
+
+    def test_HandleEvent_PreAndPostToolUseNonSkillAndDotDotReadFile_TreatedAsReadNotSkill(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        dispatch.handle_event(
+            self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
+            hooks_dir=HOOKS_DIR,
+        )
+        readme_pre = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        readme_pre["toolCall"] = {"name": "read_file", "args": {"Path": "README.md"}}
+        dotdot_pre = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        dotdot_pre["toolCall"] = {"name": "read_file", "args": {"Path": "skills/../SKILL.md"}}
+        readme_post = self._base_payload("PostToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        readme_post["toolCall"] = {"name": "read_file", "args": {"Path": "README.md"}}
+        readme_post["error"] = ""
+        dotdot_post = self._base_payload("PostToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        dotdot_post["toolCall"] = {"name": "read_file", "args": {"Path": "skills/../SKILL.md"}}
+        dotdot_post["error"] = ""
+        expected_decision = "deny"
+        expected_logged_tool_names = ["Read", "Read"]
+        expected_post_result: dict[str, Any] = {}
+        bootstrap_flag = state_dir / f".bootstrap-pending-{conv_id}"
+        gate_log_path = state_dir / ".bootstrap-gate-log.jsonl"
+        skills_loaded_path = state_dir / f".skills-loaded-{conv_id}"
+
+        # Act
+        readme_pre_result = dispatch.handle_event(readme_pre, hooks_dir=HOOKS_DIR)
+        dotdot_pre_result = dispatch.handle_event(dotdot_pre, hooks_dir=HOOKS_DIR)
+        readme_post_result = dispatch.handle_event(readme_post, hooks_dir=HOOKS_DIR)
+        dotdot_post_result = dispatch.handle_event(dotdot_post, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(readme_pre_result.get("decision"), expected_decision)
+        self.assertEqual(dotdot_pre_result.get("decision"), expected_decision)
+        logged_records = [
+            json.loads(line)
+            for line in gate_log_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        self.assertEqual(
+            [record.get("tool_name") for record in logged_records],
+            expected_logged_tool_names,
+        )
+        self.assertEqual(readme_post_result, expected_post_result)
+        self.assertEqual(dotdot_post_result, expected_post_result)
+        self.assertTrue(bootstrap_flag.exists())
+        self.assertFalse(skills_loaded_path.exists())
 
     def test_HandleEvent_PostToolUseWithNonEmptyError_PreservesPendingFlag(self) -> None:
         # Arrange
@@ -1520,7 +1588,26 @@ class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected_result)
 
-    def test_HandleEventAndMain_UnhandledExceptionOnPreToolUse_FailOpenWithAllow(self) -> None:
+    def test_HandleEvent_UnhandledExceptionOnPreToolUse_FailOpenWithAllow(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo hi"}}
+
+        class _FailingHooksDir(type(Path())):
+            def resolve(self, strict: bool = False) -> Path:
+                raise RuntimeError("boom")
+
+        failing_hooks_dir = _FailingHooksDir(HOOKS_DIR)
+        expected_result = {"decision": "allow"}
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=failing_hooks_dir)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+
+    def test_Main_UnhandledExceptionOnPreToolUse_ExitsZeroWithAllow(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
@@ -1531,8 +1618,6 @@ class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):
         expected_exit_code = 0
 
         # Act
-        with mock.patch.object(dispatch, "_build_context", side_effect=RuntimeError("boom")):
-            handle_result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
         with (
             mock.patch("sys.stdin", stdin_stream),
             mock.patch("sys.stdout", stdout_stream),
@@ -1541,7 +1626,6 @@ class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):
             exit_code = dispatch.main([])
 
         # Assert
-        self.assertEqual(handle_result, expected_result)
         self.assertEqual(exit_code, expected_exit_code)
         self.assertEqual(json.loads(stdout_stream.getvalue()), expected_result)
 

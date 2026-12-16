@@ -79,6 +79,21 @@ export interface OpenCodePluginContext {
   [key: string]: unknown
 }
 
+export interface TranslatedToolCall {
+  tool_name: string
+  tool_input: Record<string, unknown>
+}
+
+/**
+ * Error thrown when a tool pre-hook denies a tool execution.
+ */
+export class HookDenyError extends Error {
+  constructor(message?: string) {
+    super(message)
+    this.name = "HookDenyError"
+  }
+}
+
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(PLUGIN_DIR, "..")
 const DEFAULT_HOOKS_DIR = path.join(REPO_ROOT, "hooks")
@@ -857,6 +872,17 @@ async function consumeEvents(
   } catch {
     // fail-open event stream
   }
+}
+
+/**
+ * Translate an OpenCode tool invocation into the hook payload format.
+ */
+export function translateToolCall(
+  _tool: string,
+  _input: unknown,
+  _workDir: string,
+): TranslatedToolCall {
+  throw new Error("NotImplementedError")
 }
 
 /**

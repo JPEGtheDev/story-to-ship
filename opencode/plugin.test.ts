@@ -7,6 +7,7 @@ import plugin, {
   HookDenyError,
   createPluginSetup,
   discoverSkills,
+  parsePatchOperations,
   translateToolCall,
   type DiscoveredSkill,
   type HookRunner,
@@ -63,6 +64,62 @@ function createTempDir(prefix: string): string {
 function initGitRepo(repoDir: string): void {
   fs.mkdirSync(repoDir, { recursive: true })
   execFileSync("git", ["init", "-q"], { cwd: repoDir })
+}
+
+function initTrackedGitRepo(repoDir: string, files: Record<string, string>): void {
+  initGitRepo(repoDir)
+  execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: repoDir })
+  execFileSync("git", ["config", "user.name", "Test User"], { cwd: repoDir })
+  for (const [relPath, content] of Object.entries(files)) {
+    const absPath = path.join(repoDir, relPath)
+    fs.mkdirSync(path.dirname(absPath), { recursive: true })
+    fs.writeFileSync(absPath, content)
+  }
+  execFileSync("git", ["add", "."], { cwd: repoDir })
+  execFileSync("git", ["commit", "-q", "-m", "initial tracked files"], { cwd: repoDir })
+}
+
+function computeLineDiffCount(oldLines: string[], newLines: string[]): number {
+  const m = oldLines.length
+  const n = newLines.length
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0))
+  for (let i = 1; i <= m; i += 1) {
+    for (let j = 1; j <= n; j += 1) {
+      if (oldLines[i - 1] === newLines[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1] + 1
+      } else {
+        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1])
+      }
+    }
+  }
+  return m + n - 2 * dp[m][n]
+}
+
+async function runToolBefore(
+  mockCtx: ReturnType<typeof createMockOpenCodeContext>,
+  sessionID: string,
+  tool: string,
+  input: unknown,
+): Promise<unknown> {
+  return mockCtx
+    .triggerToolHook("execute.before", { sessionID, tool, input })
+    .then(
+      () => null,
+      (err) => err,
+    )
+}
+
+async function completeSkillTool(
+  mockCtx: ReturnType<typeof createMockOpenCodeContext>,
+  sessionID: string,
+  id: string,
+): Promise<void> {
+  await mockCtx.triggerToolHook("execute.after", {
+    sessionID,
+    tool: "skill",
+    input: { id },
+    status: "completed",
+  })
 }
 
 function sleepMs(ms: number): Promise<void> {
@@ -2073,6 +2130,519 @@ describe("OpenCode v2 plugin lifecycle", () => {
       slowCtx.closeEvents()
       sessionGetErrAllowCtx.closeEvents()
       sessionGetErrDenyCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ParsePatchOperations_AllLarkPatchForms_ExtractsTouchedFilesAndSimulatesContent", () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-parse-patch-")
+    const workDir = path.join(tmpDir, "repo")
+    const matchingRelPath = "docs/matching.md"
+    const mismatchRelPath = "docs/mismatch.md"
+    const moveSourceRelPath = "source.md"
+    const diskMatchingText = "keep1\nold2\nkeep3\n"
+    const diskMismatchText = "disk1\ndisk2\ndisk3\ndisk4\ndisk5\ndisk6\n"
+    const diskMoveSourceText = "s1\ns2\n"
+
+    try {
+      fs.mkdirSync(path.join(workDir, "docs"), { recursive: true })
+      fs.writeFileSync(path.join(workDir, matchingRelPath), diskMatchingText)
+      fs.writeFileSync(path.join(workDir, mismatchRelPath), diskMismatchText)
+      fs.writeFileSync(path.join(workDir, moveSourceRelPath), diskMoveSourceText)
+
+      const patchText = [
+        "*** Begin Patch",
+        "*** Add File: sub/added.txt",
+        "+alpha",
+        "+beta",
+        "*** End of File",
+        `*** Update File: ${matchingRelPath}`,
+        "@@ -1,3 +1,3 @@",
+        " keep1",
+        "-old2",
+        "+new2",
+        " keep3",
+        "*** End of File",
+        `*** Update File: ${mismatchRelPath}`,
+        "@@ -1,2 +1,3 @@",
+        " missing context",
+        "-missing1",
+        "-missing2",
+        "+added1",
+        "+added2",
+        "+added3",
+        "*** Delete File: old/deleted.txt",
+        `*** Update File: ${moveSourceRelPath}`,
+        "*** Move to: dest/moved.py",
+        "@@",
+        " s1",
+        "-s2",
+        "+s2_moved",
+        "*** End of File",
+        "*** End Patch",
+      ].join("\n")
+
+      const expectedAddPath = path.resolve(workDir, "sub/added.txt")
+      const expectedMatchingPath = path.resolve(workDir, matchingRelPath)
+      const expectedMismatchPath = path.resolve(workDir, mismatchRelPath)
+      const expectedDeletePath = path.resolve(workDir, "old/deleted.txt")
+      const expectedMovePath = path.resolve(workDir, "dest/moved.py")
+      const expectedAddLines = ["alpha", "beta"]
+      const expectedMatchingLines = ["keep1", "new2", "keep3"]
+      const expectedMoveLines = ["s1", "s2_moved"]
+      const expectedMinMismatchDiff = 5
+      const expectedMinOpCount = 4
+      const expectedTrue = true
+      const expectedFalse = false
+
+      // Act
+      const ops = parsePatchOperations(patchText, workDir)
+
+      // Assert
+      const addOp = ops.find((op) => op.kind === "add")
+      const matchingOp = ops.find(
+        (op) => op.kind === "update" && op.filePath === expectedMatchingPath,
+      )
+      const mismatchOp = ops.find(
+        (op) => op.kind === "update" && op.filePath === expectedMismatchPath,
+      )
+      const deleteOp = ops.find(
+        (op) => op.kind === "delete" && op.filePath === expectedDeletePath,
+      )
+      const moveOp = ops.find((op) => op.kind === "move")
+
+      expect(ops.length).toBeGreaterThanOrEqual(expectedMinOpCount)
+      expect(ops.every((op) => path.isAbsolute(op.filePath))).toBe(expectedTrue)
+      expect(
+        ops.some(
+          (op) => op.filePath.includes("@@") || op.filePath.includes("End of File"),
+        ),
+      ).toBe(expectedFalse)
+      expect(
+        ops.some(
+          (op) => op.content.includes("@@") || op.content.includes("*** End of File"),
+        ),
+      ).toBe(expectedFalse)
+
+      expect(addOp).toBeDefined()
+      expect(addOp?.filePath).toBe(expectedAddPath)
+      expect(addOp?.content.replace(/\n$/, "").split("\n")).toEqual(expectedAddLines)
+
+      expect(matchingOp).toBeDefined()
+      expect(matchingOp?.content.replace(/\n$/, "").split("\n")).toEqual(
+        expectedMatchingLines,
+      )
+
+      expect(mismatchOp).toBeDefined()
+      const diskMismatchLines = diskMismatchText.replace(/\n$/, "").split("\n")
+      const simMismatchLines = (mismatchOp?.content ?? "").replace(/\n$/, "").split("\n")
+      expect(computeLineDiffCount(diskMismatchLines, simMismatchLines)).toBeGreaterThanOrEqual(
+        expectedMinMismatchDiff,
+      )
+
+      expect(deleteOp).toBeDefined()
+
+      expect(moveOp).toBeDefined()
+      expect(moveOp?.filePath).toBe(expectedMovePath)
+      expect(moveOp?.content.replace(/\n$/, "").split("\n")).toEqual(expectedMoveLines)
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("InlineEditGuard_EditAndWrite_BlocksTrackedCodeAndAllowsSmallProseAndEmptyPath", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-ieg-ew-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-ieg-ew-1"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initTrackedGitRepo(projectDir, {
+        "app.py": "print('hello')\n",
+        "notes.md": "line 1\nline 2\n",
+      })
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedImplementerMarker = "implementer"
+      const expectedNull = null
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+
+      const cwdDiffers = fs.realpathSync(process.cwd()) !== projectDir
+      const editCodeErr = await runToolBefore(mockCtx, sessionID, "edit", {
+        path: "app.py",
+        oldString: "print('hello')",
+        newString: "print('updated')",
+      })
+      const writeCodeErr = await runToolBefore(mockCtx, sessionID, "write", {
+        path: "app.py",
+        content: "print('rewritten')\n",
+      })
+      const editProseErr = await runToolBefore(mockCtx, sessionID, "edit", {
+        path: "notes.md",
+        oldString: "line 1",
+        newString: "line 1 updated",
+      })
+      const editEmptyPathErr = await runToolBefore(mockCtx, sessionID, "edit", {
+        path: "",
+        oldString: "a",
+        newString: "b",
+      })
+      const writeEmptyPathErr = await runToolBefore(mockCtx, sessionID, "write", {
+        path: "",
+        content: "hello",
+      })
+
+      // Assert
+      expect(cwdDiffers).toBe(expectedTrue)
+      expect(editCodeErr).toBeInstanceOf(HookDenyError)
+      expect((editCodeErr as Error).message).toContain(expectedImplementerMarker)
+      expect(writeCodeErr).toBeInstanceOf(HookDenyError)
+      expect(editProseErr).toBe(expectedNull)
+      expect(editEmptyPathErr).toBe(expectedNull)
+      expect(writeEmptyPathErr).toBe(expectedNull)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("InlineEditGuard_PatchTool_BlocksCodeAddUpdateDeleteMoveAndOverCapProse", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-ieg-patch-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-ieg-patch-1"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    const notesLines = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`)
+
+    try {
+      initTrackedGitRepo(projectDir, {
+        "app.py": "def main():\n    return 1\n",
+        "notes.md": `${notesLines.join("\n")}\n`,
+      })
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedImplementerMarker = "implementer"
+      const expectedCapMarker = "cap"
+      const expectedNull = null
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      const updateCodePatch = [
+        "*** Begin Patch",
+        "*** Update File: app.py",
+        "@@",
+        " def main():",
+        "-    return 1",
+        "+    return 2",
+        "*** End Patch",
+      ].join("\n")
+
+      const addCodePatch = [
+        "*** Begin Patch",
+        "*** Add File: new_code.py",
+        "+def helper():",
+        "+    return 42",
+        "*** End Patch",
+      ].join("\n")
+
+      const deleteCodePatch = [
+        "*** Begin Patch",
+        "*** Delete File: app.py",
+        "*** End Patch",
+      ].join("\n")
+
+      const moveToCodePatch = [
+        "*** Begin Patch",
+        "*** Update File: notes.md",
+        "*** Move to: moved.py",
+        "@@",
+        " line 1",
+        "-line 2",
+        "+line 2 moved",
+        "*** End Patch",
+      ].join("\n")
+
+      const multiHunkOverCapPatch = [
+        "*** Begin Patch",
+        "*** Update File: notes.md",
+        "@@",
+        " line 1",
+        "-line 2",
+        "-line 3",
+        "-line 4",
+        "+changed 2",
+        "+changed 3",
+        "+changed 4",
+        " line 5",
+        "@@",
+        " line 12",
+        "-line 13",
+        "-line 14",
+        "-line 15",
+        "+changed 13",
+        "+changed 14",
+        "+changed 15",
+        " line 16",
+        "*** End Patch",
+      ].join("\n")
+
+      const unmatchedOverCapPatch = [
+        "*** Begin Patch",
+        "*** Update File: notes.md",
+        "@@",
+        " nonexistent context line",
+        "-missing old 1",
+        "-missing old 2",
+        "-missing old 3",
+        "-missing old 4",
+        "-missing old 5",
+        "-missing old 6",
+        "+new sim 1",
+        "+new sim 2",
+        "+new sim 3",
+        "+new sim 4",
+        "+new sim 5",
+        "+new sim 6",
+        "*** End Patch",
+      ].join("\n")
+
+      const smallProsePatch = [
+        "*** Begin Patch",
+        "*** Update File: notes.md",
+        "@@",
+        " line 1",
+        "-line 2",
+        "+line 2 small",
+        " line 3",
+        "*** End Patch",
+      ].join("\n")
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+
+      const updateCodeErr = await runToolBefore(mockCtx, sessionID, "patch", updateCodePatch)
+      const addCodeErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        patchText: addCodePatch,
+      })
+      const deleteCodeErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        patch: deleteCodePatch,
+      })
+      const moveToCodeErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        content: moveToCodePatch,
+      })
+      const multiHunkOverCapErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        input: multiHunkOverCapPatch,
+      })
+      const unmatchedOverCapErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        patchText: unmatchedOverCapPatch,
+      })
+      const smallProseErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        patchText: smallProsePatch,
+      })
+
+      // Assert
+      expect(updateCodeErr).toBeInstanceOf(HookDenyError)
+      expect((updateCodeErr as Error).message).toContain(expectedImplementerMarker)
+      expect(addCodeErr).toBeInstanceOf(HookDenyError)
+      expect((addCodeErr as Error).message).toContain(expectedImplementerMarker)
+      expect(deleteCodeErr).toBeInstanceOf(HookDenyError)
+      expect((deleteCodeErr as Error).message).toContain(expectedImplementerMarker)
+      expect(moveToCodeErr).toBeInstanceOf(HookDenyError)
+      expect((moveToCodeErr as Error).message).toContain(expectedImplementerMarker)
+      expect(multiHunkOverCapErr).toBeInstanceOf(HookDenyError)
+      expect((multiHunkOverCapErr as Error).message).toContain(expectedCapMarker)
+      expect(unmatchedOverCapErr).toBeInstanceOf(HookDenyError)
+      expect((unmatchedOverCapErr as Error).message).toContain(expectedCapMarker)
+      expect(smallProseErr).toBe(expectedNull)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("PatchTool_MultiFilePatch_EnforcesReloadHoldOnEveryPathAndChecksNonProseBeforeProse", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-patch-multi-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-patch-multi-1"
+    const ledgerPath = path.join(stateDir, `.inline-edit-ledger-${sessionID}.jsonl`)
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initTrackedGitRepo(projectDir, {
+        "app.py": "def main():\n    return 1\n",
+        "notes.md": "line 1\nline 2\nline 3\n",
+        "skills/foo/SKILL.md": "# Foo\nold skill line\n",
+      })
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedWritingSkillsMarker = "writing-skills"
+      const expectedImplementerMarker = "implementer"
+      const expectedFalse = false
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      const reloadCheckPatch = [
+        "*** Begin Patch",
+        "*** Update File: notes.md",
+        "@@",
+        " line 1",
+        "-line 2",
+        "+line 2 updated",
+        " line 3",
+        "*** Update File: skills/foo/SKILL.md",
+        "@@",
+        " # Foo",
+        "-old skill line",
+        "+new skill line",
+        "*** End Patch",
+      ].join("\n")
+
+      const mixedOrderPatch = [
+        "*** Begin Patch",
+        "*** Delete File: notes.md",
+        "*** Update File: app.py",
+        "@@",
+        " def main():",
+        "-    return 1",
+        "+    return 2",
+        "*** End Patch",
+      ].join("\n")
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+      await completeSkillTool(mockCtx, sessionID, "honesty")
+      await completeSkillTool(mockCtx, sessionID, "communication")
+
+      await mockCtx.pushEventAndFlush({
+        type: "session.compacted",
+        properties: { sessionID },
+      })
+      await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+      await completeSkillTool(mockCtx, sessionID, "honesty")
+      await completeSkillTool(mockCtx, sessionID, "communication")
+
+      const reloadHoldErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        patchText: reloadCheckPatch,
+      })
+
+      await completeSkillTool(mockCtx, sessionID, "subagent-driven-development")
+      await completeSkillTool(mockCtx, sessionID, "using-git-worktrees")
+      await completeSkillTool(mockCtx, sessionID, "versioning")
+      await completeSkillTool(mockCtx, sessionID, "verification-before-completion")
+      await completeSkillTool(mockCtx, sessionID, "writing-skills")
+
+      const mixedOrderErr = await runToolBefore(mockCtx, sessionID, "patch", {
+        patchText: mixedOrderPatch,
+      })
+      const ledgerExistsAfterMixedPatch = fs.existsSync(ledgerPath)
+
+      // Assert
+      expect(reloadHoldErr).toBeInstanceOf(HookDenyError)
+      expect((reloadHoldErr as Error).message).toContain(expectedWritingSkillsMarker)
+      expect(mixedOrderErr).toBeInstanceOf(HookDenyError)
+      expect((mixedOrderErr as Error).message).toContain(expectedImplementerMarker)
+      expect(ledgerExistsAfterMixedPatch).toBe(expectedFalse)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ShellWriteGuard_MainSubagentAndEmptySession_BlocksTrackedFileOverwriteUnderMismatchedCwd", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-swg-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const mainSessionID = "ses-swg-main"
+    const subagentSessionID = "ses-swg-sub"
+    const emptySessionID = ""
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      sessionGetImpl: async (sid) =>
+        sid === subagentSessionID ? { id: sid, parentID: mainSessionID } : { id: sid },
+    })
+
+    try {
+      initTrackedGitRepo(projectDir, {
+        "app.py": "print('tracked')\n",
+      })
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedGuardMarker = "shell-write-guard"
+      const expectedNull = null
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID: mainSessionID })
+      await completeSkillTool(mockCtx, mainSessionID, "session-bootstrap")
+
+      const cwdDiffers = fs.realpathSync(process.cwd()) !== projectDir
+      const mainWriteErr = await runToolBefore(mockCtx, mainSessionID, "shell", {
+        command: "echo bad > app.py",
+      })
+      const subagentWriteErr = await runToolBefore(mockCtx, subagentSessionID, "shell", {
+        command: "echo bad > app.py",
+      })
+      const emptySessionWriteErr = await runToolBefore(mockCtx, emptySessionID, "shell", {
+        command: "echo bad > app.py",
+      })
+      const safeEchoErr = await runToolBefore(mockCtx, mainSessionID, "shell", {
+        command: "echo ok",
+      })
+
+      // Assert
+      expect(cwdDiffers).toBe(expectedTrue)
+      expect(mainWriteErr).toBeInstanceOf(HookDenyError)
+      expect((mainWriteErr as Error).message).toContain(expectedGuardMarker)
+      expect(subagentWriteErr).toBeInstanceOf(HookDenyError)
+      expect((subagentWriteErr as Error).message).toContain(expectedGuardMarker)
+      expect(emptySessionWriteErr).toBeInstanceOf(HookDenyError)
+      expect((emptySessionWriteErr as Error).message).toContain(expectedGuardMarker)
+      expect(safeEchoErr).toBe(expectedNull)
+    } finally {
+      mockCtx.closeEvents()
       fs.rmSync(tmpDir, { recursive: true, force: true })
     }
   })

@@ -172,23 +172,28 @@ def regex_errors(payload: dict, pattern, bad: set) -> list:
     return []
 
 
-def verify_proof(proof_path: str, repo: str = ".", expect_fail_regex=None) -> int:
-    pattern = None
-    if expect_fail_regex is not None:
-        try:
-            pattern = re.compile(expect_fail_regex)
-        except re.error as exc:
-            diagnose(f"invalid --expect-fail-regex: {exc}")
-            return 2
-    payload, code = load_payload(proof_path)
-    if payload is None:
-        return code
+def compile_expect_regex(expect_fail_regex):
+    """Return (pattern, ok). pattern is None when no regex was given."""
+    if expect_fail_regex is None:
+        return None, True
+    try:
+        return re.compile(expect_fail_regex), True
+    except re.error as exc:
+        diagnose(f"invalid --expect-fail-regex: {exc}")
+        return None, False
+
+
+def read_repo_state(repo: str):
+    """Return (head, status) from git, or None when git cannot answer."""
     head = git_output(repo, "rev-parse", "HEAD")
     status = git_output(repo, "status", "--porcelain", "--untracked-files=no")
     if head is None or status is None:
-        diagnose(f"not a git repository or git failed: {repo}")
-        return 2
-    head = head.strip()
+        return None
+    return head.strip(), status
+
+
+def collect_errors(payload: dict, repo: str, head: str, status: str, pattern) -> list:
+    """Run every check in its fixed order and return all (field, message) pairs."""
     schema = schema_errors(payload)
     bad = {field for field, _ in schema}
     errors = schema + digest_errors(payload) + rule_errors(payload, bad)
@@ -196,6 +201,22 @@ def verify_proof(proof_path: str, repo: str = ".", expect_fail_regex=None) -> in
     errors += dirty_errors(status)
     errors += target_errors(repo, payload, bad)
     errors += regex_errors(payload, pattern, bad)
+    return errors
+
+
+def verify_proof(proof_path: str, repo: str = ".", expect_fail_regex=None) -> int:
+    pattern, regex_ok = compile_expect_regex(expect_fail_regex)
+    if not regex_ok:
+        return 2
+    payload, code = load_payload(proof_path)
+    if payload is None:
+        return code
+    state = read_repo_state(repo)
+    if state is None:
+        diagnose(f"not a git repository or git failed: {repo}")
+        return 2
+    head, status = state
+    errors = collect_errors(payload, repo, head, status, pattern)
     for field, message in errors:
         diagnose(f"{field}: {message}")
     return 1 if errors else 0

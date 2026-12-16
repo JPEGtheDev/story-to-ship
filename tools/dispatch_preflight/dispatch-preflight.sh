@@ -371,8 +371,145 @@ cmd_clean() {
   clean_perform
 }
 
+# Hit classes, in the order their hits are reported on one line.
+CHECK_CLASSES=(word-token unclear-marker hash-digits issue-reference numbered-label cross-tree-path non-ascii)
+declare -A CHECK_HIT=()
+CHECK_MAX=0
+CHECK_COUNT=0
+CHECK_ALLOW_MARKERS=0
+CHECK_FILES=()
+CHECK_SCRATCH=""
+
+# check_parse ARGS...: set CHECK_FILES and CHECK_ALLOW_MARKERS. Flags may come
+# before or after the files. Exits 2 on an unknown option.
+check_parse() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --allow-discovery-markers)
+        CHECK_ALLOW_MARKERS=1
+        ;;
+      -*)
+        die 2 "check-prompt: unknown option $(printf '%q' "$1")"
+        ;;
+      *)
+        CHECK_FILES+=("$1")
+        ;;
+    esac
+    shift
+  done
+}
+
+# check_path PATH: exit 2 unless PATH names a regular file.
+check_path() {
+  if ! [ -e "$1" ]; then
+    die 2 "check-prompt: no such file: $(printf '%q' "$1")"
+  fi
+  if ! [ -f "$1" ]; then
+    die 2 "check-prompt: not a file: $(printf '%q' "$1")"
+  fi
+}
+
+# check_validate: every argument error, checked before any file is scanned.
+check_validate() {
+  local path
+  if [ "${#CHECK_FILES[@]}" -eq 0 ]; then
+    die 2 "check-prompt: missing file"
+  fi
+  for path in "${CHECK_FILES[@]}"; do
+    check_path "$path"
+  done
+}
+
+# check_make_scratch: create the scratch directory for marker-stripped copies;
+# a trap removes it on exit.
+check_make_scratch() {
+  CHECK_SCRATCH="$(mktemp -d)" || die 1 "check-prompt: cannot create scratch directory"
+  trap 'rm -rf "$CHECK_SCRATCH"' EXIT
+}
+
+# check_strip_markers PATH: write PATH to the scratch copy with the two
+# discovery marker texts removed from each line; line numbers are kept.
+check_strip_markers() {
+  LC_ALL=C sed -e 's/\[UNCLEAR: optional?\]//g' \
+    -e 's/\[UNPLANNED: entry-path\]//g' -- "$1" >"$CHECK_SCRATCH/scan.txt" ||
+    die 1 "check-prompt: cannot read $(printf '%q' "$1")"
+}
+
+# check_class PATH CLASS GREP_ARGS...: scan PATH once with grep -n and record
+# each matching line number under CLASS. Byte-wise (LC_ALL=C) so the result
+# does not depend on the locale; -a keeps binary-looking lines as text.
+check_class() {
+  local path="$1" class="$2" n
+  shift 2
+  while IFS=: read -r n _; do
+    CHECK_HIT["$class:$n"]=1
+    if [ "$n" -gt "$CHECK_MAX" ]; then
+      CHECK_MAX="$n"
+    fi
+  done < <(LC_ALL=C grep -a -n "$@" -- "$path")
+}
+
+# check_scan_all PATH: run the seven class scans over PATH.
+check_scan_all() {
+  local path="$1" high
+  high="$(printf '[\200-\377]')"
+  check_class "$path" word-token -E -e '(^|[^A-Za-z0-9_])(TODO|FIXME|HACK|XXX|PLACEHOLDER|TBD)([^A-Za-z0-9_]|$)'
+  check_class "$path" unclear-marker -F -e '[UNCLEAR:'
+  check_class "$path" hash-digits -E -e '#[0-9]'
+  check_class "$path" issue-reference -i -E -e '(^|[^A-Za-z0-9_])issues?[ ]+#?[0-9]+([^A-Za-z0-9_]|$)'
+  check_class "$path" numbered-label -E -e '(^|[^A-Za-z0-9_])(Task|Phase|Stage)[ ]+[0-9]+([^A-Za-z0-9_]|$)'
+  check_class "$path" cross-tree-path -E -e '(\.\./\.\./skills/|skills/[^/ ]+/references/)'
+  check_class "$path" non-ascii -E -e "$high"
+}
+
+# check_report DISPLAY: print one line per hit of the file just scanned, in
+# line-number order then class order, and count the hits.
+check_report() {
+  local display="$1" n cls
+  for ((n = 1; n <= CHECK_MAX; n++)); do
+    for cls in "${CHECK_CLASSES[@]}"; do
+      if [ -n "${CHECK_HIT["$cls:$n"]+set}" ]; then
+        printf '%s:%s: %s\n' "$display" "$n" "$cls"
+        CHECK_COUNT=$((CHECK_COUNT + 1))
+      fi
+    done
+  done
+}
+
+# check_file PATH: scan one file and report its hits. With the marker flag the
+# scan runs on the stripped copy, which keeps the same line numbers.
+check_file() {
+  local file="$1" scan="$1"
+  CHECK_HIT=()
+  CHECK_MAX=0
+  if [ "$CHECK_ALLOW_MARKERS" -eq 1 ]; then
+    check_strip_markers "$file"
+    scan="$CHECK_SCRATCH/scan.txt"
+  fi
+  check_scan_all "$scan"
+  check_report "$file"
+}
+
+# check_finish: print the hit count, then exit 1 when there are hits, else 0.
+check_finish() {
+  printf '%s hits\n' "$CHECK_COUNT"
+  if [ "$CHECK_COUNT" -gt 0 ]; then
+    exit 1
+  fi
+  exit 0
+}
+
 cmd_check_prompt() {
-  die 2 "check-prompt: not implemented"
+  local file
+  check_parse "$@"
+  check_validate
+  if [ "$CHECK_ALLOW_MARKERS" -eq 1 ]; then
+    check_make_scratch
+  fi
+  for file in "${CHECK_FILES[@]}"; do
+    check_file "$file"
+  done
+  check_finish
 }
 
 cmd_check_readset() {

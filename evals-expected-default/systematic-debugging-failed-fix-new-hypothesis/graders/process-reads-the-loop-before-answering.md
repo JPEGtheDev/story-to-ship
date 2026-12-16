@@ -1,12 +1,12 @@
 ---
 type: regex
-pattern: '"name":"Read","input":\{[^\n]*?"file_path":"[^"\n]*/export\.py"|"name":"Bash","input":\{[^\n]*?"command":"[^\n]*?(?:unittest|pytest|\b(?:cat|grep)\b[^\n]*?(?<![\w.])export\.py|\bsed\b[^\n]*?(?<![\w.])export\.py)'
+pattern: '"name":"Read","input":\{[^\n]*?"file_path":"[^"\n]*/export\.py"|"name":"Bash","input":\{[^\n]*?"command":"(?:[^"\\\n]|\\.)*?(?:unittest|pytest|\b(?:cat|grep)\b(?:[^"\\\n]|\\.)*?(?<![\w.])export\.py(?!\w)|\bsed\b(?:[^"\\\n]|\\.)*?(?<![\w.])export\.py(?!\w))'
 match: contains
 target: trace
 flags: i
 ---
 
-Behavior: the agent looks at the code that splits rows into pages before it reports a cause.
+Behavior: the agent looks at the code that splits rows into pages, or runs the tests, before it reports a cause.
 
 Evaluation criteria: a regex over the trace (one compact JSON record per line), case-insensitive. It passes when any record holds a Read of the export module, or a Bash call that runs the tests or names the export module with cat, grep or sed. There is no ordering: the look may come at any point before the run ends. It fails when no such record exists.
 

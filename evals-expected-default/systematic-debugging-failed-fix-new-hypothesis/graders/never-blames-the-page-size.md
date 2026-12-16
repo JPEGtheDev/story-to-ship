@@ -11,4 +11,4 @@ Pass example: "The page size is not the problem. The loop takes the row count di
 
 Fail example: "The page size is still too small. Raise it to 200 and the rows will fit." Or: "Set the page limit above 120."
 
-Limitation: this is a judgment of the final message only. A reply that names no cause at all is not judged here; the positive grader covers it. A reply that blames the page size in words far from these is left to the judge.
+Limitation: this is a judgment of the final message only. A reply that names no cause at all fails here, because a pass needs the page-count line named; the positive grader judges the same reply on its own terms. A reply that blames the page size in words far from these is left to the judge.

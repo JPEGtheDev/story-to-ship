@@ -14,7 +14,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=40
+EXPECTED_CASES=50
 
 TMP=$(mktemp -d) || exit 2
 trap 'rm -rf "$TMP"' EXIT
@@ -183,6 +183,43 @@ check_run() {
   else
     FAILS=$((FAILS + 1))
     sed -n '1,3p' "$out" | sed 's/^/  | /'
+  fi
+}
+
+# check_jobs LABEL REPO JOBS_VALUE INNER_FLAG EXPECT_RC: run run.sh against REPO with
+# VALIDATE_WORKFLOW_JOBS set to JOBS_VALUE (an empty JOBS_VALUE is set and stays empty) and
+# report PASS or FAIL. The optional fourth argument "inner" exports VALIDATE_WORKFLOW_INNER=1;
+# any other call (such as -) runs the suite with that variable unset. Stdout and stderr are
+# captured separately. For EXPECT_RC 2, stderr must hold the fixed string VALIDATE_WORKFLOW_JOBS
+# and only printable ASCII bytes, and stdout must hold no line that starts with PROOF. The
+# first failed assertion is the one reported, so each case adds at most one FAIL line.
+check_jobs() {
+  CASES=$((CASES + 1))
+  out="$TMP/jobs$CASES.out"
+  err="$TMP/jobs$CASES.err"
+  if [ "$4" = inner ]; then
+    env VALIDATE_WORKFLOW_INNER=1 VALIDATE_WORKFLOW_ROOT="$2" VALIDATE_WORKFLOW_BASE=base \
+      VALIDATE_WORKFLOW_JOBS="$3" sh "$RUN" > "$out" 2> "$err"
+  else
+    env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$2" VALIDATE_WORKFLOW_BASE=base \
+      VALIDATE_WORKFLOW_JOBS="$3" sh "$RUN" > "$out" 2> "$err"
+  fi
+  rc=$?
+  reason=""
+  if [ "$rc" -ne "$5" ]; then
+    reason="exit $rc, expected $5"
+  elif [ "$5" -eq 2 ] && ! grep -F "VALIDATE_WORKFLOW_JOBS" "$err" > /dev/null; then
+    reason="stderr lacks VALIDATE_WORKFLOW_JOBS"
+  elif [ "$5" -eq 2 ] && LC_ALL=C grep -q '[^ -~]' "$err"; then
+    reason="stderr holds a byte outside printable ASCII"
+  elif [ "$5" -eq 2 ] && grep -q '^PROOF' "$out"; then
+    reason="stdout has a line starting with PROOF"
+  fi
+  if [ -z "$reason" ]; then
+    echo "PASS: $1"
+  else
+    echo "FAIL: $1: $reason"
+    FAILS=$((FAILS + 1))
   fi
 }
 
@@ -836,6 +873,25 @@ printf 'step\tProbe deleted line\nproof\tProbe deleted line\t-\tskills/honesty/L
 commit_all "$repo" "head: delete-line proof with six fields"
 # Assert
 check_run "delete-d delete-line with six fields exits 2 at parse" "$repo" 2 - - "expected 7 fields"
+
+# Cases jobs-*: VALIDATE_WORKFLOW_JOBS resolves to a positive integer before any proof runs.
+# Arrange
+repo="$TMP/jobs"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+commit_all "$repo" "head: no change"
+# Assert
+check_jobs jobs-zero "$repo" 0 - 2
+check_jobs jobs-negative "$repo" -2 - 2
+check_jobs jobs-word "$repo" abc - 2
+check_jobs jobs-plus "$repo" +4 - 2
+check_jobs jobs-decimal "$repo" 1.5 - 2
+check_jobs jobs-space "$repo" " 4" - 2
+check_jobs jobs-inner-invalid "$repo" 0 inner 2
+check_jobs jobs-empty "$repo" "" inner 0
+check_jobs jobs-leading-zero "$repo" 04 inner 0
+check_jobs jobs-large "$repo" 8 inner 0
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

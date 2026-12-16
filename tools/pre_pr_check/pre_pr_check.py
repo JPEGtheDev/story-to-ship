@@ -142,9 +142,31 @@ def cross_tree_hit(match, own):
     return target is None or target.decode("ascii") != own
 
 
+def line_hygiene(raw, own, bare_scope, doc_scope, index):
+    """(class, column) pairs for the hard hygiene classes one raw line triggers.
+    Column is set only for non-ascii; it is the 1-based byte offset."""
+    found = []
+    non_ascii = NON_ASCII_RE.search(raw)
+    if non_ascii:
+        found.append(("non-ascii", non_ascii.start() + 1))
+    if ISSUE_TAG_RE.search(raw):
+        found.append(("issue-tag", None))
+    if SPELLED_ISSUE_RE.search(raw):
+        found.append(("spelled-issue", None))
+    if any(cross_tree_hit(match, own) for match in CROSS_TREE_RE.finditer(raw)):
+        found.append(("cross-tree-skill-ref", None))
+    if bare_scope and any(
+        index.get(match.group().decode("ascii"), set()) - {own}
+        for match in BARE_DOC_RE.finditer(raw)
+    ):
+        found.append(("bare-doc-name-cross-tree", None))
+    if doc_scope and DOC_TEST_RE.search(raw):
+        found.append(("doc-test-id", None))
+    return found
+
+
 def hygiene_findings(texts, names):
-    """Hard hygiene hits per line: non-ascii, issue tags, cross-tree refs, bare doc
-    names, and doc test ids."""
+    """Hard hygiene hits per line of each committed text file."""
     index = bare_doc_index(names)
     findings = []
     for name, data in texts:
@@ -152,24 +174,7 @@ def hygiene_findings(texts, names):
         bare_scope = name.startswith(("skills/", "agents/"))
         doc_scope = fnmatch.fnmatchcase(name, "docs/*") or fnmatch.fnmatchcase(name, "*README.md")
         for number, raw in enumerate(data.split(b"\n"), 1):
-            found = []
-            non_ascii = NON_ASCII_RE.search(raw)
-            if non_ascii:
-                found.append(("non-ascii", non_ascii.start() + 1))
-            if ISSUE_TAG_RE.search(raw):
-                found.append(("issue-tag", None))
-            if SPELLED_ISSUE_RE.search(raw):
-                found.append(("spelled-issue", None))
-            if any(cross_tree_hit(match, own) for match in CROSS_TREE_RE.finditer(raw)):
-                found.append(("cross-tree-skill-ref", None))
-            if bare_scope and any(
-                index.get(match.group().decode("ascii"), set()) - {own}
-                for match in BARE_DOC_RE.finditer(raw)
-            ):
-                found.append(("bare-doc-name-cross-tree", None))
-            if doc_scope and DOC_TEST_RE.search(raw):
-                found.append(("doc-test-id", None))
-            for cls, col in found:
+            for cls, col in line_hygiene(raw, own, bare_scope, doc_scope, index):
                 hit = {"class": cls, "file": name, "line": number, "text": snippet(raw)}
                 if col is not None:
                     hit["col"] = col

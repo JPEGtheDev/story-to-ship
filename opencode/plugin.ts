@@ -84,6 +84,12 @@ export interface TranslatedToolCall {
   tool_input: Record<string, unknown>
 }
 
+export interface PatchOperation {
+  kind: "add" | "update" | "delete" | "move"
+  filePath: string
+  content: string
+}
+
 /**
  * Error thrown when a tool pre-hook denies a tool execution.
  */
@@ -1082,6 +1088,16 @@ export function translateToolCall(
     default:
       return { tool_name: tool, tool_input: obj }
   }
+}
+
+/**
+ * Parse patch text into structured file operations relative to `workDir`.
+ */
+export function parsePatchOperations(
+  _patchText: string,
+  _workDir: string,
+): PatchOperation[] {
+  throw new Error("NotImplementedError")
 }
 
 /**

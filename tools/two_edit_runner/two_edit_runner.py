@@ -1,12 +1,18 @@
-"""Two-edit proof runner: the verify subcommand and the proof digest."""
+"""Two-edit proof runner: the run and verify subcommands and the proof digest."""
 
 import argparse
+import difflib
 import hashlib
 import json
 import os
 import re
+import shutil
+import signal
 import subprocess
 import sys
+import tempfile
+
+TAIL_LINES = 40
 
 REQUIRED_FIELDS = {
     "schema_version": str,
@@ -46,9 +52,9 @@ def proof_digest(payload: dict) -> str:
     return hashlib.sha256(text.encode("ascii")).hexdigest()
 
 
-def diagnose(message: str) -> None:
+def diagnose(message: str, command: str = "verify") -> None:
     safe = message.encode("ascii", "backslashreplace").decode("ascii")
-    sys.stderr.write("two-edit-runner: verify: " + safe + "\n")
+    sys.stderr.write("two-edit-runner: " + command + ": " + safe + "\n")
 
 
 def git_output(repo: str, *args: str):
@@ -222,16 +228,261 @@ def verify_proof(proof_path: str, repo: str = ".", expect_fail_regex=None) -> in
     return 1 if errors else 0
 
 
-def run_mutation(opts) -> int:
-    return 99
+def read_bytes(path: str) -> bytes:
+    with open(path, "rb") as handle:
+        return handle.read()
+
+
+def write_bytes(path: str, data: bytes) -> None:
+    with open(path, "wb") as handle:
+        handle.write(data)
+
+
+def ascii_text(text: str) -> str:
+    return text.encode("ascii", "backslashreplace").decode("ascii")
+
+
+def tail_text(raw: bytes) -> str:
+    text = raw.decode("utf-8", errors="replace")
+    return ascii_text("\n".join(text.splitlines()[-TAIL_LINES:]))
+
+
+def run_test(cmd: str, cwd: str, timeout: int):
+    """Run cmd in its own process group; return (exit, tail, timed_out)."""
+    proc = subprocess.Popen(
+        cmd,
+        shell=True,
+        cwd=cwd,
+        start_new_session=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    try:
+        output, _ = proc.communicate(timeout=timeout)
+        return proc.returncode, tail_text(output), False
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        output, _ = proc.communicate()
+        return proc.returncode, tail_text(output), True
+
+
+def fail(message: str, code: int) -> int:
+    diagnose(message, "run")
+    return code
+
+
+def git_or_raise(repo: str, *args: str) -> str:
+    output = git_output(repo, *args)
+    if output is None:
+        raise RuntimeError("git " + " ".join(args) + " failed in " + repo)
+    return output
+
+
+def option_problem(opts):
+    """Check options that need no repo; return a message or None."""
+    has_pair = opts.replace_old is not None and opts.replace_new is not None
+    if (opts.replace_old is None) != (opts.replace_new is None):
+        return "--replace-old and --replace-new must be given together"
+    if has_pair and opts.patch is not None:
+        return "give one mutation source, not both --replace-old and --patch"
+    if not has_pair and opts.patch is None:
+        return "no mutation source: give --replace-old with --replace-new, or --patch"
+    if opts.patch is not None:
+        return "patch not supported yet"
+    if opts.in_place:
+        return "in-place not supported yet"
+    if not opts.test_cmd:
+        return "no test command: give --test-cmd"
+    if opts.replace_old == "":
+        return "--replace-old must not be empty"
+    if opts.expect_fail_regex is not None:
+        try:
+            re.compile(opts.expect_fail_regex)
+        except re.error as exc:
+            return "invalid --expect-fail-regex: " + str(exc)
+    problem = target_path_problem(opts.target)
+    if problem:
+        return "--target " + problem
+    return None
+
+
+def replace_problem(path: str, old: str):
+    try:
+        text = read_bytes(path).decode("utf-8")
+    except UnicodeDecodeError:
+        return "target is not UTF-8 text: " + path
+    count = text.count(old)
+    if count != 1:
+        return "--replace-old must occur exactly once in the target, found " + str(
+            count
+        )
+    return None
+
+
+def repo_problem(opts, repo: str):
+    """Check --out and --target against the repo root; return a message or None."""
+    out = os.path.realpath(opts.out)
+    root = os.path.realpath(repo)
+    if not os.path.isdir(os.path.dirname(out)):
+        return "--out parent folder does not exist: " + os.path.dirname(out)
+    if out == root or out.startswith(root + os.sep):
+        return "--out must be outside the repo"
+    target = os.path.join(repo, opts.target)
+    if not os.path.isfile(target) or os.path.islink(target):
+        return "--target must be a regular file, not a symlink: " + opts.target
+    return replace_problem(target, opts.replace_old)
+
+
+def tracked_names(repo: str):
+    listing = git_or_raise(repo, "ls-files", "-z")
+    return [name for name in listing.split("\0") if name]
+
+
+def copy_tracked(repo: str, dest: str, name: str) -> None:
+    source = os.path.join(repo, name)
+    target = os.path.join(dest, name)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    if os.path.islink(source):
+        os.symlink(os.readlink(source), target)
+    else:
+        shutil.copy2(source, target)
+
+
+def point_alternates(repo: str, dest: str) -> None:
+    objects = git_or_raise(repo, "rev-parse", "--git-path", "objects").strip()
+    absolute = os.path.abspath(os.path.join(repo, objects))
+    info_dir = os.path.join(dest, ".git", "objects", "info")
+    os.makedirs(info_dir, exist_ok=True)
+    alternates = os.path.join(info_dir, "alternates")
+    write_bytes(alternates, (absolute + "\n").encode("utf-8"))
 
 
 def build_isolated_copy(repo: str, dest: str) -> None:
+    os.makedirs(dest, exist_ok=True)
+    for name in tracked_names(repo):
+        copy_tracked(repo, dest, name)
+    git_or_raise(dest, "init", "-q")
+    point_alternates(repo, dest)
+    head = git_or_raise(repo, "rev-parse", "HEAD").strip()
+    git_or_raise(dest, "update-ref", "--no-deref", "HEAD", head)
+    git_or_raise(dest, "read-tree", "HEAD")
+
+
+def unified_diff(target: str, original: str, mutated: str) -> str:
+    lines = difflib.unified_diff(
+        original.splitlines(keepends=True),
+        mutated.splitlines(keepends=True),
+        fromfile="a/" + target,
+        tofile="b/" + target,
+    )
+    return ascii_text("".join(lines))
+
+
+def mutated_problem(opts, result):
+    exit_code, tail, timed_out = result
+    if timed_out:
+        return "mutated test command timed out"
+    if exit_code == 0:
+        return "mutated test command passed: the mutation did not break the tests"
+    if opts.expect_fail_regex is not None:
+        if re.search(opts.expect_fail_regex, tail) is None:
+            return "mutated tail does not match --expect-fail-regex"
     return None
+
+
+def restore_problem(path: str, original: bytes, copy: str, status: str):
+    if read_bytes(path) != original:
+        return "restore check failed: target bytes differ from the original"
+    if git_or_raise(copy, "status", "--porcelain") != status:
+        return "restore check failed: git status differs from the baseline"
+    return None
+
+
+def build_payload(opts, head: str, original: bytes, diff: str, baseline, mutated):
+    base_exit, base_tail, _ = baseline
+    mut_exit, mut_tail, mut_timed_out = mutated
+    payload = {
+        "schema_version": "1",
+        "repo_head_sha": head,
+        "target_path": opts.target,
+        "target_sha256": hashlib.sha256(original).hexdigest(),
+        "mutation_diff": diff,
+        "baseline_cmd": opts.test_cmd,
+        "baseline_exit": base_exit,
+        "baseline_tail": base_tail,
+        "mutated_cmd": opts.test_cmd,
+        "mutated_exit": mut_exit,
+        "mutated_tail": mut_tail,
+        "timed_out": mut_timed_out,
+        "restore_verified": True,
+    }
+    payload["proof_sha256"] = proof_digest(payload)
+    return payload
 
 
 def write_proof(path: str, payload: dict) -> None:
-    return None
+    text = json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=True) + "\n"
+    with open(path, "w", encoding="ascii") as handle:
+        handle.write(text)
+
+
+def mutate_and_record(opts, repo: str, work: str) -> int:
+    copy = os.path.join(work, "copy")
+    build_isolated_copy(repo, copy)
+    head = git_or_raise(repo, "rev-parse", "HEAD").strip()
+    path = os.path.join(copy, opts.target)
+    original = read_bytes(path)
+    original_text = original.decode("utf-8")
+    baseline = run_test(opts.test_cmd, copy, opts.timeout)
+    if baseline[0] != 0 or baseline[2]:
+        return fail(f"baseline test command failed (exit {baseline[0]})", 1)
+    copy_status = git_or_raise(copy, "status", "--porcelain")
+    mutated_text = original_text.replace(opts.replace_old, opts.replace_new, 1)
+    if mutated_text == original_text:
+        return fail("the replacement did not change the target bytes", 1)
+    try:
+        write_bytes(path, mutated_text.encode("utf-8"))
+        mutated = run_test(opts.test_cmd, copy, opts.timeout)
+    finally:
+        write_bytes(path, original)
+    problem = mutated_problem(opts, mutated)
+    if problem is None:
+        problem = restore_problem(path, original, copy, copy_status)
+    if problem is not None:
+        return fail(problem, 1)
+    diff = unified_diff(opts.target, original_text, mutated_text)
+    payload = build_payload(opts, head, original, diff, baseline, mutated)
+    write_proof(opts.out, payload)
+    return 0
+
+
+def run_in_repo(opts) -> int:
+    top = git_output(opts.repo, "rev-parse", "--show-toplevel")
+    if top is None:
+        return fail("not a git repository: " + opts.repo, 2)
+    repo = top.strip()
+    problem = repo_problem(opts, repo)
+    if problem is not None:
+        return fail(problem, 2)
+    status = git_or_raise(repo, "status", "--porcelain", "--untracked-files=no")
+    if status:
+        dirty = "; ".join(status.splitlines())
+        return fail("tracked files have uncommitted edits: " + dirty, 1)
+    work = tempfile.mkdtemp(prefix="two-edit-run-")
+    try:
+        return mutate_and_record(opts, repo, work)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def run_mutation(opts) -> int:
+    problem = option_problem(opts)
+    if problem is not None:
+        return fail(problem, 2)
+    try:
+        return run_in_repo(opts)
+    except (OSError, RuntimeError) as exc:
+        return fail(str(exc), 2)
 
 
 def main(argv=None) -> int:

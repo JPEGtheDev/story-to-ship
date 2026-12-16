@@ -46,22 +46,28 @@ def changed_files(repo, base, head):
     fields = raw.stdout.split(b"\0")
     changed, deleted = [], []
     for meta, path in zip(fields[0::2], fields[1::2]):
-        parts = meta.split()
-        if GITLINK_MODE in (parts[0][1:], parts[1]):
+        # --raw fields: ":<old mode> <new mode> <old sha> <new sha> <status>"
+        old_mode, new_mode, _, _, status = meta.split()
+        if GITLINK_MODE in (old_mode[1:], new_mode):
             continue
         name = os.fsdecode(path)
-        if parts[4] == b"D":
+        if status == b"D":
             deleted.append(name)
         else:
             changed.append(name)
     return sorted(changed), sorted(deleted)
 
 
+def display_path(name):
+    """Printable form of a path: ASCII-escaped, without the repr quotes."""
+    return ascii(name)[1:-1]
+
+
 def summary_lines(changed, deleted):
     lines = ["CHANGED: %d files" % len(changed)]
-    lines += ["  " + ascii(name)[1:-1] for name in changed]
+    lines += ["  " + display_path(name) for name in changed]
     lines += ["DELETED: %d files" % len(deleted)]
-    lines += ["  " + ascii(name)[1:-1] for name in deleted]
+    lines += ["  " + display_path(name) for name in deleted]
     return lines
 
 

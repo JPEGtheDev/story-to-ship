@@ -23,7 +23,7 @@ RAISED = "raised"
 KEY_PATTERN = re.compile(r"^(\d+)#(\d+)$")
 COVERED_PATTERN = re.compile(r'^covered by "(.*)"$')
 LOCATION_PATTERN = re.compile(r"([^:]+):([1-9][0-9]*)( \(removed\))?")
-NEAR_MISS_PATTERN = re.compile(r'^near miss "([^"]*)" \| differs on:(?: (.*))?$')
+NEAR_MISS_PATTERN = re.compile(r'^near miss "(.*)" \| differs on:(?: (.*))?$')
 NEAR_MISS_PARTS = ("inputs", "trigger", "outcome", "side effects")
 USAGE = "usage: check.py <manifest.json> <index file> <verdict file> <scenario dir>"
 

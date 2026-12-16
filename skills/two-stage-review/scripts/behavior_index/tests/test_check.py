@@ -48,6 +48,7 @@ SCENARIO = (
     "    Then the price is 90\n"
 )
 SCENARIOS = [SCENARIO]
+NEAR_MISS_TITLE = "Bulk order gets 10 percent off"
 
 VERDICTS_OK = [
     '001#1 | covered by "Bulk order gets 10 percent off"',
@@ -300,7 +301,7 @@ class VerdictCompletenessRules(unittest.TestCase):
             [
                 "chunk 002: no index line and no none line",
                 "001#2: no verdict",
-                "verdict 001#1: neither covered nor raised: maybe",
+                "verdict 001#1: neither covered, raised nor near miss: maybe",
             ],
         )
 
@@ -785,9 +786,6 @@ class IndexerReplyHeaders(unittest.TestCase):
         self.assertEqual(violations, [])
 
 
-NEAR_MISS_TITLE = "Bulk order gets 10 percent off"
-
-
 def _check_first_verdict(verdict_text):
     """Check verdict_text as key 001#1, with a valid raised verdict for 001#2."""
     return check.check_assignment(
@@ -948,12 +946,7 @@ class NearMissVerdictRules(unittest.TestCase):
     def test_check_assignment_near_miss_part_spelling_variants_are_named(self):
         # Arrange
         variants = ["input", "side-effects", "sideeffects"]
-        # Act
-        results = {}
-        for part in variants:
-            verdict_text = f'near miss "{NEAR_MISS_TITLE}" | differs on: {part}'
-            results[part] = _check_first_verdict(verdict_text)
-        # Assert
+        # Act and Assert
         for part in variants:
             with self.subTest(part=part):
                 verdict_text = f'near miss "{NEAR_MISS_TITLE}" | differs on: {part}'
@@ -961,13 +954,38 @@ class NearMissVerdictRules(unittest.TestCase):
                     f'verdict 001#1: near miss part "{part}" is not one of '
                     "inputs, trigger, outcome, side effects: " + verdict_text
                 ]
-                self.assertEqual(results[part], expected)
+                self.assertEqual(_check_first_verdict(verdict_text), expected)
 
-    def test_check_assignment_near_miss_title_with_double_quote_is_generic(self):
+    def test_check_assignment_near_miss_title_with_double_quote_in_a_scenario_passes(
+        self,
+    ):
+        # Arrange
+        scenario = (
+            "Feature: Login\n"
+            '  Scenario: User types "admin" as name\n'
+            "    Given a blank name field\n"
+            "    When the user types admin\n"
+            "    Then the name is admin\n"
+        )
+        verdicts = [
+            '001#1 | near miss "User types "admin" as name" | differs on: outcome',
+            "001#2 | raised",
+        ]
+        # Act
+        violations = check.check_assignment(
+            TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, verdicts, [scenario]
+        )
+        # Assert
+        self.assertEqual(violations, [])
+
+    def test_check_assignment_near_miss_title_with_double_quote_in_no_scenario_is_named(
+        self,
+    ):
         # Arrange
         verdict_text = 'near miss "Bulk "order"" | differs on: outcome'
         expected = [
-            "verdict 001#1: neither covered, raised nor near miss: " + verdict_text
+            'verdict 001#1: near miss title "Bulk "order"" is in no scenario: '
+            + verdict_text
         ]
         # Act
         violations = _check_first_verdict(verdict_text)
@@ -997,7 +1015,11 @@ class NearMissVerdictRules(unittest.TestCase):
     def test_check_assignment_near_miss_on_none_only_chunk_is_key_error(self):
         # Arrange
         verdict_line = f'002#1 | near miss "{NEAR_MISS_TITLE}" | differs on: outcome'
-        expected = ["verdict 002#1: index 1 is outside 1..0"]
+        expected = [
+            "001#1: no verdict",
+            "001#2: no verdict",
+            "verdict 002#1: index 1 is outside 1..0",
+        ]
         # Act
         violations = check.check_assignment(
             TWO_CHUNKS, INDEX_001_TWO_LINES + INDEX_002_NONE, [verdict_line], SCENARIOS
@@ -1035,6 +1057,7 @@ class NearMissVerdictRules(unittest.TestCase):
         bad_verdict = f'near miss "{NEAR_MISS_TITLE}" | differs on: wording'
         verdicts = [f"099#1 | {bad_verdict}", "001#2 | raised"]
         expected = [
+            "001#1: no verdict",
             "verdict 099#1: chunk 099 is not in the manifest",
             'verdict 099#1: near miss part "wording" is not one of '
             "inputs, trigger, outcome, side effects: " + bad_verdict,

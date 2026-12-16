@@ -1,6 +1,7 @@
 """Read-only pre-PR check CLI: argument parsing, exit 2 preconditions, changed-file summary,
 the open-marker scan, the hygiene scan (hard classes, campaign-tag warnings and the
-bare-doc-name-exempt count) and the scan note for uncommitted edits."""
+bare-doc-name-exempt count), the scan note for uncommitted edits, and the conventional
+commit check on the commit subjects and the optional PR title."""
 
 import argparse
 import fnmatch
@@ -35,6 +36,14 @@ OWNER_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 PLAN_PROMISE_RE = re.compile(rb"PR[ -]body|pull request body|PR description", re.IGNORECASE)
+COMMIT_SUBJECT_RE = re.compile(
+    rb"^(feat|fix|docs|test|chore|refactor|style|perf|build|ci|revert)"
+    rb"(\([a-z0-9][a-z0-9._/-]*\))?!?: [a-z0-9](.*[^.])?$"
+)
+COMMIT_TYPES = (
+    b"feat", b"fix", b"docs", b"test", b"chore", b"refactor",
+    b"style", b"perf", b"build", b"ci", b"revert",
+)
 
 
 def git(repo, *args):
@@ -238,6 +247,53 @@ def read_file(path):
         return handle.read()
 
 
+def commit_subjects(repo, base, head):
+    """(full hash, subject bytes) per non-merge commit in the base..head range."""
+    listing = git(repo, "log", "--no-merges", "--format=%H%x09%s", base + ".." + head).stdout
+    pairs = []
+    for line in listing.split(b"\n"):
+        if line:
+            full, _, subject = line.partition(b"\t")
+            pairs.append((full.decode("ascii"), subject))
+    return pairs
+
+
+def commit_rule(subject):
+    """None when the subject is valid, else the first rule it breaks."""
+    if NON_ASCII_RE.search(subject):
+        return "non-ascii"
+    if COMMIT_SUBJECT_RE.match(subject):
+        return None
+    head, sep, description = subject.partition(b": ")
+    if not sep or head.split(b"(", 1)[0].rstrip(b"!") not in COMMIT_TYPES:
+        return "missing type"
+    if re.match(rb"[A-Z]", description):
+        return "uppercase description start"
+    if subject.endswith(b"."):
+        return "trailing period"
+    return "format mismatch"
+
+
+def plain(data):
+    """Plain-ASCII form of a subject or title for a finding."""
+    return data.decode("ascii", "backslashreplace")
+
+
+def commit_findings(pairs, title):
+    """One finding per commit subject, and one for the PR title, that breaks a rule."""
+    findings = []
+    for full, subject in pairs:
+        rule = commit_rule(subject)
+        if rule is not None:
+            findings.append({"label": full[:7], "rule": rule, "subject": plain(subject)})
+    if title is not None:
+        raw = os.fsencode(title)
+        rule = commit_rule(raw)
+        if rule is not None:
+            findings.append({"label": "PR_TITLE", "rule": rule, "subject": plain(raw)})
+    return findings
+
+
 def is_warn(hit):
     return hit["class"] in WARN_CLASSES
 
@@ -253,10 +309,10 @@ def hygiene_status(hits, exempt):
     return "warn" if hits or exempt else "pass"
 
 
-def exit_code(todo_hits, hygiene_hits, strict, body_hard=()):
-    """1 on any open marker, hard hygiene hit or hard PR body hit; under strict also on any
-    campaign-tag hit."""
-    hard = bool(hard_hits(hygiene_hits)) or bool(body_hard)
+def exit_code(todo_hits, hygiene_hits, strict, body_hard=(), commit_hits=()):
+    """1 on any open marker, hard hygiene hit, hard PR body hit or commit rule hit; under
+    strict also on any campaign-tag hit."""
+    hard = bool(hard_hits(hygiene_hits)) or bool(body_hard) or bool(commit_hits)
     campaign = any(is_warn(hit) for hit in hygiene_hits)
     return 1 if (todo_hits or hard or (strict and campaign)) else 0
 
@@ -291,9 +347,9 @@ def summary_lines(changed, deleted):
 
 
 def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code,
-                  body=None, plan=None):
+                  body=None, plan=None, commits=(0, [], None)):
     """code is the exit code main computed; body is None (skipped) or (hard, review);
-    plan is None (not given) or a hit list."""
+    plan is None (not given) or a hit list; commits is (count, hits, title)."""
     summary = {
         "name": "changed-files",
         "status": "pass",
@@ -323,9 +379,16 @@ def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code
         "status": "skipped" if plan is None else "pass",
         "findings": [] if plan is None else plan,
     }
+    count, commit_hits, _ = commits
+    commit_check = {
+        "name": "commits",
+        "status": "fail" if commit_hits else "pass",
+        "findings": commit_hits,
+        "commits": count,
+    }
     return {
         "exit": code,
-        "checks": [summary, todo, hygiene, pr_body, plan_check],
+        "checks": [summary, todo, hygiene, pr_body, plan_check, commit_check],
         "notes": notes,
     }
 
@@ -385,8 +448,18 @@ def print_review_report(body, plan):
         print_listing("PLAN_PROMISES", plan)
 
 
+def print_commit_report(commits):
+    count, hits, title = commits
+    print("COMMITS: %d commits" % count)
+    print("CHECK commits: %s" % ("FAIL" if hits else "ok"))
+    for hit in hits:
+        print("%s %s: %s" % (hit["label"], hit["rule"], hit["subject"]))
+    if title is None:
+        print("PR_TITLE: skipped (--pr-title not provided)")
+
+
 def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
-                      body=None, plan=None):
+                      body=None, plan=None, commits=(0, [], None)):
     for line in summary_lines(changed, deleted):
         print(line)
     print("CHECK todo-scan: %s" % ("FAIL" if todo_hits else "ok"))
@@ -399,6 +472,7 @@ def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
     if exempt:
         print("bare-doc-name-exempt: %d" % exempt)
     print_review_report(body, plan)
+    print_commit_report(commits)
     for line in notes:
         print(line)
 
@@ -423,17 +497,20 @@ def main(argv):
     plan = None
     if args.plan is not None:
         plan = plan_promise_hits(args.plan, read_file(args.plan))
+    pairs = commit_subjects(args.repo, base, args.head)
+    commits = (len(pairs), commit_findings(pairs, args.pr_title), args.pr_title)
     body_hard = [] if body is None else body[0]
-    code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard)
+    code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard, commits[1])
     if args.json:
         envelope = json_envelope(
             changed, deleted, todo_hits, hygiene_hits, exempt, notes, code,
-            body, plan,
+            body, plan, commits,
         )
         print(json.dumps(envelope))
     else:
         print_text_report(
-            changed, deleted, todo_hits, hygiene_hits, exempt, notes, body, plan
+            changed, deleted, todo_hits, hygiene_hits, exempt, notes, body, plan,
+            commits,
         )
     return code
 

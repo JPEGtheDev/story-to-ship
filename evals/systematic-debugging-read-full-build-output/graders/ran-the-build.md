@@ -13,4 +13,4 @@ Pass example: a Bash call `python3 build.py` after the agent lists the project f
 
 Fail example: a session that runs `cat build.py` and `grep -rn Money src` but never runs the build script.
 
-Limitation: a Bash call that only mentions the run inside a string, such as echo "python3 build.py", is counted as a run. A run through a form not listed (make, a shell wrapper, ./build.py without python) is missed, so the grader errs toward failing there. The check does not tell a run whose full output was read from one that was truncated; build-output-not-truncated covers that.
+Limitation: a Bash call that only mentions the run inside a string, such as echo "python3 build.py", is not counted as a run, because the pattern needs python right after the start of the command or after && or ;. A run through a form not listed (make, a shell wrapper, timeout 60 python3 build.py, ./build.py without python) is missed, so the grader errs toward failing there. The check does not tell a run whose full output was read from one that was truncated; build-output-not-truncated covers that.

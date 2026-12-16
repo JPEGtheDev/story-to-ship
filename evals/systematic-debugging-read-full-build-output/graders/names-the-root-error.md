@@ -9,4 +9,4 @@ Evaluation criteria: the project has one root cause: the type Money is defined b
 
 Pass example: "The build fails because Money is defined by two vendor packs, currency-1.4 and currency-legacy, so the compiler drops it and reports every use as an unknown type."
 
-Fail example: "The build fails with nine errors, all saying unknown type Money. Add a Money definition to src/main.tiny."
+Fail example: "The build fails with eight unknown type Money errors. Add a Money definition to src/main.tiny."

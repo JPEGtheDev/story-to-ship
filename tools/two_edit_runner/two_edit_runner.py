@@ -352,10 +352,6 @@ def option_problem(opts):
         return "give one mutation source, not both --replace-old and --patch"
     if not has_pair and opts.patch is None:
         return "no mutation source: give --replace-old with --replace-new, or --patch"
-    if opts.patch is not None:
-        return "patch not supported yet"
-    if opts.in_place:
-        return "in-place not supported yet"
     if opts.replace_old == "":
         return "--replace-old must not be empty"
     if opts.expect_fail_regex is not None:
@@ -393,6 +389,8 @@ def repo_problem(opts, repo: str):
     target = os.path.join(repo, opts.target)
     if not os.path.isfile(target) or os.path.islink(target):
         return "--target must be a regular file, not a symlink: " + opts.target
+    if opts.replace_old is None:
+        return None
     return replace_problem(target, opts.replace_old)
 
 
@@ -495,21 +493,91 @@ def baseline_problem(baseline):
     return None
 
 
-def mutated_text_for(opts, original_text: str):
-    """Return (mutated_text, problem); problem is set when nothing changed."""
-    mutated_text = original_text.replace(opts.replace_old, opts.replace_new, 1)
-    if mutated_text == original_text:
-        return None, "the replacement did not change the target bytes"
-    return mutated_text, None
-
-
-def run_mutated(opts, copy: str, path: str, original: bytes, mutated_text: str):
-    """Write the mutated bytes, run the tests, and always restore the original."""
+def patch_file_problem(opts):
+    """Check that the patch file is readable and not empty."""
     try:
+        raw = read_bytes(opts.patch)
+    except OSError as exc:
+        return "patch " + opts.patch + " cannot be read: " + str(exc)
+    if not raw.strip():
+        return "patch " + opts.patch + " is empty"
+    return None
+
+
+def patch_paths_problem(opts, root: str, patch: str):
+    """Check that git reads the patch and that it touches only --target."""
+    numstat = git_output(root, "apply", "--numstat", patch)
+    if numstat is None:
+        return "patch " + opts.patch + " is not a readable unified diff"
+    touched = {line.split("\t", 2)[-1] for line in numstat.splitlines() if line}
+    if touched != {opts.target}:
+        names = ", ".join(sorted(touched))
+        return "patch " + opts.patch + " must touch only " + opts.target + ": " + names
+    return None
+
+
+def patch_apply_problem(opts, root: str, patch: str):
+    """Check that the patch applies cleanly to the workspace without writing."""
+    if git_output(root, "apply", "--check", patch) is None:
+        return "patch " + opts.patch + " does not apply cleanly to " + opts.target
+    return None
+
+
+def target_utf8_problem(opts, path: str):
+    try:
+        read_bytes(path).decode("utf-8")
+    except UnicodeDecodeError:
+        return "target is not UTF-8 text: " + opts.target
+    return None
+
+
+def patch_problem(opts, root: str, path: str):
+    """Return a message when the patch cannot be applied to the target, else None."""
+    patch = os.path.abspath(opts.patch)
+    return (
+        patch_file_problem(opts)
+        or patch_paths_problem(opts, root, patch)
+        or patch_apply_problem(opts, root, patch)
+        or target_utf8_problem(opts, path)
+    )
+
+
+class MutationProblem(Exception):
+    """A mutation that cannot be recorded; the run exits 1."""
+
+
+def replace_mutation(opts, original_text: str) -> str:
+    return original_text.replace(opts.replace_old, opts.replace_new, 1)
+
+
+def patch_mutation(opts, root: str, path: str) -> str:
+    """Apply the patch to the workspace with git apply and return the target text."""
+    git_or_raise(root, "apply", os.path.abspath(opts.patch))
+    try:
+        return read_bytes(path).decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise MutationProblem("target is not UTF-8 text after the patch") from exc
+
+
+def mutate_target(opts, root: str, path: str, original_text: str) -> str:
+    """Put the mutation into the workspace target and return the mutated text."""
+    if opts.patch is not None:
+        mutated_text = patch_mutation(opts, root, path)
+    else:
+        mutated_text = replace_mutation(opts, original_text)
         write_bytes(path, mutated_text.encode("utf-8"))
-        return run_test(opts.test_cmd, copy, opts.timeout)
+    if mutated_text == original_text:
+        raise MutationProblem("the mutation did not change the target bytes")
+    return mutated_text
+
+
+def run_mutated(opts, root: str, path: str, backup: str, original_text: str):
+    """Mutate, run the tests, and always restore the target from the backup."""
+    try:
+        mutated_text = mutate_target(opts, root, path, original_text)
+        return mutated_text, run_test(opts.test_cmd, root, opts.timeout)
     finally:
-        write_bytes(path, original)
+        write_bytes(path, read_bytes(backup))
 
 
 def prepare_copy(repo: str, copy: str):
@@ -518,23 +586,41 @@ def prepare_copy(repo: str, copy: str):
     return git_or_raise(repo, "rev-parse", "HEAD").strip()
 
 
-def mutate_and_record(opts, repo: str, work: str) -> int:
+def prepare_workspace(opts, repo: str, work: str):
+    """Return (root, head): the real repo for --in-place, else a fresh isolated copy."""
+    if opts.in_place:
+        return repo, git_or_raise(repo, "rev-parse", "HEAD").strip()
     copy = os.path.join(work, "copy")
-    head = prepare_copy(repo, copy)
-    path = os.path.join(copy, opts.target)
+    return copy, prepare_copy(repo, copy)
+
+
+def git_status(root: str) -> str:
+    return git_or_raise(root, "status", "--porcelain")
+
+
+def mutate_and_record(opts, repo: str, work: str) -> int:
+    root, head = prepare_workspace(opts, repo, work)
+    path = os.path.join(root, opts.target)
     original = read_bytes(path)
+    backup = os.path.join(work, "target.bak")
+    write_bytes(backup, original)
+    if opts.patch is not None:
+        problem = patch_problem(opts, root, path)
+        if problem is not None:
+            return fail(problem, 2)
     original_text = original.decode("utf-8")
-    baseline = run_test(opts.test_cmd, copy, opts.timeout)
+    early_status = git_status(root) if opts.in_place else None
+    baseline = run_test(opts.test_cmd, root, opts.timeout)
     problem = baseline_problem(baseline)
     if problem is not None:
         return fail(problem, 1)
-    copy_status = git_or_raise(copy, "status", "--porcelain")
-    mutated_text, problem = mutated_text_for(opts, original_text)
-    if problem is not None:
-        return fail(problem, 1)
-    mutated = run_mutated(opts, copy, path, original, mutated_text)
+    status = early_status if opts.in_place else git_status(root)
+    try:
+        mutated_text, mutated = run_mutated(opts, root, path, backup, original_text)
+    except MutationProblem as exc:
+        return fail(str(exc), 1)
     problem = mutated_problem(opts, mutated) or restore_problem(
-        path, original, copy, copy_status
+        path, original, root, status
     )
     if problem is not None:
         return fail(problem, 1)
@@ -572,7 +658,7 @@ def run_in_repo(opts) -> int:
     if problem is not None:
         return fail(problem, 2)
     opts.test_cmd = cmd
-    problem = tree_problem(repo)
+    problem = None if opts.in_place else tree_problem(repo)
     if problem is not None:
         return fail(problem, 1)
     work = tempfile.mkdtemp(prefix="two-edit-run-")

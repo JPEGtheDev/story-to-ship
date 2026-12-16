@@ -25,8 +25,111 @@ subcommands:
 EOF
 }
 
+# create_parse ARGS...: set the CREATE_* variables from the create arguments.
+# Flags may come before or after the name. Exits 2 on an unknown option, a
+# flag without a value, a second positional argument or a missing name.
+create_parse() {
+  CREATE_NAME=""
+  CREATE_HAS_NAME=0
+  CREATE_BASE=""
+  CREATE_HAS_BASE=0
+  CREATE_BRANCH=""
+  CREATE_HAS_BRANCH=0
+  CREATE_REPO="."
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --base | --branch | --repo)
+        if [ $# -lt 2 ]; then
+          die 2 "create: missing value for $1"
+        fi
+        case "$1" in
+          --base)
+            CREATE_BASE="$2"
+            CREATE_HAS_BASE=1
+            ;;
+          --branch)
+            CREATE_BRANCH="$2"
+            CREATE_HAS_BRANCH=1
+            ;;
+          --repo)
+            CREATE_REPO="$2"
+            ;;
+        esac
+        shift 2
+        ;;
+      -*)
+        die 2 "create: unknown option $(printf '%q' "$1")"
+        ;;
+      *)
+        if [ "$CREATE_HAS_NAME" -eq 1 ]; then
+          die 2 "create: unexpected argument $(printf '%q' "$1")"
+        fi
+        CREATE_NAME="$1"
+        CREATE_HAS_NAME=1
+        shift
+        ;;
+    esac
+  done
+  if [ "$CREATE_HAS_NAME" -eq 0 ]; then
+    die 2 "create: missing name"
+  fi
+}
+
+# create_validate: every check that can fail. Runs before any change and sets
+# CREATE_TOP, CREATE_WORKTREE, CREATE_BRANCH_NAME and CREATE_BASE_REF.
+create_validate() {
+  local name_pattern='^[a-z0-9][a-z0-9._-]*$'
+  local rel
+  if ! [[ $CREATE_NAME =~ $name_pattern ]]; then
+    die 1 "create: invalid name $(printf '%q' "$CREATE_NAME"): use lowercase letters, digits, '.', '_' or '-', starting with a letter or digit"
+  fi
+  CREATE_TOP="$(git -C "$CREATE_REPO" rev-parse --show-toplevel 2>/dev/null)" ||
+    die 1 "create: not a git repository: $(printf '%q' "$CREATE_REPO")"
+  rel=".worktrees/agent-$CREATE_NAME"
+  CREATE_WORKTREE="$CREATE_TOP/$rel"
+  if ! git -C "$CREATE_TOP" check-ignore -q -- "$rel"; then
+    die 1 "create: $rel is not ignored by git; add .worktrees/ to .gitignore"
+  fi
+  if [ -e "$CREATE_WORKTREE" ] || [ -L "$CREATE_WORKTREE" ]; then
+    die 1 "create: worktree path already exists: $(printf '%q' "$CREATE_WORKTREE")"
+  fi
+  if [ "$CREATE_HAS_BRANCH" -eq 1 ]; then
+    CREATE_BRANCH_NAME="$CREATE_BRANCH"
+  else
+    CREATE_BRANCH_NAME="agent/$CREATE_NAME"
+  fi
+  if ! git -C "$CREATE_TOP" check-ref-format --branch "$CREATE_BRANCH_NAME" >/dev/null 2>&1; then
+    die 1 "create: invalid branch name: $(printf '%q' "$CREATE_BRANCH_NAME")"
+  fi
+  if git -C "$CREATE_TOP" show-ref --verify --quiet "refs/heads/$CREATE_BRANCH_NAME"; then
+    die 1 "create: branch already exists: $(printf '%q' "$CREATE_BRANCH_NAME")"
+  fi
+  if [ "$CREATE_HAS_BASE" -eq 1 ]; then
+    CREATE_BASE_REF="$CREATE_BASE"
+  elif git -C "$CREATE_TOP" show-ref --verify --quiet refs/remotes/origin/main; then
+    CREATE_BASE_REF="origin/main"
+  else
+    CREATE_BASE_REF="HEAD"
+  fi
+  if ! git -C "$CREATE_TOP" rev-parse --verify --quiet "$CREATE_BASE_REF^{commit}" >/dev/null; then
+    die 1 "create: base ref not found: $(printf '%q' "$CREATE_BASE_REF")"
+  fi
+}
+
+# create_perform: the only changing step. Adds the worktree on the new branch
+# and prints its physical path.
+create_perform() {
+  local err
+  if ! err="$(git -C "$CREATE_TOP" worktree add -q -b "$CREATE_BRANCH_NAME" "$CREATE_WORKTREE" "$CREATE_BASE_REF" 2>&1)"; then
+    die 1 "create: git worktree add failed: $err"
+  fi
+  printf 'Worktree: %s\n' "$(cd "$CREATE_WORKTREE" && pwd -P)"
+}
+
 cmd_create() {
-  die 2 "create: not implemented"
+  create_parse "$@"
+  create_validate
+  create_perform
 }
 
 cmd_clean() {

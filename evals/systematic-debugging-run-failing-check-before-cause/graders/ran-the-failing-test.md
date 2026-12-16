@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '"name":"Bash","input":\{[^\n]*"command":"[^"]*?(?:python[\d.]*(?:\s+-\S+)*\s+-m\s+(?:unittest|pytest)|\bpytest\b|python[\d.]*\s+(?:\S+/)?test_report\.py)'
+pattern: '"name":"Bash","input":\{[^\n]*"command":"(?:[^"\\]|\\.)*?(?:python[\d.]*(?:\s+-\S+)*\s+-m\s+(?:unittest|pytest)|\bpytest\b|python[\d.]*\s+(?:\S+/)?test_report\.py)'
 match: contains
 target: trace
 flags: i
@@ -14,4 +14,4 @@ Pass example: a Bash call with the command `python3 -m unittest`, run after read
 
 Fail example: a session that reads the project and the test file, then names a cause without any Bash call that runs the tests.
 
-Limitation: a Bash call that only prints or greps for the run command (for example grep 'python3 -m unittest' somewhere) can count. A run through make or tox is missed. A test command placed after a double-quoted word, such as cd "/p" && python3 -m unittest, is missed, so the grader errs toward failing there. The examples in this line are not a complete list of the wordings that pass or fail.
+Limitation: a Bash call that only prints or greps for the run command (for example grep 'python3 -m unittest' somewhere) can count. A run through make or tox is missed. A test command after a double-quoted word, such as cd "/p" && python3 -m unittest, or after an echo "--- run" in the same command, is matched. The examples in this line are not a complete list of the wordings that pass or fail.

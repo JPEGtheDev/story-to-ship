@@ -111,6 +111,21 @@ class ScenarioWalkTest(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(out.getvalue(), "a/z.feature\nb/link.feature\n")
 
+    def test_a_dangling_symlink_named_like_a_feature_file_is_not_listed(self):
+        with tempfile.TemporaryDirectory() as repo:
+            _write_file(repo, "ok.feature")
+            os.symlink(
+                os.path.join(repo, "missing-target"),
+                os.path.join(repo, "dead.feature"),
+            )
+
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                status = scenarios.main([repo])
+
+        self.assertEqual(status, 0)
+        self.assertEqual(out.getvalue(), "ok.feature\n")
+
     def test_a_repo_with_no_feature_file_prints_nothing(self):
         with tempfile.TemporaryDirectory() as repo:
             _write_file(repo, "README.md")

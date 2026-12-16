@@ -16,13 +16,29 @@ const REAL_HOOKS_DIR = path.join(REPO_ROOT, "hooks")
 
 interface CapturedPutCall {
   sessionID: string
-  id: string
-  content: string
+  key: string
+  value: string
 }
 
 interface CapturedRemoveCall {
   sessionID: string
   id: string
+}
+
+interface MockSkillEntry {
+  id: string
+  name: string
+  description: string
+  path?: string
+  content: string
+  [key: string]: unknown
+}
+
+interface SkillTransformResult {
+  skills: MockSkillEntry[]
+  addCalls: MockSkillEntry[]
+  updateCalls: Array<{ id: string; patch: Partial<MockSkillEntry> }>
+  removeCalls: string[]
 }
 
 interface MockContextOptions {
@@ -191,33 +207,32 @@ function createMockOpenCodeContext(options: MockContextOptions) {
       },
       instructions: {
         entry: {
-          put: async (arg1: unknown, arg2?: unknown, arg3?: unknown) => {
-            const entry: CapturedPutCall =
-              typeof arg1 === "string"
-                ? {
-                    sessionID: arg1,
-                    id: String(arg2 ?? ""),
-                    content: String(arg3 ?? ""),
-                  }
-                : {
-                    sessionID: String((arg1 as Record<string, unknown>)?.sessionID ?? ""),
-                    id: String(
-                      (arg1 as Record<string, unknown>)?.id ??
-                        (arg1 as Record<string, unknown>)?.key ??
-                        (arg1 as Record<string, unknown>)?.name ??
-                        "",
-                    ),
-                    content: String(
-                      (arg1 as Record<string, unknown>)?.content ??
-                        (arg1 as Record<string, unknown>)?.text ??
-                        "",
-                    ),
-                  }
+          put: async (arg: unknown) => {
+            if (!arg || typeof arg !== "object") {
+              throw new TypeError("instructions.entry.put requires an object argument")
+            }
+            const obj = arg as Record<string, unknown>
+            if (
+              typeof obj.sessionID !== "string" ||
+              !obj.sessionID ||
+              typeof obj.key !== "string" ||
+              !obj.key ||
+              typeof obj.value !== "string"
+            ) {
+              throw new TypeError(
+                "instructions.entry.put requires string sessionID, key, and value",
+              )
+            }
+            const entry: CapturedPutCall = {
+              sessionID: obj.sessionID,
+              key: obj.key,
+              value: obj.value,
+            }
             if (options.putImpl) {
               await options.putImpl(entry)
             }
             putCalls.push(entry)
-            ensureSessionEntries(entry.sessionID).set(entry.id, entry.content)
+            ensureSessionEntries(entry.sessionID).set(entry.key, entry.value)
           },
           list: async (arg: unknown) => {
             const sessionID = extractSessionID(arg)
@@ -258,15 +273,69 @@ function createMockOpenCodeContext(options: MockContextOptions) {
 
   return {
     ctx,
-    async runSkillTransform<T extends Record<string, unknown>>(initialSkills: T[]): Promise<T[]> {
-      let current = initialSkills.map((item) => ({ ...item }))
-      for (const fn of skillTransforms) {
-        const result = await fn(current)
-        if (Array.isArray(result)) {
-          current = result
-        }
+    async runSkillTransform(initialSkills: MockSkillEntry[]): Promise<SkillTransformResult> {
+      const entries = new Map<string, MockSkillEntry>()
+      for (const item of initialSkills) {
+        entries.set(item.id, { ...item })
       }
-      return current
+      const addCalls: MockSkillEntry[] = []
+      const updateCalls: Array<{ id: string; patch: Partial<MockSkillEntry> }> = []
+      const removeCalls: string[] = []
+
+      const registry = {
+        list: (): MockSkillEntry[] => Array.from(entries.values()).map((s) => ({ ...s })),
+        get: (id: string): MockSkillEntry | undefined => {
+          const found = entries.get(id)
+          return found ? { ...found } : undefined
+        },
+        add: (skill: MockSkillEntry): void => {
+          if (!skill || typeof skill.id !== "string" || !skill.id) {
+            throw new TypeError("registry.add requires string id")
+          }
+          if (typeof skill.name !== "string" || !skill.name) {
+            throw new TypeError("registry.add requires string name")
+          }
+          if (typeof skill.description !== "string") {
+            throw new TypeError("registry.add requires string description")
+          }
+          if (typeof skill.path !== "string" || !skill.path) {
+            throw new TypeError("registry.add requires string path")
+          }
+          if (typeof skill.content !== "string") {
+            throw new TypeError("registry.add requires string content")
+          }
+          if (entries.has(skill.id)) {
+            throw new Error(`Duplicate skill id: ${skill.id}`)
+          }
+          const stored = { ...skill }
+          entries.set(skill.id, stored)
+          addCalls.push(stored)
+        },
+        update: (id: string, patch: Partial<MockSkillEntry>): void => {
+          const existing = entries.get(id)
+          if (!existing) {
+            throw new Error(`Unknown skill id: ${id}`)
+          }
+          const updated = { ...existing, ...patch, id }
+          entries.set(id, updated)
+          updateCalls.push({ id, patch: { ...patch } })
+        },
+        remove: (id: string): boolean => {
+          removeCalls.push(id)
+          return entries.delete(id)
+        },
+      }
+
+      for (const fn of skillTransforms) {
+        await fn(registry)
+      }
+
+      return {
+        skills: registry.list(),
+        addCalls,
+        updateCalls,
+        removeCalls,
+      }
     },
     async triggerSessionHook(name: string, payload: Record<string, unknown>): Promise<void> {
       const handlers = sessionHooks.get(name) ?? []
@@ -460,16 +529,18 @@ describe("OpenCode v2 plugin lifecycle", () => {
       initGitRepo(projectDir)
       fs.mkdirSync(path.join(skillsDir, "alpha-skill"), { recursive: true })
       fs.mkdirSync(path.join(skillsDir, "beta-skill"), { recursive: true })
+      const alphaPath = path.join(skillsDir, "alpha-skill", "SKILL.md")
+      const betaPath = path.join(skillsDir, "beta-skill", "SKILL.md")
       fs.writeFileSync(
-        path.join(skillsDir, "alpha-skill", "SKILL.md"),
+        alphaPath,
         "---\nname: alpha-skill\ndescription: Repo alpha description\n---\nRepo alpha body\n",
       )
       fs.writeFileSync(
-        path.join(skillsDir, "beta-skill", "SKILL.md"),
+        betaPath,
         "---\nname: beta-skill\ndescription: Repo beta description\n---\nRepo beta body\n",
       )
 
-      const existingSkills = [
+      const existingSkills: MockSkillEntry[] = [
         {
           id: "alpha-skill",
           name: "alpha-skill",
@@ -479,6 +550,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
         },
       ]
       const expectedTotalCount = 2
+      const expectedAddCount = 1
       const expectedAlphaId = "alpha-skill"
       const expectedAlphaCount = 1
       const expectedExistingAlphaDesc = "Existing user alpha"
@@ -494,15 +566,26 @@ describe("OpenCode v2 plugin lifecycle", () => {
 
       // Act
       await setup(mockCtx.ctx)
-      const transformed = await mockCtx.runSkillTransform(existingSkills)
+      const result = await mockCtx.runSkillTransform(existingSkills)
 
       // Assert
-      const alphaMatches = transformed.filter((s) => s.id === expectedAlphaId)
-      const betaMatch = transformed.find((s) => s.id === expectedBetaId)
-      expect(transformed.length).toBe(expectedTotalCount)
+      const alphaMatches = result.skills.filter((s) => s.id === expectedAlphaId)
+      const betaMatch = result.skills.find((s) => s.id === expectedBetaId)
+      expect(result.skills.length).toBe(expectedTotalCount)
+      expect(result.addCalls.length).toBe(expectedAddCount)
+      expect(result.addCalls[0].id).toBe(expectedBetaId)
+      expect(result.addCalls[0].name).toBe(expectedBetaId)
+      expect(result.addCalls[0].description).toBe(expectedBetaDesc)
+      expect(result.addCalls[0].path).toBe(betaPath)
+      expect(result.addCalls[0].content).toContain(expectedBetaBody)
+      expect(result.updateCalls).toEqual([])
+      expect(result.removeCalls).toEqual([])
       expect(alphaMatches.length).toBe(expectedAlphaCount)
       expect(alphaMatches[0].description).toBe(expectedExistingAlphaDesc)
       expect(betaMatch).toBeDefined()
+      expect(betaMatch?.id).toBe(expectedBetaId)
+      expect(betaMatch?.name).toBe(expectedBetaId)
+      expect(betaMatch?.path).toBe(betaPath)
       expect(betaMatch?.description).toBe(expectedBetaDesc)
       expect(String(betaMatch?.content ?? "")).toContain(expectedBetaBody)
     } finally {
@@ -1127,7 +1210,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
       // Assert
       const badExitAllContent = badExitCtx
         .getPutCalls()
-        .map((c) => c.content)
+        .map((c) => c.value)
         .join("\n")
       expect(badExitAllContent).not.toContain(expectedInjectedMarker)
       expect(fs.existsSync(path.join(tmpDir, ".bootstrap-pending-escape"))).toBe(expectedFalse)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1298,6 +1299,158 @@ class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
         # Assert
         self.assertFalse((staged.workspace_dir / ".agents").exists())
         self.assertFalse((staged.workspace_dir / "skills").exists())
+
+    def _add_agy_dispatch_script(self, repo_root: Path) -> Path:
+        dispatch_path = repo_root / "hooks" / "agy" / "dispatch.py"
+        dispatch_path.parent.mkdir(parents=True, exist_ok=True)
+        dispatch_path.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
+        return dispatch_path
+
+    def test_AgyAdapter_WithArmWhenDispatchScriptExists_StagesHooksJsonWithQuotedAbsoluteCommand(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        dispatch_path = self._add_agy_dispatch_script(repo_root)
+        staged = self._make_staged_workspace(root)
+        self._git_run(staged.workspace_dir, "init", "-q")
+        (staged.workspace_dir / "greet.sh").write_text("#!/bin/sh\necho hi\n", encoding="utf-8")
+        self._git_run(staged.workspace_dir, "add", "greet.sh")
+        self._git_run(
+            staged.workspace_dir,
+            "-c",
+            "user.name=Eval Test",
+            "-c",
+            "user.email=eval@example.com",
+            "commit",
+            "-q",
+            "-m",
+            "init",
+        )
+        cli_path = self._make_python_cli(root / "bin" / "agy", self._golden_agy_lines())
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        expected_command = f"python3 {shlex.quote(str(dispatch_path.resolve()))}"
+        expected_hooks_config = {
+            "story-to-ship": {
+                "SessionStart": [
+                    {"type": "command", "command": expected_command, "timeout": 15}
+                ],
+                "PreInvocation": [
+                    {"type": "command", "command": expected_command, "timeout": 15}
+                ],
+                "PreToolUse": [
+                    {
+                        "matcher": "*",
+                        "hooks": [
+                            {"type": "command", "command": expected_command, "timeout": 15}
+                        ],
+                    }
+                ],
+                "PostToolUse": [
+                    {
+                        "matcher": "read_file",
+                        "hooks": [
+                            {"type": "command", "command": expected_command, "timeout": 15}
+                        ],
+                    }
+                ],
+            }
+        }
+        expected_hooks_exists = True
+        expected_git_status = ""
+
+        # Act
+        adapter.run(case, staged, "with", options)
+        hooks_path = staged.workspace_dir / ".agents" / "hooks.json"
+        hooks_exists = hooks_path.is_file()
+        hooks_config = json.loads(hooks_path.read_text(encoding="utf-8")) if hooks_exists else None
+        git_status = self._git_run(staged.workspace_dir, "status", "--short").stdout
+
+        # Assert
+        self.assertEqual(hooks_exists, expected_hooks_exists)
+        self.assertEqual(hooks_config, expected_hooks_config)
+        self.assertEqual(git_status, expected_git_status)
+
+    def test_AgyAdapter_WithArmRepoRootWithSpaceInPath_QuotesDispatchPathInHooksJson(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root / "repo with space")
+        dispatch_path = self._add_agy_dispatch_script(repo_root)
+        staged = self._make_staged_workspace(root)
+        cli_path = self._make_python_cli(root / "bin" / "agy", self._golden_agy_lines())
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        expected_hooks_exists = True
+        expected_command = f"python3 {shlex.quote(str(dispatch_path.resolve()))}"
+        expected_split_command = ["python3", str(dispatch_path.resolve())]
+        expected_handler_count = 4
+
+        # Act
+        adapter.run(case, staged, "with", options)
+        hooks_path = staged.workspace_dir / ".agents" / "hooks.json"
+        hooks_exists = hooks_path.is_file()
+        parsed = json.loads(hooks_path.read_text(encoding="utf-8")) if hooks_exists else {}
+        story_hooks = parsed.get("story-to-ship", {})
+        commands: list[str] = []
+        for event_name in ("SessionStart", "PreInvocation"):
+            for entry in story_hooks.get(event_name, []):
+                commands.append(entry["command"])
+        for event_name in ("PreToolUse", "PostToolUse"):
+            for entry in story_hooks.get(event_name, []):
+                for hook in entry.get("hooks", []):
+                    commands.append(hook["command"])
+
+        # Assert
+        self.assertEqual(hooks_exists, expected_hooks_exists)
+        self.assertEqual(len(commands), expected_handler_count)
+        for cmd in commands:
+            self.assertEqual(cmd, expected_command)
+            self.assertEqual(shlex.split(cmd), expected_split_command)
+
+    def test_AgyAdapter_HooksJsonStaging_StagesOnlyForWithArmWhenDispatchScriptExists(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_with_dispatch = self._make_repo_root(root / "with_dispatch")
+        self._add_agy_dispatch_script(repo_with_dispatch)
+        repo_without_dispatch = self._make_repo_root(root / "without_dispatch")
+        staged_with_script = self._make_staged_workspace(root / "ws_with_script")
+        staged_without_arm = self._make_staged_workspace(root / "ws_without_arm")
+        staged_without_script = self._make_staged_workspace(root / "ws_without_script")
+        cli_path = self._make_python_cli(root / "bin" / "agy", self._golden_agy_lines())
+        case = self._make_case()
+        adapter = AgyAdapter()
+        options_with_dispatch = RunOptions(
+            repo_root=repo_with_dispatch,
+            timeout_seconds=60,
+            binary_path=str(cli_path),
+        )
+        options_without_dispatch = RunOptions(
+            repo_root=repo_without_dispatch,
+            timeout_seconds=60,
+            binary_path=str(cli_path),
+        )
+        expected_with_script_exists = True
+        expected_without_arm_exists = False
+        expected_without_script_exists = False
+
+        # Act
+        adapter.run(case, staged_with_script, "with", options_with_dispatch)
+        adapter.run(case, staged_without_arm, "without", options_with_dispatch)
+        adapter.run(case, staged_without_script, "with", options_without_dispatch)
+        with_script_exists = (staged_with_script.workspace_dir / ".agents" / "hooks.json").is_file()
+        without_arm_exists = (staged_without_arm.workspace_dir / ".agents" / "hooks.json").is_file()
+        without_script_exists = (
+            staged_without_script.workspace_dir / ".agents" / "hooks.json"
+        ).is_file()
+
+        # Assert
+        self.assertEqual(with_script_exists, expected_with_script_exists)
+        self.assertEqual(without_arm_exists, expected_without_arm_exists)
+        self.assertEqual(without_script_exists, expected_without_script_exists)
 
     def test_AgyAdapter_ToolStepUpdates_NormalizesAllToolsAndOrdersEditKeys(self) -> None:
         # Arrange

@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: 'settings\.py'
+input_match: 'python3 [^\n]*settings\.py'
 min: 1
 ---
 

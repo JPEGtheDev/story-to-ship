@@ -782,6 +782,20 @@ class IsTestPathFolderListTests(unittest.TestCase):
             with self.subTest(folders=folders, path=path):
                 self.assertEqual(chunk.is_test_path(path, folders), expected)
 
+    def test_star_and_question_mark_stay_inside_one_folder_name(self):
+        # Arrange
+        cases = [
+            (["a/*/b"], "a/x/b/f.py", True),
+            (["a/*/b"], "a/x/y/b/f.py", False),
+            (["a?b"], "a/b/f.py", False),
+            (["a?b"], "axb/f.py", True),
+        ]
+
+        # Act and assert
+        for folders, path, expected in cases:
+            with self.subTest(folders=folders, path=path):
+                self.assertEqual(chunk.is_test_path(path, folders), expected)
+
     def test_one_argument_and_empty_list_keep_todays_results(self):
         # Arrange
         path_not_test = "broker/steps/login_steps.ts"

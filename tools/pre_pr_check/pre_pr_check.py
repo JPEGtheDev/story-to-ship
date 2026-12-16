@@ -376,6 +376,14 @@ def taxonomy_number(data):
     return found[-1] if found else None
 
 
+def taxonomy_bytes(repo, head, taxonomy_path):
+    """Bytes of an explicit taxonomy file, else of the default taxonomy at head; None when
+    the default is absent at head."""
+    if taxonomy_path is not None:
+        return read_file(taxonomy_path)
+    return head_blob(repo, head, TAXONOMY_REL)
+
+
 def dod_report(repo, head, taxonomy_path):
     """(findings, notes, absent) for the DoD canon read from the head commit. An explicit
     taxonomy path is read from the file system; the default taxonomy comes from head."""
@@ -385,20 +393,18 @@ def dod_report(repo, head, taxonomy_path):
     reasons, canon_number = canon_problems(canon)
     findings = [{"class": "malformed", "reason": reason} for reason in reasons]
     notes = []
-    if canon_number is not None:
-        if taxonomy_path is not None:
-            taxonomy = read_file(taxonomy_path)
-        else:
-            taxonomy = head_blob(repo, head, TAXONOMY_REL)
-        number = None if taxonomy is None else taxonomy_number(taxonomy)
-        if number is None:
-            notes.append(TAXONOMY_SKIP_LINE)
-        elif canon_number > number:
-            findings.append({
-                "class": "malformed",
-                "reason": "canon stamp v%d is newer than taxonomy stamp v%d"
-                % (canon_number, number),
-            })
+    if canon_number is None:
+        return findings, notes, False
+    taxonomy = taxonomy_bytes(repo, head, taxonomy_path)
+    number = None if taxonomy is None else taxonomy_number(taxonomy)
+    if number is None:
+        notes.append(TAXONOMY_SKIP_LINE)
+    elif canon_number > number:
+        findings.append({
+            "class": "malformed",
+            "reason": "canon stamp v%d is newer than taxonomy stamp v%d"
+            % (canon_number, number),
+        })
     return findings, notes, False
 
 

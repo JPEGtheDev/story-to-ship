@@ -27,6 +27,14 @@ BARE_DOC_RE = re.compile(rb"\b[A-Z][0-9A-Z_]{2,}\.md\b")
 DOC_TEST_RE = re.compile(rb"[A-Za-z0-9_.]+Tests?\b")
 CAMPAIGN_TAG_RE = re.compile(rb"[A-Z][0-9]{1,2}")
 WARN_CLASSES = ("campaign-tag",)
+# The session-link host and path are joined at run time so this module holds no link literal.
+SESSION_LINK_RE = re.compile(b"claude" + rb"\.ai/code/")
+OWNER_CLAIM_RE = re.compile(
+    rb"(owner|user)[^.]{0,60}(approved|confirmed|chose|picked|signed off|ruled)"
+    rb"|(approved|confirmed|chosen|signed off) by the (owner|user)",
+    re.IGNORECASE,
+)
+PLAN_PROMISE_RE = re.compile(rb"PR[ -]body|pull request body|PR description", re.IGNORECASE)
 
 
 def git(repo, *args):
@@ -198,6 +206,38 @@ def hygiene_scan(texts, names):
     return findings, exempt
 
 
+def pr_body_findings(name, data):
+    """(hard, review): hard hits per line for non-ASCII bytes and session links; review
+    hits per line for owner-approval claims, which are listed but never fail."""
+    hard, review = [], []
+    for number, raw in enumerate(data.split(b"\n"), 1):
+        non_ascii = NON_ASCII_RE.search(raw)
+        if non_ascii:
+            hard.append({"class": "non-ascii", "file": name, "line": number,
+                         "col": non_ascii.start() + 1, "text": snippet(raw)})
+        if SESSION_LINK_RE.search(raw):
+            hard.append({"class": "session-link", "file": name, "line": number,
+                         "text": snippet(raw)})
+        if OWNER_CLAIM_RE.search(raw):
+            review.append({"class": "owner-claim", "file": name, "line": number,
+                           "text": snippet(raw)})
+    return hard, review
+
+
+def plan_promise_hits(name, data):
+    """One review hit per plan line that promises PR body content."""
+    return [
+        {"class": "plan-promise", "file": name, "line": number, "text": snippet(raw)}
+        for number, raw in enumerate(data.split(b"\n"), 1)
+        if PLAN_PROMISE_RE.search(raw)
+    ]
+
+
+def read_file(path):
+    with open(path, "rb") as handle:
+        return handle.read()
+
+
 def is_warn(hit):
     return hit["class"] in WARN_CLASSES
 
@@ -213,9 +253,10 @@ def hygiene_status(hits, exempt):
     return "warn" if hits or exempt else "pass"
 
 
-def exit_code(todo_hits, hygiene_hits, strict):
-    """1 on any open marker or hard hit; under strict also on any campaign-tag hit."""
-    hard = bool(hard_hits(hygiene_hits))
+def exit_code(todo_hits, hygiene_hits, strict, body_hard=()):
+    """1 on any open marker, hard hygiene hit or hard PR body hit; under strict also on any
+    campaign-tag hit."""
+    hard = bool(hard_hits(hygiene_hits)) or bool(body_hard)
     campaign = any(is_warn(hit) for hit in hygiene_hits)
     return 1 if (todo_hits or hard or (strict and campaign)) else 0
 
@@ -249,7 +290,9 @@ def summary_lines(changed, deleted):
     return lines
 
 
-def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, strict):
+def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, strict,
+                  body=None, plan=None):
+    """body is None (skipped) or (hard, review); plan is None (not given) or a hit list."""
     summary = {
         "name": "changed-files",
         "status": "pass",
@@ -268,9 +311,20 @@ def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, stri
         "findings": hygiene_hits,
         "bare_doc_name_exempt": exempt,
     }
+    if body is None:
+        pr_body = {"name": "pr-body", "status": "skipped", "findings": [], "review": []}
+    else:
+        hard, review = body
+        pr_body = {"name": "pr-body", "status": "fail" if hard else "pass",
+                   "findings": hard, "review": review}
+    plan_check = {
+        "name": "plan",
+        "status": "skipped" if plan is None else "pass",
+        "findings": [] if plan is None else plan,
+    }
     return {
-        "exit": exit_code(todo_hits, hygiene_hits, strict),
-        "checks": [summary, todo, hygiene],
+        "exit": exit_code(todo_hits, hygiene_hits, strict, [] if body is None else body[0]),
+        "checks": [summary, todo, hygiene, pr_body, plan_check],
         "notes": notes,
     }
 
@@ -308,7 +362,30 @@ def precondition_problem(args):
     return None
 
 
-def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes):
+def print_listing(label, hits):
+    if not hits:
+        print("%s: none" % label)
+        return
+    print("%s: %d" % (label, len(hits)))
+    for hit in hits:
+        print(finding_line(hit))
+
+
+def print_review_report(body, plan):
+    if body is None:
+        print("PR_BODY: skipped (--pr-body not provided)")
+    else:
+        hard, review = body
+        print("CHECK pr-body: %s" % ("FAIL" if hard else "ok"))
+        for hit in hard:
+            print(finding_line(hit))
+        print_listing("OWNER_CLAIMS", review)
+    if plan is not None:
+        print_listing("PLAN_PROMISES", plan)
+
+
+def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
+                      body=None, plan=None):
     for line in summary_lines(changed, deleted):
         print(line)
     print("CHECK todo-scan: %s" % ("FAIL" if todo_hits else "ok"))
@@ -320,6 +397,7 @@ def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes):
         print(finding_line(hit))
     if exempt:
         print("bare-doc-name-exempt: %d" % exempt)
+    print_review_report(body, plan)
     for line in notes:
         print(line)
 
@@ -338,14 +416,24 @@ def main(argv):
     hygiene_hits, exempt = hygiene_scan(texts, tree_names(args.repo, args.head))
     note = scan_note(args.repo, args.head)
     notes = [] if note is None else [note]
+    body = None
+    if args.pr_body is not None:
+        body = pr_body_findings(args.pr_body, read_file(args.pr_body))
+    plan = None
+    if args.plan is not None:
+        plan = plan_promise_hits(args.plan, read_file(args.plan))
+    body_hard = [] if body is None else body[0]
     if args.json:
         envelope = json_envelope(
-            changed, deleted, todo_hits, hygiene_hits, exempt, notes, args.strict
+            changed, deleted, todo_hits, hygiene_hits, exempt, notes, args.strict,
+            body, plan,
         )
         print(json.dumps(envelope))
     else:
-        print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes)
-    return exit_code(todo_hits, hygiene_hits, args.strict)
+        print_text_report(
+            changed, deleted, todo_hits, hygiene_hits, exempt, notes, body, plan
+        )
+    return exit_code(todo_hits, hygiene_hits, args.strict, body_hard)
 
 
 if __name__ == "__main__":

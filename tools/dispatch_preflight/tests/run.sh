@@ -452,12 +452,236 @@ test_create_failure_after_validation() {
     "$repo" a b --repo "$repo"
 }
 
+# clean_fixture DIR NAME [BRANCH]: make_repo DIR plus the worktree
+# DIR/.worktrees/agent-NAME on BRANCH (default agent/NAME) at HEAD.
+clean_fixture() {
+  local dir="$1" name="$2" branch="${3:-agent/$2}"
+  make_repo "$dir"
+  git -C "$dir" worktree add -q -b "$branch" "$dir/.worktrees/agent-$name" HEAD
+}
+
+# ignored_fixture DIR NAME: ignored_repo DIR, the worktree agent-NAME on
+# agent/NAME, and an ignored ignored.log in that worktree.
+ignored_fixture() {
+  ignored_repo "$1" "ignored.log"
+  git -C "$1" worktree add -q -b "agent/$2" "$1/.worktrees/agent-$2" HEAD
+  printf 'x\n' >"$1/.worktrees/agent-$2/ignored.log"
+}
+
+# branch_exists REPO BRANCH: succeeds when refs/heads/BRANCH exists in REPO.
+branch_exists() {
+  git -C "$1" rev-parse --verify -q "refs/heads/$2" >/dev/null 2>&1
+}
+
+# worktree_gone REPO NAME: succeeds when REPO/.worktrees/agent-NAME is absent.
+worktree_gone() {
+  [ ! -e "$1/.worktrees/agent-$2" ]
+}
+
+# check_clean_removed LABEL REPO NAME BRANCH: success contract of clean after
+# run_from or run_script: exit 0, the one stdout line, empty stderr, the
+# worktree and branch gone, and one worktree left in REPO.
+check_clean_removed() {
+  local label="$1" repo="$2" name="$3" branch="$4"
+  local ok=1 lines
+  assert_status "$label: exit status" 0
+  assert_stdout_equals "$label: stdout" \
+    "Removed worktree $(physical "$repo")/.worktrees/agent-$name and branch $branch"
+  assert_equals "$label: stderr" "$RUN_STDERR" ""
+  if worktree_gone "$repo" "$name"; then ok=0; fi
+  check "$label: worktree removed" "$ok" "worktree directory still present"
+  ok=1
+  if ! branch_exists "$repo" "$branch"; then ok=0; fi
+  check "$label: branch deleted" "$ok" "branch $branch still present"
+  lines="$(state_worktrees "$repo" | wc -l | tr -d ' ')"
+  assert_equals "$label: worktree list lines" "$lines" 1
+}
+
+# check_clean_intact LABEL REPO NAME BRANCH: after a refused clean, the
+# worktree directory and the branch are still in place.
+check_clean_intact() {
+  local label="$1" repo="$2" name="$3" branch="$4"
+  local ok=1
+  if ! worktree_gone "$repo" "$name"; then ok=0; fi
+  check "$label: worktree intact" "$ok" "worktree directory was removed"
+  ok=1
+  if branch_exists "$repo" "$branch"; then ok=0; fi
+  check "$label: branch intact" "$ok" "branch $branch was removed"
+}
+
+# expect_clean_failure LABEL STATUS NEEDLE REPO ARGS...: run clean with ARGS
+# from an outside directory and check the failure contract: exit status,
+# empty stdout, one stderr line with the prefix and NEEDLE, and no change to
+# the tree, branches or worktrees of REPO.
+expect_clean_failure() {
+  local label="$1" status="$2" needle="$3" repo="$4"
+  local tree0 branches0 worktrees0 lines ok=1
+  shift 4
+  tree0="$(state_tree "$repo")"
+  branches0="$(state_branches "$repo")"
+  worktrees0="$(state_worktrees "$repo")"
+  run_from "$SCRATCH/elsewhere" clean "$@"
+  assert_status "$label: exit status" "$status"
+  assert_stdout_empty "$label: stdout"
+  lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
+  assert_equals "$label: stderr line count" "$lines" 1
+  case "$RUN_STDERR" in
+    "dispatch-preflight: clean: "*) ok=0 ;;
+  esac
+  check "$label: stderr prefix" "$ok" "stderr was [$RUN_STDERR]"
+  assert_stderr_contains "$label: stderr reason" "$needle"
+  assert_equals "$label: tree unchanged" "$(state_tree "$repo")" "$tree0"
+  assert_equals "$label: branches unchanged" "$(state_branches "$repo")" "$branches0"
+  assert_equals "$label: worktrees unchanged" "$(state_worktrees "$repo")" "$worktrees0"
+}
+
+test_clean() {
+  local root="$SCRATCH/clean"
+  local elsewhere="$SCRATCH/elsewhere"
+  local repo other plain notrepo plain_status plain_gone clean_gone
+
+  mkdir -p "$root" "$elsewhere"
+
+  # AC5 success: clean worktree and branch agent/rev-1 at HEAD, run from
+  # inside the repository (default --repo) with --require-clean and
+  # --force-branch.
+  repo="$root/ac5"
+  clean_fixture "$repo" rev-1
+  run_from "$repo" clean rev-1 --require-clean --force-branch
+  check_clean_removed "AC5 success" "$repo" rev-1 agent/rev-1
+
+  # Success without --force-branch when the branch is merged into HEAD, run
+  # from another directory with --repo.
+  repo="$root/merged"
+  clean_fixture "$repo" rev-2
+  run_from "$elsewhere" clean rev-2 --repo "$repo"
+  check_clean_removed "merged branch without --force-branch" "$repo" rev-2 agent/rev-2
+
+  # Success with --branch where the worktree name differs from the branch.
+  repo="$root/branch-flag"
+  clean_fixture "$repo" c3 feature/x/y
+  run_from "$elsewhere" clean c3 --branch feature/x/y --repo "$repo"
+  check_clean_removed "--branch feature/x/y" "$repo" c3 feature/x/y
+
+  # Success with an explicit --checkout equal to --repo.
+  repo="$root/checkout-flag"
+  clean_fixture "$repo" rev-5
+  run_from "$elsewhere" clean rev-5 --repo "$repo" --checkout "$repo"
+  check_clean_removed "explicit --checkout" "$repo" rev-5 agent/rev-5
+
+  # AC5 refusal: a modified tracked file.
+  repo="$root/dirty-tracked"
+  clean_fixture "$repo" rev-3
+  printf 'changed\n' >"$repo/.worktrees/agent-rev-3/seed.txt"
+  expect_clean_failure "modified tracked file" 1 "worktree is not clean" \
+    "$repo" rev-3 --repo "$repo" --require-clean --force-branch
+  check_clean_intact "modified tracked file" "$repo" rev-3 agent/rev-3
+  assert_equals "modified tracked file: content kept" \
+    "$(cat "$repo/.worktrees/agent-rev-3/seed.txt")" "changed"
+
+  # AC5 refusal: an untracked file notes.txt.
+  repo="$root/dirty-untracked"
+  clean_fixture "$repo" rev-3b
+  printf 'notes\n' >"$repo/.worktrees/agent-rev-3b/notes.txt"
+  expect_clean_failure "untracked notes.txt" 1 "worktree is not clean" \
+    "$repo" rev-3b --repo "$repo" --require-clean --force-branch
+  check_clean_intact "untracked notes.txt" "$repo" rev-3b agent/rev-3b
+  assert_equals "untracked notes.txt: file kept" \
+    "$(cat "$repo/.worktrees/agent-rev-3b/notes.txt")" "notes"
+
+  # Without --require-clean, a dirty tree (modified tracked and untracked)
+  # reaches git worktree remove, which refuses.
+  repo="$root/dirty-no-require"
+  clean_fixture "$repo" rev-4
+  printf 'changed\n' >"$repo/.worktrees/agent-rev-4/seed.txt"
+  printf 'notes\n' >"$repo/.worktrees/agent-rev-4/notes.txt"
+  expect_clean_failure "dirty without --require-clean" 1 "git worktree remove failed" \
+    "$repo" rev-4 --repo "$repo"
+  check_clean_intact "dirty without --require-clean" "$repo" rev-4 agent/rev-4
+
+  # Ignored-only dirt: observe plain git worktree remove on a twin fixture,
+  # then clean must give the same exit status and worktree state.
+  repo="$root/ignored-plain"
+  ignored_fixture "$repo" ig
+  git -C "$repo" worktree remove "$repo/.worktrees/agent-ig" >/dev/null 2>&1
+  plain_status=$?
+  if worktree_gone "$repo" ig; then plain_gone=yes; else plain_gone=no; fi
+  repo="$root/ignored-clean"
+  ignored_fixture "$repo" ig
+  run_from "$elsewhere" clean ig --repo "$repo"
+  assert_equals "ignored-only: exit status matches plain worktree remove" \
+    "$RUN_STATUS" "$plain_status"
+  if worktree_gone "$repo" ig; then clean_gone=yes; else clean_gone=no; fi
+  assert_equals "ignored-only: worktree state matches plain worktree remove" \
+    "$clean_gone" "$plain_gone"
+
+  # Unmerged branch: a commit on agent/un1 that HEAD does not contain.
+  repo="$root/unmerged"
+  clean_fixture "$repo" un1
+  printf 'more\n' >"$repo/.worktrees/agent-un1/more.txt"
+  git -C "$repo/.worktrees/agent-un1" add more.txt
+  git -C "$repo/.worktrees/agent-un1" commit -q -m "unmerged work"
+  expect_clean_failure "unmerged branch" 1 "branch is not fully merged" \
+    "$repo" un1 --repo "$repo"
+  check_clean_intact "unmerged branch" "$repo" un1 agent/un1
+  run_from "$elsewhere" clean un1 --repo "$repo" --force-branch
+  check_clean_removed "unmerged with --force-branch" "$repo" un1 agent/un1
+
+  # Argument and name failures, on a repository with a live worktree rev-1.
+  repo="$root/fail-args"
+  clean_fixture "$repo" rev-1
+  expect_clean_failure "no name" 2 "missing name" "$repo" --repo "$repo"
+  expect_clean_failure "unknown flag" 2 "unknown option" "$repo" rev-1 --bogus --repo "$repo"
+  expect_clean_failure "flag without value" 2 "missing value for" "$repo" rev-1 --repo
+  expect_clean_failure "second positional" 2 "unexpected argument" "$repo" rev-1 extra --repo "$repo"
+  expect_clean_failure "name Bad Name" 1 "invalid name" "$repo" "Bad Name" --repo "$repo"
+  expect_clean_failure "name ../x" 1 "invalid name" "$repo" "../x" --repo "$repo"
+
+  # --repo is not a git repository.
+  notrepo="$root/not-a-repo"
+  mkdir -p "$notrepo"
+  expect_clean_failure "--repo not a repository" 1 "not a git repository" \
+    "$notrepo" rev-1 --repo "$notrepo"
+
+  # --checkout is a repository of its own, or a plain directory.
+  repo="$root/fail-checkout"
+  clean_fixture "$repo" rev-1
+  other="$root/other-repo"
+  make_repo "$other"
+  expect_clean_failure "checkout of another repository" 1 "checkout is not a worktree of repo" \
+    "$repo" rev-1 --repo "$repo" --checkout "$other"
+  plain="$root/plain-checkout"
+  mkdir -p "$plain"
+  expect_clean_failure "checkout not a git directory" 1 "checkout is not a worktree of repo" \
+    "$repo" rev-1 --repo "$repo" --checkout "$plain"
+
+  # No such worktree: absent, or a plain directory git does not know.
+  repo="$root/fail-no-worktree"
+  make_repo "$repo"
+  expect_clean_failure "no such worktree (absent)" 1 "no such worktree" \
+    "$repo" ghost --repo "$repo"
+  mkdir -p "$repo/.worktrees/agent-pd"
+  expect_clean_failure "no such worktree (plain directory)" 1 "no such worktree" \
+    "$repo" pd --repo "$repo"
+  local dir_ok=1
+  if [ -d "$repo/.worktrees/agent-pd" ]; then dir_ok=0; fi
+  check "no such worktree (plain directory): directory kept" "$dir_ok" "plain directory was removed"
+
+  # No such branch: the worktree exists, the named branch does not.
+  repo="$root/fail-no-branch"
+  clean_fixture "$repo" nb
+  expect_clean_failure "no such branch" 1 "no such branch" \
+    "$repo" nb --branch no/such --repo "$repo"
+  check_clean_intact "no such branch" "$repo" nb agent/nb
+}
+
 # Test list: later todos append their test function names here.
 TESTS=(
   test_dispatcher_usage
   test_create
   test_create_default_base
   test_create_failure_after_validation
+  test_clean
 )
 
 for test_name in "${TESTS[@]}"; do

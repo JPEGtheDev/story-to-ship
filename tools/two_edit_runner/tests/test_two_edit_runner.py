@@ -763,5 +763,225 @@ class RunFailureTest(VerifyTestCase):
         self.assertIn("caf\\xe9", tail)
 
 
+# Both files must contain the replaced text, so a mutation of either one
+# makes the mutated run fail, whichever file the rule's target is.
+BOTH_CHECK_SCRIPT = (
+    "#!/bin/sh\n"
+    "if grep -q 'total - discount' src/calc.py"
+    " && grep -q 'total - discount' src/sub/deep.py; then\n"
+    "  echo ok test_total_applies_discount\n"
+    "  exit 0\n"
+    "fi\n"
+    "echo FAIL test_total_applies_discount\n"
+    "exit 1\n"
+)
+DEEP_ORIGINAL = "def apply(total, discount):\n    return total - discount\n"
+
+
+class ManifestTest(VerifyTestCase):
+    # Reuse the RunTest fixture helpers without copying RunTest's test methods.
+    make_tmp_dir = RunTest.make_tmp_dir
+    make_check_repo = RunTest.make_check_repo
+    out_path = RunTest.out_path
+    run_runner = RunTest.run_runner
+
+    def make_manifest_repo(self):
+        repo = self.make_check_repo()
+        write_file(os.path.join(repo, "tests", "check.sh"), BOTH_CHECK_SCRIPT)
+        write_file(os.path.join(repo, "docs", "x.md"), "alpha\n")
+        write_file(os.path.join(repo, "src", "sub", "deep.py"), DEEP_ORIGINAL)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "manifest fixtures")
+        return repo
+
+    def marker_cmd(self, marker):
+        return (
+            "sh tests/check.sh; rc=$?; echo ran >> "
+            + shlex.quote(marker)
+            + "; exit $rc"
+        )
+
+    def write_text(self, text):
+        path = os.path.join(self.make_tmp_dir(), "test-commands.json")
+        write_file(path, text)
+        return path
+
+    def write_manifest(self, rules):
+        return self.write_text(json.dumps({"rules": rules}))
+
+    def manifest_args(
+        self,
+        target="src/calc.py",
+        old="total - discount",
+        new="total + discount",
+        manifest=None,
+        test_cmd=None,
+    ):
+        args = ["--target", target, "--replace-old", old, "--replace-new", new]
+        if manifest is not None:
+            args += ["--manifest", manifest]
+        if test_cmd is not None:
+            args += ["--test-cmd", test_cmd]
+        return args
+
+    def test_matching_rule_runs_its_command_and_skips_earlier_non_match(self):
+        repo = self.make_manifest_repo()
+        tmp = self.make_tmp_dir()
+        docs_marker = os.path.join(tmp, "docs.ran")
+        py_marker = os.path.join(tmp, "py.ran")
+        manifest = self.write_manifest(
+            [
+                {"glob": "docs/*.md", "cmd": self.marker_cmd(docs_marker)},
+                {"glob": "src/*.py", "cmd": self.marker_cmd(py_marker)},
+            ]
+        )
+        rc, err = self.run_runner(
+            repo,
+            self.out_path(),
+            self.make_tmp_dir(),
+            self.manifest_args(manifest=manifest),
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(os.path.exists(py_marker), "matching rule command did not run")
+        self.assertFalse(os.path.exists(docs_marker), "non-matching rule command ran")
+
+    def test_unmatched_target_without_test_cmd_exits_two_and_writes_no_proof(self):
+        repo = self.make_manifest_repo()
+        out = self.out_path()
+        manifest = self.write_manifest(
+            [
+                {
+                    "glob": "src/*.py",
+                    "cmd": self.marker_cmd(os.path.join(self.make_tmp_dir(), "py.ran")),
+                }
+            ]
+        )
+        args = self.manifest_args(
+            target="docs/x.md", old="alpha", new="beta", manifest=manifest
+        )
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 2, err)
+        self.assertTrue(err.strip(), "no diagnostic was written")
+        lowered = err.lower()
+        self.assertTrue(
+            "manifest" in lowered or "test command" in lowered,
+            "diagnostic does not mention the manifest or the test command: " + err,
+        )
+        self.assertFalse(os.path.exists(out), "proof written for an unmatched target")
+
+    def test_explicit_test_cmd_wins_over_matching_manifest_rule(self):
+        repo = self.make_manifest_repo()
+        tmp = self.make_tmp_dir()
+        explicit_marker = os.path.join(tmp, "explicit.ran")
+        rule_marker = os.path.join(tmp, "rule.ran")
+        manifest = self.write_manifest(
+            [{"glob": "src/*.py", "cmd": self.marker_cmd(rule_marker)}]
+        )
+        args = self.manifest_args(
+            manifest=manifest, test_cmd=self.marker_cmd(explicit_marker)
+        )
+        rc, err = self.run_runner(repo, self.out_path(), self.make_tmp_dir(), args)
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(
+            os.path.exists(explicit_marker), "explicit --test-cmd did not run"
+        )
+        self.assertFalse(
+            os.path.exists(rule_marker), "manifest rule ran despite --test-cmd"
+        )
+
+    def test_first_matching_rule_wins_when_two_rules_match(self):
+        repo = self.make_manifest_repo()
+        tmp = self.make_tmp_dir()
+        first_marker = os.path.join(tmp, "first.ran")
+        second_marker = os.path.join(tmp, "second.ran")
+        manifest = self.write_manifest(
+            [
+                {"glob": "src/*.py", "cmd": self.marker_cmd(first_marker)},
+                {"glob": "src/*", "cmd": self.marker_cmd(second_marker)},
+            ]
+        )
+        rc, err = self.run_runner(
+            repo,
+            self.out_path(),
+            self.make_tmp_dir(),
+            self.manifest_args(manifest=manifest),
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(os.path.exists(first_marker), "first matching rule did not run")
+        self.assertFalse(os.path.exists(second_marker), "second matching rule also ran")
+
+    def test_star_glob_crosses_slash_and_matches_nested_target(self):
+        repo = self.make_manifest_repo()
+        marker = os.path.join(self.make_tmp_dir(), "nested.ran")
+        manifest = self.write_manifest(
+            [{"glob": "src/*.py", "cmd": self.marker_cmd(marker)}]
+        )
+        args = self.manifest_args(
+            target="src/sub/deep.py", manifest=manifest
+        )
+        rc, err = self.run_runner(repo, self.out_path(), self.make_tmp_dir(), args)
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(
+            os.path.exists(marker), "rule glob did not match src/sub/deep.py"
+        )
+
+    def test_invalid_manifests_exit_two_with_diagnostic_and_no_proof(self):
+        repo = self.make_manifest_repo()
+        cases = [
+            ("malformed_json", "{not json"),
+            ("rules_not_a_list", json.dumps({"rules": "src/*.py"})),
+            ("rule_missing_glob", json.dumps({"rules": [{"cmd": "true"}]})),
+            ("rule_missing_cmd", json.dumps({"rules": [{"glob": "src/*.py"}]})),
+        ]
+        for label, text in cases:
+            with self.subTest(manifest=label):
+                out = self.out_path()
+                manifest = self.write_text(text)
+                rc, err = self.run_runner(
+                    repo,
+                    out,
+                    self.make_tmp_dir(),
+                    self.manifest_args(manifest=manifest),
+                )
+                self.assertEqual(rc, 2, err)
+                self.assertIn("manifest", err.lower(), err)
+                self.assertFalse(
+                    os.path.exists(out), "proof written for a bad manifest"
+                )
+
+    def test_manifest_flag_naming_missing_file_exits_two(self):
+        repo = self.make_manifest_repo()
+        out = self.out_path()
+        absent = os.path.join(self.make_tmp_dir(), "absent.json")
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.manifest_args(manifest=absent)
+        )
+        self.assertEqual(rc, 2, err)
+        self.assertIn("manifest", err.lower(), err)
+        self.assertFalse(os.path.exists(out), "proof written for a missing manifest")
+
+    def test_default_manifest_path_inside_repo_is_read_when_untracked(self):
+        repo = self.make_manifest_repo()
+        marker = os.path.join(self.make_tmp_dir(), "default.ran")
+        rules = [{"glob": "src/*.py", "cmd": self.marker_cmd(marker)}]
+        write_file(
+            os.path.join(repo, ".story-to-ship", "test-commands.json"),
+            json.dumps({"rules": rules}),
+        )
+        rc, err = self.run_runner(
+            repo, self.out_path(), self.make_tmp_dir(), self.manifest_args()
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(os.path.exists(marker), "default manifest rule did not run")
+
+    def test_no_manifest_and_no_test_cmd_exits_two(self):
+        repo = self.make_manifest_repo()
+        out = self.out_path()
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), self.manifest_args())
+        self.assertEqual(rc, 2, err)
+        self.assertIn("test command", err, err)
+        self.assertFalse(os.path.exists(out), "proof written with no test command")
+
+
 if __name__ == "__main__":
     unittest.main()

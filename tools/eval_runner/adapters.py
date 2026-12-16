@@ -581,16 +581,28 @@ def _build_agy_hooks_config(dispatch_path: Path) -> dict[str, Any]:
     }
 
 
-def _stage_agy_with_arm(workspace_dir: Path, repo_root: Path) -> None:
-    """Stage .agents/skills.json, optional AGENTS.md and hooks.json, and git exclude for with arm."""
+def _stage_agy_with_arm(
+    workspace_dir: Path,
+    repo_root: Path,
+    home_dir: Path | None = None,
+) -> None:
+    """Stage .agents/skills.json, home config skills.json, optional AGENTS.md and hooks.json, and git exclude for with arm."""
     agents_dir = workspace_dir / ".agents"
     agents_dir.mkdir(parents=True, exist_ok=True)
     skills_path = str((Path(repo_root) / "skills").resolve())
     skills_config = {"entries": [{"path": skills_path}]}
+    skills_json_text = json.dumps(skills_config, indent=2) + "\n"
     (agents_dir / "skills.json").write_text(
-        json.dumps(skills_config, indent=2) + "\n",
+        skills_json_text,
         encoding="utf-8",
     )
+    if home_dir is not None:
+        home_config_dir = home_dir / ".gemini" / "config"
+        home_config_dir.mkdir(parents=True, exist_ok=True)
+        (home_config_dir / "skills.json").write_text(
+            skills_json_text,
+            encoding="utf-8",
+        )
 
     rules_src = Path(repo_root) / ".agents" / "rules" / "AGENTS.md"
     if rules_src.is_file():
@@ -798,7 +810,11 @@ class AgyAdapter(HarnessAdapter):
         _validate_arm(arm)
         binary = self.check_available(options.binary_path)
         if arm == "with":
-            _stage_agy_with_arm(staged.workspace_dir, options.repo_root)
+            _stage_agy_with_arm(
+                staged.workspace_dir,
+                options.repo_root,
+                home_dir=staged.home_dir,
+            )
 
         pre_snapshot = _snapshot_workspace_text_files(staged.workspace_dir)
 

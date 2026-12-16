@@ -1300,6 +1300,43 @@ class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
         self.assertFalse((staged.workspace_dir / ".agents").exists())
         self.assertFalse((staged.workspace_dir / "skills").exists())
 
+    def test_AgyAdapter_WithAndWithoutArms_StagesHomeConfigSkillsJsonOnlyOnWithArm(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged_with = self._make_staged_workspace(root / "ws_with")
+        staged_without = self._make_staged_workspace(root / "ws_without")
+        cli_path = self._make_python_cli(root / "bin" / "agy", self._golden_agy_lines())
+        case = self._make_case()
+        options = RunOptions(repo_root=repo_root, timeout_seconds=60, binary_path=str(cli_path))
+        adapter = AgyAdapter()
+        with_skills_json_path = staged_with.home_dir / ".gemini" / "config" / "skills.json"
+        without_skills_json_path = (
+            staged_without.home_dir / ".gemini" / "config" / "skills.json"
+        )
+        expected_skills_path = str((repo_root / "skills").resolve())
+        expected_skills_config = {"entries": [{"path": expected_skills_path}]}
+        expected_with_exists = True
+        expected_without_exists = False
+
+        # Act
+        adapter.run(case, staged_with, "with", options)
+        adapter.run(case, staged_without, "without", options)
+        with_exists = with_skills_json_path.is_file()
+        without_exists = without_skills_json_path.exists()
+        with_skills_json = (
+            json.loads(with_skills_json_path.read_text(encoding="utf-8"))
+            if with_exists
+            else None
+        )
+
+        # Assert
+        self.assertEqual(with_exists, expected_with_exists)
+        self.assertEqual(with_skills_json, expected_skills_config)
+        self.assertEqual(without_exists, expected_without_exists)
+
     def _add_agy_dispatch_script(self, repo_root: Path) -> Path:
         dispatch_path = repo_root / "hooks" / "agy" / "dispatch.py"
         dispatch_path.parent.mkdir(parents=True, exist_ok=True)

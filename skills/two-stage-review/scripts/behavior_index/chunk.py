@@ -5,6 +5,7 @@ directory; every other changed file is cut into chunks of at most `cap`
 changed lines, each with its own unified-diff text and end-commit source.
 """
 
+import functools
 import json
 import os
 import re
@@ -31,6 +32,7 @@ class ChunkError(Exception):
 # ---------------------------------------------------------------------------
 
 def chunk_range(repo, start, end, out_dir, tests_dir, cap=200):
+    test_folders = _settings().load_test_folders(repo)
     if cap < 1:
         raise ChunkError("cap must be at least 1")
     start_rev, end_rev = _resolve_range(repo, start, end)
@@ -39,7 +41,7 @@ def chunk_range(repo, start, end, out_dir, tests_dir, cap=200):
     os.makedirs(tests_dir, exist_ok=True)
     _remove_stale_chunk_files(out_dir)
     _remove_stale_chunk_files(tests_dir)
-    entries = _route_records(repo, end_rev, records, cap, out_dir, tests_dir)
+    entries = _route_records(repo, end_rev, records, cap, out_dir, tests_dir, test_folders)
     manifest = {"start": start, "end": end, "chunks": entries}
     with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2)
@@ -54,13 +56,13 @@ def _remove_stale_chunk_files(directory):
             os.remove(full)
 
 
-def _route_records(repo, end_rev, records, cap, out_dir, tests_dir):
+def _route_records(repo, end_rev, records, cap, out_dir, tests_dir, test_folders):
     """Send test files to tests_dir and cut every other file into chunk entries."""
     entries = []
     for record in records:
-        if is_test_path(record["path"]):
+        if is_test_path(record["path"], test_folders):
             _write_test_file(repo, end_rev, record, tests_dir)
-            if record["status"] == "R" and not is_test_path(record["old"]):
+            if record["status"] == "R" and not is_test_path(record["old"], test_folders):
                 removal = dict(record, path=record["old"], status="D")
                 entries.extend(_emit_file(repo, end_rev, removal, cap, out_dir, len(entries) + 1))
         else:
@@ -72,10 +74,58 @@ def _route_records(repo, end_rev, records, cap, out_dir, tests_dir):
 # Test-file predicate
 # ---------------------------------------------------------------------------
 
-def is_test_path(path):
+def is_test_path(path, test_folders=()):
     parts = path.split("/")
     name = parts[-1]
-    return _in_test_directory(parts[:-1]) or _is_test_file_name(name)
+    return (_in_test_directory(parts[:-1]) or _is_test_file_name(name)
+            or _in_test_folder(path, test_folders))
+
+
+def _settings():
+    """Import settings.py from this script's folder, whatever the current directory is."""
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    import settings
+    return settings
+
+
+def _in_test_folder(path, test_folders):
+    """True when the path or any folder above it fully matches a test_folders glob."""
+    matchers = _compile_folder_globs(tuple(test_folders))
+    parts = path.split("/")
+    candidates = ["/".join(parts[:index]) for index in range(1, len(parts) + 1)]
+    return any(matcher.fullmatch(candidate) for candidate in candidates for matcher in matchers)
+
+
+@functools.lru_cache(maxsize=None)
+def _compile_folder_globs(folders):
+    """Compile each test_folders glob once; the cache is keyed on the folder tuple."""
+    return tuple(re.compile(_glob_to_regex(folder)) for folder in folders)
+
+
+def _glob_to_regex(glob):
+    """Translate a repo-relative glob: ** crosses folders, * and ? stay inside one folder name."""
+    pieces, index = [], 0
+    while index < len(glob):
+        if glob.startswith("**/", index):
+            pieces.append("(?:.*/)?")
+            index += 3
+        elif glob.startswith("**", index):
+            pieces.append(".*")
+            index += 2
+        else:
+            pieces.append(_glob_char_to_regex(glob[index]))
+            index += 1
+    return "".join(pieces)
+
+
+def _glob_char_to_regex(char):
+    if char == "*":
+        return "[^/]*"
+    if char == "?":
+        return "[^/]"
+    return re.escape(char)
 
 
 def _in_test_directory(directories):
@@ -399,10 +449,14 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     repo, start, end, out_dir, tests_dir = argv
+    settings = _settings()
     try:
         chunk_range(repo, start, end, out_dir, tests_dir)
     except ChunkError as error:
         print(str(error), file=sys.stderr)
+        return 2
+    except settings.SettingBlocked as error:
+        print(f"BLOCKED: {error}", file=sys.stderr)
         return 2
     print(os.path.join(out_dir, "manifest.json"))
     return 0

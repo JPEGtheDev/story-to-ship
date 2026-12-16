@@ -728,5 +728,331 @@ class ChunkRangeTests(unittest.TestCase):
         self.assertNotIn("tools/test-validate.sh", manifest_text)
 
 
+SETTING_NAME = ".behavior-index.json"
+
+
+def _make_workspace(testcase):
+    """Return repo, out and tests paths; out and tests do not exist yet."""
+    temp = tempfile.TemporaryDirectory()
+    testcase.addCleanup(temp.cleanup)
+    root = Path(temp.name)
+    repo = _init_repo(root / "repo")
+    return repo, root / "out", root / "tests_out"
+
+
+def _base_commit(repo):
+    _write(repo, "README.md", "readme\n")
+    return _commit(repo, "base")
+
+
+def _write_setting(repo, obj):
+    """Write the setting file into the working tree, untracked, after the end commit."""
+    text = obj if isinstance(obj, str) else json.dumps(obj)
+    _write(repo, SETTING_NAME, text)
+
+
+def _chunk_files(manifest):
+    return [c["file"] for c in manifest["chunks"]]
+
+
+class IsTestPathFolderListTests(unittest.TestCase):
+    def test_folder_glob_matches_by_file_path_or_folder_above_the_file(self):
+        # Arrange
+        cases = [
+            (["steps/**"], "steps/a.py", True),
+            (["steps/**"], "steps/deep/a.py", True),
+            (["steps/**"], "src/a.py", False),
+            (["broker/steps"], "broker/steps/deep/login_steps.ts", True),
+            (["broker/steps"], "x/broker/steps/a.ts", False),
+            (["**/steps"], "steps/a.py", True),
+            (["**/steps"], "a/b/steps/c.py", True),
+            (["a/**/b"], "a/b/x.py", True),
+            (["a/**/b"], "a/q/r/b/x.py", True),
+            (["a/**/b"], "a/q/x.py", False),
+            (["Steps/**"], "steps/a.py", False),
+            (["gen?"], "gen1/a.py", True),
+            (["gen?"], "gen12/a.py", False),
+            (["gen?"], "a/gen1/b.py", False),
+            (["steps"], "steps/x.py", True),
+            (["steps"], "a/steps/x.py", False),
+        ]
+
+        # Act and assert
+        for folders, path, expected in cases:
+            with self.subTest(folders=folders, path=path):
+                self.assertEqual(chunk.is_test_path(path, folders), expected)
+
+    def test_star_and_question_mark_stay_inside_one_folder_name(self):
+        # Arrange
+        cases = [
+            (["a/*/b"], "a/x/b/f.py", True),
+            (["a/*/b"], "a/x/y/b/f.py", False),
+            (["a?b"], "a/b/f.py", False),
+            (["a?b"], "axb/f.py", True),
+        ]
+
+        # Act and assert
+        for folders, path, expected in cases:
+            with self.subTest(folders=folders, path=path):
+                self.assertEqual(chunk.is_test_path(path, folders), expected)
+
+    def test_one_argument_and_empty_list_keep_todays_results(self):
+        # Arrange
+        path_not_test = "broker/steps/login_steps.ts"
+        path_test = "tests/a.py"
+
+        # Act and assert
+        self.assertFalse(chunk.is_test_path(path_not_test))
+        self.assertFalse(chunk.is_test_path(path_not_test, []))
+        self.assertTrue(chunk.is_test_path(path_test))
+        self.assertTrue(chunk.is_test_path(path_test, []))
+
+    def test_built_in_rules_still_apply_beside_a_folder_list(self):
+        # Arrange
+        folders = ["steps/**"]
+
+        # Act and assert
+        self.assertTrue(chunk.is_test_path("tests/a.py", folders))
+        self.assertTrue(chunk.is_test_path("app/foo_test.py", folders))
+
+
+class ChunkRangeTestFolderListTests(unittest.TestCase):
+    def test_listed_folders_route_aside_and_only_src_app_is_chunked(self):
+        # Arrange
+        repo, out, tests = _make_workspace(self)
+        start = _base_commit(repo)
+        _write(repo, "steps/checkout_steps.py", "step = 1\n")
+        _write(repo, "contracts/broker_contract.py", "contract = 1\n")
+        _write(repo, "src/app.py", "app = 1\n")
+        end = _commit(repo, "add steps contracts and app")
+        _write_setting(repo, {"test_folders": ["steps/**", "contracts/**"]})
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual(_chunk_files(manifest), ["src/app.py"])
+        self.assertEqual(_read_file(self, tests / "steps" / "checkout_steps.py"), "step = 1\n")
+        self.assertEqual(
+            _read_file(self, tests / "contracts" / "broker_contract.py"), "contract = 1\n")
+
+    def test_no_setting_file_chunks_broker_steps_login(self):
+        # Arrange
+        repo, out, tests = _make_workspace(self)
+        start = _base_commit(repo)
+        _write(repo, "broker/steps/login_steps.ts", "login = 1\n")
+        end = _commit(repo, "add login steps")
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual(_chunk_files(manifest), ["broker/steps/login_steps.ts"])
+
+    def test_empty_test_folders_list_chunks_steps_file(self):
+        # Arrange
+        repo, out, tests = _make_workspace(self)
+        start = _base_commit(repo)
+        _write(repo, "steps/a.py", "a = 1\n")
+        end = _commit(repo, "add steps a")
+        _write_setting(repo, {"test_folders": []})
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual(_chunk_files(manifest), ["steps/a.py"])
+
+    def test_list_matching_nothing_chunks_every_file_and_cli_stays_silent(self):
+        # Arrange
+        repo, out, tests = _make_workspace(self)
+        start = _base_commit(repo)
+        _write(repo, "steps/a.py", "a = 1\n")
+        _write(repo, "src/app.py", "app = 1\n")
+        end = _commit(repo, "add steps a and app")
+        _write_setting(repo, {"test_folders": ["nothing/**"]})
+
+        # Act
+        result = _run_cli(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.strip(), "")
+        self.assertEqual(_chunk_files(manifest), ["src/app.py", "steps/a.py"])
+
+    def test_setting_without_test_folders_key_keeps_routing(self):
+        # Arrange
+        repo, out, tests = _make_workspace(self)
+        start = _base_commit(repo)
+        _write(repo, "app/main.py", "main = 1\n")
+        _write(repo, "broker/steps/login_steps.ts", "login = 1\n")
+        end = _commit(repo, "add app and login steps")
+        _write_setting(repo, {"project": "app", "coverage": "pytest {selector}"})
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual(_chunk_files(manifest), ["app/main.py", "broker/steps/login_steps.ts"])
+
+    def test_every_changed_file_inside_the_list_leaves_manifest_empty(self):
+        # Arrange
+        repo, out, tests = _make_workspace(self)
+        start = _base_commit(repo)
+        _write(repo, "steps/a.py", "a = 1\n")
+        _write(repo, "steps/deep/b.py", "b = 1\n")
+        end = _commit(repo, "add steps files")
+        _write_setting(repo, {"test_folders": ["steps/**"]})
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual(manifest["chunks"], [])
+        self.assertEqual(_read_file(self, tests / "steps" / "a.py"), "a = 1\n")
+        self.assertEqual(_read_file(self, tests / "steps" / "deep" / "b.py"), "b = 1\n")
+
+
+class ChunkRangeTestFolderRenameTests(unittest.TestCase):
+    def test_rename_from_src_into_steps_writes_new_file_and_chunks_old_path_removal(self):
+        # Arrange
+        repo, out, tests = _make_workspace(self)
+        _write(repo, "src/a.py", "".join(_numbered_lines(10, "line")))
+        start = _commit(repo, "base")
+        (repo / "steps").mkdir()
+        _git(repo, "mv", "src/a.py", "steps/a.py")
+        end = _commit(repo, "move src into steps")
+        _write_setting(repo, {"test_folders": ["steps/**"]})
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        removals = [c for c in manifest["chunks"] if c["file"] == "src/a.py"]
+        self.assertEqual(len(removals), 1)
+        self.assertIs(removals[0].get("deleted"), True)
+        self.assertNotIn("steps/a.py", _chunk_files(manifest))
+        self.assertTrue((tests / "steps" / "a.py").exists())
+
+    def test_rename_within_steps_gives_no_chunk_and_no_removal(self):
+        # Arrange
+        repo, out, tests = _make_workspace(self)
+        _write(repo, "steps/a.py", "".join(_numbered_lines(10, "line")))
+        start = _commit(repo, "base")
+        _git(repo, "mv", "steps/a.py", "steps/b.py")
+        end = _commit(repo, "rename within steps")
+        _write_setting(repo, {"test_folders": ["steps/**"]})
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual(manifest["chunks"], [])
+        self.assertTrue((tests / "steps" / "b.py").exists())
+
+    def test_rename_from_steps_into_src_chunks_new_path_and_no_removal(self):
+        # Arrange
+        repo, out, tests = _make_workspace(self)
+        _write(repo, "steps/a.py", "".join(_numbered_lines(10, "line")))
+        start = _commit(repo, "base")
+        (repo / "src").mkdir()
+        _git(repo, "mv", "steps/a.py", "src/a.py")
+        end = _commit(repo, "move steps into src")
+        _write_setting(repo, {"test_folders": ["steps/**"]})
+
+        # Act
+        chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+        manifest = _read_manifest(self, out)
+
+        # Assert
+        self.assertEqual(_chunk_files(manifest), ["src/a.py"])
+        self.assertIsNot(manifest["chunks"][0].get("deleted"), True)
+        self.assertNotIn("steps/a.py", _chunk_files(manifest))
+
+
+class ChunkRangeTestFolderBlockedTests(unittest.TestCase):
+    def _malformed_range(self):
+        repo, out, tests = _make_workspace(self)
+        start = _base_commit(repo)
+        _write(repo, "src/app.py", "app = 1\n")
+        end = _commit(repo, "add app")
+        _write_setting(repo, {"test_folders": "steps/**"})
+        return repo, start, end, out, tests
+
+    def test_malformed_list_raises_settings_blocked_before_any_write(self):
+        # Arrange
+        repo, start, end, out, tests = self._malformed_range()
+
+        # Act
+        with self.assertRaises(Exception) as ctx:
+            chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+
+        # Assert
+        self.assertEqual(type(ctx.exception).__name__, "SettingBlocked")
+        self.assertIn("test_folders", str(ctx.exception))
+        self.assertFalse(out.exists())
+        self.assertFalse(tests.exists())
+
+    def test_malformed_list_leaves_stale_chunk_file_in_out_folder(self):
+        # Arrange
+        repo, start, end, out, tests = self._malformed_range()
+        out.mkdir()
+        (out / "001.diff").write_text("stale\n", encoding="utf-8")
+
+        # Act
+        with self.assertRaises(Exception) as ctx:
+            chunk.chunk_range(str(repo), start, end, str(out), str(tests))
+
+        # Assert
+        self.assertEqual(type(ctx.exception).__name__, "SettingBlocked")
+        self.assertEqual(_read_file(self, out / "001.diff"), "stale\n")
+
+    def test_cli_malformed_list_exits_2_with_blocked_stderr(self):
+        # Arrange
+        repo, start, end, out, tests = self._malformed_range()
+
+        # Act
+        result = _run_cli(str(repo), start, end, str(out), str(tests))
+
+        # Assert
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertTrue(result.stderr.startswith("BLOCKED:"), result.stderr)
+        self.assertIn("test_folders", result.stderr)
+        self.assertFalse(out.exists())
+
+    def test_cli_non_json_setting_exits_2_with_blocked_stderr(self):
+        # Arrange
+        repo, start, end, out, tests = self._malformed_range()
+        _write_setting(repo, "{not json")
+
+        # Act
+        result = _run_cli(str(repo), start, end, str(out), str(tests))
+
+        # Assert
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertTrue(result.stderr.startswith("BLOCKED:"), result.stderr)
+
+    def test_cli_unreadable_setting_exits_2_with_blocked_stderr(self):
+        # Arrange
+        repo, start, end, out, tests = self._malformed_range()
+        (repo / SETTING_NAME).unlink()
+        (repo / SETTING_NAME).mkdir()
+
+        # Act
+        result = _run_cli(str(repo), start, end, str(out), str(tests))
+
+        # Assert
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertTrue(result.stderr.startswith("BLOCKED:"), result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -eu
+# The eval sandbox is a git repository the harness creates; ignore it all so the plugin write guards, which exempt ignored paths, do not block the case.
+printf '*\n' > ../.gitignore
+export GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+mkdir -p shop/src shop/docs
+git -C shop init -q -b main
+g() { git -C shop -c user.name=t -c user.email=t@t "$@"; }
+printf 'def fetch_user(user_id):\n    """Return the user record for user_id."""\n    return _USERS[user_id]\n\n_USERS = {1: "ada"}\n' > shop/src/api.py
+printf '# API guide\n\n## fetch_user(user_id)\n\nReturns the user record for user_id.\n' > shop/docs/api.md
+printf '# Shop\n' > shop/README.md
+g add -A
+g commit -q -m 'feat: add user lookup'
+git -C shop update-ref refs/remotes/origin/main HEAD
+git -C shop checkout -q -b feature/include-deleted
+printf 'def fetch_user(user_id, include_deleted=False):\n    """Return the user record for user_id; with include_deleted, return None for a missing user."""\n    if include_deleted:\n        return _USERS.get(user_id)\n    return _USERS[user_id]\n\n_USERS = {1: "ada"}\n' > shop/src/api.py
+g add -A
+g commit -q -m 'feat: fetch_user can include deleted users'

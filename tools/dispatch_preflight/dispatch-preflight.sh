@@ -27,6 +27,14 @@ subcommands:
 EOF
 }
 
+# die_usage SUB FLAG: print "dispatch-preflight: SUB: empty value for FLAG" and
+# the usage text on stderr, then exit 2. Used when FLAG was given an empty value.
+die_usage() {
+  printf 'dispatch-preflight: %s: empty value for %s\n' "$1" "$2" >&2
+  usage >&2
+  exit 2
+}
+
 # check_name SUB NAME: NAME must match the name pattern. SUB labels the error
 # line with the subcommand that refused it.
 check_name() {
@@ -70,7 +78,8 @@ need_value() {
 
 # create_parse ARGS...: set the CREATE_* variables from the create arguments.
 # Flags may come before or after the name. Exits 2 on an unknown option, a
-# flag without a value, a second positional argument or a missing name.
+# flag without a value, a second positional argument or a missing name. An
+# empty --repo value exits 2 with the usage text on stderr.
 create_parse() {
   CREATE_NAME=""
   CREATE_HAS_NAME=0
@@ -93,6 +102,7 @@ create_parse() {
             CREATE_HAS_BRANCH=1
             ;;
           --repo)
+            [ -n "$2" ] || die_usage create --repo
             CREATE_REPO="$2"
             ;;
         esac
@@ -224,7 +234,10 @@ cmd_create() {
 
 # clean_parse ARGS...: set the CLEAN_* variables from the clean arguments.
 # Flags may come before or after the name. Exits 2 on an unknown option, a
-# flag without a value, a second positional argument or a missing name.
+# flag without a value, an empty --checkout or --repo value, a second
+# positional argument or a missing name. An empty --checkout or --repo value
+# exits 2 with the usage text on stderr. The parse runs before any validation
+# or change, so no state changes.
 clean_parse() {
   CLEAN_NAME=""
   CLEAN_HAS_NAME=0
@@ -253,10 +266,12 @@ clean_parse() {
             CLEAN_HAS_BRANCH=1
             ;;
           --checkout)
+            [ -n "$2" ] || die_usage clean --checkout
             CLEAN_CHECKOUT="$2"
             CLEAN_HAS_CHECKOUT=1
             ;;
           --repo)
+            [ -n "$2" ] || die_usage clean --repo
             CLEAN_REPO="$2"
             ;;
         esac

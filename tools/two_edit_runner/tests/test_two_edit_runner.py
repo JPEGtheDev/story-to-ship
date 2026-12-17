@@ -295,6 +295,7 @@ class VerifyTest(VerifyTestCase):
         self.assertEqual(rc, 1, err)
         self.assertIn("target_sha256", err)
         self.assertIn("symlink", err)
+        self.assertIn("crosses a symlink", err)
 
     def test_proof_target_that_is_tracked_leaf_symlink_exits_one_and_names_symlink(
         self,
@@ -675,6 +676,7 @@ class RunTest(VerifyTestCase):
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
         self.assert_marker_absent(marker, err)
         self.assertEqual(rc, 2, err)
+        self.assertIn("crosses a symlink", err)
         self.assertEqual(read_bytes(outside_file), before, "outside file changed")
         self.assertFalse(os.path.exists(out), "proof written for a symlinked target")
         self.assertEqual(git(repo, "status", "--porcelain"), "")
@@ -700,6 +702,24 @@ class RunTest(VerifyTestCase):
         self.assert_marker_absent(marker, err)
         self.assertEqual(rc, 2, err)
         self.assertIn("not tracked", err)
+        self.assertFalse(os.path.exists(out), "proof written for an untracked target")
+        # src/extra.py is untracked before the run, so compare to the pre-run status.
+        self.assertEqual(git(repo, "status", "--porcelain"), before_status)
+
+    def test_run_in_place_target_that_is_untracked_exits_two_and_does_not_run_the_test_command(
+        self,
+    ):
+        repo = self.make_check_repo()
+        write_file(os.path.join(repo, "src", "extra.py"), CALC_ORIGINAL)
+        before_status = git(repo, "status", "--porcelain")
+        out = self.out_path()
+        marker = self.marker_path()
+        args = self.touch_args(
+            self.valid_args(target="src/extra.py") + ["--in-place"], marker
+        )
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assert_marker_absent(marker, err)
+        self.assertEqual(rc, 2, err)
         self.assertFalse(os.path.exists(out), "proof written for an untracked target")
         # src/extra.py is untracked before the run, so compare to the pre-run status.
         self.assertEqual(git(repo, "status", "--porcelain"), before_status)

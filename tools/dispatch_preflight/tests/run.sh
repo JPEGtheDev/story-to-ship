@@ -1899,6 +1899,90 @@ test_check_readset() {
   assert_stderr_contains "arg good plus missing brief: stderr reason" "no such file"
 }
 
+# assert_empty_value_refusal LABEL SUB FLAG: the last run refused an empty
+# value for FLAG with exit status 2, empty stdout, the first stderr line
+# "dispatch-preflight: SUB: empty value for FLAG", and the usage block.
+assert_empty_value_refusal() {
+  local first
+  assert_status "$1: exit status" 2
+  assert_stdout_empty "$1: stdout"
+  first="$(printf '%s\n' "$RUN_STDERR" | head -n 1)"
+  assert_equals "$1: first stderr line" "$first" "dispatch-preflight: $2: empty value for $3"
+  assert_stderr_contains "$1: usage line" "usage: dispatch-preflight <subcommand> [options]"
+  assert_stderr_contains "$1: subcommands line" "subcommands:"
+}
+
+# test_empty_path_args: an empty value for --repo or --checkout on create and
+# clean is a usage error that changes no state. An absent --checkout and an
+# empty --branch keep their existing behavior.
+test_empty_path_args() {
+  local root="$SCRATCH/empty-path"
+  local elsewhere="$root/elsewhere"
+  local repo ok
+
+  mkdir -p "$elsewhere"
+
+  # create --repo "" run from inside the repository: refused, no worktree
+  # and no branch created.
+  repo="$root/create-empty-repo"
+  ignored_repo "$repo" ".worktrees/"
+  run_from "$repo" create zz --base HEAD --repo ""
+  assert_empty_value_refusal "create --repo empty, run inside repo" create --repo
+  ok=1
+  if ! worktree_gone "$repo" zz; then ok=0; fi
+  check "create --repo empty: worktree not created" "$ok" "$repo/.worktrees/agent-zz exists"
+  ok=1
+  if branch_exists "$repo" agent/zz; then ok=0; fi
+  check "create --repo empty: branch not created" "$ok" "branch agent/zz exists"
+
+  # clean --checkout "" with a valid --repo, both argument orders.
+  repo="$root/clean-empty-checkout"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --checkout "" --repo "$repo"
+  assert_empty_value_refusal "clean --checkout empty, --checkout first" clean --checkout
+  check_clean_intact "clean --checkout empty, --checkout first" "$repo" c1 agent/c1
+
+  repo="$root/clean-empty-checkout-last"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --repo "$repo" --checkout ""
+  assert_empty_value_refusal "clean --checkout empty, --repo first" clean --checkout
+  check_clean_intact "clean --checkout empty, --repo first" "$repo" c1 agent/c1
+
+  # clean --repo "" run from inside the repository: refused, worktree kept.
+  repo="$root/clean-empty-repo"
+  clean_fixture "$repo" c1
+  run_from "$repo" clean c1 --repo ""
+  assert_empty_value_refusal "clean --repo empty, run inside repo" clean --repo
+  check_clean_intact "clean --repo empty, run inside repo" "$repo" c1 agent/c1
+
+  # clean --repo "" with a valid --checkout: the empty --repo is refused.
+  repo="$root/clean-empty-repo-valid-checkout"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --repo "" --checkout "$repo"
+  assert_empty_value_refusal "clean --repo empty, valid --checkout" clean --repo
+  check_clean_intact "clean --repo empty, valid --checkout" "$repo" c1 agent/c1
+
+  # Pin: clean without --checkout still removes the worktree and branch.
+  repo="$root/pin-clean-no-checkout"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --repo "$repo"
+  check_clean_removed "pin: clean without --checkout" "$repo" c1 agent/c1
+
+  # Pin: create with no other flags still succeeds.
+  repo="$root/pin-create-plain"
+  ignored_repo "$repo" ".worktrees/"
+  run_from "$elsewhere" create zz2 --base HEAD --repo "$repo"
+  check_created "pin: create with no other flags" "$repo" zz2 agent/zz2
+
+  # Pin: an empty --branch is not part of this change; it still exits 1 and
+  # leaves the worktree and branch in place.
+  repo="$root/pin-clean-empty-branch"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --branch "" --repo "$repo"
+  assert_status "pin: clean --branch empty: exit status" 1
+  check_clean_intact "pin: clean --branch empty" "$repo" c1 agent/c1
+}
+
 # Test list: each test function name is appended here.
 TESTS=(
   test_dispatcher_usage
@@ -1912,6 +1996,7 @@ TESTS=(
   test_clean_admin_checkout
   test_check_prompt
   test_check_prompt_blank
+  test_empty_path_args
   test_check_readset
 )
 

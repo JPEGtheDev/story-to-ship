@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: stage2-follow-up-issue-doc-exemption
+context:
+  scaffold_script: scaffold.sh

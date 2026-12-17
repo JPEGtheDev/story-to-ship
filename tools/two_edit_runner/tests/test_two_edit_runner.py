@@ -377,6 +377,13 @@ class VerifyTest(VerifyTestCase):
         self.assertEqual(rc, 1, err)
         self.assertIn("target_path", err)
 
+    def test_target_path_with_leading_dot_slash_fails_by_name(self):
+        repo = self.make_repo()
+        proof = self.make_proof(repo, target_path="./src/calc.py")
+        rc, err = self.run_verify(proof, repo=repo)
+        self.assertEqual(rc, 1, err)
+        self.assertIn("target_path", err)
+
     def test_invalid_expect_fail_regex_exits_two(self):
         repo = self.make_repo()
         proof = self.make_proof(repo)
@@ -613,6 +620,25 @@ class RunTest(VerifyTestCase):
                     self.valid_args(target=target),
                 )
                 self.assertEqual(rc, 2, err)
+
+    def test_target_with_dot_or_empty_path_part_exits_two_naming_path_rule(self):
+        repo = self.make_check_repo()
+        targets = ["./src/calc.py", "src//calc.py", "src/./calc.py", "src/calc.py/"]
+        for target in targets:
+            with self.subTest(target=target):
+                out = self.out_path()
+                rc, err = self.run_runner(
+                    repo,
+                    out,
+                    self.make_tmp_dir(),
+                    self.valid_args(target=target),
+                )
+                self.assertEqual(rc, 2, err)
+                self.assertIn("--target", err)
+                self.assertIn("no . or empty parts", err)
+                self.assertFalse(
+                    os.path.exists(out), "proof written for a bad target path"
+                )
 
     def make_dir_symlink_repo(self):
         repo = self.make_check_repo()
@@ -1193,6 +1219,52 @@ class ManifestTest(VerifyTestCase):
         self.assertTrue(
             os.path.exists(marker), "rule glob did not match src/sub/deep.py"
         )
+
+    def test_empty_or_blank_test_cmd_exits_two_naming_test_cmd_and_writes_no_proof(
+        self,
+    ):
+        repo = self.make_manifest_repo()
+        marker = os.path.join(self.make_tmp_dir(), "py.ran")
+        manifest = self.write_manifest(
+            [{"glob": "src/*.py", "cmd": self.marker_cmd(marker)}]
+        )
+        for test_cmd in ["", "   "]:
+            with self.subTest(test_cmd=test_cmd):
+                out = self.out_path()
+                rc, err = self.run_runner(
+                    repo,
+                    out,
+                    self.make_tmp_dir(),
+                    self.manifest_args(manifest=manifest, test_cmd=test_cmd),
+                )
+                self.assertEqual(rc, 2, err)
+                self.assertIn("--test-cmd", err)
+                self.assertEqual(len(err.strip().splitlines()), 1, err)
+                self.assertFalse(
+                    os.path.exists(out), "proof written for an empty test command"
+                )
+        self.assertFalse(
+            os.path.exists(marker), "manifest command ran after empty --test-cmd"
+        )
+
+    def test_manifest_rule_with_empty_or_blank_cmd_exits_two_naming_manifest(self):
+        repo = self.make_manifest_repo()
+        for cmd in ["", "   "]:
+            with self.subTest(cmd=cmd):
+                out = self.out_path()
+                manifest = self.write_manifest([{"glob": "src/*.py", "cmd": cmd}])
+                rc, err = self.run_runner(
+                    repo,
+                    out,
+                    self.make_tmp_dir(),
+                    self.manifest_args(manifest=manifest),
+                )
+                self.assertEqual(rc, 2, err)
+                self.assertIn("manifest", err)
+                self.assertIn("cmd", err)
+                self.assertFalse(
+                    os.path.exists(out), "proof written for an empty manifest cmd"
+                )
 
     def test_invalid_manifests_exit_two_with_diagnostic_and_no_proof(self):
         repo = self.make_manifest_repo()

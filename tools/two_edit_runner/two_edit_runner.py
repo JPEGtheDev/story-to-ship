@@ -235,8 +235,11 @@ def dirty_errors(status_text: str) -> list:
 
 
 def target_path_problem(path: str):
-    if not path or os.path.isabs(path) or ".." in re.split(r"[\\/]", path):
+    parts = re.split(r"[\\/]", path)
+    if not path or os.path.isabs(path) or ".." in parts:
         return "must be a relative path with no .. parts"
+    if "" in parts or "." in parts:
+        return "must be a relative path with no . or empty parts"
     return None
 
 
@@ -436,6 +439,11 @@ def manifest_rules(path: str, data):
                 "manifest " + path + ": rule " + str(index)
                 + " must be an object with string glob and cmd"
             )
+        if not rule["cmd"].strip():
+            return None, (
+                "manifest " + path + ": rule " + str(index)
+                + " cmd must not be empty"
+            )
     return data["rules"], None
 
 
@@ -490,6 +498,8 @@ def option_problem(opts):
         return "no mutation source: give --replace-old with --replace-new, or --patch"
     if opts.replace_old == "":
         return "--replace-old must not be empty"
+    if opts.test_cmd is not None and not opts.test_cmd.strip():
+        return "--test-cmd must not be empty"
     if opts.timeout <= 0:
         return "--timeout must be a positive integer"
     if opts.expect_fail_regex is not None:

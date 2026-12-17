@@ -534,6 +534,19 @@ class RunTest(VerifyTestCase):
         )
         return result.returncode, result.stderr
 
+    def marker_path(self):
+        return os.path.join(self.make_tmp_dir(), "test-cmd-ran")
+
+    def touch_args(self, args, marker):
+        args[args.index("--test-cmd") + 1] = "touch " + shlex.quote(marker)
+        return args
+
+    def assert_marker_absent(self, marker, err):
+        self.assertFalse(
+            os.path.exists(marker),
+            "test command ran before the rejection: " + err,
+        )
+
     def test_valid_run_writes_proof_that_verifies(self):
         repo = self.make_check_repo()
         original_sha = sha256_file(os.path.join(repo, "src", "calc.py"))
@@ -655,11 +668,16 @@ class RunTest(VerifyTestCase):
         repo, outside_file = self.make_dir_symlink_repo()
         before = read_bytes(outside_file)
         out = self.out_path()
-        args = self.valid_args(target="dirlink/outside.txt") + extra
+        marker = self.marker_path()
+        args = self.touch_args(
+            self.valid_args(target="dirlink/outside.txt") + extra, marker
+        )
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assert_marker_absent(marker, err)
         self.assertEqual(rc, 2, err)
         self.assertEqual(read_bytes(outside_file), before, "outside file changed")
         self.assertFalse(os.path.exists(out), "proof written for a symlinked target")
+        self.assertEqual(git(repo, "status", "--porcelain"), "")
 
     def test_run_target_through_tracked_dir_symlink_exits_two_and_keeps_outside_file(
         self,
@@ -674,12 +692,17 @@ class RunTest(VerifyTestCase):
     def test_run_target_that_is_untracked_exits_two_and_writes_no_proof(self):
         repo = self.make_check_repo()
         write_file(os.path.join(repo, "src", "extra.py"), CALC_ORIGINAL)
+        before_status = git(repo, "status", "--porcelain")
         out = self.out_path()
-        args = self.valid_args(target="src/extra.py")
+        marker = self.marker_path()
+        args = self.touch_args(self.valid_args(target="src/extra.py"), marker)
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assert_marker_absent(marker, err)
         self.assertEqual(rc, 2, err)
         self.assertIn("not tracked", err)
         self.assertFalse(os.path.exists(out), "proof written for an untracked target")
+        # src/extra.py is untracked before the run, so compare to the pre-run status.
+        self.assertEqual(git(repo, "status", "--porcelain"), before_status)
 
     def test_out_whose_parent_folder_is_missing_exits_two(self):
         repo = self.make_check_repo()
@@ -1396,6 +1419,9 @@ class PatchInPlaceTest(VerifyTestCase):
     valid_args = RunTest.valid_args
     run_runner = RunTest.run_runner
     args_with_cmd = RunFailureTest.args_with_cmd
+    marker_path = RunTest.marker_path
+    touch_args = RunTest.touch_args
+    assert_marker_absent = RunTest.assert_marker_absent
 
     def write_patch(self, text):
         path = os.path.join(self.make_tmp_dir(), "change.patch")
@@ -1568,9 +1594,10 @@ class PatchInPlaceTest(VerifyTestCase):
         before_bytes = read_bytes(target)
         patch = self.write_patch(MODE_CHANGE_DIFF)
         out = self.out_path()
-        args = self.patch_args(patch)
-        args[args.index("--test-cmd") + 1] = "true"
+        marker = self.marker_path()
+        args = self.touch_args(self.patch_args(patch), marker)
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args + ["--in-place"])
+        self.assert_marker_absent(marker, err)
         self.assertEqual(rc, 2, err)
         self.assertIn("mode", err)
         self.assertFalse(os.path.exists(out), "proof written for a mode-change patch")
@@ -1590,8 +1617,10 @@ class PatchInPlaceTest(VerifyTestCase):
         before_bytes = read_bytes(target)
         patch = self.write_patch(symlink_swap_diff(victim))
         out = self.out_path()
-        args = self.patch_args(patch) + ["--in-place"]
+        marker = self.marker_path()
+        args = self.touch_args(self.patch_args(patch), marker) + ["--in-place"]
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assert_marker_absent(marker, err)
         self.assertEqual(rc, 2, err)
         self.assertIn("mode", err)
         self.assertFalse(os.path.exists(out), "proof written for a symlink-swap patch")
@@ -1608,9 +1637,10 @@ class PatchInPlaceTest(VerifyTestCase):
         before = self.snapshot(repo)
         patch = self.write_patch(symlink_swap_diff(victim))
         out = self.out_path()
-        rc, err = self.run_runner(
-            repo, out, self.make_tmp_dir(), self.patch_args(patch)
-        )
+        marker = self.marker_path()
+        args = self.touch_args(self.patch_args(patch), marker)
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assert_marker_absent(marker, err)
         self.assertEqual(rc, 2, err)
         self.assertIn("mode", err)
         self.assertFalse(os.path.exists(out), "proof written for a symlink-swap patch")
@@ -1622,9 +1652,10 @@ class PatchInPlaceTest(VerifyTestCase):
         before = self.snapshot(repo)
         patch = self.write_patch(RENAME_DIFF)
         out = self.out_path()
-        rc, err = self.run_runner(
-            repo, out, self.make_tmp_dir(), self.patch_args(patch)
-        )
+        marker = self.marker_path()
+        args = self.touch_args(self.patch_args(patch), marker)
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assert_marker_absent(marker, err)
         self.assertEqual(rc, 2, err)
         self.assertIn("rename", err)
         self.assertFalse(os.path.exists(out), "proof written for a rename patch")
@@ -1635,9 +1666,10 @@ class PatchInPlaceTest(VerifyTestCase):
         before = self.snapshot(repo)
         patch = self.write_patch(DELETE_MODE_DIFF)
         out = self.out_path()
-        rc, err = self.run_runner(
-            repo, out, self.make_tmp_dir(), self.patch_args(patch)
-        )
+        marker = self.marker_path()
+        args = self.touch_args(self.patch_args(patch), marker)
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assert_marker_absent(marker, err)
         self.assertEqual(rc, 2, err)
         self.assertIn("mode", err)
         self.assertFalse(os.path.exists(out), "proof written for a delete-mode patch")

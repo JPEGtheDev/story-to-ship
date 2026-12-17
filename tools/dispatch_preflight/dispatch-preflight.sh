@@ -3,6 +3,8 @@
 # Only routing lives here; each subcommand is implemented in its own function.
 
 set -u
+# cd must resolve relative paths from the current directory, never through the caller's CDPATH.
+unset CDPATH
 
 # die CODE MESSAGE: print MESSAGE to stderr and exit with CODE.
 die() {

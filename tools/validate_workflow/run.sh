@@ -296,9 +296,36 @@ extract_run() {
   ' "$2"
 }
 
-# prepare_tree: copy the tracked files of ROOT into TMP/tree once. The proof tree gets a private
-# .git whose objects come from the real store through alternates, so no object is copied and
-# a write in a proof tree never reaches the real store.
+# copy_git_dir GITDIR: give the proof tree a private .git, built from the absolute git dir
+# GITDIR of ROOT and its common git dir. It copies HEAD, index, config, packed-refs, refs and
+# shallow, and objects/info/alternates points at the common dir's objects. No object is copied,
+# so a write in a proof tree never reaches the real store.
+copy_git_dir() {
+  cgd_gitdir=$1
+  cgd_commondir=$(git -C "$ROOT" rev-parse --git-common-dir) || die "cannot find the git common dir"
+  case "$cgd_commondir" in
+    /*) ;;
+    *) cgd_commondir="$(cd -- "$ROOT" && pwd)/$cgd_commondir" ;;
+  esac
+  mkdir "$TMP/tree/.git" || die "cannot make the proof tree git dir"
+  cp "$cgd_gitdir/HEAD" "$TMP/tree/.git/HEAD" || die "cannot copy HEAD into the proof tree"
+  if [ -f "$cgd_gitdir/index" ]; then
+    cp "$cgd_gitdir/index" "$TMP/tree/.git/index" || die "cannot copy the index into the proof tree"
+  fi
+  cp "$cgd_commondir/config" "$TMP/tree/.git/config" || die "cannot copy the config into the proof tree"
+  if [ -f "$cgd_commondir/packed-refs" ]; then
+    cp "$cgd_commondir/packed-refs" "$TMP/tree/.git/packed-refs" || die "cannot copy packed-refs into the proof tree"
+  fi
+  cp -R "$cgd_commondir/refs" "$TMP/tree/.git/refs" || die "cannot copy the refs into the proof tree"
+  if [ -f "$cgd_commondir/shallow" ]; then
+    cp "$cgd_commondir/shallow" "$TMP/tree/.git/shallow" || die "cannot copy shallow into the proof tree"
+  fi
+  mkdir -p "$TMP/tree/.git/objects/info" || die "cannot make the proof tree objects dir"
+  printf '%s\n' "$cgd_commondir/objects" > "$TMP/tree/.git/objects/info/alternates" || die "cannot write alternates"
+}
+
+# prepare_tree: copy the tracked files of ROOT into TMP/tree once. When ROOT has a .git, the
+# tree also gets a private git dir (copy_git_dir).
 prepare_tree() {
   mkdir "$TMP/tree" || die "cannot make the proof tree"
   git -C "$ROOT" ls-files > "$TMP/tracked" || die "cannot list the tracked files"
@@ -307,27 +334,8 @@ prepare_tree() {
     mkdir -p "$TMP/tree/$(dirname -- "$f")" || die "cannot make a directory in the proof tree"
     cp -P "$ROOT/$f" "$TMP/tree/$f" || die "cannot copy $f into the proof tree"
   done < "$TMP/tracked"
-  if [ -e "$ROOT/.git" ] && gdir=$(git -C "$ROOT" rev-parse --absolute-git-dir 2> /dev/null); then
-    cdir=$(git -C "$ROOT" rev-parse --git-common-dir) || die "cannot find the git common dir"
-    case "$cdir" in
-      /*) ;;
-      *) cdir="$(cd -- "$ROOT" && pwd)/$cdir" ;;
-    esac
-    mkdir "$TMP/tree/.git" || die "cannot make the proof tree git dir"
-    cp "$gdir/HEAD" "$TMP/tree/.git/HEAD" || die "cannot copy HEAD into the proof tree"
-    if [ -f "$gdir/index" ]; then
-      cp "$gdir/index" "$TMP/tree/.git/index" || die "cannot copy the index into the proof tree"
-    fi
-    cp "$cdir/config" "$TMP/tree/.git/config" || die "cannot copy the config into the proof tree"
-    if [ -f "$cdir/packed-refs" ]; then
-      cp "$cdir/packed-refs" "$TMP/tree/.git/packed-refs" || die "cannot copy packed-refs into the proof tree"
-    fi
-    cp -R "$cdir/refs" "$TMP/tree/.git/refs" || die "cannot copy the refs into the proof tree"
-    if [ -f "$cdir/shallow" ]; then
-      cp "$cdir/shallow" "$TMP/tree/.git/shallow" || die "cannot copy shallow into the proof tree"
-    fi
-    mkdir -p "$TMP/tree/.git/objects/info" || die "cannot make the proof tree objects dir"
-    printf '%s\n' "$cdir/objects" > "$TMP/tree/.git/objects/info/alternates" || die "cannot write alternates"
+  if [ -e "$ROOT/.git" ] && pt_gitdir=$(git -C "$ROOT" rev-parse --absolute-git-dir 2> /dev/null); then
+    copy_git_dir "$pt_gitdir"
   fi
 }
 

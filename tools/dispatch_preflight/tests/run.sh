@@ -1929,10 +1929,10 @@ test_empty_path_args() {
   run_from "$repo" create zz --base HEAD --repo ""
   assert_empty_value_refusal "create --repo empty, run inside repo" create --repo
   ok=1
-  if ! worktree_gone "$repo" zz; then ok=0; fi
+  if worktree_gone "$repo" zz; then ok=0; fi
   check "create --repo empty: worktree not created" "$ok" "$repo/.worktrees/agent-zz exists"
   ok=1
-  if branch_exists "$repo" agent/zz; then ok=0; fi
+  if ! branch_exists "$repo" agent/zz; then ok=0; fi
   check "create --repo empty: branch not created" "$ok" "branch agent/zz exists"
 
   # clean --checkout "" with a valid --repo, both argument orders.

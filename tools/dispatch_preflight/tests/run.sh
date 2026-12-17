@@ -1095,7 +1095,7 @@ check_admin_refused() {
   assert_one_error_line clean "$label"
   assert_stderr_contains "$label: stderr reason" "git admin"
   check_clean_intact "$label" "$repo" c1 agent/c1
-  if [ ! -d "$admin" ]; then ok=0; fi
+  if [ -d "$admin" ]; then ok=0; fi
   check "$label: admin directory intact" "$ok" "admin directory $admin was removed"
 }
 

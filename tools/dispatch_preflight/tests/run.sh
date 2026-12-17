@@ -565,6 +565,40 @@ update_refs_skip_reason() {
   fi
 }
 
+# self_rebase_fixture DIR NAME: clean_fixture DIR NAME, then the worktree
+# agent-NAME commits twice on agent/NAME and rebases both commits with an
+# exec stop (-x false) after the first. The worktree stays mid-rebase on
+# agent/NAME with a clean tree. The main branch then fast-forwards to
+# agent/NAME, so the branch is merged into HEAD.
+self_rebase_fixture() {
+  local dir="$1" name="$2" wt
+  clean_fixture "$dir" "$name"
+  wt="$dir/.worktrees/agent-$name"
+  printf 'one\n' >"$wt/one.txt"
+  git -C "$wt" add one.txt
+  git -C "$wt" commit -q -m "first work"
+  printf 'two\n' >"$wt/two.txt"
+  git -C "$wt" add two.txt
+  git -C "$wt" commit -q -m "second work"
+  git -C "$wt" rebase -x false HEAD~2 >/dev/null 2>&1 || true
+  git -C "$dir" merge -q --ff-only "agent/$name"
+}
+
+# bare_common_fixture DIR NAME: DIR/bare.git is a bare repository holding
+# main. DIR/wt is a linked worktree on main, and DIR/wt/.worktrees/agent-NAME
+# is a linked worktree on agent/NAME. The bare common directory's
+# rebase-merge/head-name, written by hand, names refs/heads/agent/NAME.
+bare_common_fixture() {
+  local dir="$1" name="$2"
+  make_repo "$dir/seed"
+  git init -q --bare "$dir/bare.git"
+  git -C "$dir/seed" push -q "$dir/bare.git" HEAD:refs/heads/main
+  git -C "$dir/bare.git" worktree add -q "$dir/wt" main
+  git -C "$dir/wt" worktree add -q -b "agent/$name" "$dir/wt/.worktrees/agent-$name" HEAD
+  mkdir -p "$dir/bare.git/rebase-merge"
+  printf 'refs/heads/agent/%s\n' "$name" >"$dir/bare.git/rebase-merge/head-name"
+}
+
 # branch_exists REPO BRANCH: succeeds when refs/heads/BRANCH exists in REPO.
 branch_exists() {
   git -C "$1" rev-parse --verify -q "refs/heads/$2" >/dev/null 2>&1
@@ -801,6 +835,35 @@ test_clean() {
     if branch_exists "$repo" stack; then ok=0; fi
     check "branch named by an --update-refs rebase, --force-branch: branch stack intact" "$ok" "branch stack was removed"
   fi
+
+  # The worktree being cleaned is itself mid-rebase on its branch, stopped at
+  # an exec with a clean tree. Its private directory names agent/sr, but git
+  # removes that directory with the worktree, so the state is not a refusal.
+  repo="$root/self-rebase"
+  self_rebase_fixture "$repo" sr
+  ok=1
+  if [ -d "$(git -C "$repo/.worktrees/agent-sr" rev-parse --path-format=absolute --git-path rebase-merge)" ]; then ok=0; fi
+  check "self-rebase fixture: worktree is mid-rebase" "$ok" "no rebase-merge state in the worktree"
+  run_from "$elsewhere" clean sr --repo "$repo" --require-clean
+  check_clean_removed "worktree mid-rebase on its own branch" "$repo" sr agent/sr
+
+  # Bare common directory: its rebase-merge/head-name names agent/bc1, the
+  # branch of the cleaned worktree. A bare repository has no checkout, so
+  # that file is no worktree's state. Clean succeeds, and git deletes the
+  # branch once the worktree is gone.
+  repo="$root/bare-common"
+  bare_common_fixture "$repo" bc1
+  run_from "$elsewhere" clean bc1 --repo "$repo/wt"
+  assert_status "bare common directory naming the branch: exit status" 0
+  assert_stdout_equals "bare common directory naming the branch: stdout" \
+    "Removed worktree $(physical "$repo/wt")/.worktrees/agent-bc1 and branch agent/bc1"
+  assert_equals "bare common directory naming the branch: stderr" "$RUN_STDERR" ""
+  ok=1
+  if worktree_gone "$repo/wt" bc1; then ok=0; fi
+  check "bare common directory naming the branch: worktree removed" "$ok" "worktree directory still present"
+  ok=1
+  if ! branch_exists "$repo/bare.git" agent/bc1; then ok=0; fi
+  check "bare common directory naming the branch: branch deleted" "$ok" "branch agent/bc1 still present"
 
   # Upstream rule: agent/ub1 has an upstream at the first commit, and a second
   # commit merged into HEAD but not pushed. git branch -d compares with the

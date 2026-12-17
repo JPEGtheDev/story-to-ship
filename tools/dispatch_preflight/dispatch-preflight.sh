@@ -279,7 +279,9 @@ clean_parse() {
 }
 
 # clean_validate: every check that can fail. Runs before any change and sets
-# CLEAN_TOP, CLEAN_CHECKOUT, CLEAN_WORKTREE and CLEAN_BRANCH_NAME.
+# CLEAN_TOP, CLEAN_CHECKOUT, CLEAN_COMMON, CLEAN_WORKTREE, CLEAN_ADMIN and
+# CLEAN_BRANCH_NAME. It also sets the helper globals GIT_TOP (repo_top) and
+# BRANCH_RESOLVED (branch_resolve).
 clean_validate() {
   check_name clean "$CLEAN_NAME"
   repo_top clean "$CLEAN_REPO"
@@ -401,11 +403,14 @@ admin_worktree_path() {
 # from git's own directories: the common directory (the main checkout) and
 # every <common>/worktrees/<name>/, which exists even when the worktree's
 # directory is gone. The private directory of the worktree being cleaned is
-# skipped. The main checkout's directory is the common directory itself, so
-# it is not scanned again when it is the cleaned one.
+# skipped, even when it is mid-rebase on the branch: git removes it with the
+# worktree. The main checkout's directory is the common directory itself, so
+# it is not scanned again when it is the cleaned one. A bare repository has
+# no main checkout, so its common directory is never scanned.
 clean_check_states() {
   local admin
-  if [ "$CLEAN_ADMIN" != "$CLEAN_COMMON" ] && clean_admin_names_branch "$CLEAN_COMMON"; then
+  if [ "$(git -C "$CLEAN_COMMON" rev-parse --is-bare-repository 2>/dev/null)" != "true" ] &&
+    [ "$CLEAN_ADMIN" != "$CLEAN_COMMON" ] && clean_admin_names_branch "$CLEAN_COMMON"; then
     die 1 "clean: branch is in use by a rebase or bisect in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$(dirname -- "$CLEAN_COMMON")")"
   fi
   for admin in "$CLEAN_COMMON"/worktrees/*/; do

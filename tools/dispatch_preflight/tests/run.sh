@@ -1015,6 +1015,48 @@ test_clean() {
   check_clean_intact "no such branch" "$repo" nb agent/nb
 }
 
+# test_clean_cdpath: an exported CDPATH must not change what clean resolves
+# for a relative --checkout, and must not add cd output to create or clean.
+# Each CDPATH is set on one call only, through a prefix assignment.
+test_clean_cdpath() {
+  local root="$SCRATCH/cdpath"
+  local repo cdp
+
+  mkdir -p "$root"
+
+  # The relative checkout .worktrees/agent-c1 is the cleaned worktree itself.
+  # CDPATH names a plain folder of the same relative path. The guard must
+  # resolve the checkout from the repository top, refuse, and change nothing.
+  repo="$root/clean-refuse"
+  ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" worktree add -q -b agent/c1 "$repo/.worktrees/agent-c1" HEAD
+  cdp="$root/clean-refuse-cdpath"
+  mkdir -p "$cdp/.worktrees/agent-c1"
+  CDPATH="$cdp" run_from "$repo" clean c1 --checkout .worktrees/agent-c1 --repo "$repo"
+  assert_status "CDPATH relative checkout inside the cleaned worktree: exit status" 1
+  assert_stdout_empty "CDPATH relative checkout inside the cleaned worktree: stdout"
+  assert_stderr_contains "CDPATH relative checkout inside the cleaned worktree: stderr" \
+    "cleaned worktree or inside it"
+  check_clean_intact "CDPATH relative checkout inside the cleaned worktree" "$repo" c1 agent/c1
+
+  # create with a relative --repo under CDPATH: a plain folder named repo-rel
+  # sits in CDPATH, and the worktree must still land in the real repo-rel.
+  repo="$root/create-top/repo-rel"
+  ignored_repo "$repo" ".worktrees/"
+  cdp="$root/create-cdpath"
+  mkdir -p "$cdp/repo-rel"
+  CDPATH="$cdp" run_from "$root/create-top" create zz --base HEAD --repo repo-rel
+  check_created "CDPATH relative --repo create" "$repo" zz agent/zz
+
+  # A normal clean under CDPATH: no cd output on stdout beyond the removal line.
+  repo="$root/clean-normal"
+  clean_fixture "$repo" n2
+  cdp="$root/clean-normal-cdpath"
+  mkdir -p "$cdp"
+  CDPATH="$cdp" run_from "$repo" clean n2 --repo . --checkout .
+  check_clean_removed "CDPATH normal clean" "$repo" n2 agent/n2
+}
+
 # test_check_prompt: the check-prompt subcommand against the prompt contract.
 # Fixtures are written into SCRATCH/prompt; the real repository is untouched.
 test_check_prompt() {
@@ -1693,6 +1735,7 @@ TESTS=(
   test_create_default_base
   test_create_failure_after_validation
   test_clean
+  test_clean_cdpath
   test_check_prompt
   test_check_readset
 )

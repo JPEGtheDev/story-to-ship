@@ -1,8 +1,9 @@
 """Read-only pre-PR check CLI: argument parsing, exit 2 preconditions, changed-file summary,
 the open-marker scan, the hygiene scan (hard classes, campaign-tag warnings and the
 bare-doc-name-exempt count), the scan note for uncommitted edits, and the conventional
-commit check on the commit subjects and the optional PR title, and the DoD (Definition of Done) canon parse
-(absent state, malformed causes and the stale-taxonomy comparison)."""
+commit check on the commit subjects and the optional PR title, and the DoD (Definition of
+Done) canon: the parse (absent state, malformed causes), the layer listing with trigger
+status, the stale-taxonomy comparison and the uncommitted-canon warning."""
 
 import argparse
 import fnmatch
@@ -59,6 +60,12 @@ RULING_FORMS = (
     re.compile(rb"CONDITIONAL \| trigger: \S.*"),
     re.compile(rb"N/A \| category: (target-absent|covered-elsewhere|repo-ruled-N/A)( \| .*)?"),
 )
+CONDITIONAL_PREFIX = b"CONDITIONAL | trigger: "
+PATH_TRIGGER_RE = re.compile(rb"diff modifies any file under (\S+)")
+TRIGGER_TYPE_RE = re.compile(rb"\b(" + b"|".join(COMMIT_TYPES) + rb"):")
+SUBJECT_TYPE_RE = re.compile(rb"([a-z]+)(\([^)]*\))?!?: ")
+EXTERNAL_RE = re.compile(rb"\b(issues?|labels?|titles?|spikes?|research|GitHub)\b", re.IGNORECASE)
+UNCOMMITTED_LINE = "DOD: warning: canon has uncommitted or untracked edits; checks read the head commit"
 
 
 def git(repo, *args):
@@ -361,10 +368,14 @@ def ruling_problems(body):
     return reasons
 
 
-def canon_problems(data):
-    """(malformed reasons, canon stamp number or None) for the canon bytes."""
+def canon_body(data):
+    """The canon lines after the frontmatter fences."""
     lines = data.split(b"\n")
-    body = lines[frontmatter_end(lines):]
+    return lines[frontmatter_end(lines):]
+
+
+def canon_problems(body):
+    """(malformed reasons, canon stamp number or None) for the canon body lines."""
     reasons, number = stamp_problems(body)
     return reasons + ruling_problems(body), number
 
@@ -384,17 +395,82 @@ def taxonomy_bytes(repo, head, taxonomy_path):
     return head_blob(repo, head, TAXONOMY_REL)
 
 
-def dod_report(repo, head, taxonomy_path):
-    """(findings, notes, absent) for the DoD canon read from the head commit. An explicit
-    taxonomy path is read from the file system; the default taxonomy comes from head."""
+def ruling_entries(body):
+    """The text after the layer key for each ruling line, with indented continuation
+    lines joined onto the ruling before them."""
+    entries = []
+    for raw in body:
+        line = raw.rstrip()
+        if line.startswith(b"- "):
+            entries.append(line[2:])
+        elif line.startswith(b"  ") and entries and line.strip():
+            entries[-1] += b" " + line.strip()
+    return entries
+
+
+def carried_types(subjects):
+    """Commit types (bytes) that the subjects carry, e.g. feat for 'feat(scope)!: text'."""
+    found = set()
+    for subject in subjects:
+        match = SUBJECT_TYPE_RE.match(subject)
+        if match is not None:
+            found.add(match.group(1))
+    return found
+
+
+def trigger_status(trigger, names, types):
+    """FIRED, NOT_FIRED or MANUAL_CHECK for one conditional trigger text. A path prefix fires
+    when a changed or deleted name starts with it; a commit type fires when a carried type
+    matches. Any external-state words make an unfired trigger MANUAL_CHECK."""
+    prefixes = [prefix.decode("ascii") for prefix in PATH_TRIGGER_RE.findall(trigger)]
+    wanted = TRIGGER_TYPE_RE.findall(trigger)
+    fired = any(name.startswith(prefix) for prefix in prefixes for name in names)
+    if fired or any(kind in types for kind in wanted):
+        return "FIRED"
+    if EXTERNAL_RE.search(trigger) or not (prefixes or wanted):
+        return "MANUAL_CHECK"
+    return "NOT_FIRED"
+
+
+def canon_layers(body, names, types):
+    """(always keys, conditional [(key, status)]) from the ruling lines; N/A layers are
+    not listed."""
+    always, conditional = [], []
+    for entry in ruling_entries(body):
+        key, _, rest = entry.partition(b": ")
+        if rest == b"ALWAYS":
+            always.append(plain(key))
+        elif rest.startswith(CONDITIONAL_PREFIX):
+            status = trigger_status(rest[len(CONDITIONAL_PREFIX):], names, types)
+            conditional.append((plain(key), status))
+    return always, conditional
+
+
+def canon_uncommitted(repo):
+    """True when git status lists the canon as modified, staged or untracked."""
+    return git(repo, "status", "--porcelain", "--", CANON_REL).stdout.strip() != b""
+
+
+def dod_report(repo, head, taxonomy_path, names, pairs, title):
+    """(findings, notes, absent, warned, layers) for the DoD canon read from the head commit.
+    An explicit taxonomy path is read from the file system; the default taxonomy comes from
+    head. warned is True for a stale stamp or an uncommitted canon (strict-only exit 1)."""
+    notes, warned = [], False
+    if canon_uncommitted(repo):
+        notes.append(UNCOMMITTED_LINE)
+        warned = True
     canon = head_blob(repo, head, CANON_REL)
     if canon is None:
-        return [], [], True
-    reasons, canon_number = canon_problems(canon)
+        return [], notes, True, warned, ([], [])
+    body = canon_body(canon)
+    subjects = [subject for _, subject in pairs]
+    if title is not None:
+        subjects.append(os.fsencode(title))
+    layers = canon_layers(body, names, carried_types(subjects))
+    reasons, canon_number = canon_problems(body)
     findings = [{"class": "malformed", "reason": reason} for reason in reasons]
-    notes = []
     if canon_number is None:
-        return findings, notes, False
+        return findings, notes, False, warned, layers
     taxonomy = taxonomy_bytes(repo, head, taxonomy_path)
     number = None if taxonomy is None else taxonomy_number(taxonomy)
     if number is None:
@@ -405,7 +481,10 @@ def dod_report(repo, head, taxonomy_path):
             "reason": "canon stamp v%d is newer than taxonomy stamp v%d"
             % (canon_number, number),
         })
-    return findings, notes, False
+    elif canon_number < number:
+        notes.append("DOD-STALE: canon v%d behind taxonomy v%d" % (canon_number, number))
+        warned = True
+    return findings, notes, False, warned, layers
 
 
 def is_warn(hit):
@@ -423,13 +502,14 @@ def hygiene_status(hits, exempt):
     return "warn" if hits or exempt else "pass"
 
 
-def exit_code(todo_hits, hygiene_hits, strict, body_hard=(), commit_hits=(), dod_hits=()):
+def exit_code(todo_hits, hygiene_hits, strict, body_hard=(), commit_hits=(), dod_hits=(),
+              dod_warn=False):
     """1 on any open marker, hard hygiene hit, hard PR body hit, commit rule hit or DoD
-    malformed cause; under strict also on any campaign-tag hit."""
+    malformed cause; under strict also on any campaign-tag hit or DoD warning."""
     hard = (bool(hard_hits(hygiene_hits)) or bool(body_hard) or bool(commit_hits)
             or bool(dod_hits))
     campaign = any(is_warn(hit) for hit in hygiene_hits)
-    return 1 if (todo_hits or hard or (strict and campaign)) else 0
+    return 1 if (todo_hits or hard or (strict and (campaign or dod_warn))) else 0
 
 
 def finding_line(hit):
@@ -462,10 +542,13 @@ def summary_lines(changed, deleted):
 
 
 def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code,
-                  body=None, plan=None, commits=(0, [], None), dod_findings=()):
+                  body=None, plan=None, commits=(0, [], None), dod_findings=(),
+                  layers=([], []), dod_warned=False):
     """code is the exit code main computed; body is None (skipped) or (hard, review);
     plan is None (not given) or a hit list; commits is (count, hits, title); dod_findings
-    is the list of DOD-MALFORMED causes (empty when the canon is absent or valid)."""
+    is the list of DOD-MALFORMED causes (empty when the canon is absent or valid); layers
+    is (always keys, conditional (key, status) pairs); dod_warned marks a stale or
+    uncommitted canon warning."""
     summary = {
         "name": "changed-files",
         "status": "pass",
@@ -504,13 +587,18 @@ def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code
     }
     dod_check = {
         "name": "dod",
-        "status": "fail" if dod_findings else "pass",
+        "status": "fail" if dod_findings else ("warn" if dod_warned else "pass"),
         "findings": list(dod_findings),
     }
+    always, conditional = layers
     return {
         "exit": code,
         "checks": [summary, todo, hygiene, pr_body, plan_check, commit_check, dod_check],
         "notes": notes,
+        "dod": {
+            "always": always,
+            "conditional": [{"key": key, "status": status} for key, status in conditional],
+        },
     }
 
 
@@ -580,20 +668,26 @@ def print_commit_report(commits):
 
 
 def print_dod_report(dod):
-    """dod is (findings, notes, absent): the absent line or the skip notes, then the check
-    verdict and one DOD-MALFORMED line per cause."""
-    findings, notes, absent = dod
+    """dod is (findings, notes, absent, warned, layers): the absent line, the notes, the
+    layer lines, then the check verdict and one DOD-MALFORMED line per cause."""
+    findings, notes, absent, warned, (always, conditional) = dod
     if absent:
         print(ABSENT_LINE)
     for line in notes:
         print(line)
-    print("CHECK dod: %s" % ("FAIL" if findings else "ok"))
+    for key in always:
+        print("DOD ALWAYS: " + key)
+    for key, status in conditional:
+        print("DOD CONDITIONAL %s: %s" % (key, status))
+    verdict = "FAIL" if findings else ("warn" if warned else "ok")
+    print("CHECK dod: %s" % verdict)
     for hit in findings:
         print("DOD-MALFORMED: " + hit["reason"])
 
 
 def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
-                      body=None, plan=None, commits=(0, [], None), dod=((), (), False)):
+                      body=None, plan=None, commits=(0, [], None),
+                      dod=((), (), False, False, ([], []))):
     for line in summary_lines(changed, deleted):
         print(line)
     print("CHECK todo-scan: %s" % ("FAIL" if todo_hits else "ok"))
@@ -634,13 +728,15 @@ def main(argv):
         plan = plan_promise_hits(args.plan, read_file(args.plan))
     pairs = commit_subjects(args.repo, base, args.head)
     commits = (len(pairs), commit_findings(pairs, args.pr_title), args.pr_title)
-    dod = dod_report(args.repo, args.head, args.taxonomy)
+    names = [name for name, _, _ in entries]
+    dod = dod_report(args.repo, args.head, args.taxonomy, names, pairs, args.pr_title)
     body_hard = [] if body is None else body[0]
-    code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard, commits[1], dod[0])
+    code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard, commits[1], dod[0],
+                     dod_warn=dod[3])
     if args.json:
         envelope = json_envelope(
             changed, deleted, todo_hits, hygiene_hits, exempt, notes + dod[1], code,
-            body, plan, commits, dod[0],
+            body, plan, commits, dod[0], dod[4], dod_warned=dod[3],
         )
         print(json.dumps(envelope))
     else:

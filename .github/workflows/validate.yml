@@ -1801,6 +1801,24 @@ jobs:
           sh skills/running-a-sprint/scripts/tests/run.sh
           echo "[+] running-a-sprint script tests pass"
 
+      - name: Run Antigravity hook dispatcher unit tests
+        run: |
+          python3 -B -m unittest discover -s hooks/agy/tests -p 'test_*.py'
+          echo "[+] Antigravity hook dispatcher unit tests pass"
+
+      - name: Run eval runner unit tests
+        run: |
+          python3 -B -m unittest discover -s tools/eval_runner/tests -p 'test_*.py'
+          echo "[+] eval runner unit tests pass"
+
+      - name: Run Antigravity dogfood script tests
+        run: |
+          set -e
+          bash tools/agy_dogfood/test-validate.sh
+          bash tools/agy_dogfood/test-eval-runner.sh
+          bash tools/agy_dogfood/test-eval-grader.sh
+          echo "[+] Antigravity dogfood script tests pass"
+
   workflow-guard:
     runs-on: ubuntu-latest
     permissions:

@@ -1392,7 +1392,7 @@ make_base "$repo" 1
 use_head "$repo"
 mkdir -p "$TMP/lifetime-tmp" || exit 2
 # Act
-count_cmd="ls -d \"\$TMPDIR\"/*/control.*/ \"\$TMPDIR\"/*/fail.*/ 2> /dev/null | wc -l"
+count_cmd="{ ls -d \"\$TMPDIR\"/*/control.*/ \"\$TMPDIR\"/*/fail.*/ 2> /dev/null || true; } | wc -l"
 tl_body=$(printf '%s >> %s; %s' "$count_cmd" "$log" "$PROBE_CHECK")
 blocks=$(for tl_n in 1 2 3 4 5 6; do step_block "Probe T$tl_n" "$tl_body"; done)
 add_steps_first "$repo" "$blocks"

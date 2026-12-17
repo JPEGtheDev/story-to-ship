@@ -438,7 +438,8 @@ apply_mode() {
 # run_one_proof N STEP ENVS TARGET MODE TEXT ADDTEXT: the work of proof N, run in a worker. It prints
 # the PROOF ok line or the FINDING lines to standard output. A die exits the worker with 2.
 # finding() counts are lost in the worker, so run_proofs counts the FINDING lines of each result.
-# The worker removes its trees when it ends.
+# The worker removes its trees when it ends normally or returns early; after a die the trees stay
+# until the cleanup of run.sh removes the temporary directory at exit.
 run_one_proof() {
   n=$1 step=$2 envs=$3 target=$4 mode=$5 text=$6 addtext=$7
   body=$TMP/body.$n.sh

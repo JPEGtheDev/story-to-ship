@@ -518,6 +518,9 @@ run_proofs() {
   done
   RUNNING=
 
+  # Replay in list order. A proof whose rc or out file cannot be read left no result: die, exit 2.
+  # res.N.out is read twice on purpose: the first cat only proves it reads, the second prints it,
+  # because command substitution would strip the trailing newlines of the output.
   i=1
   while [ "$i" -le "$n" ]; do
     rp_rc=$(cat "$TMP/res.$i.rc") || die "proof $i left no result"

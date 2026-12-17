@@ -503,6 +503,18 @@ class RunTest(VerifyTestCase):
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), self.valid_args())
         self.assertEqual(rc, 2, err)
 
+    def test_zero_timeout_exits_two(self):
+        repo = self.make_check_repo()
+        args = self.valid_args() + ["--timeout", "0"]
+        rc, err = self.run_runner(repo, self.out_path(), self.make_tmp_dir(), args)
+        self.assertEqual(rc, 2, err)
+
+    def test_negative_timeout_exits_two(self):
+        repo = self.make_check_repo()
+        args = self.valid_args() + ["--timeout", "-1"]
+        rc, err = self.run_runner(repo, self.out_path(), self.make_tmp_dir(), args)
+        self.assertEqual(rc, 2, err)
+
     def test_mutation_source_must_be_exactly_one(self):
         repo = self.make_check_repo()
         patch_dir = self.make_tmp_dir()

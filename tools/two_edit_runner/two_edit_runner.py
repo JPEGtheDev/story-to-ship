@@ -456,6 +456,8 @@ def option_problem(opts):
         return "no mutation source: give --replace-old with --replace-new, or --patch"
     if opts.replace_old == "":
         return "--replace-old must not be empty"
+    if opts.timeout <= 0:
+        return "--timeout must be a positive integer"
     if opts.expect_fail_regex is not None:
         try:
             re.compile(opts.expect_fail_regex)

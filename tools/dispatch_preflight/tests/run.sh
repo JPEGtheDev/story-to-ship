@@ -1083,6 +1083,77 @@ test_runner_cdpath() {
   check "runner under CDPATH: last line reports 0 failed" "$ok" "last line was [$last]"
 }
 
+# check_admin_refused LABEL REPO: after a refused clean of agent-c1 whose
+# --checkout is a git admin directory, the run exited 2 with empty stdout and
+# one error line naming the git admin directory, and the worktree directory,
+# its admin directory and branch agent/c1 are all still in place.
+check_admin_refused() {
+  local label="$1" repo="$2" admin ok=1
+  admin="$(physical "$repo")/.git/worktrees/agent-c1"
+  assert_status "$label: exit status" 2
+  assert_stdout_empty "$label: stdout"
+  assert_one_error_line clean "$label"
+  assert_stderr_contains "$label: stderr reason" "git admin"
+  check_clean_intact "$label" "$repo" c1 agent/c1
+  if [ ! -d "$admin" ]; then ok=0; fi
+  check "$label: admin directory intact" "$ok" "admin directory $admin was removed"
+}
+
+# test_clean_admin_checkout: clean refuses a --checkout that is a git admin
+# directory (or a path inside one), exits 2 and changes nothing. A checkout
+# that is a plain non-git directory still exits 1.
+test_clean_admin_checkout() {
+  local root="$SCRATCH/clean-admin"
+  local elsewhere="$SCRATCH/elsewhere"
+  local repo admin plain
+
+  mkdir -p "$root" "$elsewhere"
+
+  # (1) absolute admin path.
+  repo="$root/abs"
+  clean_fixture "$repo" c1
+  admin="$(physical "$repo")/.git/worktrees/agent-c1"
+  run_from "$elsewhere" clean c1 --repo "$repo" --checkout "$admin"
+  check_admin_refused "admin absolute path" "$repo"
+
+  # (2) relative admin path, run from the repository.
+  repo="$root/rel"
+  clean_fixture "$repo" c1
+  run_from "$repo" clean c1 --repo "$repo" --checkout .git/worktrees/agent-c1
+  check_admin_refused "admin relative path" "$repo"
+
+  # (3) absolute admin path with a trailing slash.
+  repo="$root/slash"
+  clean_fixture "$repo" c1
+  admin="$(physical "$repo")/.git/worktrees/agent-c1"
+  run_from "$elsewhere" clean c1 --repo "$repo" --checkout "$admin/"
+  check_admin_refused "admin path with trailing slash" "$repo"
+
+  # (4) a sub-path inside the admin directory.
+  repo="$root/sub"
+  clean_fixture "$repo" c1
+  admin="$(physical "$repo")/.git/worktrees/agent-c1"
+  mkdir -p "$admin/logs"
+  run_from "$elsewhere" clean c1 --repo "$repo" --checkout "$admin/logs"
+  check_admin_refused "admin sub-path" "$repo"
+
+  # (5) the admin directory of a different worktree, agent-c2, while agent-c1
+  # is the one cleaned.
+  repo="$root/other"
+  clean_fixture "$repo" c1
+  git -C "$repo" worktree add -q -b agent/c2 "$repo/.worktrees/agent-c2" HEAD
+  run_from "$elsewhere" clean c1 --repo "$repo" --checkout "$(physical "$repo")/.git/worktrees/agent-c2"
+  check_admin_refused "admin of another worktree" "$repo"
+
+  # A plain non-git directory as the checkout keeps the exit-1 refusal.
+  repo="$root/plain"
+  clean_fixture "$repo" c1
+  plain="$root/plain-dir"
+  mkdir -p "$plain"
+  expect_clean_failure "plain directory checkout still exit 1" 1 "checkout is not a worktree of repo" \
+    "$repo" c1 --repo "$repo" --checkout "$plain"
+}
+
 # test_check_prompt: the check-prompt subcommand against the prompt contract.
 # Fixtures are written into SCRATCH/prompt; the real repository is untouched.
 test_check_prompt() {
@@ -1763,6 +1834,7 @@ TESTS=(
   test_clean
   test_clean_cdpath
   test_runner_cdpath
+  test_clean_admin_checkout
   test_check_prompt
   test_check_readset
 )

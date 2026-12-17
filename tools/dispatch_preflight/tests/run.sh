@@ -7,6 +7,9 @@
 # shellcheck disable=SC2317
 set -u
 
+# The runner must locate itself from the current directory, never through the
+# caller's CDPATH (an exported CDPATH would make cd pick a same-named folder).
+unset CDPATH
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT_UNDER_TEST="$SCRIPT_DIR/../dispatch-preflight.sh"
 
@@ -1057,6 +1060,29 @@ test_clean_cdpath() {
   check_clean_removed "CDPATH normal clean" "$repo" n2 agent/n2
 }
 
+# test_runner_cdpath: the runner must find its own directory when the caller
+# exports a CDPATH that holds a folder named tests. The nested run uses
+# DP_NESTED=1, so only test_dispatcher_usage runs inside it.
+test_runner_cdpath() {
+  local cdp="$SCRATCH/runner-cdpath"
+  local out status last
+
+  mkdir -p "$cdp/tests"
+  out="$(cd "$SCRIPT_DIR/.." && CDPATH="$cdp" DP_NESTED=1 bash tests/run.sh 2>/dev/null)"
+  status=$?
+  last="$(printf '%s\n' "$out" | tail -n 1)"
+
+  RUN_STATUS=$status
+  RUN_STDOUT="$out"
+  assert_status "runner under CDPATH: exit status" 0
+
+  local ok=1
+  case "$last" in
+    *" 0 failed") ok=0 ;;
+  esac
+  check "runner under CDPATH: last line reports 0 failed" "$ok" "last line was [$last]"
+}
+
 # test_check_prompt: the check-prompt subcommand against the prompt contract.
 # Fixtures are written into SCRATCH/prompt; the real repository is untouched.
 test_check_prompt() {
@@ -1736,9 +1762,16 @@ TESTS=(
   test_create_failure_after_validation
   test_clean
   test_clean_cdpath
+  test_runner_cdpath
   test_check_prompt
   test_check_readset
 )
+
+# DP_NESTED=1 runs only test_dispatcher_usage. The CDPATH test sets it on one
+# nested call to keep that run short; it is never set in a normal run.
+if [ "${DP_NESTED:-}" = "1" ]; then
+  TESTS=(test_dispatcher_usage)
+fi
 
 for test_name in "${TESTS[@]}"; do
   "$test_name"

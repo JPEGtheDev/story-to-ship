@@ -339,15 +339,60 @@ clean_check_clean() {
   fi
 }
 
+# clean_state_names_branch GITDIR: succeed when a rebase or a bisect recorded in
+# GITDIR started from CLEAN_BRANCH_NAME. The state files are read as plain
+# files; a file that is absent names nothing.
+clean_state_names_branch() {
+  local gitdir="$1" state value
+  for state in rebase-merge/head-name rebase-apply/head-name; do
+    if [ -f "$gitdir/$state" ]; then
+      value=""
+      IFS= read -r value <"$gitdir/$state" || true
+      if [ "$value" = "refs/heads/$CLEAN_BRANCH_NAME" ]; then
+        return 0
+      fi
+    fi
+  done
+  if [ -f "$gitdir/BISECT_START" ]; then
+    value=""
+    IFS= read -r value <"$gitdir/BISECT_START" || true
+    if [ "$value" = "$CLEAN_BRANCH_NAME" ]; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
+# clean_check_states: the branch must not be the one a rebase or a bisect in
+# another worktree started from. git branch -d and -D refuse it, and
+# %(worktreepath) does not show it (HEAD is detached), so the state files are
+# read here. The worktree being cleaned is skipped; a worktree whose directory
+# is gone is skipped too.
+clean_check_states() {
+  local path phys gitdir
+  while IFS= read -r path; do
+    phys="$(cd "$path" 2>/dev/null && pwd -P)" || continue
+    if [ "$phys" = "$CLEAN_WORKTREE" ]; then
+      continue
+    fi
+    gitdir="$(git -C "$phys" rev-parse --absolute-git-dir 2>/dev/null)" || continue
+    if clean_state_names_branch "$gitdir"; then
+      die 1 "clean: branch is in use by a rebase or bisect in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$phys")"
+    fi
+  done < <(git -C "$CLEAN_CHECKOUT" worktree list --porcelain | sed -n 's/^worktree //p')
+}
+
 # clean_check_elsewhere: the branch must not be checked out in another
-# worktree. git branch -d and -D both refuse that, with or without
-# --force-branch, so the refusal is made here, before any change.
+# worktree, nor be the start of a rebase or bisect in another worktree. git
+# branch -d and -D both refuse those, with or without --force-branch, so the
+# refusal is made here, before any change.
 clean_check_elsewhere() {
   local where
   where="$(git -C "$CLEAN_CHECKOUT" for-each-ref --format='%(worktreepath)' "refs/heads/$CLEAN_BRANCH_NAME")"
   if [ -n "$where" ] && [ "$where" != "$CLEAN_WORKTREE" ]; then
     die 1 "clean: branch is checked out in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$where")"
   fi
+  clean_check_states
 }
 
 # clean_check_merged: unless --force-branch, the branch tip must be an
@@ -456,6 +501,8 @@ check_validate() {
   fi
   for path in "${CHECK_FILES[@]}"; do
     check_path check-prompt "$path"
+  done
+  for path in "${CHECK_FILES[@]}"; do
     check_readable check-prompt 1 "$path"
   done
 }
@@ -618,8 +665,10 @@ readset_load() {
 }
 
 # readset_validate: every argument error, checked before any file is read
-# for matching. Order: missing flags, then the file checks (paths file first,
-# briefs in command-line order), then the empty paths file check.
+# for matching. Order: missing flags, then existence (paths file first, briefs
+# in command-line order), then readability in the same order, so a missing
+# file always gets its exit 2 before an unreadable one gets its exit 1 or 2.
+# Then the empty paths file check.
 readset_validate() {
   local brief
   if [ "$READSET_HAS_PATHS" -eq 0 ]; then
@@ -629,9 +678,11 @@ readset_validate() {
     die 2 "check-readset: missing --brief"
   fi
   check_path check-readset "$READSET_PATHS_FILE"
-  check_readable check-readset 2 "$READSET_PATHS_FILE"
   for brief in "${READSET_BRIEFS[@]}"; do
     check_path check-readset "$brief"
+  done
+  check_readable check-readset 2 "$READSET_PATHS_FILE"
+  for brief in "${READSET_BRIEFS[@]}"; do
     check_readable check-readset 1 "$brief"
   done
   readset_load "$READSET_PATHS_FILE"

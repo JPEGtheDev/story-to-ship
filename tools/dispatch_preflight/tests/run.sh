@@ -504,6 +504,24 @@ ignored_fixture() {
   printf 'x\n' >"$1/.worktrees/agent-$2/ignored.log"
 }
 
+# rebase_fixture DIR NAME BACKEND: clean_fixture DIR NAME, then branch feat
+# and the main branch both change seed.txt, and feat is rebased onto the main
+# branch with BACKEND (--merge or --apply). The rebase stops at a conflict, so
+# DIR stays mid-rebase with HEAD detached and feat as the rebase's head name.
+rebase_fixture() {
+  local dir="$1" name="$2" backend="$3" main
+  clean_fixture "$dir" "$name"
+  main="$(git -C "$dir" branch --show-current)"
+  git -C "$dir" checkout -q -b feat
+  printf 'feat\n' >"$dir/seed.txt"
+  git -C "$dir" commit -q -am "feat change"
+  git -C "$dir" checkout -q "$main"
+  printf 'main\n' >"$dir/seed.txt"
+  git -C "$dir" commit -q -am "main change"
+  git -C "$dir" checkout -q feat
+  git -C "$dir" rebase "$backend" "$main" >/dev/null 2>&1 || true
+}
+
 # branch_exists REPO BRANCH: succeeds when refs/heads/BRANCH exists in REPO.
 branch_exists() {
   git -C "$1" rev-parse --verify -q "refs/heads/$2" >/dev/null 2>&1
@@ -554,7 +572,7 @@ expect_clean_failure() {
 test_clean() {
   local root="$SCRATCH/clean"
   local elsewhere="$SCRATCH/elsewhere"
-  local repo other plain notrepo plain_status plain_gone clean_gone
+  local repo other plain notrepo plain_status plain_gone clean_gone seed
 
   mkdir -p "$root" "$elsewhere"
 
@@ -656,6 +674,46 @@ test_clean() {
   expect_clean_failure "branch checked out in another worktree, --force-branch" 1 "checked out in another worktree" \
     "$repo" ce1 --branch "$ce_main" --repo "$repo" --force-branch
   check_clean_intact "branch checked out in another worktree, --force-branch" "$repo" ce1 "$ce_main"
+
+  # Branch mid-rebase in the main checkout: feat is the branch the rebase
+  # started from, and HEAD is detached, so %(worktreepath) does not show it.
+  # Clean refuses before any change, with and without --force-branch. The
+  # path has a space, so the refusal line must name it whole, quoted by %q.
+  repo="$root/rebase in progress/repo"
+  rebase_fixture "$repo" rb1 --merge
+  expect_clean_failure "branch mid-rebase in another worktree" 1 "in use by a rebase or bisect" \
+    "$repo" rb1 --branch feat --repo "$repo"
+  assert_stderr_contains "branch mid-rebase in another worktree: stderr names path" \
+    "rebase\\ in\\ progress/repo"
+  check_clean_intact "branch mid-rebase in another worktree" "$repo" rb1 feat
+  expect_clean_failure "branch mid-rebase in another worktree, --force-branch" 1 \
+    "in use by a rebase or bisect" "$repo" rb1 --branch feat --repo "$repo" --force-branch
+  check_clean_intact "branch mid-rebase in another worktree, --force-branch" "$repo" rb1 feat
+
+  # The same refusal for a rebase on the apply backend (rebase-apply state).
+  repo="$root/rebase-apply"
+  rebase_fixture "$repo" rb2 --apply
+  expect_clean_failure "branch mid-apply-rebase in another worktree" 1 \
+    "in use by a rebase or bisect" "$repo" rb2 --branch feat --repo "$repo"
+  check_clean_intact "branch mid-apply-rebase in another worktree" "$repo" rb2 feat
+
+  # Branch that a bisect started from: BISECT_START names feat, and HEAD is
+  # detached while the bisect runs. Refused with and without --force-branch.
+  repo="$root/bisect-in-progress"
+  clean_fixture "$repo" bs1
+  seed="$(git -C "$repo" rev-parse HEAD)"
+  git -C "$repo" checkout -q -b feat
+  printf 'two\n' >"$repo/seed.txt"
+  git -C "$repo" commit -q -am "two"
+  printf 'three\n' >"$repo/seed.txt"
+  git -C "$repo" commit -q -am "three"
+  git -C "$repo" bisect start HEAD "$seed" >/dev/null 2>&1
+  expect_clean_failure "branch used by a bisect in another worktree" 1 \
+    "in use by a rebase or bisect" "$repo" bs1 --branch feat --repo "$repo"
+  check_clean_intact "branch used by a bisect in another worktree" "$repo" bs1 feat
+  expect_clean_failure "branch used by a bisect in another worktree, --force-branch" 1 \
+    "in use by a rebase or bisect" "$repo" bs1 --branch feat --repo "$repo" --force-branch
+  check_clean_intact "branch used by a bisect in another worktree, --force-branch" "$repo" bs1 feat
 
   # Upstream rule: agent/ub1 has an upstream at the first commit, and a second
   # commit merged into HEAD but not pushed. git branch -d compares with the
@@ -980,6 +1038,24 @@ test_check_prompt() {
     assert_stderr_contains "unreadable prompt file: stderr names file" "$f"
   fi
 
+  # Existence before readability: an unreadable file listed before a missing
+  # one exits 2 with the missing-file line, not 1 with the cannot-read line.
+  f="$dir/order-unreadable.md"
+  printf '%s\n' "clean" >"$f"
+  reason="$(unreadable_skip_reason)"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: check-prompt missing file after unreadable: %s\n' "$reason"
+  else
+    chmod 000 "$f"
+    run_script check-prompt "$f" "$dir/order-missing.md"
+    chmod 644 "$f"
+    assert_status "missing file after unreadable: exit status" 2
+    assert_stdout_empty "missing file after unreadable: stdout"
+    assert_one_error_line check-prompt "missing file after unreadable"
+    assert_stderr_contains "missing file after unreadable: stderr reason" "no such file"
+    assert_stderr_contains "missing file after unreadable: stderr names file" "$dir/order-missing.md"
+  fi
+
   # Argument errors: stdout empty, one stderr line with the prefix, exit 2.
   f="$dir/clean.md"
   run_script check-prompt
@@ -1216,6 +1292,48 @@ test_check_readset() {
     assert_stdout_empty "unreadable paths file: stdout"
     assert_one_error_line check-readset "unreadable paths file"
     assert_stderr_contains "unreadable paths file: stderr reason" "cannot read"
+  fi
+
+  # Two briefs, the first readable and missing a path, the second unreadable.
+  # Every brief is read-checked before any scan, so stdout stays empty; a scan
+  # of the first brief would print its missing line before the second failed.
+  paths="$dir/readset-two-briefs.paths"
+  printf '%s\n' "skills/a.md" >"$paths"
+  b1="$dir/readset-two-briefs-1.md"
+  printf '%s\n' "nothing relevant" >"$b1"
+  b2="$dir/readset-two-briefs-2.md"
+  printf '%s\n' "skills/a.md" >"$b2"
+  reason="$(unreadable_skip_reason)"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: check-readset readable brief before unreadable brief: %s\n' "$reason"
+  else
+    chmod 000 "$b2"
+    run_script check-readset --paths-file "$paths" --brief "$b1" --brief "$b2"
+    chmod 644 "$b2"
+    assert_status "readable brief before unreadable brief: exit status" 1
+    assert_stdout_empty "readable brief before unreadable brief: stdout"
+    assert_one_error_line check-readset "readable brief before unreadable brief"
+    assert_stderr_contains "readable brief before unreadable brief: stderr reason" "cannot read"
+  fi
+
+  # Existence before readability for briefs: an unreadable brief listed before
+  # a missing brief exits 2 with the missing-file line, not 1.
+  paths="$dir/readset-order.paths"
+  printf '%s\n' "skills/a.md" >"$paths"
+  b1="$dir/readset-order-unreadable.md"
+  printf '%s\n' "skills/a.md" >"$b1"
+  reason="$(unreadable_skip_reason)"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: check-readset missing brief after unreadable: %s\n' "$reason"
+  else
+    chmod 000 "$b1"
+    run_script check-readset --paths-file "$paths" --brief "$b1" --brief "$dir/readset-order-missing.md"
+    chmod 644 "$b1"
+    assert_status "missing brief after unreadable: exit status" 2
+    assert_stdout_empty "missing brief after unreadable: stdout"
+    assert_one_error_line check-readset "missing brief after unreadable"
+    assert_stderr_contains "missing brief after unreadable: stderr reason" "no such file"
+    assert_stderr_contains "missing brief after unreadable: stderr names file" "$dir/readset-order-missing.md"
   fi
 
   # Argument errors: stdout empty, one stderr line with the prefix, exit 2.

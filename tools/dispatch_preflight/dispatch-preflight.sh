@@ -288,6 +288,7 @@ clean_validate() {
   CLEAN_TOP="$GIT_TOP"
   clean_check_checkout
   clean_check_worktree
+  clean_check_not_inside
   clean_check_branch
   clean_check_clean
   clean_check_elsewhere
@@ -329,6 +330,22 @@ clean_check_worktree() {
   if ! admin="$(git -C "$CLEAN_WORKTREE" rev-parse --absolute-git-dir 2>/dev/null)" ||
     ! CLEAN_ADMIN="$(cd "$admin" && pwd -P)"; then
     die 1 "clean: cannot read the git directory of worktree: $(printf '%q' "$CLEAN_WORKTREE")"
+  fi
+}
+
+# clean_check_not_inside: the checkout must not be the worktree being cleaned,
+# nor lie inside it. Removing that worktree would delete the checkout's
+# directory, and the branch deletion would then run from a missing directory.
+# The test compares physical paths and requires the trailing slash, so a
+# sibling whose name only shares a prefix (agent-c1 and agent-c10) is not
+# refused.
+clean_check_not_inside() {
+  local checkout
+  if ! checkout="$(cd "$CLEAN_CHECKOUT" && pwd -P)"; then
+    die 1 "clean: cannot read the checkout: $(printf '%q' "$CLEAN_CHECKOUT")"
+  fi
+  if [ "$checkout" = "$CLEAN_WORKTREE" ] || [ "${checkout#"$CLEAN_WORKTREE"/}" != "$checkout" ]; then
+    die 1 "clean: checkout is the cleaned worktree or inside it: $(printf '%q' "$CLEAN_CHECKOUT") (worktree $(printf '%q' "$CLEAN_WORKTREE"))"
   fi
 }
 
@@ -410,10 +427,16 @@ admin_worktree_path() {
 # set to true counts as bare: rev-parse --is-bare-repository run inside a
 # non-bare repository's git directory answers true, so it is not asked.
 clean_check_states() {
-  local admin
+  local admin main_path
+  # The main checkout's path is the parent of a .git directory. With a
+  # separate git directory the common directory is named itself.
+  main_path="$CLEAN_COMMON"
+  if [ "$(basename -- "$CLEAN_COMMON")" = ".git" ]; then
+    main_path="$(dirname -- "$CLEAN_COMMON")"
+  fi
   if [ "$(git -C "$CLEAN_COMMON" config --type=bool core.bare 2>/dev/null)" != "true" ] &&
     [ "$CLEAN_ADMIN" != "$CLEAN_COMMON" ] && clean_admin_names_branch "$CLEAN_COMMON"; then
-    die 1 "clean: branch is in use by a rebase or bisect in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$(dirname -- "$CLEAN_COMMON")")"
+    die 1 "clean: branch is in use by a rebase or bisect in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$main_path")"
   fi
   for admin in "$CLEAN_COMMON"/worktrees/*/; do
     if ! [ -d "$admin" ]; then

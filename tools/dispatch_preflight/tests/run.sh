@@ -915,6 +915,9 @@ test_clean() {
   expect_clean_failure "separate git dir, core.bare unset, main mid-rebase on feat, --force-branch" 1 \
     "in use by a rebase or bisect" "$repo" sg1 --branch feat --repo "$repo" --force-branch
   check_clean_intact "separate git dir, core.bare unset, main mid-rebase on feat, --force-branch" "$repo" sg1 feat
+  ok=1
+  if contains_fixed "$RUN_STDERR" "$(physical "$repo").sep.git"; then ok=0; fi
+  check "separate git dir: message names the git directory" "$ok" "stderr was [$RUN_STDERR]"
 
   # Upstream rule: agent/ub1 has an upstream at the first commit, and a second
   # commit merged into HEAD but not pushed. git branch -d compares with the
@@ -959,6 +962,38 @@ test_clean() {
   mkdir -p "$plain"
   expect_clean_failure "checkout not a git directory" 1 "checkout is not a worktree of repo" \
     "$repo" rev-1 --repo "$repo" --checkout "$plain"
+
+  # --checkout equal to the cleaned worktree, or inside it: refused before any
+  # change, because removing the worktree would take the checkout with it.
+  repo="$root/checkout-is-worktree"
+  clean_fixture "$repo" ck1
+  expect_clean_failure "checkout equal to the cleaned worktree" 1 "cleaned worktree or inside it" \
+    "$repo" ck1 --repo "$repo" --checkout "$repo/.worktrees/agent-ck1"
+  check_clean_intact "checkout equal to the cleaned worktree" "$repo" ck1 agent/ck1
+  mkdir -p "$repo/.worktrees/agent-ck1/sub"
+  expect_clean_failure "checkout inside the cleaned worktree" 1 "cleaned worktree or inside it" \
+    "$repo" ck1 --repo "$repo" --checkout "$repo/.worktrees/agent-ck1/sub"
+  check_clean_intact "checkout inside the cleaned worktree" "$repo" ck1 agent/ck1
+
+  # A sibling worktree whose name only shares a prefix with the cleaned one
+  # (agent-c10 against agent-c1) is not inside it: the clean succeeds.
+  repo="$root/checkout-sibling"
+  clean_fixture "$repo" c1
+  git -C "$repo" worktree add -q -b agent/c10 "$repo/.worktrees/agent-c10" HEAD
+  run_from "$elsewhere" clean c1 --repo "$repo" --checkout "$repo/.worktrees/agent-c10"
+  assert_status "checkout agent-c10 sibling of agent-c1: exit status" 0
+  assert_stdout_equals "checkout agent-c10 sibling of agent-c1: stdout" \
+    "Removed worktree $(physical "$repo")/.worktrees/agent-c1 and branch agent/c1"
+  assert_equals "checkout agent-c10 sibling of agent-c1: stderr" "$RUN_STDERR" ""
+  ok=1
+  if worktree_gone "$repo" c1; then ok=0; fi
+  check "checkout agent-c10 sibling of agent-c1: worktree removed" "$ok" "worktree agent-c1 still present"
+  ok=1
+  if ! branch_exists "$repo" agent/c1; then ok=0; fi
+  check "checkout agent-c10 sibling of agent-c1: branch deleted" "$ok" "branch agent/c1 still present"
+  ok=1
+  if ! worktree_gone "$repo" c10; then ok=0; fi
+  check "checkout agent-c10 sibling of agent-c1: checkout kept" "$ok" "worktree agent-c10 removed"
 
   # No such worktree: absent, or a plain directory git does not know.
   repo="$root/fail-no-worktree"

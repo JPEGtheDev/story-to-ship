@@ -29,18 +29,28 @@ NOTE_PREFIX = "NOTE: scan read commit "
 NOTE_SUFFIX = ", not uncommitted edits"
 
 
+BARE_DOC = "REHEARSAL" + ".md"
+
+
 def hermetic_env():
     env = {k: v for k, v in os.environ.items() if k not in GIT_REDIRECT_VARS}
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
     return env
 
 
 def git(repo, *args):
-    return subprocess.run(
+    result = subprocess.run(
         ["git", "-C", repo, *args],
         env=hermetic_env(),
         capture_output=True,
-        check=True,
     )
+    if result.returncode != 0:
+        raise RuntimeError(
+            "git %s failed with exit %d: %s"
+            % (" ".join(args), result.returncode, result.stderr.decode("utf-8", "replace"))
+        )
+    return result
 
 
 def is_ascii(data):
@@ -48,9 +58,40 @@ def is_ascii(data):
 
 
 class PrePrCheckTestBase(unittest.TestCase):
+    SKILLS_DIR = "skills"
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="pre-pr-check-test-")
         self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def skill_path(self, skill, rest):
+        return "/".join([self.SKILLS_DIR, skill, rest])
+
+    def add_files(self, repo, files, message="feat: add fixture"):
+        for name, data in files:
+            path = os.path.join(repo, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as handle:
+                handle.write(data)
+            git(repo, "add", "--", name)
+        git(repo, "commit", "-q", "-m", message)
+
+    def branch_with_files(self, name, files):
+        repo = self.make_branch_repo(name)
+        self.add_files(repo, files)
+        return repo
+
+    def run_hygiene(self, repo, *extra):
+        return self.run_cli(["--repo", repo, "--base", "main", *extra])
+
+    def stdout_text(self, result):
+        return result.stdout.decode("ascii", "replace")
+
+    def stdout_lines(self, result):
+        return self.stdout_text(result).splitlines()
+
+    def has_line(self, result, prefix):
+        return any(line.startswith(prefix) for line in self.stdout_lines(result))
 
     def make_repo(self, name):
         path = os.path.join(self.tmp, name)
@@ -330,7 +371,7 @@ class OpenMarkerScanTest(PrePrCheckTestBase):
 
     def test_modified_file_hit_fails_and_deleted_file_is_skipped(self):
         marker = OPEN_MARKERS[0]
-        repo = self.make_repo("ac2-open-marker")
+        repo = self.make_repo("open-marker-modified")
         self.commit_file(repo, "keep.txt", "first\n", "feat: keep file")
         self.commit_file(repo, "gone.txt", "# %s old note\n" % marker, "feat: gone file")
         git(repo, "checkout", "-q", "-b", "feature")
@@ -461,33 +502,6 @@ class HygieneHardClassTest(PrePrCheckTestBase):
     """
 
     ISSUE_TAG = "#" + "123"
-    SKILLS_DIR = "skills"
-
-    def skill_path(self, skill, rest):
-        return "/".join([self.SKILLS_DIR, skill, rest])
-
-    def add_files(self, repo, files, message="feat: add hygiene fixture"):
-        for name, data in files:
-            path = os.path.join(repo, name)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "wb") as handle:
-                handle.write(data)
-            git(repo, "add", "--", name)
-        git(repo, "commit", "-q", "-m", message)
-
-    def branch_with_files(self, name, files):
-        repo = self.make_branch_repo(name)
-        self.add_files(repo, files)
-        return repo
-
-    def run_hygiene(self, repo):
-        return self.run_cli(["--repo", repo, "--base", "main"])
-
-    def stdout_lines(self, result):
-        return result.stdout.decode("ascii", "replace").splitlines()
-
-    def has_line(self, result, prefix):
-        return any(line.startswith(prefix) for line in self.stdout_lines(result))
 
     def assert_hard_hit(self, result, expected_prefix):
         self.assertEqual(result.returncode, 1, msg=result.stdout.decode("ascii", "replace"))
@@ -556,10 +570,10 @@ class HygieneHardClassTest(PrePrCheckTestBase):
             [
                 (
                     self.skill_path("alpha", SKILL_DOC),
-                    b"see " + HygieneWarnClassTest.BARE_DOC.encode("ascii") + b" for the steps\n",
+                    b"see " + BARE_DOC.encode("ascii") + b" for the steps\n",
                 ),
                 (
-                    self.skill_path("beta", "references/" + HygieneWarnClassTest.BARE_DOC),
+                    self.skill_path("beta", "references/" + BARE_DOC),
                     b"rehearsal notes\n",
                 ),
             ],
@@ -575,10 +589,10 @@ class HygieneHardClassTest(PrePrCheckTestBase):
             [
                 (
                     self.skill_path("alpha", SKILL_DOC),
-                    b"see " + HygieneWarnClassTest.BARE_DOC.encode("ascii") + b" for the steps\n",
+                    b"see " + BARE_DOC.encode("ascii") + b" for the steps\n",
                 ),
                 (
-                    self.skill_path("alpha", "references/" + HygieneWarnClassTest.BARE_DOC),
+                    self.skill_path("alpha", "references/" + BARE_DOC),
                     b"rehearsal notes\n",
                 ),
             ],
@@ -633,34 +647,6 @@ class HygieneWarnClassTest(PrePrCheckTestBase):
     V_TAG = "V" + "2"
     FS_TAG = "FS" + "3"
     SHA_TAG = "SHA" + "256"
-    BARE_DOC = "REHEARSAL" + ".md"
-    SKILLS_DIR = "skills"
-
-    def skill_path(self, skill, rest):
-        return "/".join([self.SKILLS_DIR, skill, rest])
-
-    def add_files(self, repo, files, message="feat: add warn fixture"):
-        for name, data in files:
-            path = os.path.join(repo, name)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "wb") as handle:
-                handle.write(data)
-            git(repo, "add", "--", name)
-        git(repo, "commit", "-q", "-m", message)
-
-    def branch_with_files(self, name, files):
-        repo = self.make_branch_repo(name)
-        self.add_files(repo, files)
-        return repo
-
-    def run_hygiene(self, repo, *extra):
-        return self.run_cli(["--repo", repo, "--base", "main", *extra])
-
-    def stdout_lines(self, result):
-        return result.stdout.decode("ascii", "replace").splitlines()
-
-    def has_line(self, result, prefix):
-        return any(line.startswith(prefix) for line in self.stdout_lines(result))
 
     def test_campaign_tag_hits_are_listed_and_exit_0_by_default(self):
         data = ("first %s line\nsecond %s line\n" % (self.V_TAG, self.FS_TAG)).encode("ascii")
@@ -690,8 +676,8 @@ class HygieneWarnClassTest(PrePrCheckTestBase):
         repo = self.branch_with_files(
             "bare-doc-exempt",
             [
-                (self.skill_path("beta", "references/" + self.BARE_DOC), b"rehearsal notes\n"),
-                ("notes/guide.md", ("see %s for the steps\n" % self.BARE_DOC).encode("ascii")),
+                (self.skill_path("beta", "references/" + BARE_DOC), b"rehearsal notes\n"),
+                ("notes/guide.md", ("see %s for the steps\n" % BARE_DOC).encode("ascii")),
             ],
         )
         result = self.run_hygiene(repo, "--strict")
@@ -751,12 +737,6 @@ class PrBodyAndPlanTest(PrePrCheckTestBase):
         path = self.write_file(self.BODY_NAME, body)
         return self.run_cli(["--repo", repo, "--base", "main", "--pr-body", path, *extra])
 
-    def stdout_text(self, result):
-        return result.stdout.decode("ascii", "replace")
-
-    def stdout_lines(self, result):
-        return self.stdout_text(result).splitlines()
-
     def test_curly_quote_in_body_fails_at_line_and_byte_column(self):
         filler = [
             "Summary of the change.",
@@ -804,10 +784,7 @@ class PrBodyAndPlanTest(PrePrCheckTestBase):
         plan = self.write_file(self.PLAN_NAME, b"Task 1: scaffold the module.\nTask 2: summary.\n")
         result = self.run_body(b"Summary of the change.\n", "--plan", plan)
         self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
-        self.assertTrue(
-            any("none" in line for line in self.stdout_lines(result)),
-            msg=self.stdout_text(result),
-        )
+        self.assertIn("PLAN_PROMISES: none", self.stdout_lines(result))
 
     def test_plan_promise_line_is_listed(self):
         plan = self.write_file(
@@ -850,12 +827,6 @@ class ConventionalCommitTest(PrePrCheckTestBase):
     def run_commits(self, repo, *extra):
         return self.run_cli(["--repo", repo, "--base", "main", *extra])
 
-    def stdout_text(self, result):
-        return result.stdout.decode("ascii", "replace")
-
-    def stdout_lines(self, result):
-        return self.stdout_text(result).splitlines()
-
     def test_missing_type_uppercase_type_and_trailing_period_fail_with_hashes(self):
         repo = self.make_branch_repo()
         missing_hash = self.add_commit(repo, "missing.txt", "add parser")
@@ -875,6 +846,23 @@ class ConventionalCommitTest(PrePrCheckTestBase):
                 any(line.startswith(short + " ") and line.endswith(subject) for line in lines),
                 msg=self.stdout_text(result),
             )
+
+    def test_uppercase_description_start_names_the_rule(self):
+        repo = self.make_branch_repo()
+        subject = "feat: Add parser"
+        commit_hash = self.add_commit(repo, "upper-description.txt", subject)
+        result = self.run_commits(repo)
+        self.assertEqual(result.returncode, 1, msg=self.stdout_text(result))
+        self.assertIn("CHECK commits: FAIL", self.stdout_lines(result))
+        short = commit_hash[:7]
+        self.assertIn(
+            "%s uppercase description start: %s" % (short, subject),
+            self.stdout_lines(result),
+            msg=self.stdout_text(result),
+        )
+        self.assertFalse(
+            self.has_line(result, short + " missing type"), msg=self.stdout_text(result)
+        )
 
     def test_bad_pr_title_fails_and_names_the_title(self):
         repo = self.make_branch_repo()
@@ -1103,12 +1091,6 @@ class DodCanonParseTest(PrePrCheckTestBase):
 
     def run_dod(self, repo, *extra):
         return self.run_cli(["--repo", repo, "--base", "main", *extra])
-
-    def stdout_text(self, result):
-        return result.stdout.decode("ascii", "replace")
-
-    def stdout_lines(self, result):
-        return self.stdout_text(result).splitlines()
 
     def assert_valid(self, result):
         self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))

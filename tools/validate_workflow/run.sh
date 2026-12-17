@@ -296,7 +296,9 @@ extract_run() {
   ' "$2"
 }
 
-# prepare_tree: copy the tracked files of ROOT and its .git into TMP/tree once.
+# prepare_tree: copy the tracked files of ROOT into TMP/tree once. The proof tree gets a private
+# .git whose objects come from the real store through alternates, so no object is copied and
+# a write in a proof tree never reaches the real store.
 prepare_tree() {
   mkdir "$TMP/tree" || die "cannot make the proof tree"
   git -C "$ROOT" ls-files > "$TMP/tracked" || die "cannot list the tracked files"
@@ -305,8 +307,27 @@ prepare_tree() {
     mkdir -p "$TMP/tree/$(dirname -- "$f")" || die "cannot make a directory in the proof tree"
     cp -P "$ROOT/$f" "$TMP/tree/$f" || die "cannot copy $f into the proof tree"
   done < "$TMP/tracked"
-  if [ -e "$ROOT/.git" ]; then
-    cp -R "$ROOT/.git" "$TMP/tree/.git" || die "cannot copy .git into the proof tree"
+  if [ -e "$ROOT/.git" ] && gdir=$(git -C "$ROOT" rev-parse --absolute-git-dir 2> /dev/null); then
+    cdir=$(git -C "$ROOT" rev-parse --git-common-dir) || die "cannot find the git common dir"
+    case "$cdir" in
+      /*) ;;
+      *) cdir="$(cd -- "$ROOT" && pwd)/$cdir" ;;
+    esac
+    mkdir "$TMP/tree/.git" || die "cannot make the proof tree git dir"
+    cp "$gdir/HEAD" "$TMP/tree/.git/HEAD" || die "cannot copy HEAD into the proof tree"
+    if [ -f "$gdir/index" ]; then
+      cp "$gdir/index" "$TMP/tree/.git/index" || die "cannot copy the index into the proof tree"
+    fi
+    cp "$cdir/config" "$TMP/tree/.git/config" || die "cannot copy the config into the proof tree"
+    if [ -f "$cdir/packed-refs" ]; then
+      cp "$cdir/packed-refs" "$TMP/tree/.git/packed-refs" || die "cannot copy packed-refs into the proof tree"
+    fi
+    cp -R "$cdir/refs" "$TMP/tree/.git/refs" || die "cannot copy the refs into the proof tree"
+    if [ -f "$cdir/shallow" ]; then
+      cp "$cdir/shallow" "$TMP/tree/.git/shallow" || die "cannot copy shallow into the proof tree"
+    fi
+    mkdir -p "$TMP/tree/.git/objects/info" || die "cannot make the proof tree objects dir"
+    printf '%s\n' "$cdir/objects" > "$TMP/tree/.git/objects/info/alternates" || die "cannot write alternates"
   fi
 }
 

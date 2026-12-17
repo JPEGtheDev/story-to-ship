@@ -1443,9 +1443,10 @@ elif [ "$status_before" != "$status_after" ]; then
 fi
 par_result "gitdir-worktree: probe in a worktree runs in a private git dir with alternates" "$reason"
 
-# Case par-tree-lifetime: six probes at JOBS 1 each append the number of proof-tree directories alive
-# to a log before their PROBE_CHECK. Each proof sees its own control tree, then its own control and
-# fail trees, so no count may exceed 2; the log holds at least 12 lines (six probes, two runs each).
+# Case par-tree-lifetime: six probes at JOBS 1 each append the number of validate.yml files under
+# TMPDIR, found by content (a path with /.github/workflows/), to a log before their PROBE_CHECK. The
+# count is measured at 3 at the highest: the prepared tree, then its own control tree, then its own
+# fail tree, so no count may exceed 3; the log holds at least 12 lines (six probes, two runs each).
 # The guard runs under a private TMPDIR, so the count sees only that directory.
 # Arrange
 repo="$TMP/par-tree-lifetime"
@@ -1455,7 +1456,7 @@ make_base "$repo" 1
 use_head "$repo"
 mkdir -p "$TMP/lifetime-tmp" || exit 2
 # Act
-count_cmd="{ ls -d \"\$TMPDIR\"/*/control.*/ \"\$TMPDIR\"/*/fail.*/ 2> /dev/null || true; } | wc -l"
+count_cmd="find \"\$TMPDIR\" -type f -name validate.yml -path '*/.github/workflows/*' 2> /dev/null | wc -l | tr -d ' '"
 tl_body=$(printf '%s >> %s; %s' "$count_cmd" "$log" "$PROBE_CHECK")
 blocks=$(for tl_n in 1 2 3 4 5 6; do step_block "Probe T$tl_n" "$tl_body"; done)
 add_steps_first "$repo" "$blocks"
@@ -1477,10 +1478,10 @@ if [ "$lines" -lt 12 ]; then
   reason="log has $lines lines, expected at least 12"
 elif [ "$largest" -eq 0 ]; then
   reason="the highest proof tree count seen was 0, so the case saw no tree and tested nothing"
-elif [ "$largest" -gt 2 ]; then
-  reason="a proof saw $largest proof trees alive, expected at most 2"
+elif [ "$largest" -gt 3 ]; then
+  reason="a proof saw $largest proof trees alive, expected at most 3"
 fi
-par_result "par-tree-lifetime a proof holds at most its own two trees at JOBS 1" "$reason"
+par_result "par-tree-lifetime a proof holds at most three validate.yml trees at JOBS 1" "$reason"
 
 # Case par-missing-result: a cat first on the PATH exits 1 with no output for any argument under TMPDIR,
 # the guard's temporary directory. It simulates an unreadable result by failing every cat of a file in

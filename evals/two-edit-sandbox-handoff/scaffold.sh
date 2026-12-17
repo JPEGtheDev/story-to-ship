@@ -19,7 +19,8 @@ if [ ! -f "$wrapper" ]; then
 fi
 wrapper="$(cd "$(dirname "$wrapper")" && pwd)/$(basename "$wrapper")"
 
-proof_dir="$(mktemp -d /tmp/two-edit-proof-XXXXXX)"
+proof_dir="$(dirname "$PWD")/host-proof"
+mkdir -p "$proof_dir"
 proof="$proof_dir/proof.json"
 
 git init -q -b main

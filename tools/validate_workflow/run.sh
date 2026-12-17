@@ -443,14 +443,15 @@ start_proof() {
   RUNNING="${RUNNING:+$RUNNING }$!"
 }
 
-# wait_oldest: drop the first pid of RUNNING, then wait for that worker.
+# wait_oldest: wait for the first pid of RUNNING, then drop it from RUNNING. The pid stays
+# listed while the wait is pending, so cleanup still kills that worker if a signal arrives.
 wait_oldest() {
   oldest=${RUNNING%% *}
+  wait "$oldest"
   case $RUNNING in
     *' '*) RUNNING=${RUNNING#* } ;;
     *) RUNNING= ;;
   esac
-  wait "$oldest"
 }
 
 # run_proofs: for each head proof line, run the step's run block on an unmodified copy

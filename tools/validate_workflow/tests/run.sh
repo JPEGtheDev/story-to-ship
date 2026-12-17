@@ -1447,6 +1447,8 @@ par_result "gitdir-worktree: probe in a worktree runs in a private git dir with 
 # TMPDIR, found by content (a path with /.github/workflows/), to a log before their PROBE_CHECK. The
 # count is measured at 3 at the highest: the prepared tree, then its own control tree, then its own
 # fail tree, so no count may exceed 3; the log holds at least 12 lines (six probes, two runs each).
+# The count must reach 3 at least once (the prepared tree, a control tree and a fail tree), or the
+# case saw no proof tree and tested nothing.
 # The guard runs under a private TMPDIR, so the count sees only that directory.
 # Arrange
 repo="$TMP/par-tree-lifetime"
@@ -1476,8 +1478,8 @@ if [ -f "$log" ]; then
 fi
 if [ "$lines" -lt 12 ]; then
   reason="log has $lines lines, expected at least 12"
-elif [ "$largest" -eq 0 ]; then
-  reason="the highest proof tree count seen was 0, so the case saw no tree and tested nothing"
+elif [ "$largest" -lt 3 ]; then
+  reason="the highest count was $largest, so the case never saw a proof's control and fail trees"
 elif [ "$largest" -gt 3 ]; then
   reason="a proof saw $largest proof trees alive, expected at most 3"
 fi

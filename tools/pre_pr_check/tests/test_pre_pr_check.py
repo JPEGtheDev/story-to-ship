@@ -76,12 +76,11 @@ class PrePrCheckTestBase(unittest.TestCase):
         self.commit_file(repo, "added.txt", "added\n", "feat: add file")
         return repo
 
-    def run_cli(self, args):
-        return subprocess.run(
-            ["python3", "-B", CLI, *args],
-            env=hermetic_env(),
-            capture_output=True,
-        )
+    def run_cli(self, args, extra_env=None):
+        env = hermetic_env()
+        if extra_env:
+            env.update(extra_env)
+        return subprocess.run(["python3", "-B", CLI, *args], env=env, capture_output=True)
 
     def assert_exit2(self, args, must_contain):
         result = self.run_cli(args)
@@ -935,6 +934,74 @@ class ConventionalCommitTest(PrePrCheckTestBase):
         )
 
 
+class GitFailureTest(PrePrCheckTestBase):
+    """Each git call that reads the object store exits 2 with a named diagnostic and an
+    empty stdout when git fails, plain or under --strict. Each failure is made hermetic by
+    removing one loose object, or by setting one config value that only git log reads."""
+
+    def make_keep_repo(self):
+        repo = self.make_repo("repo")
+        os.mkdir(os.path.join(repo, "keep"))
+        self.commit_file(repo, "keep/kept.txt", "kept\n", "feat: base file")
+        git(repo, "checkout", "-q", "-b", "feature")
+        self.commit_file(repo, "added.txt", "added\n", "feat: add file")
+        return repo
+
+    def remove_object(self, repo, rev):
+        sha = git(repo, "rev-parse", rev).stdout.decode("ascii").strip()
+        os.remove(os.path.join(repo, ".git", "objects", sha[:2], sha[2:]))
+
+    def assert_git_exit2(self, repo, subcommand, extra_env=None):
+        for extra in ([], ["--strict"]):
+            result = self.run_cli(["--repo", repo, "--base", "main", *extra], extra_env)
+            self.assertEqual(result.returncode, 2, msg=result.stderr.decode("ascii", "replace"))
+            self.assertEqual(result.stdout, b"", msg="stdout must be empty on exit 2")
+            self.assertTrue(is_ascii(result.stderr), msg="stderr must be plain ASCII")
+            self.assertIn(("git %s" % subcommand).encode("ascii"), result.stderr)
+
+    def test_diff_failure_exits_2(self):
+        repo = self.make_keep_repo()
+        self.remove_object(repo, "main^{tree}")
+        self.assert_git_exit2(repo, "diff")
+
+    def test_cat_file_failure_exits_2(self):
+        repo = self.make_keep_repo()
+        self.remove_object(repo, "feature:added.txt")
+        self.assert_git_exit2(repo, "cat-file")
+
+    def test_ls_tree_failure_exits_2(self):
+        repo = self.make_keep_repo()
+        self.remove_object(repo, "feature:keep")
+        self.assert_git_exit2(repo, "ls-tree")
+
+    def test_log_failure_exits_2(self):
+        repo = self.make_keep_repo()
+        bad_date = {
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "log.date",
+            "GIT_CONFIG_VALUE_0": "bogus-date-format",
+        }
+        self.assert_git_exit2(repo, "log", bad_date)
+
+
+class ReadOnlyRunTest(PrePrCheckTestBase):
+    def test_dirty_run_leaves_index_bytes_unchanged(self):
+        repo = self.make_branch_repo()
+        stale = os.path.join(repo, "base.txt")
+        later = os.path.getmtime(stale) + 100
+        os.utime(stale, (later, later))
+        with open(os.path.join(repo, "added.txt"), "w", encoding="ascii") as handle:
+            handle.write("edited but not committed\n")
+        index_path = os.path.join(repo, ".git", "index")
+        with open(index_path, "rb") as handle:
+            before = handle.read()
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assertEqual(result.returncode, 0, msg=result.stdout.decode("ascii", "replace"))
+        with open(index_path, "rb") as handle:
+            after = handle.read()
+        self.assertEqual(after, before)
+
+
 class DodCanonParseTest(PrePrCheckTestBase):
     """The DoD canon index: the absent notice, a valid parse, and each malformed cause.
 
@@ -949,6 +1016,9 @@ class DodCanonParseTest(PrePrCheckTestBase):
     CANON_REL = "docs/" + "DOD" + ".md"
     INDEX_NAME = "INDEX" + ".md"
     ABSENT_LINE = "DOD: absent (generic verification applies)"
+    UNCOMMITTED_LINE = (
+        "DOD: warning: canon has uncommitted or untracked edits; checks read the head commit"
+    )
 
     FRONT_LINES = [
         "---",
@@ -1072,14 +1142,56 @@ class DodCanonParseTest(PrePrCheckTestBase):
         )
         self.assert_valid(self.run_dod(repo))
 
-    def test_indented_continuation_belongs_to_preceding_ruling(self):
+    def test_continuation_that_breaks_the_joined_ruling_is_malformed(self):
         rulings = []
         for line in self.RULINGS:
             rulings.append(line)
             if line == self.LINT_RULING:
                 rulings.append("  this indented text is not a ruling form on its own")
         repo = self.build_repo(canon=self.canon_text(rulings=rulings))
-        self.assert_valid(self.run_dod(repo))
+        self.assert_malformed(self.run_dod(repo))
+
+    def build_wrapped_repo(self, rulings):
+        """main plus a feature branch that adds a file under sub/ and the canon with the
+        given ruling lines, so the path trigger of docs-x fires."""
+        repo = self.make_branch_repo()
+        os.mkdir(os.path.join(repo, "sub"))
+        self.commit_file(repo, "sub/inside.txt", "inside\n")
+        self.write_canon(repo, self.canon_text(rulings=rulings))
+        git(repo, "add", "--", self.CANON_REL)
+        git(repo, "commit", "-q", "-m", "feat: add canon")
+        return repo
+
+    def test_soft_wrap_after_category_key_is_valid(self):
+        repo = self.build_wrapped_repo([
+            "- uat: N/A | category:",
+            "  target-absent",
+            "- docs-x: CONDITIONAL | trigger: diff modifies any file under sub/",
+        ])
+        result = self.run_dod(repo)
+        self.assert_valid(result)
+        self.assert_layer_line(result, "docs-x", "FIRED")
+
+    def test_soft_wrap_after_trigger_key_is_valid(self):
+        repo = self.build_wrapped_repo([
+            "- uat: N/A | category: target-absent",
+            "- docs-x: CONDITIONAL | trigger:",
+            "  diff modifies any file under sub/",
+        ])
+        result = self.run_dod(repo)
+        self.assert_valid(result)
+        self.assert_layer_line(result, "docs-x", "FIRED")
+
+    def test_uncommitted_canon_warning_shows_when_run_from_a_subdirectory(self):
+        repo = self.build_repo(canon=self.canon_text())
+        self.write_canon(
+            repo, self.canon_text().replace(b"Ratified against", b"Edited against")
+        )
+        subdir = os.path.join(repo, "sub")
+        os.mkdir(subdir)
+        result = self.run_dod(subdir)
+        self.assert_warning_only(result)
+        self.assertIn(self.UNCOMMITTED_LINE, self.stdout_lines(result))
 
     def test_absent_taxonomy_skips_newer_check_and_passes(self):
         repo = self.build_repo(canon=self.canon_text(stamp="Stamp: v10"), taxonomy_stamp=None)

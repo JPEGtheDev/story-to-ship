@@ -68,8 +68,20 @@ EXTERNAL_RE = re.compile(rb"\b(issues?|labels?|titles?|spikes?|research|GitHub)\
 UNCOMMITTED_LINE = "DOD: warning: canon has uncommitted or untracked edits; checks read the head commit"
 
 
+class GitFailure(Exception):
+    """A git call that exited nonzero; the message names the git subcommand."""
+
+
 def git(repo, *args):
     return subprocess.run(["git", "-C", repo, *args], capture_output=True)
+
+
+def git_stdout(repo, *args):
+    """Stdout bytes of a git call; raises GitFailure when git exits nonzero."""
+    result = git(repo, *args)
+    if result.returncode != 0:
+        raise GitFailure("git %s failed (exit %d)" % (args[0], result.returncode))
+    return result.stdout
 
 
 def parse_args(argv):
@@ -101,8 +113,8 @@ def resolve_base(args):
 
 def diff_entries(repo, base, head):
     """Return (name, new_mode, status) per changed entry; gitlink entries are skipped."""
-    raw = git(repo, "diff", "--raw", "-z", "--no-renames", base + "..." + head)
-    fields = raw.stdout.split(b"\0")
+    raw = git_stdout(repo, "diff", "--raw", "-z", "--no-renames", base + "..." + head)
+    fields = raw.split(b"\0")
     entries = []
     for meta, path in zip(fields[0::2], fields[1::2]):
         # --raw fields: ":<old mode> <new mode> <old sha> <new sha> <status>"
@@ -133,7 +145,7 @@ def committed_texts(repo, head, names):
     """Return (name, bytes) for each named blob that holds no NUL byte."""
     texts = []
     for name in names:
-        data = git(repo, "cat-file", "blob", "%s:%s" % (head, name)).stdout
+        data = git_stdout(repo, "cat-file", "blob", "%s:%s" % (head, name))
         if b"\0" not in data:
             texts.append((name, data))
     return texts
@@ -158,7 +170,7 @@ def open_marker_findings(texts):
 
 def tree_names(repo, head):
     """Every path in the head tree."""
-    listing = git(repo, "ls-tree", "-r", "-z", "--name-only", head).stdout
+    listing = git_stdout(repo, "ls-tree", "-r", "-z", "--name-only", head)
     return [os.fsdecode(name) for name in listing.split(b"\0") if name]
 
 
@@ -271,7 +283,7 @@ def read_file(path):
 
 def commit_subjects(repo, base, head):
     """(full hash, subject bytes) per non-merge commit in the base..head range."""
-    listing = git(repo, "log", "--no-merges", "--format=%H%x09%s", base + ".." + head).stdout
+    listing = git_stdout(repo, "log", "--no-merges", "--format=%H%x09%s", base + ".." + head)
     pairs = []
     for line in listing.split(b"\n"):
         if line:
@@ -348,13 +360,10 @@ def stamp_problems(body):
 
 
 def ruling_problems(body):
-    """Malformed reasons for the ruling lines: the closed forms and duplicate layer keys.
-    Indented continuation lines are not checked on their own."""
+    """Malformed reasons for the ruling lines: the closed forms and duplicate layer keys,
+    each checked once on the ruling joined with its continuation lines."""
     reasons, seen = [], set()
-    for line in body:
-        if not line.startswith(b"- "):
-            continue
-        text = line.rstrip()
+    for text in ruling_entries(body):
         match = RULING_RE.fullmatch(text)
         if match is None:
             reasons.append("ruling line matches no closed form: " + plain(text.strip()))
@@ -396,13 +405,13 @@ def taxonomy_bytes(repo, head, taxonomy_path):
 
 
 def ruling_entries(body):
-    """The text after the layer key for each ruling line, with indented continuation
-    lines joined onto the ruling before them."""
+    """Each ruling line, with indented continuation lines joined onto the ruling before
+    them by one space; the result keeps the leading dash-space of the ruling line."""
     entries = []
     for raw in body:
         line = raw.rstrip()
         if line.startswith(b"- "):
-            entries.append(line[2:])
+            entries.append(line)
         elif line.startswith(b"  ") and entries and line.strip():
             entries[-1] += b" " + line.strip()
     return entries
@@ -437,7 +446,7 @@ def canon_layers(body, names, types):
     not listed."""
     always, conditional = [], []
     for entry in ruling_entries(body):
-        key, _, rest = entry.partition(b": ")
+        key, _, rest = entry[2:].partition(b": ")
         if rest == b"ALWAYS":
             always.append(plain(key))
         elif rest.startswith(CONDITIONAL_PREFIX):
@@ -448,7 +457,9 @@ def canon_layers(body, names, types):
 
 def canon_uncommitted(repo):
     """True when git status lists the canon as modified, staged or untracked."""
-    return git(repo, "status", "--porcelain", "--", CANON_REL).stdout.strip() != b""
+    pathspec = ":(top)" + CANON_REL
+    listing = git(repo, "--no-optional-locks", "status", "--porcelain", "--", pathspec).stdout
+    return listing.strip() != b""
 
 
 def stamp_verdict(canon_number, taxonomy):
@@ -528,7 +539,9 @@ def finding_line(hit):
 
 def scan_note(repo, head):
     """Plain-ASCII note when the scan reads HEAD and the working tree has edits."""
-    if head != "HEAD" or git(repo, "status", "--porcelain").stdout.strip() == b"":
+    if head != "HEAD":
+        return None
+    if git(repo, "--no-optional-locks", "status", "--porcelain").stdout.strip() == b"":
         return None
     short = git(repo, "rev-parse", "--short", "HEAD").stdout.decode("ascii").strip()
     return NOTE_PREFIX + short + NOTE_SUFFIX
@@ -616,12 +629,11 @@ def input_problem(label, path):
     return None
 
 
-def precondition_problem(args):
+def precondition_problem(args, base):
     inside = git(args.repo, "rev-parse", "--is-inside-work-tree")
     if inside.returncode != 0 or inside.stdout.strip() != b"true":
         return "not a git repository: %s" % ascii(args.repo)
 
-    base = resolve_base(args)
     if not resolves(args.repo, base):
         return "base ref does not resolve: %s" % ascii(base)
     if not resolves(args.repo, args.head):
@@ -714,11 +726,21 @@ def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
 
 def main(argv):
     args = parse_args(argv)
-    problem = precondition_problem(args)
+    base = resolve_base(args)
+    problem = precondition_problem(args, base)
     if problem is not None:
         sys.stderr.write("pre-pr-check: error: " + problem + "\n")
         return 2
-    base = resolve_base(args)
+    try:
+        return run_checks(args, base)
+    except GitFailure as failure:
+        sys.stderr.write("pre-pr-check: error: " + str(failure) + "\n")
+        return 2
+
+
+def run_checks(args, base):
+    """Run every check and print the report; nothing is printed before the last git call
+    returns, so a GitFailure leaves stdout empty."""
     entries = diff_entries(args.repo, base, args.head)
     changed, deleted = changed_files(entries)
     texts = committed_texts(args.repo, args.head, scan_targets(entries))

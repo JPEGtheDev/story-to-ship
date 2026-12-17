@@ -1503,7 +1503,7 @@ test_check_prompt() {
 # fixtures pin the existing behavior.
 test_check_prompt_blank() {
   local dir="$SCRATCH/prompt-blank"
-  local f expected ok n lines
+  local f expected ok issue_hits total_line
 
   mkdir -p "$dir"
 
@@ -1519,10 +1519,10 @@ test_check_prompt_blank() {
     if printf '%s\n' "$RUN_STDOUT" | grep -qxF -- "$expected"; then ok=0; fi
     check "blank positives: hit [$expected]" "$ok" "stdout was [$RUN_STDOUT]"
   done
-  n="$(printf '%s\n' "$RUN_STDOUT" | grep -c ' issue-reference$')"
-  assert_equals "blank positives: issue-reference hit count" "$n" 4
-  lines="$(printf '%s\n' "$RUN_STDOUT" | tail -n 1)"
-  assert_equals "blank positives: total line" "$lines" "5 hits"
+  issue_hits="$(printf '%s\n' "$RUN_STDOUT" | grep -c ' issue-reference$')"
+  assert_equals "blank positives: issue-reference hit count" "$issue_hits" 4
+  total_line="$(printf '%s\n' "$RUN_STDOUT" | tail -n 1)"
+  assert_equals "blank positives: total line" "$total_line" "5 hits"
   assert_stderr_empty "blank positives: stderr"
 
   # Pin: two spaces and a single space still hit as before.

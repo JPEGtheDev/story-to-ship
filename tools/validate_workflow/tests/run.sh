@@ -1521,9 +1521,8 @@ fi
 par_result "par-missing-result an unreadable result file stops the guard with exit 2 at JOBS 1" "$reason"
 
 # Case par-empty-result: a cat first on the PATH prints nothing and exits 0 for any file under TMPDIR,
-# the guard's temporary directory, whose name ends in .rc, so the result reads as empty; other files
-# read normally. The guard must exit 2 with "left no result" on stderr and print no FINDING line on
-# stdout. This case may name .rc: it models an empty result file.
+# the guard's temporary directory, so every result reads as empty. The guard must exit 2 with
+# "left no result" on stderr and print no FINDING line on stdout.
 # Arrange
 repo="$TMP/par-empty-result"
 shim="$TMP/shim-empty"
@@ -1532,7 +1531,7 @@ make_base "$repo" 1
 use_head "$repo"
 real_cat=$(command -v cat)
 mkdir -p "$shim" "$TMP/empty-tmp" || exit 2
-printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*.rc) exit 0 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*) exit 0 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
 # Act
 add_steps_first "$repo" "$(step_block "Probe E1" "$PROBE_CHECK")"
 list_probe "Probe E1" >> "$list"

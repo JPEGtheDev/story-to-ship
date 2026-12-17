@@ -70,6 +70,11 @@ Limits:
     edits is part of the baseline, so the proof can record a HEAD whose
     baseline fails; verify passes again once those edits are reverted. Run
     --in-place only on a clean tree.
+  9 The test command runs with the user's rights. It can replace the target, or
+    a parent folder of the target, with a symlink to a path outside the repo.
+    The mutation and the restore then write through it, and with --in-place
+    the live repo is left changed. The runner checks the target path before
+    the run, not during it. Run only test commands you trust.
 """
 
 import argparse
@@ -756,8 +761,8 @@ def target_mode(path: str) -> int:
 def restore_target(path: str, backup: str, mode: int) -> None:
     """Write the backup bytes back and reapply the mode, even if the write fails.
 
-    A symlink at path is removed first so the write never goes outside the repo,
-    and the chmod never follows a link.
+    A symlink at the target path itself is removed first, so the write and the
+    chmod never follow it. A symlinked parent folder is not handled (Limits 9).
     """
     try:
         if os.path.islink(path):

@@ -14,7 +14,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=62
+EXPECTED_CASES=64
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -1379,6 +1379,76 @@ elif [ "$status_before" != "$status_after" ]; then
   reason="git status of the worktree changed"
 fi
 par_result "gitdir-worktree: probe in a worktree runs in a private git dir with alternates" "$reason"
+
+# Case par-tree-lifetime: six probes at JOBS 1 each append the number of proof-tree directories alive
+# to a log before their PROBE_CHECK. Each proof sees its own control tree, then its own control and
+# fail trees, so no count may exceed 2; the log holds at least 12 lines (six probes, two runs each).
+# The guard runs under a private TMPDIR, so the count sees only that directory.
+# Arrange
+repo="$TMP/par-tree-lifetime"
+log="$TMP/par-tree-lifetime.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+mkdir -p "$TMP/lifetime-tmp" || exit 2
+# Act
+count_cmd="ls -d \"\$TMPDIR\"/*/control.* \"\$TMPDIR\"/*/fail.* 2> /dev/null | wc -l"
+tl_body=$(printf '%s >> %s; %s' "$count_cmd" "$log" "$PROBE_CHECK")
+blocks=$(for tl_n in 1 2 3 4 5 6; do step_block "Probe T$tl_n" "$tl_body"; done)
+add_steps_first "$repo" "$blocks"
+for tl_n in 1 2 3 4 5 6; do list_probe "Probe T$tl_n"; done >> "$list"
+commit_all "$repo" "head: six tree-count probes"
+TMPDIR=$TMP/lifetime-tmp; export TMPDIR
+run_par "$repo" 1 "$TMP/par-tree-lifetime.out" "$TMP/par-tree-lifetime.err"
+unset TMPDIR
+# Assert
+reason=""
+lines=0
+largest=0
+if [ -f "$log" ]; then
+  lines=$(wc -l < "$log" | tr -d ' ')
+  largest=$(awk '{ if ($1 + 0 > m) m = $1 + 0 } END { print m + 0 }' "$log")
+fi
+if [ "$lines" -lt 12 ]; then
+  reason="log has $lines lines, expected at least 12"
+elif [ "$largest" -gt 2 ]; then
+  reason="a proof saw $largest proof trees alive, expected at most 2"
+fi
+par_result "par-tree-lifetime a proof holds at most its own two trees at JOBS 1" "$reason"
+
+# Case par-missing-result: a cat first on the PATH exits 1 with no output for any argument ending in
+# .rc, so the guard cannot read a result file. The guard must exit 2 with "left no result" on stderr
+# and print no FINDING line on stdout.
+# Arrange
+repo="$TMP/par-missing-result"
+shim="$TMP/shim-cat"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+real_cat=$(command -v cat)
+mkdir -p "$shim" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    *.rc) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+# Act
+add_steps_first "$repo" "$(step_block "Probe M1" "$PROBE_CHECK")"
+list_probe "Probe M1" >> "$list"
+commit_all "$repo" "head: one probe for the missing-result guard"
+old_path=$PATH
+PATH="$shim:$PATH"; export PATH
+run_par "$repo" 1 "$TMP/par-missing-result.out" "$TMP/par-missing-result.err"
+PATH=$old_path; export PATH
+# Assert
+rc=$RC
+out="$TMP/par-missing-result.out"
+err="$TMP/par-missing-result.err"
+reason=""
+if [ "$rc" -ne 2 ]; then
+  reason="exit $rc, expected 2"
+elif ! grep -qF "left no result" "$err"; then
+  reason="stderr lacks left no result"
+elif grep -qF "FINDING" "$out"; then
+  reason="stdout holds a FINDING line"
+fi
+par_result "par-missing-result an unreadable result file stops the guard with exit 2 at JOBS 1" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

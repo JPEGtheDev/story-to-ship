@@ -504,12 +504,11 @@ ignored_fixture() {
   printf 'x\n' >"$1/.worktrees/agent-$2/ignored.log"
 }
 
-# rebase_fixture DIR NAME BACKEND: clean_fixture DIR NAME, then branch feat
-# and the main branch both change seed.txt, and feat is rebased onto the main
-# branch with BACKEND (--merge or --apply). The rebase stops at a conflict, so
-# DIR stays mid-rebase with HEAD detached and feat as the rebase's head name.
-rebase_fixture() {
-  local dir="$1" name="$2" backend="$3" main
+# diverge_fixture DIR NAME: clean_fixture DIR NAME, then branch feat and the
+# main branch both change seed.txt, so feat and main conflict. DIR is left on
+# the main branch.
+diverge_fixture() {
+  local dir="$1" name="$2" main
   clean_fixture "$dir" "$name"
   main="$(git -C "$dir" branch --show-current)"
   git -C "$dir" checkout -q -b feat
@@ -518,8 +517,52 @@ rebase_fixture() {
   git -C "$dir" checkout -q "$main"
   printf 'main\n' >"$dir/seed.txt"
   git -C "$dir" commit -q -am "main change"
+}
+
+# rebase_fixture DIR NAME BACKEND: diverge_fixture DIR NAME, then feat is
+# rebased onto the main branch with BACKEND (--merge or --apply). The rebase
+# stops at a conflict, so DIR stays mid-rebase with HEAD detached and feat as
+# the rebase's head name.
+rebase_fixture() {
+  local dir="$1" name="$2" backend="$3" main
+  diverge_fixture "$dir" "$name"
+  main="$(git -C "$dir" branch --show-current)"
   git -C "$dir" checkout -q feat
   git -C "$dir" rebase "$backend" "$main" >/dev/null 2>&1 || true
+}
+
+# prunable_rebase_fixture DIR NAME: diverge_fixture DIR NAME, then a detached
+# worktree agent-gone rebases feat onto the main branch (--merge) and stops at
+# the conflict, with feat as its head name. Its directory is then deleted, so
+# git lists it as prunable while its private git directory remains.
+prunable_rebase_fixture() {
+  local dir="$1" name="$2" main
+  diverge_fixture "$dir" "$name"
+  main="$(git -C "$dir" branch --show-current)"
+  git -C "$dir" worktree add -q --detach "$dir/.worktrees/agent-gone" feat
+  git -C "$dir/.worktrees/agent-gone" rebase --merge "$main" feat >/dev/null 2>&1 || true
+  rm -rf "$dir/.worktrees/agent-gone"
+}
+
+# update_refs_fixture DIR NAME: diverge_fixture DIR NAME, then the branch stack
+# is made at feat, and feat is rebased onto the main branch with
+# --update-refs. The rebase stops at the conflict, and the main checkout's
+# rebase-merge/update-refs names refs/heads/stack while its head name is feat.
+update_refs_fixture() {
+  local dir="$1" name="$2" main
+  diverge_fixture "$dir" "$name"
+  main="$(git -C "$dir" branch --show-current)"
+  git -C "$dir" branch stack feat
+  git -C "$dir" checkout -q feat
+  git -C "$dir" rebase --update-refs "$main" >/dev/null 2>&1 || true
+}
+
+# update_refs_skip_reason: prints why an --update-refs fixture cannot run (git
+# rebase lacks --update-refs, added in git 2.38); prints nothing when it can.
+update_refs_skip_reason() {
+  if ! git rebase -h 2>&1 | grep -q -F -- 'update-refs'; then
+    printf 'git rebase has no --update-refs (git 2.38 or later)'
+  fi
 }
 
 # branch_exists REPO BRANCH: succeeds when refs/heads/BRANCH exists in REPO.
@@ -572,7 +615,7 @@ expect_clean_failure() {
 test_clean() {
   local root="$SCRATCH/clean"
   local elsewhere="$SCRATCH/elsewhere"
-  local repo other plain notrepo plain_status plain_gone clean_gone seed
+  local repo other plain notrepo plain_status plain_gone clean_gone seed ok reason
 
   mkdir -p "$root" "$elsewhere"
 
@@ -714,6 +757,50 @@ test_clean() {
   expect_clean_failure "branch used by a bisect in another worktree, --force-branch" 1 \
     "in use by a rebase or bisect" "$repo" bs1 --branch feat --repo "$repo" --force-branch
   check_clean_intact "branch used by a bisect in another worktree, --force-branch" "$repo" bs1 feat
+
+  # Prunable worktree: the detached worktree agent-gone is mid-rebase on feat
+  # and its directory is deleted. git still refuses to delete feat, so clean
+  # must refuse first, with and without --force-branch, naming the directory
+  # that is gone. The cleaned worktree is px on agent/px.
+  repo="$root/prunable-rebase"
+  prunable_rebase_fixture "$repo" px
+  expect_clean_failure "prunable worktree mid-rebase on feat" 1 "in use by a rebase or bisect" \
+    "$repo" px --branch feat --repo "$repo"
+  assert_stderr_contains "prunable worktree mid-rebase on feat: stderr names the gone worktree" "agent-gone"
+  check_clean_intact "prunable worktree mid-rebase on feat" "$repo" px agent/px
+  ok=1
+  if branch_exists "$repo" feat; then ok=0; fi
+  check "prunable worktree mid-rebase on feat: branch feat intact" "$ok" "branch feat was removed"
+  expect_clean_failure "prunable worktree mid-rebase on feat, --force-branch" 1 \
+    "in use by a rebase or bisect" "$repo" px --branch feat --repo "$repo" --force-branch
+  assert_stderr_contains "prunable worktree mid-rebase on feat, --force-branch: stderr names the gone worktree" "agent-gone"
+  check_clean_intact "prunable worktree mid-rebase on feat, --force-branch" "$repo" px agent/px
+  ok=1
+  if branch_exists "$repo" feat; then ok=0; fi
+  check "prunable worktree mid-rebase on feat, --force-branch: branch feat intact" "$ok" "branch feat was removed"
+
+  # --update-refs rebase in the main checkout: its head name is feat, but
+  # rebase-merge/update-refs names refs/heads/stack, which git would move and
+  # refuse to delete. Clean refuses stack with and without --force-branch.
+  reason="$(update_refs_skip_reason)"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: --update-refs rebase: %s\n' "$reason"
+  else
+    repo="$root/update-refs-rebase"
+    update_refs_fixture "$repo" ur1
+    expect_clean_failure "branch named by an --update-refs rebase" 1 "in use by a rebase or bisect" \
+      "$repo" ur1 --branch stack --repo "$repo"
+    check_clean_intact "branch named by an --update-refs rebase" "$repo" ur1 agent/ur1
+    ok=1
+    if branch_exists "$repo" stack; then ok=0; fi
+    check "branch named by an --update-refs rebase: branch stack intact" "$ok" "branch stack was removed"
+    expect_clean_failure "branch named by an --update-refs rebase, --force-branch" 1 \
+      "in use by a rebase or bisect" "$repo" ur1 --branch stack --repo "$repo" --force-branch
+    check_clean_intact "branch named by an --update-refs rebase, --force-branch" "$repo" ur1 agent/ur1
+    ok=1
+    if branch_exists "$repo" stack; then ok=0; fi
+    check "branch named by an --update-refs rebase, --force-branch: branch stack intact" "$ok" "branch stack was removed"
+  fi
 
   # Upstream rule: agent/ub1 has an upstream at the first commit, and a second
   # commit merged into HEAD but not pushed. git branch -d compares with the
@@ -1334,6 +1421,26 @@ test_check_readset() {
     assert_one_error_line check-readset "missing brief after unreadable"
     assert_stderr_contains "missing brief after unreadable: stderr reason" "no such file"
     assert_stderr_contains "missing brief after unreadable: stderr names file" "$dir/readset-order-missing.md"
+  fi
+
+  # Existence before readability for the paths file too: an unreadable paths
+  # file with a missing brief exits 2 with the missing-file line that names
+  # the brief, not the paths file's own unreadable line.
+  paths="$dir/readset-paths-order.paths"
+  printf '%s\n' "skills/a.md" >"$paths"
+  b1="$dir/readset-paths-order-missing.md"
+  reason="$(unreadable_skip_reason)"
+  if [ -n "$reason" ]; then
+    printf 'SKIP: check-readset unreadable paths file with missing brief: %s\n' "$reason"
+  else
+    chmod 000 "$paths"
+    run_script check-readset --paths-file "$paths" --brief "$b1"
+    chmod 644 "$paths"
+    assert_status "unreadable paths file with missing brief: exit status" 2
+    assert_stdout_empty "unreadable paths file with missing brief: stdout"
+    assert_one_error_line check-readset "unreadable paths file with missing brief"
+    assert_stderr_contains "unreadable paths file with missing brief: stderr reason" "no such file"
+    assert_stderr_contains "unreadable paths file with missing brief: stderr names brief" "$b1"
   fi
 
   # Argument errors: stdout empty, one stderr line with the prefix, exit 2.

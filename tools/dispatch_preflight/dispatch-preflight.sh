@@ -293,7 +293,8 @@ clean_validate() {
 }
 
 # clean_check_checkout: --checkout defaults to --repo. It must be a worktree
-# of the same repository, which means the same git common directory.
+# of the same repository, which means the same git common directory. Sets
+# CLEAN_COMMON to that directory's physical path.
 clean_check_checkout() {
   local repo_common checkout_common
   if [ "$CLEAN_HAS_CHECKOUT" -eq 0 ]; then
@@ -304,13 +305,17 @@ clean_check_checkout() {
     [ "$checkout_common" != "$repo_common" ]; then
     die 1 "clean: checkout is not a worktree of repo: $(printf '%q' "$CLEAN_CHECKOUT")"
   fi
+  if ! CLEAN_COMMON="$(cd "$repo_common" && pwd -P)"; then
+    die 1 "clean: cannot read the git directory of repo: $(printf '%q' "$CLEAN_TOP")"
+  fi
 }
 
 # clean_check_worktree: the path <top>/.worktrees/agent-<name> must be a
 # directory that git lists as a worktree of the checkout. Sets CLEAN_WORKTREE
-# to its physical path.
+# to its physical path and CLEAN_ADMIN to the physical path of its private git
+# directory, which is read here so that it is known before any change.
 clean_check_worktree() {
-  local path listed
+  local path listed admin
   path="$CLEAN_TOP/$(worktree_rel "$CLEAN_NAME")"
   if ! [ -d "$path" ] || ! listed="$(cd "$path" && pwd -P)"; then
     die 1 "clean: no such worktree: $(printf '%q' "$path")"
@@ -319,6 +324,10 @@ clean_check_worktree() {
     die 1 "clean: no such worktree: $(printf '%q' "$path")"
   fi
   CLEAN_WORKTREE="$listed"
+  if ! admin="$(git -C "$CLEAN_WORKTREE" rev-parse --absolute-git-dir 2>/dev/null)" ||
+    ! CLEAN_ADMIN="$(cd "$admin" && pwd -P)"; then
+    die 1 "clean: cannot read the git directory of worktree: $(printf '%q' "$CLEAN_WORKTREE")"
+  fi
 }
 
 # clean_check_branch: the branch (--branch, default agent/<name>) must exist.
@@ -339,47 +348,78 @@ clean_check_clean() {
   fi
 }
 
-# clean_state_names_branch GITDIR: succeed when a rebase or a bisect recorded in
-# GITDIR started from CLEAN_BRANCH_NAME. The state files are read as plain
-# files; a file that is absent names nothing.
-clean_state_names_branch() {
-  local gitdir="$1" state value
+# clean_admin_names_branch ADMIN: succeed when the git state directory ADMIN
+# records a rebase or a bisect that started from CLEAN_BRANCH_NAME. ADMIN is
+# a worktree's private git directory, or the common directory for the main
+# checkout. The state files are read as plain text; an absent file names
+# nothing. A rebase with --update-refs names every ref it moves in
+# rebase-merge/update-refs, one full ref name per line.
+clean_admin_names_branch() {
+  local admin="$1" state value
   for state in rebase-merge/head-name rebase-apply/head-name; do
-    if [ -f "$gitdir/$state" ]; then
+    if [ -f "$admin/$state" ]; then
       value=""
-      IFS= read -r value <"$gitdir/$state" || true
+      IFS= read -r value <"$admin/$state" || true
       if [ "$value" = "refs/heads/$CLEAN_BRANCH_NAME" ]; then
         return 0
       fi
     fi
   done
-  if [ -f "$gitdir/BISECT_START" ]; then
+  if [ -f "$admin/BISECT_START" ]; then
     value=""
-    IFS= read -r value <"$gitdir/BISECT_START" || true
+    IFS= read -r value <"$admin/BISECT_START" || true
     if [ "$value" = "$CLEAN_BRANCH_NAME" ]; then
       return 0
     fi
   fi
+  if [ -f "$admin/rebase-merge/update-refs" ] &&
+    grep -qxF -- "refs/heads/$CLEAN_BRANCH_NAME" "$admin/rebase-merge/update-refs"; then
+    return 0
+  fi
   return 1
 }
 
-# clean_check_states: the branch must not be the one a rebase or a bisect in
-# another worktree started from. git branch -d and -D refuse it, and
-# %(worktreepath) does not show it (HEAD is detached), so the state files are
-# read here. The worktree being cleaned is skipped; a worktree whose directory
-# is gone is skipped too.
+# admin_worktree_path ADMIN: print the path of the worktree that owns the
+# private git directory ADMIN. The path comes from the gitdir link inside
+# ADMIN, so it is named even when the worktree directory is gone; with no
+# link, ADMIN itself is printed.
+admin_worktree_path() {
+  local link=""
+  if [ -f "$1/gitdir" ]; then
+    IFS= read -r link <"$1/gitdir" || true
+  fi
+  if [ -n "$link" ]; then
+    dirname -- "$link"
+  else
+    printf '%s' "$1"
+  fi
+}
+
+# clean_check_states: the branch must not be the one a rebase or a bisect
+# started from in any worktree. git branch -d and -D refuse it, and
+# %(worktreepath) does not show it (HEAD is detached), so the state is read
+# from git's own directories: the common directory (the main checkout) and
+# every <common>/worktrees/<name>/, which exists even when the worktree's
+# directory is gone. The private directory of the worktree being cleaned is
+# skipped. The main checkout's directory is the common directory itself, so
+# it is not scanned again when it is the cleaned one.
 clean_check_states() {
-  local path phys gitdir
-  while IFS= read -r path; do
-    phys="$(cd "$path" 2>/dev/null && pwd -P)" || continue
-    if [ "$phys" = "$CLEAN_WORKTREE" ]; then
+  local admin
+  if [ "$CLEAN_ADMIN" != "$CLEAN_COMMON" ] && clean_admin_names_branch "$CLEAN_COMMON"; then
+    die 1 "clean: branch is in use by a rebase or bisect in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$(dirname -- "$CLEAN_COMMON")")"
+  fi
+  for admin in "$CLEAN_COMMON"/worktrees/*/; do
+    if ! [ -d "$admin" ]; then
       continue
     fi
-    gitdir="$(git -C "$phys" rev-parse --absolute-git-dir 2>/dev/null)" || continue
-    if clean_state_names_branch "$gitdir"; then
-      die 1 "clean: branch is in use by a rebase or bisect in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$phys")"
+    admin="$(cd "$admin" && pwd -P)" || continue
+    if [ "$admin" = "$CLEAN_ADMIN" ]; then
+      continue
     fi
-  done < <(git -C "$CLEAN_CHECKOUT" worktree list --porcelain | sed -n 's/^worktree //p')
+    if clean_admin_names_branch "$admin"; then
+      die 1 "clean: branch is in use by a rebase or bisect in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$(admin_worktree_path "$admin")")"
+    fi
+  done
 }
 
 # clean_check_elsewhere: the branch must not be checked out in another

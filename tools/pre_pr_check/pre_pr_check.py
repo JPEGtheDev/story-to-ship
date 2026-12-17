@@ -78,13 +78,15 @@ def git(repo, *args):
 
 def git_stdout(repo, *args):
     """Stdout bytes of a git call; raises GitFailure when git exits nonzero. The message
-    names the subcommand (the first argument that is not an option) and git's first
-    stderr line in plain ASCII."""
+    names the subcommand (the first argument that is not an option) and git's fatal or
+    error stderr line in plain ASCII, or its first stderr line when neither is present."""
     result = git(repo, *args)
     if result.returncode != 0:
         subcommand = next(arg for arg in args if not arg.startswith("-"))
         message = "git %s failed (exit %d)" % (subcommand, result.returncode)
-        first = result.stderr.strip().split(b"\n", 1)[0]
+        lines = result.stderr.strip().split(b"\n")
+        first = next(
+            (line for line in lines if line.startswith((b"fatal:", b"error:"))), lines[0])
         if first:
             message += ": " + plain(first)
         raise GitFailure(message)
@@ -466,9 +468,9 @@ def canon_uncommitted(repo):
     """True when git status lists the canon as modified, staged or untracked. Porcelain
     paths are root-relative whatever the working directory, so no pathspec is passed. A
     record is a two-character status, a space and the path, ended by NUL; a rename or copy
-    record is followed by a second NUL-ended path, which is skipped. Untracked files are
-    listed one by one, so an untracked canon under a new folder is not collapsed to the
-    folder name."""
+    record is followed by a second NUL-ended path, the rename source, and both paths are
+    compared with the canon. Untracked files are listed one by one, so an untracked canon
+    under a new folder is not collapsed to the folder name."""
     listing = git_stdout(
         repo, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all")
     records = listing.split(b"\0")
@@ -479,10 +481,12 @@ def canon_uncommitted(repo):
         if not record:
             continue
         status, path = record[:2], record[3:]
-        if os.fsdecode(path) == CANON_REL:
-            return True
+        paths = [path]
         if b"R" in status or b"C" in status:
+            paths += records[index:index + 1]
             index += 1
+        if any(os.fsdecode(name) == CANON_REL for name in paths):
+            return True
     return False
 
 

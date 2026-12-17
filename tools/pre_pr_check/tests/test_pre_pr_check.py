@@ -1,5 +1,8 @@
-"""Hermetic tests for the pre-PR check CLI: argument parsing, exit 2 preconditions,
-the changed-file summary, and the JSON envelope.
+"""Hermetic tests for the pre-PR check CLI: argument parsing, exit 2 preconditions, the
+changed-file summary, the open-marker scan, the scan note for uncommitted edits, the
+hygiene scan, the PR body and plan checks, the conventional commit check, the git failure
+diagnostics, the read-only run, the Definition of Done (DoD) canon checks, and the JSON
+envelope that carries each of them.
 
 Every fixture is a temporary git repository built in setUp. The CLI is run as a
 subprocess through python3 -B, so no test imports the module under test.
@@ -23,6 +26,7 @@ WRAPPER = os.path.join(PRE_PR_DIR, "pre-pr-check.sh")
 GIT_REDIRECT_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
 GIT_CONFIG_OVERRIDE_VARS = ("GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT")
 GIT_CONFIG_INDEXED_RE = re.compile(r"GIT_CONFIG_(KEY|VALUE)_[0-9]+")
+LOCALE_MESSAGE_VARS = ("LANGUAGE", "LC_MESSAGES")
 
 # The open-marker words are assembled at run time so this file holds no literal.
 OPEN_MARKERS = ("TO" + "DO", "FIX" + "ME", "HA" + "CK", "X" + "XX")
@@ -45,9 +49,11 @@ def hermetic_env():
     env = {
         k: v for k, v in os.environ.items()
         if k not in GIT_REDIRECT_VARS and not is_git_config_override(k)
+        and k not in LOCALE_MESSAGE_VARS
     }
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["LC_ALL"] = "C"
     return env
 
 
@@ -983,6 +989,15 @@ class GitFailureTest(PrePrCheckTestBase):
         self.remove_object(repo, "feature:keep")
         self.assert_git_exit2(repo, "ls-tree")
 
+    def test_warning_line_before_fatal_line_is_not_named(self):
+        repo = self.make_keep_repo()
+        git(repo, "tag", "feature", "main")
+        self.remove_object(repo, "feature^{tree}")
+        result = self.run_cli(["--repo", repo, "--base", "main", "--head", "feature"])
+        self.assertEqual(result.returncode, 2, msg=result.stderr.decode("ascii", "replace"))
+        self.assertEqual(result.stdout, b"", msg="stdout must be empty on exit 2")
+        self.assertIn(b"git diff failed (exit 128): fatal: ", result.stderr)
+
     def test_log_failure_exits_2(self):
         repo = self.make_keep_repo()
         bad_date = {
@@ -1210,20 +1225,59 @@ class DodCanonParseTest(PrePrCheckTestBase):
         strict = self.run_cli([*args, "--strict"], literal)
         self.assertEqual(strict.returncode, 1, msg=self.stdout_text(strict))
 
+    def corrupt_index(self, repo):
+        with open(os.path.join(repo, ".git", "index"), "wb") as handle:
+            handle.write(b"garbage")
+
+    def assert_status_exit2(self, repo, *extra):
+        for flags in ([], ["--strict"]):
+            result = self.run_dod(repo, *extra, *flags)
+            self.assertEqual(result.returncode, 2, msg=result.stderr.decode("ascii", "replace"))
+            self.assertEqual(result.stdout, b"", msg="stdout must be empty on exit 2")
+            self.assertTrue(is_ascii(result.stderr), msg="stderr must be plain ASCII")
+            self.assertIn(b"git status failed", result.stderr)
+
     def test_status_failure_with_corrupt_index_exits_2_with_empty_stdout(self):
         repo = self.build_repo(canon=self.canon_text())
         self.write_canon(
             repo, self.canon_text().replace(b"Ratified against", b"Edited against")
         )
-        with open(os.path.join(repo, ".git", "index"), "wb") as handle:
-            handle.write(b"garbage")
-        for extra in ([], ["--strict"]):
-            result = self.run_dod(repo, *extra)
-            self.assertEqual(result.returncode, 2, msg=result.stderr.decode("ascii", "replace"))
-            self.assertEqual(result.stdout, b"", msg="stdout must be empty on exit 2")
-            self.assertTrue(is_ascii(result.stderr), msg="stderr must be plain ASCII")
-            self.assertIn(b"git status failed", result.stderr)
-            self.assertIn(b"fatal: ", result.stderr)
+        self.corrupt_index(repo)
+        self.assert_status_exit2(repo)
+        result = self.run_dod(repo)
+        self.assertIn(b"fatal: ", result.stderr)
+
+    def test_status_failure_with_explicit_head_sha_exits_2_with_empty_stdout(self):
+        repo = self.build_repo(canon=self.canon_text())
+        self.write_canon(
+            repo, self.canon_text().replace(b"Ratified against", b"Edited against")
+        )
+        head = git(repo, "rev-parse", "HEAD").stdout.decode("ascii").strip()
+        self.corrupt_index(repo)
+        self.assert_status_exit2(repo, "--head", head)
+
+    def test_status_failure_with_head_and_no_canon_exits_2_with_empty_stdout(self):
+        repo = self.make_branch_repo()
+        self.corrupt_index(repo)
+        self.assert_status_exit2(repo, "--head", "HEAD")
+
+    def test_staged_rename_of_canon_warns_and_strict_exits_1(self):
+        repo = self.build_repo(canon=self.canon_text())
+        git(repo, "mv", "--", self.CANON_REL, "docs/" + "OLD" + ".md")
+        result = self.run_dod(repo)
+        self.assert_warning_only(result)
+        self.assertIn(self.UNCOMMITTED_LINE, self.stdout_lines(result))
+        strict = self.run_dod(repo, "--strict")
+        self.assertEqual(strict.returncode, 1, msg=self.stdout_text(strict))
+
+    def test_staged_removal_of_canon_warns_and_strict_exits_1(self):
+        repo = self.build_repo(canon=self.canon_text())
+        git(repo, "rm", "-q", "--", self.CANON_REL)
+        result = self.run_dod(repo)
+        self.assert_warning_only(result)
+        self.assertIn(self.UNCOMMITTED_LINE, self.stdout_lines(result))
+        strict = self.run_dod(repo, "--strict")
+        self.assertEqual(strict.returncode, 1, msg=self.stdout_text(strict))
 
     def test_absent_taxonomy_skips_newer_check_and_passes(self):
         repo = self.build_repo(canon=self.canon_text(stamp="Stamp: v10"), taxonomy_stamp=None)
@@ -1405,6 +1459,7 @@ class DodCanonParseTest(PrePrCheckTestBase):
         statuses = {entry["key"]: entry["status"] for entry in envelope["dod"]["conditional"]}
         self.assertEqual(statuses, self.VALID_CONDITIONAL)
         absent = self.run_dod(self.build_repo(canon=None, name="absent"), "--json")
+        self.assertEqual(absent.returncode, 0, msg=self.stdout_text(absent))
         absent_envelope = json.loads(absent.stdout.decode("ascii"))
         self.assertEqual(absent_envelope.get("dod"), {"always": [], "conditional": []})
 

@@ -1,4 +1,5 @@
-"""Tests for the two-edit runner's verify subcommand and proof digest.
+"""Tests for the two-edit runner's verify and run subcommands, the manifest,
+patch and in-place modes, and the proof digest.
 
 Hermetic: each test builds its own temp git repo and proof directory under
 tempfile, uses only the Python 3 standard library plus git, and makes no
@@ -288,6 +289,27 @@ class VerifyTest(VerifyTestCase):
                 self.assertEqual(rc, 1, err)
                 self.assertIn(field, err)
 
+    def test_schema_version_other_than_one_with_recomputed_digest_fails_by_name(self):
+        repo = self.make_repo()
+        proof = self.make_proof(repo, schema_version="2")
+        rc, err = self.run_verify(proof, repo=repo)
+        self.assertEqual(rc, 1, err)
+        self.assertIn("schema_version", err)
+
+    def test_target_path_with_dot_dot_part_fails_by_name(self):
+        repo = self.make_repo()
+        proof = self.make_proof(repo, target_path="src/../src/calc.py")
+        rc, err = self.run_verify(proof, repo=repo)
+        self.assertEqual(rc, 1, err)
+        self.assertIn("target_path", err)
+
+    def test_invalid_expect_fail_regex_exits_two(self):
+        repo = self.make_repo()
+        proof = self.make_proof(repo)
+        rc, err = self.run_verify(proof, repo=repo, extra=["--expect-fail-regex", "("])
+        self.assertEqual(rc, 2, err)
+        self.assertIn("invalid --expect-fail-regex", err)
+
     def test_extra_field_without_recompute_names_proof_sha256(self):
         repo = self.make_repo()
         proof = self.make_proof(repo, recompute=False, extra_field="x")
@@ -550,6 +572,36 @@ class RunTest(VerifyTestCase):
                 )
                 self.assertEqual(rc, 2, err)
 
+    def test_only_one_replace_flag_exits_two_with_pairing_message(self):
+        repo = self.make_check_repo()
+        base = ["--target", "src/calc.py", "--test-cmd", RUN_TEST_CMD]
+        cases = [
+            ("old_only", ["--replace-old", "total - discount"]),
+            ("new_only", ["--replace-new", "total + discount"]),
+        ]
+        for label, flags in cases:
+            with self.subTest(flags=label):
+                rc, err = self.run_runner(
+                    repo, self.out_path(), self.make_tmp_dir(), base + flags
+                )
+                self.assertEqual(rc, 2, err)
+                self.assertIn("must be given together", err)
+
+    def test_empty_replace_old_exits_two_with_empty_message(self):
+        repo = self.make_check_repo()
+        args = self.valid_args()
+        args[args.index("--replace-old") + 1] = ""
+        rc, err = self.run_runner(repo, self.out_path(), self.make_tmp_dir(), args)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("must not be empty", err)
+
+    def test_invalid_expect_fail_regex_exits_two(self):
+        repo = self.make_check_repo()
+        args = self.valid_args() + ["--expect-fail-regex", "("]
+        rc, err = self.run_runner(repo, self.out_path(), self.make_tmp_dir(), args)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("invalid --expect-fail-regex", err)
+
     def test_replace_old_must_occur_exactly_once(self):
         repo = self.make_check_repo()
         write_file(
@@ -707,6 +759,7 @@ class RunFailureTest(VerifyTestCase):
                 return
             if time.monotonic() > deadline:
                 self.fail(f"process {pid} still alive 3 seconds after the timeout")
+            time.sleep(0.05)
 
     def run_timeout_case(self, build_cmd):
         repo = self.make_check_repo()

@@ -276,6 +276,7 @@ check_skip_keys() {
 # extract_run STEP WORKFLOW OUT: write the run block of STEP to OUT and exit 0. A block scalar
 # (run: |) gives its content lines with the ten-space indent removed; a single-line run gives
 # its command. Exit 1 when the step has no run key.
+# scripts/ci-local.sh carries a copy of this function; scripts/tests/test-ci-local.sh fails when the two differ.
 extract_run() {
   VW_STEP=$1 awk -v out="$3" '
     BEGIN { state = 0 }

@@ -6,7 +6,7 @@
 # Output: one PASS or FAIL line per case, then CASES RUN: n; FAILED: m.
 # Exit: 1 when a case failed or the case count differs from EXPECTED_CASES, else 0.
 
-EXPECTED_CASES=11
+EXPECTED_CASES=12
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 SH_BIN=$(command -v sh)
@@ -207,7 +207,7 @@ case_worktree() {
   [ -s "$TMP/names_default" ] || rs=$(append "$rs" "no static or tests step names read from scripts/ci-local.sh")
   [ "$(rc_of wt)" = 0 ] || rs=$(append "$rs" "exit $(rc_of wt), expected 0")
   ran_lines "$TMP/wt.log" > "$TMP/wt.ran"
-  cmp -s "$TMP/exp_default.ran" "$TMP/wt.ran" || rs=$(append "$rs" "RAN lines from the worktree run differ from the 22 static and tests lines")
+  cmp -s "$TMP/exp_default.ran" "$TMP/wt.ran" || rs=$(append "$rs" "RAN lines from the worktree run differ from the static and tests lines")
   [ ! -s "$TMP/st-wt.txt" ] || rs=$(append "$rs" "main fixture status is dirty after the worktree run")
   record "runs-from-a-worktree" "$rs"
 }
@@ -234,6 +234,20 @@ case_real_names() {
     [ "$c" = 1 ] || rs=$(append "$rs" "[$n] matches ${c:-0} lines in validate.yml, expected 1")
   done < "$TMP/names_all"
   record "step-names-exist-once-in-real-workflow" "$rs"
+}
+
+case_extract_run_copy() {
+  # Arrange: the real copy in scripts/ci-local.sh and the guard in tools/validate_workflow/run.sh.
+  rs=""
+  guard_fn=$ROOT/tools/validate_workflow/run.sh
+  # Act: extract the extract_run body from each file, from its first line through the first line that is exactly "}".
+  awk '$0 == "extract_run() {" { on = 1 } on { print } on && $0 == "}" { exit }' "$REAL_SCRIPT" > "$TMP/copy-ci-local.fn"
+  awk '$0 == "extract_run() {" { on = 1 } on { print } on && $0 == "}" { exit }' "$guard_fn" > "$TMP/copy-run.fn"
+  # Assert: both bodies are non-empty and identical.
+  [ -s "$TMP/copy-ci-local.fn" ] || rs=$(append "$rs" "no extract_run body read from scripts/ci-local.sh")
+  [ -s "$TMP/copy-run.fn" ] || rs=$(append "$rs" "no extract_run body read from tools/validate_workflow/run.sh")
+  cmp -s "$TMP/copy-ci-local.fn" "$TMP/copy-run.fn" || rs=$(append "$rs" "extract_run body in scripts/ci-local.sh differs from tools/validate_workflow/run.sh")
+  record "extract-run-copy-matches-guard" "$rs"
 }
 
 # Data lines between the step markers of the REAL script; none when a marker is missing.
@@ -306,6 +320,7 @@ case_worktree
 case_missing_step
 case_bytecode
 case_real_names
+case_extract_run_copy
 
 printf 'CASES RUN: %s; FAILED: %s\n' "$CASES_RUN" "$CASES_FAILED"
 if [ "$CASES_FAILED" -ne 0 ] || [ "$CASES_RUN" -ne "$EXPECTED_CASES" ]; then

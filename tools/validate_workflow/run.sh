@@ -524,6 +524,7 @@ run_proofs() {
   i=1
   while [ "$i" -le "$n" ]; do
     rp_rc=$(cat "$TMP/res.$i.rc") || die "proof $i left no result"
+    case $rp_rc in '' | *[!0-9]*) die "proof $i left no result" ;; esac
     cat "$TMP/res.$i.out" > /dev/null || die "proof $i left no result"
     cat "$TMP/res.$i.out"
     FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/res.$i.out")))

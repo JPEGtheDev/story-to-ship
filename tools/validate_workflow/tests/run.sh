@@ -14,7 +14,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=64
+EXPECTED_CASES=66
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -1258,6 +1258,70 @@ elif [ "$alive2" -eq 1 ]; then
 fi
 par_result "par-term-window TERM during the oldest-worker wait ends every proof process at JOBS 1" "$reason"
 
+# Case par-term-prompt: one probe records its pid and sleeps 30 seconds, at JOBS 1. run.sh runs under a
+# wrapper subshell that waits for it, so run.sh is reaped as soon as it exits and kill -0 sees it gone.
+# TERM to run.sh must end run.sh within 10 seconds, not after the probe's sleep, and the probe must be
+# gone once run.sh has exited.
+# Arrange
+repo="$TMP/par-term-prompt"
+pidfile="$TMP/par-term-prompt.pid"
+runpidfile="$TMP/par-term-prompt.runpid"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(step_block "Probe T" "echo \$\$ > $pidfile; sleep 30")"
+list_probe "Probe T" >> "$list"
+commit_all "$repo" "head: probe that sleeps 30 seconds at JOBS 1"
+( sh -c 'echo $$ > "$1"; exec env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$2" VALIDATE_WORKFLOW_BASE=base VALIDATE_WORKFLOW_JOBS=1 sh "$3"' _ "$runpidfile" "$repo" "$RUN" > "$TMP/par-term-prompt.out" 2>&1 ) &
+wrapper=$!
+i=0
+while [ "$i" -lt 10 ] && [ ! -s "$pidfile" ]; do
+  sleep 1
+  i=$((i + 1))
+done
+pid=$(head -n 1 "$pidfile" 2> /dev/null)
+runpid=$(head -n 1 "$runpidfile" 2> /dev/null)
+kill -TERM "$runpid" 2> /dev/null
+runalive=0
+if [ -n "$runpid" ]; then
+  i=0
+  while [ "$i" -lt 10 ] && kill -0 "$runpid" 2> /dev/null; do
+    sleep 1
+    i=$((i + 1))
+  done
+  kill -0 "$runpid" 2> /dev/null && runalive=1
+fi
+probealive=0
+if [ "$runalive" -eq 0 ] && [ -n "$runpid" ] && [ -n "$pid" ]; then
+  i=0
+  while [ "$i" -lt 5 ] && kill -0 "$pid" 2> /dev/null; do
+    sleep 1
+    i=$((i + 1))
+  done
+  kill -0 "$pid" 2> /dev/null && probealive=1
+fi
+if [ -n "$pid" ]; then
+  pkill -9 -P "$pid" 2> /dev/null
+  kill -9 "$pid" 2> /dev/null
+fi
+if [ "$runalive" -eq 1 ]; then
+  kill -9 "$runpid" 2> /dev/null
+fi
+wait "$wrapper" 2> /dev/null
+# Assert
+reason=""
+if [ -z "$runpid" ]; then
+  reason="no run.sh pid recorded in $runpidfile"
+elif [ -z "$pid" ]; then
+  reason="no pid recorded in $pidfile"
+elif [ "$runalive" -eq 1 ]; then
+  reason="run.sh still alive 10 seconds after TERM"
+elif [ "$probealive" -eq 1 ]; then
+  reason="proof process $pid still alive after run.sh exited"
+fi
+par_result "par-term-prompt TERM to run.sh ends run.sh within 10 seconds at JOBS 1" "$reason"
+
 # gitdir_probe_block ROOTOBJ: print the Probe private git dir step. Its run block checks the
 # private git dir of a proof tree; ROOTOBJ is the absolute objects directory that alternates
 # must name. Read through a quoted heredoc, so the dollar signs and quotes stay literal; sed
@@ -1299,7 +1363,7 @@ gitdir_run() {
 }
 
 # Case gitdir-private: the proof tree gets its own private git dir whose objects directory names
-# the real objects directory in alternates. Today the proof tree copies the objects, so it fails.
+# the real objects directory in alternates.
 # Arrange
 repo="$TMP/gitdir-private"
 make_base "$repo" 1
@@ -1341,8 +1405,7 @@ fi
 par_result "gitdir-no-write-through: object writes in a proof tree stay out of the real store" "$reason"
 
 # Case gitdir-worktree: a proof tree of a linked worktree gets a private git DIRECTORY, not a copy
-# of the pointer file, with alternates naming the shared objects directory. Today the worktree's
-# .git is a pointer file, so the probe's test -d .git fails.
+# of the pointer file, with alternates naming the shared objects directory.
 # Arrange
 repo="$TMP/gitdir-wt-src"
 wt="$TMP/gitdir-wt"
@@ -1412,14 +1475,17 @@ if [ -f "$log" ]; then
 fi
 if [ "$lines" -lt 12 ]; then
   reason="log has $lines lines, expected at least 12"
+elif [ "$largest" -eq 0 ]; then
+  reason="the highest proof tree count seen was 0, so the case saw no tree and tested nothing"
 elif [ "$largest" -gt 2 ]; then
   reason="a proof saw $largest proof trees alive, expected at most 2"
 fi
 par_result "par-tree-lifetime a proof holds at most its own two trees at JOBS 1" "$reason"
 
-# Case par-missing-result: a cat first on the PATH exits 1 with no output for any argument ending in
-# .rc, so the guard cannot read a result file. The guard must exit 2 with "left no result" on stderr
-# and print no FINDING line on stdout.
+# Case par-missing-result: a cat first on the PATH exits 1 with no output for any argument under TMPDIR,
+# the guard's temporary directory. It simulates an unreadable result by failing every cat of a file in
+# the guard's temporary directory. The guard must exit 2 with "left no result" on stderr and print no
+# FINDING line on stdout.
 # Arrange
 repo="$TMP/par-missing-result"
 shim="$TMP/shim-cat"
@@ -1427,15 +1493,18 @@ list="$repo/tools/validate_workflow/checks.list"
 make_base "$repo" 1
 use_head "$repo"
 real_cat=$(command -v cat)
-mkdir -p "$shim" || exit 2
-printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    *.rc) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+mkdir -p "$shim" "$TMP/missing-tmp" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
 # Act
 add_steps_first "$repo" "$(step_block "Probe M1" "$PROBE_CHECK")"
 list_probe "Probe M1" >> "$list"
 commit_all "$repo" "head: one probe for the missing-result guard"
 old_path=$PATH
 PATH="$shim:$PATH"; export PATH
+mm_had_tmpdir=${TMPDIR+set}; mm_old_tmpdir=${TMPDIR-}
+TMPDIR=$TMP/missing-tmp; export TMPDIR
 run_par "$repo" 1 "$TMP/par-missing-result.out" "$TMP/par-missing-result.err"
+if [ "$mm_had_tmpdir" = set ]; then TMPDIR=$mm_old_tmpdir; export TMPDIR; else unset TMPDIR; fi
 PATH=$old_path; export PATH
 # Assert
 rc=$RC
@@ -1450,6 +1519,44 @@ elif grep -qF "FINDING" "$out"; then
   reason="stdout holds a FINDING line"
 fi
 par_result "par-missing-result an unreadable result file stops the guard with exit 2 at JOBS 1" "$reason"
+
+# Case par-empty-result: a cat first on the PATH prints nothing and exits 0 for any file under TMPDIR,
+# the guard's temporary directory, whose name ends in .rc, so the result reads as empty; other files
+# read normally. The guard must exit 2 with "left no result" on stderr and print no FINDING line on
+# stdout. This case may name .rc: it models an empty result file.
+# Arrange
+repo="$TMP/par-empty-result"
+shim="$TMP/shim-empty"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+real_cat=$(command -v cat)
+mkdir -p "$shim" "$TMP/empty-tmp" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*.rc) exit 0 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+# Act
+add_steps_first "$repo" "$(step_block "Probe E1" "$PROBE_CHECK")"
+list_probe "Probe E1" >> "$list"
+commit_all "$repo" "head: one probe for the empty-result guard"
+old_path=$PATH
+PATH="$shim:$PATH"; export PATH
+me_had_tmpdir=${TMPDIR+set}; me_old_tmpdir=${TMPDIR-}
+TMPDIR=$TMP/empty-tmp; export TMPDIR
+run_par "$repo" 1 "$TMP/par-empty-result.out" "$TMP/par-empty-result.err"
+if [ "$me_had_tmpdir" = set ]; then TMPDIR=$me_old_tmpdir; export TMPDIR; else unset TMPDIR; fi
+PATH=$old_path; export PATH
+# Assert
+rc=$RC
+out="$TMP/par-empty-result.out"
+err="$TMP/par-empty-result.err"
+reason=""
+if [ "$rc" -ne 2 ]; then
+  reason="exit $rc, expected 2"
+elif ! grep -qF "proof 1 left no result" "$err"; then
+  reason="stderr lacks proof 1 left no result"
+elif grep -qF "FINDING" "$out"; then
+  reason="stdout holds a FINDING line"
+fi
+par_result "par-empty-result an empty result file stops the guard with exit 2 at JOBS 1" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

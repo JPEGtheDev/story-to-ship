@@ -77,10 +77,17 @@ def git(repo, *args):
 
 
 def git_stdout(repo, *args):
-    """Stdout bytes of a git call; raises GitFailure when git exits nonzero."""
+    """Stdout bytes of a git call; raises GitFailure when git exits nonzero. The message
+    names the subcommand (the first argument that is not an option) and git's first
+    stderr line in plain ASCII."""
     result = git(repo, *args)
     if result.returncode != 0:
-        raise GitFailure("git %s failed (exit %d)" % (args[0], result.returncode))
+        subcommand = next(arg for arg in args if not arg.startswith("-"))
+        message = "git %s failed (exit %d)" % (subcommand, result.returncode)
+        first = result.stderr.strip().split(b"\n", 1)[0]
+        if first:
+            message += ": " + plain(first)
+        raise GitFailure(message)
     return result.stdout
 
 
@@ -456,10 +463,27 @@ def canon_layers(body, names, types):
 
 
 def canon_uncommitted(repo):
-    """True when git status lists the canon as modified, staged or untracked."""
-    pathspec = ":(top)" + CANON_REL
-    listing = git(repo, "--no-optional-locks", "status", "--porcelain", "--", pathspec).stdout
-    return listing.strip() != b""
+    """True when git status lists the canon as modified, staged or untracked. Porcelain
+    paths are root-relative whatever the working directory, so no pathspec is passed. A
+    record is a two-character status, a space and the path, ended by NUL; a rename or copy
+    record is followed by a second NUL-ended path, which is skipped. Untracked files are
+    listed one by one, so an untracked canon under a new folder is not collapsed to the
+    folder name."""
+    listing = git_stdout(
+        repo, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all")
+    records = listing.split(b"\0")
+    index = 0
+    while index < len(records):
+        record = records[index]
+        index += 1
+        if not record:
+            continue
+        status, path = record[:2], record[3:]
+        if os.fsdecode(path) == CANON_REL:
+            return True
+        if b"R" in status or b"C" in status:
+            index += 1
+    return False
 
 
 def stamp_verdict(canon_number, taxonomy):
@@ -541,7 +565,7 @@ def scan_note(repo, head):
     """Plain-ASCII note when the scan reads HEAD and the working tree has edits."""
     if head != "HEAD":
         return None
-    if git(repo, "--no-optional-locks", "status", "--porcelain").stdout.strip() == b"":
+    if git_stdout(repo, "--no-optional-locks", "status", "--porcelain").strip() == b"":
         return None
     short = git(repo, "rev-parse", "--short", "HEAD").stdout.decode("ascii").strip()
     return NOTE_PREFIX + short + NOTE_SUFFIX

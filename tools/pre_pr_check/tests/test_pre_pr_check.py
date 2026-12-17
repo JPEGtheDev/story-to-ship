@@ -8,10 +8,12 @@ subprocess through python3 -B, so no test imports the module under test.
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRE_PR_DIR = os.path.dirname(HERE)
@@ -19,6 +21,8 @@ CLI = os.path.join(PRE_PR_DIR, "pre_pr_check.py")
 WRAPPER = os.path.join(PRE_PR_DIR, "pre-pr-check.sh")
 
 GIT_REDIRECT_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
+GIT_CONFIG_OVERRIDE_VARS = ("GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT")
+GIT_CONFIG_INDEXED_RE = re.compile(r"GIT_CONFIG_(KEY|VALUE)_[0-9]+")
 
 # The open-marker words are assembled at run time so this file holds no literal.
 OPEN_MARKERS = ("TO" + "DO", "FIX" + "ME", "HA" + "CK", "X" + "XX")
@@ -32,8 +36,16 @@ NOTE_SUFFIX = ", not uncommitted edits"
 BARE_DOC = "REHEARSAL" + ".md"
 
 
+def is_git_config_override(name):
+    """True for the environment variables that inject git config into every git call."""
+    return name in GIT_CONFIG_OVERRIDE_VARS or GIT_CONFIG_INDEXED_RE.fullmatch(name) is not None
+
+
 def hermetic_env():
-    env = {k: v for k, v in os.environ.items() if k not in GIT_REDIRECT_VARS}
+    env = {
+        k: v for k, v in os.environ.items()
+        if k not in GIT_REDIRECT_VARS and not is_git_config_override(k)
+    }
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_CONFIG_NOSYSTEM"] = "1"
     return env
@@ -917,9 +929,18 @@ class ConventionalCommitTest(PrePrCheckTestBase):
     def test_absent_pr_title_prints_skipped_line(self):
         repo = self.make_branch_repo()
         result = self.run_commits(repo)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
         self.assertIn(
             "PR_TITLE: skipped (--pr-title not provided)", self.stdout_lines(result)
         )
+
+    def test_git_config_parameters_in_the_environment_do_not_change_the_result(self):
+        repo = self.make_branch_repo()
+        bad_format = {"GIT_CONFIG_PARAMETERS": "'log.date'='bogus-date-format'"}
+        with mock.patch.dict(os.environ, bad_format):
+            result = self.run_commits(repo, "--pr-title", self.VALID_TITLE)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
+        self.assertIn("CHECK commits: ok", self.stdout_lines(result))
 
 
 class GitFailureTest(PrePrCheckTestBase):
@@ -991,7 +1012,8 @@ class ReadOnlyRunTest(PrePrCheckTestBase):
 
 
 class DodCanonParseTest(PrePrCheckTestBase):
-    """The DoD canon index: the absent notice, a valid parse, and each malformed cause.
+    """The Definition of Done (DoD) canon index: the absent notice, a valid parse, and each
+    malformed cause.
 
     The canon is a copy of this repo's real index (frontmatter, narrative line, one
     ruling per layer, Stamp line). The taxonomy and index document names are built at
@@ -1175,6 +1197,34 @@ class DodCanonParseTest(PrePrCheckTestBase):
         self.assert_warning_only(result)
         self.assertIn(self.UNCOMMITTED_LINE, self.stdout_lines(result))
 
+    def test_uncommitted_canon_warning_shows_under_literal_pathspecs(self):
+        repo = self.build_repo(canon=self.canon_text())
+        self.write_canon(
+            repo, self.canon_text().replace(b"Ratified against", b"Edited against")
+        )
+        literal = {"GIT_LITERAL_PATHSPECS": "1"}
+        args = ["--repo", repo, "--base", "main"]
+        result = self.run_cli(args, literal)
+        self.assert_warning_only(result)
+        self.assertIn(self.UNCOMMITTED_LINE, self.stdout_lines(result))
+        strict = self.run_cli([*args, "--strict"], literal)
+        self.assertEqual(strict.returncode, 1, msg=self.stdout_text(strict))
+
+    def test_status_failure_with_corrupt_index_exits_2_with_empty_stdout(self):
+        repo = self.build_repo(canon=self.canon_text())
+        self.write_canon(
+            repo, self.canon_text().replace(b"Ratified against", b"Edited against")
+        )
+        with open(os.path.join(repo, ".git", "index"), "wb") as handle:
+            handle.write(b"garbage")
+        for extra in ([], ["--strict"]):
+            result = self.run_dod(repo, *extra)
+            self.assertEqual(result.returncode, 2, msg=result.stderr.decode("ascii", "replace"))
+            self.assertEqual(result.stdout, b"", msg="stdout must be empty on exit 2")
+            self.assertTrue(is_ascii(result.stderr), msg="stderr must be plain ASCII")
+            self.assertIn(b"git status failed", result.stderr)
+            self.assertIn(b"fatal: ", result.stderr)
+
     def test_absent_taxonomy_skips_newer_check_and_passes(self):
         repo = self.build_repo(canon=self.canon_text(stamp="Stamp: v10"), taxonomy_stamp=None)
         self.assert_valid(self.run_dod(repo))
@@ -1293,6 +1343,7 @@ class DodCanonParseTest(PrePrCheckTestBase):
     def test_path_trigger_with_no_matching_file_is_not_fired(self):
         repo = self.make_chore_branch()
         result = self.run_dod(repo)
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
         self.assert_layer_line(result, "performance-spend-budgets", "NOT_FIRED")
         self.assert_layer_line(result, "documentation-updates", "NOT_FIRED")
         self.assert_layer_line(result, "definition-of-ready", "MANUAL_CHECK")
@@ -1300,6 +1351,7 @@ class DodCanonParseTest(PrePrCheckTestBase):
     def test_pr_title_with_commit_type_fires_the_commit_type_trigger(self):
         repo = self.make_chore_branch()
         result = self.run_dod(repo, "--pr-title", "feat: add canon")
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
         self.assert_layer_line(result, "definition-of-ready", "FIRED")
 
     def test_stale_canon_prints_marker_keeps_layers_and_strict_exits_1(self):
@@ -1346,6 +1398,7 @@ class DodCanonParseTest(PrePrCheckTestBase):
     def test_json_dod_block_lists_layers_and_is_empty_without_canon(self):
         repo = self.build_repo(canon=self.canon_text())
         result = self.run_dod(repo, "--json")
+        self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
         envelope = json.loads(result.stdout.decode("ascii"))
         self.assertIn("dod", envelope)
         self.assertEqual(sorted(envelope["dod"]["always"]), sorted(self.ALWAYS_KEYS))

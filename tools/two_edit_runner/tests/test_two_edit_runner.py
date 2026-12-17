@@ -338,6 +338,26 @@ class VerifyTest(VerifyTestCase):
         self.assertEqual(read_bytes(proof), before_bytes)
         self.assertEqual(git(repo, "status", "--porcelain"), before_status)
 
+    def test_verify_leaves_index_hash_unchanged_after_tracked_file_touch(self):
+        repo = self.make_repo()
+        proof = self.make_proof(repo)
+        index_rel = git(repo, "rev-parse", "--git-path", "index").strip()
+        index_path = os.path.join(repo, index_rel)
+        # A mtime older than the index avoids git's racy-timestamp path, which
+        # skips the index rewrite when the touch lands in the same instant.
+        past = time.time() - 60
+        os.utime(os.path.join(repo, "src", "calc.py"), (past, past))
+        before_hash = sha256_file(index_path)
+        rc, err = self.run_verify(proof, repo=repo)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(sha256_file(index_path), before_hash)
+
+    def test_verify_with_repo_in_subdirectory_exits_zero_for_valid_proof(self):
+        repo = self.make_repo()
+        proof = self.make_proof(repo)
+        rc, err = self.run_verify(proof, repo=os.path.join(repo, "src"))
+        self.assertEqual(rc, 0, err)
+
     def test_unknown_flag_exits_two(self):
         repo = self.make_repo()
         proof = self.make_proof(repo)

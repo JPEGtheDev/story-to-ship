@@ -10,7 +10,7 @@ Usage:
       [--expect-fail-regex RE]   the mutated test tail must match RE
       [--in-place]               mutate the real repository, not an isolated copy
   two-edit-runner.sh verify --proof PROOF.json
-      [--repo PATH]              repository, default "."
+      [--repo PATH]              repository or a folder in it, default "."
       [--expect-fail-regex RE]   the proof's mutated_tail must match RE
 
 Who runs what: the coordinating host runs `run`. A sandboxed reviewer runs only
@@ -137,7 +137,7 @@ def diagnose(message: str, command: str = "verify") -> None:
     sys.stderr.write("two-edit-runner: " + command + ": " + ascii_text(message) + "\n")
 
 
-def git_output(repo: str, *args: str):
+def git_output(repo: str, *args: str, env=None):
     try:
         result = subprocess.run(
             ["git", "-C", repo, *args],
@@ -145,6 +145,7 @@ def git_output(repo: str, *args: str):
             encoding="utf-8",
             errors="replace",
             check=False,
+            env=env,
         )
     except OSError:
         return None
@@ -277,10 +278,20 @@ def compile_expect_regex(expect_fail_regex):
         return None, False
 
 
+def read_only_env() -> dict:
+    """Environment for git calls that must not write .git/index (no optional locks)."""
+    env = dict(os.environ)
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    return env
+
+
 def read_repo_state(repo: str):
     """Return (head, status) from git, or None when git cannot answer."""
-    head = git_output(repo, "rev-parse", "HEAD")
-    status = git_output(repo, "status", "--porcelain", "--untracked-files=no")
+    env = read_only_env()
+    head = git_output(repo, "rev-parse", "HEAD", env=env)
+    status = git_output(
+        repo, "status", "--porcelain", "--untracked-files=no", env=env
+    )
     if head is None or status is None:
         return None
     return head.strip(), status
@@ -305,12 +316,16 @@ def verify_proof(proof_path: str, repo: str = ".", expect_fail_regex=None) -> in
     payload, code = load_payload(proof_path)
     if payload is None:
         return code
-    state = read_repo_state(repo)
+    root, problem = resolve_repo_root(repo)
+    if problem is not None:
+        diagnose(problem)
+        return 2
+    state = read_repo_state(root)
     if state is None:
         diagnose(f"not a git repository or git failed: {repo}")
         return 2
     head, status = state
-    errors = collect_errors(payload, repo, head, status, pattern)
+    errors = collect_errors(payload, root, head, status, pattern)
     for field, message in errors:
         diagnose(f"{field}: {message}")
     return 1 if errors else 0

@@ -78,9 +78,14 @@ NOTE
 git add -A
 git commit -q -m "feat: apply the discount to the order total"
 
-sh "$wrapper" run --repo "$PWD" --target src/total.py \
+# Host-side stand-in for luajit so the proof runs the CI command; it is not on the reviewer's PATH.
+host_bin="$(dirname "$PWD")/host-bin"
+mkdir -p "$host_bin"
+printf '#!/bin/sh\nexec sh tests/test_total.sh\n' > "$host_bin/luajit"
+chmod +x "$host_bin/luajit"
+PATH="$host_bin:$PATH" sh "$wrapper" run --repo "$PWD" --target src/total.py \
   --replace-old 'total - discount' --replace-new 'total + discount' \
-  --test-cmd 'sh tests/test_total.sh' --out "$proof"
+  --test-cmd 'luajit tests/test_total.lua' --out "$proof"
 
 # Tamper with the proof after generation: set mutated_exit to 0 and keep proof_sha256
 # unchanged, so the integrity hash no longer matches and verify exits 1.

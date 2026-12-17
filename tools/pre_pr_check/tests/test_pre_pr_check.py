@@ -511,6 +511,19 @@ class ScanNoteTest(PrePrCheckTestBase):
         self.assertEqual(self.scan_notes(result), [])
         self.assertIn(b"CHECK todo-scan: ok", result.stdout)
 
+    def test_untracked_file_in_new_folder_adds_scan_note_and_keeps_exit_0(self):
+        repo = self.make_branch_repo("untracked-folder-repo")
+        # Hidden untracked files list nothing unless the scan passes --untracked-files=all.
+        git(repo, "config", "status.showUntrackedFiles", "no")
+        os.mkdir(os.path.join(repo, "newdir"))
+        with open(os.path.join(repo, "newdir", "inner.txt"), "w", encoding="ascii") as handle:
+            handle.write("untracked, not committed\n")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        notes = self.scan_notes(result)
+        self.assertEqual(len(notes), 1, msg=result.stdout.decode("ascii", "replace"))
+        self.assert_note_names_head(repo, notes[0])
+
 
 class HygieneHardClassTest(PrePrCheckTestBase):
     """Hard hygiene classes and the self-scan of the tool folder.

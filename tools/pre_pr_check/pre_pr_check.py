@@ -572,7 +572,9 @@ def scan_note(repo, head):
     """Plain-ASCII note when the scan reads HEAD and the working tree has edits."""
     if head != "HEAD":
         return None
-    if git_stdout(repo, "--no-optional-locks", "status", "--porcelain").strip() == b"":
+    status = git_stdout(
+        repo, "--no-optional-locks", "status", "--porcelain", "--untracked-files=all")
+    if status.strip() == b"":
         return None
     short = git(repo, "rev-parse", "--short", "HEAD").stdout.decode("ascii").strip()
     return NOTE_PREFIX + short + NOTE_SUFFIX

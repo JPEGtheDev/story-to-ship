@@ -57,6 +57,8 @@ jobs:
           shellcheck tools/validate_workflow/tests/run.sh
           shellcheck tools/rule_text_order/check.sh
           shellcheck tools/rule_text_order/tests/run.sh
+          shellcheck scripts/ci-local.sh
+          shellcheck scripts/tests/test-ci-local.sh
           echo "[+] All shell scripts pass shellcheck"
 
       # Cap raised from 470 to 495 to fit the communication skill into the
@@ -1818,6 +1820,12 @@ jobs:
           bash tools/agy_dogfood/test-eval-runner.sh
           bash tools/agy_dogfood/test-eval-grader.sh
           echo "[+] Antigravity dogfood script tests pass"
+
+      - name: Run ci-local script tests
+        run: |
+          set -e
+          sh scripts/tests/test-ci-local.sh
+          echo "[+] ci-local script tests pass"
 
   workflow-guard:
     runs-on: ubuntu-latest

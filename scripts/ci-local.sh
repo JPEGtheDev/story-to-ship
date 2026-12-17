@@ -108,11 +108,11 @@ extract_run() {
 
 # Check every listed step before any runs: each name must have a run block in the workflow.
 # Body N (the run block of the Nth listed step) goes to TMP/body.N.sh.
-N=0
+check_no=0
 while IFS='|' read -r group name; do
-  N=$((N + 1))
-  : > "$TMP/body.$N.sh"
-  if ! extract_run "$name" "$WF" "$TMP/body.$N.sh"; then
+  check_no=$((check_no + 1))
+  : > "$TMP/body.$check_no.sh"
+  if ! extract_run "$name" "$WF" "$TMP/body.$check_no.sh"; then
     printf 'ci-local: step not found: %s\n' "$name" >&2
     exit 2
   fi
@@ -121,11 +121,13 @@ done < "$PLAN"
 # run_step N NAME: run body N in the root, print [+] NAME on success. On failure print [-] NAME
 # and the captured output, then exit 1 so no later step runs.
 run_step() {
-  rs_out=$TMP/step.$1.out
-  if (cd "$ROOT" && bash -e "$TMP/body.$1.sh") < /dev/null > "$rs_out" 2>&1; then
-    printf '[+] %s\n' "$2"
+  rs_no=$1
+  rs_name=$2
+  rs_out=$TMP/step.$rs_no.out
+  if (cd "$ROOT" && bash -e "$TMP/body.$rs_no.sh") < /dev/null > "$rs_out" 2>&1; then
+    printf '[+] %s\n' "$rs_name"
   else
-    printf '[-] %s\n' "$2"
+    printf '[-] %s\n' "$rs_name"
     cat "$rs_out"
     exit 1
   fi
@@ -133,11 +135,11 @@ run_step() {
 
 # run_group GROUP: run every listed step of GROUP, in list order.
 run_group() {
-  N=0
+  run_no=0
   while IFS='|' read -r group name; do
-    N=$((N + 1))
+    run_no=$((run_no + 1))
     if [ "$group" = "$1" ]; then
-      run_step "$N" "$name"
+      run_step "$run_no" "$name"
     fi
   done < "$PLAN"
 }

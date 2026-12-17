@@ -299,9 +299,10 @@ clean_validate() {
 
 # clean_check_checkout: --checkout defaults to --repo. It must be a worktree
 # of the same repository, which means the same git common directory. Sets
-# CLEAN_COMMON to that directory's physical path.
+# CLEAN_COMMON to that directory's physical path. A checkout that is the git
+# admin directory itself, or a path inside it, is refused with exit 2.
 clean_check_checkout() {
-  local repo_common checkout_common
+  local repo_common checkout_common checkout_path
   if [ "$CLEAN_HAS_CHECKOUT" -eq 0 ]; then
     CLEAN_CHECKOUT="$CLEAN_REPO"
   fi
@@ -313,6 +314,12 @@ clean_check_checkout() {
   if ! CLEAN_COMMON="$(cd "$repo_common" && pwd -P)"; then
     die 1 "clean: cannot read the git directory of repo: $(printf '%q' "$CLEAN_TOP")"
   fi
+  checkout_path="$(cd -- "$CLEAN_CHECKOUT" 2>/dev/null && pwd -P)" || checkout_path=""
+  case "$checkout_path" in
+  "$CLEAN_COMMON/worktrees" | "$CLEAN_COMMON/worktrees/"*)
+    die 2 "clean: checkout is a git admin directory, not a worktree: $(printf '%q' "$CLEAN_CHECKOUT")"
+    ;;
+  esac
 }
 
 # clean_check_worktree: the path <top>/.worktrees/agent-<name> must be a

@@ -59,12 +59,16 @@ Limits:
     alternates file needs.
   3 A proof verified in another clone at the same HEAD passes, because HEAD and
     the tracked bytes are the same.
-  4 A SIGKILL during --in-place can leave the target mutated.
+  4 A SIGKILL or SIGTERM during --in-place can leave the target mutated.
   5 The integrity hash is unkeyed.
   6 A child that calls setsid escapes the process-group kill on timeout.
     The drain after the kill is bounded, so run still returns and exits 1.
   7 With --in-place, an untracked file that a test command creates in the
     repository makes the restore check fail (exit 1).
+  8 With --in-place, a tracked file other than the target that has uncommitted
+    edits is part of the baseline, so the proof can record a HEAD whose
+    baseline fails; verify passes again once those edits are reverted. Run
+    --in-place only on a clean tree.
 """
 
 import argparse
@@ -76,6 +80,7 @@ import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -655,13 +660,26 @@ def mutate_target(opts, root: str, path: str, original_text: str) -> str:
     return mutated_text
 
 
+def target_mode(path: str) -> int:
+    return stat.S_IMODE(os.stat(path).st_mode)
+
+
+def restore_target(path: str, backup: str, mode: int) -> None:
+    """Write the backup bytes back and reapply the mode, even if the write fails."""
+    try:
+        write_bytes(path, read_bytes(backup))
+    finally:
+        os.chmod(path, mode)
+
+
 def run_mutated(opts, root: str, path: str, backup: str, original_text: str):
-    """Mutate, run the tests, and always restore the target from the backup."""
+    """Mutate, run the tests, and always restore the target bytes and mode."""
+    mode = target_mode(path)
     try:
         mutated_text = mutate_target(opts, root, path, original_text)
         return mutated_text, run_test(opts.test_cmd, root, opts.timeout)
     finally:
-        write_bytes(path, read_bytes(backup))
+        restore_target(path, backup, mode)
 
 
 def workspace_root(opts, repo: str, work: str) -> str:

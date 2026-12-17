@@ -1027,6 +1027,17 @@ PATCH_STALE_CONTEXT_DIFF = (
     "-    return total * discount\n"
     "+    return total + discount\n"
 )
+MODE_CHANGE_DIFF = (
+    "diff --git a/src/calc.py b/src/calc.py\n"
+    "old mode 100644\n"
+    "new mode 100755\n"
+    "--- a/src/calc.py\n"
+    "+++ b/src/calc.py\n"
+    "@@ -1,2 +1,2 @@\n"
+    " def apply(total, discount):\n"
+    "-    return total - discount\n"
+    "+    return total + discount\n"
+)
 
 
 class PatchInPlaceTest(VerifyTestCase):
@@ -1216,6 +1227,19 @@ class PatchInPlaceTest(VerifyTestCase):
         self.assertEqual(read_bytes(target), before_bytes)
         self.assertEqual(git(repo, "status", "--porcelain"), before_status)
         self.assertTrue(os.path.isfile(out), "no proof file was written")
+
+    def test_in_place_with_mode_changing_patch_restores_target_mode(self):
+        repo = self.make_check_repo()
+        target = os.path.join(repo, "src", "calc.py")
+        before_mode = stat.S_IMODE(os.stat(target).st_mode)
+        patch = self.write_patch(MODE_CHANGE_DIFF)
+        out = self.out_path()
+        args = self.patch_args(patch)
+        args[args.index("--test-cmd") + 1] = "true"
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args + ["--in-place"])
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(os.path.exists(out), "proof written for a failing run")
+        self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), before_mode)
 
 
 if __name__ == "__main__":

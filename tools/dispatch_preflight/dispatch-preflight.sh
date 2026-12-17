@@ -406,10 +406,12 @@ admin_worktree_path() {
 # skipped, even when it is mid-rebase on the branch: git removes it with the
 # worktree. The main checkout's directory is the common directory itself, so
 # it is not scanned again when it is the cleaned one. A bare repository has
-# no main checkout, so its common directory is never scanned.
+# no main checkout, so its common directory is never scanned. Only core.bare
+# set to true counts as bare: rev-parse --is-bare-repository run inside a
+# non-bare repository's git directory answers true, so it is not asked.
 clean_check_states() {
   local admin
-  if [ "$(git -C "$CLEAN_COMMON" rev-parse --is-bare-repository 2>/dev/null)" != "true" ] &&
+  if [ "$(git -C "$CLEAN_COMMON" config --type=bool core.bare 2>/dev/null)" != "true" ] &&
     [ "$CLEAN_ADMIN" != "$CLEAN_COMMON" ] && clean_admin_names_branch "$CLEAN_COMMON"; then
     die 1 "clean: branch is in use by a rebase or bisect in another worktree: $(printf '%q' "$CLEAN_BRANCH_NAME") at $(printf '%q' "$(dirname -- "$CLEAN_COMMON")")"
   fi

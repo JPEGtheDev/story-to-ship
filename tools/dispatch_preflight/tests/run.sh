@@ -599,6 +599,33 @@ bare_common_fixture() {
   printf 'refs/heads/agent/%s\n' "$name" >"$dir/bare.git/rebase-merge/head-name"
 }
 
+# separate_git_dir_rebase_fixture DIR NAME: DIR is a checkout whose git
+# directory is DIR.sep.git (git init --separate-git-dir), with core.bare
+# unset. The worktree agent-NAME is on agent/NAME. Feat and the main branch
+# conflict as in diverge_fixture, and DIR is left mid-rebase on feat.
+separate_git_dir_rebase_fixture() {
+  local dir="$1" name="$2" main
+  mkdir -p "$dir"
+  git init -q --separate-git-dir "$dir.sep.git" "$dir"
+  git -C "$dir" config user.name "Harness Test"
+  git -C "$dir" config user.email "harness@example.invalid"
+  git -C "$dir" config commit.gpgsign false
+  printf 'seed\n' >"$dir/seed.txt"
+  git -C "$dir" add seed.txt
+  git -C "$dir" commit -q -m "seed"
+  git -C "$dir" config --unset core.bare
+  git -C "$dir" worktree add -q -b "agent/$name" "$dir/.worktrees/agent-$name" HEAD
+  main="$(git -C "$dir" branch --show-current)"
+  git -C "$dir" checkout -q -b feat
+  printf 'feat\n' >"$dir/seed.txt"
+  git -C "$dir" commit -q -am "feat change"
+  git -C "$dir" checkout -q "$main"
+  printf 'main\n' >"$dir/seed.txt"
+  git -C "$dir" commit -q -am "main change"
+  git -C "$dir" checkout -q feat
+  git -C "$dir" rebase --merge "$main" >/dev/null 2>&1 || true
+}
+
 # branch_exists REPO BRANCH: succeeds when refs/heads/BRANCH exists in REPO.
 branch_exists() {
   git -C "$1" rev-parse --verify -q "refs/heads/$2" >/dev/null 2>&1
@@ -864,6 +891,30 @@ test_clean() {
   ok=1
   if ! branch_exists "$repo/bare.git" agent/bc1; then ok=0; fi
   check "bare common directory naming the branch: branch deleted" "$ok" "branch agent/bc1 still present"
+
+  # Non-bare repository with core.bare unset: the main checkout is mid-rebase
+  # on feat. Only core.bare true makes a common directory bare, so the
+  # checkout's rebase state is read and clean refuses before any change.
+  # rev-parse --is-bare-repository, run in the git directory, would say true.
+  repo="$root/unset-core-bare"
+  rebase_fixture "$repo" nb1 --merge
+  git -C "$repo" config --unset core.bare
+  ok=1
+  if [ -d "$(git -C "$repo" rev-parse --path-format=absolute --git-path rebase-merge)" ]; then ok=0; fi
+  check "core.bare unset: main checkout is mid-rebase" "$ok" "no rebase-merge state in the main checkout"
+  expect_clean_failure "core.bare unset, main mid-rebase on feat, --force-branch" 1 \
+    "in use by a rebase or bisect" "$repo" nb1 --branch feat --repo "$repo" --force-branch
+  check_clean_intact "core.bare unset, main mid-rebase on feat, --force-branch" "$repo" nb1 feat
+
+  # The same refusal with a separate git directory and core.bare unset.
+  repo="$root/separate-git-dir"
+  separate_git_dir_rebase_fixture "$repo" sg1
+  ok=1
+  if [ -d "$(git -C "$repo" rev-parse --path-format=absolute --git-path rebase-merge)" ]; then ok=0; fi
+  check "separate git dir: main checkout is mid-rebase" "$ok" "no rebase-merge state in the main checkout"
+  expect_clean_failure "separate git dir, core.bare unset, main mid-rebase on feat, --force-branch" 1 \
+    "in use by a rebase or bisect" "$repo" sg1 --branch feat --repo "$repo" --force-branch
+  check_clean_intact "separate git dir, core.bare unset, main mid-rebase on feat, --force-branch" "$repo" sg1 feat
 
   # Upstream rule: agent/ub1 has an upstream at the first commit, and a second
   # commit merged into HEAD but not pushed. git branch -d compares with the

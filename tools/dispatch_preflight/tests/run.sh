@@ -49,6 +49,12 @@ make_repo() {
   git -C "$dir" commit -q -m "seed"
 }
 
+# quoted PATH: PATH as the tool prints it, quoted by printf %q (a space in
+# the path becomes "\ "). Assertions that name a path expect this form.
+quoted() {
+  printf '%q' "$1"
+}
+
 # run_script ARGS...: run the script under test, capturing stdout, stderr
 # and exit status. A missing script yields a non-zero status (127), which
 # the assertions then report as FAIL.
@@ -919,7 +925,7 @@ test_clean() {
     "in use by a rebase or bisect" "$repo" sg1 --branch feat --repo "$repo" --force-branch
   check_clean_intact "separate git dir, core.bare unset, main mid-rebase on feat, --force-branch" "$repo" sg1 feat
   ok=1
-  if contains_fixed "$RUN_STDERR" "$(physical "$repo").sep.git"; then ok=0; fi
+  if contains_fixed "$RUN_STDERR" "$(quoted "$(physical "$repo").sep.git")"; then ok=0; fi
   check "separate git dir: message names the git directory" "$ok" "stderr was [$RUN_STDERR]"
 
   # Upstream rule: agent/ub1 has an upstream at the first commit, and a second
@@ -1081,6 +1087,26 @@ test_runner_cdpath() {
     *" 0 failed") ok=0 ;;
   esac
   check "runner under CDPATH: last line reports 0 failed" "$ok" "last line was [$last]"
+}
+
+# test_spaced_path: check-prompt on a directory whose name has a space. It
+# does not depend on TMPDIR. A missing file there exits 2 with empty stdout
+# and names the path quoted by printf %q; a clean file there exits 0 and
+# prints "0 hits".
+test_spaced_path() {
+  local dir="$SCRATCH/dir with space"
+
+  mkdir -p "$dir"
+
+  run_script check-prompt "$dir/nope.md"
+  assert_status "spaced path, missing file: exit status" 2
+  assert_stdout_empty "spaced path, missing file: stdout"
+  assert_stderr_contains "spaced path, missing file: stderr names path quoted" "$(quoted "$dir/nope.md")"
+
+  printf '%s\n' "Plain ASCII text." >"$dir/clean.md"
+  run_script check-prompt "$dir/clean.md"
+  assert_status "spaced path, clean file: exit status" 0
+  assert_stdout_equals "spaced path, clean file: stdout" "0 hits"
 }
 
 # check_admin_refused LABEL REPO: after a refused clean of agent-c1 whose
@@ -1413,7 +1439,7 @@ test_check_prompt() {
     assert_stdout_empty "unreadable prompt file: stdout"
     assert_one_error_line check-prompt "unreadable prompt file"
     assert_stderr_contains "unreadable prompt file: stderr reason" "cannot read"
-    assert_stderr_contains "unreadable prompt file: stderr names file" "$f"
+    assert_stderr_contains "unreadable prompt file: stderr names file" "$(quoted "$f")"
   fi
 
   # Existence before readability: an unreadable file listed before a missing
@@ -1431,7 +1457,7 @@ test_check_prompt() {
     assert_stdout_empty "missing file after unreadable: stdout"
     assert_one_error_line check-prompt "missing file after unreadable"
     assert_stderr_contains "missing file after unreadable: stderr reason" "no such file"
-    assert_stderr_contains "missing file after unreadable: stderr names file" "$dir/order-missing.md"
+    assert_stderr_contains "missing file after unreadable: stderr names file" "$(quoted "$dir/order-missing.md")"
   fi
 
   # Argument errors: stdout empty, one stderr line with the prefix, exit 2.
@@ -1453,7 +1479,7 @@ test_check_prompt() {
   assert_stdout_empty "arg nonexistent path: stdout"
   assert_one_error_line check-prompt "arg nonexistent path"
   assert_stderr_contains "arg nonexistent path: stderr reason" "no such file"
-  assert_stderr_contains "arg nonexistent path: stderr names path" "$dir/nope.md"
+  assert_stderr_contains "arg nonexistent path: stderr names path" "$(quoted "$dir/nope.md")"
 
   run_script check-prompt "$dir"
   assert_status "arg directory: exit status" 2
@@ -1711,7 +1737,7 @@ test_check_readset() {
     assert_stdout_empty "missing brief after unreadable: stdout"
     assert_one_error_line check-readset "missing brief after unreadable"
     assert_stderr_contains "missing brief after unreadable: stderr reason" "no such file"
-    assert_stderr_contains "missing brief after unreadable: stderr names file" "$dir/readset-order-missing.md"
+    assert_stderr_contains "missing brief after unreadable: stderr names file" "$(quoted "$dir/readset-order-missing.md")"
   fi
 
   # Existence before readability for the paths file too: an unreadable paths
@@ -1731,7 +1757,7 @@ test_check_readset() {
     assert_stdout_empty "unreadable paths file with missing brief: stdout"
     assert_one_error_line check-readset "unreadable paths file with missing brief"
     assert_stderr_contains "unreadable paths file with missing brief: stderr reason" "no such file"
-    assert_stderr_contains "unreadable paths file with missing brief: stderr names brief" "$b1"
+    assert_stderr_contains "unreadable paths file with missing brief: stderr names brief" "$(quoted "$b1")"
   fi
 
   # Argument errors: stdout empty, one stderr line with the prefix, exit 2.
@@ -1781,7 +1807,7 @@ test_check_readset() {
   assert_stdout_empty "arg nonexistent paths file: stdout"
   assert_one_error_line check-readset "arg nonexistent paths file"
   assert_stderr_contains "arg nonexistent paths file: stderr reason" "no such file"
-  assert_stderr_contains "arg nonexistent paths file: stderr names path" "$dir/nope.paths"
+  assert_stderr_contains "arg nonexistent paths file: stderr names path" "$(quoted "$dir/nope.paths")"
 
   run_script check-readset --paths-file "$paths" --brief "$dir/nope.md"
   assert_status "arg nonexistent brief: exit status" 2
@@ -1837,6 +1863,7 @@ TESTS=(
   test_clean
   test_clean_cdpath
   test_runner_cdpath
+  test_spaced_path
   test_clean_admin_checkout
   test_check_prompt
   test_check_readset

@@ -22,6 +22,9 @@ GIT_REDIRECT_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
 
 # The open-marker words are assembled at run time so this file holds no literal.
 OPEN_MARKERS = ("TO" + "DO", "FIX" + "ME", "HA" + "CK", "X" + "XX")
+# The skill document name is assembled at run time so the tool scanning this repo
+# does not count its own test file as a bare doc-name hit.
+SKILL_DOC = "SKI" + "LL.md"
 NOTE_PREFIX = "NOTE: scan read commit "
 NOTE_SUFFIX = ", not uncommitted edits"
 
@@ -144,6 +147,12 @@ class ExitTwoPreconditionTest(PrePrCheckTestBase):
             "missing-taxonomy.md",
         )
 
+    def test_explicit_taxonomy_directory_exits_2(self):
+        repo = self.make_branch_repo()
+        taxonomy_dir = os.path.join(self.tmp, "taxonomy-dir")
+        os.mkdir(taxonomy_dir)
+        self.assert_exit2(["--repo", repo, "--taxonomy", taxonomy_dir], "taxonomy-dir")
+
     def test_unknown_flag_exits_2(self):
         repo = self.make_branch_repo()
         self.assert_exit2(["--repo", repo, "--bogus-flag"], "--bogus-flag")
@@ -165,6 +174,23 @@ class DefaultBaseAndWrapperTest(PrePrCheckTestBase):
         # origin/main does not exist in this fixture, so the default base must be main.
         result = self.run_cli(["--repo", repo])
         self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+
+    def test_default_base_prefers_origin_main_over_main(self):
+        repo = self.make_repo("origin-default")
+        self.commit_file(repo, "base.txt", "base\n", "feat: base file")
+        git(repo, "checkout", "-q", "-b", "origin-tip")
+        self.commit_file(repo, "origin-only.txt", "origin\n", "feat: origin file")
+        origin_sha = git(repo, "rev-parse", "HEAD").stdout.strip().decode("ascii")
+        git(repo, "update-ref", "refs/remotes/origin/main", origin_sha)
+        git(repo, "checkout", "-q", "-b", "feature", "origin-tip")
+        self.commit_file(repo, "feature.txt", "feature\n", "feat: feature file")
+        # origin/main is ahead of main, so the diff against origin/main lists only
+        # feature.txt; a diff against main would also list origin-only.txt.
+        result = self.run_cli(["--repo", repo])
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        self.assertIn(b"CHANGED: 1 files", result.stdout)
+        self.assertIn(b"  feature.txt", result.stdout)
+        self.assertNotIn(b"origin-only.txt", result.stdout)
 
     def test_wrapper_is_executable_and_forwards_arguments(self):
         self.assertTrue(os.access(WRAPPER, os.X_OK), msg="wrapper must be executable")
@@ -365,6 +391,14 @@ class OpenMarkerScanTest(PrePrCheckTestBase):
         self.assert_scan(result, 0, "ok")
         self.assertEqual(self.open_marker_hits(result), [])
 
+    def test_committed_empty_file_is_scanned_without_error(self):
+        repo = self.make_branch_repo("empty-file")
+        self.commit_bytes(repo, "empty.txt", b"", "feat: add empty file")
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        self.assert_scan(result, 0, "ok")
+        self.assertIn(b"CHECK hygiene: ok", result.stdout)
+        self.assertEqual(self.open_marker_hits(result), [])
+
 
 class ScanNoteTest(PrePrCheckTestBase):
     def scan_notes(self, result):
@@ -503,17 +537,17 @@ class HygieneHardClassTest(PrePrCheckTestBase):
     def test_cross_tree_skill_ref_to_another_skill_fails(self):
         data = ("see %s/beta/references/guide.md\n" % self.SKILLS_DIR).encode("ascii")
         repo = self.branch_with_files(
-            "cross-tree-hit", [(self.skill_path("alpha", "SKILL.md"), data)]
+            "cross-tree-hit", [(self.skill_path("alpha", SKILL_DOC), data)]
         )
         self.assert_hard_hit(
             self.run_hygiene(repo),
-            self.skill_path("alpha", "SKILL.md") + ":1: cross-tree-skill-ref: ",
+            self.skill_path("alpha", SKILL_DOC) + ":1: cross-tree-skill-ref: ",
         )
 
     def test_cross_tree_ref_inside_own_skill_folder_is_exempt(self):
         data = ("see %s/alpha/references/guide.md\n" % self.SKILLS_DIR).encode("ascii")
         repo = self.branch_with_files(
-            "cross-tree-own", [(self.skill_path("alpha", "SKILL.md"), data)]
+            "cross-tree-own", [(self.skill_path("alpha", SKILL_DOC), data)]
         )
         self.assert_hygiene_clean(self.run_hygiene(repo))
 
@@ -522,7 +556,7 @@ class HygieneHardClassTest(PrePrCheckTestBase):
             "bare-doc-hit",
             [
                 (
-                    self.skill_path("alpha", "SKILL.md"),
+                    self.skill_path("alpha", SKILL_DOC),
                     b"see " + HygieneWarnClassTest.BARE_DOC.encode("ascii") + b" for the steps\n",
                 ),
                 (
@@ -533,7 +567,7 @@ class HygieneHardClassTest(PrePrCheckTestBase):
         )
         self.assert_hard_hit(
             self.run_hygiene(repo),
-            self.skill_path("alpha", "SKILL.md") + ":1: bare-doc-name-cross-tree: ",
+            self.skill_path("alpha", SKILL_DOC) + ":1: bare-doc-name-cross-tree: ",
         )
 
     def test_bare_doc_name_held_only_in_own_skill_is_not_flagged(self):
@@ -541,7 +575,7 @@ class HygieneHardClassTest(PrePrCheckTestBase):
             "bare-doc-own",
             [
                 (
-                    self.skill_path("alpha", "SKILL.md"),
+                    self.skill_path("alpha", SKILL_DOC),
                     b"see " + HygieneWarnClassTest.BARE_DOC.encode("ascii") + b" for the steps\n",
                 ),
                 (

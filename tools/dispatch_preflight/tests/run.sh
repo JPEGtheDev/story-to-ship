@@ -1099,6 +1099,14 @@ check_admin_refused() {
   check "$label: admin directory intact" "$ok" "admin directory $admin was removed"
 }
 
+# clean_admin_case LABEL REPO FROM CHECKOUT: run clean c1 from the directory
+# FROM with --checkout CHECKOUT, then check the admin-directory refusal.
+clean_admin_case() {
+  local label="$1" repo="$2" from="$3" checkout="$4"
+  run_from "$from" clean c1 --repo "$repo" --checkout "$checkout"
+  check_admin_refused "$label" "$repo"
+}
+
 # test_clean_admin_checkout: clean refuses a --checkout that is a git admin
 # directory (or a path inside one), exits 2 and changes nothing. A checkout
 # that is a plain non-git directory still exits 1.
@@ -1113,37 +1121,32 @@ test_clean_admin_checkout() {
   repo="$root/abs"
   clean_fixture "$repo" c1
   admin="$(physical "$repo")/.git/worktrees/agent-c1"
-  run_from "$elsewhere" clean c1 --repo "$repo" --checkout "$admin"
-  check_admin_refused "admin absolute path" "$repo"
+  clean_admin_case "admin absolute path" "$repo" "$elsewhere" "$admin"
 
   # (2) relative admin path, run from the repository.
   repo="$root/rel"
   clean_fixture "$repo" c1
-  run_from "$repo" clean c1 --repo "$repo" --checkout .git/worktrees/agent-c1
-  check_admin_refused "admin relative path" "$repo"
+  clean_admin_case "admin relative path" "$repo" "$repo" .git/worktrees/agent-c1
 
   # (3) absolute admin path with a trailing slash.
   repo="$root/slash"
   clean_fixture "$repo" c1
   admin="$(physical "$repo")/.git/worktrees/agent-c1"
-  run_from "$elsewhere" clean c1 --repo "$repo" --checkout "$admin/"
-  check_admin_refused "admin path with trailing slash" "$repo"
+  clean_admin_case "admin path with trailing slash" "$repo" "$elsewhere" "$admin/"
 
   # (4) a sub-path inside the admin directory.
   repo="$root/sub"
   clean_fixture "$repo" c1
   admin="$(physical "$repo")/.git/worktrees/agent-c1"
   mkdir -p "$admin/logs"
-  run_from "$elsewhere" clean c1 --repo "$repo" --checkout "$admin/logs"
-  check_admin_refused "admin sub-path" "$repo"
+  clean_admin_case "admin sub-path" "$repo" "$elsewhere" "$admin/logs"
 
   # (5) the admin directory of a different worktree, agent-c2, while agent-c1
   # is the one cleaned.
   repo="$root/other"
   clean_fixture "$repo" c1
   git -C "$repo" worktree add -q -b agent/c2 "$repo/.worktrees/agent-c2" HEAD
-  run_from "$elsewhere" clean c1 --repo "$repo" --checkout "$(physical "$repo")/.git/worktrees/agent-c2"
-  check_admin_refused "admin of another worktree" "$repo"
+  clean_admin_case "admin of another worktree" "$repo" "$elsewhere" "$(physical "$repo")/.git/worktrees/agent-c2"
 
   # A plain non-git directory as the checkout keeps the exit-1 refusal.
   repo="$root/plain"

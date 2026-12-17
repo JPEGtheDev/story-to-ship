@@ -1516,6 +1516,71 @@ class DodCanonParseTest(PrePrCheckTestBase):
         self.assertEqual(self.tracked_hashes(repo), hashes_before)
         self.assertEqual(self.pycache_dirs(), pycache_before)
 
+    # A non-ASCII directory name, built from bytes so this file holds no non-ASCII literal.
+    NON_ASCII_DIR = b"caf\xc3\xa9"
+
+    def build_non_ascii_trigger_repo(self, changed_dir):
+        """main carries the canon and the default taxonomy, so the canon is outside the diff
+        and its non-ASCII trigger text is not hygiene-scanned. The feature branch adds one
+        file under changed_dir, given as raw bytes, and the canon has a CONDITIONAL path
+        trigger for the non-ASCII directory."""
+        repo = self.make_repo("non-ascii-trigger")
+        self.commit_file(repo, "base.txt", "base\n", "feat: base file")
+        rulings = self.RULINGS + [
+            "- docs-x: CONDITIONAL | trigger: diff modifies any file under {DIR}/",
+        ]
+        canon = self.canon_text(rulings=rulings).replace(b"{DIR}", self.NON_ASCII_DIR)
+        self.write_canon(repo, canon)
+        taxonomy = os.path.join(repo, self.TAXONOMY_REL)
+        os.makedirs(os.path.dirname(taxonomy), exist_ok=True)
+        with open(taxonomy, "wb") as handle:
+            handle.write(self.taxonomy_text("Stamp: v1"))
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "feat: add canon fixtures")
+        git(repo, "checkout", "-q", "-b", "feature")
+        folder = os.path.join(os.fsencode(repo), changed_dir)
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, b"file.txt"), "wb") as handle:
+            handle.write(b"changed\n")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "feat: add changed file")
+        return repo
+
+    def assert_non_ascii_run_clean(self, result):
+        """Exit 0, no traceback on stderr, and plain ASCII on both streams."""
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("ascii", "replace"))
+        self.assertNotIn(b"Traceback", result.stderr)
+        self.assertTrue(is_ascii(result.stderr), msg="stderr must be plain ASCII")
+        self.assertTrue(is_ascii(result.stdout), msg="stdout must be plain ASCII")
+
+    def test_non_ascii_path_trigger_fires_and_names_print_escaped(self):
+        repo = self.build_non_ascii_trigger_repo(self.NON_ASCII_DIR)
+        result = self.run_dod(repo)
+        self.assert_non_ascii_run_clean(result)
+        self.assert_layer_line(result, "docs-x", "FIRED")
+        escaped = ascii(os.fsdecode(self.NON_ASCII_DIR + b"/file.txt"))[1:-1]
+        self.assertIn("  " + escaped, self.stdout_lines(result))
+
+    def test_non_ascii_path_trigger_is_not_fired_when_no_file_lies_under_it(self):
+        repo = self.build_non_ascii_trigger_repo(b"other")
+        result = self.run_dod(repo)
+        self.assert_non_ascii_run_clean(result)
+        self.assert_layer_line(result, "docs-x", "NOT_FIRED")
+
+    def test_non_ascii_path_trigger_survives_strict_and_json(self):
+        repo = self.build_non_ascii_trigger_repo(self.NON_ASCII_DIR)
+        for flags in (["--strict"], ["--json"], ["--json", "--strict"]):
+            result = self.run_dod(repo, *flags)
+            self.assert_non_ascii_run_clean(result)
+            if "--json" in flags:
+                envelope = json.loads(result.stdout.decode("ascii"))
+                statuses = {
+                    entry["key"]: entry["status"] for entry in envelope["dod"]["conditional"]
+                }
+                self.assertEqual(statuses["docs-x"], "FIRED", msg=" ".join(flags))
+            else:
+                self.assert_layer_line(result, "docs-x", "FIRED")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -441,7 +441,7 @@ def trigger_status(trigger, names, types):
     """FIRED, NOT_FIRED or MANUAL_CHECK for one conditional trigger text. A path prefix fires
     when a changed or deleted name starts with it; a commit type fires when a carried type
     matches. Any external-state words make an unfired trigger MANUAL_CHECK."""
-    prefixes = [prefix.decode("ascii") for prefix in PATH_TRIGGER_RE.findall(trigger)]
+    prefixes = [os.fsdecode(prefix) for prefix in PATH_TRIGGER_RE.findall(trigger)]
     wanted = TRIGGER_TYPE_RE.findall(trigger)
     fired = any(name.startswith(prefix) for prefix in prefixes for name in names)
     if fired or any(kind in types for kind in wanted):

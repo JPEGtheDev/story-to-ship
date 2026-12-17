@@ -451,6 +451,21 @@ def canon_uncommitted(repo):
     return git(repo, "status", "--porcelain", "--", CANON_REL).stdout.strip() != b""
 
 
+def stamp_verdict(canon_number, taxonomy):
+    """(findings, notes, stale) from the canon stamp number against the taxonomy bytes. A
+    missing taxonomy stamp is a skip note; a canon newer than the taxonomy is malformed; an
+    older canon is a stale warning."""
+    number = None if taxonomy is None else taxonomy_number(taxonomy)
+    if number is None:
+        return [], [TAXONOMY_SKIP_LINE], False
+    if canon_number > number:
+        reason = "canon stamp v%d is newer than taxonomy stamp v%d" % (canon_number, number)
+        return [{"class": "malformed", "reason": reason}], [], False
+    if canon_number < number:
+        return [], ["DOD-STALE: canon v%d behind taxonomy v%d" % (canon_number, number)], True
+    return [], [], False
+
+
 def dod_report(repo, head, taxonomy_path, names, pairs, title):
     """(findings, notes, absent, warned, layers) for the DoD canon read from the head commit.
     An explicit taxonomy path is read from the file system; the default taxonomy comes from
@@ -469,21 +484,12 @@ def dod_report(repo, head, taxonomy_path, names, pairs, title):
     layers = canon_layers(body, names, carried_types(subjects))
     reasons, canon_number = canon_problems(body)
     findings = [{"class": "malformed", "reason": reason} for reason in reasons]
-    if canon_number is None:
-        return findings, notes, False, warned, layers
-    taxonomy = taxonomy_bytes(repo, head, taxonomy_path)
-    number = None if taxonomy is None else taxonomy_number(taxonomy)
-    if number is None:
-        notes.append(TAXONOMY_SKIP_LINE)
-    elif canon_number > number:
-        findings.append({
-            "class": "malformed",
-            "reason": "canon stamp v%d is newer than taxonomy stamp v%d"
-            % (canon_number, number),
-        })
-    elif canon_number < number:
-        notes.append("DOD-STALE: canon v%d behind taxonomy v%d" % (canon_number, number))
-        warned = True
+    if canon_number is not None:
+        stamp_findings, stamp_notes, stale = stamp_verdict(
+            canon_number, taxonomy_bytes(repo, head, taxonomy_path))
+        findings += stamp_findings
+        notes += stamp_notes
+        warned = warned or stale
     return findings, notes, False, warned, layers
 
 

@@ -1336,6 +1336,18 @@ class DodCanonParseTest(PrePrCheckTestBase):
         )
         self.assert_malformed(self.run_dod(repo))
 
+    def test_duplicate_stamp_lines_are_malformed_even_when_last_is_valid(self):
+        bad_first = self.build_repo(
+            canon=self.canon_text(stamp="Stamp: vBad", tail="Stamp: v1\n")
+        )
+        self.assert_malformed(self.run_dod(bad_first))
+        self.assert_malformed(self.run_dod(bad_first, "--strict"))
+        both_valid = self.build_repo(
+            canon=self.canon_text(stamp="Stamp: v1", tail="Stamp: v1\n"), name="repo-valid"
+        )
+        self.assert_malformed(self.run_dod(both_valid))
+        self.assert_malformed(self.run_dod(both_valid, "--strict"))
+
     def test_duplicate_layer_key_is_malformed(self):
         repo = self.build_repo(canon=self.canon_text(rulings=self.RULINGS + [self.LINT_RULING]))
         self.assert_malformed(self.run_dod(repo))

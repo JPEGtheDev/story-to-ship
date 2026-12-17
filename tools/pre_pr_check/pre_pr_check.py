@@ -360,6 +360,8 @@ def stamp_problems(body):
         return ["missing Stamp line"], None
     last = stamps[-1]
     reasons = []
+    if len(stamps) > 1:
+        reasons.append("duplicate Stamp line")
     if any(line.strip() for line in body[last + 1:]):
         reasons.append("content after the Stamp line")
     match = STAMP_RE.fullmatch(body[last].strip())

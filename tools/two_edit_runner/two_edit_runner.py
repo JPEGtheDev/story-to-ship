@@ -70,11 +70,15 @@ Limits:
     edits is part of the baseline, so the proof can record a HEAD whose
     baseline fails; verify passes again once those edits are reverted. Run
     --in-place only on a clean tree.
-  9 The test command runs with the user's rights. It can replace the target, or
-    a parent folder of the target, with a symlink to a path outside the repo.
-    The mutation and the restore then write through it, and with --in-place
-    the live repo is left changed. The runner checks the target path before
-    the run, not during it. Run only test commands you trust.
+  9 The test command runs with the user's rights and can put a symlink where the
+    target or a parent folder of the target is. The runner checks the target
+    path before the run, not during it. Target swapped for a link to an outside
+    file: the mutation writes through the link and the outside file keeps the
+    mutated bytes; the restore puts a regular file back, the live repo stays
+    clean, and the run can still exit 0 and write a proof. Parent folder
+    swapped for a link: the mutation and the restore both write through it, the
+    outside file ends restored, the run can still exit 0, and with --in-place
+    the link stays in the live repo. Run only test commands you trust.
 """
 
 import argparse

@@ -551,12 +551,14 @@ class RunTest(VerifyTestCase):
         args = self.valid_args() + ["--timeout", "0"]
         rc, err = self.run_runner(repo, self.out_path(), self.make_tmp_dir(), args)
         self.assertEqual(rc, 2, err)
+        self.assertIn("--timeout must be a positive integer", err)
 
     def test_negative_timeout_exits_two(self):
         repo = self.make_check_repo()
         args = self.valid_args() + ["--timeout", "-1"]
         rc, err = self.run_runner(repo, self.out_path(), self.make_tmp_dir(), args)
         self.assertEqual(rc, 2, err)
+        self.assertIn("--timeout must be a positive integer", err)
 
     def test_mutation_source_must_be_exactly_one(self):
         repo = self.make_check_repo()
@@ -1284,6 +1286,7 @@ class PatchInPlaceTest(VerifyTestCase):
             repo, out_dir, self.make_tmp_dir(), self.in_place_args()
         )
         self.assertEqual(rc, 2, err)
+        self.assertIn("Is a directory", err)
         self.assertEqual(read_bytes(target), before_bytes)
         self.assertEqual(git(repo, "status", "--porcelain"), before_status)
 

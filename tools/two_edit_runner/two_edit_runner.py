@@ -47,7 +47,8 @@ What verify checks (exit 0 only when all hold; one stderr line per mismatch):
   3 repo_head_sha equals the HEAD of --repo; a new commit makes an old proof
     stale, so the host regenerates the proof after every commit
   4 no tracked file has an uncommitted edit
-  5 target_path exists in --repo and its sha256 equals target_sha256
+  5 target_path exists in the repository of --repo and its sha256
+    equals target_sha256
   6 baseline_exit is 0, mutated_exit is nonzero, timed_out is false,
     restore_verified is true, mutation_diff is non-empty plain ASCII, and with
     --expect-fail-regex the regex matches mutated_tail

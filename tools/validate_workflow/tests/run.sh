@@ -14,7 +14,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=59
+EXPECTED_CASES=62
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -1257,6 +1257,128 @@ elif [ "$alive2" -eq 1 ]; then
   reason="queued proof process $pid2 is alive after TERM to run.sh"
 fi
 par_result "par-term-window TERM during the oldest-worker wait ends every proof process at JOBS 1" "$reason"
+
+# gitdir_probe_block ROOTOBJ: print the Probe private git dir step. Its run block checks the
+# private git dir of a proof tree; ROOTOBJ is the absolute objects directory that alternates
+# must name. Read through a quoted heredoc, so the dollar signs and quotes stay literal; sed
+# fills in ROOTOBJ and SIZE_FILE.
+gitdir_probe_block() {
+  sed -e "s|ROOTOBJ|$1|" -e "s|SIZE_FILE|$SIZE_FILE|" <<'EOF'
+      - name: Probe private git dir
+        run: |
+          test -d .git
+          test ! -L .git/objects
+          test -d .git/objects
+          grep -qxF "ROOTOBJ" .git/objects/info/alternates
+          test -z "$(find .git/objects -type f ! -path '*/info/*')"
+          git cat-file -e 'HEAD^{commit}'
+          if grep -qx "echo two" SIZE_FILE; then echo "appended line found: echo two"; exit 1; fi
+EOF
+}
+
+# gitdir_insert REPO BLOCK: insert BLOCK before the first named step of the head workflow of REPO,
+# with a blank line after it, as case z does.
+gitdir_insert() {
+  VW_BLOCK=$2 awk '!added && /^      - name: / { print ENVIRON["VW_BLOCK"]; print ""; added = 1 } { print }' \
+    "$1/.github/workflows/validate.yml" | set_content "$1/.github/workflows/validate.yml"
+}
+
+# gitdir_rows REPO NAME: append the step row of NAME and its append proof row for SIZE_FILE to the
+# head checks.list of REPO, with the seventh field of case z.
+gitdir_rows() {
+  printf 'step\t%s\nproof\t%s\t-\t%s\tappend\ttwo\t%s\n' "$2" "$2" "$SIZE_FILE" "echo \$HOME\\necho two" \
+    >> "$1/tools/validate_workflow/checks.list"
+}
+
+# gitdir_run ROOT OUT: run run.sh against ROOT with the inner guard unset and the base branch
+# "base"; stdout and stderr go to OUT and the exit status is left in GRC.
+gitdir_run() {
+  env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$1" VALIDATE_WORKFLOW_BASE=base \
+    sh "$RUN" > "$2" 2>&1
+  GRC=$?
+}
+
+# Case gitdir-private: the proof tree gets its own private git dir whose objects directory names
+# the real objects directory in alternates. Today the proof tree copies the objects, so it fails.
+# Arrange
+repo="$TMP/gitdir-private"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+gitdir_insert "$repo" "$(gitdir_probe_block "$repo/.git/objects")"
+gitdir_rows "$repo" "Probe private git dir"
+commit_all "$repo" "head: private git dir probe with append proof"
+# Assert
+check_run "gitdir-private: probe runs in a private git dir with alternates" "$repo" 0 - - \
+  "PROOF ok: Probe private git dir"
+
+# Case gitdir-no-write-through: an object written in a proof tree lands in its private copy, so the
+# real repository keeps the same object count and git status. A regression guard.
+# Arrange
+repo="$TMP/gitdir-nwt"
+make_base "$repo" 1
+use_head "$repo"
+block=$(printf '%s\n' '      - name: Probe no write-through' '        run: |' \
+  '          echo "probe-$$" | git hash-object -w --stdin > /dev/null' "          $PROBE_CHECK")
+# Act
+gitdir_insert "$repo" "$block"
+gitdir_rows "$repo" "Probe no write-through"
+commit_all "$repo" "head: write-through probe with append proof"
+objects_before=$(git -C "$repo" count-objects -v | grep -E '^(count|in-pack):')
+status_before=$(git -C "$repo" status --porcelain)
+gitdir_run "$repo" "$TMP/gitdir-nwt.out"
+objects_after=$(git -C "$repo" count-objects -v | grep -E '^(count|in-pack):')
+status_after=$(git -C "$repo" status --porcelain)
+# Assert
+reason=""
+if [ "$GRC" -ne 0 ]; then
+  reason="exit $GRC, expected 0"
+elif [ "$objects_before" != "$objects_after" ]; then
+  reason="object count of the real repository changed"
+elif [ "$status_before" != "$status_after" ]; then
+  reason="git status of the real repository changed"
+fi
+par_result "gitdir-no-write-through: object writes in a proof tree stay out of the real store" "$reason"
+
+# Case gitdir-worktree: a proof tree of a linked worktree gets a private git DIRECTORY, not a copy
+# of the pointer file, with alternates naming the shared objects directory. Today the worktree's
+# .git is a pointer file, so the probe's test -d .git fails.
+# Arrange
+repo="$TMP/gitdir-wt-src"
+wt="$TMP/gitdir-wt"
+make_base "$repo" 1
+use_head "$repo"
+common=$(git -C "$repo" rev-parse --git-common-dir)
+case "$common" in
+  /*) ;;
+  *) common="$repo/$common" ;;
+esac
+# Act
+gitdir_insert "$repo" "$(gitdir_probe_block "$common/objects")"
+gitdir_rows "$repo" "Probe private git dir"
+commit_all "$repo" "head: private git dir probe for a worktree"
+git -C "$repo" worktree add -q "$wt" -b wt > /dev/null 2>&1
+wt_rc=$?
+objects_before=$(git -C "$repo" count-objects -v | grep -E '^(count|in-pack):')
+status_before=$(git -C "$wt" status --porcelain 2> /dev/null)
+gitdir_run "$wt" "$TMP/gitdir-wt.out"
+objects_after=$(git -C "$repo" count-objects -v | grep -E '^(count|in-pack):')
+status_after=$(git -C "$wt" status --porcelain 2> /dev/null)
+git -C "$repo" worktree remove --force "$wt" > /dev/null 2>&1
+# Assert
+reason=""
+if [ "$wt_rc" -ne 0 ]; then
+  reason="git worktree add failed"
+elif [ "$GRC" -ne 0 ]; then
+  reason="exit $GRC, expected 0"
+elif ! grep -qF "PROOF ok: Probe private git dir" "$TMP/gitdir-wt.out"; then
+  reason="output lacks PROOF ok: Probe private git dir"
+elif [ "$objects_before" != "$objects_after" ]; then
+  reason="object count of the common repository changed"
+elif [ "$status_before" != "$status_after" ]; then
+  reason="git status of the worktree changed"
+fi
+par_result "gitdir-worktree: probe in a worktree runs in a private git dir with alternates" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

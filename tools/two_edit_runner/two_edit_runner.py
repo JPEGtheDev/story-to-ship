@@ -47,8 +47,8 @@ What verify checks (exit 0 only when all hold; one stderr line per mismatch):
   3 repo_head_sha equals the HEAD of --repo; a new commit makes an old proof
     stale, so the host regenerates the proof after every commit
   4 no tracked file has an uncommitted edit
-  5 target_path exists in the repository of --repo and its sha256
-    equals target_sha256
+  5 target_path is a tracked regular file of the repository of --repo, reached
+    through no symlink and inside the repo, and its sha256 equals target_sha256
   6 baseline_exit is 0, mutated_exit is nonzero, timed_out is false,
     restore_verified is true, mutation_diff is non-empty plain ASCII, and with
     --expect-fail-regex the regex matches mutated_tail
@@ -240,6 +240,36 @@ def target_path_problem(path: str):
     return None
 
 
+def target_location_problem(repo: str, rel_path: str, env=None):
+    """Return a message when rel_path is not a tracked regular file inside repo."""
+    real_root = os.path.realpath(repo)
+    prefix = repo
+    for part in [piece for piece in re.split(r"[\\/]", rel_path) if piece]:
+        prefix = os.path.join(prefix, part)
+        if os.path.islink(prefix):
+            return "target path crosses a symlink: " + rel_path
+    full = os.path.join(repo, rel_path)
+    real = os.path.realpath(full)
+    if real == real_root or os.path.commonpath([real, real_root]) != real_root:
+        return "target resolves outside the repo: " + rel_path
+    if not os.path.lexists(full):
+        return "target is missing: " + rel_path
+    if not stat.S_ISREG(os.lstat(full).st_mode):
+        return "target is not a regular file: " + rel_path
+    tracked = git_output(
+        repo,
+        "--literal-pathspecs",
+        "ls-files",
+        "--error-unmatch",
+        "--",
+        rel_path,
+        env=env,
+    )
+    if tracked is None:
+        return "target is not tracked: " + rel_path
+    return None
+
+
 def target_errors(repo: str, payload: dict, bad: set) -> list:
     if "target_path" in bad:
         return []
@@ -248,9 +278,12 @@ def target_errors(repo: str, payload: dict, bad: set) -> list:
         return [("target_path", problem)]
     if "target_sha256" in bad:
         return []
+    problem = target_location_problem(
+        repo, payload["target_path"], read_only_env()
+    )
+    if problem:
+        return [("target_sha256", problem)]
     full = os.path.join(repo, payload["target_path"])
-    if not os.path.isfile(full):
-        return [("target_sha256", "target is missing: " + payload["target_path"])]
     try:
         actual = sha256_file(full)
     except OSError as exc:
@@ -491,12 +524,12 @@ def repo_problem(opts, repo: str):
         return "--out parent folder does not exist: " + os.path.dirname(out)
     if out == root or out.startswith(root + os.sep):
         return "--out must be outside the repo"
-    target = os.path.join(repo, opts.target)
-    if not os.path.isfile(target) or os.path.islink(target):
-        return "--target must be a regular file, not a symlink: " + opts.target
+    problem = target_location_problem(repo, opts.target)
+    if problem is not None:
+        return problem
     if opts.replace_old is None:
         return None
-    return replace_problem(target, opts.replace_old)
+    return replace_problem(os.path.join(repo, opts.target), opts.replace_old)
 
 
 def tracked_names(repo: str):

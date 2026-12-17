@@ -254,6 +254,58 @@ class VerifyTest(VerifyTestCase):
         self.assertEqual(rc, 1, err)
         self.assertIn("target_sha256", err)
 
+    def test_proof_target_through_tracked_dir_symlink_exits_one_and_names_target_sha256(
+        self,
+    ):
+        repo = self.make_repo()
+        outside = tempfile.mkdtemp(prefix="two-edit-outside-")
+        self.addCleanup(shutil.rmtree, outside, True)
+        write_file(os.path.join(outside, "outside.txt"), CALC_ORIGINAL)
+        os.symlink(outside, os.path.join(repo, "dirlink"))
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "add dir link")
+        proof = self.make_proof(
+            repo,
+            target_path="dirlink/outside.txt",
+            target_sha256=sha256_file(os.path.join(outside, "outside.txt")),
+        )
+        rc, err = self.run_verify(proof, repo=repo)
+        self.assertEqual(rc, 1, err)
+        self.assertIn("target_sha256", err)
+        self.assertIn("symlink", err)
+
+    def test_proof_target_that_is_tracked_leaf_symlink_exits_one_and_names_symlink(
+        self,
+    ):
+        repo = self.make_repo()
+        os.symlink("calc.py", os.path.join(repo, "src", "alias.py"))
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "add leaf link")
+        proof = self.make_proof(repo, target_path="src/alias.py")
+        rc, err = self.run_verify(proof, repo=repo)
+        self.assertEqual(rc, 1, err)
+        self.assertIn("target_sha256", err)
+        self.assertIn("symlink", err)
+
+    def test_proof_target_that_exists_but_is_untracked_exits_one_and_names_target(
+        self,
+    ):
+        repo = self.make_repo()
+        write_file(os.path.join(repo, ".gitignore"), "ignored.py\n")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "ignore one file")
+        write_file(os.path.join(repo, "ignored.py"), CALC_ORIGINAL)
+        proof = self.make_proof(
+            repo,
+            target_path="ignored.py",
+            target_sha256=sha256_file(os.path.join(repo, "ignored.py")),
+        )
+        rc, err = self.run_verify(proof, repo=repo)
+        self.assertEqual(rc, 1, err)
+        self.assertIn("target_sha256", err)
+        self.assertIn("ignored.py", err)
+        self.assertIn("not tracked", err)
+
     def test_default_repo_is_current_directory(self):
         repo = self.make_repo()
         proof = self.make_proof(repo)
@@ -539,6 +591,47 @@ class RunTest(VerifyTestCase):
                     self.valid_args(target=target),
                 )
                 self.assertEqual(rc, 2, err)
+
+    def make_dir_symlink_repo(self):
+        repo = self.make_check_repo()
+        outside = tempfile.mkdtemp(prefix="two-edit-outside-")
+        self.addCleanup(shutil.rmtree, outside, True)
+        outside_file = os.path.join(outside, "outside.txt")
+        write_file(outside_file, CALC_ORIGINAL)
+        os.symlink(outside, os.path.join(repo, "dirlink"))
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "add dir link")
+        return repo, outside_file
+
+    def assert_dir_symlink_target_rejected(self, extra):
+        repo, outside_file = self.make_dir_symlink_repo()
+        before = read_bytes(outside_file)
+        out = self.out_path()
+        args = self.valid_args(target="dirlink/outside.txt") + extra
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 2, err)
+        self.assertEqual(read_bytes(outside_file), before, "outside file changed")
+        self.assertFalse(os.path.exists(out), "proof written for a symlinked target")
+
+    def test_run_target_through_tracked_dir_symlink_exits_two_and_keeps_outside_file(
+        self,
+    ):
+        self.assert_dir_symlink_target_rejected([])
+
+    def test_run_in_place_target_through_tracked_dir_symlink_exits_two_and_keeps_outside_file(
+        self,
+    ):
+        self.assert_dir_symlink_target_rejected(["--in-place"])
+
+    def test_run_target_that_is_untracked_exits_two_and_writes_no_proof(self):
+        repo = self.make_check_repo()
+        write_file(os.path.join(repo, "src", "extra.py"), CALC_ORIGINAL)
+        out = self.out_path()
+        args = self.valid_args(target="src/extra.py")
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("not tracked", err)
+        self.assertFalse(os.path.exists(out), "proof written for an untracked target")
 
     def test_out_whose_parent_folder_is_missing_exits_two(self):
         repo = self.make_check_repo()

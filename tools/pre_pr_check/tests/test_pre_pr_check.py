@@ -928,6 +928,14 @@ class ConventionalCommitTest(PrePrCheckTestBase):
         self.assertEqual(result.returncode, 0, msg=self.stdout_text(result))
         self.assertIn("CHECK commits: ok", self.stdout_lines(result))
 
+    def test_pr_title_with_trailing_newline_fails_and_names_the_title(self):
+        repo = self.make_branch_repo()
+        title = self.VALID_TITLE + "\n"
+        result = self.run_commits(repo, "--pr-title", title)
+        self.assertEqual(result.returncode, 1, msg=self.stdout_text(result))
+        self.assertIn("CHECK commits: FAIL", self.stdout_lines(result))
+        self.assertIn(self.VALID_TITLE, self.stdout_text(result))
+
     def test_non_ascii_subject_fails_and_output_stays_ascii(self):
         repo = self.make_branch_repo()
         subject = "fix(pre-pr-check): tidy the caf" + self.NON_ASCII_LETTER

@@ -44,7 +44,7 @@ COMMIT_TYPES = (
 )
 COMMIT_SUBJECT_RE = re.compile(
     rb"^(" + b"|".join(COMMIT_TYPES) + rb")"
-    rb"(\([a-z0-9][a-z0-9._/-]*\))?!?: [a-z0-9](.*[^.])?$"
+    rb"(\([a-z0-9][a-z0-9._/-]*\))?!?: [a-z0-9](.*[^.\n])?\Z"
 )
 # Built at run time so this module holds no literal document name or skill path.
 CANON_REL = "docs/" + "DOD" + ".md"

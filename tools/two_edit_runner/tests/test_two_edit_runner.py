@@ -1239,6 +1239,42 @@ MODE_CHANGE_DIFF = (
     "-    return total - discount\n"
     "+    return total + discount\n"
 )
+RENAME_DIFF = (
+    "diff --git a/src/calc.py b/src/calc2.py\n"
+    "similarity index 100%\n"
+    "rename from src/calc.py\n"
+    "rename to src/calc2.py\n"
+)
+DELETE_MODE_DIFF = (
+    "diff --git a/src/calc.py b/src/calc.py\n"
+    "deleted file mode 100644\n"
+    "--- a/src/calc.py\n"
+    "+++ /dev/null\n"
+    "@@ -1,2 +0,0 @@\n"
+    "-def apply(total, discount):\n"
+    "-    return total - discount\n"
+)
+OUTSIDE_TEXT = "outside original\n"
+
+
+def symlink_swap_diff(victim):
+    """Patch that deletes src/calc.py (100644) and creates it as a symlink to victim."""
+    return (
+        "diff --git a/src/calc.py b/src/calc.py\n"
+        "deleted file mode 100644\n"
+        "--- a/src/calc.py\n"
+        "+++ /dev/null\n"
+        "@@ -1,2 +0,0 @@\n"
+        "-def apply(total, discount):\n"
+        "-    return total - discount\n"
+        "diff --git a/src/calc.py b/src/calc.py\n"
+        "new file mode 120000\n"
+        "--- /dev/null\n"
+        "+++ b/src/calc.py\n"
+        "@@ -0,0 +1 @@\n"
+        "+" + victim + "\n"
+        "\\ No newline at end of file\n"
+    )
 
 
 class PatchInPlaceTest(VerifyTestCase):
@@ -1412,18 +1448,110 @@ class PatchInPlaceTest(VerifyTestCase):
         self.assertEqual(git(repo, "status", "--porcelain"), before_status)
         self.assertTrue(os.path.isfile(out), "no proof file was written")
 
-    def test_in_place_with_mode_changing_patch_restores_target_mode(self):
+    def test_in_place_mode_change_patch_is_rejected_and_leaves_target_and_repo_unchanged(
+        self,
+    ):
         repo = self.make_check_repo()
         target = os.path.join(repo, "src", "calc.py")
         before_mode = stat.S_IMODE(os.stat(target).st_mode)
+        before_bytes = read_bytes(target)
         patch = self.write_patch(MODE_CHANGE_DIFF)
         out = self.out_path()
         args = self.patch_args(patch)
         args[args.index("--test-cmd") + 1] = "true"
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args + ["--in-place"])
-        self.assertEqual(rc, 1, err)
-        self.assertFalse(os.path.exists(out), "proof written for a failing run")
+        self.assertEqual(rc, 2, err)
+        self.assertIn("mode", err)
+        self.assertFalse(os.path.exists(out), "proof written for a mode-change patch")
+        self.assertEqual(read_bytes(target), before_bytes)
         self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), before_mode)
+        self.assertEqual(git(repo, "status", "--porcelain"), "")
+
+    def outside_victim(self):
+        victim = os.path.join(self.make_tmp_dir(), "victim.txt")
+        write_file(victim, OUTSIDE_TEXT)
+        return victim
+
+    def test_in_place_symlink_swap_patch_is_rejected_and_keeps_outside_file(self):
+        repo = self.make_check_repo()
+        victim = self.outside_victim()
+        target = os.path.join(repo, "src", "calc.py")
+        before_bytes = read_bytes(target)
+        patch = self.write_patch(symlink_swap_diff(victim))
+        out = self.out_path()
+        args = self.patch_args(patch) + ["--in-place"]
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("mode", err)
+        self.assertFalse(os.path.exists(out), "proof written for a symlink-swap patch")
+        self.assertEqual(read_bytes(victim), OUTSIDE_TEXT.encode("ascii"))
+        self.assertFalse(os.path.islink(target), "live target became a symlink")
+        self.assertEqual(read_bytes(target), before_bytes)
+        self.assertEqual(git(repo, "status", "--porcelain"), "")
+
+    def test_symlink_swap_patch_without_in_place_is_rejected_and_keeps_outside_file(
+        self,
+    ):
+        repo = self.make_check_repo()
+        victim = self.outside_victim()
+        before = self.snapshot(repo)
+        patch = self.write_patch(symlink_swap_diff(victim))
+        out = self.out_path()
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.patch_args(patch)
+        )
+        self.assertEqual(rc, 2, err)
+        self.assertIn("mode", err)
+        self.assertFalse(os.path.exists(out), "proof written for a symlink-swap patch")
+        self.assertEqual(read_bytes(victim), OUTSIDE_TEXT.encode("ascii"))
+        self.assertEqual(self.snapshot(repo), before)
+
+    def test_rename_patch_is_rejected_and_names_rename(self):
+        repo = self.make_check_repo()
+        before = self.snapshot(repo)
+        patch = self.write_patch(RENAME_DIFF)
+        out = self.out_path()
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.patch_args(patch)
+        )
+        self.assertEqual(rc, 2, err)
+        self.assertIn("rename", err)
+        self.assertFalse(os.path.exists(out), "proof written for a rename patch")
+        self.assertEqual(self.snapshot(repo), before)
+
+    def test_delete_mode_patch_is_rejected_and_names_mode(self):
+        repo = self.make_check_repo()
+        before = self.snapshot(repo)
+        patch = self.write_patch(DELETE_MODE_DIFF)
+        out = self.out_path()
+        rc, err = self.run_runner(
+            repo, out, self.make_tmp_dir(), self.patch_args(patch)
+        )
+        self.assertEqual(rc, 2, err)
+        self.assertIn("mode", err)
+        self.assertFalse(os.path.exists(out), "proof written for a delete-mode patch")
+        self.assertEqual(self.snapshot(repo), before)
+
+    def test_in_place_test_cmd_that_swaps_target_for_symlink_is_restored_as_regular_file(
+        self,
+    ):
+        repo = self.make_check_repo()
+        victim = self.outside_victim()
+        target = os.path.join(repo, "src", "calc.py")
+        before_bytes = read_bytes(target)
+        swap_cmd = (
+            "if grep -q 'total + discount' src/calc.py; then "
+            "rm -f src/calc.py; ln -s " + shlex.quote(victim) + " src/calc.py; "
+            "exit 1; fi; " + RUN_TEST_CMD
+        )
+        args = self.args_with_cmd(swap_cmd) + ["--in-place"]
+        out = self.out_path()
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(read_bytes(victim), OUTSIDE_TEXT.encode("ascii"))
+        self.assertFalse(os.path.islink(target), "restore left a symlink in place")
+        self.assertEqual(read_bytes(target), before_bytes)
+        self.assertEqual(git(repo, "status", "--porcelain"), "")
 
 
 if __name__ == "__main__":

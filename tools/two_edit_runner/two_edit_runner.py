@@ -644,11 +644,39 @@ def patch_file_problem(opts):
     return None
 
 
+SUMMARY_REJECT_PREFIXES = ("delete mode", "create mode", "mode change", "rename")
+HEADER_REJECT_PREFIXES = ("new file mode 120000",)
+
+
+def patch_type_problem(opts, root: str, patch: str):
+    """Return a message when the patch changes a file's mode, type or name."""
+    summary = git_output(root, "apply", "--summary", patch)
+    if summary is None:
+        return "patch " + opts.patch + " is not a readable unified diff"
+    found = [
+        line.strip()
+        for line in summary.splitlines()
+        if line.strip().startswith(SUMMARY_REJECT_PREFIXES)
+    ]
+    # Header lines start at column 0; hunk lines start with a space, + or -.
+    raw = read_bytes(patch).decode("utf-8", errors="replace").splitlines()
+    found += [line for line in raw if line.startswith(HEADER_REJECT_PREFIXES)]
+    if found:
+        return (
+            "patch " + opts.patch + " changes the file mode, type, or name ("
+            + found[0] + "); only content edits to " + opts.target + " are allowed"
+        )
+    return None
+
+
 def patch_paths_problem(opts, root: str, patch: str):
-    """Check that git reads the patch and that it touches only --target."""
+    """Check that git reads the patch, touches only --target, and only edits content."""
     numstat = git_output(root, "apply", "--numstat", patch)
     if numstat is None:
         return "patch " + opts.patch + " is not a readable unified diff"
+    problem = patch_type_problem(opts, root, patch)
+    if problem is not None:
+        return problem
     touched = {line.split("\t", 2)[-1] for line in numstat.splitlines() if line}
     if touched != {opts.target}:
         names = ", ".join(sorted(touched))
@@ -716,11 +744,18 @@ def target_mode(path: str) -> int:
 
 
 def restore_target(path: str, backup: str, mode: int) -> None:
-    """Write the backup bytes back and reapply the mode, even if the write fails."""
+    """Write the backup bytes back and reapply the mode, even if the write fails.
+
+    A symlink at path is removed first so the write never goes outside the repo,
+    and the chmod never follows a link.
+    """
     try:
+        if os.path.islink(path):
+            os.unlink(path)
         write_bytes(path, read_bytes(backup))
     finally:
-        os.chmod(path, mode)
+        if not os.path.islink(path):
+            os.chmod(path, mode)
 
 
 def run_mutated(opts, root: str, path: str, backup: str, original_text: str):

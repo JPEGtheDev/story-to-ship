@@ -617,6 +617,39 @@ class HygieneHardClassTest(PrePrCheckTestBase):
         )
         self.assert_hygiene_clean(self.run_hygiene(repo))
 
+    def subdirectory_bare_doc_repo(self, name):
+        """A repo with a docs/ folder whose feature branch cites a bare doc name held in
+        another skill tree."""
+        return self.branch_with_files(
+            name,
+            [
+                (
+                    self.skill_path("alpha", SKILL_DOC),
+                    b"see " + BARE_DOC.encode("ascii") + b" for the steps\n",
+                ),
+                (
+                    self.skill_path("beta", "references/" + BARE_DOC),
+                    b"rehearsal notes\n",
+                ),
+                ("docs/notes.txt", b"docs placeholder\n"),
+            ],
+        )
+
+    def bare_doc_hit_prefix(self):
+        return self.skill_path("alpha", SKILL_DOC) + ":1: bare-doc-name-cross-tree: "
+
+    def test_bare_doc_name_cross_tree_fails_from_a_subdirectory(self):
+        repo = self.subdirectory_bare_doc_repo("bare-doc-subdir")
+        self.assert_hard_hit(self.run_hygiene(repo), self.bare_doc_hit_prefix())
+        self.assert_hard_hit(
+            self.run_hygiene(os.path.join(repo, "docs")), self.bare_doc_hit_prefix())
+
+    def test_diff_relative_config_still_lists_the_whole_tree_from_a_subdirectory(self):
+        repo = self.subdirectory_bare_doc_repo("bare-doc-diff-relative")
+        git(repo, "config", "diff.relative", "true")
+        self.assert_hard_hit(
+            self.run_hygiene(os.path.join(repo, "docs")), self.bare_doc_hit_prefix())
+
     def test_doc_test_identifier_under_docs_fails(self):
         repo = self.branch_with_files(
             "doc-test-hit", [("docs/guide.md", b"the ExampleTest suite\n")]

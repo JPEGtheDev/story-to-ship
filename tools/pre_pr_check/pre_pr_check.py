@@ -122,7 +122,8 @@ def resolve_base(args):
 
 def diff_entries(repo, base, head):
     """Return (name, new_mode, status) per changed entry; gitlink entries are skipped."""
-    raw = git_stdout(repo, "diff", "--raw", "-z", "--no-renames", base + "..." + head)
+    raw = git_stdout(
+        repo, "diff", "--raw", "-z", "--no-renames", "--no-relative", base + "..." + head)
     fields = raw.split(b"\0")
     entries = []
     for meta, path in zip(fields[0::2], fields[1::2]):
@@ -179,7 +180,7 @@ def open_marker_findings(texts):
 
 def tree_names(repo, head):
     """Every path in the head tree."""
-    listing = git_stdout(repo, "ls-tree", "-r", "-z", "--name-only", head)
+    listing = git_stdout(repo, "ls-tree", "-r", "--full-tree", "-z", "--name-only", head)
     return [os.fsdecode(name) for name in listing.split(b"\0") if name]
 
 

@@ -10,6 +10,7 @@ import json
 import os
 import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -55,6 +56,18 @@ def write_file(path, text):
 def sha256_file(path):
     with open(path, "rb") as handle:
         return hashlib.sha256(handle.read()).hexdigest()
+
+
+def kill_pid_from_file(pid_file):
+    """Kill the process whose pid is in pid_file; ignore a missing or dead one."""
+    if not os.path.isfile(pid_file):
+        return
+    with open(pid_file, encoding="ascii") as handle:
+        pid = int(handle.read().strip())
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
 
 
 def read_bytes(path):
@@ -707,6 +720,21 @@ class RunFailureTest(VerifyTestCase):
             + pid
             + "; wait ) & wait"
         )
+
+    def test_setsid_child_holding_stdout_does_not_block_past_timeout(self):
+        repo = self.make_check_repo()
+        pid_file = os.path.join(self.make_tmp_dir(), "pid")
+        self.addCleanup(kill_pid_from_file, pid_file)
+        out = self.out_path()
+        cmd = "setsid sh -c 'sleep 20' & echo $! > " + shlex.quote(pid_file) + "; wait"
+        args = self.args_with_cmd(cmd)
+        args += ["--timeout", "2"]
+        started = time.monotonic()
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        elapsed = time.monotonic() - started
+        self.assertEqual(rc, 1, err)
+        self.assertLess(elapsed, 12, f"run took {elapsed:.1f} seconds")
+        self.assertFalse(os.path.exists(out), "proof written after a timeout")
 
     def test_expect_fail_regex_must_match_mutated_tail(self):
         repo = self.make_check_repo()

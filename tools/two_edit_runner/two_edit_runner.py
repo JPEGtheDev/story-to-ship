@@ -62,6 +62,7 @@ Limits:
   4 A SIGKILL during --in-place can leave the target mutated.
   5 The integrity hash is unkeyed.
   6 A child that calls setsid escapes the process-group kill on timeout.
+    The drain after the kill is bounded, so run still returns and exits 1.
   7 With --in-place, an untracked file that a test command creates in the
     repository makes the restore check fail (exit 1).
 """
@@ -80,6 +81,7 @@ import sys
 import tempfile
 
 TAIL_LINES = 40
+KILL_DRAIN_SECONDS = 3
 
 DEFAULT_MANIFEST = os.path.join(".story-to-ship", "test-commands.json")
 NO_TEST_CMD = "no test command: give --test-cmd"
@@ -329,8 +331,19 @@ def run_test(cmd: str, cwd: str, timeout: int):
         return proc.returncode, tail_text(output), False
     except subprocess.TimeoutExpired:
         os.killpg(proc.pid, signal.SIGKILL)
-        output, _ = proc.communicate()
+        output = drain_after_kill(proc)
         return proc.returncode, tail_text(output), True
+
+
+def drain_after_kill(proc) -> bytes:
+    """Collect output after the kill; a pipe held by a setsid child is cut off."""
+    try:
+        output, _ = proc.communicate(timeout=KILL_DRAIN_SECONDS)
+        return output
+    except subprocess.TimeoutExpired:
+        proc.stdout.close()
+        proc.wait()
+        return b""
 
 
 def fail(message: str, code: int) -> int:

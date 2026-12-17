@@ -30,7 +30,7 @@ TMP=$(mktemp -d) || exit 2
 RUNNING=
 
 # kill_tree PID: kill the descendants of PID first (found with pgrep -P), then PID itself.
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 kill_tree() {
   if command -v pgrep > /dev/null 2>&1; then
     for kt_child in $(pgrep -P "$1" 2> /dev/null); do
@@ -42,7 +42,7 @@ kill_tree() {
 
 # cleanup: kill every running proof worker and its descendants, wait for the workers, then
 # remove TMP. It runs on EXIT and keeps the exit status of run.sh.
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 cleanup() {
   cl_status=$?
   for cl_pid in $RUNNING; do

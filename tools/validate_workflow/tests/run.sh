@@ -1392,15 +1392,16 @@ make_base "$repo" 1
 use_head "$repo"
 mkdir -p "$TMP/lifetime-tmp" || exit 2
 # Act
-count_cmd="ls -d \"\$TMPDIR\"/*/control.* \"\$TMPDIR\"/*/fail.* 2> /dev/null | wc -l"
+count_cmd="ls -d \"\$TMPDIR\"/*/control.*/ \"\$TMPDIR\"/*/fail.*/ 2> /dev/null | wc -l"
 tl_body=$(printf '%s >> %s; %s' "$count_cmd" "$log" "$PROBE_CHECK")
 blocks=$(for tl_n in 1 2 3 4 5 6; do step_block "Probe T$tl_n" "$tl_body"; done)
 add_steps_first "$repo" "$blocks"
 for tl_n in 1 2 3 4 5 6; do list_probe "Probe T$tl_n"; done >> "$list"
 commit_all "$repo" "head: six tree-count probes"
+tl_had_tmpdir=${TMPDIR+set}; tl_old_tmpdir=${TMPDIR-}
 TMPDIR=$TMP/lifetime-tmp; export TMPDIR
 run_par "$repo" 1 "$TMP/par-tree-lifetime.out" "$TMP/par-tree-lifetime.err"
-unset TMPDIR
+if [ "$tl_had_tmpdir" = set ]; then TMPDIR=$tl_old_tmpdir; export TMPDIR; else unset TMPDIR; fi
 # Assert
 reason=""
 lines=0

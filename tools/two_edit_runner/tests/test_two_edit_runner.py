@@ -17,7 +17,6 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest import mock
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 RUNNER_DIR = os.path.dirname(TESTS_DIR)
@@ -252,6 +251,7 @@ class VerifyTest(VerifyTestCase):
         os.remove(os.path.join(repo, "src", "calc.py"))
         rc, err = self.run_verify(proof, repo=repo)
         self.assertEqual(rc, 1, err)
+        self.assertIn("target_sha256", err)
 
     def test_default_repo_is_current_directory(self):
         repo = self.make_repo()
@@ -294,6 +294,13 @@ class VerifyTest(VerifyTestCase):
         rc, err = self.run_verify(proof, repo=repo)
         self.assertEqual(rc, 1, err)
         self.assertIn("proof_sha256", err)
+
+    def test_extra_field_with_recomputed_digest_names_extra_field(self):
+        repo = self.make_repo()
+        proof = self.make_proof(repo, extra_field="x")
+        rc, err = self.run_verify(proof, repo=repo)
+        self.assertEqual(rc, 1, err)
+        self.assertIn("extra_field", err)
 
     def test_expect_fail_regex_match_exits_zero_and_mismatch_exits_one(self):
         repo = self.make_repo()
@@ -483,6 +490,20 @@ class RunTest(VerifyTestCase):
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), self.valid_args())
         self.assertEqual(rc, 1, err)
         self.assertFalse(os.path.exists(out), "proof written for a dirty tree")
+
+    def test_untracked_file_from_mutated_run_exits_one_and_writes_no_proof(self):
+        repo = self.make_check_repo()
+        stray_cmd = (
+            "if grep -q 'total - discount' src/calc.py; then exit 0; fi; "
+            "touch stray-from-mutation.txt; exit 1"
+        )
+        args = self.valid_args()
+        args[args.index("--test-cmd") + 1] = stray_cmd
+        out = self.out_path()
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
+        self.assertEqual(rc, 1, err)
+        self.assertIn("git status differs", err)
+        self.assertFalse(os.path.exists(out), "proof written after a restore failure")
 
     def test_target_outside_repo_or_absolute_exits_two(self):
         repo = self.make_check_repo()
@@ -1200,36 +1221,18 @@ class PatchInPlaceTest(VerifyTestCase):
                 self.assertEqual(read_bytes(target), before_bytes)
                 self.assertEqual(git(repo, "status", "--porcelain"), before_status)
 
-    def test_in_place_restores_target_when_write_proof_raises(self):
+    def test_in_place_restores_target_when_out_names_existing_directory(self):
         repo = self.make_check_repo()
         target = os.path.join(repo, "src", "calc.py")
         before_bytes = read_bytes(target)
-        out = self.out_path()
-        argv = [
-            "run",
-            "--target",
-            "src/calc.py",
-            "--repo",
-            repo,
-            "--out",
-            out,
-            "--replace-old",
-            "total - discount",
-            "--replace-new",
-            "total + discount",
-            "--test-cmd",
-            RUN_TEST_CMD,
-            "--in-place",
-        ]
-        with mock.patch.object(
-            two_edit_runner, "write_proof", side_effect=RuntimeError("injected")
-        ) as write_proof:
-            try:
-                two_edit_runner.main(argv)
-            except (RuntimeError, SystemExit):
-                pass
-        self.assertTrue(write_proof.called, "write_proof was never reached")
+        before_status = git(repo, "status", "--porcelain")
+        out_dir = self.make_tmp_dir()
+        rc, err = self.run_runner(
+            repo, out_dir, self.make_tmp_dir(), self.in_place_args()
+        )
+        self.assertEqual(rc, 2, err)
         self.assertEqual(read_bytes(target), before_bytes)
+        self.assertEqual(git(repo, "status", "--porcelain"), before_status)
 
     def test_in_place_allows_dirty_unrelated_tracked_file(self):
         repo = self.make_check_repo()

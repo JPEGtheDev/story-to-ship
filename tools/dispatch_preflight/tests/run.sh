@@ -1498,6 +1498,51 @@ test_check_prompt() {
   assert_stderr_contains "arg good plus missing: stderr reason" "no such file"
 }
 
+# test_check_prompt_blank: a tab between the word Issue and its number is a
+# blank like a space, so it hits issue-reference; the two-space and negative
+# fixtures pin the existing behavior.
+test_check_prompt_blank() {
+  local dir="$SCRATCH/prompt-blank"
+  local f expected ok n lines
+
+  mkdir -p "$dir"
+
+  # Positives: tab, tab before hash digits, space-tab-space, plural with tab.
+  f="$dir/blank-pos.md"
+  printf 'Issue\t123\nIssue\t#123\nissue \t 123\nISSUES\t5\n' >"$f"
+  run_script check-prompt "$f"
+  assert_status "blank positives: exit status" 1
+  # Line 2 also carries hash-digits, so hit order within the line is not fixed.
+  for expected in "$f:1: issue-reference" "$f:2: issue-reference" \
+    "$f:2: hash-digits" "$f:3: issue-reference" "$f:4: issue-reference"; do
+    ok=1
+    if printf '%s\n' "$RUN_STDOUT" | grep -qxF -- "$expected"; then ok=0; fi
+    check "blank positives: hit [$expected]" "$ok" "stdout was [$RUN_STDOUT]"
+  done
+  n="$(printf '%s\n' "$RUN_STDOUT" | grep -c ' issue-reference$')"
+  assert_equals "blank positives: issue-reference hit count" "$n" 4
+  lines="$(printf '%s\n' "$RUN_STDOUT" | tail -n 1)"
+  assert_equals "blank positives: total line" "$lines" "5 hits"
+  assert_stderr_empty "blank positives: stderr"
+
+  # Pin: two spaces and a single space still hit as before.
+  f="$dir/blank-same.md"
+  printf 'Issue  123\nissue 123\n' >"$f"
+  run_script check-prompt "$f"
+  assert_status "blank same-run pins: exit status" 1
+  assert_stdout_equals "blank same-run pins: stdout" \
+    "$(printf '%s\n' "$f:1: issue-reference" "$f:2: issue-reference" "2 hits")"
+  assert_stderr_empty "blank same-run pins: stderr"
+
+  # Pin: a tab followed by a word, and a plural word after a tab, do not hit.
+  f="$dir/blank-neg.md"
+  printf 'Issue\tnumber later\nWe track issues\tin the tracker.\n' >"$f"
+  run_script check-prompt "$f"
+  assert_status "blank negatives: exit status" 0
+  assert_stdout_equals "blank negatives: stdout" "0 hits"
+  assert_stderr_empty "blank negatives: stderr"
+}
+
 # test_check_readset: the check-readset subcommand against the readset contract.
 # Fixtures are written into SCRATCH/readset; the real repository is untouched.
 test_check_readset() {
@@ -1866,6 +1911,7 @@ TESTS=(
   test_spaced_path
   test_clean_admin_checkout
   test_check_prompt
+  test_check_prompt_blank
   test_check_readset
 )
 

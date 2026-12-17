@@ -1,4 +1,70 @@
-"""Two-edit proof runner: the run and verify subcommands and the proof digest."""
+"""Run a mutation proof (run) and check it read-only (verify).
+
+Usage:
+  two-edit-runner.sh run --target RELPATH --out PROOF.json
+      (--replace-old OLD --replace-new NEW | --patch DIFF_FILE)
+      [--repo PATH]              repository, default "."
+      [--test-cmd CMD]           test command, wins over the manifest
+      [--manifest FILE]          rules file, default REPO/.story-to-ship/test-commands.json
+      [--timeout SECONDS]        per test run, default 90
+      [--expect-fail-regex RE]   the mutated test tail must match RE
+      [--in-place]               mutate the real repository, not an isolated copy
+  two-edit-runner.sh verify --proof PROOF.json
+      [--repo PATH]              repository, default "."
+      [--expect-fail-regex RE]   the proof's mutated_tail must match RE
+
+Who runs what: the coordinating host runs `run`. A sandboxed reviewer runs only
+`verify`. Implementers never generate proofs. Proof files live outside the repo
+under /tmp, are never committed, and are passed by path.
+
+Exit codes (both commands):
+  0  ok
+  1  proof, mutation or verification failure
+  2  usage error, missing file, unresolved test command, git error
+
+Proof fields (JSON object, sorted keys):
+  schema_version    "1"
+  repo_head_sha     HEAD commit the proof was made at
+  target_path       mutated file, relative to the repo
+  target_sha256     sha256 of the unmodified target
+  mutation_diff     unified diff of the mutation, plain ASCII
+  baseline_cmd      test command run before the mutation
+  baseline_exit     its exit code, 0
+  baseline_tail     last 40 lines of its output
+  mutated_cmd       test command run on the mutated target
+  mutated_exit      its exit code, nonzero
+  mutated_tail      last 40 lines of its output
+  timed_out         true when the mutated run hit the timeout, so false
+  restore_verified  true after the target and git status matched the baseline
+  proof_sha256      sha256 over the other fields as sorted-key compact JSON
+proof_sha256 is a tamper-evident integrity hash, and it is unkeyed: someone who
+edits a proof and recomputes it still passes verify. The reviewer must read
+mutation_diff and the failing test tail itself.
+
+What verify checks (exit 0 only when all hold; one stderr line per mismatch):
+  1 the proof parses and has every field with the right type and no extra field
+  2 the recomputed proof_sha256 equals the stored one
+  3 repo_head_sha equals the HEAD of --repo; a new commit makes an old proof
+    stale, so the host regenerates the proof after every commit
+  4 no tracked file has an uncommitted edit
+  5 target_path exists in --repo and its sha256 equals target_sha256
+  6 baseline_exit is 0, mutated_exit is nonzero, timed_out is false,
+    restore_verified is true, mutation_diff is non-empty plain ASCII, and with
+    --expect-fail-regex the regex matches mutated_tail
+
+Limits:
+  1 A test that needs an untracked fixture fails the baseline in the isolated
+    copy (exit 1 with a diagnostic).
+  2 A git gc in the real repository during a run can drop objects the
+    alternates file needs.
+  3 A proof verified in another clone at the same HEAD passes, because HEAD and
+    the tracked bytes are the same.
+  4 A SIGKILL during --in-place can leave the target mutated.
+  5 The integrity hash is unkeyed.
+  6 A child that calls setsid escapes the process-group kill on timeout.
+  7 With --in-place, an untracked file that a test command creates in the
+    repository makes the restore check fail (exit 1).
+"""
 
 import argparse
 import difflib

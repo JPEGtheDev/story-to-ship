@@ -361,6 +361,11 @@ copy_tree() {
   cp -R "$TMP/tree" "$1" || die "cannot copy the proof tree"
 }
 
+# drop_trees CTL FAIL: remove the control tree CTL and the fail tree FAIL of one proof.
+drop_trees() {
+  rm -rf "$1" "$2"
+}
+
 # text_lines TEXT: print TEXT, one line per literal backslash-n in TEXT. TEXT reaches awk
 # through ENVIRON, so no shell expands its dollar signs or backslashes.
 text_lines() {
@@ -432,6 +437,7 @@ apply_mode() {
 # run_one_proof N STEP ENVS TARGET MODE TEXT ADDTEXT: the work of proof N, run in a worker. It prints
 # the PROOF ok line or the FINDING lines to standard output. A die exits the worker with 2.
 # finding() counts are lost in the worker, so run_proofs counts the FINDING lines of each result.
+# The worker removes its trees when it ends.
 run_one_proof() {
   n=$1 step=$2 envs=$3 target=$4 mode=$5 text=$6 addtext=$7
   body=$TMP/body.$n.sh
@@ -443,15 +449,17 @@ run_one_proof() {
     need_one_line "$ROOT/$target" "$addtext" "$target"
   fi
   ctl=$TMP/control.$n
+  fail=$TMP/fail.$n
   copy_tree "$ctl"
   if ! run_block "$ctl" "$envs" "$body" "$TMP/control.$n.out"; then
     finding R2 "proof control for \"$step\" failed"
+    drop_trees "$ctl" "$fail"
     return 0
   fi
-  fail=$TMP/fail.$n
   copy_tree "$fail"
   if [ ! -f "$fail/$target" ]; then
     finding R2 "proof target \"$target\" of step \"$step\" is absent from the tree"
+    drop_trees "$ctl" "$fail"
     return 0
   fi
   apply_mode "$fail/$target" "$mode" "$addtext" "$target"
@@ -461,6 +469,7 @@ run_one_proof() {
   else
     finding R2 "proof for \"$step\" did not fail with the expected output"
   fi
+  drop_trees "$ctl" "$fail"
   return 0
 }
 
@@ -511,9 +520,11 @@ run_proofs() {
 
   i=1
   while [ "$i" -le "$n" ]; do
+    rp_rc=$(cat "$TMP/res.$i.rc") || die "proof $i left no result"
+    cat "$TMP/res.$i.out" > /dev/null || die "proof $i left no result"
     cat "$TMP/res.$i.out"
     FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/res.$i.out")))
-    if [ "$(cat "$TMP/res.$i.rc")" -ne 0 ]; then
+    if [ "$rp_rc" -ne 0 ]; then
       cat "$TMP/res.$i.err" >&2
       exit 2
     fi

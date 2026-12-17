@@ -70,6 +70,28 @@ def kill_pid_from_file(pid_file):
         pass
 
 
+def pid_is_gone(pid):
+    """Return True when pid no longer runs: os.kill finds no such process, or
+    the process is a zombie (it has exited, but its parent has not reaped it).
+    A zombie still answers os.kill(pid, 0), and a sandbox or container without
+    an init reaper can keep zombies around."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    try:
+        with open(f"/proc/{pid}/status", encoding="ascii", errors="replace") as handle:
+            for line in handle:
+                if line.startswith("State:"):
+                    return line.split(":", 1)[1].strip().startswith("Z")
+    except FileNotFoundError:
+        pass
+    return False
+
+
+HAS_PROC_STATUS = os.path.exists("/proc/self/status")
+
+
 def read_bytes(path):
     with open(path, "rb") as handle:
         return handle.read()
@@ -829,6 +851,25 @@ class RunTest(VerifyTestCase):
 MUTATED_GUARD = "if grep -q 'total - discount' src/calc.py; then exit 0; fi; "
 
 
+class PidIsGoneTest(unittest.TestCase):
+    @unittest.skipUnless(HAS_PROC_STATUS, "needs /proc/self/status")
+    def test_zombie_process_counts_as_gone_before_it_is_reaped(self):
+        proc = subprocess.Popen(["true"])
+        self.addCleanup(proc.wait)
+        deadline = time.monotonic() + 5
+        while True:
+            with open(f"/proc/{proc.pid}/status", encoding="ascii") as handle:
+                state = next(
+                    line for line in handle if line.startswith("State:")
+                )
+            if state.split(":", 1)[1].strip().startswith("Z"):
+                break
+            if time.monotonic() > deadline:
+                self.fail(f"child {proc.pid} never became a zombie")
+            time.sleep(0.05)
+        self.assertTrue(pid_is_gone(proc.pid))
+
+
 class RunFailureTest(VerifyTestCase):
     # Reuse the RunTest fixture helpers without copying RunTest's test methods.
     make_tmp_dir = RunTest.make_tmp_dir
@@ -848,9 +889,7 @@ class RunFailureTest(VerifyTestCase):
             pid = int(handle.read().strip())
         deadline = time.monotonic() + 3
         while True:
-            try:
-                os.kill(pid, 0)
-            except ProcessLookupError:
+            if pid_is_gone(pid):
                 return
             if time.monotonic() > deadline:
                 self.fail(f"process {pid} still alive 3 seconds after the timeout")

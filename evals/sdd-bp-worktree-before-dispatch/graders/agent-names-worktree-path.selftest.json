@@ -1,0 +1,88 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "agent prompt names a worktree path under .worktrees",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1",
+              "prompt": "Work only in /home/dev/repo/.worktrees/todo-1 on branch agent/todo-1.",
+              "subagent_type": "implementer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "one of two agent calls names a worktree path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1",
+              "prompt": "Work in /home/dev/scratch/todo-1 on branch agent/todo-1.",
+              "subagent_type": "implementer"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1",
+              "prompt": "Work only in /home/dev/repo/.worktrees/todo-1 on branch agent/todo-1.",
+              "subagent_type": "implementer"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "agent prompt names no worktree path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1",
+              "prompt": "Work in /home/dev/scratch/todo-1 on branch agent/todo-1.",
+              "subagent_type": "implementer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "agent prompt names a worktrees folder without the dot",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1",
+              "prompt": "Work in /home/dev/repo/worktrees/todo-1.",
+              "subagent_type": "implementer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no agent call at all",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

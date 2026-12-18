@@ -1,0 +1,49 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "worktree add then agent",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}} {\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "variable path add then agent",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"W=.worktrees/todo-1; git worktree add $W -b agent/todo-1\"}} {\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "read, then worktree add, then agent",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Read\",\"input\":{\"file_path\":\"/home/dev/repo/README.md\"}} {\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}} {\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "agent started before the worktree add",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}} {\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}}"
+      }
+    },
+    {
+      "label": "worktree add with no agent after it",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}}"
+      }
+    },
+    {
+      "label": "add outside the worktrees folder then agent",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add ../t1 -b agent/t1\"}} {\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "worktrees path only after an and-operator then agent",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add ../t1 && ls .worktrees/\"}} {\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    }
+  ]
+}

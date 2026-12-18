@@ -9,6 +9,10 @@
 # Scope of this hook: the command text only. A --body-file or -F file is not
 # read yet (a later change adds the body-file scan).
 #
+# Known gaps (not denied, exit 0): ANSI-C $'...' quoting; a target inside a
+# double-quoted command substitution or inside backticks; forms outside the
+# six targets (git tag, gh pr merge, gh issue edit, and so on).
+#
 # Fail-open list (exit 0, empty stdout): TTY stdin; empty stdin; malformed
 # JSON; jq or python3 not on PATH; tool_name other than Bash; empty command;
 # a shell form the scanner cannot parse (unterminated quote or heredoc); any
@@ -251,38 +255,47 @@ def drop_prefix(words):
     return words
 
 
+def git_target(words):
+    j = 1
+    while j < len(words):
+        t = words[j]
+        if t in ("-C", "-c"):
+            j += 2
+        elif t in ("--no-pager", "-p") or t.startswith(("--git-dir=", "--work-tree=")):
+            j += 1
+        else:
+            break
+    return j < len(words) and words[j] == "commit"
+
+
+def gh_target(words):
+    j = 1
+    while j < len(words):
+        t = words[j]
+        if t in ("-R", "--repo"):
+            j += 2
+        elif t.startswith("--repo="):
+            j += 1
+        else:
+            break
+    if j + 1 >= len(words):
+        return False
+    sub, verb = words[j], words[j + 1]
+    if sub == "pr":
+        return verb in ("create", "edit", "comment")
+    if sub == "issue":
+        return verb in ("create", "comment")
+    return False
+
+
 def is_target(words):
     words = drop_prefix(words)
     if not words:
         return False
     if words[0] == "git":
-        j = 1
-        while j < len(words):
-            t = words[j]
-            if t in ("-C", "-c"):
-                j += 2
-            elif t in ("--no-pager", "-p") or t.startswith(("--git-dir=", "--work-tree=")):
-                j += 1
-            else:
-                break
-        return j < len(words) and words[j] == "commit"
+        return git_target(words)
     if words[0] == "gh":
-        j = 1
-        while j < len(words):
-            t = words[j]
-            if t in ("-R", "--repo"):
-                j += 2
-            elif t.startswith("--repo="):
-                j += 1
-            else:
-                break
-        if j + 1 >= len(words):
-            return False
-        sub, verb = words[j], words[j + 1]
-        if sub == "pr":
-            return verb in ("create", "edit", "comment")
-        if sub == "issue":
-            return verb in ("create", "comment")
+        return gh_target(words)
     return False
 
 

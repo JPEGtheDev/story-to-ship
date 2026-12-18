@@ -174,6 +174,8 @@ case_help() {
   [ "$(rc_of help)" = 0 ] || rs=$(append "$rs" "exit $(rc_of help), expected 0")
   grep -qi usage "$TMP/help.out" || rs=$(append "$rs" "stdout has no usage text")
   grep -qF -- --with-guard "$TMP/help.out" || rs=$(append "$rs" "stdout does not name --with-guard")
+  grep -qF "may fetch origin/main" "$TMP/help.out" || rs=$(append "$rs" "stdout does not say --with-guard may fetch origin/main")
+  sed -n 1,12p "$REAL_SCRIPT" | grep -qF "may fetch origin/main" || rs=$(append "$rs" "header comment does not say --with-guard may fetch origin/main")
   [ ! -s "$TMP/help.err" ] || rs=$(append "$rs" "stderr is not empty")
   [ ! -s "$TMP/help.log" ] || rs=$(append "$rs" "a step ran for --help")
   record "help-exit-0" "$rs"

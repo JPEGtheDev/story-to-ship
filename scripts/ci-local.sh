@@ -5,7 +5,7 @@
 #
 # Usage: sh scripts/ci-local.sh [--with-guard] [--help]
 #   no argument   run the static group, then the tests group (the guard group is skipped)
-#   --with-guard  also run the guard group after the tests group
+#   --with-guard  also run the guard group after the tests group; it may fetch origin/main when that ref is missing
 #   --help        print usage on standard output and exit 0
 # Any other argument prints a usage line on standard error and exits 2.
 # Exit: 0 every step passed; 1 a step failed (later steps do not run); 2 bad arguments or a
@@ -26,7 +26,7 @@ for arg in "$@"; do
     --with-guard) WITH_GUARD=1 ;;
     --help)
       printf '%s\n' "$usage_text"
-      printf '%s\n' "  --with-guard  also run the guard group after the tests group"
+      printf '%s\n' "  --with-guard  also run the guard group after the tests group; it may fetch origin/main when that ref is missing"
       printf '%s\n' "  --help        print this usage and exit 0"
       exit 0
       ;;

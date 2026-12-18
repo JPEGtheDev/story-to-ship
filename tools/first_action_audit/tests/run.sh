@@ -35,6 +35,13 @@
 #                           exactly, after the usual command-substitution
 #                           trailing-newline stripping on both sides. Absent
 #                           file means no exact-stdout assertion.
+#
+# Robustness section (runs after the fixture loop, before the Total line):
+# pins how the script handles a path with spaces and non-ASCII letters, a
+# symlink, a subfolder cwd, an exported CDPATH, a spaced TMPDIR and an
+# unreadable file. Each check must match the stdout and exit code of a
+# direct run on fixtures/clean_bootstrap_first/input.jsonl. The unreadable
+# check is skipped (SKIP line, no count) when running as root.
 
 unset CDPATH
 SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
@@ -185,6 +192,79 @@ run_case() {
 for case_dir in "$FIXTURES_DIR"/*/; do
   run_case "${case_dir%/}"
 done
+
+# Robustness section. Pins of existing behavior, not proofs of a defect; the
+# script reads neither TMPDIR nor CDPATH today, so those two checks may be vacuous.
+robust_input="$FIXTURES_DIR/clean_bootstrap_first/input.jsonl"
+robust_scratch=""
+trap '[[ -z "$robust_scratch" ]] || rm -rf -- "$robust_scratch"' EXIT
+
+robust_ref_out="$(bash "$SCRIPT_UNDER_TEST" "$robust_input" 2>/dev/null)"
+robust_ref_rc=$?
+
+robust_compare() {
+  local name="$1" out="$2" rc="$3"
+  if [[ "$out" == "$robust_ref_out" && "$rc" -eq "$robust_ref_rc" ]]; then
+    echo "PASS: robust_$name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: robust_$name"
+    echo "  - expected exit $robust_ref_rc stdout [$robust_ref_out]"
+    echo "  - got exit $rc stdout [$out]"
+    fail=$((fail + 1))
+  fi
+}
+
+if robust_scratch="$(mktemp -d)"; then
+  # Non-ASCII letters are built from UTF-8 octal escapes so this file stays ASCII.
+  nonascii_name="$(printf 'na\303\257ve-\303\274n\303\257')"
+  mkdir -p -- "$robust_scratch/dir with space/$nonascii_name"
+  cp -- "$robust_input" "$robust_scratch/dir with space/$nonascii_name/in.jsonl"
+  out="$(bash "$SCRIPT_UNDER_TEST" "$robust_scratch/dir with space/$nonascii_name/in.jsonl" 2>/dev/null)"
+  robust_compare spaced_nonascii_path "$out" "$?"
+
+  mkdir -p -- "$robust_scratch/link"
+  cp -- "$robust_input" "$robust_scratch/link/target.jsonl"
+  ln -s -- "$robust_scratch/link/target.jsonl" "$robust_scratch/link/link.jsonl"
+  out="$(bash "$SCRIPT_UNDER_TEST" "$robust_scratch/link/link.jsonl" 2>/dev/null)"
+  robust_compare symlink "$out" "$?"
+
+  mkdir -p -- "$robust_scratch/sub"
+  cp -- "$robust_input" "$robust_scratch/in.jsonl"
+  out="$(cd -- "$robust_scratch/sub" && bash "$SCRIPT_UNDER_TEST" "$robust_scratch/in.jsonl" 2>/dev/null)"
+  robust_compare subfolder_cwd "$out" "$?"
+
+  mkdir -p -- "$robust_scratch/base/sub" "$robust_scratch/decoy/sub"
+  cp -- "$robust_input" "$robust_scratch/base/sub/in.jsonl"
+  out="$(cd -- "$robust_scratch/base" && export CDPATH="$robust_scratch/decoy" && bash "$SCRIPT_UNDER_TEST" sub/in.jsonl 2>/dev/null)"
+  robust_compare exported_cdpath "$out" "$?"
+
+  mkdir -p -- "$robust_scratch/tmp dir"
+  out="$(TMPDIR="$robust_scratch/tmp dir" bash "$SCRIPT_UNDER_TEST" "$robust_input" 2>/dev/null)"
+  robust_compare spaced_tmpdir "$out" "$?"
+
+  if [[ "$(id -u)" -eq 0 ]]; then
+    echo "SKIP: robust_unreadable_file (running as root; chmod 000 is not enforced)"
+  else
+    mkdir -p -- "$robust_scratch/unreadable"
+    cp -- "$robust_input" "$robust_scratch/unreadable/in.jsonl"
+    chmod 000 -- "$robust_scratch/unreadable/in.jsonl"
+    err="$(bash "$SCRIPT_UNDER_TEST" "$robust_scratch/unreadable/in.jsonl" 2>&1 >/dev/null)"
+    rc=$?
+    if [[ "$rc" -eq 2 ]] && grep -qF "cannot read transcript file" <<<"$err"; then
+      echo "PASS: robust_unreadable_file"
+      pass=$((pass + 1))
+    else
+      echo "FAIL: robust_unreadable_file"
+      echo "  - expected exit 2 with 'cannot read transcript file', got exit $rc [$err]"
+      fail=$((fail + 1))
+    fi
+  fi
+else
+  echo "FAIL: robust_setup"
+  echo "  - mktemp -d failed"
+  fail=$((fail + 1))
+fi
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

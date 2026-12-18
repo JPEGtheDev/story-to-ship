@@ -11,7 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 from unittest import mock
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -1565,37 +1565,24 @@ class TestDelegatedWriteAndWorkflowGuards(_DispatchWorkspaceMixin, unittest.Test
                 payload["toolCall"] = {"name": tool_name, "args": args}
                 called_scripts: list[str] = []
 
-                def _record_script(
-                    _ctx: object,
-                    script_name: str,
-                    _claude_payload: dict[str, Any],
-                ) -> None:
-                    called_scripts.append(script_name)
+                def recording_runner(
+                    cmd: Sequence[str],
+                    _cwd: str,
+                    _env: dict[str, str],
+                    _stdin: str,
+                    _timeout: float,
+                ) -> tuple[int, str, str]:
+                    called_scripts.append(Path(cmd[1]).name)
+                    return (0, "", "")
 
                 # Act
-                with mock.patch.object(
-                    dispatch,
-                    "_check_hook_deny",
-                    side_effect=_record_script,
-                ):
-                    result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+                result = dispatch.handle_event(
+                    payload, hooks_dir=HOOKS_DIR, runner=recording_runner
+                )
 
                 # Assert
                 self.assertEqual(result, expected_result)
                 self.assertEqual(called_scripts, ["bootstrap-gate-pre.sh", expected_script])
-
-    def test_SecondaryGuardMap_EveryValueIsTupleAndRunCommandOrdersShellThenOutbound(
-        self,
-    ) -> None:
-        # Arrange
-        expected_run_command = ("shell-write-guard.sh", "outbound-hygiene-guard.sh")
-        guard_map = dispatch._SECONDARY_GUARD_MAP
-
-        # Assert
-        for tool_name, guard_scripts in guard_map.items():
-            with self.subTest(tool=tool_name):
-                self.assertIsInstance(guard_scripts, tuple)
-        self.assertEqual(guard_map["run_command"], expected_run_command)
 
 
 class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):

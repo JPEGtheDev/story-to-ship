@@ -128,11 +128,19 @@ readonly PARSE_PROG='
 
 # Antigravity path (no new flag), checked before PARSE_PROG so that its
 # non-object guards protect this path. It re-reads the lines with pass 1's
-# parse rules and is used only when no Claude line exists and a valid
-# CHECKPOINT boundary does. Its bad count is the malformed-line count, which is
-# pass 1's count for such files (no Claude candidate, so no other bad source).
-# Windows: one window today (the first valid boundary, then the candidates after
-# it); the windows array below is where multi-window logic extends this.
+# parse rules and is used only when no Claude line exists and the file holds at
+# least one valid CHECKPOINT boundary or one valid candidate (a DONE MODEL
+# PLANNER_RESPONSE step with a non-empty tool_calls array). Its bad count is the
+# malformed-line count, which is pass 1's count for such files (no Claude
+# candidate, so no other bad source).
+# Windows: valid boundaries and valid candidates are each sorted by integer
+# step_index (jq sort_by is stable, so equal steps keep file order). One window
+# per boundary, in that order, labeled by the boundary's created_at (when a
+# non-empty string) or step-<step_index>; a window with no candidates still
+# prints. A candidate belongs to the window of the LAST boundary whose
+# step_index is strictly less than the candidate's step_index; a candidate at or
+# before the first boundary belongs to no window and is listed nowhere. With no
+# valid boundary, one window labeled none holds every valid candidate.
 # jq program: $-identifiers are jq variables, not shell expansions
 # shellcheck disable=SC2016
 readonly AG_PROG='
@@ -150,6 +158,7 @@ def tool_entry:
      | if ($p|test(skill_re)) then {name: "Skill", skill: ($p|match(skill_re).captures[1].string)}
        else {name: .name, skill: ""} end)
   else {name: .name, skill: ""} end;
+def cand_entry: {ts: step_ts, tools: [ .tool_calls[] | select(type=="object") | tool_entry ]};
 (reduce inputs as $line (
   {parsed: [], bad: 0};
   ($line | try fromjson catch {"__malformed": true}) as $v
@@ -160,15 +169,23 @@ def tool_entry:
     or any($objs[]; .type=="assistant" and .isSidechain != true
          and ((.message|type)=="object") and ((.message.content|type)=="array")
          and any(.message.content[]?; type=="object" and .type=="tool_use")) ) as $claude
-| ( [ $objs[] | select(is_boundary) ] | .[0] ) as $b
-| ($b != null and ($claude|not)) as $use
+| ( [ $objs[] | select(is_boundary) ] | sort_by(.step_index) ) as $bs
+| ( [ $objs[] | select(is_candidate) ] | sort_by(.step_index) ) as $cs
+| ((($bs|length) > 0 or ($cs|length) > 0) and ($claude|not)) as $use
 | { use: $use,
     bad: $p1.bad,
-    windows: ( if $use then
-        [ { boundary: ($b|step_ts),
-            candidates: [ $objs[] | select(is_candidate and .step_index > $b.step_index)
-                          | {ts: step_ts, tools: [ .tool_calls[] | select(type=="object") | tool_entry ]} ] } ]
-      else [] end ) }
+    windows: ( if ($use|not) then []
+      elif ($bs|length) == 0 then
+        [ { boundary: "none", candidates: [ $cs[] | cand_entry ] } ]
+      else
+        [ range(0; $bs|length) as $i
+          | $bs[$i] as $b
+          | (if $i + 1 < ($bs|length) then $bs[$i + 1].step_index else null end) as $nx
+          | { boundary: ($b|step_ts),
+              candidates: [ $cs[] | select(.step_index > $b.step_index
+                                           and ($nx == null or .step_index <= $nx))
+                            | cand_entry ] } ]
+      end ) }
 '
 AG_RESULT="$(jq -Rn "$AG_PROG" "$TRANSCRIPT")"
 check_rc "$?"

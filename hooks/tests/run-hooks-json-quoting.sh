@@ -236,6 +236,10 @@ out_mutant "outbound matcher Shell" \
   "(.hooks.PreToolUse[] | select($OUT_IS) | .matcher) = \"Shell\""
 out_mutant "outbound before shell-write-guard" \
   ".hooks.PreToolUse |= (map(select($OUT_IS)) + map(select($OUT_IS | not)))"
+out_mutant "outbound path with .sh.bak suffix" \
+  ".hooks.PreToolUse |= map(if $OUT_IS then (.hooks[] |= (.command |= sub(\"\\\"\$\"; \".bak\\\"\"))) else . end)"
+out_mutant "shell-write-guard removed" \
+  '.hooks.PreToolUse |= map(select(any(.hooks[]; .command | endswith("hooks/shell-write-guard.sh\"")) | not))'
 
 echo "Results: $pass_count passed, $fail_count failed"
 

@@ -84,7 +84,7 @@ Both lists must be non-empty. A fixture needs `schema_version` (the string
 "1"). Each entry needs a `label` and a `trace`. Unknown keys are errors.
 
 Exit codes: 0 when every expectation holds, 1 when a trace does not behave
-as labeled, 2 when a fixture, grader or invocation is invalid.
+as labeled, 2 when a fixture, grader or invocation is invalid or the output cannot be written.
 
 Defaults filled in: the case name from the case folder, harness
 `selftest`, the grader's arm (`with` when the arm is both), exit status 0,

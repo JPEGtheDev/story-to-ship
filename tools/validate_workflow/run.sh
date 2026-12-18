@@ -12,10 +12,14 @@
 # entry on the head list is refused at parse, so the run exits 2.
 # Usage: sh tools/validate_workflow/run.sh
 # Env: VALIDATE_WORKFLOW_ROOT (default: current directory),
-#      VALIDATE_WORKFLOW_BASE (default: origin/main).
+#      VALIDATE_WORKFLOW_BASE (default: origin/main),
+#      VALIDATE_WORKFLOW_JOBS (default: CPU count, at most 4; a set value must be a decimal integer above 0, else exit 2).
 # Exit: 0 no findings; 1 one or more findings; 2 cannot run.
+# Proofs run in bounded parallel workers; their results print in checks.list order.
 
 set -u
+# An exported CDPATH makes cd print the directory it enters, which corrupts captured paths.
+unset CDPATH
 
 WF=.github/workflows/validate.yml
 LIST=tools/validate_workflow/checks.list
@@ -25,7 +29,36 @@ TAB=$(printf '\t')
 FINDINGS=0
 
 TMP=$(mktemp -d) || exit 2
-trap 'rm -rf "$TMP"' EXIT
+RUNNING=
+
+# kill_tree PID: kill the descendants of PID first (found with pgrep -P), then PID itself.
+# shellcheck disable=SC2317,SC2329
+kill_tree() {
+  if command -v pgrep > /dev/null 2>&1; then
+    for kt_child in $(pgrep -P "$1" 2> /dev/null); do
+      kill_tree "$kt_child"
+    done
+  fi
+  kill -TERM "$1" 2> /dev/null
+}
+
+# cleanup: kill every running proof worker and its descendants, wait for the workers, then
+# remove TMP. It runs on EXIT and keeps the exit status of run.sh.
+# shellcheck disable=SC2317,SC2329
+cleanup() {
+  cl_status=$?
+  for cl_pid in $RUNNING; do
+    kill_tree "$cl_pid"
+  done
+  for cl_pid in $RUNNING; do
+    wait "$cl_pid" 2> /dev/null
+  done
+  rm -rf "$TMP"
+  exit "$cl_status"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
 
 # finding ID DETAIL: print one FINDING line and count it.
 finding() {
@@ -245,6 +278,7 @@ check_skip_keys() {
 # extract_run STEP WORKFLOW OUT: write the run block of STEP to OUT and exit 0. A block scalar
 # (run: |) gives its content lines with the ten-space indent removed; a single-line run gives
 # its command. Exit 1 when the step has no run key.
+# scripts/ci-local.sh carries a copy of this function; scripts/tests/test-ci-local.sh fails when the two differ.
 extract_run() {
   VW_STEP=$1 awk -v out="$3" '
     BEGIN { state = 0 }
@@ -265,7 +299,36 @@ extract_run() {
   ' "$2"
 }
 
-# prepare_tree: copy the tracked files of ROOT and its .git into TMP/tree once.
+# copy_git_dir GITDIR: give the proof tree a private .git, built from the absolute git dir
+# GITDIR of ROOT and its common git dir. It copies HEAD, index, config, packed-refs, refs and
+# shallow, and objects/info/alternates points at the common dir's objects. No object is copied,
+# so a write in a proof tree never reaches the real store.
+copy_git_dir() {
+  cgd_gitdir=$1
+  cgd_commondir=$(git -C "$ROOT" rev-parse --git-common-dir) || die "cannot find the git common dir"
+  case "$cgd_commondir" in
+    /*) ;;
+    *) cgd_commondir="$(cd -- "$ROOT" && pwd)/$cgd_commondir" ;;
+  esac
+  mkdir "$TMP/tree/.git" || die "cannot make the proof tree git dir"
+  cp "$cgd_gitdir/HEAD" "$TMP/tree/.git/HEAD" || die "cannot copy HEAD into the proof tree"
+  if [ -f "$cgd_gitdir/index" ]; then
+    cp "$cgd_gitdir/index" "$TMP/tree/.git/index" || die "cannot copy the index into the proof tree"
+  fi
+  cp "$cgd_commondir/config" "$TMP/tree/.git/config" || die "cannot copy the config into the proof tree"
+  if [ -f "$cgd_commondir/packed-refs" ]; then
+    cp "$cgd_commondir/packed-refs" "$TMP/tree/.git/packed-refs" || die "cannot copy packed-refs into the proof tree"
+  fi
+  cp -R "$cgd_commondir/refs" "$TMP/tree/.git/refs" || die "cannot copy the refs into the proof tree"
+  if [ -f "$cgd_commondir/shallow" ]; then
+    cp "$cgd_commondir/shallow" "$TMP/tree/.git/shallow" || die "cannot copy shallow into the proof tree"
+  fi
+  mkdir -p "$TMP/tree/.git/objects/info" || die "cannot make the proof tree objects dir"
+  printf '%s\n' "$cgd_commondir/objects" > "$TMP/tree/.git/objects/info/alternates" || die "cannot write alternates"
+}
+
+# prepare_tree: copy the tracked files of ROOT into TMP/tree once. When ROOT has a .git, the
+# tree also gets a private git dir (copy_git_dir).
 prepare_tree() {
   mkdir "$TMP/tree" || die "cannot make the proof tree"
   git -C "$ROOT" ls-files > "$TMP/tracked" || die "cannot list the tracked files"
@@ -274,8 +337,8 @@ prepare_tree() {
     mkdir -p "$TMP/tree/$(dirname -- "$f")" || die "cannot make a directory in the proof tree"
     cp -P "$ROOT/$f" "$TMP/tree/$f" || die "cannot copy $f into the proof tree"
   done < "$TMP/tracked"
-  if [ -e "$ROOT/.git" ]; then
-    cp -R "$ROOT/.git" "$TMP/tree/.git" || die "cannot copy .git into the proof tree"
+  if [ -e "$ROOT/.git" ] && pt_gitdir=$(git -C "$ROOT" rev-parse --absolute-git-dir 2> /dev/null); then
+    copy_git_dir "$pt_gitdir"
   fi
 }
 
@@ -299,6 +362,11 @@ run_block() {
 # copy_tree DEST: copy the prepared proof tree to DEST, a path that does not exist yet.
 copy_tree() {
   cp -R "$TMP/tree" "$1" || die "cannot copy the proof tree"
+}
+
+# drop_trees CTL FAIL: remove the control tree CTL and the fail tree FAIL of one proof.
+drop_trees() {
+  rm -rf "$1" "$2"
 }
 
 # text_lines TEXT: print TEXT, one line per literal backslash-n in TEXT. TEXT reaches awk
@@ -369,46 +437,129 @@ apply_mode() {
   esac
 }
 
+# run_one_proof N STEP ENVS TARGET MODE TEXT ADDTEXT: the work of proof N, run in a worker. It prints
+# the PROOF ok line or the FINDING lines to standard output. A die exits the worker with 2.
+# finding() counts are lost in the worker, so run_proofs counts the FINDING lines of each result.
+# The worker removes its trees when it ends normally or returns early; after a die the trees stay
+# until the cleanup of run.sh removes the temporary directory at exit.
+run_one_proof() {
+  n=$1 step=$2 envs=$3 target=$4 mode=$5 text=$6 addtext=$7
+  body=$TMP/body.$n.sh
+  if ! extract_run "$step" "$ROOT/$WF" "$body"; then
+    finding R2 "proof for \"$step\" has no run block in the head workflow"
+    return 0
+  fi
+  if [ "$mode" = delete-line ] && [ -f "$ROOT/$target" ]; then
+    need_one_line "$ROOT/$target" "$addtext" "$target"
+  fi
+  ctl=$TMP/control.$n
+  fail=$TMP/fail.$n
+  copy_tree "$ctl"
+  if ! run_block "$ctl" "$envs" "$body" "$TMP/control.$n.out"; then
+    finding R2 "proof control for \"$step\" failed"
+    drop_trees "$ctl" "$fail"
+    return 0
+  fi
+  copy_tree "$fail"
+  if [ ! -f "$fail/$target" ]; then
+    finding R2 "proof target \"$target\" of step \"$step\" is absent from the tree"
+    drop_trees "$ctl" "$fail"
+    return 0
+  fi
+  apply_mode "$fail/$target" "$mode" "$addtext" "$target"
+  if ! run_block "$fail" "$envs" "$body" "$TMP/fail.$n.out" &&
+    grep -Fq -- "$text" "$TMP/fail.$n.out"; then
+    printf 'PROOF ok: %s\n' "$step"
+  else
+    finding R2 "proof for \"$step\" did not fail with the expected output"
+  fi
+  drop_trees "$ctl" "$fail"
+  return 0
+}
+
+# start_proof N STEP ENVS TARGET MODE TEXT ADDTEXT: run proof N as a background worker with
+# the arguments of run_one_proof. Its standard output, standard error and exit status go to
+# TMP/res.N.out, TMP/res.N.err and TMP/res.N.rc; its pid is appended to RUNNING.
+start_proof() {
+  { ( run_one_proof "$@" ) < /dev/null > "$TMP/res.$1.out" 2> "$TMP/res.$1.err"; echo $? > "$TMP/res.$1.rc"; } &
+  RUNNING="${RUNNING:+$RUNNING }$!"
+}
+
+# wait_oldest: wait for the first pid of RUNNING, then drop it from RUNNING. The pid stays
+# listed while the wait is pending, so cleanup still kills that worker if a signal arrives.
+wait_oldest() {
+  oldest=${RUNNING%% *}
+  wait "$oldest"
+  case $RUNNING in
+    *' '*) RUNNING=${RUNNING#* } ;;
+    *) RUNNING= ;;
+  esac
+}
+
 # run_proofs: for each head proof line, run the step's run block on an unmodified copy
 # (control: exit 0), then on a fresh copy with the target changed by the mode (must-fail:
 # non-zero exit and the expected substring in the output). A proof for a step absent from
-# the head is left to R5.
+# the head is left to R5. Proofs run as workers, at most JOBS at once; the window waits on the
+# oldest worker. After all workers end, the results replay in list order.
 run_proofs() {
   prepare_tree
   n=0
+  running_n=0
   while IFS="$TAB" read -r kind step envs target mode text addtext; do
     [ "$kind" = proof ] || continue
     has_head_step "$step" || continue
     n=$((n + 1))
-    body=$TMP/body.$n.sh
-    if ! extract_run "$step" "$ROOT/$WF" "$body"; then
-      finding R2 "proof for \"$step\" has no run block in the head workflow"
-      continue
+    if [ "$running_n" -ge "$JOBS" ]; then
+      wait_oldest
+      running_n=$((running_n - 1))
     fi
-    if [ "$mode" = delete-line ] && [ -f "$ROOT/$target" ]; then
-      need_one_line "$ROOT/$target" "$addtext" "$target"
-    fi
-    ctl=$TMP/control.$n
-    copy_tree "$ctl"
-    if ! run_block "$ctl" "$envs" "$body" "$TMP/control.$n.out"; then
-      finding R2 "proof control for \"$step\" failed"
-      continue
-    fi
-    fail=$TMP/fail.$n
-    copy_tree "$fail"
-    if [ ! -f "$fail/$target" ]; then
-      finding R2 "proof target \"$target\" of step \"$step\" is absent from the tree"
-      continue
-    fi
-    apply_mode "$fail/$target" "$mode" "$addtext" "$target"
-    if ! run_block "$fail" "$envs" "$body" "$TMP/fail.$n.out" &&
-      grep -Fq -- "$text" "$TMP/fail.$n.out"; then
-      printf 'PROOF ok: %s\n' "$step"
-    else
-      finding R2 "proof for \"$step\" did not fail with the expected output"
-    fi
+    start_proof "$n" "$step" "$envs" "$target" "$mode" "$text" "$addtext"
+    running_n=$((running_n + 1))
   done < "$TMP/head.list"
+
+  while [ -n "$RUNNING" ]; do wait_oldest; done
+
+  # Replay in list order. A proof whose rc or out file cannot be read left no result: die, exit 2.
+  # res.N.out is read twice on purpose: the first cat only proves it reads, the second prints it,
+  # because command substitution would strip the trailing newlines of the output.
+  i=1
+  while [ "$i" -le "$n" ]; do
+    rp_rc=$(cat "$TMP/res.$i.rc") || die "proof $i left no result"
+    case $rp_rc in '' | *[!0-9]*) die "proof $i left no result" ;; esac
+    cat "$TMP/res.$i.out" > /dev/null || die "proof $i left no result"
+    cat "$TMP/res.$i.out"
+    FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/res.$i.out")))
+    if [ "$rp_rc" -ne 0 ]; then
+      cat "$TMP/res.$i.err" >&2
+      exit 2
+    fi
+    i=$((i + 1))
+  done
 }
+
+# jobs_resolve: set JOBS from VALIDATE_WORKFLOW_JOBS. Unset or empty means the CPU count
+# (nproc, else sysctl -n hw.ncpu, else 4), capped at 4; a count that is not a positive
+# integer falls back to 4. A set value must be a plain decimal integer above 0, else die.
+jobs_resolve() {
+  jobs_value=${VALIDATE_WORKFLOW_JOBS:-}
+  if [ -n "$jobs_value" ]; then
+    case $jobs_value in
+      *[!0-9]*) die "VALIDATE_WORKFLOW_JOBS must be a plain decimal integer above 0" ;;
+    esac
+    [ "$jobs_value" -gt 0 ] 2> /dev/null ||
+      die "VALIDATE_WORKFLOW_JOBS must be a plain decimal integer above 0"
+  else
+    jobs_value=$(nproc 2> /dev/null) || jobs_value=$(sysctl -n hw.ncpu 2> /dev/null) || jobs_value=4
+    case $jobs_value in
+      '' | *[!0-9]*) jobs_value=4 ;;
+    esac
+    [ "$jobs_value" -gt 0 ] 2> /dev/null || jobs_value=4
+    [ "$jobs_value" -gt 4 ] && jobs_value=4
+  fi
+  JOBS=$jobs_value
+}
+
+jobs_resolve
 
 # Base ref: fetch origin/main once when the default ref is missing.
 if ! git -C "$ROOT" rev-parse -q --verify "$BASE^{commit}" > /dev/null 2>&1; then

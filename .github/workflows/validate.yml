@@ -57,23 +57,9 @@ jobs:
           shellcheck tools/validate_workflow/tests/run.sh
           shellcheck tools/rule_text_order/check.sh
           shellcheck tools/rule_text_order/tests/run.sh
+          shellcheck scripts/ci-local.sh
+          shellcheck scripts/tests/test-ci-local.sh
           echo "[+] All shell scripts pass shellcheck"
-
-      - name: Run all hook fixture suites
-        run: |
-          set -e
-          bash hooks/tests/run-all.sh
-
-      - name: Run first-action audit tests
-        run: bash tools/first_action_audit/tests/run.sh
-
-      - name: Stop turn-log wedge safety (empty stdin)
-        run: |
-          set -e
-          out=$(printf '' | bash hooks/stop-turn-log.sh)
-          test "$out" = "{}" || { echo "FAILED: empty-stdin did not yield {}"; exit 1; }
-          printf '%s' "$out" | jq empty || { echo "FAILED: empty-stdin output not valid JSON"; exit 1; }
-          echo "[+] Stop turn-log hook: fixture suite passed and empty-stdin is wedge-safe"
 
       # Cap raised from 470 to 495 to fit the communication skill into the
       # "Core Skill Routing (per turn)" block in hooks/pre-message-gates.md
@@ -1216,51 +1202,6 @@ jobs:
           fi
           echo "[+] core skill files are within the $limit-character cap"
 
-      - name: Hook script smoke test
-        run: |
-          set -e
-          for sh in hooks/*.sh; do
-            md="${sh%.sh}.md"
-            if [ -f "$md" ]; then
-              echo "Smoke-testing $sh..."
-              output=$(bash "$sh" 2>&1 </dev/null) || {
-                echo "FAILED: $sh exited nonzero"
-                exit 1
-              }
-              printf '%s\n' "$output" | jq empty || {
-                echo "FAILED: $sh output is not valid JSON"
-                printf 'Output was: %s\n' "$output"
-                exit 1
-              }
-              case "$output" in
-                *"[ERROR"*)
-                  echo "FAILED: $sh emitted an error envelope"
-                  printf 'Output was: %s\n' "$output"
-                  exit 1
-                  ;;
-              esac
-            fi
-          done
-          echo "[+] All hook scripts produce valid, error-free JSON"
-
-      - name: SessionStart source-branch detector
-        run: |
-          set -e
-          cont=$(printf '{"source":"compact"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-          printf '%s' "$cont" | grep -q "CONTINUATION: source=compact" \
-            || { echo "FAILED: compact source did not produce continuation banner"; exit 1; }
-          printf '%s' "$cont" | grep -q "Skill(session-bootstrap)" \
-            || { echo "FAILED: continuation banner missing the reload instruction"; exit 1; }
-          res=$(printf '{"source":"resume"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-          printf '%s' "$res" | grep -q "CONTINUATION: source=resume" \
-            || { echo "FAILED: resume source did not produce continuation banner"; exit 1; }
-          fresh=$(printf '{"source":"startup"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-          if printf '%s' "$fresh" | grep -q "CONTINUATION:"; then
-            echo "FAILED: startup source leaked continuation banner"; exit 1; fi
-          printf '%s' "$fresh" | grep -q "First Tool Call" \
-            || { echo "FAILED: fresh injection missing Iron-Laws block"; exit 1; }
-          echo "[+] SessionStart source branching verified (compact->banner+reload, startup->no banner)"
-
       - name: Verify .claude/hooks symlink integrity
         run: |
           set -e
@@ -1421,47 +1362,10 @@ jobs:
           fi
           echo "[+] Skill-writing rule strings present"
 
-      - name: Run session-events converter unit tests
-        run: |
-          python3 -m unittest discover -s tools/session_events -p 'test_*.py'
-          echo "[+] session-events converter unit tests pass"
-
-      - name: Run context-measure unit tests
-        run: |
-          python3 -m unittest discover -s tools/context_measure -p 'test_*.py'
-          echo "[+] context-measure unit tests pass"
-
-      - name: Run tier usage script unit tests
-        run: |
-          python3 -m unittest discover -s tools/tier_usage -p 'test_*.py'
-          echo "[+] tier usage script unit tests pass"
-
-      - name: Run eval grouping unit tests
-        run: |
-          python3 -m unittest discover -s skills/writing-skills/scripts/tests -p 'test_*.py'
-          echo "[+] eval grouping unit tests pass"
-
-      - name: Run behavior-index unit tests
-        run: |
-          python3 -m unittest discover -s skills/two-stage-review/scripts/behavior_index/tests -p 'test_*.py'
-          echo "[+] behavior-index unit tests pass"
-
       - name: Shellcheck role-check scripts
         run: |
           shellcheck skills/subagent-driven-development/scripts/role-check.sh skills/subagent-driven-development/scripts/plan-check.sh skills/subagent-driven-development/scripts/tests/run.sh skills/subagent-driven-development/scripts/verify-command-check.sh
           echo "[+] role-check scripts pass shellcheck"
-
-      - name: Run role-boundary detector and plan-marker fixtures
-        run: |
-          set -e
-          sh skills/subagent-driven-development/scripts/tests/run.sh
-          echo "[+] role-boundary detector and plan-marker fixtures pass"
-
-      - name: Run verify-command check kept test
-        run: |
-          set -e
-          sh skills/subagent-driven-development/scripts/tests/verify-command.test.sh
-          echo "[+] verify-command check kept test passes"
 
       - name: Shellcheck running-a-sprint scripts
         run: |
@@ -1476,12 +1380,6 @@ jobs:
           shellcheck -x skills/running-a-sprint/scripts/tests/handback-check.test.sh
           shellcheck -x skills/running-a-sprint/scripts/tests/page-edit.test.sh
           echo "[+] running-a-sprint scripts pass shellcheck"
-
-      - name: Run running-a-sprint script tests
-        run: |
-          set -e
-          sh skills/running-a-sprint/scripts/tests/run.sh
-          echo "[+] running-a-sprint script tests pass"
 
       - name: Check the detector in the reference matches the shipped script
         run: |
@@ -1784,15 +1682,163 @@ jobs:
           fi
           echo "[+] the behavior index step carries its rule lines"
 
-      - name: Run validate workflow guard
-        run: sh tools/validate_workflow/run.sh
-
-      - name: Run validate workflow guard tests
-        run: sh tools/validate_workflow/tests/run.sh
-
       - name: Check rule text comes after an eval case
         run: |
           set -e
           sh tools/rule_text_order/tests/run.sh
           sh tools/rule_text_order/check.sh origin/main
           echo "[+] rule-text order fixtures and order check pass"
+
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Run all hook fixture suites
+        run: |
+          set -e
+          bash hooks/tests/run-all.sh
+
+      - name: Run first-action audit tests
+        run: bash tools/first_action_audit/tests/run.sh
+
+      - name: Stop turn-log wedge safety (empty stdin)
+        run: |
+          set -e
+          out=$(printf '' | bash hooks/stop-turn-log.sh)
+          test "$out" = "{}" || { echo "FAILED: empty-stdin did not yield {}"; exit 1; }
+          printf '%s' "$out" | jq empty || { echo "FAILED: empty-stdin output not valid JSON"; exit 1; }
+          echo "[+] Stop turn-log hook: fixture suite passed and empty-stdin is wedge-safe"
+
+      - name: Hook script smoke test
+        run: |
+          set -e
+          for sh in hooks/*.sh; do
+            md="${sh%.sh}.md"
+            if [ -f "$md" ]; then
+              echo "Smoke-testing $sh..."
+              output=$(bash "$sh" 2>&1 </dev/null) || {
+                echo "FAILED: $sh exited nonzero"
+                exit 1
+              }
+              printf '%s\n' "$output" | jq empty || {
+                echo "FAILED: $sh output is not valid JSON"
+                printf 'Output was: %s\n' "$output"
+                exit 1
+              }
+              case "$output" in
+                *"[ERROR"*)
+                  echo "FAILED: $sh emitted an error envelope"
+                  printf 'Output was: %s\n' "$output"
+                  exit 1
+                  ;;
+              esac
+            fi
+          done
+          echo "[+] All hook scripts produce valid, error-free JSON"
+
+      - name: SessionStart source-branch detector
+        run: |
+          set -e
+          cont=$(printf '{"source":"compact"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+          printf '%s' "$cont" | grep -q "CONTINUATION: source=compact" \
+            || { echo "FAILED: compact source did not produce continuation banner"; exit 1; }
+          printf '%s' "$cont" | grep -q "Skill(session-bootstrap)" \
+            || { echo "FAILED: continuation banner missing the reload instruction"; exit 1; }
+          res=$(printf '{"source":"resume"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+          printf '%s' "$res" | grep -q "CONTINUATION: source=resume" \
+            || { echo "FAILED: resume source did not produce continuation banner"; exit 1; }
+          fresh=$(printf '{"source":"startup"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+          if printf '%s' "$fresh" | grep -q "CONTINUATION:"; then
+            echo "FAILED: startup source leaked continuation banner"; exit 1; fi
+          printf '%s' "$fresh" | grep -q "First Tool Call" \
+            || { echo "FAILED: fresh injection missing Iron-Laws block"; exit 1; }
+          echo "[+] SessionStart source branching verified (compact->banner+reload, startup->no banner)"
+
+      - name: Run session-events converter unit tests
+        run: |
+          python3 -m unittest discover -s tools/session_events -p 'test_*.py'
+          echo "[+] session-events converter unit tests pass"
+
+      - name: Run context-measure unit tests
+        run: |
+          python3 -m unittest discover -s tools/context_measure -p 'test_*.py'
+          echo "[+] context-measure unit tests pass"
+
+      - name: Run tier usage script unit tests
+        run: |
+          python3 -m unittest discover -s tools/tier_usage -p 'test_*.py'
+          echo "[+] tier usage script unit tests pass"
+
+      - name: Run eval grouping unit tests
+        run: |
+          python3 -m unittest discover -s skills/writing-skills/scripts/tests -p 'test_*.py'
+          echo "[+] eval grouping unit tests pass"
+
+      - name: Run behavior-index unit tests
+        run: |
+          python3 -m unittest discover -s skills/two-stage-review/scripts/behavior_index/tests -p 'test_*.py'
+          echo "[+] behavior-index unit tests pass"
+
+      - name: Run role-boundary detector and plan-marker fixtures
+        run: |
+          set -e
+          sh skills/subagent-driven-development/scripts/tests/run.sh
+          echo "[+] role-boundary detector and plan-marker fixtures pass"
+
+      - name: Run verify-command check kept test
+        run: |
+          set -e
+          sh skills/subagent-driven-development/scripts/tests/verify-command.test.sh
+          echo "[+] verify-command check kept test passes"
+
+      - name: Run running-a-sprint script tests
+        run: |
+          set -e
+          sh skills/running-a-sprint/scripts/tests/run.sh
+          echo "[+] running-a-sprint script tests pass"
+
+      - name: Run Antigravity hook dispatcher unit tests
+        run: |
+          python3 -B -m unittest discover -s hooks/agy/tests -p 'test_*.py'
+          echo "[+] Antigravity hook dispatcher unit tests pass"
+
+      - name: Run eval runner unit tests
+        run: |
+          python3 -B -m unittest discover -s tools/eval_runner/tests -p 'test_*.py'
+          echo "[+] eval runner unit tests pass"
+
+      - name: Run Antigravity dogfood script tests
+        run: |
+          set -e
+          bash tools/agy_dogfood/test-validate.sh
+          bash tools/agy_dogfood/test-eval-runner.sh
+          bash tools/agy_dogfood/test-eval-grader.sh
+          echo "[+] Antigravity dogfood script tests pass"
+
+      - name: Run ci-local script tests
+        run: |
+          set -e
+          sh scripts/tests/test-ci-local.sh
+          echo "[+] ci-local script tests pass"
+
+  workflow-guard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Run validate workflow guard
+        run: sh tools/validate_workflow/run.sh
+
+      - name: Run validate workflow guard tests
+        run: sh tools/validate_workflow/tests/run.sh

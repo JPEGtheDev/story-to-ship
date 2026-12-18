@@ -39,8 +39,8 @@
 # Robustness section (runs after the fixture loop, before the Total line):
 # pins how the script handles a path with spaces and non-ASCII letters, a
 # symlink, a subfolder cwd, an exported CDPATH, a spaced TMPDIR and an
-# unreadable file. Every check except robust_unreadable_file and
-# robust_jq_failure (each asserts its own exit 2) must match the stdout and
+# unreadable file. Every check except robust_unreadable_file and the
+# robust_jq_failure_* checks (each asserts its own exit 2) must match the stdout and
 # exit code of a direct run on fixtures/clean_bootstrap_first/input.jsonl.
 # robust_reference pins that direct run to its expect_stdout_exact file. The
 # unreadable check is skipped (SKIP line, no count) when running as root.
@@ -278,29 +278,72 @@ if robust_scratch="$(mktemp -d)"; then
     fi
   fi
 
-  # A jq that fails only on `-r .use` must abort with exit 2, never reach a verdict.
+  # A jq that fails on its Nth call must abort with exit 2, never reach a verdict.
+  # The shim counts every jq call in SHIM_COUNT_FILE and exits 5 on call number
+  # SHIM_FAIL_AT; an unset or "none" SHIM_COUNT_FILE disables counting and failing.
   real_jq="$(command -v jq)"
   jq_shim_dir="$robust_scratch/jq-shim"
   mkdir -p -- "$jq_shim_dir"
   # The shim body is written literally on purpose; its $ expansions run at shim time.
   # shellcheck disable=SC2016
   printf '%s\n' '#!/usr/bin/env bash' \
-    'if [[ $# -eq 2 && "$1" == "-r" && "$2" == ".use" ]]; then exit 5; fi' \
+    'count_file="${SHIM_COUNT_FILE:-none}"' \
+    'fail_at="${SHIM_FAIL_AT:-none}"' \
+    'if [[ "$count_file" != none ]]; then' \
+    '  n=0' \
+    '  if [[ -f "$count_file" ]]; then read -r n <"$count_file"; fi' \
+    '  n=$((n + 1))' \
+    '  printf "%s\n" "$n" >"$count_file"' \
+    '  if [[ "$n" == "$fail_at" ]]; then exit 5; fi' \
+    'fi' \
     "exec \"$real_jq\" \"\$@\"" >"$jq_shim_dir/jq"
   chmod +x -- "$jq_shim_dir/jq"
-  jq_err_file="$robust_scratch/jq-shim-stderr.txt"
-  jq_out="$(PATH="$jq_shim_dir:$PATH" bash "$SCRIPT_UNDER_TEST" "$FIXTURES_DIR/ag_clean_plain_path/input.jsonl" 2>"$jq_err_file")"
-  jq_rc=$?
-  jq_err="$(cat "$jq_err_file")"
-  if [[ "$jq_rc" -eq 2 ]] && ! grep -q '^VERDICT=' <<<"$jq_out" && grep -qF "internal jq failure" <<<"$jq_err"; then
-    echo "PASS: robust_jq_failure"
-    pass=$((pass + 1))
-  else
-    echo "FAIL: robust_jq_failure"
-    echo "  - expected exit 2, no VERDICT= line, stderr with 'internal jq failure'"
-    echo "  - got exit $jq_rc stdout [$jq_out] stderr [$jq_err]"
-    fail=$((fail + 1))
-  fi
+
+  # robust_jq_check NAME INPUT: run once with the shim counting (SHIM_FAIL_AT=0
+  # never matches), take K from the counter, then fail call 1..K in turn.
+  robust_jq_check() {
+    local name="$1" input="$2"
+    local count_file="$robust_scratch/$1.count" err_file="$robust_scratch/$1.stderr"
+    local direct_out out rc k n err
+    local ok=1 detail="" notes=""
+    direct_out="$(bash "$SCRIPT_UNDER_TEST" "$input" 2>/dev/null)"
+    rm -f -- "$count_file"
+    out="$(PATH="$jq_shim_dir:$PATH" SHIM_COUNT_FILE="$count_file" SHIM_FAIL_AT=0 bash "$SCRIPT_UNDER_TEST" "$input" 2>/dev/null)"
+    rc=$?
+    k="$(cat -- "$count_file" 2>/dev/null || echo 0)"
+    if [[ "$rc" -ne 0 || "$out" != "$direct_out" ]]; then
+      ok=0
+      detail+=" counting run differs from direct run (exit $rc);"
+    fi
+    if [[ "$k" -lt 5 ]]; then
+      ok=0
+      detail+=" jq call count K=$k is below 5;"
+    fi
+    for ((n = 1; n <= k; n++)); do
+      rm -f -- "$count_file"
+      out="$(PATH="$jq_shim_dir:$PATH" SHIM_COUNT_FILE="$count_file" SHIM_FAIL_AT="$n" bash "$SCRIPT_UNDER_TEST" "$input" 2>"$err_file")"
+      rc=$?
+      err="$(cat -- "$err_file")"
+      if [[ "$rc" -ne 2 ]] || grep -q '^VERDICT=' <<<"$out"; then
+        ok=0
+        detail+=" N=$n: exit $rc or VERDICT line present;"
+      elif ! grep -qF "internal jq failure" <<<"$err"; then
+        notes+="  - note: N=$n stderr differs [$err] (exit 2 and no VERDICT checked only)"$'\n'
+      fi
+    done
+    if [[ "$ok" -eq 1 ]]; then
+      echo "PASS: $name (K=$k jq calls, each failed in turn)"
+      pass=$((pass + 1))
+    else
+      echo "FAIL: $name"
+      echo "  - failed:$detail"
+      fail=$((fail + 1))
+    fi
+    [[ -z "$notes" ]] || printf '%s' "$notes"
+  }
+
+  robust_jq_check robust_jq_failure_antigravity "$FIXTURES_DIR/ag_clean_plain_path/input.jsonl"
+  robust_jq_check robust_jq_failure_claude "$FIXTURES_DIR/clean_bootstrap_first/input.jsonl"
 else
   echo "FAIL: robust_setup"
   echo "  - mktemp -d failed"

@@ -6,6 +6,8 @@
 set -uo pipefail
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+# An exported CDPATH makes cd print the resolved directory and corrupts captured paths.
+unset CDPATH
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 VALIDATE_SH="${HERE}/validate.sh"

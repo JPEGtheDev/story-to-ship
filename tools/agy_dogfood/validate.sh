@@ -31,11 +31,15 @@ git_in() {
   env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$repo" "$@"
 }
 
+repo_root() {
+  (cd "${SCRIPT_DIR}/../.." && pwd)
+}
+
 resolve_default_workspace() {
   if git_in "$SCRIPT_DIR" rev-parse --show-toplevel >/dev/null 2>&1; then
     git_in "$SCRIPT_DIR" rev-parse --show-toplevel
   else
-    (cd "${SCRIPT_DIR}/../.." && pwd)
+    repo_root
   fi
 }
 
@@ -54,14 +58,13 @@ count_unique_skills() {
 # Prints the expected skill count: <ws>/skills when it holds a skill, else <repo>/skills.
 resolve_expected_count() {
   local ws="$1"
-  local ws_count repo_root
+  local ws_count
   ws_count=$(count_unique_skills "${ws}/skills")
   if [ "$ws_count" -gt 0 ]; then
     printf '%s\n' "$ws_count"
     return 0
   fi
-  repo_root=$(cd "${SCRIPT_DIR}/../.." && pwd)
-  count_unique_skills "${repo_root}/skills"
+  count_unique_skills "$(repo_root)/skills"
 }
 
 check_skills_config() {

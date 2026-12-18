@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Unit and fixture tests for tools/agy_dogfood/validate.sh.
 # Run: bash tools/agy_dogfood/test-validate.sh  (exit 0 all pass, 1 any fail)
+# The test functions are invoked indirectly through run_case, so shellcheck reports them as unreachable (SC2317).
+# shellcheck disable=SC2317
 set -uo pipefail
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
@@ -604,7 +606,7 @@ AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidV
   assert_nonzero "$rc" "row i: non-ASCII expected count"
   assert_stderr_contains_fixed_ci "$err" "invalid expected skill count" "row i: non-ASCII value phrase"
   grep_rc=0
-  LC_ALL=C grep -q -P '[^\x00-\x7F]' "$err" || grep_rc=$?
+  LC_ALL=C grep -q '[^[:print:][:space:]]' "$err" || grep_rc=$?
   assert_eq "$grep_rc" "1" "row i: stderr holds a non-ASCII byte"
 
   # Row j: an override replaces derivation, so zero derived skills does not fail fast.
@@ -644,8 +646,9 @@ AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally() {
   create_valid_workspace "${tree}/ws" "skills" 5
 
   # Act
-  ( cd "$tree" && export CDPATH="$decoy" && bash tools/agy_dogfood/validate.sh --workspace ws --skip-diff >"$out1" 2>"$err1" ) || rc1=$?
-  ( cd "$tree" && export CDPATH="$decoy" && bash tools/agy_dogfood/validate.sh --workspace "${tree}/ws" --skip-diff >"$out2" 2>"$err2" ) || rc2=$?
+  export CDPATH="$decoy"
+  ( cd "$tree" && bash tools/agy_dogfood/validate.sh --workspace ws --skip-diff >"$out1" 2>"$err1" ) || rc1=$?
+  ( cd "$tree" && bash tools/agy_dogfood/validate.sh --workspace "${tree}/ws" --skip-diff >"$out2" 2>"$err2" ) || rc2=$?
 
   # Assert
   assert_eq "$rc1" "0" "relative workspace with exported CDPATH"
@@ -669,6 +672,113 @@ AgyValidatorFiles_ContainNoHardcodedSkillCount_Literal() {
       fail "${file} contains the hardcoded skill count"
     fi
   done
+}
+
+AgyWorkspaceConfig_WithMatchingFiveSkillWorkspace_ExitsZero() {
+  # Arrange
+  local ws="${TMPROOT}/ac1_ws"
+  local out="${TMPROOT}/ac1_out"
+  local err="${TMPROOT}/ac1_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "workspace with 5 skills under skills/ and matching skills.json entries"
+}
+
+AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero() {
+  # Arrange
+  local tree="${TMPROOT}/dir with space"
+  local ws="${TMPROOT}/ws with space"
+  local ws_fallback="${TMPROOT}/ws fallback space"
+  local out="${TMPROOT}/sp_out"
+  local err="${TMPROOT}/sp_err"
+  local rc=0
+  mkdir -p "${tree}/tools/agy_dogfood"
+  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
+  populate_skills_dir "${tree}/skills" "$FIXTURE_SKILL_COUNT"
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act: skills/ inside the workspace, with spaces in the script and workspace paths
+  "${tree}/tools/agy_dogfood/validate.sh" --workspace "$ws" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "spaces in script and workspace paths, skills/ in workspace"
+
+  # Arrange: no skills/ in the workspace, so the count falls back to <script dir>/../../skills
+  rc=0
+  create_valid_workspace "$ws_fallback" "custom_skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act
+  "${tree}/tools/agy_dogfood/validate.sh" --workspace "$ws_fallback" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "spaces in script path, repo-count fallback"
+}
+
+AgyWorkspaceInvocation_FromSubfolder_ExitsZero() {
+  # Arrange
+  local ws="${TMPROOT}/sub_ws"
+  local tree="${TMPROOT}/sub_parent/tree"
+  local out="${TMPROOT}/sub_out"
+  local err="${TMPROOT}/sub_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+  mkdir -p "${ws}/sub" "${tree}/tools/agy_dogfood"
+  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
+  populate_skills_dir "${tree}/skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act: run from a workspace subfolder with a relative --workspace
+  ( cd "${ws}/sub" && "$VALIDATE_SH" --workspace .. --skip-diff >"$out" 2>"$err" ) || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "run from workspace subfolder with --workspace .."
+
+  # Act: relative script path, run from the tools tree's parent, with a relative --workspace
+  rc=0
+  ( cd "${TMPROOT}/sub_parent" && bash tree/tools/agy_dogfood/validate.sh --workspace ../sub_ws --skip-diff >"$out" 2>"$err" ) || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "relative script path from tools tree parent with relative --workspace"
+}
+
+AgyWorkspaceInvocation_WithNonAsciiWorkspacePath_ExitsZero() {
+  # Arrange
+  local e_acute
+  e_acute="$(printf '\303\251')"
+  local ws="${TMPROOT}/ws_caf${e_acute}"
+  local out="${TMPROOT}/na_out"
+  local err="${TMPROOT}/na_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "workspace path with a non-ASCII directory name"
+}
+
+AgyWorkspaceInvocation_WithSymlinkedWorkspace_ExitsZero() {
+  # Arrange
+  local ws="${TMPROOT}/ws_real"
+  local ws_link="${TMPROOT}/ws_link"
+  local out="${TMPROOT}/sl_out"
+  local err="${TMPROOT}/sl_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+  ln -s "$ws" "$ws_link"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws_link" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "workspace passed as a symlink to a valid workspace"
 }
 
 run_case() {
@@ -703,6 +813,11 @@ run_case AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero
 run_case AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero
 run_case AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally
 run_case AgyValidatorFiles_ContainNoHardcodedSkillCount_Literal
+run_case AgyWorkspaceConfig_WithMatchingFiveSkillWorkspace_ExitsZero
+run_case AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero
+run_case AgyWorkspaceInvocation_FromSubfolder_ExitsZero
+run_case AgyWorkspaceInvocation_WithNonAsciiWorkspacePath_ExitsZero
+run_case AgyWorkspaceInvocation_WithSymlinkedWorkspace_ExitsZero
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

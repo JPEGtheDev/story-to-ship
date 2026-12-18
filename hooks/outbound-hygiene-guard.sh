@@ -13,8 +13,10 @@
 # same two checks as the command text. A relative path resolves against the
 # payload cwd, or against the hook's cwd when the payload has none. The deny
 # reason names the resolved path (the path as written when it is absolute or no
-# cwd was given). A path that starts with ~ or holds a $ is skipped, and so is a
-# missing, unreadable, oversized, directory or FIFO path.
+# cwd was given). A path that starts with ~, holds a $, or is a word whose text
+# came from a command substitution ($( ), backticks or $(( ))) is skipped, and
+# so is a missing, unreadable, oversized, directory or FIFO path. The lexer
+# drops a substitution's text, so such a word is not the real path.
 #
 # Known gaps (not denied, exit 0): ANSI-C $'...' quoting; eval and bash -c
 # strings; a bare (( ... )) arithmetic command (its << is read as a heredoc);
@@ -36,15 +38,20 @@
 # path (/usr/bin/env git commit): prefix words match by name, not by
 # basename; a backtick comment before git commit, such as echo a `# note` ;
 # git commit; gh pr new and gh issue new (aliases of create) are outside the
-# six targets.
+# six targets; attached short flags (git commit -aF f, -sF f, -Ff, and
+# gh pr create -Ff) are not read as body-file flags; `cd sub && git commit -F f`
+# resolves the path against the payload cwd, not the cd target; `git commit
+# -m -F f` reads f as a body file although git takes -F as the message; a
+# payload cwd that holds a banned phrase appears in a file-hit reason.
 #
 # Fail-open list (exit 0, empty stdout): TTY stdin; empty stdin; malformed
 # JSON; jq or python3 not on PATH; tool_name other than Bash; empty command;
 # a shell form the scanner cannot parse (unterminated quote, heredoc or
 # substitution), unless a target sits inside a nested substitution ($( ) or
 # backticks), in which case that target is denied; a body file that is not a
-# readable regular file of at most 1048576 bytes, or whose path starts with ~
-# or holds a $ (that file alone is skipped); any python error or timeout.
+# readable regular file of at most 1048576 bytes, or whose path starts with ~,
+# holds a $, or comes from a command substitution (that file alone is skipped);
+# any python error or timeout.
 #
 # Command-position rule: a target (git commit, gh pr create|edit|comment,
 # gh issue create|comment) counts only at a command position. Prefix words
@@ -57,7 +64,9 @@
 # Deny JSON: hookSpecificOutput with hookEventName PreToolUse,
 # permissionDecision deny, and an ASCII reason that names the class and the
 # source (the command, or the resolved body-file path) and never echoes the
-# offending text. Exit status is always 0.
+# offending text. A body-file reason also says the file is read before the
+# command runs, so its fix belongs in a separate command. Exit status is always
+# 0.
 
 # Guard against a TTY and bound the read with timeout, mirroring
 # shell-write-guard.sh.
@@ -102,6 +111,19 @@ def _bytes(text):
     return text.encode("ascii")
 
 
+class Word(str):
+    # subst is True when the word's text came from a command substitution
+    # (or arithmetic expansion). The lexer dropped or replaced that text, so
+    # the word is not the real path. Equality and hashing stay those of str.
+    subst = False
+
+
+def derived(source, text):
+    word = Word(text)
+    word.subst = source.subst
+    return word
+
+
 SHOULD = _bytes("shou" + "ld")
 WORK = _bytes("wo" + "rk")
 THAT = _bytes("th" + "at")
@@ -129,6 +151,7 @@ class Lexer:
         self.segs = [[]]
         self.inner = []
         self.word = None
+        self.subst = False
         self.heredocs = []
         self.redir = False
 
@@ -140,8 +163,10 @@ class Lexer:
     def flush(self):
         if self.word is None:
             return
-        value = "".join(self.word)
+        value = Word("".join(self.word))
+        value.subst = self.subst
         self.word = None
+        self.subst = False
         if self.redir:
             self.redir = False
         else:
@@ -241,10 +266,13 @@ class Lexer:
                 i += 2
             elif s.startswith("$((", i):
                 i = self.skip_arith(i)
+                self.subst = True
             elif s.startswith("$(", i):
                 i = self.nested(i + 2, ")")
+                self.subst = True
             elif c == "`":
                 i = self.nested(i + 1, "`")
+                self.subst = True
             else:
                 chunks.append(c)
                 i += 1
@@ -302,12 +330,15 @@ class Lexer:
             elif s.startswith("$((", self.i):
                 self.i = self.skip_arith(self.i)
                 self.add("x")
+                self.subst = True
             elif c == "$" and nxt == "(":
                 self.i = self.nested(self.i + 2, ")")
                 self.add("x")
+                self.subst = True
             elif c == "`":
                 self.i = self.nested(self.i + 1, "`")
                 self.add("x")
+                self.subst = True
             elif c in ";&|()":
                 if c == "(":
                     self.depth += 1
@@ -452,7 +483,7 @@ def body_paths(words):
             continue
         for flag in BODY_FLAGS:
             if word.startswith(flag + "="):
-                paths.append(word[len(flag) + 1:])
+                paths.append(derived(word, word[len(flag) + 1:]))
         j += 1
     return paths
 
@@ -464,7 +495,7 @@ def display(path):
 
 
 def body_reason(path, cwd):
-    if path.startswith("~") or "$" in path:
+    if path.subst or path.startswith("~") or "$" in path:
         return None
     # os.path.join keeps an absolute path as it is and resolves a relative
     # one against cwd; an empty cwd leaves it relative to the process cwd.
@@ -486,26 +517,31 @@ def scan_bodies(targets, cwd):
         for path in body_paths(seg):
             reason = body_reason(path, cwd)
             if reason:
-                return reason, "body file " + display(os.path.join(cwd, path))
+                return reason, display(os.path.join(cwd, path))
     return None, None
 
 
 cwd = sys.argv[1] if len(sys.argv) > 1 else ""
 data = sys.stdin.buffer.read()
 targets = target_segments(data)
-reason, source = None, None
+text = None
 if targets:
-    reason, source = classify(data), "command"
-    if reason is None:
-        reason, source = scan_bodies(targets, cwd)
-if reason:
+    reason = classify(data)
+    if reason:
+        text = ("outbound command text holds a " + reason
+                + " (source: command)")
+    else:
+        reason, path = scan_bodies(targets, cwd)
+        if reason:
+            text = ("outbound body file holds a " + reason
+                    + " (source: body file " + path + "); the file is read"
+                    " before the command runs, so fix it in a separate"
+                    " command first")
+if text:
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": (
-            "outbound command text holds a " + reason
-            + " (source: " + source + ")"
-        ),
+        "permissionDecisionReason": text,
     }}))
 PY
 

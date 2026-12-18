@@ -685,7 +685,7 @@ expect_clean_failure() {
 test_clean() {
   local root="$SCRATCH/clean"
   local elsewhere="$SCRATCH/elsewhere"
-  local repo other plain notrepo plain_status plain_gone clean_gone seed ok reason
+  local repo other plain notrepo plain_status plain_gone clean_gone seed ok reason ce_main
 
   mkdir -p "$root" "$elsewhere"
 
@@ -1026,6 +1026,8 @@ test_clean() {
 
 # test_clean_cdpath: an exported CDPATH must not change what clean resolves
 # for a relative --checkout, and must not add cd output to create or clean.
+# Only the first case below fails when the tool stops unsetting CDPATH; the
+# create and normal clean cases pin behavior that CDPATH did not change.
 # Each CDPATH is set on one call only, through a prefix assignment.
 test_clean_cdpath() {
   local root="$SCRATCH/cdpath"
@@ -1173,6 +1175,11 @@ test_clean_admin_checkout() {
   clean_fixture "$repo" c1
   git -C "$repo" worktree add -q -b agent/c2 "$repo/.worktrees/agent-c2" HEAD
   clean_admin_case "admin of another worktree" "$repo" "$elsewhere" "$(physical "$repo")/.git/worktrees/agent-c2"
+
+  # (6) the worktrees folder of the admin directory itself.
+  repo="$root/folder"
+  clean_fixture "$repo" c1
+  clean_admin_case "admin worktrees folder itself" "$repo" "$elsewhere" "$(physical "$repo")/.git/worktrees"
 
   # A plain non-git directory as the checkout keeps the exit-1 refusal.
   repo="$root/plain"
@@ -1541,6 +1548,15 @@ test_check_prompt_blank() {
   assert_status "blank negatives: exit status" 0
   assert_stdout_equals "blank negatives: stdout" "0 hits"
   assert_stderr_empty "blank negatives: stderr"
+
+  # Pin: the numbered-label class keeps a plain space, so a tab after
+  # Task, Phase or Stage does not hit.
+  f="$dir/blank-label.md"
+  printf 'Task\t5\nStage\t1\nPhase\t2\n' >"$f"
+  run_script check-prompt "$f"
+  assert_status "blank label pins: exit status" 0
+  assert_stdout_equals "blank label pins: stdout" "0 hits"
+  assert_stderr_empty "blank label pins: stderr"
 }
 
 # test_check_readset: the check-readset subcommand against the readset contract.

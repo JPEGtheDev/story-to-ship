@@ -234,10 +234,9 @@ cmd_create() {
 
 # clean_parse ARGS...: set the CLEAN_* variables from the clean arguments.
 # Flags may come before or after the name. Exits 2 on an unknown option, a
-# flag without a value, an empty --checkout or --repo value, a second
-# positional argument or a missing name. An empty --checkout or --repo value
-# exits 2 with the usage text on stderr. The parse runs before any validation
-# or change, so no state changes.
+# flag without a value, an empty --checkout or --repo value (with the usage
+# text on stderr), a second positional argument or a missing name. The parse
+# runs before any validation or change, so no state changes.
 clean_parse() {
   CLEAN_NAME=""
   CLEAN_HAS_NAME=0
@@ -314,8 +313,9 @@ clean_validate() {
 
 # clean_check_checkout: --checkout defaults to --repo. It must be a worktree
 # of the same repository, which means the same git common directory. Sets
-# CLEAN_COMMON to that directory's physical path. A checkout that is the git
-# admin directory itself, or a path inside it, is refused with exit 2.
+# CLEAN_COMMON to that directory's physical path. A checkout that is the
+# worktrees folder of that directory, or a path inside it, is refused with
+# exit 2.
 clean_check_checkout() {
   local repo_common checkout_common checkout_path
   if [ "$CLEAN_HAS_CHECKOUT" -eq 0 ]; then
@@ -331,9 +331,9 @@ clean_check_checkout() {
   fi
   checkout_path="$(cd -- "$CLEAN_CHECKOUT" 2>/dev/null && pwd -P)" || checkout_path=""
   case "$checkout_path" in
-  "$CLEAN_COMMON/worktrees" | "$CLEAN_COMMON/worktrees/"*)
-    die 2 "clean: checkout is a git admin directory, not a worktree: $(printf '%q' "$CLEAN_CHECKOUT")"
-    ;;
+    "$CLEAN_COMMON/worktrees" | "$CLEAN_COMMON/worktrees/"*)
+      die 2 "clean: checkout is a git admin directory, not a worktree: $(printf '%q' "$CLEAN_CHECKOUT")"
+      ;;
   esac
 }
 

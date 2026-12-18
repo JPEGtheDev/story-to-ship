@@ -1571,7 +1571,6 @@ class TestDelegatedWriteAndWorkflowGuards(_DispatchWorkspaceMixin, unittest.Test
                     _claude_payload: dict[str, Any],
                 ) -> None:
                     called_scripts.append(script_name)
-                    return None
 
                 # Act
                 with mock.patch.object(
@@ -1590,8 +1589,6 @@ class TestDelegatedWriteAndWorkflowGuards(_DispatchWorkspaceMixin, unittest.Test
     ) -> None:
         # Arrange
         expected_run_command = ("shell-write-guard.sh", "outbound-hygiene-guard.sh")
-
-        # Act
         guard_map = dispatch._SECONDARY_GUARD_MAP
 
         # Assert

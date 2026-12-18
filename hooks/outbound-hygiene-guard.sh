@@ -9,20 +9,24 @@
 # Scope of this hook: the command text only. A --body-file or -F file is not
 # read yet (a later change adds the body-file scan).
 #
-# Known gaps (not denied, exit 0): ANSI-C $'...' quoting; a target inside a
-# double-quoted command substitution or inside backticks; forms outside the
-# six targets (git tag, gh pr merge, gh issue edit, and so on).
+# Known gaps (not denied, exit 0): ANSI-C $'...' quoting; eval and bash -c
+# strings; a bare (( ... )) arithmetic command (its << is read as a heredoc);
+# forms outside the six targets (git tag, gh pr merge, gh issue edit, and so
+# on).
 #
 # Fail-open list (exit 0, empty stdout): TTY stdin; empty stdin; malformed
 # JSON; jq or python3 not on PATH; tool_name other than Bash; empty command;
-# a shell form the scanner cannot parse (unterminated quote or heredoc); any
-# python error or timeout.
+# a shell form the scanner cannot parse (unterminated quote, heredoc or
+# substitution), unless a target sits inside a nested substitution, in which
+# case the whole text is scanned; any python error or timeout.
 #
 # Command-position rule: a target (git commit, gh pr create|edit|comment,
 # gh issue create|comment) counts only at a command position. Prefix words
-# sudo, env, command, timeout <arg> and NAME=value are skipped. A target word
-# that is only an argument, quoted text, a comment or heredoc body is not a
-# target.
+# sudo, env, command, time, timeout <arg>, nohup, exec, the shell keywords if,
+# while, until, then, do, else, elif, !, {, NAME=value and a leading
+# redirection such as 2>/dev/null are skipped. A command word whose basename
+# is git or gh counts as git or gh. A target word that is only an argument,
+# quoted text, a comment or heredoc body is not a target.
 #
 # Deny JSON: hookSpecificOutput with hookEventName PreToolUse,
 # permissionDecision deny, and an ASCII reason that names the class and the
@@ -61,6 +65,8 @@ ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 SUDO_ARG = ("-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-T", "-U")
 ENV_ARG = ("-u", "-C", "-S")
 TIMEOUT_ARG = ("-s", "-k", "--signal", "--kill-after")
+PREFIX_WORDS = ("if", "while", "until", "then", "do", "else", "elif",
+                "!", "{", "nohup", "exec")
 
 
 def _bytes(text):
@@ -82,10 +88,17 @@ PHRASES = (
 
 
 class Lexer:
-    def __init__(self, text):
+    # close is the terminator of a nested substitution (")" or a backtick),
+    # or None at top level. inner collects the segments of nested
+    # substitutions, so a target found inside one is still seen when a later
+    # parse error stops the outer scan.
+    def __init__(self, text, pos=0, close=None):
         self.s = text
-        self.i = 0
+        self.i = pos
+        self.close = close
+        self.depth = 0
         self.segs = [[]]
+        self.inner = []
         self.word = None
         self.heredocs = []
         self.redir = False
@@ -109,6 +122,12 @@ class Lexer:
         self.flush()
         self.redir = False
         self.segs.append([])
+
+    def redirect(self):
+        # A word of only digits right before < or > is a file descriptor.
+        if self.word is not None and "".join(self.word).isdigit():
+            self.word = None
+        self.flush()
 
     def newline(self):
         self.sep()
@@ -149,6 +168,32 @@ class Lexer:
             raise ParseError("empty heredoc delimiter")
         return "".join(chars)
 
+    def skip_arith(self, i):
+        # i is the index of the dollar sign of a $(( arithmetic expansion.
+        # Its body is skipped, so << in it is not a heredoc.
+        s = self.s
+        depth = 0
+        for j in range(i + 1, len(s)):
+            if s[j] == "(":
+                depth += 1
+            elif s[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    return j + 1
+        raise ParseError("unterminated arithmetic")
+
+    def nested(self, start, close):
+        child = Lexer(self.s, start, close)
+        try:
+            child.run()
+        finally:
+            self.inner.extend(child.all_segments())
+        return child.i
+
+    def all_segments(self):
+        self.flush()
+        return self.segs + self.inner
+
     def double_quoted(self):
         s = self.s
         n = len(s)
@@ -165,6 +210,12 @@ class Lexer:
                 i += 2
             elif c == "\\" and i + 1 < n and s[i + 1] == "\n":
                 i += 2
+            elif s.startswith("$((", i):
+                i = self.skip_arith(i)
+            elif s.startswith("$(", i):
+                i = self.nested(i + 2, ")")
+            elif c == "`":
+                i = self.nested(i + 1, "`")
             else:
                 chunks.append(c)
                 i += 1
@@ -177,6 +228,12 @@ class Lexer:
         while self.i < n:
             c = s[self.i]
             nxt = s[self.i + 1] if self.i + 1 < n else ""
+            if c == self.close and self.depth == 0:
+                self.flush()
+                self.i += 1
+                if self.heredocs:
+                    raise ParseError("unterminated heredoc")
+                return self.segs
             if c == "'":
                 end = s.find("'", self.i + 1)
                 if end < 0:
@@ -199,30 +256,39 @@ class Lexer:
                 end = s.find("\n", self.i)
                 self.i = n if end < 0 else end
             elif c == "<" and s.startswith("<<<", self.i):
-                self.flush()
+                self.redirect()
                 self.redir = True
                 self.i += 3
             elif c == "<" and nxt == "<":
                 strip = s.startswith("<<-", self.i)
-                self.flush()
+                self.redirect()
                 self.i += 3 if strip else 2
                 self.heredocs.append((self.read_delim(), strip))
             elif c in "<>":
-                self.flush()
+                self.redirect()
                 self.redir = True
                 self.i += 1
                 while self.i < n and s[self.i] in "&|>":
                     self.i += 1
             elif c in ";&|()`":
+                if c == "(":
+                    self.depth += 1
+                elif c == ")" and self.depth:
+                    self.depth -= 1
                 self.sep()
                 self.i += 1
+            elif s.startswith("$((", self.i):
+                self.i = self.skip_arith(self.i)
             elif c == "$" and nxt == "(":
                 self.sep()
+                self.depth += 1
                 self.i += 2
             else:
                 self.add(c)
                 self.i += 1
         self.flush()
+        if self.close is not None:
+            raise ParseError("unterminated substitution")
         if self.heredocs:
             raise ParseError("unterminated heredoc")
         return self.segs
@@ -240,13 +306,13 @@ def skip_opts(words, arg_opts):
 def drop_prefix(words):
     while words:
         head = words[0]
-        if ASSIGN.match(head):
+        if ASSIGN.match(head) or head in PREFIX_WORDS:
             words = words[1:]
         elif head == "sudo":
             words = skip_opts(words[1:], SUDO_ARG)
         elif head == "env":
             words = skip_opts(words[1:], ENV_ARG)
-        elif head == "command":
+        elif head in ("command", "time"):
             words = skip_opts(words[1:], ())
         elif head == "timeout":
             words = skip_opts(words[1:], TIMEOUT_ARG)[1:]
@@ -259,9 +325,10 @@ def git_target(words):
     j = 1
     while j < len(words):
         t = words[j]
-        if t in ("-C", "-c"):
+        if t in ("-C", "-c", "--git-dir", "--work-tree", "--namespace"):
             j += 2
-        elif t in ("--no-pager", "-p") or t.startswith(("--git-dir=", "--work-tree=")):
+        elif t in ("--no-pager", "-p") or t.startswith(
+                ("--git-dir=", "--work-tree=", "--namespace=")):
             j += 1
         else:
             break
@@ -292,17 +359,25 @@ def is_target(words):
     words = drop_prefix(words)
     if not words:
         return False
-    if words[0] == "git":
+    name = words[0].rsplit("/", 1)[-1]
+    if name == "git":
         return git_target(words)
-    if words[0] == "gh":
+    if name == "gh":
         return gh_target(words)
     return False
 
 
 def violation(data):
     text = data.decode("utf-8", "surrogateescape")
-    segs = Lexer(text).run()
-    if not any(is_target(seg) for seg in segs):
+    lexer = Lexer(text)
+    try:
+        lexer.run()
+        targets = any(is_target(seg) for seg in lexer.all_segments())
+    except ParseError:
+        # After a parse error only a target inside a nested substitution
+        # counts; a target at top level keeps the fail-open rule.
+        targets = any(is_target(seg) for seg in lexer.inner)
+    if not targets:
         return None
     if re.search(rb"[\x80-\xff]", data):
         return "non-ASCII byte"

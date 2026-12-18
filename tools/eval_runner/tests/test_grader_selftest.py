@@ -394,6 +394,10 @@ class InvalidInputTests(TreeTestCase):
                 {"tool_invocations": "Bash"}, "trace field tool_invocations must be a list"),
             "exit_status-string": (
                 {"exit_status": "0"}, "trace field exit_status must be an integer"),
+            "rate_limited-string": (
+                {"rate_limited": "yes"}, "trace field rate_limited must be a boolean"),
+            "timed_out-string": (
+                {"timed_out": "yes"}, "trace field timed_out must be a boolean"),
         }
         for name, (trace, diagnostic) in cases.items():
             with self.subTest(name=name):
@@ -557,9 +561,8 @@ class InvalidInputTests(TreeTestCase):
             "os.close(1)\n"
             "sys.exit(gs.main(['--eval-dir', sys.argv[2]]))\n"
         )
-        env = child_env({"PYTHONPATH": str(REPO_ROOT)})
         argv = [sys.executable, "-B", "-c", script, str(REPO_ROOT), str(self.evals)]
-        proc = run_child(argv, self.root, env)
+        proc = run_child(argv, self.root, child_env())
         self.assert_invalid(proc, "cannot write stdout")
         self.assertNotIn("Exception ignored", proc.stderr)
 
@@ -687,6 +690,19 @@ class EntryDefaultTests(TreeTestCase):
         )
         proc = self.run_cli(["--eval-dir", str(self.evals)])
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_single_arm_grader_defaults_trace_arm_to_its_own_arm(self):
+        add_grader(
+            self.evals,
+            "alpha",
+            "greet",
+            regex_md(arm="without"),
+            fixture([entry("passes", assistant_final_message="done")],
+                    [entry("fails", assistant_final_message="x")]),
+        )
+        proc = self.run_cli(["--eval-dir", str(self.evals)])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
 
     def test_both_arm_grader_runs_and_defaults_trace_arm_to_with(self):
         add_grader(self.evals, "alpha", "greet", regex_md(arm="both"), GOOD_FIXTURE)

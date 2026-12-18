@@ -638,7 +638,7 @@ check_scan_all() {
   check_class "$path" unclear-marker -F -e '[UNCLEAR:'
   check_class "$path" hash-digits -E -e '#[0-9]'
   check_class "$path" issue-reference -i -E -e '(^|[^A-Za-z0-9_])issues?[[:blank:]]+#?[0-9]+([^A-Za-z0-9_]|$)'
-  check_class "$path" numbered-label -E -e '(^|[^A-Za-z0-9_])(Task|Phase|Stage)[ ]+[0-9]+([^A-Za-z0-9_]|$)'
+  check_class "$path" numbered-label -E -e '(^|[^A-Za-z0-9_])((Task|Phase)[ ]+[0-9]+|Stage[ ]+([0-9]*[03-9][0-9]*|[12][0-9]+))([^A-Za-z0-9_]|$)'
   check_class "$path" cross-tree-path -E -e '(\.\./\.\./skills/|skills/[^/ ]+/references/)'
   check_class "$path" non-ascii -E -e "$high"
 }

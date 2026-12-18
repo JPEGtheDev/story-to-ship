@@ -457,6 +457,21 @@ class InvalidInputTests(TreeTestCase):
         )
         self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
 
+    def test_internal_error_exits_two_with_ascii_prefixed_diagnostic(self):
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        main = import_main(self)
+        out = io.StringIO()
+        err = io.StringIO()
+        with mock.patch(f"{MODULE}._check_target", side_effect=RuntimeError("internal boom")):
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = main(["--eval-dir", str(self.evals)])
+        self.assertEqual(rc, 2)
+        self.assertTrue(err.getvalue().isascii(), err.getvalue())
+        self.assertIn("grader-selftest: ", err.getvalue())
+        for line in err.getvalue().splitlines():
+            if line.strip():
+                self.assertTrue(line.startswith("grader-selftest: "), line)
+
     def test_invalid_and_failing_entries_give_one_json_object(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD,
                    fixture([entry("misses", assistant_final_message="nothing")],
@@ -510,6 +525,24 @@ class EntryDefaultTests(TreeTestCase):
         proc = self.run_cli(["--eval-dir", str(self.evals)])
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
+    def test_both_arm_grader_runs_and_defaults_trace_arm_to_with(self):
+        add_grader(self.evals, "alpha", "greet", regex_md(arm="both"), GOOD_FIXTURE)
+        main = import_main(self)
+        real_evaluate = graders_mod.evaluate_grader
+        seen_arms = []
+
+        def spy(grader, trace, judge=None):
+            seen_arms.append(trace.arm)
+            return real_evaluate(grader, trace, judge)
+
+        with mock.patch(f"{MODULE}.evaluate_grader", side_effect=spy):
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+                io.StringIO()
+            ):
+                rc = main(["--eval-dir", str(self.evals)])
+        self.assertEqual(rc, 0)
+        self.assertEqual(seen_arms, ["with", "with"])
+
     def test_duplicate_labels_are_allowed(self):
         add_grader(
             self.evals,
@@ -552,6 +585,30 @@ class DiscoveryTests(TreeTestCase):
         )
         proc = self.run_cli(["--eval-dir", str(self.evals), "--case", "named-y"])
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+
+    def test_case_filter_applies_to_named_grader_paths(self):
+        md_one = add_grader(self.evals, "alpha-one", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        md_two = add_grader(self.evals, "beta", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        proc = self.run_cli(["--eval-dir", str(self.evals), "--case", "alpha-one",
+                             "--grader", str(md_one), "--grader", str(md_two)])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn(str(md_one), proc.stdout)
+        self.assertNotIn(str(md_two), proc.stdout)
+        self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
+
+    def test_default_eval_dir_is_repo_evals_not_cwd(self):
+        decoy = add_grader(
+            self.evals,
+            "decoy",
+            "greet",
+            REGEX_DONE_MD,
+            fixture([entry("decoy-must-pass", assistant_final_message="nothing")],
+                    [entry("decoy-must-fail", assistant_final_message="nothing")]),
+        )
+        proc = self.run_cli([])
+        output = proc.stdout + proc.stderr
+        self.assertIn(str(REPO_ROOT / "evals"), output)
+        self.assertNotIn(str(decoy), output)
 
     def test_zero_case_match_exits_two(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)

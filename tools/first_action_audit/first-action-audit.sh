@@ -131,14 +131,16 @@ readonly PARSE_PROG='
 # parse rules and is used only when no Claude line exists and a valid
 # CHECKPOINT boundary does. Its bad count is the malformed-line count, which is
 # pass 1's count for such files (no Claude candidate, so no other bad source).
-# Single window for now: the first valid boundary, then the candidates after it.
+# Windows: one window today (the first valid boundary, then the candidates after
+# it); the windows array below is where multi-window logic extends this.
 # jq program: $-identifiers are jq variables, not shell expansions
 # shellcheck disable=SC2016
 readonly AG_PROG='
 def is_int: (type=="number") and (. == floor);
 def step_ts: if (.created_at|type)=="string" and (.created_at|length)>0 then .created_at else "step-\(.step_index)" end;
-def is_boundary: (type=="object") and (.step_index|is_int) and .source=="SYSTEM" and .type=="CHECKPOINT" and .status=="DONE";
-def is_candidate: (type=="object") and (.step_index|is_int) and .source=="MODEL" and .type=="PLANNER_RESPONSE" and .status=="DONE" and ((.tool_calls|type)=="array") and ((.tool_calls|length)>0);
+def is_done_step(src; typ): (type=="object") and (.step_index|is_int) and .source==src and .type==typ and .status=="DONE";
+def is_boundary: is_done_step("SYSTEM"; "CHECKPOINT");
+def is_candidate: is_done_step("MODEL"; "PLANNER_RESPONSE") and ((.tool_calls|type)=="array") and ((.tool_calls|length)>0);
 def skill_re: "(^|[/\\\\])skills[/\\\\]([A-Za-z0-9._-]+)[/\\\\]SKILL\\.md$";
 def read_path: (if (.args|type)=="object" then .args.Path else null end) as $p | if ($p|type)=="string" then $p else "" end;
 def unquote_once: if length>=2 and startswith("\"") and endswith("\"") then .[1:-1] else . end;

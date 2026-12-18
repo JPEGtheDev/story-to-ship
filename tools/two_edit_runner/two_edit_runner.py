@@ -72,18 +72,13 @@ Limits:
     --in-place only on a clean tree.
   9 The test command runs with the user's rights and can put a symlink where the
     target or a parent folder of the target is. The runner checks the target
-    path before the run, not during it. With --patch, git apply refuses both
-    swaps (exit 2). With --replace-old: target swapped for a link to an outside
-    file: the mutation writes through the link and the outside file keeps the
-    mutated bytes, the restore puts a regular file back, and without --in-place
-    the run exits 1. With --in-place the run can exit 0 and write a proof with a
-    clean live repo, or exit 1 with a modified live repo when the outside file's
-    mode differs from the target's. Parent folder swapped for a link: the
-    mutation and the restore both write through it, and the outside file ends
-    with the target's original bytes, so its own content is lost. Without
-    --in-place the run can exit 0 and write a proof; with --in-place the link
-    stays in the live repo and the restore check fails (exit 1). Run only test
-    commands you trust.
+    path before the run, not during it, so it does not prevent this. The
+    outcome depends on which run the swap happens in, on the mutation source
+    (--replace-old or --patch) and on --in-place. The mutation or the restore
+    can write through the link and overwrite or create a file outside the repo,
+    losing that file's own content; the run can still exit 0 and write a proof;
+    and with --in-place the live repo can be left modified or with the link in
+    place. Run only test commands you trust.
 """
 
 import argparse

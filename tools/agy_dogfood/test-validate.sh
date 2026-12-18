@@ -609,6 +609,24 @@ AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidV
   LC_ALL=C grep -q '[^[:print:][:space:]]' "$err" || grep_rc=$?
   assert_eq "$grep_rc" "1" "row i: stderr holds a non-ASCII byte"
 
+  # Row l: an Arabic-Indic digit that a UTF-8 locale collates as a digit is rejected with ASCII-only stderr.
+  local utf8_locale=""
+  utf8_locale="$(locale -a 2>/dev/null | grep -iE '^en_US\.utf-?8$' | head -1 || true)"
+  if [ -z "$utf8_locale" ]; then
+    printf 'SKIP: row l: en_US.UTF-8 locale is not installed\n'
+  else
+    nonascii="$(printf '\331\245')"
+    out="${TMPROOT}/ex_out_l"
+    err="${TMPROOT}/ex_err_l"
+    rc=0
+    LC_ALL="$utf8_locale" "$VALIDATE_SH" --workspace "$ws" --skip-diff --expected-skills "$nonascii" >"$out" 2>"$err" || rc=$?
+    assert_nonzero "$rc" "row l: Arabic-Indic digit five under a UTF-8 locale"
+    assert_stderr_contains_fixed_ci "$err" "invalid expected skill count" "row l: Arabic-Indic digit phrase"
+    grep_rc=0
+    LC_ALL=C grep -q '[^[:print:][:space:]]' "$err" || grep_rc=$?
+    assert_eq "$grep_rc" "1" "row l: stderr holds a non-ASCII byte"
+  fi
+
   # Row j: an override replaces derivation, so zero derived skills does not fail fast.
   mkdir -p "${tree_j}/tools/agy_dogfood" "${tree_j}/skills"
   cp "$VALIDATE_SH" "${tree_j}/tools/agy_dogfood/validate.sh"

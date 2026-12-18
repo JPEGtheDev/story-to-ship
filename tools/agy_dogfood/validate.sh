@@ -21,6 +21,7 @@ EOF
 # Prints the value without leading zeros when it is a positive decimal integer; otherwise fails silently.
 normalize_expected_count() {
   local raw="$1"
+  local LC_ALL=C
   [[ "$raw" =~ ^[0-9]*[1-9][0-9]*$ ]] || return 1
   printf '%s\n' "${raw#"${raw%%[!0]*}"}"
 }

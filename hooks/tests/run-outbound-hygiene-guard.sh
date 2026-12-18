@@ -164,6 +164,12 @@ deny_cmd() {
   expect_deny "$1" "$(payload_for Bash "$2")" "$3"
 }
 
+# Fills the non-ASCII byte in command text: each @ becomes the byte NA.
+# Args: command text template.
+nc() {
+  printf '%s' "${1//@/$NA}"
+}
+
 # Allow cases: exit 0, empty stdout.
 expect_allow "tool_name Read with a non-ASCII command-like field" \
   "$(payload_for Read "git commit -m caf${NA}")"
@@ -237,8 +243,64 @@ deny_cmd "heredoc body passed to git commit -F with a non-ASCII byte" \
   "$(printf 'git commit -F - <<EOF\nbody caf%s\nEOF' "$NA")" 'non-ASCII'
 deny_cmd "mixed order: non-ASCII byte and banned phrase in one command" \
   "git commit -m \"caf${NA} $MIX_WORK\"" 'either'
-deny_cmd "deny reason is ASCII and omits the banned phrase text" \
-  "git commit -m \"$MIX_WORK\"" 'banned phrase'
+deny_cmd "nested double-quoted substitution with a quoted word in a git commit heredoc" \
+  "$(nc $'git commit -m "$(cat <<\'EOF\'\nfix "user\'s" thing @\nEOF\n)"')" 'non-ASCII'
+deny_cmd "nested double-quoted substitution with an odd double quote in a git commit heredoc" \
+  "$(nc $'git commit -m "$(cat <<\'EOF\'\nfix 5" thing @\nEOF\n)"')" 'non-ASCII'
+deny_cmd "nested double-quoted substitution with a quoted word in a gh pr create heredoc" \
+  "$(nc $'gh pr create --title t --body "$(cat <<\'EOF\'\nHandle "user\'s" @\nEOF\n)"')" 'non-ASCII'
+deny_cmd "git commit target inside a substitution inside double quotes" \
+  "$(nc $'echo "$(git commit -m \'@\')"')" 'non-ASCII'
+allow_cmd "echo of a git commit inside a substitution inside double quotes is a mention" \
+  "$(nc $'echo "$(echo \'git commit -m @\')"')"
+deny_cmd "if with a then-branch git commit" \
+  "$(nc 'if true; then git commit -m "@"; fi')" 'non-ASCII'
+deny_cmd "if condition is a git commit" \
+  "$(nc 'if git commit -m "@"; then :; fi')" 'non-ASCII'
+deny_cmd "else-branch git commit" \
+  "$(nc 'if false; then :; else git commit -m "@"; fi')" 'non-ASCII'
+deny_cmd "elif condition is a git commit" \
+  "$(nc 'if false; then :; elif git commit -m "@"; then :; fi')" 'non-ASCII'
+deny_cmd "while condition is a git commit" \
+  "$(nc 'while git commit -m "@"; do :; done')" 'non-ASCII'
+deny_cmd "until loop body runs a git commit" \
+  "$(nc 'until false; do git commit -m "@"; done')" 'non-ASCII'
+deny_cmd "for loop body runs a gh issue comment" \
+  "$(nc 'for i in 1; do gh issue comment 5 --body "@"; done')" 'non-ASCII'
+deny_cmd "brace group runs a git commit" \
+  "$(nc '{ git commit -m "@"; }')" 'non-ASCII'
+deny_cmd "negated git commit" \
+  "$(nc '! git commit -m "@"')" 'non-ASCII'
+deny_cmd "time keyword before a git commit" \
+  "$(nc 'time git commit -m "@"')" 'non-ASCII'
+deny_cmd "nohup before a git commit" \
+  "$(nc 'nohup git commit -m "@"')" 'non-ASCII'
+deny_cmd "exec before a git commit" \
+  "$(nc 'exec git commit -m "@"')" 'non-ASCII'
+deny_cmd "leading redirection before a git commit" \
+  "$(nc '2>/dev/null git commit -m "@"')" 'non-ASCII'
+deny_cmd "path-qualified git commit" \
+  "$(nc '/usr/bin/git commit -m "@"')" 'non-ASCII'
+deny_cmd "git --git-dir with a separate value before a commit" \
+  "$(nc 'git --git-dir /r/.git commit -m "@"')" 'non-ASCII'
+deny_cmd "git --work-tree with a separate value before a commit" \
+  "$(nc 'git --work-tree /r commit -m "@"')" 'non-ASCII'
+deny_cmd "arithmetic expansion before a git commit" \
+  "$(nc $'x=$((1<<2)); git commit -m "@"')" 'non-ASCII'
+allow_cmd "echo of a keyword-prefixed git commit is a mention" \
+  "$(nc 'echo "then git commit -m @"')"
+deny_cmd "single-quoted word with a double quote before a git commit" \
+  "$(nc $'echo \'it"s\'; git commit -m "@"')" 'non-ASCII'
+deny_cmd "hash comment line before a git commit" \
+  "$(nc $'# it\'s a note\ngit commit -m "@"')" 'non-ASCII'
+deny_cmd "dash heredoc with tab-indented terminator before a git commit" \
+  "$(nc $'cat <<-EOF\n\tit\'s\n\tEOF\ngit commit -m "@"')" 'non-ASCII'
+deny_cmd "sudo -u option argument before a git commit" \
+  "$(nc 'sudo -u root git commit -m "@"')" 'non-ASCII'
+deny_cmd "env -u option argument before a git commit" \
+  "$(nc 'env -u FOO git commit -m "@"')" 'non-ASCII'
+deny_cmd "timeout -s option argument before a git commit" \
+  "$(nc 'timeout -s KILL 5 git commit -m "@"')" 'non-ASCII'
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

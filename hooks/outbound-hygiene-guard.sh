@@ -21,7 +21,12 @@
 # array assignment a=(git commit ...); nesting deeper than the Python
 # recursion limit; commands of tens of thousands of words (the 3 second
 # timeout, fail open); forms outside the six targets (git tag, gh pr merge,
-# gh issue edit, and so on).
+# gh issue edit, and so on); a command inside a shell function body
+# (function f { git commit ...; }; f) is not seen at call time; env found by
+# path (/usr/bin/env git commit): prefix words match by name, not by
+# basename; a backtick comment before git commit, such as echo a `# note` ;
+# git commit; gh pr new and gh issue new (aliases of create) are outside the
+# six targets.
 #
 # Fail-open list (exit 0, empty stdout): TTY stdin; empty stdin; malformed
 # JSON; jq or python3 not on PATH; tool_name other than Bash; empty command;

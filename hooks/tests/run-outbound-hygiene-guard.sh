@@ -2,8 +2,9 @@
 # Hermetic test harness for the outbound hygiene guard hook:
 #   hooks/outbound-hygiene-guard.sh  (PreToolUse, matcher Bash)
 #
-# Scope of this suite: command text only. Body-file cases (--body-file,
-# -F files) belong to a later suite.
+# Scope of this suite: the command text, and the body file named by
+# --body-file, --body-file=, -F or -F= (see the body-file rule in the design).
+# Body-file cases are at the end of the file.
 #
 # MISSING-HOOK BEHAVIOR: when hooks/outbound-hygiene-guard.sh does not exist,
 # bash exits 127 with empty stdout, so every expectation that needs the hook
@@ -74,12 +75,23 @@ name=""
 # stdout to $tmp/stdout.
 run_hook() {
   local input="$1" path_env="$2"
+  # timeout 10 turns a hang (for example, a FIFO read) into a failed case.
   if [[ -n "$path_env" ]]; then
-    printf '%s' "$input" | env PATH="$path_env" "$BASH_BIN" "$HOOK" >"$tmp/stdout" 2>"$tmp/stderr"
+    printf '%s' "$input" | timeout 10 env PATH="$path_env" "$BASH_BIN" "$HOOK" >"$tmp/stdout" 2>"$tmp/stderr"
   else
-    printf '%s' "$input" | "$BASH_BIN" "$HOOK" >"$tmp/stdout" 2>"$tmp/stderr"
+    printf '%s' "$input" | timeout 10 "$BASH_BIN" "$HOOK" >"$tmp/stdout" 2>"$tmp/stderr"
   fi
   rc=$?
+}
+
+# Runs the command words after $1 with the working directory set to $1, then
+# restores the working directory.
+run_in_dir() {
+  local dir="$1" here="$PWD"
+  shift
+  cd "$dir" || return 1
+  "$@"
+  cd "$here" || return 1
 }
 
 begin_case() {
@@ -109,6 +121,12 @@ payload_for() {
   "$JQ_BIN" -cn --arg t "$1" --arg c "$2" '{tool_name:$t,tool_input:{command:$c}}'
 }
 
+# Payload for tool $1, command text $2 and payload cwd $3.
+payload_cwd_for() {
+  # shellcheck disable=SC2016 # jq filter is single-quoted on purpose
+  "$JQ_BIN" -cn --arg t "$1" --arg c "$2" --arg d "$3" '{tool_name:$t,cwd:$d,tool_input:{command:$c}}'
+}
+
 # Allow: exit 0, empty stdout. Args: name, stdin text, optional PATH override.
 expect_allow() {
   begin_case "$1"
@@ -125,11 +143,11 @@ allow_cmd() {
 
 # Deny: exit 0, deny JSON, reason names the class and is ASCII-only and free of
 # the phrase text. Args: name, stdin text, class (non-ASCII | banned phrase |
-# either).
+# either), optional text the reason must contain.
 expect_deny() {
   begin_case "$1"
   run_hook "$2" ""
-  local class="$3" decision reason
+  local class="$3" required="${4:-}" decision reason
   [[ "$rc" -eq 0 ]] || reasons+=("exit code: expected 0 got $rc")
   if [[ ! -s "$tmp/stdout" ]]; then
     reasons+=("stdout empty: expected deny JSON")
@@ -149,6 +167,9 @@ expect_deny() {
           reasons+=("reason names neither class: $reason")
         ;;
     esac
+    if [[ -n "$required" ]] && ! grep -qF -- "$required" <<<"$reason"; then
+      reasons+=("reason lacks expected text '$required': $reason")
+    fi
     if LC_ALL=C grep -q "$NA_RE" <<<"$reason"; then
       reasons+=("reason holds a non-ASCII byte")
     fi
@@ -468,6 +489,83 @@ deny_cmd "bare gh before a git commit does not stop the scan" \
   "$(nc 'gh; git commit -m "@"')" 'non-ASCII'
 deny_cmd "gh pr with no verb before a git commit does not stop the scan" \
   "$(nc 'gh pr; git commit -m "@"')" 'non-ASCII'
+
+# Body-file cases. The file named by --body-file, --body-file=, -F or
+# -F= is scanned for bytes above 0x7F and the banned phrases. Files are made
+# under $tmp; non-ASCII bytes come from printf octal escapes, and the phrases
+# are assembled from W1 and W2 at run time.
+BD="$tmp/body"
+BODY_SECOND="th""at $W1 do it"
+mkdir -p "$BD/dir with space" "$BD/work" "$BD/elsewhere" "$BD/proc" "$BD/adir"
+printf 'caf%s\n' "$NA" >"$BD/na.md"
+printf 'clean body text\n' >"$BD/clean.md"
+printf '%s %s\n' "$W1" "$W2" >"$BD/phrase.md"
+printf '%s\n%s\n' "$BODY_SECOND" "$MIX_WORK" >"$BD/second-and-mixed.md"
+printf '%s %s\n' "$W1" "$W2" >"$BD/dir with space/m.md"
+printf 'caf%s\n' "$NA" >"$BD/work/na.md"
+printf 'caf%s\n' "$NA" >"$BD/proc/na-proc.md"
+printf 'x%s\n' "$NA" >"$BD/caf$NA.md"
+ln -sf "$BD/na.md" "$BD/link.md"
+{ head -c 524288 /dev/zero | tr '\0' a; printf '%s' "$NA"; head -c 524286 /dev/zero | tr '\0' a; } >"$BD/exact.md"
+{ head -c 1048576 /dev/zero | tr '\0' a; printf '\351'; } >"$BD/over.md"
+printf 'caf%s\n' "$NA" >"$BD/unreadable.md"
+chmod 000 "$BD/unreadable.md"
+mkfifo "$BD/fifo"
+PROC_CMD="gh pr create --body-file na-proc.md"
+PROC_PAYLOAD="$(payload_for Bash "$PROC_CMD")"
+
+# Deny cases: the file holds a non-ASCII byte or a banned phrase.
+expect_deny "gh pr create --body-file names the non-ASCII file in the reason" \
+  "$(payload_for Bash "gh pr create --title t --body-file $BD/na.md")" 'non-ASCII' "$BD/na.md"
+deny_cmd "gh pr edit with --body-file= and a banned phrase in the file" \
+  "gh pr edit 7 --body-file=$BD/phrase.md" 'banned phrase'
+deny_cmd "gh pr comment with -F and a banned phrase in the file" \
+  "gh pr comment 7 -F $BD/phrase.md" 'banned phrase'
+deny_cmd "gh issue create with a non-ASCII byte in the file" \
+  "gh issue create --title t --body-file $BD/na.md" 'non-ASCII'
+deny_cmd "gh issue comment with -F= and a banned phrase in the file" \
+  "gh issue comment 5 -F=$BD/phrase.md" 'banned phrase'
+deny_cmd "git commit -F with a banned phrase in the file" \
+  "git commit -F $BD/phrase.md" 'banned phrase'
+deny_cmd "second phrase and a mixed-case phrase in one file" \
+  "gh pr create --body-file $BD/second-and-mixed.md" 'banned phrase'
+deny_cmd "quoted --body-file path with a space and a banned phrase in the file" \
+  "gh pr create --body-file \"$BD/dir with space/m.md\"" 'banned phrase'
+run_in_dir "$BD/elsewhere" expect_deny "relative path resolved against payload cwd while the hook runs elsewhere" \
+  "$(payload_cwd_for Bash "gh pr create --body-file na.md" "$BD/work")" 'non-ASCII' "work/na.md"
+run_in_dir "$BD/proc" expect_deny "relative --body-file path with no payload cwd resolved against the hook cwd" \
+  "$PROC_PAYLOAD" 'non-ASCII' "na-proc.md"
+deny_cmd "--body-file symlink to a regular file with a non-ASCII byte" \
+  "gh pr create --body-file $BD/link.md" 'non-ASCII'
+expect_deny "--body-file with a non-ASCII byte in its name shows the byte as ?" \
+  "$(payload_for Bash "gh pr create --body-file $BD/caf$NA.md")" 'non-ASCII' "caf??.md"
+deny_cmd "--body-file of exactly 1048576 bytes with a non-ASCII byte inside" \
+  "gh pr create --body-file $BD/exact.md" 'non-ASCII'
+
+# Allow cases: a clean file, a missing or unexpanded path, a directory, a FIFO,
+# an oversized file, an unreadable file, and a non-target command.
+allow_cmd "clean --body-file file" "gh pr create --body-file $BD/clean.md"
+allow_cmd "clean --body-file= file" "gh pr edit 7 --body-file=$BD/clean.md"
+allow_cmd "clean git commit -F file" "git commit -F $BD/clean.md"
+allow_cmd "clean gh issue comment -F= file" "gh issue comment 5 -F=$BD/clean.md"
+allow_cmd "--body-file names a missing file" "gh pr create --body-file $BD/missing.md"
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+allow_cmd "--body-file with an unexpanded \$BODY" 'gh pr create --body-file "$BODY"'
+# shellcheck disable=SC2088 # the tilde is kept literal on purpose
+allow_cmd "--body-file with a tilde path" 'gh pr create --body-file ~/m.md'
+allow_cmd "--body-file names a directory" "gh pr create --body-file $BD/adir"
+allow_cmd "--body-file names a FIFO" "gh pr create --body-file $BD/fifo"
+allow_cmd "--body-file names a file of 1048577 bytes with a non-ASCII byte at the end" \
+  "gh pr create --body-file $BD/over.md"
+if [[ "$(id -u)" -eq 0 ]]; then
+  echo "PASS: --body-file names an unreadable file (skipped: runner is root, chmod 000 is readable)"
+  pass=$((pass + 1))
+else
+  allow_cmd "--body-file names an unreadable file" "gh pr create --body-file $BD/unreadable.md"
+fi
+run_in_dir "$BD/elsewhere" expect_allow "relative --body-file path with no payload cwd and no file in the hook cwd" \
+  "$PROC_PAYLOAD"
+allow_cmd "echo with --body-file naming a non-ASCII file is not a target" "echo --body-file $BD/na.md"
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

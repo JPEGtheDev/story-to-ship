@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+# Hermetic test harness for the outbound hygiene guard hook:
+#   hooks/outbound-hygiene-guard.sh  (PreToolUse, matcher Bash)
+#
+# Scope of this suite: command text only. Body-file cases (--body-file,
+# -F files) belong to a later suite.
+#
+# MISSING-HOOK BEHAVIOR: when hooks/outbound-hygiene-guard.sh does not exist,
+# bash exits 127 with empty stdout, so every expectation that needs the hook
+# fails with a normal assertion message; the runner itself never crashes.
+#
+# Sibling to hooks/tests/run-dispatch-output-check.sh and
+# hooks/tests/run-shell-write-guard.sh. Every case runs the hook with a JSON
+# payload on stdin (built with jq -n --arg so quoting is safe) and asserts
+# stdout and the exit code. The hook exits 0 in every case. Allow cases expect
+# empty stdout. Deny cases expect deny JSON whose reason names the class
+# (non-ASCII or banned phrase), is plain ASCII, and does not repeat the
+# offending phrase.
+#
+# Non-ASCII bytes are made at run time with printf octal escapes. Banned
+# phrases are assembled at run time from fragments, so this file never holds
+# either phrase whole.
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HOOK="$SCRIPT_DIR/../outbound-hygiene-guard.sh"
+BASH_BIN="$(command -v bash)"
+JQ_BIN="$(command -v jq)"
+
+pass=0
+fail=0
+
+# One non-ASCII byte pair (e-acute in UTF-8), made at run time.
+NA="$(printf '\303\251')"
+# Bracket expression matching any byte above 0x7F, for LC_ALL=C grep.
+NA_RE="$(printf '[\200-\377]')"
+
+# Banned phrases, assembled from fragments so the file never holds them whole.
+W1="shou""ld"
+W2="wo""rk"
+MIX_WORK="Th""at Sh""ould Wo""rk now"
+MIX_DOIT="Th""at Sh""ould Do It"
+# Tab between the first two words, two spaces, then a newline before "it".
+WS_DOIT="$(printf 'that\t%s  do\nit' "$W1")"
+# Case-insensitive, whitespace-tolerant match for either phrase.
+PHRASE_RE="${W1}[[:space:]]+${W2}|that[[:space:]]+${W1}[[:space:]]+do[[:space:]]+it"
+
+tmp="$(mktemp -d)"
+
+# shellcheck disable=SC2317,SC2329 # invoked indirectly via `trap cleanup EXIT` below
+cleanup() {
+  [[ -n "$tmp" && -d "$tmp" ]] && rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+# Bin dirs for the missing-tool cases: symlinks to the basics the hook uses
+# before its jq and python3 checks, and nothing else.
+link_tools() {
+  local dir="$1" tool path
+  shift
+  mkdir -p "$dir"
+  for tool in "$@"; do
+    path="$(command -v "$tool" 2>/dev/null)"
+    [[ -n "$path" ]] && ln -sf "$path" "$dir/$tool"
+  done
+}
+link_tools "$tmp/bin-nojq" cat timeout
+link_tools "$tmp/bin-nopy" cat timeout jq
+
+rc=0
+reasons=()
+name=""
+
+# Runs the hook with stdin $1; optional PATH override $2. Sets rc and writes
+# stdout to $tmp/stdout.
+run_hook() {
+  local input="$1" path_env="$2"
+  if [[ -n "$path_env" ]]; then
+    printf '%s' "$input" | env PATH="$path_env" "$BASH_BIN" "$HOOK" >"$tmp/stdout" 2>"$tmp/stderr"
+  else
+    printf '%s' "$input" | "$BASH_BIN" "$HOOK" >"$tmp/stdout" 2>"$tmp/stderr"
+  fi
+  rc=$?
+}
+
+begin_case() {
+  name="$1"
+  reasons=()
+  if [[ ! -f "$HOOK" ]]; then
+    reasons+=("hook script not found at $HOOK")
+  fi
+}
+
+end_case() {
+  if [[ ${#reasons[@]} -eq 0 ]]; then
+    echo "PASS: $name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: $name"
+    for reason in "${reasons[@]}"; do
+      echo "  - $reason"
+    done
+    fail=$((fail + 1))
+  fi
+}
+
+# Payload for tool name $1 and command text $2.
+payload_for() {
+  # shellcheck disable=SC2016 # jq filter is single-quoted on purpose
+  "$JQ_BIN" -cn --arg t "$1" --arg c "$2" '{tool_name:$t,tool_input:{command:$c}}'
+}
+
+# Allow: exit 0, empty stdout. Args: name, stdin text, optional PATH override.
+expect_allow() {
+  begin_case "$1"
+  run_hook "$2" "$3"
+  [[ "$rc" -eq 0 ]] || reasons+=("exit code: expected 0 got $rc")
+  [[ -s "$tmp/stdout" ]] && reasons+=("stdout not empty: expected no output")
+  end_case
+}
+
+# Allow a Bash command. Args: name, command text, optional PATH override.
+allow_cmd() {
+  expect_allow "$1" "$(payload_for Bash "$2")" "$3"
+}
+
+# Deny: exit 0, deny JSON, reason names the class and is ASCII-only and free of
+# the phrase text. Args: name, stdin text, class (non-ASCII | banned phrase |
+# either).
+expect_deny() {
+  begin_case "$1"
+  run_hook "$2" ""
+  local class="$3" decision reason
+  [[ "$rc" -eq 0 ]] || reasons+=("exit code: expected 0 got $rc")
+  if [[ ! -s "$tmp/stdout" ]]; then
+    reasons+=("stdout empty: expected deny JSON")
+  else
+    decision="$("$JQ_BIN" -r '.hookSpecificOutput.permissionDecision // empty' "$tmp/stdout" 2>/dev/null)"
+    [[ "$decision" == "deny" ]] || reasons+=("permissionDecision: expected deny got '$decision'")
+    reason="$("$JQ_BIN" -r '.hookSpecificOutput.permissionDecisionReason // empty' "$tmp/stdout" 2>/dev/null)"
+    case "$class" in
+      non-ASCII)
+        grep -qF 'non-ASCII' <<<"$reason" || reasons+=("reason does not name class non-ASCII: $reason")
+        ;;
+      "banned phrase")
+        grep -qF 'banned phrase' <<<"$reason" || reasons+=("reason does not name class banned phrase: $reason")
+        ;;
+      either)
+        grep -qF -e 'non-ASCII' -e 'banned phrase' <<<"$reason" ||
+          reasons+=("reason names neither class: $reason")
+        ;;
+    esac
+    if LC_ALL=C grep -q "$NA_RE" <<<"$reason"; then
+      reasons+=("reason holds a non-ASCII byte")
+    fi
+    if grep -Eqi "$PHRASE_RE" <<<"$reason"; then
+      reasons+=("reason repeats the banned phrase text")
+    fi
+  fi
+  end_case
+}
+
+# Deny a Bash command. Args: name, command text, class.
+deny_cmd() {
+  expect_deny "$1" "$(payload_for Bash "$2")" "$3"
+}
+
+# Allow cases: exit 0, empty stdout.
+expect_allow "E4 tool_name Read with a non-ASCII command-like field" \
+  "$(payload_for Read "git commit -m caf${NA}")"
+expect_allow "empty stdin fails open" ""
+expect_allow "malformed JSON fails open" '{"tool_name":"Bash",'
+expect_allow "JSON with no tool_input.command fails open" \
+  '{"tool_name":"Bash","tool_input":{}}'
+allow_cmd "E1 git commit with a plain message" 'git commit -m "fix: handle empty input"'
+allow_cmd "E2 git commit --amend --no-edit" 'git commit --amend --no-edit'
+allow_cmd "E3 git status" 'git status'
+allow_cmd "git commit with no message text" 'git commit'
+allow_cmd "git commit -F with a path that does not exist" \
+  "git commit -F $tmp/no-such-message.txt"
+allow_cmd "E9 echo mentions git commit with a non-ASCII byte" \
+  "echo \"git commit -m caf${NA}\""
+allow_cmd "E9 heredoc body mentions git commit with a non-ASCII byte" \
+  "$(printf 'cat <<EOF\ngit commit -m caf%s\nEOF' "$NA")"
+allow_cmd "E15 a phrase that continues as a longer word is not banned" \
+  "git commit -m \"$W1 workaround\""
+allow_cmd "unterminated double quote with a non-ASCII byte fails open" \
+  "git commit -m \"caf${NA}"
+allow_cmd "unterminated heredoc with a non-ASCII byte fails open" \
+  "$(printf 'git commit -F - <<EOF\nbody caf%s' "$NA")"
+expect_allow "jq missing from PATH fails open" \
+  "$(payload_for Bash "git commit -m \"caf${NA}\"")" "$tmp/bin-nojq"
+expect_allow "python3 missing from PATH fails open" \
+  "$(payload_for Bash "git commit -m \"caf${NA}\"")" "$tmp/bin-nopy"
+
+# Deny cases: exit 0, deny JSON naming the class.
+deny_cmd "E5 cd && git commit with a non-ASCII byte" \
+  "cd /r && git commit -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "E6 sudo git -C commit with a non-ASCII byte" \
+  "sudo git -C /r commit -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "E7 FOO=1 timeout gh -R pr create with a non-ASCII byte" \
+  "FOO=1 timeout 5 gh -R o/r pr create --body \"caf${NA}\"" 'non-ASCII'
+deny_cmd "E8 git commit in a subshell with a non-ASCII byte" \
+  "(git commit -m \"caf${NA}\")" 'non-ASCII'
+deny_cmd "E8 git commit in a command substitution with a non-ASCII byte" \
+  "echo \$(git commit -m \"caf${NA}\")" 'non-ASCII'
+deny_cmd "git -c k=v commit with a non-ASCII byte" \
+  "git -c k=v commit -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "env and command prefix words with a non-ASCII byte" \
+  "env GIT_X=1 command git commit -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "separator semicolon before git commit with a non-ASCII byte" \
+  "true ; git commit -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "separator pipe before git commit with a non-ASCII byte" \
+  "true | git commit -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "separator double pipe before git commit with a non-ASCII byte" \
+  "false || git commit -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "separator ampersand before git commit with a non-ASCII byte" \
+  "true & git commit -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "newline before git commit with a non-ASCII byte" \
+  "$(printf 'true\ngit commit -m "caf%s"' "$NA")" 'non-ASCII'
+deny_cmd "E13 mixed-case first phrase in git commit" \
+  "git commit -m \"$MIX_WORK\"" 'banned phrase'
+deny_cmd "E13 mixed-case second phrase in git commit" \
+  "git commit -m \"$MIX_DOIT\"" 'banned phrase'
+deny_cmd "E14 second phrase with tab, two spaces and newline in gh issue comment" \
+  "gh issue comment 7 --body \"$WS_DOIT\"" 'banned phrase'
+deny_cmd "gh pr create with a non-ASCII byte in an inline body" \
+  "gh pr create --title t --body \"caf${NA}\"" 'non-ASCII'
+deny_cmd "gh pr edit with a non-ASCII byte in an inline body" \
+  "gh pr edit 7 --body \"caf${NA}\"" 'non-ASCII'
+deny_cmd "gh pr comment with a non-ASCII byte in an inline body" \
+  "gh pr comment 7 --body \"caf${NA}\"" 'non-ASCII'
+deny_cmd "gh issue create with a non-ASCII byte in an inline body" \
+  "gh issue create --title t --body \"caf${NA}\"" 'non-ASCII'
+deny_cmd "gh issue comment with a non-ASCII byte in an inline body" \
+  "gh issue comment 7 --body \"caf${NA}\"" 'non-ASCII'
+deny_cmd "heredoc body passed to git commit -F with a non-ASCII byte" \
+  "$(printf 'git commit -F - <<EOF\nbody caf%s\nEOF' "$NA")" 'non-ASCII'
+deny_cmd "mixed order: non-ASCII byte and banned phrase in one command" \
+  "git commit -m \"caf${NA} $MIX_WORK\"" 'either'
+deny_cmd "deny reason is ASCII and omits the banned phrase text" \
+  "git commit -m \"$MIX_WORK\"" 'banned phrase'
+
+echo ""
+echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"
+
+if [[ "$fail" -gt 0 ]]; then
+  exit 1
+fi
+exit 0

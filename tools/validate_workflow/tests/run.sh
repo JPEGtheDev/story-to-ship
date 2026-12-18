@@ -14,7 +14,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=66
+EXPECTED_CASES=67
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -1559,6 +1559,32 @@ elif grep -qF "FINDING" "$out"; then
   reason="stdout holds a FINDING line"
 fi
 par_result "par-empty-result an empty result file stops the guard with exit 2 at JOBS 1" "$reason"
+
+# Case cdpath-relative-root: an exported CDPATH must not change the guard when ROOT is relative.
+# The run starts in the parent directory, so with CDPATH=.:/tmp the cd into ROOT=repo prints the
+# directory; the guard must still exit 0 with no FINDING line, as it does without CDPATH.
+# Arrange
+repo="$TMP/cdpath-relative-root/repo"
+log="$TMP/cdpath-relative-root.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(probe_steps "$log" "Probe Q")"
+list_probe "Probe Q" >> "$list"
+commit_all "$repo" "head: one probe step"
+( cd "$TMP/cdpath-relative-root" && env -u VALIDATE_WORKFLOW_INNER CDPATH=".:/tmp" \
+  VALIDATE_WORKFLOW_ROOT=repo VALIDATE_WORKFLOW_BASE=base VALIDATE_WORKFLOW_JOBS=1 \
+  sh "$RUN" > "$TMP/cdpath-relative-root.out" 2> "$TMP/cdpath-relative-root.err" )
+RC=$?
+# Assert
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="exit $RC, expected 0"
+elif grep -qF "FINDING" "$TMP/cdpath-relative-root.out"; then
+  reason="stdout holds a FINDING line"
+fi
+par_result "cdpath-relative-root: a relative root with CDPATH set exits 0 with no FINDING" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

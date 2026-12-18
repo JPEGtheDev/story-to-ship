@@ -18,6 +18,8 @@
 # Proofs run in bounded parallel workers; their results print in checks.list order.
 
 set -u
+# An exported CDPATH makes cd print the directory it enters, which corrupts captured paths.
+unset CDPATH
 
 WF=.github/workflows/validate.yml
 LIST=tools/validate_workflow/checks.list

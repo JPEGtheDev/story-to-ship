@@ -61,7 +61,7 @@ The fixture sits beside the grader as `<grader>.selftest.json`:
 Both lists are non-empty, `schema_version` is the string "1", and each entry
 needs a `label` and a `trace`. Unknown keys are errors. A trace may carry
 `workspace_snapshot`: `{"files": {"path": "text"}}`, read by `source: file`
-graders; its keys are not checked.
+graders; a mistyped key reads as a missing file.
 
 Exit codes: 0 when every expectation holds, 1 when a trace does not behave
 as labeled, 2 when a fixture, grader or invocation is invalid or the output

@@ -29,6 +29,8 @@ fi
 # cannot be created or written. The reload part below sets the roles and
 # written flag; the banner sentence prints the roles and depends on the written
 # flag -- the exit code still never changes.
+# The same stamp also deletes .prompt-count-<session_id>, so every source
+# resets the per-session prompt count.
 # A payload with a non-empty agent_id (read with jq -r '.agent_id // empty',
 # the rule bootstrap-gate-pre.sh and bootstrap-gate-post.sh use) comes from a
 # subagent (for example its own compaction) and carries the parent's
@@ -164,6 +166,8 @@ if command -v jq &>/dev/null && [[ -n "$RAW" ]] && printf '%s' "$RAW" | jq empty
       for BOOTSTRAP_FLAG_NAME in bootstrap honesty communication; do
         { : >"$BOOTSTRAP_STATE_DIR/.$BOOTSTRAP_FLAG_NAME-pending-$BOOTSTRAP_SESSION_ID"; } 2>/dev/null
       done
+      # Every source resets the per-session prompt count (.prompt-count-<id>).
+      rm -f -- "$BOOTSTRAP_STATE_DIR/.prompt-count-$BOOTSTRAP_SESSION_ID" 2>/dev/null
 
       BOOTSTRAP_SOURCE="$(printf '%s' "$RAW" | jq -r '.source // empty' 2>/dev/null)"
       RELOAD_LOADED_FILE="$BOOTSTRAP_STATE_DIR/.skills-loaded-$BOOTSTRAP_SESSION_ID"

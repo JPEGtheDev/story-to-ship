@@ -56,33 +56,41 @@ if [[ "$PENDING" -eq 0 && -f "$LOADED_FILE" ]]; then
   TARGET_FILE="$LOADED_FILE"
 fi
 
+# update_prompt_count: counts one main-session prompt in
+# $STATE_DIR/.prompt-count-$SESSION_ID and sets ADVISORY to the refresh line
+# once the count reaches the threshold. A failed write leaves ADVISORY empty.
+update_prompt_count() {
+  local count_file="$STATE_DIR/.prompt-count-$SESSION_ID"
+  local count=0
+  local count_text=""
+  if [[ -f "$count_file" ]]; then
+    count_text="$(head -c 32 -- "$count_file" 2>/dev/null | head -n 1)"
+    if [[ "$count_text" =~ ^[0-9]{1,9}$ ]]; then
+      count=$((10#$count_text))
+    fi
+  fi
+  local new_count=$((count + 1))
+  local tmp_file="$count_file.tmp.$$"
+  # A directory at the count path is a failed write: mv would move the tmp
+  # file inside it instead of failing.
+  if [[ ! -d "$count_file" ]] && printf '%s\n' "$new_count" >"$tmp_file" 2>/dev/null && mv -f -- "$tmp_file" "$count_file" 2>/dev/null; then
+    local threshold="${SKILL_REFRESH_PROMPT_THRESHOLD:-}"
+    if [[ ! "$threshold" =~ ^[1-9][0-9]{0,8}$ ]]; then
+      threshold=3
+    fi
+    if [[ "$new_count" -ge "$threshold" ]]; then
+      ADVISORY="[SKILL-REFRESH: $new_count prompts since last skill load -- reload the skill for your active task before acting.]"
+    fi
+  else
+    rm -f -- "$tmp_file" 2>/dev/null
+  fi
+}
+
 # Count main-session prompts before the python3 check, so the count does not
 # depend on python3. A subagent payload (agent_id set) is not counted.
 ADVISORY=""
 if [[ "$PENDING" -eq 0 && -z "$AGENT_ID" ]]; then
-  COUNT_FILE="$STATE_DIR/.prompt-count-$SESSION_ID"
-  COUNT=0
-  if [[ -f "$COUNT_FILE" ]]; then
-    COUNT_TEXT="$(head -c 32 -- "$COUNT_FILE" 2>/dev/null | head -n 1)"
-    if [[ "$COUNT_TEXT" =~ ^[0-9]{1,9}$ ]]; then
-      COUNT=$((10#$COUNT_TEXT))
-    fi
-  fi
-  NEW_COUNT=$((COUNT + 1))
-  TMP_FILE="$COUNT_FILE.tmp.$$"
-  # A directory at the count path is a failed write: mv would move the tmp
-  # file inside it instead of failing.
-  if [[ ! -d "$COUNT_FILE" ]] && printf '%s\n' "$NEW_COUNT" >"$TMP_FILE" 2>/dev/null && mv -f -- "$TMP_FILE" "$COUNT_FILE" 2>/dev/null; then
-    THRESHOLD="${SKILL_REFRESH_PROMPT_THRESHOLD:-}"
-    if [[ ! "$THRESHOLD" =~ ^[1-9][0-9]{0,8}$ ]]; then
-      THRESHOLD=3
-    fi
-    if [[ "$NEW_COUNT" -ge "$THRESHOLD" ]]; then
-      ADVISORY="[SKILL-REFRESH: $NEW_COUNT prompts since last skill load -- reload the skill for your active task before acting.]"
-    fi
-  else
-    rm -f -- "$TMP_FILE" 2>/dev/null
-  fi
+  update_prompt_count
 fi
 
 if ! command -v python3 &>/dev/null; then

@@ -159,6 +159,11 @@ def tool_entry:
        else {name: .name, skill: ""} end)
   else {name: .name, skill: ""} end;
 def cand_entry: {ts: step_ts, tools: [ .tool_calls[] | select(type=="object") | tool_entry ]};
+def window_for($cs; $b; $nx):
+  { boundary: ($b|step_ts),
+    candidates: [ $cs[] | select(.step_index > $b.step_index
+                                 and ($nx == null or .step_index <= $nx))
+                  | cand_entry ] };
 (reduce inputs as $line (
   {parsed: [], bad: 0};
   ($line | try fromjson catch {"__malformed": true}) as $v
@@ -179,12 +184,8 @@ def cand_entry: {ts: step_ts, tools: [ .tool_calls[] | select(type=="object") | 
         [ { boundary: "none", candidates: [ $cs[] | cand_entry ] } ]
       else
         [ range(0; $bs|length) as $i
-          | $bs[$i] as $b
-          | (if $i + 1 < ($bs|length) then $bs[$i + 1].step_index else null end) as $nx
-          | { boundary: ($b|step_ts),
-              candidates: [ $cs[] | select(.step_index > $b.step_index
-                                           and ($nx == null or .step_index <= $nx))
-                            | cand_entry ] } ]
+          | window_for($cs; $bs[$i];
+                       (if $i + 1 < ($bs|length) then $bs[$i + 1].step_index else null end)) ]
       end ) }
 '
 AG_RESULT="$(jq -Rn "$AG_PROG" "$TRANSCRIPT")"

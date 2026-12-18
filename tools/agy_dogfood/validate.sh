@@ -39,6 +39,13 @@ git_in() {
   env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$repo" "$@"
 }
 
+# Succeeds when <ref> resolves to a commit in the repository at <repo>.
+is_commit_ref() {
+  local repo="$1"
+  local ref="$2"
+  git_in "$repo" rev-parse --verify --quiet "${ref}^{commit}" >/dev/null 2>&1
+}
+
 repo_root() {
   (cd "${SCRIPT_DIR}/../.." && pwd)
 }
@@ -177,14 +184,14 @@ check_protected_diff() {
 
   local resolved_ref=""
   if [ -n "$base_ref" ]; then
-    if ! git_in "$ws" rev-parse --verify --quiet "${base_ref}^{commit}" >/dev/null 2>&1; then
+    if ! is_commit_ref "$ws" "$base_ref"; then
       fail "base-ref not found: ${base_ref}"
     fi
     resolved_ref="$base_ref"
   else
-    if git_in "$ws" rev-parse --verify --quiet "main^{commit}" >/dev/null 2>&1; then
+    if is_commit_ref "$ws" "main"; then
       resolved_ref="main"
-    elif git_in "$ws" rev-parse --verify --quiet "origin/main^{commit}" >/dev/null 2>&1; then
+    elif is_commit_ref "$ws" "origin/main"; then
       resolved_ref="origin/main"
     else
       printf 'notice: neither main nor origin/main exists; skipping committed diff check\n' >&2
@@ -194,7 +201,7 @@ check_protected_diff() {
   local -a offending=()
   local diff_out status_out path line status_code path_part old_path new_path
 
-  if [ -n "$resolved_ref" ] && git_in "$ws" rev-parse --verify --quiet "HEAD^{commit}" >/dev/null 2>&1; then
+  if [ -n "$resolved_ref" ] && is_commit_ref "$ws" "HEAD"; then
     diff_out=$(git_in "$ws" -c core.quotepath=false diff --no-renames --name-only "${resolved_ref}...HEAD")
     while IFS= read -r path; do
       [ -z "$path" ] && continue

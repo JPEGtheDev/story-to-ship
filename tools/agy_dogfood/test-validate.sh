@@ -498,6 +498,126 @@ AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero() {
   assert_eq "$rc" "$expected_rc" "clean git repo with poisoned GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE"
 }
 
+AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidValues() {
+  # Fixture: valid workspace with 5 skills in skills/, entries -> skills.
+  local ws="${TMPROOT}/ex_ws"
+  local out=""
+  local err=""
+  local rc=0
+  local value=""
+  local idx=0
+  local nonascii=""
+  local huge="99999999999999999999"
+  local grep_rc=0
+  local tree_j="${TMPROOT}/ex_tree_j"
+  local ws_j="${TMPROOT}/ex_ws_j"
+  create_valid_workspace "$ws" "skills" 5
+
+  # Row a: a matching override exits zero.
+  out="${TMPROOT}/ex_out_a"
+  err="${TMPROOT}/ex_err_a"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 5 || rc=$?
+  assert_eq "$rc" "0" "row a: --expected-skills 5 with 5 skills"
+
+  # Row b: a mismatching override names the override value and the found count.
+  out="${TMPROOT}/ex_out_b"
+  err="${TMPROOT}/ex_err_b"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 10 || rc=$?
+  assert_nonzero "$rc" "row b: --expected-skills 10 with 5 skills"
+  assert_stderr_contains_fixed "$err" "expected 10 unique skills" "row b: override expected count"
+  assert_stderr_contains_fixed "$err" "found 5" "row b: found count"
+
+  # Row c: invalid values are rejected with the invalid-count phrase.
+  for value in 0 -1 abc 1.5 "+5" 000 ""; do
+    idx=$((idx + 1))
+    out="${TMPROOT}/ex_out_c${idx}"
+    err="${TMPROOT}/ex_err_c${idx}"
+    rc=0
+    run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills "$value" || rc=$?
+    assert_nonzero "$rc" "row c: invalid value [${value}]"
+    assert_stderr_contains_fixed_ci "$err" "invalid expected skill count" "row c: invalid value [${value}] phrase"
+  done
+
+  # Row d: a missing value (flag is the last argument) is invalid.
+  out="${TMPROOT}/ex_out_d"
+  err="${TMPROOT}/ex_err_d"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills || rc=$?
+  assert_nonzero "$rc" "row d: flag with no value"
+  assert_stderr_contains_ci "$err" "invalid expected skill count|requires an argument" "row d: missing value diagnostic"
+
+  # Row e: leading zeros are ignored, so 05 matches 5 skills.
+  out="${TMPROOT}/ex_out_e"
+  err="${TMPROOT}/ex_err_e"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 05 || rc=$?
+  assert_eq "$rc" "0" "row e: --expected-skills 05 with 5 skills"
+
+  # Row f: a 20-digit value must not overflow or raise an arithmetic error.
+  out="${TMPROOT}/ex_out_f"
+  err="${TMPROOT}/ex_err_f"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills "$huge" || rc=$?
+  assert_nonzero "$rc" "row f: 20-digit expected count"
+  assert_stderr_contains_fixed "$err" "found 5" "row f: found count with 20-digit expected count"
+  if grep -qiE -- 'integer expression|syntax|out of range' "$err"; then
+    fail "row f: arithmetic error leaked to stderr (got: $(tr '\n' ' ' < "$err"))"
+  fi
+
+  # Row g: a repeated flag takes the last value.
+  out="${TMPROOT}/ex_out_g1"
+  err="${TMPROOT}/ex_err_g1"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 10 --expected-skills 5 || rc=$?
+  assert_eq "$rc" "0" "row g: repeated flag, last value 5 wins"
+  out="${TMPROOT}/ex_out_g2"
+  err="${TMPROOT}/ex_err_g2"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 5 --expected-skills 10 || rc=$?
+  assert_nonzero "$rc" "row g: repeated flag, last value 10 wins"
+
+  # Row h: the next flag is taken verbatim as the value and rejected.
+  out="${TMPROOT}/ex_out_h"
+  err="${TMPROOT}/ex_err_h"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --expected-skills --skip-diff || rc=$?
+  assert_nonzero "$rc" "row h: flag value is another flag"
+  assert_stderr_contains_fixed_ci "$err" "invalid expected skill count" "row h: flag value is another flag phrase"
+
+  # Row i: a non-ASCII value is rejected with ASCII-only stderr.
+  nonascii="$(printf '\303\251')"
+  out="${TMPROOT}/ex_out_i"
+  err="${TMPROOT}/ex_err_i"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills "$nonascii" || rc=$?
+  assert_nonzero "$rc" "row i: non-ASCII expected count"
+  assert_stderr_contains_fixed_ci "$err" "invalid expected skill count" "row i: non-ASCII value phrase"
+  grep_rc=0
+  LC_ALL=C grep -q -P '[^\x00-\x7F]' "$err" || grep_rc=$?
+  assert_eq "$grep_rc" "1" "row i: stderr holds a non-ASCII byte"
+
+  # Row j: an override replaces derivation, so zero derived skills does not fail fast.
+  mkdir -p "${tree_j}/tools/agy_dogfood" "${tree_j}/skills"
+  cp "$VALIDATE_SH" "${tree_j}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree_j}/tools/agy_dogfood/validate.sh"
+  create_valid_workspace "$ws_j" "custom_skills" 5
+  out="${TMPROOT}/ex_out_j"
+  err="${TMPROOT}/ex_err_j"
+  rc=0
+  "${tree_j}/tools/agy_dogfood/validate.sh" --workspace "$ws_j" --skip-diff --expected-skills 5 >"$out" 2>"$err" || rc=$?
+  assert_eq "$rc" "0" "row j: override bypasses zero-expected fail-fast"
+
+  # Row k: help lists the flag and exits zero.
+  out="${TMPROOT}/ex_out_k"
+  err="${TMPROOT}/ex_err_k"
+  rc=0
+  run_validate "$out" "$err" -h || rc=$?
+  assert_eq "$rc" "0" "row k: -h exits zero"
+  assert_stderr_contains_fixed "$err" "--expected-skills" "row k: usage mentions --expected-skills"
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -513,6 +633,7 @@ run_case() {
 
 run_case AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero
 run_case AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift
+run_case AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidValues
 run_case AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing
 run_case AgyWorkspaceConfig_WithMalformedSkillsJson_ExitsNonZeroNamingInvalidJson
 run_case AgyWorkspaceConfig_WithEmptySchemaOrEmptyEntries_ExitsNonZeroNamingSchema

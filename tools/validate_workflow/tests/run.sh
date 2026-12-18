@@ -1001,7 +1001,11 @@ run_par "$repo" 4 "$TMP/par-peak-4.out" "$TMP/par-peak-4.err"
 # Assert
 peak=$(peak_overlap "$log")
 reason=""
-[ "$peak" -ge 2 ] || reason="peak overlap is $peak, expected at least 2"
+if [ "$RC" -ne 0 ]; then
+  reason="run.sh exited $RC, expected 0"
+elif [ "$peak" -lt 2 ]; then
+  reason="peak overlap is $peak, expected at least 2"
+fi
 par_result "par-peak-4 proof runs overlap at JOBS 4" "$reason"
 
 # Case par-peak-2: the same four probe steps at JOBS 2. The peak must be exactly 2.
@@ -1019,7 +1023,11 @@ run_par "$repo" 2 "$TMP/par-peak-2.out" "$TMP/par-peak-2.err"
 # Assert
 peak=$(peak_overlap "$log")
 reason=""
-[ "$peak" -eq 2 ] || reason="peak overlap is $peak, expected 2"
+if [ "$RC" -ne 0 ]; then
+  reason="run.sh exited $RC, expected 0"
+elif [ "$peak" -ne 2 ]; then
+  reason="peak overlap is $peak, expected 2"
+fi
 par_result "par-peak-2 peak is 2 at JOBS 2" "$reason"
 
 # Case par-peak-1: the same four probe steps at JOBS 1. The peak must be exactly 1.
@@ -1037,7 +1045,11 @@ run_par "$repo" 1 "$TMP/par-peak-1.out" "$TMP/par-peak-1.err"
 # Assert
 peak=$(peak_overlap "$log")
 reason=""
-[ "$peak" -eq 1 ] || reason="peak overlap is $peak, expected 1"
+if [ "$RC" -ne 0 ]; then
+  reason="run.sh exited $RC, expected 0"
+elif [ "$peak" -ne 1 ]; then
+  reason="peak overlap is $peak, expected 1"
+fi
 par_result "par-peak-1 peak is 1 at JOBS 1" "$reason"
 
 # Case par-order-same: probe A passes, B's control fails, C passes, D lacks its expected text.

@@ -56,6 +56,12 @@ _AGY_TOOL_MAPPINGS: MappingProxyType[str, tuple[str, tuple[tuple[str, str], ...]
         }
     )
 )
+_AGY_SUBAGENT_FIELD_MAP: tuple[tuple[str, str], ...] = (
+    ("subagent_type", "type_name"),
+    ("description", "role"),
+    ("prompt", "initial_prompt"),
+    ("model", "model"),
+)
 
 
 class AdapterError(RuntimeError):
@@ -278,6 +284,28 @@ def _populate_edits_list(raw_edits: Any, normalized_input: dict[str, str]) -> No
         normalized_input["new_string"] = "\n".join(replacements)
 
 
+def _map_agy_fields(
+    raw: dict[str, Any],
+    field_map: tuple[tuple[str, str], ...],
+) -> dict[str, str]:
+    """Map Antigravity fields according to field_map, coercing None to empty string."""
+    return {
+        dst_key: "" if (val := raw.get(src_key)) is None else str(val)
+        for dst_key, src_key in field_map
+    }
+
+
+def _build_agy_agent_invocation(
+    raw: dict[str, Any],
+    field_map: tuple[tuple[str, str], ...],
+) -> ToolInvocation:
+    """Normalize an Antigravity subagent payload into an Agent ToolInvocation."""
+    normalized = _map_agy_fields(raw, field_map)
+    if not normalized.get("model", "").strip():
+        normalized.pop("model", None)
+    return ToolInvocation(tool="Agent", input=normalized)
+
+
 def _normalize_agy_tool(raw_name: str, params: dict[str, Any]) -> tuple[ToolInvocation, ...]:
     """Normalize an Antigravity tool call into canonical ToolInvocation entries."""
     spec = _AGY_TOOL_MAPPINGS.get(raw_name)
@@ -285,10 +313,10 @@ def _normalize_agy_tool(raw_name: str, params: dict[str, Any]) -> tuple[ToolInvo
         return (ToolInvocation(tool=raw_name, input=dict(params)),)
 
     canonical_tool, field_map = spec
-    normalized_input = {
-        dst_key: "" if (val := params.get(src_key)) is None else str(val)
-        for dst_key, src_key in field_map
-    }
+    if canonical_tool == "Agent":
+        return (_build_agy_agent_invocation(params, field_map),)
+
+    normalized_input = _map_agy_fields(params, field_map)
     if (
         raw_name == "edit_file"
         and not normalized_input["old_string"]
@@ -393,18 +421,17 @@ def _update_agy_step_entry(
         trace_indices.append(trace_pos)
 
 
-def _record_agy_tool_step(
+def _upsert_agy_step_invocations(
+    normalized: tuple[ToolInvocation, ...],
     event: dict[str, Any],
     step_update: dict[str, Any],
     invocations: list[ToolInvocation],
     trace_lines: list[str],
     seen_steps: dict[tuple[Any, Any], tuple[list[int], list[int]]],
 ) -> None:
-    """Record or update an Antigravity tool step_update in canonical trace lists."""
-    tool_call = _extract_agy_tool_call(step_update)
-    if tool_call is None:
+    """Insert or update normalized invocations for an Antigravity step_update."""
+    if not normalized:
         return
-    normalized = _normalize_agy_tool(*tool_call)
     step_key = _agy_tool_step_key(event, step_update)
     if step_key is not None and step_key in seen_steps:
         inv_indices, trace_indices = seen_steps[step_key]
@@ -426,6 +453,49 @@ def _record_agy_tool_step(
             list(range(inv_start, len(invocations))),
             list(range(trace_start, len(trace_lines))),
         )
+
+
+def _extract_agy_tool_invocations(
+    step_update: dict[str, Any],
+) -> tuple[ToolInvocation, ...]:
+    """Extract and normalize an Antigravity tool step_update into ToolInvocations."""
+    tool_call = _extract_agy_tool_call(step_update)
+    return _normalize_agy_tool(*tool_call) if tool_call is not None else ()
+
+
+def _extract_agy_subagent_invocations(
+    step_update: dict[str, Any],
+) -> tuple[ToolInvocation, ...]:
+    """Normalize an Antigravity subagent step_update into Agent ToolInvocations."""
+    subagent_info = step_update.get("subagent_info")
+    raw_subagents = subagent_info.get("subagents") if isinstance(subagent_info, dict) else None
+    if isinstance(raw_subagents, list):
+        extracted = tuple(
+            _build_agy_agent_invocation(entry, _AGY_SUBAGENT_FIELD_MAP)
+            for entry in raw_subagents
+            if isinstance(entry, dict) and entry
+        )
+        if extracted:
+            return extracted
+
+    tool_info = step_update.get("tool_info")
+    if (
+        isinstance(tool_info, dict)
+        and isinstance(tool_info.get("parameters"), dict)
+        and tool_info["parameters"]
+    ):
+        return _extract_agy_tool_invocations(step_update)
+    return ()
+
+
+_AGY_STEP_EXTRACTORS: MappingProxyType[
+    str, Callable[[dict[str, Any]], tuple[ToolInvocation, ...]]
+] = MappingProxyType(
+    {
+        "tool": _extract_agy_tool_invocations,
+        "subagent": _extract_agy_subagent_invocations,
+    }
+)
 
 
 def _flush_pending_text(pending_text: list[str], trace_lines: list[str]) -> None:
@@ -465,9 +535,17 @@ def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]
         if not isinstance(step_update, dict):
             continue
         step_type = step_update.get("step_type")
-        if step_type == "tool":
+        step_extractor = _AGY_STEP_EXTRACTORS.get(step_type) if isinstance(step_type, str) else None
+        if step_extractor is not None:
             _flush_pending_text(pending_text, trace_lines)
-            _record_agy_tool_step(event, step_update, invocations, trace_lines, seen_steps)
+            _upsert_agy_step_invocations(
+                step_extractor(step_update),
+                event,
+                step_update,
+                invocations,
+                trace_lines,
+                seen_steps,
+            )
         elif step_type == "agent_response":
             delta = step_update.get("text_delta")
             if isinstance(delta, str) and delta:

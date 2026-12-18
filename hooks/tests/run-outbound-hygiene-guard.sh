@@ -383,6 +383,89 @@ deny_cmd "gh -R between pr and create with a non-ASCII byte" \
 deny_cmd "gh --repo between issue and comment with a non-ASCII byte" \
   "$(nc 'gh issue --repo o/r comment 5 --body "@"')" 'non-ASCII'
 
+# Escapes inside quotes and bare words: an escaped quote in a double-quoted
+# message, a backslash before a quote or a letter, and a backslash-newline
+# continuation inside double quotes or between words.
+deny_cmd "escaped double quotes inside a double-quoted git commit message" \
+  "$(nc 'git commit -m "say \"hi\" @"')" 'non-ASCII'
+deny_cmd "backslash-escaped apostrophe in an echo word before a git commit" \
+  "$(nc $'echo it\\\'s; git commit -m "@"')" 'non-ASCII'
+deny_cmd "backslash-escaped first letter of the git command word" \
+  "$(nc 'g\it commit -m "@"')" 'non-ASCII'
+deny_cmd "backslash-newline inside double quotes is removed from a git commit word" \
+  "$(nc $'git com"\\\nmit" -m "@"')" 'non-ASCII'
+deny_cmd "backslash-newline between words before a git commit" \
+  "$(nc $'git \\\ncommit -m "@"')" 'non-ASCII'
+deny_cmd "single-quoted subcommand word in a git commit" \
+  "$(nc "git 'commit' -m \"@\"")" 'non-ASCII'
+
+# Heredoc operators and delimiters: a space before the delimiter, a backslash
+# before it, an empty delimiter, a missing terminator line, and an unterminated
+# quote in the delimiter or in a word.
+deny_cmd "heredoc delimiter after a space, then a git commit" \
+  "$(nc $'cat << EOF\nbody\nEOF\ngit commit -m "@"')" 'non-ASCII'
+deny_cmd "backslash-escaped heredoc delimiter, then a git commit" \
+  "$(nc $'cat <<\\EOF\nbody\nEOF\ngit commit -m "@"')" 'non-ASCII'
+allow_cmd "empty heredoc delimiter fails open even before a git commit" \
+  "$(nc $'cat <<\n\ngit commit -m "@"')"
+deny_cmd "heredoc with no terminator line after a git commit in a substitution" \
+  "$(nc $'echo "$(git commit -m "@")"\ncat <<EOF\nbody')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "unterminated quoted heredoc delimiter after a git commit in a substitution" \
+  "$(nc 'echo "$(git commit -m "@")"; cat <<"EOF')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "unterminated single quote after a git commit in a substitution" \
+  "$(nc 'echo "$(git commit -m "@")" '"'"'never closed')" 'non-ASCII'
+deny_cmd "git commit word pending at an unterminated single quote in a substitution" \
+  "$(nc $'echo "$(git commit\'@')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+allow_cmd "close parenthesis with a heredoc pending in a substitution fails open" \
+  "$(nc 'echo "$(cat <<EOF)"; git commit -m "@"')"
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+allow_cmd "git commit before an unterminated substitution keeps the fail-open rule" \
+  "$(nc 'git commit -m "@" $(')"
+allow_cmd "git commit before an unterminated heredoc keeps the fail-open rule" \
+  "$(nc 'git commit -m "@" <<EOF')"
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "unterminated arithmetic expansion after a git commit in a substitution" \
+  "$(nc 'echo "$(git commit -m "@")" $((1')" 'non-ASCII'
+
+# Redirections and parentheses: an output process substitution, a redirection
+# written directly after a word, a file descriptor before a heredoc operator,
+# descriptor duplication, here-strings, and parentheses inside a substitution.
+deny_cmd "git commit inside an output process substitution" \
+  "$(nc 'cat >(git commit -m "@")')" 'non-ASCII'
+deny_cmd "redirection written directly after the git commit subcommand" \
+  "$(nc 'git commit>/tmp/out -m "@"')" 'non-ASCII'
+deny_cmd "input redirection after a git commit with a non-ASCII byte" \
+  "$(nc 'git commit -m "@" </dev/null')" 'non-ASCII'
+deny_cmd "file descriptor before a heredoc operator is not a command word" \
+  "$(nc $'2<<EOF git commit -m "@"\nbody\nEOF')" 'non-ASCII'
+deny_cmd "output redirection and descriptor duplication before a git commit" \
+  "$(nc '>/tmp/o 2>&1 git commit -m "@"')" 'non-ASCII'
+deny_cmd "descriptor duplication with a leading ampersand before a git commit" \
+  "$(nc '>&2 git commit -m "@"')" 'non-ASCII'
+deny_cmd "here-string operator before a git commit" \
+  "$(nc 'cat <<< "it" ; git commit -m "@"')" 'non-ASCII'
+deny_cmd "here-string operator written directly after git" \
+  "$(nc 'git<<<x commit -m "@"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "subshell parentheses inside a substitution keep the substitution open" \
+  "$(nc 'echo "$( (cd x); git commit -m "@")"')" 'non-ASCII'
+
+# Global git options and gh options that a target check must step over, and
+# bare gh commands whose missing subcommand must not stop the scan.
+deny_cmd "git --no-pager before a commit with a non-ASCII byte" \
+  "$(nc 'git --no-pager commit -m "@"')" 'non-ASCII'
+deny_cmd "git --namespace with a separate value before a commit with a non-ASCII byte" \
+  "$(nc 'git --namespace n commit -m "@"')" 'non-ASCII'
+deny_cmd "gh --repo with an equals value before pr create with a non-ASCII byte" \
+  "$(nc 'gh --repo=o/r pr create --body "@"')" 'non-ASCII'
+deny_cmd "bare gh before a git commit does not stop the scan" \
+  "$(nc 'gh; git commit -m "@"')" 'non-ASCII'
+deny_cmd "gh pr with no verb before a git commit does not stop the scan" \
+  "$(nc 'gh pr; git commit -m "@"')" 'non-ASCII'
+
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"
 

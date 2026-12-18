@@ -22,11 +22,22 @@
 #   expect_stdout_grep   - required; newline list, every pattern must be
 #                           found in stdout via grep -qF. A 0-byte (empty)
 #                           file means no stdout assertions for this case.
-#
-# stderr is captured by the script under test but NOT asserted by this
-# runner (a later fixture will assert stderr warning content separately).
+#   expect_stderr_grep   - optional; newline list, every non-empty line must
+#                           be found in stderr via grep -qF. Absent file
+#                           means no stderr substring assertions.
+#   expect_stderr_empty  - optional; marker file. When present, stderr must
+#                           be 0 bytes. Its content is ignored. Absent file
+#                           means no stderr-emptiness assertion.
+#   expect_stdout_absent - optional; newline list, every non-empty line must
+#                           NOT be found in stdout via grep -qF. Absent file
+#                           means no negative stdout assertions.
+#   expect_stdout_exact  - optional; stdout must equal this file's content
+#                           exactly, after the usual command-substitution
+#                           trailing-newline stripping on both sides. Absent
+#                           file means no exact-stdout assertion.
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+unset CDPATH
+SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
 SCRIPT_UNDER_TEST="$SCRIPT_DIR/../first-action-audit.sh"
 FIXTURES_DIR="$SCRIPT_DIR/fixtures"
 
@@ -42,6 +53,10 @@ run_case() {
   local args_file="$case_dir/args"
   local expect_exit_file="$case_dir/expect_exit"
   local expect_stdout_grep_file="$case_dir/expect_stdout_grep"
+  local expect_stderr_grep_file="$case_dir/expect_stderr_grep"
+  local expect_stderr_empty_file="$case_dir/expect_stderr_empty"
+  local expect_stdout_absent_file="$case_dir/expect_stdout_absent"
+  local expect_stdout_exact_file="$case_dir/expect_stdout_exact"
 
   local ok=1
   local reasons=()
@@ -88,9 +103,23 @@ run_case() {
     invoke_args=("$input_file")
   fi
 
+  local err_file
+  err_file="$(mktemp)" || {
+    echo "FAIL: $name"
+    echo "  - mktemp failed for stderr capture"
+    fail=$((fail + 1))
+    return
+  }
+
   local actual_stdout actual_exit
-  actual_stdout="$(bash "$SCRIPT_UNDER_TEST" "${invoke_args[@]}" 2>/dev/null)"
+  actual_stdout="$(bash "$SCRIPT_UNDER_TEST" "${invoke_args[@]}" 2>"$err_file")"
   actual_exit=$?
+
+  local stderr_nonempty=0
+  [[ -s "$err_file" ]] && stderr_nonempty=1
+  local actual_stderr
+  actual_stderr="$(cat "$err_file")"
+  rm -f "$err_file"
 
   local expect_exit
   expect_exit="$(tr -d '[:space:]' <"$expect_exit_file")"
@@ -106,6 +135,40 @@ run_case() {
       reasons+=("stdout missing expected substring: $pattern (got [$actual_stdout])")
     fi
   done <"$expect_stdout_grep_file"
+
+  if [[ -f "$expect_stderr_grep_file" ]]; then
+    while IFS= read -r pattern; do
+      [[ -z "$pattern" ]] && continue
+      if ! grep -qF "$pattern" <<<"$actual_stderr"; then
+        ok=0
+        reasons+=("stderr missing expected substring: $pattern (got [$actual_stderr])")
+      fi
+    done <"$expect_stderr_grep_file"
+  fi
+
+  if [[ -f "$expect_stderr_empty_file" && "$stderr_nonempty" -eq 1 ]]; then
+    ok=0
+    reasons+=("stderr expected to be empty but has content: [$actual_stderr]")
+  fi
+
+  if [[ -f "$expect_stdout_absent_file" ]]; then
+    while IFS= read -r pattern; do
+      [[ -z "$pattern" ]] && continue
+      if grep -qF "$pattern" <<<"$actual_stdout"; then
+        ok=0
+        reasons+=("stdout contains forbidden substring: $pattern (got [$actual_stdout])")
+      fi
+    done <"$expect_stdout_absent_file"
+  fi
+
+  if [[ -f "$expect_stdout_exact_file" ]]; then
+    local expected_stdout
+    expected_stdout="$(cat "$expect_stdout_exact_file")"
+    if [[ "$actual_stdout" != "$expected_stdout" ]]; then
+      ok=0
+      reasons+=("stdout mismatch: expected [$expected_stdout] got [$actual_stdout]")
+    fi
+  fi
 
   if [[ "$ok" -eq 1 ]]; then
     echo "PASS: $name"

@@ -3,7 +3,7 @@
 #   hooks/outbound-hygiene-guard.sh  (PreToolUse, matcher Bash)
 #
 # Scope of this suite: the command text, and the body file named by
-# --body-file, --body-file=, -F or -F= (see the body-file rule in the design).
+# --body-file, --body-file=, -F or -F=.
 # Body-file cases are at the end of the file.
 #
 # MISSING-HOOK BEHAVIOR: when hooks/outbound-hygiene-guard.sh does not exist,
@@ -148,14 +148,19 @@ expect_allow_timed() {
   local t0 t1
   begin_case "$1"
   # EPOCHREALTIME is seconds.microseconds; dropping the dot gives microseconds.
-  t0="${EPOCHREALTIME/./}"
-  run_hook "$2" ""
-  t1="${EPOCHREALTIME/./}"
+  if [[ -z "${EPOCHREALTIME:-}" ]]; then
+    echo "NOTE: EPOCHREALTIME unset, timing check skipped"
+    run_hook "$2" ""
+  else
+    t0="${EPOCHREALTIME/./}"
+    run_hook "$2" ""
+    t1="${EPOCHREALTIME/./}"
+    if ((t1 - t0 >= 2000000)); then
+      reasons+=("hook call took $(((t1 - t0) / 1000)) ms: expected under 2000 ms")
+    fi
+  fi
   [[ "$rc" -eq 0 ]] || reasons+=("exit code: expected 0 got $rc")
   [[ -s "$tmp/stdout" ]] && reasons+=("stdout not empty: expected no output")
-  if ((t1 - t0 >= 2000000)); then
-    reasons+=("hook call took $(((t1 - t0) / 1000)) ms: expected under 2000 ms")
-  fi
   end_case
 }
 
@@ -612,6 +617,64 @@ expect_allow "--body-file '\$BODY' is literal, so a file named \$BODY in the pay
   "$(payload_cwd_for Bash "$LIT_DOLLAR_CMD" "$LIT_CWD")"
 expect_allow "--body-file ~/m.md is literal, so a ~ directory in the payload cwd is not read" \
   "$(payload_cwd_for Bash "$LIT_TILDE_CMD" "$LIT_CWD")"
+
+# Several body files in one command: every file is scanned, in any segment and
+# under either flag. The payload cwd holds a clean file and a dirty file.
+MULTI_CWD="$BD/multi"
+mkdir -p "$MULTI_CWD"
+printf 'clean body text\n' >"$MULTI_CWD/clean.md"
+printf 'caf%s\n' "$NA" >"$MULTI_CWD/dirty.md"
+expect_deny "dirty -F file in a later command after a clean -F commit is denied" \
+  "$(payload_cwd_for Bash 'git commit -F clean.md && gh pr create --title t -F dirty.md' "$MULTI_CWD")" \
+  'non-ASCII' 'source: body file'
+expect_deny "clean -F file then dirty -F file in one gh pr create is denied" \
+  "$(payload_cwd_for Bash 'gh pr create -F clean.md -F dirty.md' "$MULTI_CWD")" \
+  'non-ASCII' 'source: body file'
+expect_deny "dirty -F file then clean -F file in one gh pr create is denied" \
+  "$(payload_cwd_for Bash 'gh pr create -F dirty.md -F clean.md' "$MULTI_CWD")" \
+  'non-ASCII' 'source: body file'
+
+# A payload cwd whose directory name holds a non-ASCII byte, made with printf
+# octal escapes. The reason shows that byte as "?" and stays ASCII.
+NA_DIR="$BD/$(printf 'na\303\251dir')"
+mkdir -p "$NA_DIR"
+printf 'caf%s\n' "$NA" >"$NA_DIR/m.md"
+expect_deny "payload cwd with a non-ASCII byte in its name shows ? in the reason" \
+  "$(payload_cwd_for Bash 'gh pr create --body-file m.md' "$NA_DIR")" \
+  'non-ASCII' 'na??dir/m.md'
+
+# A file hit says the file holds the byte and that the fix runs in a separate
+# command. The retry shape writes the file and names it in one command, so the
+# reason must say the fix belongs in a separate command.
+expect_deny "file hit says the body file holds a non-ASCII byte" \
+  "$(payload_for Bash "gh pr create --title t --body-file $BD/na.md")" \
+  'non-ASCII' 'outbound body file holds a non-ASCII byte'
+expect_deny "file hit says the fix runs in a separate command" \
+  "$(payload_for Bash "gh pr create --title t --body-file $BD/na.md")" \
+  'non-ASCII' 'separate command'
+RETRY_CWD="$BD/retry"
+mkdir -p "$RETRY_CWD"
+printf 'caf%s\n' "$NA" >"$RETRY_CWD/dirty.md"
+RETRY_CMD="$(printf "cat > dirty.md <<'EOF'\nok\nEOF\ngh pr create --title t --body-file dirty.md")"
+expect_deny "retry shape names the body file source" \
+  "$(payload_cwd_for Bash "$RETRY_CMD" "$RETRY_CWD")" 'non-ASCII' 'source: body file'
+expect_deny "retry shape says the fix runs in a separate command" \
+  "$(payload_cwd_for Bash "$RETRY_CMD" "$RETRY_CWD")" 'non-ASCII' 'separate command'
+expect_deny "command text hit keeps the outbound command text wording" \
+  "$(payload_for Bash "git commit -m \"caf${NA}\"")" 'non-ASCII' 'outbound command text holds a'
+
+# A --body-file path with a command substitution in it: the scan cannot know
+# which file the command names, so it must not read a file in the payload cwd.
+# The payload cwd holds x/dirty.md with a non-ASCII byte.
+SUBST_CWD="$BD/subst"
+mkdir -p "$SUBST_CWD/x"
+printf 'caf%s\n' "$NA" >"$SUBST_CWD/x/dirty.md"
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+expect_allow "--body-file with a dollar-paren substitution before the name is not scanned" \
+  "$(payload_cwd_for Bash 'gh pr create --body-file "$(pwd)/dirty.md"' "$SUBST_CWD")"
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+expect_allow "--body-file with a backtick substitution before the name is not scanned" \
+  "$(payload_cwd_for Bash 'gh pr create --body-file "`pwd`/dirty.md"' "$SUBST_CWD")"
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

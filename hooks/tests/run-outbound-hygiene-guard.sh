@@ -537,8 +537,15 @@ run_in_dir "$BD/proc" expect_deny "relative --body-file path with no payload cwd
   "$PROC_PAYLOAD" 'non-ASCII' "na-proc.md"
 deny_cmd "--body-file symlink to a regular file with a non-ASCII byte" \
   "gh pr create --body-file $BD/link.md" 'non-ASCII'
-expect_deny "--body-file with a non-ASCII byte in its name shows the byte as ?" \
-  "$(payload_for Bash "gh pr create --body-file $BD/caf$NA.md")" 'non-ASCII' "caf??.md"
+deny_cmd "--body-file path holding a non-ASCII byte is denied by the command text scan" \
+  "gh pr create --body-file $BD/caf$NA.md" 'non-ASCII'
+# A file whose name holds a TAB. The command text stays ASCII (the path is in
+# double quotes), so only the file scan can deny it, and its reason must show
+# the TAB as "?".
+TAB_FILE="$BD/a$(printf '\t')b.md"
+printf 'x%s\n' "$NA" >"$TAB_FILE"
+expect_deny "--body-file path with a control byte shows ? in the reason" \
+  "$(payload_for Bash "gh pr create --body-file \"$TAB_FILE\"")" 'non-ASCII' "a?b.md"
 deny_cmd "--body-file of exactly 1048576 bytes with a non-ASCII byte inside" \
   "gh pr create --body-file $BD/exact.md" 'non-ASCII'
 

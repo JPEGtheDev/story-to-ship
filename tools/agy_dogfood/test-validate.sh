@@ -121,23 +121,78 @@ AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero() {
   assert_eq "$rc" "$expected_rc" "valid 43-skill custom_skills workspace"
 }
 
-AgyWorkspaceConfig_WithWrongSkillCount_ExitsNonZeroNamingSkillCount() {
-  # Arrange
-  local ws="${TMPROOT}/ws1b"
-  local out="${TMPROOT}/t1b_out"
-  local err="${TMPROOT}/t1b_err"
-  local expected_expected="43"
-  local expected_found="42"
+AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift() {
+  # Row a: skills/ holds 5 skills; entries resolve to subset_skills holding 3.
+  local ws_a="${TMPROOT}/ec_ws_a"
+  local out="${TMPROOT}/ec_out_a"
+  local err="${TMPROOT}/ec_err_a"
   local rc=0
-  create_valid_workspace "$ws" "skills" 42
+  create_valid_workspace "$ws_a" "skills" 5
+  populate_skills_dir "${ws_a}/subset_skills" 3
+  printf '{"entries":[{"path":"subset_skills"}]}\n' > "${ws_a}/.agents/skills.json"
 
-  # Act
-  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+  run_validate "$out" "$err" --workspace "$ws_a" --skip-diff || rc=$?
 
-  # Assert
-  assert_nonzero "$rc" "42-skill workspace"
-  assert_stderr_contains_fixed "$err" "$expected_expected" "42-skill workspace expected count"
-  assert_stderr_contains_fixed "$err" "$expected_found" "42-skill workspace actual count"
+  assert_nonzero "$rc" "subset entries with 5 skills in skills/"
+  assert_stderr_contains_fixed "$err" "expected 5 unique skills" "subset expected count from skills/"
+  assert_stderr_contains_fixed "$err" "found 3" "subset actual count"
+
+  # Row b: duplicate entries for the same directory count each skill once.
+  local ws_b="${TMPROOT}/ec_ws_b"
+  out="${TMPROOT}/ec_out_b"
+  err="${TMPROOT}/ec_err_b"
+  rc=0
+  create_valid_workspace "$ws_b" "skills" 5
+  printf '{"entries":[{"path":"skills"},{"path":"skills"}]}\n' > "${ws_b}/.agents/skills.json"
+
+  run_validate "$out" "$err" --workspace "$ws_b" --skip-diff || rc=$?
+
+  assert_eq "$rc" "0" "duplicate entries pointing at 5 skills"
+
+  # Row c: no skills/ in the workspace, so the count falls back to <repo>/skills.
+  local tree_c="${TMPROOT}/ec_tree_c"
+  local ws_c="${TMPROOT}/ec_ws_c"
+  local ws_c_empty="${TMPROOT}/ec_ws_c_empty"
+  out="${TMPROOT}/ec_out_c"
+  err="${TMPROOT}/ec_err_c"
+  rc=0
+  mkdir -p "${tree_c}/tools/agy_dogfood"
+  cp "$VALIDATE_SH" "${tree_c}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree_c}/tools/agy_dogfood/validate.sh"
+  populate_skills_dir "${tree_c}/skills" 5
+  create_valid_workspace "$ws_c" "custom_skills" 5
+
+  "${tree_c}/tools/agy_dogfood/validate.sh" --workspace "$ws_c" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  assert_eq "$rc" "0" "no skills/ in workspace, repo holds 5 skills"
+
+  # Row c (cont.): skills/ exists but holds no SKILL.md, so the same fallback applies.
+  out="${TMPROOT}/ec_out_c2"
+  err="${TMPROOT}/ec_err_c2"
+  rc=0
+  create_valid_workspace "$ws_c_empty" "custom_skills" 5
+  mkdir -p "${ws_c_empty}/skills"
+
+  "${tree_c}/tools/agy_dogfood/validate.sh" --workspace "$ws_c_empty" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  assert_eq "$rc" "0" "empty skills/ in workspace, repo holds 5 skills"
+
+  # Row d: repo holds zero skills, so the expected count is 0 and the run fails fast.
+  local tree_d="${TMPROOT}/ec_tree_d"
+  local ws_d="${TMPROOT}/ec_ws_d"
+  out="${TMPROOT}/ec_out_d"
+  err="${TMPROOT}/ec_err_d"
+  rc=0
+  mkdir -p "${tree_d}/tools/agy_dogfood" "${tree_d}/skills"
+  cp "$VALIDATE_SH" "${tree_d}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree_d}/tools/agy_dogfood/validate.sh"
+  create_valid_workspace "$ws_d" "custom_skills" 5
+
+  "${tree_d}/tools/agy_dogfood/validate.sh" --workspace "$ws_d" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  assert_nonzero "$rc" "repo with zero skills"
+  assert_stderr_contains_fixed "$err" "expected skill count" "zero expected count phrase"
+  assert_stderr_contains_ci "$err" "expected skill count.*(zero|0)" "zero expected count value"
 }
 
 AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing() {
@@ -457,7 +512,7 @@ run_case() {
 }
 
 run_case AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero
-run_case AgyWorkspaceConfig_WithWrongSkillCount_ExitsNonZeroNamingSkillCount
+run_case AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift
 run_case AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing
 run_case AgyWorkspaceConfig_WithMalformedSkillsJson_ExitsNonZeroNamingInvalidJson
 run_case AgyWorkspaceConfig_WithEmptySchemaOrEmptyEntries_ExitsNonZeroNamingSchema

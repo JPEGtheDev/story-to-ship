@@ -302,6 +302,64 @@ deny_cmd "env -u option argument before a git commit" \
 deny_cmd "timeout -s option argument before a git commit" \
   "$(nc 'timeout -s KILL 5 git commit -m "@"')" 'non-ASCII'
 
+# Unquoted substitutions in the words of a command: the outer command keeps
+# its words, and a target inside the substitution is still a target.
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "unquoted command substitution in the git -C value with a non-ASCII byte" \
+  "$(nc 'git -C $(git rev-parse --show-toplevel) commit -m "@"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "unquoted backtick substitution in the git -C value with a non-ASCII byte" \
+  "$(nc 'git -C `git rev-parse --show-toplevel` commit -m "@"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "unquoted command substitution in the gh -R value with a non-ASCII byte" \
+  "$(nc 'gh -R $(cat r) pr create --body "@"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "quoted command substitution in the git -C value with a non-ASCII byte" \
+  "$(nc 'git -C "$(pwd)" commit -m "@"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+allow_cmd "git commit after an unquoted command substitution argument of echo is an argument" \
+  "$(nc 'echo $(date) git commit -m "@"')"
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+allow_cmd "git commit after a backtick substitution argument of echo is an argument" \
+  "$(nc 'echo `date` git commit -m "@"')"
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "git commit inside an unquoted command substitution is a target" \
+  "$(nc 'echo $(git commit -m "@")')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "git commit inside an unquoted backtick substitution is a target" \
+  "$(nc 'echo `git commit -m "@"`')" 'non-ASCII'
+
+# Backtick substitutions inside double quotes, with and without a quoted
+# word before them.
+SQ="'"
+deny_cmd "git commit inside a backtick substitution inside double quotes" \
+  "$(nc "echo \"\`git commit -m ${SQ}@${SQ}\`\"")" 'non-ASCII'
+deny_cmd "git commit inside a backtick substitution after a quoted word" \
+  "$(nc "echo \"a\" \"\`git commit -m ${SQ}@${SQ}\`\"")" 'non-ASCII'
+
+# Parse error after a nested substitution: the target inside the substitution
+# is still denied.
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "git commit inside a substitution followed by an unterminated quote" \
+  "$(nc 'echo "$(git commit -m '"'"'@'"'"')" "never closed')" 'non-ASCII'
+
+# Global git options that take no value, and gh repo flags placed between the
+# subcommand and its verb.
+deny_cmd "git -P before a commit with a non-ASCII byte" \
+  "$(nc 'git -P commit -m "@"')" 'non-ASCII'
+deny_cmd "git --paginate before a commit with a non-ASCII byte" \
+  "$(nc 'git --paginate commit -m "@"')" 'non-ASCII'
+deny_cmd "git --bare before a commit with a non-ASCII byte" \
+  "$(nc 'git --bare commit -m "@"')" 'non-ASCII'
+deny_cmd "git --no-replace-objects before a commit with a non-ASCII byte" \
+  "$(nc 'git --no-replace-objects commit -m "@"')" 'non-ASCII'
+deny_cmd "git --exec-path with an equals value before a commit with a non-ASCII byte" \
+  "$(nc 'git --exec-path=/x commit -m "@"')" 'non-ASCII'
+deny_cmd "gh -R between pr and create with a non-ASCII byte" \
+  "$(nc 'gh pr -R o/r create --body "@"')" 'non-ASCII'
+deny_cmd "gh --repo between issue and comment with a non-ASCII byte" \
+  "$(nc 'gh issue --repo o/r comment 5 --body "@"')" 'non-ASCII'
+
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"
 

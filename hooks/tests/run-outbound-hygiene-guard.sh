@@ -165,23 +165,23 @@ deny_cmd() {
 }
 
 # Allow cases: exit 0, empty stdout.
-expect_allow "E4 tool_name Read with a non-ASCII command-like field" \
+expect_allow "tool_name Read with a non-ASCII command-like field" \
   "$(payload_for Read "git commit -m caf${NA}")"
 expect_allow "empty stdin fails open" ""
 expect_allow "malformed JSON fails open" '{"tool_name":"Bash",'
 expect_allow "JSON with no tool_input.command fails open" \
   '{"tool_name":"Bash","tool_input":{}}'
-allow_cmd "E1 git commit with a plain message" 'git commit -m "fix: handle empty input"'
-allow_cmd "E2 git commit --amend --no-edit" 'git commit --amend --no-edit'
-allow_cmd "E3 git status" 'git status'
+allow_cmd "git commit with a plain message" 'git commit -m "fix: handle empty input"'
+allow_cmd "git commit --amend --no-edit" 'git commit --amend --no-edit'
+allow_cmd "git status" 'git status'
 allow_cmd "git commit with no message text" 'git commit'
 allow_cmd "git commit -F with a path that does not exist" \
   "git commit -F $tmp/no-such-message.txt"
-allow_cmd "E9 echo mentions git commit with a non-ASCII byte" \
+allow_cmd "echo mentions git commit with a non-ASCII byte" \
   "echo \"git commit -m caf${NA}\""
-allow_cmd "E9 heredoc body mentions git commit with a non-ASCII byte" \
+allow_cmd "heredoc body mentions git commit with a non-ASCII byte" \
   "$(printf 'cat <<EOF\ngit commit -m caf%s\nEOF' "$NA")"
-allow_cmd "E15 a phrase that continues as a longer word is not banned" \
+allow_cmd "a phrase that continues as a longer word is not banned" \
   "git commit -m \"$W1 workaround\""
 allow_cmd "unterminated double quote with a non-ASCII byte fails open" \
   "git commit -m \"caf${NA}"
@@ -193,15 +193,15 @@ expect_allow "python3 missing from PATH fails open" \
   "$(payload_for Bash "git commit -m \"caf${NA}\"")" "$tmp/bin-nopy"
 
 # Deny cases: exit 0, deny JSON naming the class.
-deny_cmd "E5 cd && git commit with a non-ASCII byte" \
+deny_cmd "cd && git commit with a non-ASCII byte" \
   "cd /r && git commit -m \"caf${NA}\"" 'non-ASCII'
-deny_cmd "E6 sudo git -C commit with a non-ASCII byte" \
+deny_cmd "sudo git -C commit with a non-ASCII byte" \
   "sudo git -C /r commit -m \"caf${NA}\"" 'non-ASCII'
-deny_cmd "E7 FOO=1 timeout gh -R pr create with a non-ASCII byte" \
+deny_cmd "FOO=1 timeout gh -R pr create with a non-ASCII byte" \
   "FOO=1 timeout 5 gh -R o/r pr create --body \"caf${NA}\"" 'non-ASCII'
-deny_cmd "E8 git commit in a subshell with a non-ASCII byte" \
+deny_cmd "git commit in a subshell with a non-ASCII byte" \
   "(git commit -m \"caf${NA}\")" 'non-ASCII'
-deny_cmd "E8 git commit in a command substitution with a non-ASCII byte" \
+deny_cmd "git commit in a command substitution with a non-ASCII byte" \
   "echo \$(git commit -m \"caf${NA}\")" 'non-ASCII'
 deny_cmd "git -c k=v commit with a non-ASCII byte" \
   "git -c k=v commit -m \"caf${NA}\"" 'non-ASCII'
@@ -217,11 +217,11 @@ deny_cmd "separator ampersand before git commit with a non-ASCII byte" \
   "true & git commit -m \"caf${NA}\"" 'non-ASCII'
 deny_cmd "newline before git commit with a non-ASCII byte" \
   "$(printf 'true\ngit commit -m "caf%s"' "$NA")" 'non-ASCII'
-deny_cmd "E13 mixed-case first phrase in git commit" \
+deny_cmd "mixed-case first phrase in git commit" \
   "git commit -m \"$MIX_WORK\"" 'banned phrase'
-deny_cmd "E13 mixed-case second phrase in git commit" \
+deny_cmd "mixed-case second phrase in git commit" \
   "git commit -m \"$MIX_DOIT\"" 'banned phrase'
-deny_cmd "E14 second phrase with tab, two spaces and newline in gh issue comment" \
+deny_cmd "second phrase with tab, two spaces and newline in gh issue comment" \
   "gh issue comment 7 --body \"$WS_DOIT\"" 'banned phrase'
 deny_cmd "gh pr create with a non-ASCII byte in an inline body" \
   "gh pr create --title t --body \"caf${NA}\"" 'non-ASCII'

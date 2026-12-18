@@ -11,8 +11,16 @@ fail() {
 
 usage() {
   cat >&2 <<'EOF'
-Usage: validate.sh [--workspace <dir>] [--base-ref <ref>] [--skip-diff]
+Usage: validate.sh [--workspace <dir>] [--base-ref <ref>] [--skip-diff] [--expected-skills <N>]
+  --expected-skills <N>  overrides the derived expected skill count with a positive integer
 EOF
+}
+
+# Prints the value without leading zeros when it is a positive decimal integer; otherwise fails silently.
+normalize_expected_count() {
+  local raw="$1"
+  [[ "$raw" =~ ^[0-9]*[1-9][0-9]*$ ]] || return 1
+  printf '%s\n' "${raw#"${raw%%[!0]*}"}"
 }
 
 is_protected_path() {
@@ -69,6 +77,7 @@ resolve_expected_count() {
 
 check_skills_config() {
   local ws="$1"
+  local expected_override="$2"
   local skills_json="${ws}/.agents/skills.json"
 
   if [ ! -f "$skills_json" ]; then
@@ -105,14 +114,19 @@ check_skills_config() {
   done <<< "$entries_raw"
 
   local expected_count unique_count
-  expected_count=$(resolve_expected_count "$ws")
-  if [ "$expected_count" -eq 0 ]; then
-    fail "expected skill count resolved to 0 (no <skill>/SKILL.md found)"
+  if [ -n "$expected_override" ]; then
+    expected_count="$expected_override"
+  else
+    expected_count=$(resolve_expected_count "$ws")
+    if [ "$expected_count" -eq 0 ]; then
+      fail "expected skill count resolved to 0 (no <skill>/SKILL.md found)"
+    fi
   fi
 
   unique_count=$(count_unique_skills "${target_dirs[@]}")
 
-  if [ "$unique_count" -ne "$expected_count" ]; then
+  # String comparison: an override can be wider than any shell integer.
+  if [ "$unique_count" != "$expected_count" ]; then
     fail "expected ${expected_count} unique skills (<skill>/SKILL.md), found ${unique_count}"
   fi
 }
@@ -216,6 +230,9 @@ main() {
   local workspace=""
   local base_ref=""
   local skip_diff=0
+  local expected_given=0
+  local expected_raw=""
+  local expected_override=""
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -227,6 +244,12 @@ main() {
       --base-ref)
         [ "$#" -ge 2 ] || { usage; fail "--base-ref requires an argument"; }
         base_ref="$2"
+        shift 2
+        ;;
+      --expected-skills)
+        [ "$#" -ge 2 ] || { usage; fail "--expected-skills requires an argument"; }
+        expected_given=1
+        expected_raw="$2"
         shift 2
         ;;
       --skip-diff)
@@ -244,6 +267,11 @@ main() {
     esac
   done
 
+  if [ "$expected_given" -eq 1 ]; then
+    expected_override=$(normalize_expected_count "$expected_raw") ||
+      fail "invalid expected skill count: $(printf '%s' "$expected_raw" | LC_ALL=C tr -c '[:print:]' '?') (must be a positive integer)"
+  fi
+
   if [ -z "$workspace" ]; then
     workspace=$(resolve_default_workspace)
   elif [ -d "$workspace" ]; then
@@ -251,7 +279,7 @@ main() {
   fi
 
   check_no_symlinks "$workspace"
-  check_skills_config "$workspace"
+  check_skills_config "$workspace" "$expected_override"
   check_rules_file "$workspace"
 
   if [ "$skip_diff" -eq 0 ]; then

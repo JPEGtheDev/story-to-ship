@@ -630,15 +630,18 @@ case_skill_subagent() {
 }
 
 case_skill_invalid_session() {
-  begin_case "session_id a/b with Skill(honesty): nothing deleted; sess-1 count file and an outside sibling both remain"
+  begin_case "session_id a/b with Skill(honesty): nothing deleted; sess-1 count file, the state/.prompt-count-a/b file and an outside sibling all remain"
   local state="$CASE_TMP/state" outside="$CASE_TMP/outside"
   local file="$CASE_TMP/state/.prompt-count-sess-1" sibling="$CASE_TMP/outside/.prompt-count-x"
-  mkdir -p -- "$state" "$outside"
+  local traversed="$CASE_TMP/state/.prompt-count-a/b"
+  mkdir -p -- "$state" "$outside" "$CASE_TMP/state/.prompt-count-a"
   printf '3\n' >"$file"
   printf '5\n' >"$sibling"
+  printf '5\n' >"$traversed"
   run_prompt "$state" '{"session_id":"a/b","tool_name":"Skill","tool_input":{"skill":"honesty"}}' "$POST_HOOK"
   count_is "$file" 3
   count_is "$sibling" 5
+  count_is "$traversed" 5
   expect_silent "invalid-session skill call"
   end_case
 }
@@ -663,6 +666,22 @@ case_session_start_reset() {
   run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
   expect_silent "prompt 1"
   count_is "$file" 1
+  end_case
+}
+
+# case_session_start_invalid: a SessionStart whose session_id is "a/b" leaves
+# both the state/.prompt-count-a/b file and the sess-1 count file unchanged.
+case_session_start_invalid() {
+  begin_case "session start with session_id a/b: start hook leaves state/.prompt-count-a/b (5) and sess-1 count file (3) unchanged, exit 0"
+  local state="$CASE_TMP/state" file="$CASE_TMP/state/.prompt-count-sess-1"
+  local traversed="$CASE_TMP/state/.prompt-count-a/b"
+  mkdir -p -- "$state" "$CASE_TMP/state/.prompt-count-a"
+  printf '3\n' >"$file"
+  printf '5\n' >"$traversed"
+  run_prompt "$state" '{"session_id":"a/b","source":"startup"}' "$START_HOOK"
+  expect_exit0 "session start a/b"
+  count_is "$file" 3
+  count_is "$traversed" 5
   end_case
 }
 
@@ -711,15 +730,16 @@ case_fail_open_dir() {
 }
 
 case_fail_open_stdin() {
-  begin_case "fail open: malformed stdin 'not json' to the Skill and start hooks -> exit 0, no count file created"
-  local state="$CASE_TMP/state"
+  begin_case "fail open: malformed stdin 'not json' to the Skill and start hooks -> exit 0, count file holding 3 unchanged"
+  local state="$CASE_TMP/state" file="$CASE_TMP/state/.prompt-count-sess-1"
   mkdir -p -- "$state"
+  printf '3\n' >"$file"
   run_prompt "$state" "not json" "$POST_HOOK"
   expect_silent "skill call"
-  no_count_file_created
+  count_is "$file" 3
   run_prompt "$state" "not json" "$START_HOOK"
   expect_exit0 "session start"
-  no_count_file_created
+  count_is "$file" 3
   end_case
 }
 
@@ -784,6 +804,7 @@ case_session_start_reset "source resume" '{"session_id":"sess-1","source":"resum
 case_session_start_reset "source compact" '{"session_id":"sess-1","source":"compact"}'
 case_session_start_reset "source clear" '{"session_id":"sess-1","source":"clear"}'
 case_session_start_reset "no source key" '{"session_id":"sess-1"}'
+case_session_start_invalid
 case_subagent_isolation
 case_fail_open_absent
 case_fail_open_dir

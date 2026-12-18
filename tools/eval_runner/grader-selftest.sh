@@ -20,6 +20,7 @@ repo_root="$(cd -P -- "$script_dir/../.." && pwd)"
 PYTHONPATH="$repo_root"
 export PYTHONPATH
 
-# Replace the cwd entry that python puts first on sys.path with the repo root, so a caller's
-# cwd can never shadow the repo's tools package or the standard library.
-exec python3 -B -c 'import runpy, sys; sys.path[0] = sys.argv[1]; del sys.argv[1]; runpy.run_module("tools.eval_runner.grader_selftest", run_name="__main__", alter_sys=True)' "$repo_root" "$@"
+# Replace the cwd entry that python puts first on sys.path with the repo root before importing
+# anything but the built-in sys module, so a caller's cwd cannot shadow the repo's tools package
+# or the standard library.
+exec python3 -B -c 'import sys; sys.path[0] = sys.argv[1]; del sys.argv[1]; import runpy; runpy.run_module("tools.eval_runner.grader_selftest", run_name="__main__", alter_sys=True)' "$repo_root" "$@"

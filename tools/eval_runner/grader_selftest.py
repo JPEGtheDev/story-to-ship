@@ -217,6 +217,9 @@ def _explicit_targets(
         except SelfTestError as exc:
             errors.append(str(exc))
             continue
+        except OSError as exc:
+            errors.append(f"cannot read --grader {raw}: {exc}")
+            continue
         if _matches_case(target.grader_path.parent.parent, patterns):
             chosen.setdefault(str(target.grader_path), target)
     return list(chosen.values()), errors
@@ -549,8 +552,23 @@ def _silence_stdout() -> None:
             os.dup2(null_fd, sys.stdout.fileno())
         finally:
             os.close(null_fd)
-    except (OSError, ValueError):
+    except (AttributeError, OSError, ValueError):
         pass
+
+
+def _write_stdout(text: str) -> bool:
+    """Write text to stdout and flush it; on any failure, report on stderr and return False."""
+    try:
+        stream = sys.stdout
+        if stream is None or stream.closed:
+            raise OSError("stdout is not open")
+        stream.write(text)
+        stream.flush()
+    except OSError as exc:
+        _silence_stdout()
+        _write_stderr(f"{PROGRAM}: cannot write stdout: {exc}")
+        return False
+    return True
 
 
 def emit(report: Report, as_json: bool) -> int:
@@ -558,27 +576,23 @@ def emit(report: Report, as_json: bool) -> int:
     code = exit_code_for(report)
     for error in report.errors:
         _write_stderr(f"{PROGRAM}: {error}")
-    try:
-        if as_json:
-            sys.stdout.write(render_json(report, code))
-        else:
-            for line in render_text(report):
-                sys.stdout.write(line + "\n")
-        sys.stdout.flush()
-    except OSError as exc:
-        _silence_stdout()
-        _write_stderr(f"{PROGRAM}: cannot write stdout: {exc}")
+    if as_json:
+        text = render_json(report, code)
+    else:
+        text = "".join(line + "\n" for line in render_text(report))
+    if not _write_stdout(text):
         return EXIT_INVALID
     return code
 
 
 def _usage_failure(parser: argparse.ArgumentParser, argv: Sequence[str], message: str) -> int:
     """Report a bad command line: usage and diagnostic on stderr, JSON on stdout if asked."""
-    sys.stderr.write(parser.format_usage())
-    sys.stderr.write(f"{PROGRAM}: error: {_ascii(message)}\n")
+    for line in parser.format_usage().splitlines():
+        _write_stderr(line)
+    _write_stderr(f"{PROGRAM}: error: {message}")
     if "--json" in argv:
         report = Report(errors=[message])
-        sys.stdout.write(render_json(report, EXIT_INVALID))
+        _write_stdout(render_json(report, EXIT_INVALID))
     return EXIT_INVALID
 
 

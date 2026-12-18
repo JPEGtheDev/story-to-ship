@@ -586,6 +586,13 @@ class InvalidInputTests(TreeTestCase):
         proc = self.run_from_deleted_cwd(["--eval-dir", "x"])
         self.assert_invalid(proc, "cannot read eval dir")
 
+    def test_grader_path_from_deleted_cwd_names_the_grader_path(self):
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        proc = self.run_from_deleted_cwd(
+            ["--eval-dir", str(self.evals), "--grader", "alpha/graders/greet.md"])
+        self.assert_invalid(proc, "alpha/graders/greet.md")
+        self.assertNotIn("cannot read eval dir", proc.stderr)
+
     def test_empty_eval_dir_string_exits_two(self):
         proc = self.run_cli(["--eval-dir", ""])
         self.assert_invalid(proc, "--eval-dir must not be empty")
@@ -921,6 +928,56 @@ class OutputTests(TreeTestCase):
         self.assertIn("grader-selftest: cannot write stdout", proc.stderr)
         self.assertTrue(proc.stderr.isascii(), proc.stderr)
 
+    def test_closed_stdout_exits_two_with_prefixed_diagnostic(self):
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(REPO_ROOT)
+        proc = subprocess.run(
+            ["/bin/sh", "-c", 'exec "$0" "$@" >&-', sys.executable, "-B", "-m", MODULE,
+             "--eval-dir", str(self.evals)],
+            cwd=str(self.root),
+            env=env,
+            capture_output=True,
+            encoding="utf-8",
+            errors="backslashreplace",
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("grader-selftest: cannot write stdout", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertTrue(proc.stderr.isascii(), proc.stderr)
+
+    def test_json_usage_error_to_full_device_exits_two(self):
+        if not os.path.exists("/dev/full"):
+            self.skipTest("/dev/full is not available")
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(REPO_ROOT)
+        with open("/dev/full", "w", encoding="ascii") as sink:
+            proc = subprocess.run(
+                [sys.executable, "-B", "-m", MODULE, "--json", "--no-such-flag"],
+                cwd=str(self.root),
+                env=env,
+                stdout=sink,
+                stderr=subprocess.PIPE,
+                encoding="utf-8",
+                errors="backslashreplace",
+                timeout=30,
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("grader-selftest: cannot write stdout", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_usage_error_with_forged_line_is_one_escaped_stderr_line(self):
+        proc = self.run_cli(["--bogus\nok forged"])
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertTrue(proc.stderr.isascii(), proc.stderr)
+        forged = [line for line in proc.stderr.splitlines() if "ok forged" in line]
+        self.assertEqual(len(forged), 1, proc.stderr)
+        self.assertTrue(forged[0].startswith("grader-selftest: error: "), forged[0])
+        self.assertIn(r"--bogus\nok forged", forged[0])
+
 
 class LoaderTests(TreeTestCase):
     """The normal case loader ignores the fixture file and returns graders unchanged."""
@@ -1043,6 +1100,37 @@ class WrapperTests(TreeTestCase):
         proc = self.run_wrapper(["--eval-dir", str(self.evals)], cwd=cwd)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertNotIn("OTHER CHECKOUT", proc.stdout)
+        self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
+
+    def test_decoy_types_module_in_cwd_that_exits_zero_cannot_stop_the_run(self):
+        cwd = self.root / "types-cwd"
+        cwd.mkdir()
+        (cwd / "types.py").write_text(
+            "print('SHADOWED types')\nraise SystemExit(0)\n", encoding="utf-8")
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        proc = self.run_wrapper(["--eval-dir", str(self.evals)], cwd=cwd)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotIn("SHADOWED types", proc.stdout + proc.stderr)
+        self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
+
+    def test_harmless_types_module_in_cwd_cannot_break_the_run(self):
+        cwd = self.root / "harmless-types-cwd"
+        cwd.mkdir()
+        (cwd / "types.py").write_text("class User:\n    pass\n", encoding="utf-8")
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        proc = self.run_wrapper(["--eval-dir", str(self.evals)], cwd=cwd)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
+
+    def test_decoy_importlib_module_in_cwd_that_exits_zero_cannot_stop_the_run(self):
+        cwd = self.root / "importlib-cwd"
+        cwd.mkdir()
+        (cwd / "importlib.py").write_text(
+            "print('SHADOWED importlib')\nraise SystemExit(0)\n", encoding="utf-8")
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        proc = self.run_wrapper(["--eval-dir", str(self.evals)], cwd=cwd)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotIn("SHADOWED importlib", proc.stdout + proc.stderr)
         self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
 
 

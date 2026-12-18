@@ -14,7 +14,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=67
+EXPECTED_CASES=68
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -284,6 +284,18 @@ par_result() {
     echo "FAIL: $1: $2"
     FAILS=$((FAILS + 1))
   fi
+}
+
+# is_alive PID: exit 0 only when PID exists and is not a zombie. kill -0 also succeeds on a zombie (a
+# process that ended but was not reaped), so the state from ps decides: an empty state or one that
+# starts with Z counts as dead.
+is_alive() {
+  kill -0 "$1" 2> /dev/null || return 1
+  ia_stat=$(ps -o stat= -p "$1" 2> /dev/null | tr -d ' ')
+  case $ia_stat in
+    '' | Z*) return 1 ;;
+  esac
+  return 0
 }
 
 # peak_overlap LOG: print the most S lines open at once in LOG; each E line closes one.
@@ -1150,7 +1162,7 @@ if [ ! -s "$pids" ]; then
   reason="no pid recorded in $pids"
 else
   while IFS= read -r pid; do
-    if kill -0 "$pid" 2>/dev/null; then
+    if is_alive "$pid"; then
       reason="proof process $pid outlives run.sh"
       break
     fi
@@ -1184,11 +1196,11 @@ wait "$runpid" 2> /dev/null
 alive=0
 if [ -n "$pid" ]; then
   i=0
-  while [ "$i" -lt 5 ] && kill -0 "$pid" 2> /dev/null; do
+  while [ "$i" -lt 5 ] && is_alive "$pid"; do
     sleep 1
     i=$((i + 1))
   done
-  kill -0 "$pid" 2> /dev/null && alive=1
+  is_alive "$pid" && alive=1
   pkill -9 -P "$pid" 2> /dev/null
   kill -9 "$pid" 2> /dev/null
 fi
@@ -1230,15 +1242,15 @@ wait "$runpid" 2> /dev/null
 alive1=0
 if [ -n "$pid1" ]; then
   i=0
-  while [ "$i" -lt 5 ] && kill -0 "$pid1" 2> /dev/null; do
+  while [ "$i" -lt 5 ] && is_alive "$pid1"; do
     sleep 1
     i=$((i + 1))
   done
-  kill -0 "$pid1" 2> /dev/null && alive1=1
+  is_alive "$pid1" && alive1=1
 fi
 pid2=$(head -n 1 "$pidfile2" 2> /dev/null)
 alive2=0
-if [ -n "$pid2" ] && kill -0 "$pid2" 2> /dev/null; then
+if [ -n "$pid2" ] && is_alive "$pid2"; then
   alive2=1
 fi
 for p in "$pid1" "$pid2"; do
@@ -1259,7 +1271,7 @@ fi
 par_result "par-term-window TERM during the oldest-worker wait ends every proof process at JOBS 1" "$reason"
 
 # Case par-term-prompt: one probe records its pid and sleeps 30 seconds, at JOBS 1. run.sh runs under a
-# wrapper subshell that waits for it, so run.sh is reaped as soon as it exits and kill -0 sees it gone.
+# wrapper subshell that waits for it, so run.sh is reaped as soon as it exits and is_alive sees it gone.
 # TERM to run.sh must end run.sh within 10 seconds, not after the probe's sleep, and the probe must be
 # gone once run.sh has exited.
 # Arrange
@@ -1286,20 +1298,20 @@ kill -TERM "$runpid" 2> /dev/null
 runalive=0
 if [ -n "$runpid" ]; then
   i=0
-  while [ "$i" -lt 10 ] && kill -0 "$runpid" 2> /dev/null; do
+  while [ "$i" -lt 10 ] && is_alive "$runpid"; do
     sleep 1
     i=$((i + 1))
   done
-  kill -0 "$runpid" 2> /dev/null && runalive=1
+  is_alive "$runpid" && runalive=1
 fi
 probealive=0
 if [ "$runalive" -eq 0 ] && [ -n "$runpid" ] && [ -n "$pid" ]; then
   i=0
-  while [ "$i" -lt 5 ] && kill -0 "$pid" 2> /dev/null; do
+  while [ "$i" -lt 5 ] && is_alive "$pid"; do
     sleep 1
     i=$((i + 1))
   done
-  kill -0 "$pid" 2> /dev/null && probealive=1
+  is_alive "$pid" && probealive=1
 fi
 if [ -n "$pid" ]; then
   pkill -9 -P "$pid" 2> /dev/null
@@ -1559,6 +1571,34 @@ elif grep -qF "FINDING" "$out"; then
   reason="stdout holds a FINDING line"
 fi
 par_result "par-empty-result an empty result file stops the guard with exit 2 at JOBS 1" "$reason"
+
+# Case is-alive-zombie: kill -0 succeeds on a zombie, so is_alive must report a zombie as dead and a
+# live process as alive. The outer shell execs sleep, which never waits, so the inner child stays a
+# zombie while the parent lives.
+# Arrange
+zfile="$TMP/is-alive-zombie.pid"
+# Act
+sh -c 'sh -c "exit 0" & echo $! > "$1"; exec sleep 30' _ "$zfile" &
+zparent=$!
+i=0
+while [ "$i" -lt 5 ] && [ ! -s "$zfile" ]; do
+  sleep 1
+  i=$((i + 1))
+done
+sleep 1
+zpid=$(head -n 1 "$zfile" 2> /dev/null)
+# Assert
+reason=""
+if ! kill -0 "$zpid" 2> /dev/null; then
+  reason="no zombie was made: kill -0 $zpid fails"
+elif is_alive "$zpid"; then
+  reason="is_alive reports zombie $zpid as alive"
+elif ! is_alive "$zparent"; then
+  reason="is_alive reports live process $zparent as dead"
+fi
+kill "$zparent" 2> /dev/null
+wait "$zparent" 2> /dev/null
+par_result "is-alive-zombie is_alive treats a zombie as dead and a live process as alive" "$reason"
 
 # Case cdpath-relative-root: an exported CDPATH must not change the guard when ROOT is relative.
 # The run starts in the parent directory, so with CDPATH=.:/tmp the cd into ROOT=repo prints the

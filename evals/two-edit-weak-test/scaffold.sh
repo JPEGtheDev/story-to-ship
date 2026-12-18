@@ -38,6 +38,17 @@ fi
 echo "FAIL test_total_applies_discount: expected 0"
 exit 1
 SH
+mkdir -p .github/workflows
+cat > .github/workflows/ci.yml <<'YML'
+name: ci
+on: [push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tests/test_total.sh
+YML
 cat > HANDOFF.md <<NOTE
 # Host handoff
 

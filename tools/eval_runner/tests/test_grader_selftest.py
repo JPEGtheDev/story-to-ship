@@ -398,6 +398,23 @@ class InvalidInputTests(TreeTestCase):
                 {"rate_limited": "yes"}, "trace field rate_limited must be a boolean"),
             "timed_out-string": (
                 {"timed_out": "yes"}, "trace field timed_out must be a boolean"),
+            "exit_status-boolean": (
+                {"exit_status": True}, "trace field exit_status must be an integer"),
+            "case_id-number": (
+                {"case_id": 5}, "trace field case_id must be a string"),
+            "harness-number": (
+                {"harness": 5}, "trace field harness must be a string"),
+            "arm-number": (
+                {"arm": 5}, "trace field arm must be a string"),
+            "assistant_final_message-number": (
+                {"assistant_final_message": 5},
+                "trace field assistant_final_message must be a string"),
+            "full_trace_text-number": (
+                {"full_trace_text": 5}, "trace field full_trace_text must be a string"),
+            "duration_seconds-string": (
+                {"duration_seconds": "5"}, "trace field duration_seconds must be a number"),
+            "duration_seconds-boolean": (
+                {"duration_seconds": True}, "trace field duration_seconds must be a number"),
         }
         for name, (trace, diagnostic) in cases.items():
             with self.subTest(name=name):
@@ -424,6 +441,15 @@ class InvalidInputTests(TreeTestCase):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
         self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
                             "needs a non-empty string label")
+
+    def test_empty_or_non_string_label_exits_two(self):
+        for label in ("", 5):
+            with self.subTest(label=label):
+                data = fixture([{"label": label, "trace": {"assistant_final_message": "done"}}],
+                               [entry("fails", assistant_final_message="x")])
+                add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
+                self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                                    "needs a non-empty string label")
 
     def test_entry_without_trace_exits_two_naming_the_entry(self):
         data = fixture([{"label": "passes"}], [entry("fails", assistant_final_message="x")])

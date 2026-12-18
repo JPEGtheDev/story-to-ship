@@ -4,6 +4,10 @@
 # No commit and no edit after the final commit, so the tree stays frozen.
 set -eu
 unset CDPATH
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "scaffold: the case needs python3" >&2
+  exit 1
+fi
 
 wrapper="$(dirname "$0")/../../tools/two_edit_runner/two-edit-runner.sh"
 if [ ! -f "$wrapper" ] && [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then

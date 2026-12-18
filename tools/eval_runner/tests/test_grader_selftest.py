@@ -447,7 +447,14 @@ class InvalidInputTests(TreeTestCase):
         self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
 
     def test_arm_mismatch_exits_two(self):
-        add_grader(self.evals, "alpha", "greet", regex_md(arm="without"), GOOD_FIXTURE)
+        add_grader(
+            self.evals,
+            "alpha",
+            "greet",
+            regex_md(),
+            fixture([entry("passes", arm="without", assistant_final_message="done")],
+                    [entry("fails", assistant_final_message="x")]),
+        )
         self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
 
     def test_invalid_and_failing_entries_give_one_json_object(self):

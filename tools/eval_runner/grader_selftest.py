@@ -550,9 +550,14 @@ def _write_stderr(text: str) -> None:
 def _silence_stdout() -> None:
     """Point stdout at the null device so a buffered remainder cannot fail at shutdown."""
     try:
+        target_fd = sys.stdout.fileno()
         null_fd = os.open(os.devnull, os.O_WRONLY)
+        # When fd 1 was closed, the null device opened onto that same number; it already
+        # points at the null device, so closing it would close stdout a second time.
+        if null_fd == target_fd:
+            return
         try:
-            os.dup2(null_fd, sys.stdout.fileno())
+            os.dup2(null_fd, target_fd)
         finally:
             os.close(null_fd)
     except (AttributeError, OSError, ValueError):

@@ -441,6 +441,25 @@ class InvalidInputTests(TreeTestCase):
                 self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
                                     "trace field workspace_snapshot must map names to string files")
 
+    def test_valid_workspace_snapshot_feeds_a_source_file_grader(self):
+        grader_md = (
+            "---\n"
+            "type: regex\n"
+            "pattern: 'hello'\n"
+            "match: contains\n"
+            "target: {source: file, path: greet.sh}\n"
+            "---\n\n"
+            "Behavior: the snapshotted greet.sh script prints hello.\n"
+        )
+        data = fixture(
+            [entry("says-hello", workspace_snapshot={"files": {"greet.sh": "echo hello"}})],
+            [entry("says-bye", workspace_snapshot={"files": {"greet.sh": "echo bye"}})],
+        )
+        add_grader(self.evals, "alpha", "greet", grader_md, data)
+        proc = self.run_cli(["--eval-dir", str(self.evals)])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
+
     def test_schema_version_wrong_or_missing_exits_two(self):
         cases = {
             "version-two": {"schema_version": "2"},
@@ -526,6 +545,23 @@ class InvalidInputTests(TreeTestCase):
         for line in err.getvalue().splitlines():
             if line.strip():
                 self.assertTrue(line.startswith("grader-selftest: "), line)
+
+    def test_closed_descriptor_one_with_open_sys_stdout_exits_two_quietly(self):
+        # sys.stdout stays a live object while fd 1 is closed, so the write fails
+        # and the shutdown flush must not hit the closed descriptor again.
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        script = (
+            "import os, sys\n"
+            "sys.path.insert(0, sys.argv[1])\n"
+            "import tools.eval_runner.grader_selftest as gs\n"
+            "os.close(1)\n"
+            "sys.exit(gs.main(['--eval-dir', sys.argv[2]]))\n"
+        )
+        env = child_env({"PYTHONPATH": str(REPO_ROOT)})
+        argv = [sys.executable, "-B", "-c", script, str(REPO_ROOT), str(self.evals)]
+        proc = run_child(argv, self.root, env)
+        self.assert_invalid(proc, "cannot write stdout")
+        self.assertNotIn("Exception ignored", proc.stderr)
 
     def test_invalid_and_failing_entries_give_one_json_object(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD,
@@ -733,6 +769,7 @@ class DiscoveryTests(TreeTestCase):
                     [entry("decoy-must-fail", assistant_final_message="nothing")]),
         )
         proc = self.run_cli([])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         output = proc.stdout + proc.stderr
         self.assertIn(str(REPO_ROOT / "evals"), output)
         self.assertNotIn(str(decoy), output)
@@ -797,6 +834,7 @@ class DiscoveryTests(TreeTestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
         proc = self.run_cli(["--eval-dir", str(self.evals)])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
 
     def test_grader_option_limits_discovery_to_named_graders(self):

@@ -452,6 +452,9 @@ deny_cmd "here-string operator written directly after git" \
 # shellcheck disable=SC2016 # the command text is single-quoted on purpose
 deny_cmd "subshell parentheses inside a substitution keep the substitution open" \
   "$(nc 'echo "$( (cd x); git commit -m "@")"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+allow_cmd "subshell parentheses closed inside a substitution leave git commit an argument" \
+  "$(nc 'echo $( (true) ) git commit -m "@"')"
 
 # Global git options and gh options that a target check must step over, and
 # bare gh commands whose missing subcommand must not stop the scan.

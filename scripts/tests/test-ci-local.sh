@@ -8,7 +8,7 @@
 
 EXPECTED_CASES=13
 
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE CDPATH
 SH_BIN=$(command -v sh)
 TAB=$(printf '\t')
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -105,8 +105,12 @@ run_case() {
   : > "$TMP/$rc_name.err"
   # CASE_CDPATH, when set by the caller, is exported to the run as CDPATH; it is empty by default.
   (
-    cd "$rc_dir" && env PATH="$TMP/shims:$PATH" LOG="$TMP/$rc_name.log" SHIM_FAIL="$rc_fail" \
-      ${CASE_CDPATH:+CDPATH=$CASE_CDPATH} \
+    cd "$rc_dir" || exit 1
+    if [ -n "$CASE_CDPATH" ]; then
+      CDPATH=$CASE_CDPATH
+      export CDPATH
+    fi
+    env PATH="$TMP/shims:$PATH" LOG="$TMP/$rc_name.log" SHIM_FAIL="$rc_fail" \
       "$SH_BIN" "$rc_script" "$@" > "$TMP/$rc_name.out" 2> "$TMP/$rc_name.err"
   )
   printf '%s\n' "$?" > "$TMP/$rc_name.rc"

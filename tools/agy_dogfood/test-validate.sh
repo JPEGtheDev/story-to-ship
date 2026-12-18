@@ -696,9 +696,9 @@ AgyValidatorFiles_ContainNoHardcodedSkillCount_Literal() {
 
 AgyWorkspaceConfig_WithMatchingFiveSkillWorkspace_ExitsZero() {
   # Arrange
-  local ws="${TMPROOT}/ac1_ws"
-  local out="${TMPROOT}/ac1_out"
-  local err="${TMPROOT}/ac1_err"
+  local ws="${TMPROOT}/five_ws"
+  local out="${TMPROOT}/five_out"
+  local err="${TMPROOT}/five_err"
   local rc=0
   create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
 

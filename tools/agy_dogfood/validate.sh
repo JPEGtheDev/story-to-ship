@@ -2,6 +2,8 @@
 # Validate Antigravity workspace configuration and protected-path diff invariants.
 set -euo pipefail
 
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
 fail() {
   printf 'ERROR: %s\n' "$*" >&2
   exit 1
@@ -30,13 +32,36 @@ git_in() {
 }
 
 resolve_default_workspace() {
-  local script_dir
-  script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-  if git_in "$script_dir" rev-parse --show-toplevel >/dev/null 2>&1; then
-    git_in "$script_dir" rev-parse --show-toplevel
+  if git_in "$SCRIPT_DIR" rev-parse --show-toplevel >/dev/null 2>&1; then
+    git_in "$SCRIPT_DIR" rev-parse --show-toplevel
   else
-    (cd "${script_dir}/../.." && pwd)
+    (cd "${SCRIPT_DIR}/../.." && pwd)
   fi
+}
+
+# Prints the number of unique canonical <dir>/*/SKILL.md files across the given directories.
+count_unique_skills() {
+  local dir skill_md
+  for dir in "$@"; do
+    for skill_md in "${dir}"/*/SKILL.md; do
+      if [ -f "$skill_md" ]; then
+        readlink -f "$skill_md"
+      fi
+    done
+  done | sort -u | wc -l | tr -d '[:space:]'
+}
+
+# Prints the expected skill count: <ws>/skills when it holds a skill, else <repo>/skills.
+resolve_expected_count() {
+  local ws="$1"
+  local ws_count repo_root
+  ws_count=$(count_unique_skills "${ws}/skills")
+  if [ "$ws_count" -gt 0 ]; then
+    printf '%s\n' "$ws_count"
+    return 0
+  fi
+  repo_root=$(cd "${SCRIPT_DIR}/../.." && pwd)
+  count_unique_skills "${repo_root}/skills"
 }
 
 check_skills_config() {
@@ -59,11 +84,10 @@ check_skills_config() {
     fail "invalid schema in ${skills_json}: .entries must be a non-empty array of objects with non-empty string .path"
   fi
 
-  local entries_raw entry_path target_dir skill_md canon_md
-  local -a skill_files=()
+  local entries_raw entry_path target_dir
+  local -a target_dirs=()
   entries_raw=$(jq -r '.entries[].path' "$skills_json")
 
-  shopt -s nullglob
   while IFS= read -r entry_path; do
     [ -z "$entry_path" ] && continue
     if [[ "$entry_path" == /* ]]; then
@@ -72,25 +96,21 @@ check_skills_config() {
       target_dir="${ws}/${entry_path}"
     fi
     if [ ! -d "$target_dir" ]; then
-      shopt -u nullglob
       fail "missing target directory: ${target_dir}"
     fi
-    for skill_md in "${target_dir}"/*/SKILL.md; do
-      if [ -f "$skill_md" ]; then
-        canon_md=$(readlink -f "$skill_md")
-        skill_files+=("$canon_md")
-      fi
-    done
+    target_dirs+=("$target_dir")
   done <<< "$entries_raw"
-  shopt -u nullglob
 
-  local unique_count=0
-  if [ "${#skill_files[@]}" -gt 0 ]; then
-    unique_count=$(printf '%s\n' "${skill_files[@]}" | sort -u | wc -l | tr -d '[:space:]')
+  local expected_count unique_count
+  expected_count=$(resolve_expected_count "$ws")
+  if [ "$expected_count" -eq 0 ]; then
+    fail "expected skill count resolved to 0 (no <skill>/SKILL.md found)"
   fi
 
-  if [ "$unique_count" -ne 43 ]; then
-    fail "expected 43 unique skills (<skill>/SKILL.md), found ${unique_count}"
+  unique_count=$(count_unique_skills "${target_dirs[@]}")
+
+  if [ "$unique_count" -ne "$expected_count" ]; then
+    fail "expected ${expected_count} unique skills (<skill>/SKILL.md), found ${unique_count}"
   fi
 }
 

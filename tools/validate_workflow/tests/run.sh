@@ -8,6 +8,8 @@
 # Exit: 0 only when every case ran and passed; 1 on any failed case or a wrong
 # case count; 2 when the temporary directory cannot be made.
 
+# An exported CDPATH makes cd print the directory, which corrupts the captures below.
+unset CDPATH
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)
 RUN="$REPO/tools/validate_workflow/run.sh"

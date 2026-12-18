@@ -16,6 +16,8 @@
 
 PYTHONDONTWRITEBYTECODE=1
 export PYTHONDONTWRITEBYTECODE
+# An exported CDPATH makes cd print its target, which would corrupt the SCRIPT_DIR and ROOT captures.
+unset CDPATH
 
 usage_text='usage: sh scripts/ci-local.sh [--with-guard] [--help]'
 WITH_GUARD=0

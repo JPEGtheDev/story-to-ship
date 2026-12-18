@@ -6,7 +6,7 @@
 # Output: one PASS or FAIL line per case, then CASES RUN: n; FAILED: m.
 # Exit: 1 when a case failed or the case count differs from EXPECTED_CASES, else 0.
 
-EXPECTED_CASES=12
+EXPECTED_CASES=13
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 SH_BIN=$(command -v sh)
@@ -103,8 +103,10 @@ run_case() {
   : > "$TMP/$rc_name.log"
   : > "$TMP/$rc_name.out"
   : > "$TMP/$rc_name.err"
+  # CASE_CDPATH, when set by the caller, is exported to the run as CDPATH; it is empty by default.
   (
     cd "$rc_dir" && env PATH="$TMP/shims:$PATH" LOG="$TMP/$rc_name.log" SHIM_FAIL="$rc_fail" \
+      ${CASE_CDPATH:+CDPATH=$CASE_CDPATH} \
       "$SH_BIN" "$rc_script" "$@" > "$TMP/$rc_name.out" 2> "$TMP/$rc_name.err"
   )
   printf '%s\n' "$?" > "$TMP/$rc_name.rc"
@@ -220,6 +222,17 @@ case_missing_step() {
   record "missing-step-exits-2-before-running" "$rs"
 }
 
+case_cdpath_exported() {
+  # Arrange: the run is the cdpath run of the fixture with CDPATH exported.
+  rs=""
+  # Act: the saved status and RAN lines come from that run.
+  ran_lines "$TMP/cdpath.log" > "$TMP/cdpath.ran"
+  # Assert: exit 0 and the same RAN lines as the plain default run.
+  [ "$(rc_of cdpath)" = 0 ] || rs=$(append "$rs" "exit $(rc_of cdpath), expected 0")
+  cmp -s "$TMP/exp_default.ran" "$TMP/cdpath.ran" || rs=$(append "$rs" "RAN lines with CDPATH exported differ from the default run")
+  record "cdpath-exported" "$rs"
+}
+
 case_bytecode() {
   rs=""
   grep -qxF "BYTECODE=1" "$TMP/default.log" || rs=$(append "$rs" "no BYTECODE=1 line in the default run LOG")
@@ -308,6 +321,10 @@ git -C "$FIX" status --porcelain > "$TMP/st-wt.txt" 2>&1
 run_case unk "$FIX" "$FIX/scripts/ci-local.sh" "" --bogus
 run_case help "$FIX" "$FIX/scripts/ci-local.sh" "" --help
 run_case miss "$FIXMISS" "$FIXMISS/scripts/ci-local.sh" ""
+# The cdpath run: a relative script path from the fixture with CDPATH exported in the run environment.
+CASE_CDPATH=.:$TMP
+run_case cdpath "$FIX" "scripts/ci-local.sh" ""
+CASE_CDPATH=
 
 case_default_runs
 case_default_order
@@ -318,6 +335,7 @@ case_failing_step
 case_tree_unchanged
 case_worktree
 case_missing_step
+case_cdpath_exported
 case_bytecode
 case_real_names
 case_extract_run_copy

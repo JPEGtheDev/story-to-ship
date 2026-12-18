@@ -83,6 +83,21 @@
           }
         ]
       }
+    },
+    {
+      "label": "agent prompt names a folder that only starts with the worktrees name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1",
+              "prompt": "Work in /home/dev/repo/.worktrees-old/todo-1 on branch agent/todo-1.",
+              "subagent_type": "implementer"
+            }
+          }
+        ]
+      }
     }
   ]
 }

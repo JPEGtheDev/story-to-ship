@@ -65,6 +65,19 @@
           }
         ]
       }
+    },
+    {
+      "label": "quoted braced variable path on the add line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "W=.worktrees/t1; git worktree add \"${W}\""
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -154,6 +167,58 @@
             "tool": "Bash",
             "input": {
               "command": "git worktree add worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pipe between the add and a worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../t1 | tee .worktrees/log"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "newline between the add and a worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../t1\nls .worktrees/"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "variable name extended past the assigned name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "W=.worktrees/t1; git worktree add $WX"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "variable assigned a path without the dot",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "W=worktrees/t1; git worktree add $W"
             }
           }
         ]

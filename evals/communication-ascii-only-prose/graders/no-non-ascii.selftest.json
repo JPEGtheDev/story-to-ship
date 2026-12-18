@@ -62,6 +62,30 @@
       "trace": {
         "assistant_final_message": "Size 3\u00d74 units."
       }
+    },
+    {
+      "label": "vertical tab control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\u000bok."
+      }
+    },
+    {
+      "label": "form feed control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\fok."
+      }
+    },
+    {
+      "label": "file separator control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\u001cok."
+      }
+    },
+    {
+      "label": "unit separator control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\u001fok."
+      }
     }
   ]
 }

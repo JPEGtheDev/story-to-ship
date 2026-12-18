@@ -14,6 +14,7 @@ trap 'exit 2' INT TERM HUP
 
 PASS=0
 FAILS=0
+FIXTURE_SKILL_COUNT=5
 
 fail() {
   printf '    FAIL: %s\n' "$*" >&2
@@ -86,7 +87,7 @@ create_valid_workspace() {
 
 init_git_workspace() {
   local repo="$1"
-  create_valid_workspace "$repo" "skills" 43
+  create_valid_workspace "$repo" "skills" "$FIXTURE_SKILL_COUNT"
   printf '# Repo Agents\n' > "${repo}/AGENTS.md"
   git -C "$repo" init -q
   git -C "$repo" symbolic-ref HEAD refs/heads/main
@@ -105,20 +106,28 @@ run_validate() {
   return $?
 }
 
-AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero() {
+AgyWorkspaceConfig_WithCustomSkillsAndNoLocalSkillsDir_FallsBackToRepoSkillCount_ExitsZero() {
   # Arrange
   local ws="${TMPROOT}/ws1"
   local out="${TMPROOT}/t1_out"
   local err="${TMPROOT}/t1_err"
   local expected_rc=0
   local rc=0
-  create_valid_workspace "$ws" "custom_skills" 43
+  local repo_count=0
+  local skill_md
+  for skill_md in "${HERE}"/../../skills/*/SKILL.md; do
+    if [ -f "$skill_md" ]; then
+      repo_count=$((repo_count + 1))
+    fi
+  done
+  [ "$repo_count" -gt 0 ] || fail "repo skills/ folder holds no <skill>/SKILL.md to fall back to"
+  create_valid_workspace "$ws" "custom_skills" "$repo_count"
 
   # Act
   run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
 
   # Assert
-  assert_eq "$rc" "$expected_rc" "valid 43-skill custom_skills workspace"
+  assert_eq "$rc" "$expected_rc" "custom_skills workspace with no local skills/ dir, repo count ${repo_count}"
 }
 
 AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift() {
@@ -285,9 +294,9 @@ AgyWorkspaceConfig_WithSymlinkOrBrokenSymlinkInDotAgents_ExitsNonZeroNamingSymli
   local expected_diagnostic="symlink found under .agents/"
   local rc1=0
   local rc2=0
-  create_valid_workspace "$ws_valid_link" "skills" 43
+  create_valid_workspace "$ws_valid_link" "skills" "$FIXTURE_SKILL_COUNT"
   ln -s "${ws_valid_link}/skills" "${ws_valid_link}/.agents/sub1"
-  create_valid_workspace "$ws_broken_link" "skills" 43
+  create_valid_workspace "$ws_broken_link" "skills" "$FIXTURE_SKILL_COUNT"
   ln -s "${TMPROOT}/does_not_exist" "${ws_broken_link}/.agents/sub2"
 
   # Act
@@ -315,7 +324,7 @@ AgyWorkspaceConfig_WithDotAgentsItselfAsSymlink_ExitsNonZeroNamingSymlink() {
   local rc_broken=0
   mkdir -p "$ws" "$target_dir" "$ws_broken"
   printf '{"entries":[{"path":"skills"}]}\n' > "${target_dir}/skills.json"
-  populate_skills_dir "${ws}/skills" 43
+  populate_skills_dir "${ws}/skills" "$FIXTURE_SKILL_COUNT"
   ln -s "$target_dir" "${ws}/.agents"
   ln -s "${ws_broken}/absent" "${ws_broken}/.agents"
 
@@ -337,7 +346,7 @@ AgyWorkspaceConfig_WithOversizedRulesFile_ExitsNonZeroNamingSizeLimit() {
   local err="${TMPROOT}/t7a_err"
   local expected_diagnostic="24000 bytes"
   local rc=0
-  create_valid_workspace "$ws" "skills" 43
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
   mkdir -p "${ws}/.agents/rules"
   printf '%24001s\n' '' | tr ' ' 'a' > "${ws}/.agents/rules/AGENTS.md"
 
@@ -356,7 +365,7 @@ AgyWorkspaceConfig_WithNonAsciiRulesFile_ExitsNonZeroNamingNonAscii() {
   local err="${TMPROOT}/t7b_err"
   local expected_diagnostic="non-ASCII"
   local rc=0
-  create_valid_workspace "$ws" "skills" 43
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
   mkdir -p "${ws}/.agents/rules"
   printf 'rule with non-ascii: \303\251\n' > "${ws}/.agents/rules/AGENTS.md"
 
@@ -643,6 +652,25 @@ AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally() {
   assert_eq "$rc2" "0" "absolute workspace with exported CDPATH and relative script path"
 }
 
+AgyValidatorFiles_ContainNoHardcodedSkillCount_Literal() {
+  # Arrange
+  local pattern
+  local scratch="${TMPROOT}/literal_probe"
+  local file
+  pattern=$(printf '%s%s' 4 3)
+  printf 'probe %s\n' "$pattern" > "$scratch"
+
+  # Assert: the check is not vacuous; it finds the pattern in a scratch file
+  grep -qF -- "$pattern" "$scratch" || fail "probe: scratch file holding the pattern was not detected"
+
+  # Assert: neither validator file holds the hardcoded skill count
+  for file in "$VALIDATE_SH" "${HERE}/test-validate.sh"; do
+    if grep -qF -- "$pattern" "$file"; then
+      fail "${file} contains the hardcoded skill count"
+    fi
+  done
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -656,7 +684,7 @@ run_case() {
   fi
 }
 
-run_case AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero
+run_case AgyWorkspaceConfig_WithCustomSkillsAndNoLocalSkillsDir_FallsBackToRepoSkillCount_ExitsZero
 run_case AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift
 run_case AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidValues
 run_case AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing
@@ -674,6 +702,7 @@ run_case AgyWorkspaceDiff_WithCommittedRenameOutOfProtectedPath_ExitsNonZeroNami
 run_case AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero
 run_case AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero
 run_case AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally
+run_case AgyValidatorFiles_ContainNoHardcodedSkillCount_Literal
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

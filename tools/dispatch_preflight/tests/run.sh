@@ -1294,6 +1294,26 @@ test_check_prompt() {
   assert_stdout_equals "numbered-label negatives: stdout" "0 hits"
   assert_stderr_empty "numbered-label negatives: stderr"
 
+  # Stage 1 and Stage 2 are allowed, with any text after them or a double space before the digit.
+  f="$dir/label-stage-allowed.md"
+  printf '%s\n' "Stage 1 spec compliance review" "Stage 2 code quality review" \
+    "Stage 1." "Stage 2, then" "Stage 1.5 split" "Stage  1 two spaces" >"$f"
+  run_script check-prompt "$f"
+  assert_status "numbered-label Stage 1 and 2 allowed: exit status" 0
+  assert_stdout_equals "numbered-label Stage 1 and 2 allowed: stdout" "0 hits"
+  assert_stderr_empty "numbered-label Stage 1 and 2 allowed: stderr"
+
+  # Every other numbered label still hits, one line per input line.
+  f="$dir/label-other-pos.md"
+  printf '%s\n' "Stage 0" "Stage 3" "Stage 10" "Stage 12" "Stage 01" "Task 1" "Phase 2" >"$f"
+  run_script check-prompt "$f"
+  assert_status "numbered-label other labels: exit status" 1
+  assert_stdout_equals "numbered-label other labels: stdout" \
+    "$(printf '%s\n' "$f:1: numbered-label" "$f:2: numbered-label" \
+      "$f:3: numbered-label" "$f:4: numbered-label" "$f:5: numbered-label" \
+      "$f:6: numbered-label" "$f:7: numbered-label" "7 hits")"
+  assert_stderr_empty "numbered-label other labels: stderr"
+
   # Cross-tree path: the ../../skills/ form and the skills/<name>/references/ form.
   f="$dir/path-pos.md"
   printf '%s\n' "see ../../skills/testing/SKILL.md" \

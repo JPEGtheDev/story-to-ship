@@ -22,8 +22,10 @@
 # Fail LOUD by design: this is an audit tool, the deliberate inverse of this
 # repo's fail-open hooks (see hooks/bootstrap-gate-pre.sh). Usage and
 # environment problems (missing argument, unreadable/nonexistent file,
-# missing jq) exit 2. Content problems (malformed lines, a real miss) never
-# exit 2 -- they are reported on stdout/stderr with exit 0 or 1.
+# missing jq) exit 2. Content problems (malformed lines, a real miss) are
+# reported on stdout/stderr with exit 0 or 1, except that on the Claude path a
+# bare non-object JSON line or string message content still makes the jq program
+# fail, which exits 2 (existing behavior).
 #
 # Usage: first-action-audit.sh TRANSCRIPT_JSONL [N]
 #   TRANSCRIPT_JSONL = a Claude Code or Antigravity transcript.jsonl (auto-detected).
@@ -139,8 +141,9 @@ readonly PARSE_PROG='
 # parse rules and is used only when no Claude line exists and the file holds at
 # least one valid CHECKPOINT boundary or one valid candidate (a DONE MODEL
 # PLANNER_RESPONSE step with a non-empty tool_calls array). Its bad count is the
-# malformed-line count, which is pass 1's count for such files (no Claude
-# candidate, so no other bad source).
+# malformed-line count: the number of lines that fail JSON parsing. The Claude
+# path's parse program (PARSE_PROG, not this one) additionally counts any valid
+# object that has a __malformed key.
 # Windows: valid boundaries and valid candidates are each sorted by integer
 # step_index (jq sort_by is stable, so equal steps keep file order). One window
 # per boundary, in that order, labeled by the boundary's created_at (when a

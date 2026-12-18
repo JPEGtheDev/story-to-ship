@@ -39,9 +39,11 @@
 # Robustness section (runs after the fixture loop, before the Total line):
 # pins how the script handles a path with spaces and non-ASCII letters, a
 # symlink, a subfolder cwd, an exported CDPATH, a spaced TMPDIR and an
-# unreadable file. Each check must match the stdout and exit code of a
-# direct run on fixtures/clean_bootstrap_first/input.jsonl. The unreadable
-# check is skipped (SKIP line, no count) when running as root.
+# unreadable file. Every check except robust_unreadable_file and
+# robust_jq_failure (each asserts its own exit 2) must match the stdout and
+# exit code of a direct run on fixtures/clean_bootstrap_first/input.jsonl.
+# robust_reference pins that direct run to its expect_stdout_exact file. The
+# unreadable check is skipped (SKIP line, no count) when running as root.
 
 unset CDPATH
 SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
@@ -193,14 +195,29 @@ for case_dir in "$FIXTURES_DIR"/*/; do
   run_case "${case_dir%/}"
 done
 
-# Robustness section. Pins of existing behavior, not proofs of a defect; the
-# script reads neither TMPDIR nor CDPATH today, so those two checks may be vacuous.
+# Robustness section. Pins of existing behavior, not proofs of a defect. The
+# script itself reads neither TMPDIR nor CDPATH: bash may write large here-strings
+# to a temp file under TMPDIR, so the spaced-TMPDIR check only bites on large
+# input, and CDPATH is never read.
 robust_input="$FIXTURES_DIR/clean_bootstrap_first/input.jsonl"
 robust_scratch=""
 trap '[[ -z "$robust_scratch" ]] || rm -rf -- "$robust_scratch"' EXIT
 
 robust_ref_out="$(bash "$SCRIPT_UNDER_TEST" "$robust_input" 2>/dev/null)"
 robust_ref_rc=$?
+
+# The reference itself must equal the pinned exact output and exit 0, so the
+# comparisons below cannot pass against a broken reference (for example, a stub).
+robust_ref_expected="$(cat -- "$FIXTURES_DIR/clean_bootstrap_first/expect_stdout_exact")"
+if [[ "$robust_ref_out" == "$robust_ref_expected" && "$robust_ref_rc" -eq 0 ]]; then
+  echo "PASS: robust_reference"
+  pass=$((pass + 1))
+else
+  echo "FAIL: robust_reference"
+  echo "  - expected exit 0 stdout [$robust_ref_expected]"
+  echo "  - got exit $robust_ref_rc stdout [$robust_ref_out]"
+  fail=$((fail + 1))
+fi
 
 robust_compare() {
   local name="$1" out="$2" rc="$3"

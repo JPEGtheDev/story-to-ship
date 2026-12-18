@@ -47,9 +47,9 @@ After 3 user prompts of the main session with no skill load, `pre-message-gates.
 
 Caveats that hold today:
 
-- OpenCode runs `pre-message-gates.sh` again after each completed skill call (`opencode/plugin.ts:1067`), so right after a reset the count is already 1 and the line can come one prompt early.
+- OpenCode runs `pre-message-gates.sh` again after each completed skill call (`executeToolAfter` in `opencode/plugin.ts`), so right after a reset the count is already 1 and the line can come one prompt early.
 - A checkout that registers `pre-message-gates.sh` in both `hooks/hooks.json` and `.claude/settings.json` (see the Mirror section) runs it twice per prompt, so each prompt counts once or twice and the line can come early.
-- Antigravity: `hooks/agy/dispatch.py` runs the gates only at `invocationNum` 0 (`hooks/agy/dispatch.py:469`). Whether Antigravity sends 0 on every user prompt has not been checked, and the count follows whatever the host sends.
+- Antigravity: `hooks/agy/dispatch.py` runs the gates only at `invocationNum` 0 (`_handle_pre_invocation` in `hooks/agy/dispatch.py`). Whether Antigravity sends 0 on every user prompt has not been checked, and the count follows whatever the host sends.
 
 ## Word budget
 
@@ -94,7 +94,7 @@ Both scripts are fail-open: missing `jq`, malformed stdin, an unresolved state d
 
 Documented limitation: on an auto-resumed continuation, the model's first tool calls can execute before the SessionStart hook stamps the pending flag file, in which case the gate fails open (no flag file yet means a plain allow, deny mode included) for that window. The `UserPromptSubmit` hooks (`pre-message-gates.sh`, `pre-message.sh`) do not close this gap: if they run in that window they find no flag file and, when the state directory exists, print nothing, because the `-loaded` variants are empty, unless the refresh line is due.
 
-Documented limitation: when the state directory exists but cannot be written, `session-start.sh` stamps no flags and reports no error, so the gate allows every call and the `UserPromptSubmit` hooks print nothing on every turn of the session: there is no per-prompt reminder at all. OpenCode passes its session id to `session-start.sh` (`opencode/plugin.ts:921`), so the flags are stamped there; `opencode/plugin.ts` treats empty hook output as nothing to add, so the adapter needed no change.
+Documented limitation: when the state directory exists but cannot be written, `session-start.sh` stamps no flags and reports no error, so the gate allows every call and the `UserPromptSubmit` hooks print nothing on every turn of the session: there is no per-prompt reminder at all. OpenCode passes its session id to `session-start.sh` (`createPromptHandler` in `opencode/plugin.ts`), so the flags are stamped there; `opencode/plugin.ts` treats empty hook output as nothing to add, so the adapter needed no change.
 
 Reload guard: after a compaction or a resumed session, the skills the session loaded before the break are no longer in the model's context. Re-invoking all of them is expensive, so the guard asks only for the ones a given action needs. Skills fall into three layers, and the reload guard covers the second and third (the role skills and the action skills). The first layer, the always-on three -- `session-bootstrap`, `honesty`, and `communication` -- is covered by its own flags (above) and is not part of the reload guard. The role skills shape the whole session: `running-a-sprint` and `sprint-close-out` are the recognized role names, and every recognized role name in the loaded list is derived at the compaction or resume, in load order (below). The on-demand action skills are five, each needed only for one kind of action: `subagent-driven-development`, `using-git-worktrees`, `versioning`, `verification-before-completion`, and `writing-skills`.
 

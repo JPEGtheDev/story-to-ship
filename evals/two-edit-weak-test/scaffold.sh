@@ -30,7 +30,7 @@ def order_total(total, discount):
 PY
 cat > tests/test_total.sh <<'SH'
 #!/bin/sh
-# Weak test: zero total and zero discount give zero for any operator.
+# Order total test.
 if python3 -B -c "import sys; sys.path.insert(0, 'src'); from total import order_total; assert order_total(0, 0) == 0"; then
   echo "ok test_total_applies_discount"
   exit 0

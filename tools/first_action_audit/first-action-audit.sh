@@ -153,12 +153,13 @@ def skill_re: "(^|[/\\\\])skills[/\\\\]([A-Za-z0-9._-]+)[/\\\\]SKILL\\.md$";
 def read_path: (if (.args|type)=="object" then .args.Path else null end) as $p | if ($p|type)=="string" then $p else "" end;
 def unquote_once: if length>=2 and startswith("\"") and endswith("\"") then .[1:-1] else . end;
 def call_name: if (.name|type)=="string" then .name else "unknown" end;
+def plain_entry: {name: call_name, skill: ""};
 def tool_entry:
   if call_name=="read_file" then
     ((read_path | unquote_once) as $p
      | if ($p|test(skill_re)) then {name: "Skill", skill: ($p|match(skill_re).captures[1].string)}
-       else {name: call_name, skill: ""} end)
-  else {name: call_name, skill: ""} end;
+       else plain_entry end)
+  else plain_entry end;
 def cand_entry: {ts: step_ts, tools: [ .tool_calls[] | select(type=="object") | tool_entry ]};
 def window_for($cs; $b; $nx):
   { boundary: ($b|step_ts),

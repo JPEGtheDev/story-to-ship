@@ -170,6 +170,25 @@ class TreeTestCase(unittest.TestCase):
                 self.assertTrue(line.startswith("grader-selftest: "), line)
 
 
+    def run_from_deleted_cwd(self, args):
+        """Run the module from a working directory that has been deleted before it starts."""
+        gone = self.root / "gone"
+        gone.mkdir()
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(REPO_ROOT)
+        script = 'cd "$1" && rmdir "$1" && shift && exec "$@"'
+        return subprocess.run(
+            ["/bin/sh", "-c", script, "sh", str(gone), sys.executable, "-B", "-m", MODULE, *args],
+            cwd=str(self.root),
+            env=env,
+            capture_output=True,
+            encoding="utf-8",
+            errors="backslashreplace",
+            timeout=30,
+            check=False,
+        )
+
+
 class SuccessTests(TreeTestCase):
     """A clean run exits zero, prints an ASCII summary and never builds a judge."""
 
@@ -535,6 +554,72 @@ class InvalidInputTests(TreeTestCase):
         self.assertTrue(obj["errors"])
 
 
+    def test_overlong_eval_dir_exits_two_with_diagnostic(self):
+        proc = self.run_cli(["--eval-dir", "a" * 300])
+        self.assert_invalid(proc, "cannot read eval dir")
+
+    def test_overlong_eval_dir_with_json_prints_one_object(self):
+        proc = self.run_cli(["--eval-dir", "a" * 300, "--json"])
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        obj = json.loads(proc.stdout)
+        self.assertEqual(obj["exit_code"], 2)
+        self.assertIn("cannot read eval dir", obj["errors"][0])
+        self.assertTrue(proc.stderr.startswith("grader-selftest: "), proc.stderr)
+
+    def test_unreadable_eval_dir_exits_two(self):
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            self.skipTest("root ignores directory permissions")
+        locked = self.root / "locked"
+        (locked / "evals").mkdir(parents=True)
+        os.chmod(locked, 0)
+        self.addCleanup(os.chmod, locked, 0o700)
+        try:
+            readable = (locked / "evals").is_dir()
+        except OSError:
+            readable = False
+        if readable:
+            self.skipTest("mode 000 has no effect on this filesystem")
+        proc = self.run_cli(["--eval-dir", str(locked / "evals")])
+        self.assert_invalid(proc, "cannot read eval dir")
+
+    def test_deleted_cwd_with_relative_eval_dir_exits_two(self):
+        proc = self.run_from_deleted_cwd(["--eval-dir", "x"])
+        self.assert_invalid(proc, "cannot read eval dir")
+
+    def test_empty_eval_dir_string_exits_two(self):
+        proc = self.run_cli(["--eval-dir", ""])
+        self.assert_invalid(proc, "--eval-dir must not be empty")
+
+    def test_empty_grader_string_exits_two(self):
+        proc = self.run_cli(["--grader", ""])
+        self.assert_invalid(proc, "--grader must not be empty")
+
+    def test_empty_case_string_exits_two(self):
+        proc = self.run_cli(["--case", ""])
+        self.assert_invalid(proc, "--case must not be empty")
+
+    def test_empty_argument_with_json_prints_one_object(self):
+        proc = self.run_cli(["--case", "", "--json"])
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        obj = json.loads(proc.stdout)
+        self.assertEqual(obj["exit_code"], 2)
+        self.assertTrue(obj["errors"])
+
+    def test_duplicate_key_in_fixture_exits_two_naming_the_key(self):
+        graders = self.evals / "alpha" / "graders"
+        graders.mkdir(parents=True)
+        (graders / "greet.md").write_text(REGEX_DONE_MD, encoding="utf-8")
+        (graders / "greet.selftest.json").write_text(
+            '{"schema_version": "1",'
+            ' "must_pass": [{"label": "a", "trace": {"assistant_final_message": "done"}}],'
+            ' "must_fail": [{"label": "b", "trace": {"assistant_final_message": "done"}}],'
+            ' "must_fail": [{"label": "c", "trace": {"assistant_final_message": "nothing"}}]}',
+            encoding="utf-8",
+        )
+        proc = self.run_cli(["--eval-dir", str(self.evals)])
+        self.assert_invalid(proc, "duplicate key 'must_fail'")
+
+
 class EntryDefaultTests(TreeTestCase):
     """Fixture defaults and the arm override behave as the schema promises."""
 
@@ -802,6 +887,41 @@ class OutputTests(TreeTestCase):
         self.assertEqual(graders, [str(md_one)] * 2 + [str(md_two)] * 2)
 
 
+    def test_label_with_newline_stays_on_one_result_line(self):
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, fixture(
+            [entry("first\nok fake", assistant_final_message="all done")],
+            [entry("second", assistant_final_message="nothing here")],
+        ))
+        proc = self.run_cli(["--eval-dir", str(self.evals)])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        result_lines = [line for line in proc.stdout.splitlines()
+                        if line.startswith(("ok ", "FAIL "))]
+        self.assertEqual(len(result_lines), 2, proc.stdout)
+        self.assertIn(r"[first\nok fake]", result_lines[0])
+
+    def test_stdout_on_full_device_exits_two(self):
+        if not os.path.exists("/dev/full"):
+            self.skipTest("/dev/full is not available")
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(REPO_ROOT)
+        with open("/dev/full", "w", encoding="ascii") as sink:
+            proc = subprocess.run(
+                [sys.executable, "-B", "-m", MODULE, "--eval-dir", str(self.evals)],
+                cwd=str(self.root),
+                env=env,
+                stdout=sink,
+                stderr=subprocess.PIPE,
+                encoding="utf-8",
+                errors="backslashreplace",
+                timeout=30,
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("grader-selftest: cannot write stdout", proc.stderr)
+        self.assertTrue(proc.stderr.isascii(), proc.stderr)
+
+
 class LoaderTests(TreeTestCase):
     """The normal case loader ignores the fixture file and returns graders unchanged."""
 
@@ -894,6 +1014,36 @@ class WrapperTests(TreeTestCase):
         proc = self.run_wrapper(["--eval-dir", str(self.root / "missing")])
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertTrue(proc.stderr.isascii(), proc.stderr)
+
+
+    def test_decoy_tools_package_in_cwd_cannot_shadow_module(self):
+        cwd = self.root / "decoy-cwd"
+        (cwd / "tools").mkdir(parents=True)
+        (cwd / "tools" / "__init__.py").write_text("", encoding="utf-8")
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        proc = self.run_wrapper(["--eval-dir", str(self.evals)], cwd=cwd)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
+
+    def test_decoy_json_module_in_cwd_cannot_hijack_the_run(self):
+        cwd = self.root / "json-cwd"
+        cwd.mkdir()
+        (cwd / "json.py").write_text("raise RuntimeError('hijack')\n", encoding="utf-8")
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        proc = self.run_wrapper(["--eval-dir", str(self.evals)], cwd=cwd)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotIn("hijack", proc.stderr)
+        self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
+
+    def test_other_checkout_copy_in_cwd_is_not_the_module_that_runs(self):
+        cwd = self.root / "other-checkout"
+        cwd.mkdir()
+        write_decoy_tree(cwd, "OTHER CHECKOUT")
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+        proc = self.run_wrapper(["--eval-dir", str(self.evals)], cwd=cwd)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotIn("OTHER CHECKOUT", proc.stdout)
+        self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
 
 
 PILOT_GRADERS = (

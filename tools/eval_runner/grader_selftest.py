@@ -101,6 +101,21 @@ def _ascii(text: str) -> str:
     return text.encode("ascii", "backslashreplace").decode("ascii")
 
 
+def _escape_controls(text: str) -> str:
+    """Return text with every control character shown as a backslash sequence."""
+    named = {"\n": "\\n", "\r": "\\r", "\t": "\\t"}
+    out: list[str] = []
+    for char in text:
+        code = ord(char)
+        if char in named:
+            out.append(named[char])
+        elif code < 32 or code == 127:
+            out.append(f"\\x{code:02x}")
+        else:
+            out.append(char)
+    return "".join(out)
+
+
 def default_eval_dir() -> Path:
     """Return the repository evals directory, found from this module's location."""
     return Path(os.path.abspath(__file__)).parents[2] / "evals"
@@ -220,10 +235,21 @@ def select_targets(
     return sorted(targets, key=lambda target: str(target.grader_path)), errors
 
 
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Build a JSON object from its pairs, refusing any key that appears twice."""
+    obj: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in obj:
+            raise SelfTestError(f"fixture has duplicate key {key!r}")
+        obj[key] = value
+    return obj
+
+
 def _load_fixture_data(fixture_path: Path) -> Any:
-    """Read and parse a fixture file as UTF-8 JSON."""
+    """Read and parse a fixture file as UTF-8 JSON with no repeated object keys."""
     try:
-        return json.loads(fixture_path.read_bytes().decode("utf-8"))
+        text = fixture_path.read_bytes().decode("utf-8")
+        return json.loads(text, object_pairs_hook=_reject_duplicate_keys)
     except ValueError as exc:
         raise SelfTestError(f"fixture is not valid UTF-8 JSON: {exc}") from exc
 
@@ -423,17 +449,34 @@ def _eval_dir_from_args(eval_dir_arg: str | None) -> Path:
     return Path(os.path.abspath(eval_dir_arg))
 
 
+def _empty_option_errors(args: argparse.Namespace) -> list[str]:
+    """Return one error per option whose value is an empty string."""
+    errors: list[str] = []
+    if args.eval_dir == "":
+        errors.append("--eval-dir must not be empty")
+    if "" in args.case:
+        errors.append("--case must not be empty")
+    if "" in args.grader:
+        errors.append("--grader must not be empty")
+    return errors
+
+
 def run_selftest(args: argparse.Namespace) -> Report:
     """Select targets, run every one, and collect results and errors."""
     report = Report()
-    eval_dir = _eval_dir_from_args(args.eval_dir)
-    if not eval_dir.is_dir():
-        report.errors.append(f"eval dir is not a directory: {args.eval_dir or eval_dir}")
+    empty = _empty_option_errors(args)
+    if empty:
+        report.errors.extend(empty)
         return report
     try:
+        eval_dir = _eval_dir_from_args(args.eval_dir)
+        if not eval_dir.is_dir():
+            report.errors.append(f"eval dir is not a directory: {args.eval_dir or eval_dir}")
+            return report
         targets, errors = select_targets(eval_dir, args.case, args.grader)
     except OSError as exc:
-        report.errors.append(f"cannot read eval dir {eval_dir}: {exc}")
+        shown = args.eval_dir if args.eval_dir is not None else default_eval_dir()
+        report.errors.append(f"cannot read eval dir {shown}: {exc}")
         return report
     report.errors.extend(errors)
     for target in targets:
@@ -475,7 +518,7 @@ def render_text(report: Report) -> list[str]:
         f"checked {counts['checked']} fixtures in {report.graders_checked} graders: "
         f"{counts['failed']} failed, {counts['invalid']} invalid"
     )
-    return [_ascii(line) for line in lines]
+    return [_ascii(_escape_controls(line)) for line in lines]
 
 
 def render_json(report: Report, code: int) -> str:
@@ -489,17 +532,43 @@ def render_json(report: Report, code: int) -> str:
     return json.dumps(payload, ensure_ascii=True, sort_keys=True) + "\n"
 
 
+def _write_stderr(text: str) -> None:
+    """Write one ASCII diagnostic line to stderr, ignoring a failure of stderr itself."""
+    try:
+        sys.stderr.write(_ascii(_escape_controls(text)) + "\n")
+        sys.stderr.flush()
+    except OSError:
+        pass
+
+
+def _silence_stdout() -> None:
+    """Point stdout at the null device so a buffered remainder cannot fail at shutdown."""
+    try:
+        null_fd = os.open(os.devnull, os.O_WRONLY)
+        try:
+            os.dup2(null_fd, sys.stdout.fileno())
+        finally:
+            os.close(null_fd)
+    except (OSError, ValueError):
+        pass
+
+
 def emit(report: Report, as_json: bool) -> int:
     """Write the report to stdout and stderr and return the exit code."""
     code = exit_code_for(report)
-    if as_json:
-        sys.stdout.write(render_json(report, code))
-    else:
-        for line in render_text(report):
-            sys.stdout.write(line + "\n")
     for error in report.errors:
-        for line in _ascii(error).splitlines() or [""]:
-            sys.stderr.write(f"{PROGRAM}: {line}\n")
+        _write_stderr(f"{PROGRAM}: {error}")
+    try:
+        if as_json:
+            sys.stdout.write(render_json(report, code))
+        else:
+            for line in render_text(report):
+                sys.stdout.write(line + "\n")
+        sys.stdout.flush()
+    except OSError as exc:
+        _silence_stdout()
+        _write_stderr(f"{PROGRAM}: cannot write stdout: {exc}")
+        return EXIT_INVALID
     return code
 
 

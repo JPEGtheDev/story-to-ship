@@ -23,9 +23,11 @@
 # repo's fail-open hooks (see hooks/bootstrap-gate-pre.sh). Usage and
 # environment problems (missing argument, unreadable/nonexistent file,
 # missing jq) exit 2. Content problems (malformed lines, a real miss) are
-# reported on stdout/stderr with exit 0 or 1, except that on the Claude path a
-# bare non-object JSON line or string message content still makes the jq program
-# fail, which exits 2 (existing behavior).
+# reported on stdout/stderr with exit 0 or 1, except that a file audited by the
+# Claude-path parse program (one the Antigravity path does not claim) exits 2
+# when a bare JSON line is a number, array or string (for example `123`, `[1]`
+# or `"x"`) or a main-thread assistant message's content is a string: the jq
+# program fails (existing behavior). A bare `null` line is skipped and exits 0.
 #
 # Usage: first-action-audit.sh TRANSCRIPT_JSONL [N]
 #   TRANSCRIPT_JSONL = a Claude Code or Antigravity transcript.jsonl (auto-detected).
@@ -141,9 +143,11 @@ readonly PARSE_PROG='
 # parse rules and is used only when no Claude line exists and the file holds at
 # least one valid CHECKPOINT boundary or one valid candidate (a DONE MODEL
 # PLANNER_RESPONSE step with a non-empty tool_calls array). Its bad count is the
-# malformed-line count: the number of lines that fail JSON parsing. The Claude
-# path's parse program (PARSE_PROG, not this one) additionally counts any valid
-# object that has a __malformed key.
+# malformed-line count: the number of lines that fail JSON parsing; a valid
+# object with a __malformed key is not counted. The Claude path's parse program
+# (PARSE_PROG, not this one) also counts any valid object whose __malformed value
+# is truthy (true, 1 or a string; false and null are not), and any candidate
+# assistant message without a string .timestamp.
 # Windows: valid boundaries and valid candidates are each sorted by integer
 # step_index (jq sort_by is stable, so equal steps keep file order). One window
 # per boundary, in that order, labeled by the boundary's created_at (when a

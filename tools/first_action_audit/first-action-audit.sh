@@ -126,8 +126,57 @@ readonly PARSE_PROG='
 | {bad: $r.bad, windows: $windows}
 '
 
-RESULT="$(jq -Rn "$PARSE_PROG" "$TRANSCRIPT")"
+# Antigravity path (no new flag), checked before PARSE_PROG so that its
+# non-object guards protect this path. It re-reads the lines with pass 1's
+# parse rules and is used only when no Claude line exists and a valid
+# CHECKPOINT boundary does. Its bad count is the malformed-line count, which is
+# pass 1's count for such files (no Claude candidate, so no other bad source).
+# Single window for now: the first valid boundary, then the candidates after it.
+# jq program: $-identifiers are jq variables, not shell expansions
+# shellcheck disable=SC2016
+readonly AG_PROG='
+def is_int: (type=="number") and (. == floor);
+def step_ts: if (.created_at|type)=="string" and (.created_at|length)>0 then .created_at else "step-\(.step_index)" end;
+def is_boundary: (type=="object") and (.step_index|is_int) and .source=="SYSTEM" and .type=="CHECKPOINT" and .status=="DONE";
+def is_candidate: (type=="object") and (.step_index|is_int) and .source=="MODEL" and .type=="PLANNER_RESPONSE" and .status=="DONE" and ((.tool_calls|type)=="array") and ((.tool_calls|length)>0);
+def skill_re: "(^|[/\\\\])skills[/\\\\]([A-Za-z0-9._-]+)[/\\\\]SKILL\\.md$";
+def read_path: (if (.args|type)=="object" then .args.Path else null end) as $p | if ($p|type)=="string" then $p else "" end;
+def unquote_once: if length>=2 and startswith("\"") and endswith("\"") then .[1:-1] else . end;
+def tool_entry:
+  if .name=="read_file" then
+    ((read_path | unquote_once) as $p
+     | if ($p|test(skill_re)) then {name: "Skill", skill: ($p|match(skill_re).captures[1].string)}
+       else {name: .name, skill: ""} end)
+  else {name: .name, skill: ""} end;
+(reduce inputs as $line (
+  {parsed: [], bad: 0};
+  ($line | try fromjson catch {"__malformed": true}) as $v
+  | if ($v|type)=="object" and ($v.__malformed // false) then .bad += 1 else .parsed += [$v] end
+)) as $p1
+| ($p1.parsed | map(select(type=="object"))) as $objs
+| ( any($objs[]; .type=="system" and .subtype=="compact_boundary")
+    or any($objs[]; .type=="assistant" and .isSidechain != true
+         and ((.message|type)=="object") and ((.message.content|type)=="array")
+         and any(.message.content[]?; type=="object" and .type=="tool_use")) ) as $claude
+| ( [ $objs[] | select(is_boundary) ] | .[0] ) as $b
+| ($b != null and ($claude|not)) as $use
+| { use: $use,
+    bad: $p1.bad,
+    windows: ( if $use then
+        [ { boundary: ($b|step_ts),
+            candidates: [ $objs[] | select(is_candidate and .step_index > $b.step_index)
+                          | {ts: step_ts, tools: [ .tool_calls[] | select(type=="object") | tool_entry ]} ] } ]
+      else [] end ) }
+'
+AG_RESULT="$(jq -Rn "$AG_PROG" "$TRANSCRIPT")"
 check_rc "$?"
+if [[ "$(jq -r '.use' <<<"$AG_RESULT")" == "true" ]]; then
+  RESULT="$(jq -c '{bad, windows}' <<<"$AG_RESULT")"
+  check_rc "$?"
+else
+  RESULT="$(jq -Rn "$PARSE_PROG" "$TRANSCRIPT")"
+  check_rc "$?"
+fi
 
 # Pass 2: derive the listing lines and the verdict from pass 1's output.
 # jq program: $-identifiers are jq variables, not shell expansions

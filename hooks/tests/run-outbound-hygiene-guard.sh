@@ -691,6 +691,17 @@ expect_allow "--body-file with an unquoted arithmetic substitution before the na
 expect_allow "--body-file with a double-quoted arithmetic substitution before the name is not scanned" \
   "$(payload_cwd_for Bash 'gh pr create --body-file "$((1))x/dirty.md"' "$SUBST_CWD")"
 
+# A substitution in an earlier word (--title) must not stop the body file in a
+# later word from being scanned: the substitution flag resets per word.
+# The payload cwd holds dirty.md with a non-ASCII byte.
+WORD_CWD="$BD/subst-word"
+mkdir -p "$WORD_CWD"
+printf 'caf%s\n' "$NA" >"$WORD_CWD/dirty.md"
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+expect_deny "a substitution in --title does not hide the --body-file scan" \
+  "$(payload_cwd_for Bash 'gh pr create --title "$(date)" --body-file dirty.md' "$WORD_CWD")" \
+  'non-ASCII' 'source: body file'
+
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"
 

@@ -16,11 +16,18 @@
 #      hold a command that ends in hooks/dispatch-output-check.sh inside the
 #      closing quote.
 #
+#   4. Registration (pins outbound-hygiene-guard.sh): a PreToolUse entry with
+#      matcher exactly "Bash" holds a command that ends in
+#      hooks/outbound-hygiene-guard.sh inside the closing quote, and that
+#      entry is listed after the entry that runs hooks/shell-write-guard.sh.
+#
 # Mutation self-check: the same checks run on a copy of the commands in which
 # the first command's placeholder is unquoted. That copy must FAIL, which shows
 # the checks can fail at all. The registration check has its own mutation
 # self-check on copies of hooks.json (SubagentStop key removed, PostToolUse
-# matcher changed to "Task", SubagentStop entry given a matcher).
+# matcher changed to "Task", SubagentStop entry given a matcher). The outbound
+# check has its own (outbound entry removed, its matcher changed to "Shell",
+# the entry moved before the shell-write-guard entry).
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOKS_JSON="$SCRIPT_DIR/../hooks.json"
@@ -186,6 +193,49 @@ reg_mutant() {
 reg_mutant "SubagentStop removed" 'del(.hooks.SubagentStop)'
 reg_mutant "PostToolUse matcher Task" '(.hooks.PostToolUse[] | select(.matcher == "Agent") | .matcher) = "Task"'
 reg_mutant "SubagentStop with matcher" '.hooks.SubagentStop[0].matcher = "x"'
+
+# check_outbound FILE
+# Passes when a PreToolUse entry with matcher "Bash" runs
+# hooks/outbound-hygiene-guard.sh and sits after the shell-write-guard.sh entry.
+# Returns 0 on pass, 1 on fail.
+check_outbound() {
+  jq -e '
+    [.hooks.PreToolUse // [] | to_entries[]
+      | select(.value.matcher == "Bash")
+      | {i: .key, c: [.value.hooks[].command]}] as $e
+    | ([$e[] | select(.c | any(endswith("hooks/shell-write-guard.sh\"")))
+        | .i] | min) as $w
+    | ([$e[] | select(.c | any(endswith("hooks/outbound-hygiene-guard.sh\"")))
+        | .i] | min) as $o
+    | $w != null and $o != null and $o > $w
+  ' "$1" >/dev/null 2>&1
+}
+
+echo "== Registration of outbound-hygiene-guard.sh =="
+if check_outbound "$HOOKS_JSON"; then
+  pass "outbound-hygiene-guard.sh is registered on PreToolUse Bash after shell-write-guard.sh"
+else
+  fail "outbound-hygiene-guard.sh is not registered on PreToolUse Bash after shell-write-guard.sh"
+fi
+
+# out_mutant LABEL JQ_FILTER: the check must fail on the mutated copy.
+out_mutant() {
+  local label="$1" filter="$2" copy="$TMP_ROOT/out-mutant.json"
+  jq "$filter" "$HOOKS_JSON" > "$copy" || { fail "could not build mutant '$label'"; return; }
+  echo "== Outbound registration mutation ($label) =="
+  if check_outbound "$copy"; then
+    fail "mutant '$label' passed the outbound registration check; the test cannot detect it"
+  else
+    pass "mutant '$label' fails the outbound registration check"
+  fi
+}
+OUT_IS='any(.hooks[]; .command | endswith("hooks/outbound-hygiene-guard.sh\""))'
+out_mutant "outbound entry removed" \
+  ".hooks.PreToolUse |= map(select($OUT_IS | not))"
+out_mutant "outbound matcher Shell" \
+  "(.hooks.PreToolUse[] | select($OUT_IS) | .matcher) = \"Shell\""
+out_mutant "outbound before shell-write-guard" \
+  ".hooks.PreToolUse |= (map(select($OUT_IS)) + map(select($OUT_IS | not)))"
 
 echo "Results: $pass_count passed, $fail_count failed"
 

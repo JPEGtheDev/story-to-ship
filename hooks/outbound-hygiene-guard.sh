@@ -25,7 +25,10 @@
 # nice; xargs; X+=1 assignments; coproc; $((cmd) ) (read as arithmetic, so a
 # command inside it is skipped); git --config-env and --attr-source; gh -Ro
 # and gh -r with an attached value; exec -a; env -S 'git commit ...' (a
-# split-string argument); a quote nested inside a double-quoted parameter
+# split-string argument); a quoted or escaped digit word right before a
+# redirection operator (timeout "5">log git commit ...) is read as a file
+# descriptor and dropped, so a target after it is not seen; a quote nested
+# inside a double-quoted parameter
 # expansion such as "${y:-"it's"}" before a target makes the scan fail open;
 # a {fd}> redirection before git;
 # git commit --file (long form); --body-file - (stdin); a relative body-file

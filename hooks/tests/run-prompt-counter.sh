@@ -6,6 +6,12 @@
 # to additionalContext:
 #   [SKILL-REFRESH: N prompts since last skill load -- reload the skill for your active task before acting.]
 #
+# It also covers the count-file resets: a main-session Skill call (through
+# bootstrap-gate-post.sh) and a main-session SessionStart (through
+# session-start.sh) delete the count file, so the next main prompt reads 1,
+# while subagent payloads, an invalid session_id, a non-Skill tool and the
+# fail-open inputs leave it alone.
+#
 # Sibling to run-pre-message.sh and run-bootstrap-gate.sh. Each case gets a
 # fresh temp dir under ${TMPDIR:-/tmp}, removed at the end of the case, and
 # prints "PASS: <name>", "FAIL: <name> -- <reason>" or "SKIP: <name> --
@@ -19,6 +25,8 @@ BASH_BIN="$(command -v bash)"
 JSON_MAIN='{"session_id":"sess-1"}'
 JSON_SUB='{"session_id":"sess-1","agent_id":"ag-9"}'
 NO_PYTHON_LINE='[ERROR: python3 not found; hook content unavailable]'
+POST_HOOK="$HOOKS_DIR/bootstrap-gate-post.sh"
+START_HOOK="$HOOKS_DIR/session-start.sh"
 
 pass=0
 fail=0
@@ -553,6 +561,168 @@ case_harness_tmpdir_space() {
   end_case
 }
 
+# ---- count-file resets ----------------------------------------------------
+
+# skill_payload NAME: a main-session Skill call payload naming NAME.
+skill_payload() {
+  jq -cn --arg s "$1" '{session_id: "sess-1", tool_name: "Skill", tool_input: {skill: $s}}'
+}
+
+# case_skill_reset NAME: a main-session Skill(NAME) call deletes a count file
+# holding 3; the next main prompt reads 1 and the file holds 1.
+case_skill_reset() {
+  begin_case "skill reset: Skill(\"$1\") deletes a count file holding 3; next main prompt reads 1, silent, file holds 1"
+  local state="$CASE_TMP/state" file="$CASE_TMP/state/.prompt-count-sess-1"
+  mkdir -p -- "$state"
+  printf '3\n' >"$file"
+  make_hook_copy
+  run_prompt "$state" "$(skill_payload "$1")" "$POST_HOOK"
+  if [[ -e "$file" ]]; then
+    note "count file still present after the skill call"
+  fi
+  expect_exit0 "skill call"
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
+  expect_silent "prompt 1"
+  count_is "$file" 1
+  end_case
+}
+
+# case_skill_reset_after_three: three main prompts hold the count at 3; the
+# honesty Skill call deletes it; the next main prompt reads 1.
+case_skill_reset_after_three() {
+  begin_case "skill reset after three prompts: count file holds 3, Skill(honesty) deletes it, next prompt reads 1"
+  local state="$CASE_TMP/state" file="$CASE_TMP/state/.prompt-count-sess-1"
+  mkdir -p -- "$state"
+  make_hook_copy
+  expect_three_prompt_sequence "$state" "$COPY_HOOK"
+  count_is "$file" 3
+  run_prompt "$state" "$(skill_payload honesty)" "$POST_HOOK"
+  if [[ -e "$file" ]]; then
+    note "count file still present after the skill call"
+  fi
+  expect_exit0 "skill call"
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
+  expect_silent "prompt 1"
+  count_is "$file" 1
+  end_case
+}
+
+case_skill_other_tool() {
+  begin_case "non-Skill tool (Bash) with session sess-1: count file holding 3 is not deleted"
+  local state="$CASE_TMP/state" file="$CASE_TMP/state/.prompt-count-sess-1"
+  mkdir -p -- "$state"
+  printf '3\n' >"$file"
+  run_prompt "$state" '{"session_id":"sess-1","tool_name":"Bash","tool_input":{"command":"ls"}}' "$POST_HOOK"
+  count_is "$file" 3
+  expect_silent "bash call"
+  end_case
+}
+
+case_skill_subagent() {
+  begin_case "subagent Skill(honesty) (agent_id ag-9) with count file holding 3: file is not deleted"
+  local state="$CASE_TMP/state" file="$CASE_TMP/state/.prompt-count-sess-1"
+  mkdir -p -- "$state"
+  printf '3\n' >"$file"
+  run_prompt "$state" '{"session_id":"sess-1","agent_id":"ag-9","tool_name":"Skill","tool_input":{"skill":"honesty"}}' "$POST_HOOK"
+  count_is "$file" 3
+  expect_silent "subagent skill call"
+  end_case
+}
+
+case_skill_invalid_session() {
+  begin_case "session_id a/b with Skill(honesty): nothing deleted; sess-1 count file and an outside sibling both remain"
+  local state="$CASE_TMP/state" outside="$CASE_TMP/outside"
+  local file="$CASE_TMP/state/.prompt-count-sess-1" sibling="$CASE_TMP/outside/.prompt-count-x"
+  mkdir -p -- "$state" "$outside"
+  printf '3\n' >"$file"
+  printf '5\n' >"$sibling"
+  run_prompt "$state" '{"session_id":"a/b","tool_name":"Skill","tool_input":{"skill":"honesty"}}' "$POST_HOOK"
+  count_is "$file" 3
+  count_is "$sibling" 5
+  expect_silent "invalid-session skill call"
+  end_case
+}
+
+# case_session_start_reset LABEL PAYLOAD: a main-session SessionStart deletes a
+# count file holding 3 before the next prompt, which then reads 1.
+case_session_start_reset() {
+  begin_case "session start ($1): start hook deletes a count file holding 3 before the next prompt, which reads 1"
+  local state="$CASE_TMP/state" file="$CASE_TMP/state/.prompt-count-sess-1"
+  mkdir -p -- "$state"
+  printf '3\n' >"$file"
+  make_hook_copy
+  run_prompt "$state" "$2" "$START_HOOK"
+  if [[ -e "$file" ]]; then
+    note "count file still present after the session-start hook"
+  fi
+  expect_exit0 "session-start hook"
+  if [[ ! -e "$state/.bootstrap-pending-sess-1" ]]; then
+    note "session-start hook did not stamp .bootstrap-pending-sess-1"
+  fi
+  rm -f -- "$state/.bootstrap-pending-sess-1"
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
+  expect_silent "prompt 1"
+  count_is "$file" 1
+  end_case
+}
+
+case_subagent_isolation() {
+  begin_case "subagent isolation: ag-9 start, Skill and prompt leave a count file holding 2; main prompt then emits N=3"
+  local state="$CASE_TMP/state" file="$CASE_TMP/state/.prompt-count-sess-1"
+  mkdir -p -- "$state"
+  printf '2\n' >"$file"
+  make_hook_copy
+  run_prompt "$state" '{"session_id":"sess-1","agent_id":"ag-9","source":"startup"}' "$START_HOOK"
+  count_is "$file" 2
+  run_prompt "$state" '{"session_id":"sess-1","agent_id":"ag-9","tool_name":"Skill","tool_input":{"skill":"honesty"}}' "$POST_HOOK"
+  count_is "$file" 2
+  run_prompt "$state" "$JSON_SUB" "$COPY_HOOK"
+  count_is "$file" 2
+  expect_silent "subagent prompt"
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
+  expect_advisory 3 "main prompt"
+  end_case
+}
+
+case_fail_open_absent() {
+  begin_case "fail open: state dir absent -> Skill and start hooks exit 0, no count file created"
+  local state="$CASE_TMP/absent"
+  run_prompt "$state" "$(skill_payload honesty)" "$POST_HOOK"
+  expect_silent "skill call"
+  no_count_file_created
+  run_prompt "$state" '{"session_id":"sess-1","source":"startup"}' "$START_HOOK"
+  expect_exit0 "session start"
+  no_count_file_created
+  end_case
+}
+
+case_fail_open_dir() {
+  begin_case "fail open: count file path is a directory -> Skill and start hooks exit 0, directory kept"
+  local state="$CASE_TMP/state" file="$CASE_TMP/state/.prompt-count-sess-1"
+  mkdir -p -- "$file"
+  run_prompt "$state" "$(skill_payload honesty)" "$POST_HOOK"
+  expect_silent "skill call"
+  run_prompt "$state" '{"session_id":"sess-1","source":"startup"}' "$START_HOOK"
+  expect_exit0 "session start"
+  if [[ ! -d "$file" ]]; then
+    note "count-file directory was removed"
+  fi
+  end_case
+}
+
+case_fail_open_stdin() {
+  begin_case "fail open: malformed stdin 'not json' to the Skill and start hooks -> exit 0, no count file created"
+  local state="$CASE_TMP/state"
+  mkdir -p -- "$state"
+  run_prompt "$state" "not json" "$POST_HOOK"
+  expect_silent "skill call"
+  no_count_file_created
+  run_prompt "$state" "not json" "$START_HOOK"
+  expect_exit0 "session start"
+  no_count_file_created
+  end_case
+}
+
 # ---- run every case -------------------------------------------------------
 
 case_counter_read "x7" 1 "counter file x7 restarts: prompt reads 1, silent, file holds 1"
@@ -598,6 +768,26 @@ case_harness_relative_cwd
 case_harness_space_nonascii
 case_harness_symlink_state
 case_harness_tmpdir_space
+
+case_skill_reset honesty
+case_skill_reset session-bootstrap
+case_skill_reset some-unmapped-skill
+case_skill_reset ""
+case_skill_reset story-to-ship:honesty
+case_skill_reset "a/b"
+case_skill_reset_after_three
+case_skill_other_tool
+case_skill_subagent
+case_skill_invalid_session
+case_session_start_reset "source startup" '{"session_id":"sess-1","source":"startup"}'
+case_session_start_reset "source resume" '{"session_id":"sess-1","source":"resume"}'
+case_session_start_reset "source compact" '{"session_id":"sess-1","source":"compact"}'
+case_session_start_reset "source clear" '{"session_id":"sess-1","source":"clear"}'
+case_session_start_reset "no source key" '{"session_id":"sess-1"}'
+case_subagent_isolation
+case_fail_open_absent
+case_fail_open_dir
+case_fail_open_stdin
 
 echo ""
 echo "Total: $((pass + fail + skipped))  Pass: $pass  Fail: $fail  Skip: $skipped"

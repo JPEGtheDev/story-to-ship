@@ -609,10 +609,15 @@ check_make_scratch() {
 }
 
 # check_strip_markers PATH: write PATH to the scratch copy with the two
-# discovery marker texts removed from each line; line numbers are kept.
+# discovery marker texts removed from each line, and the one exact Discovery
+# reference path (skills/three-amigos/references/FORMULATION.md, not a longer
+# or prefixed form) removed as well; line numbers are kept.
 check_strip_markers() {
-  LC_ALL=C sed -e 's/\[UNCLEAR: optional?\]//g' \
-    -e 's/\[UNPLANNED: entry-path\]//g' -- "$1" >"$CHECK_SCRATCH/scan.txt" ||
+  LC_ALL=C sed -E -e 's/\[UNCLEAR: optional\?\]//g' \
+    -e 's/\[UNPLANNED: entry-path\]//g' \
+    -e ':a' \
+    -e 's#(^|[^A-Za-z0-9_./-])skills/three-amigos/references/FORMULATION\.md($|[^A-Za-z0-9_./-]|\.($|[[:space:]]))#\1_\2#' \
+    -e 'ta' -- "$1" >"$CHECK_SCRATCH/scan.txt" ||
     die 1 "check-prompt: cannot read $(printf '%q' "$1")"
 }
 

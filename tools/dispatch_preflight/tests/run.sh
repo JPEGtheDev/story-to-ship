@@ -1418,6 +1418,109 @@ test_check_prompt() {
   assert_stdout_equals "UNCLEAR other with flag: stdout" \
     "$(printf '%s\n' "$i:1: unclear-marker" "1 hits")"
 
+  # Discovery reference path: allowed under the flag only when it is exact;
+  # every other cross-tree path stays flagged.
+  local disc_path="skills/three-amigos/references/FORMULATION.md"
+  local ft ft_b
+
+  ft="$dir/ft-allowed.md"
+  printf '%s\n' \
+    "Read $disc_path" \
+    "Read \`$disc_path\`, then more" \
+    "see $disc_path." \
+    "$disc_path and $disc_path" \
+    "($disc_path)" \
+    "$disc_path,$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path with flag: exit status" 0
+  assert_stdout_equals "discovery path with flag: stdout" "0 hits"
+  assert_stderr_empty "discovery path with flag: stderr"
+  run_script check-prompt "$ft"
+  assert_status "discovery path without flag: exit status" 1
+  assert_stdout_equals "discovery path without flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "$ft:4: cross-tree-path" \
+      "$ft:5: cross-tree-path" \
+      "$ft:6: cross-tree-path" \
+      "6 hits")"
+
+  ft="$dir/ft-flag-position.md"
+  ft_b="$dir/ft-flag-position-b.md"
+  printf '%s\n' "Read $disc_path" >"$ft"
+  printf '%s\n' "Read $disc_path" >"$ft_b"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path flag before file: exit status" 0
+  assert_stdout_equals "discovery path flag before file: stdout" "0 hits"
+  run_script check-prompt "$ft" --allow-discovery-markers
+  assert_status "discovery path flag after file: exit status" 0
+  assert_stdout_equals "discovery path flag after file: stdout" "0 hits"
+  run_script check-prompt --allow-discovery-markers "$ft" "$ft_b"
+  assert_status "discovery path flag between files: exit status" 0
+  assert_stdout_equals "discovery path flag between files: stdout" "0 hits"
+
+  ft="$dir/ft-still-flagged.md"
+  printf '%s\n' \
+    "skills/architecture-review/references/foo.md" \
+    "../../skills/other/SKILL.md" \
+    "$disc_path skills/foo/references/bar.md" \
+    "../../$disc_path" \
+    "x/$disc_path" \
+    "${disc_path}x" \
+    "$disc_path.bak" \
+    "$disc_path/x" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "other cross-tree paths with flag: exit status" 1
+  assert_stdout_equals "other cross-tree paths with flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "$ft:4: cross-tree-path" \
+      "$ft:5: cross-tree-path" \
+      "$ft:6: cross-tree-path" \
+      "$ft:7: cross-tree-path" \
+      "$ft:8: cross-tree-path" \
+      "8 hits")"
+
+  ft="$dir/ft-compose.md"
+  printf '%s\n' \
+    "[UNCLEAR: optional?] $disc_path" \
+    "$disc_path and #7" \
+    "Task $disc_path 3" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path with markers and labels: exit status" 1
+  assert_stdout_equals "discovery path with markers and labels: stdout" \
+    "$(printf '%s\n' "$ft:2: hash-digits" "1 hits")"
+
+  ft="$dir/ft-stage.md"
+  printf '%s\n' \
+    "Stage 1 spec review" \
+    "Stage  1 two spaces" \
+    "Stage 2 code review" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "stage labels with flag: exit status" 0
+  assert_stdout_equals "stage labels with flag: stdout" "0 hits"
+
+  ft="$dir/ft-lines.md"
+  printf '%s\n' \
+    "Read $disc_path" \
+    "plain" \
+    "TBD-style word: use the literal word TODO here" \
+    "Read $disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path line numbers with flag: exit status" 1
+  assert_stdout_equals "discovery path line numbers with flag: stdout" \
+    "$(printf '%s\n' "$ft:3: word-token" "1 hits")"
+
+  ft="$dir/ft-crlf.md"
+  printf 'Read %s\r\n' "$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path CRLF with flag: exit status" 0
+  assert_stdout_equals "discovery path CRLF with flag: stdout" "0 hits"
+
   # Flag placement: before the files and after them give the same result.
   run_script check-prompt --allow-discovery-markers "$f" "$h"
   first_out="$RUN_STDOUT"

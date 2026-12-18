@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Validate Antigravity workspace configuration and protected-path diff invariants.
 set -euo pipefail
+# An exported CDPATH makes cd print the resolved directory and corrupts captured paths.
+unset CDPATH
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 

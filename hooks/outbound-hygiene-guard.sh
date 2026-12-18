@@ -11,14 +11,18 @@
 #
 # Known gaps (not denied, exit 0): ANSI-C $'...' quoting; eval and bash -c
 # strings; a bare (( ... )) arithmetic command (its << is read as a heredoc);
-# forms outside the six targets (git tag, gh pr merge, gh issue edit, and so
-# on).
+# a heredoc whose closing line is EOF) (the delimiter is matched only on its
+# own line); a case pattern with an odd quote inside "$( )"; sudo --user;
+# nice; xargs; X+=1 assignments; coproc; $((cmd) ) (read as arithmetic, so a
+# command inside it is skipped); forms outside the six targets (git tag,
+# gh pr merge, gh issue edit, and so on).
 #
 # Fail-open list (exit 0, empty stdout): TTY stdin; empty stdin; malformed
 # JSON; jq or python3 not on PATH; tool_name other than Bash; empty command;
 # a shell form the scanner cannot parse (unterminated quote, heredoc or
-# substitution), unless a target sits inside a nested substitution, in which
-# case the whole text is scanned; any python error or timeout.
+# substitution), unless a target sits inside a nested substitution ($( ) or
+# backticks), in which case that target is denied; any python error or
+# timeout.
 #
 # Command-position rule: a target (git commit, gh pr create|edit|comment,
 # gh issue create|comment) counts only at a command position. Prefix words
@@ -270,19 +274,21 @@ class Lexer:
                 self.i += 1
                 while self.i < n and s[self.i] in "&|>":
                     self.i += 1
-            elif c in ";&|()`":
+            elif s.startswith("$((", self.i):
+                self.i = self.skip_arith(self.i)
+            elif c == "$" and nxt == "(":
+                self.i = self.nested(self.i + 2, ")")
+                self.add("x")
+            elif c == "`":
+                self.i = self.nested(self.i + 1, "`")
+                self.add("x")
+            elif c in ";&|()":
                 if c == "(":
                     self.depth += 1
                 elif c == ")" and self.depth:
                     self.depth -= 1
                 self.sep()
                 self.i += 1
-            elif s.startswith("$((", self.i):
-                self.i = self.skip_arith(self.i)
-            elif c == "$" and nxt == "(":
-                self.sep()
-                self.depth += 1
-                self.i += 2
             else:
                 self.add(c)
                 self.i += 1
@@ -321,22 +327,29 @@ def drop_prefix(words):
     return words
 
 
+GIT_NOVALUE = ("--no-pager", "-p", "-P", "--paginate", "--bare",
+               "--no-replace-objects", "--literal-pathspecs",
+               "--no-literal-pathspecs", "--glob-pathspecs",
+               "--noglob-pathspecs", "--icase-pathspecs",
+               "--no-optional-locks", "--no-advice", "--exec-path")
+
+
 def git_target(words):
     j = 1
     while j < len(words):
         t = words[j]
         if t in ("-C", "-c", "--git-dir", "--work-tree", "--namespace"):
             j += 2
-        elif t in ("--no-pager", "-p") or t.startswith(
-                ("--git-dir=", "--work-tree=", "--namespace=")):
+        elif t in GIT_NOVALUE or t.startswith(
+                ("--git-dir=", "--work-tree=", "--namespace=",
+                 "--exec-path=")):
             j += 1
         else:
             break
     return j < len(words) and words[j] == "commit"
 
 
-def gh_target(words):
-    j = 1
+def skip_repo(words, j):
     while j < len(words):
         t = words[j]
         if t in ("-R", "--repo"):
@@ -345,9 +358,18 @@ def gh_target(words):
             j += 1
         else:
             break
-    if j + 1 >= len(words):
+    return j
+
+
+def gh_target(words):
+    j = skip_repo(words, 1)
+    if j >= len(words):
         return False
-    sub, verb = words[j], words[j + 1]
+    sub = words[j]
+    j = skip_repo(words, j + 1)
+    if j >= len(words):
+        return False
+    verb = words[j]
     if sub == "pr":
         return verb in ("create", "edit", "comment")
     if sub == "issue":

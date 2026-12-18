@@ -329,6 +329,38 @@ deny_cmd "git --git-dir with a separate value before a commit" \
   "$(nc 'git --git-dir /r/.git commit -m "@"')" 'non-ASCII'
 deny_cmd "git --work-tree with a separate value before a commit" \
   "$(nc 'git --work-tree /r commit -m "@"')" 'non-ASCII'
+deny_cmd "git --git-dir= attached value before a commit" \
+  "$(nc 'git --git-dir=/r commit -m "@"')" 'non-ASCII'
+deny_cmd "git --work-tree= attached value before a commit" \
+  "$(nc 'git --work-tree=/r commit -m "@"')" 'non-ASCII'
+deny_cmd "git --namespace= attached value before a commit" \
+  "$(nc 'git --namespace=n commit -m "@"')" 'non-ASCII'
+deny_cmd "target after an &> redirection and && with a non-ASCII byte" \
+  "echo x &> out && git commit -m \"caf${NA}\"" 'non-ASCII'
+allow_cmd "clean commit after an &> redirection and a semicolon" \
+  'echo a &> out ; git commit -m ok'
+allow_cmd "letter before the first phrase's first word" \
+  "git commit -m \"x${W1} ${W2}\""
+allow_cmd "letters after the first phrase's last word" \
+  "git commit -m \"${W1} ${W2}s\""
+allow_cmd "second phrase followed directly by letters" \
+  "git commit -m \"that ${W1} do items\""
+for opt in "sudo -u u" "sudo -g g" "sudo -C 3" "sudo -D d" "sudo -h h" \
+  "sudo -p p" "sudo -r r" "sudo -t t" "sudo -T 5" "sudo -U u" \
+  "env -u V" "env -C /r" \
+  "timeout -s KILL 5" "timeout -k 5 5" "timeout --signal KILL 5" \
+  "timeout --kill-after 5 5" \
+  "git --no-pager" "git -p" "git -P" "git --paginate" "git --bare" \
+  "git --no-replace-objects" "git --literal-pathspecs" \
+  "git --no-literal-pathspecs" "git --glob-pathspecs" \
+  "git --noglob-pathspecs" "git --icase-pathspecs" \
+  "git --no-optional-locks" "git --no-advice" "git --exec-path"; do
+  case "$opt" in
+    git*) cmd="$opt commit -m \"caf${NA}\"" ;;
+    *) cmd="$opt git commit -m \"caf${NA}\"" ;;
+  esac
+  deny_cmd "option form before a commit: $opt" "$cmd" 'non-ASCII'
+done
 deny_cmd "arithmetic expansion before a git commit" \
   "$(nc $'x=$((1<<2)); git commit -m "@"')" 'non-ASCII'
 allow_cmd "echo of a keyword-prefixed git commit is a mention" \
@@ -550,6 +582,10 @@ deny_cmd "gh issue comment with -F= and a banned phrase in the file" \
   "gh issue comment 5 -F=$BD/phrase.md" 'banned phrase'
 deny_cmd "git commit -F with a banned phrase in the file" \
   "git commit -F $BD/phrase.md" 'banned phrase'
+deny_cmd "git commit with &> before -F and a non-ASCII file" \
+  "git commit &>/dev/null -F $BD/na.md" 'non-ASCII'
+deny_cmd "gh pr create with &>> before --body-file and a non-ASCII file" \
+  "gh pr create --title t &>> log --body-file $BD/na.md" 'non-ASCII'
 deny_cmd "second phrase and a mixed-case phrase in one file" \
   "gh pr create --body-file $BD/second-and-mixed.md" 'banned phrase'
 deny_cmd "quoted --body-file path with a space and a banned phrase in the file" \

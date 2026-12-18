@@ -24,7 +24,10 @@
 # own line); a case pattern with an odd quote inside "$( )"; sudo --user;
 # nice; xargs; X+=1 assignments; coproc; $((cmd) ) (read as arithmetic, so a
 # command inside it is skipped); git --config-env and --attr-source; gh -Ro
-# and gh -r with an attached value; exec -a; a {fd}> redirection before git;
+# and gh -r with an attached value; exec -a; env -S 'git commit ...' (a
+# split-string argument); a quote nested inside a double-quoted parameter
+# expansion such as "${y:-"it's"}" before a target makes the scan fail open;
+# a {fd}> redirection before git;
 # git commit --file (long form); --body-file - (stdin); a relative body-file
 # path when the payload cwd and the hook cwd differ and the file exists only
 # in a third place; a body file edited after the check (race);
@@ -339,6 +342,12 @@ class Lexer:
                 self.i = self.nested(self.i + 1, "`")
                 self.add("x")
                 self.subst = True
+            elif c == "&" and nxt == ">":
+                self.redirect()
+                self.redir = True
+                self.i += 2
+                while self.i < n and s[self.i] in "&|>":
+                    self.i += 1
             elif c in ";&|()":
                 if c == "(":
                     self.depth += 1

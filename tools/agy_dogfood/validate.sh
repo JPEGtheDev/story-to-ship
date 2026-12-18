@@ -84,10 +84,9 @@ resolve_expected_count() {
   count_unique_skills "$(repo_root)/skills"
 }
 
-check_skills_config() {
-  local ws="$1"
-  local expected_override="$2"
-  local skills_json="${ws}/.agents/skills.json"
+# Fails unless <skills_json> exists, jq is available, and the file is valid JSON with the required schema.
+check_skills_json() {
+  local skills_json="$1"
 
   if [ ! -f "$skills_json" ]; then
     fail "missing skills.json at ${skills_json}"
@@ -104,6 +103,14 @@ check_skills_config() {
   if ! jq -e 'type == "object" and (.entries | type == "array" and length > 0 and all(.[]; type == "object" and (.path | type == "string" and length > 0)))' "$skills_json" >/dev/null 2>&1; then
     fail "invalid schema in ${skills_json}: .entries must be a non-empty array of objects with non-empty string .path"
   fi
+}
+
+check_skills_config() {
+  local ws="$1"
+  local expected_override="$2"
+  local skills_json="${ws}/.agents/skills.json"
+
+  check_skills_json "$skills_json"
 
   local entries_raw entry_path target_dir
   local -a target_dirs=()

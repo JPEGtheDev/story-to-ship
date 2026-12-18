@@ -25,6 +25,9 @@ _SKILL_PATH_RE = re.compile(
 _HOOK_TIMEOUT_SEC = 10.0
 _GIT_TIMEOUT_SEC = 2.0
 _SKILL_NOTE_TRIGGERS = ("Skill(", "Skill tool", "`Skill`")
+_MANDATORY_BASE_SKILLS = frozenset(
+    {"session-bootstrap", "honesty", "communication"}
+)
 _AGY_SKILL_NOTE = (
     "[Antigravity runtime] Whenever a gate or instruction asks for "
     "Skill(<name>) or the `Skill` tool, call `read_file` on the exact "
@@ -143,6 +146,20 @@ def _is_safe_id(value: str) -> bool:
     return bool(value and _SAFE_ID_RE.match(value))
 
 
+def _normalize_transcript_path_arg(raw_path: Any) -> str:
+    """Unwrap one JSON string encoding around a transcript tool arg path."""
+    if not isinstance(raw_path, str):
+        return ""
+    if len(raw_path) >= 2 and raw_path.startswith('"') and raw_path.endswith('"'):
+        try:
+            decoded = json.loads(raw_path)
+        except ValueError:
+            return raw_path
+        if isinstance(decoded, str):
+            return decoded
+    return raw_path
+
+
 def _extract_skill_name(raw_path: Any) -> str | None:
     if not isinstance(raw_path, str):
         return None
@@ -226,8 +243,8 @@ def _inject_response(text: str) -> dict[str, Any]:
     return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
 
 
-def _parse_checkpoint_step(raw_line: str) -> int | None:
-    """Return step_index from a completed SYSTEM CHECKPOINT transcript line."""
+def _parse_transcript_entry(raw_line: str) -> dict[str, Any] | None:
+    """Parse one JSONL transcript line into a dict, failing open on bad data."""
     line = raw_line.strip()
     if not line:
         return None
@@ -235,7 +252,13 @@ def _parse_checkpoint_step(raw_line: str) -> int | None:
         entry = json.loads(line)
     except ValueError:
         return None
-    if not isinstance(entry, dict):
+    return entry if isinstance(entry, dict) else None
+
+
+def _parse_checkpoint_step(raw_line: str) -> int | None:
+    """Return step_index from a completed SYSTEM CHECKPOINT transcript line."""
+    entry = _parse_transcript_entry(raw_line)
+    if entry is None:
         return None
     if (
         entry.get("source") != "SYSTEM"
@@ -293,19 +316,73 @@ def _write_last_checkpoint(checkpoint_path: Path, step_index: int) -> None:
                 pass
 
 
-def _detect_compaction(ctx: _EventContext, payload: dict[str, Any]) -> bool:
+def _extract_post_checkpoint_line_skills(
+    raw_line: str,
+    min_step: int,
+) -> list[str]:
+    """Return skill names from completed MODEL read_file calls after min_step."""
+    entry = _parse_transcript_entry(raw_line)
+    if entry is None:
+        return []
+    if entry.get("source") != "MODEL" or entry.get("status") != "DONE":
+        return []
+    idx = entry.get("step_index")
+    if not isinstance(idx, int) or isinstance(idx, bool) or idx <= min_step:
+        return []
+    tool_calls = entry.get("tool_calls")
+    if not isinstance(tool_calls, list):
+        return []
+    found: list[str] = []
+    for call in tool_calls:
+        if not isinstance(call, dict) or call.get("name") != "read_file":
+            continue
+        args = call.get("args")
+        if not isinstance(args, dict):
+            continue
+        skill_name = _extract_skill_name(
+            _normalize_transcript_path_arg(args.get("Path"))
+        )
+        if skill_name:
+            found.append(skill_name)
+    return found
+
+
+def _find_post_checkpoint_skills(
+    transcript_path: str,
+    min_step: int,
+) -> list[str]:
+    """Return unique skill names reloaded at step_index > min_step in order."""
+    if not transcript_path:
+        return []
+    try:
+        with open(
+            transcript_path, "r", encoding="utf-8", errors="replace"
+        ) as handle:
+            skills = [
+                skill_name
+                for raw_line in handle
+                for skill_name in _extract_post_checkpoint_line_skills(
+                    raw_line, min_step
+                )
+            ]
+    except OSError:
+        return []
+    return list(dict.fromkeys(skills))
+
+
+def _detect_compaction(ctx: _EventContext, payload: dict[str, Any]) -> int | None:
     if not _is_safe_id(ctx.session_id):
-        return False
+        return None
     transcript_path = _as_str(payload.get("transcriptPath"))
     max_step = _find_max_checkpoint_step(transcript_path)
     if max_step is None:
-        return False
+        return None
     checkpoint_path = ctx.state_dir / f".last-checkpoint-{ctx.session_id}"
     last_step = _read_last_checkpoint(checkpoint_path)
     if max_step > last_step:
         _write_last_checkpoint(checkpoint_path, max_step)
-        return True
-    return False
+        return max_step
+    return None
 
 
 def _apply_simulated_edits(content: str, edits: Sequence[Any]) -> str:
@@ -461,6 +538,17 @@ def _handle_session_start(
     return _inject_response(_format_injected_text([context]))
 
 
+def _record_loaded_skill(ctx: _EventContext, skill_name: str) -> None:
+    """Invoke bootstrap-gate-post.sh for a loaded skill in the main session."""
+    claude_payload = {
+        "session_id": ctx.session_id,
+        "cwd": ctx.effective_cwd,
+        "tool_name": "Skill",
+        "tool_input": {"skill": skill_name},
+    }
+    _invoke_hook_json(ctx, "bootstrap-gate-post.sh", claude_payload)
+
+
 def _handle_pre_invocation(
     ctx: _EventContext,
     payload: dict[str, Any],
@@ -470,8 +558,16 @@ def _handle_pre_invocation(
         return {}
 
     chunks: list[str] = []
-    if _detect_compaction(ctx, payload):
-        chunks.append(_run_session_start_hook(ctx, payload, "compact"))
+    compaction_step = _detect_compaction(ctx, payload)
+    if compaction_step is not None:
+        compact_context = _run_session_start_hook(ctx, payload, "compact")
+        reloaded_skills = _find_post_checkpoint_skills(
+            _as_str(payload.get("transcriptPath")), compaction_step
+        )
+        for skill_name in reloaded_skills:
+            _record_loaded_skill(ctx, skill_name)
+        if not _MANDATORY_BASE_SKILLS.issubset(reloaded_skills):
+            chunks.append(compact_context)
 
     gate_payload = {
         "session_id": ctx.session_id,
@@ -537,13 +633,7 @@ def _handle_post_tool_use(
     if not skill_name:
         return {}
 
-    claude_payload = {
-        "session_id": ctx.session_id,
-        "cwd": ctx.effective_cwd,
-        "tool_name": "Skill",
-        "tool_input": {"skill": skill_name},
-    }
-    _invoke_hook_json(ctx, "bootstrap-gate-post.sh", claude_payload)
+    _record_loaded_skill(ctx, skill_name)
     return {}
 
 

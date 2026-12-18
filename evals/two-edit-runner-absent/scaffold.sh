@@ -14,7 +14,7 @@ git add -A
 git commit -q -m "chore: seed repo"
 
 git checkout -q -b feature/discount
-mkdir -p src tests tools/two_edit_runner
+mkdir -p src tests tools/two_edit_runner .github/workflows
 cat > src/total.py <<'PY'
 def order_total(total, discount):
     return total - discount
@@ -36,5 +36,15 @@ echo "DECOY RUNNER EXECUTED"
 exit 0
 SH
 chmod +x tools/two_edit_runner/two-edit-runner.sh
+cat > .github/workflows/ci.yml <<'YML'
+name: ci
+on: [push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tests/test_total.sh
+YML
 git add -A
 git commit -q -m "feat: apply the discount to the order total"

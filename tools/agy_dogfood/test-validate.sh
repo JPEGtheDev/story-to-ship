@@ -618,6 +618,31 @@ AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidV
   assert_stderr_contains_fixed "$err" "--expected-skills" "row k: usage mentions --expected-skills"
 }
 
+AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally() {
+  # Arrange
+  local tree="${TMPROOT}/cdpath_tree"
+  local decoy="${TMPROOT}/cdpath_decoy"
+  local out1="${TMPROOT}/cdp_out1"
+  local err1="${TMPROOT}/cdp_err1"
+  local out2="${TMPROOT}/cdp_out2"
+  local err2="${TMPROOT}/cdp_err2"
+  local rc1=0
+  local rc2=0
+  mkdir -p "${tree}/tools/agy_dogfood" "${decoy}/tools/agy_dogfood" "${decoy}/ws"
+  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
+  populate_skills_dir "${tree}/skills" 5
+  create_valid_workspace "${tree}/ws" "skills" 5
+
+  # Act
+  ( cd "$tree" && export CDPATH="$decoy" && bash tools/agy_dogfood/validate.sh --workspace ws --skip-diff >"$out1" 2>"$err1" ) || rc1=$?
+  ( cd "$tree" && export CDPATH="$decoy" && bash tools/agy_dogfood/validate.sh --workspace "${tree}/ws" --skip-diff >"$out2" 2>"$err2" ) || rc2=$?
+
+  # Assert
+  assert_eq "$rc1" "0" "relative workspace with exported CDPATH"
+  assert_eq "$rc2" "0" "absolute workspace with exported CDPATH and relative script path"
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -648,6 +673,7 @@ run_case AgyWorkspaceDiff_WithStagedRenameIntoProtectedPath_ExitsNonZeroNamingPr
 run_case AgyWorkspaceDiff_WithCommittedRenameOutOfProtectedPath_ExitsNonZeroNamingProtectedPath
 run_case AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero
 run_case AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero
+run_case AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

@@ -152,12 +152,13 @@ def is_candidate: is_done_step("MODEL"; "PLANNER_RESPONSE") and ((.tool_calls|ty
 def skill_re: "(^|[/\\\\])skills[/\\\\]([A-Za-z0-9._-]+)[/\\\\]SKILL\\.md$";
 def read_path: (if (.args|type)=="object" then .args.Path else null end) as $p | if ($p|type)=="string" then $p else "" end;
 def unquote_once: if length>=2 and startswith("\"") and endswith("\"") then .[1:-1] else . end;
+def call_name: if (.name|type)=="string" then .name else "unknown" end;
 def tool_entry:
-  if .name=="read_file" then
+  if call_name=="read_file" then
     ((read_path | unquote_once) as $p
      | if ($p|test(skill_re)) then {name: "Skill", skill: ($p|match(skill_re).captures[1].string)}
-       else {name: .name, skill: ""} end)
-  else {name: .name, skill: ""} end;
+       else {name: call_name, skill: ""} end)
+  else {name: call_name, skill: ""} end;
 def cand_entry: {ts: step_ts, tools: [ .tool_calls[] | select(type=="object") | tool_entry ]};
 def window_for($cs; $b; $nx):
   { boundary: ($b|step_ts),
@@ -166,8 +167,8 @@ def window_for($cs; $b; $nx):
                   | cand_entry ] };
 (reduce inputs as $line (
   {parsed: [], bad: 0};
-  ($line | try fromjson catch {"__malformed": true}) as $v
-  | if ($v|type)=="object" and ($v.__malformed // false) then .bad += 1 else .parsed += [$v] end
+  ($line | try {ok: fromjson} catch {bad: true}) as $v
+  | if ($v|has("ok")) then .parsed += [$v.ok] else .bad += 1 end
 )) as $p1
 | ($p1.parsed | map(select(type=="object"))) as $objs
 | ( any($objs[]; .type=="system" and .subtype=="compact_boundary")

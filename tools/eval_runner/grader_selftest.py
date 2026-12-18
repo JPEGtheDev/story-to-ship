@@ -118,10 +118,16 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _sibling_grader(fixture_path: Path) -> Path:
+def _grader_beside(fixture_path: Path) -> Path:
     """Return the grader markdown path that pairs with a fixture file."""
     stem = fixture_path.name[: -len(FIXTURE_SUFFIX)]
     return fixture_path.with_name(stem + GRADER_SUFFIX)
+
+
+def _fixture_beside(grader_path: Path) -> Path:
+    """Return the fixture path that pairs with a grader markdown file."""
+    stem = grader_path.name[: -len(GRADER_SUFFIX)]
+    return grader_path.with_name(stem + FIXTURE_SUFFIX)
 
 
 def _matches_case(case_dir: Path, patterns: Sequence[str]) -> bool:
@@ -143,7 +149,7 @@ def _pairs_in_graders(graders_dir: Path) -> tuple[list[Target], list[str]]:
     for fixture in sorted(graders_dir.iterdir()):
         if not fixture.name.endswith(FIXTURE_SUFFIX) or not fixture.is_file():
             continue
-        grader = _sibling_grader(fixture)
+        grader = _grader_beside(fixture)
         if grader.is_file():
             targets.append(Target(grader, fixture))
         else:
@@ -170,10 +176,9 @@ def _explicit_target(raw: str) -> Target:
     """Resolve one --grader path, which may name the grader or its fixture."""
     path = Path(os.path.abspath(raw))
     if path.name.endswith(FIXTURE_SUFFIX):
-        grader, fixture = _sibling_grader(path), path
+        grader, fixture = _grader_beside(path), path
     elif path.name.endswith(GRADER_SUFFIX):
-        grader = path
-        fixture = path.with_name(path.name[: -len(GRADER_SUFFIX)] + FIXTURE_SUFFIX)
+        grader, fixture = path, _fixture_beside(path)
     else:
         raise SelfTestError(f"--grader needs a .md or {FIXTURE_SUFFIX} path: {raw}")
     if grader.parent.name != "graders":
@@ -185,7 +190,9 @@ def _explicit_target(raw: str) -> Target:
     return Target(grader, fixture)
 
 
-def _explicit_targets(raw_paths: Sequence[str], patterns: Sequence[str]) -> tuple[list[Target], list[str]]:
+def _explicit_targets(
+    raw_paths: Sequence[str], patterns: Sequence[str]
+) -> tuple[list[Target], list[str]]:
     """Resolve every --grader path, dropping duplicates and case-filtered graders."""
     chosen: dict[str, Target] = {}
     errors: list[str] = []
@@ -338,7 +345,9 @@ def _parse_entry(raw: Any, kind: str, case_id: str, grader: GraderSpec) -> Expec
     return Expectation(kind, label, build_trace(obj["trace"], case_id, grader))
 
 
-def _parse_entries(obj: dict[str, Any], kind: str, case_id: str, grader: GraderSpec) -> list[Expectation]:
+def _parse_entries(
+    obj: dict[str, Any], kind: str, case_id: str, grader: GraderSpec
+) -> list[Expectation]:
     """Validate the non-empty list of entries under one expectation key."""
     if kind not in obj:
         raise SelfTestError(f"fixture is missing {kind}")
@@ -360,11 +369,15 @@ def parse_fixture(data: Any, case_id: str, grader: GraderSpec) -> list[Expectati
     return expectations
 
 
-def evaluate_expectation(grader: GraderSpec, grader_path: str, expectation: Expectation) -> dict[str, Any]:
+def evaluate_expectation(
+    grader: GraderSpec, grader_path: str, expectation: Expectation
+) -> dict[str, Any]:
     """Run one grader against one expectation and describe the outcome."""
     result = evaluate_grader(grader, expectation.trace)
     if result.skipped or result.passed is None:
-        raise SelfTestError(f"entry {expectation.label!r} was skipped ({result.details}): invalid fixture")
+        raise SelfTestError(
+            f"entry {expectation.label!r} was skipped ({result.details}): invalid fixture"
+        )
     expected = "pass" if expectation.kind == "must_pass" else "fail"
     actual = "pass" if result.passed else "fail"
     return {

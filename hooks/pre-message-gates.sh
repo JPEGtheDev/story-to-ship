@@ -60,6 +60,8 @@ fi
 # $STATE_DIR/.prompt-count-$SESSION_ID and sets ADVISORY to the refresh line
 # once the count reaches the threshold. A failed write leaves ADVISORY empty.
 update_prompt_count() {
+  # C locale: [0-9] must match ASCII digits only, not non-ASCII digits in a UTF-8 locale.
+  local LC_ALL=C
   local count_file="$STATE_DIR/.prompt-count-$SESSION_ID"
   local count=0
   local count_text=""

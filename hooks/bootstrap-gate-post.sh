@@ -18,9 +18,10 @@
 # Never blocks: always exits 0.
 #
 # Fail-open philosophy: this hook NEVER exits nonzero. Missing jq, malformed
-# stdin, an unresolved state dir, an invalid session_id or skill name, or
-# any other ambiguity all resolve to a plain exit 0 (state left untouched)
-# rather than blocking or guessing.
+# stdin, an unresolved state dir, an invalid session_id, or any other
+# ambiguity all resolve to a plain exit 0 (state left untouched) rather than
+# blocking or guessing. An invalid skill name still restarts the prompt count
+# but changes no other state.
 #
 # State dir resolution: ${BOOTSTRAP_GATE_STATE_DIR:-$CLAUDE_PROJECT_DIR/.claude}.
 # If neither variable is set, there is no safe place to read or write the

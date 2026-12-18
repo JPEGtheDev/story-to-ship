@@ -340,6 +340,65 @@ case_counter_nul() {
   end_case
 }
 
+# find_utf8_locale: sets UTF8_LOCALE to the first installed UTF-8 locale, or to
+# empty when none is installed.
+find_utf8_locale() {
+  UTF8_LOCALE="$(locale -a 2>/dev/null | grep -iE '^[a-z][a-z]_[A-Z][A-Z]\.utf-?8$' | head -n 1)"
+}
+
+# case_utf8_digit_counter: a count file holding a superscript two (bytes C2 B2)
+# under a UTF-8 locale is not a count: the prompt exits 0, stays silent, leaves
+# stderr empty and the file holds 1.
+case_utf8_digit_counter() {
+  begin_case "counter file with superscript two under a UTF-8 locale: exit 0, silent, empty stderr, file holds 1"
+  find_utf8_locale
+  if [[ -z "$UTF8_LOCALE" ]]; then
+    CASE_SKIP="no installed UTF-8 locale"
+  else
+    local state="$CASE_TMP/state" file
+    mkdir -p -- "$state"
+    file="$state/.prompt-count-sess-1"
+    printf '%s' $'\302\262' >"$file"
+    make_hook_copy
+    printf '%s' "$JSON_MAIN" | LC_ALL="$UTF8_LOCALE" BOOTSTRAP_GATE_STATE_DIR="$state" bash "$COPY_HOOK" \
+      >"$CASE_TMP/stdout" 2>"$CASE_TMP/stderr"
+    RUN_EXIT=$?
+    expect_silent "prompt"
+    if [[ -s "$CASE_TMP/stderr" ]]; then
+      note "stderr not empty at prompt: [$(head -c 160 "$CASE_TMP/stderr")]"
+    fi
+    count_is "$file" 1
+  fi
+  end_case
+}
+
+# case_utf8_digit_threshold: a threshold of 1 plus a superscript two under a
+# UTF-8 locale is unusable and acts as 3: a count file holding 5 emits N=6,
+# stderr stays empty.
+case_utf8_digit_threshold() {
+  begin_case "threshold 1 plus superscript two under a UTF-8 locale acts as 3: count 5 emits N=6, empty stderr"
+  find_utf8_locale
+  if [[ -z "$UTF8_LOCALE" ]]; then
+    CASE_SKIP="no installed UTF-8 locale"
+  else
+    local state="$CASE_TMP/state" file
+    mkdir -p -- "$state"
+    file="$state/.prompt-count-sess-1"
+    printf '5\n' >"$file"
+    make_hook_copy
+    export SKILL_REFRESH_PROMPT_THRESHOLD=$'1\302\262'
+    printf '%s' "$JSON_MAIN" | LC_ALL="$UTF8_LOCALE" BOOTSTRAP_GATE_STATE_DIR="$state" bash "$COPY_HOOK" \
+      >"$CASE_TMP/stdout" 2>"$CASE_TMP/stderr"
+    RUN_EXIT=$?
+    expect_advisory 6 "prompt"
+    if [[ -s "$CASE_TMP/stderr" ]]; then
+      note "stderr not empty at prompt: [$(head -c 160 "$CASE_TMP/stderr")]"
+    fi
+    count_is "$file" 6
+  fi
+  end_case
+}
+
 # case_readonly OLD_COUNT LABEL: read-only state dir, silent, no stderr, no tmp file left.
 case_readonly() {
   begin_case "$2"
@@ -367,7 +426,7 @@ case_readonly() {
 }
 
 case_rename_fail() {
-  begin_case "rename failure: count path is a non-empty directory -> exit 0, silent, no tmp file left"
+  begin_case "count path is a non-empty directory: no write is attempted, exit 0, silent, no tmp file left"
   local state="$CASE_TMP/state"
   mkdir -p -- "$state/.prompt-count-sess-1/x"
   make_hook_copy
@@ -751,12 +810,15 @@ case_counter_read "-1" 1 "counter file -1 restarts: prompt reads 1, silent, file
 case_counter_read " 3" 1 "counter file ' 3' restarts: prompt reads 1, silent, file holds 1"
 case_counter_read "3 " 1 "counter file '3 ' restarts: prompt reads 1, silent, file holds 1"
 case_counter_read $'3\n' 4 "counter file '3' plus newline counts as 3: prompt emits N=4"
+case_counter_read $'3\nfoo' 4 "counter file '3' plus newline plus text counts as 3: prompt emits N=4"
 case_counter_read "03" 4 "counter file 03 counts as 3: prompt emits N=4"
 case_counter_read "08" 9 "counter file 08 counts as 8: prompt emits N=9"
 case_counter_read "09" 10 "counter file 09 counts as 9: prompt emits N=10"
 case_counter_read "007" 8 "counter file 007 counts as 7: prompt emits N=8"
 case_counter_read "123456789012" 1 "counter file 12-digit number counts as 0: prompt reads 1, silent"
 case_counter_nul
+case_utf8_digit_counter
+case_utf8_digit_threshold
 
 case_counting
 case_threshold_5

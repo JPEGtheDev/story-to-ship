@@ -39,7 +39,7 @@ cost.
 
 Example: "a worktree is created before the first dispatch". A tool-order
 grader checks the recorded tool calls, and a fixture proves the grader
-catches both a good and a bad trace.
+passes a good trace and fails a bad one.
 
 ## Bucket 3: LLM-judged eval
 
@@ -53,7 +53,7 @@ it against written criteria.
 
 ## Self-testing a grader
 
-Run from anywhere:
+From the repo root, or by full path from any directory:
 
 ```bash
 tools/eval_runner/grader-selftest.sh [--eval-dir DIR] [--case PATTERN ...] [--grader PATH ...] [--json]
@@ -80,8 +80,8 @@ The fixture sits next to the grader and has the same name plus
 }
 ```
 
-Both lists must be non-empty. Each entry needs a `label` and a `trace`.
-Unknown keys are errors.
+Both lists must be non-empty. A fixture needs `schema_version` (the string
+"1"). Each entry needs a `label` and a `trace`. Unknown keys are errors.
 
 Exit codes: 0 when every expectation holds, 1 when a trace does not behave
 as labeled, 2 when a fixture, grader or invocation is invalid.
@@ -95,8 +95,10 @@ any of them.
 
 - Only deterministic grader types run (regex, tool used, tool order). An
   LLM grader is rejected with exit code 2, because no judge is ever called.
-- A regex grader on the full trace assumes tool call text is compact and on
-  one line.
+- A regex grader with `target: trace` reads only `full_trace_text`. Tool
+  calls listed in `tool_invocations` are not copied into it, so write that
+  text in the fixture, in the form the harness records (compact JSON, one
+  tool call per line).
 
 ## Related
 

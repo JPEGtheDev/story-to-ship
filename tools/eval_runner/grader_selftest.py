@@ -536,10 +536,13 @@ def render_json(report: Report, code: int) -> str:
 
 
 def _write_stderr(text: str) -> None:
-    """Write one ASCII diagnostic line to stderr, ignoring a failure of stderr itself."""
+    """Write one ASCII diagnostic line to stderr; a missing or closed stderr is skipped."""
+    stream = sys.stderr
+    if stream is None or stream.closed:
+        return
     try:
-        sys.stderr.write(_ascii(_escape_controls(text)) + "\n")
-        sys.stderr.flush()
+        stream.write(_ascii(_escape_controls(text)) + "\n")
+        stream.flush()
     except OSError:
         pass
 

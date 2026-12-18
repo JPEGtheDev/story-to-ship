@@ -26,7 +26,7 @@ from unittest import mock
 
 import tools.eval_runner.graders as graders_mod
 import tools.eval_runner.judges as judges_mod
-from tools.eval_runner.cases import _load_grader, load_cases
+from tools.eval_runner.cases import load_cases
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MODULE = "tools.eval_runner.grader_selftest"
@@ -115,6 +115,29 @@ def write_decoy_tree(tree_root, marker):
     )
 
 
+def child_env(overrides=None):
+    """Return a copy of the current environment with the given variables overlaid."""
+    env = dict(os.environ)
+    if overrides:
+        env.update(overrides)
+    return env
+
+
+def run_child(argv, cwd, env, stdout=subprocess.PIPE):
+    """Run one child process with the shared options: text output, 30 second timeout, no check."""
+    return subprocess.run(
+        argv,
+        cwd=str(cwd),
+        env=env,
+        stdout=stdout,
+        stderr=subprocess.PIPE,
+        encoding="utf-8",
+        errors="backslashreplace",
+        timeout=30,
+        check=False,
+    )
+
+
 class TreeTestCase(unittest.TestCase):
     """Base case that gives each test a fresh temporary tree with an empty evals dir."""
 
@@ -127,36 +150,14 @@ class TreeTestCase(unittest.TestCase):
 
     def run_cli(self, args, cwd=None):
         """Run the module through its command line from a temp cwd."""
-        env = dict(os.environ)
-        env["PYTHONPATH"] = str(REPO_ROOT)
-        return subprocess.run(
-            [sys.executable, "-B", "-m", MODULE, *args],
-            cwd=str(cwd or self.root),
-            env=env,
-            capture_output=True,
-            encoding="utf-8",
-            errors="backslashreplace",
-            timeout=30,
-            check=False,
-        )
+        env = child_env({"PYTHONPATH": str(REPO_ROOT)})
+        return run_child([sys.executable, "-B", "-m", MODULE, *args], cwd or self.root, env)
 
     def run_wrapper(self, args, cwd=None, extra_env=None, script=None):
         """Run the shell wrapper directly, with an optional environment overlay."""
         target = Path(script) if script is not None else WRAPPER
         self.assertTrue(WRAPPER.is_file(), f"missing wrapper {WRAPPER}")
-        env = dict(os.environ)
-        if extra_env:
-            env.update(extra_env)
-        return subprocess.run(
-            [str(target), *args],
-            cwd=str(cwd or self.root),
-            env=env,
-            capture_output=True,
-            encoding="utf-8",
-            errors="backslashreplace",
-            timeout=30,
-            check=False,
-        )
+        return run_child([str(target), *args], cwd or self.root, child_env(extra_env))
 
     def assert_invalid(self, proc, diagnostic):
         """Assert exit 2 with the named diagnostic and ASCII stderr prefixed with the tool name."""
@@ -169,24 +170,14 @@ class TreeTestCase(unittest.TestCase):
             if line.strip():
                 self.assertTrue(line.startswith("grader-selftest: "), line)
 
-
     def run_from_deleted_cwd(self, args):
         """Run the module from a working directory that has been deleted before it starts."""
         gone = self.root / "gone"
         gone.mkdir()
-        env = dict(os.environ)
-        env["PYTHONPATH"] = str(REPO_ROOT)
         script = 'cd "$1" && rmdir "$1" && shift && exec "$@"'
-        return subprocess.run(
-            ["/bin/sh", "-c", script, "sh", str(gone), sys.executable, "-B", "-m", MODULE, *args],
-            cwd=str(self.root),
-            env=env,
-            capture_output=True,
-            encoding="utf-8",
-            errors="backslashreplace",
-            timeout=30,
-            check=False,
-        )
+        argv = ["/bin/sh", "-c", script, "sh", str(gone),
+                sys.executable, "-B", "-m", MODULE, *args]
+        return run_child(argv, self.root, child_env({"PYTHONPATH": str(REPO_ROOT)}))
 
 
 class SuccessTests(TreeTestCase):
@@ -271,19 +262,14 @@ class SuccessTests(TreeTestCase):
     def test_llm_grader_is_refused_and_never_evaluated(self):
         add_grader(self.evals, "alpha", "judged", LLM_MD, GOOD_FIXTURE)
         main = import_main(self)
-        llm_calls = []
-
-        def llm_sentinel(grader, trace, judge):
-            llm_calls.append(grader)
-            raise AssertionError("an llm grader was evaluated by the self-test")
-
-        with mock.patch.dict(graders_mod._GRADERS, {"llm": llm_sentinel}):
+        with mock.patch(f"{MODULE}.evaluate_grader",
+                        wraps=graders_mod.evaluate_grader) as spy:
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
                 io.StringIO()
             ) as err:
                 rc = main(["--eval-dir", str(self.evals)])
         self.assertEqual(rc, 2)
-        self.assertEqual(llm_calls, [])
+        spy.assert_not_called()
         self.assertIn("llm", err.getvalue())
 
 
@@ -435,6 +421,26 @@ class InvalidInputTests(TreeTestCase):
         self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
                             "needs a non-empty string label")
 
+    def test_entry_without_trace_exits_two_naming_the_entry(self):
+        data = fixture([{"label": "passes"}], [entry("fails", assistant_final_message="x")])
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "must_pass entry 'passes' needs a trace object")
+
+    def test_malformed_workspace_snapshot_exits_two_naming_the_field(self):
+        snapshots = {
+            "top-level-string": "src",
+            "group-not-mapping": {"src": ["a.txt"]},
+            "file-text-not-string": {"src": {"a.txt": 3}},
+        }
+        for name, snapshot in snapshots.items():
+            with self.subTest(name=name):
+                data = fixture([{"label": "passes", "trace": {"workspace_snapshot": snapshot}}],
+                               [entry("fails", assistant_final_message="x")])
+                add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
+                self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                                    "trace field workspace_snapshot must map names to string files")
+
     def test_schema_version_wrong_or_missing_exits_two(self):
         cases = {
             "version-two": {"schema_version": "2"},
@@ -552,7 +558,6 @@ class InvalidInputTests(TreeTestCase):
         obj = json.loads(proc.stdout)
         self.assertEqual(obj["exit_code"], 2)
         self.assertTrue(obj["errors"])
-
 
     def test_overlong_eval_dir_exits_two_with_diagnostic(self):
         proc = self.run_cli(["--eval-dir", "a" * 300])
@@ -811,6 +816,13 @@ class DiscoveryTests(TreeTestCase):
         proc = self.run_cli(["--eval-dir", str(self.evals), "--grader", str(case / "x.md")])
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
 
+    def test_grader_option_naming_a_non_grader_file_exits_two(self):
+        add_grader(self.evals, "alpha", "real", REGEX_DONE_MD, GOOD_FIXTURE)
+        other = self.evals / "alpha" / "graders" / "real.txt"
+        other.write_text(REGEX_DONE_MD, encoding="utf-8")
+        proc = self.run_cli(["--eval-dir", str(self.evals), "--grader", str(other)])
+        self.assert_invalid(proc, f"--grader needs a .md or .selftest.json path: {other}")
+
     def test_grader_directory_exits_two(self):
         add_grader(self.evals, "alpha", "real", REGEX_DONE_MD, GOOD_FIXTURE)
         proc = self.run_cli(["--eval-dir", str(self.evals), "--grader",
@@ -893,7 +905,6 @@ class OutputTests(TreeTestCase):
         graders = [r["grader"] for r in obj["results"]]
         self.assertEqual(graders, [str(md_one)] * 2 + [str(md_two)] * 2)
 
-
     def test_label_with_newline_stays_on_one_result_line(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, fixture(
             [entry("first\nok fake", assistant_final_message="all done")],
@@ -910,39 +921,20 @@ class OutputTests(TreeTestCase):
         if not os.path.exists("/dev/full"):
             self.skipTest("/dev/full is not available")
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
-        env = dict(os.environ)
-        env["PYTHONPATH"] = str(REPO_ROOT)
+        env = child_env({"PYTHONPATH": str(REPO_ROOT)})
         with open("/dev/full", "w", encoding="ascii") as sink:
-            proc = subprocess.run(
-                [sys.executable, "-B", "-m", MODULE, "--eval-dir", str(self.evals)],
-                cwd=str(self.root),
-                env=env,
-                stdout=sink,
-                stderr=subprocess.PIPE,
-                encoding="utf-8",
-                errors="backslashreplace",
-                timeout=30,
-                check=False,
-            )
+            proc = run_child([sys.executable, "-B", "-m", MODULE, "--eval-dir", str(self.evals)],
+                             self.root, env, stdout=sink)
         self.assertEqual(proc.returncode, 2, proc.stderr)
         self.assertIn("grader-selftest: cannot write stdout", proc.stderr)
         self.assertTrue(proc.stderr.isascii(), proc.stderr)
 
     def test_closed_stdout_exits_two_with_prefixed_diagnostic(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
-        env = dict(os.environ)
-        env["PYTHONPATH"] = str(REPO_ROOT)
-        proc = subprocess.run(
+        proc = run_child(
             ["/bin/sh", "-c", 'exec "$0" "$@" >&-', sys.executable, "-B", "-m", MODULE,
              "--eval-dir", str(self.evals)],
-            cwd=str(self.root),
-            env=env,
-            capture_output=True,
-            encoding="utf-8",
-            errors="backslashreplace",
-            timeout=30,
-            check=False,
-        )
+            self.root, child_env({"PYTHONPATH": str(REPO_ROOT)}))
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertIn("grader-selftest: cannot write stdout", proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)
@@ -951,20 +943,10 @@ class OutputTests(TreeTestCase):
     def test_json_usage_error_to_full_device_exits_two(self):
         if not os.path.exists("/dev/full"):
             self.skipTest("/dev/full is not available")
-        env = dict(os.environ)
-        env["PYTHONPATH"] = str(REPO_ROOT)
+        env = child_env({"PYTHONPATH": str(REPO_ROOT)})
         with open("/dev/full", "w", encoding="ascii") as sink:
-            proc = subprocess.run(
-                [sys.executable, "-B", "-m", MODULE, "--json", "--no-such-flag"],
-                cwd=str(self.root),
-                env=env,
-                stdout=sink,
-                stderr=subprocess.PIPE,
-                encoding="utf-8",
-                errors="backslashreplace",
-                timeout=30,
-                check=False,
-            )
+            proc = run_child([sys.executable, "-B", "-m", MODULE, "--json", "--no-such-flag"],
+                             self.root, env, stdout=sink)
         self.assertEqual(proc.returncode, 2, proc.stderr)
         self.assertIn("grader-selftest: cannot write stdout", proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)
@@ -977,6 +959,13 @@ class OutputTests(TreeTestCase):
         self.assertEqual(len(forged), 1, proc.stderr)
         self.assertTrue(forged[0].startswith("grader-selftest: error: "), forged[0])
         self.assertIn(r"--bogus\nok forged", forged[0])
+
+    def test_closed_stderr_usage_error_exits_two_without_traceback(self):
+        proc = run_child(
+            ["bash", "-c", 'exec "$0" "$@" 2>&-', sys.executable, "-B", "-m", MODULE, "--bogus"],
+            self.root, child_env({"PYTHONPATH": str(REPO_ROOT)}))
+        self.assertEqual(proc.returncode, 2, proc.stdout)
+        self.assertNotIn("Traceback", proc.stdout + proc.stderr)
 
 
 class LoaderTests(TreeTestCase):
@@ -994,10 +983,14 @@ class LoaderTests(TreeTestCase):
             "---\nmax_turns: 3\nallowed_tools: [Bash]\n---\n\nDo the thing.\n",
             encoding="utf-8",
         )
-        md = add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
-        loaded = load_cases(self.evals)
-        self.assertEqual(len(loaded), 1)
-        self.assertEqual(loaded[0].graders, (_load_grader(md, case),))
+        md = add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD)
+        before = load_cases(self.evals)
+        (md.parent / "greet.selftest.json").write_text(json.dumps(GOOD_FIXTURE), encoding="utf-8")
+        after = load_cases(self.evals)
+        self.assertEqual(len(before), 1)
+        self.assertEqual(len(before[0].graders), 1)
+        self.assertEqual(len(after), 1)
+        self.assertEqual(after[0].graders, before[0].graders)
 
 
 class WrapperTests(TreeTestCase):
@@ -1071,7 +1064,6 @@ class WrapperTests(TreeTestCase):
         proc = self.run_wrapper(["--eval-dir", str(self.root / "missing")])
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertTrue(proc.stderr.isascii(), proc.stderr)
-
 
     def test_decoy_tools_package_in_cwd_cannot_shadow_module(self):
         cwd = self.root / "decoy-cwd"

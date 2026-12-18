@@ -62,6 +62,7 @@ without an OpenCode equivalent remain Claude Code-only.
 
   Note that `.agents/skills.json` discovers skills only and does not auto-inherit `.agents/rules/AGENTS.md` into an external workspace. External workspaces must copy or reference `.agents/rules/AGENTS.md` separately if they want those runtime rules.
 - **Scope limitations:** Claude Code lifecycle hooks (`hooks/hooks.json`), declarative Claude agent frontmatter under `agents/*.md`, and global `agy plugin install` packaging are not wired for Antigravity yet and remain deferred. Skills are loaded manually via `read_file` per `session-bootstrap`.
+- **Lifecycle hook adapter tests:** Run `python3 -m unittest discover -s hooks/agy/tests` from the repository root to verify the native Antigravity hook adapter (`.agents/hooks.json` and `hooks/agy/dispatch.py`).
 
 ## Skills by Phase
 

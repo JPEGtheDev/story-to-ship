@@ -8,13 +8,16 @@
 # Exit: 0 only when every case ran and passed; 1 on any failed case or a wrong
 # case count; 2 when the temporary directory cannot be made.
 
+# An exported CDPATH makes cd print the directory, which corrupts the captures below.
+unset CDPATH
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)
 RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=40
+EXPECTED_CASES=68
+export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
 trap 'rm -rf "$TMP"' EXIT
@@ -184,6 +187,135 @@ check_run() {
     FAILS=$((FAILS + 1))
     sed -n '1,3p' "$out" | sed 's/^/  | /'
   fi
+}
+
+# check_jobs LABEL REPO JOBS_VALUE INNER_FLAG EXPECT_RC: run run.sh against REPO with
+# VALIDATE_WORKFLOW_JOBS set to JOBS_VALUE (an empty JOBS_VALUE is set and stays empty) and
+# report PASS or FAIL. The optional fourth argument "inner" exports VALIDATE_WORKFLOW_INNER=1;
+# any other call (such as -) runs the suite with that variable unset. Stdout and stderr are
+# captured separately. For EXPECT_RC 2, stderr must hold the fixed string VALIDATE_WORKFLOW_JOBS
+# and only printable ASCII bytes, and stdout must hold no line that starts with PROOF. The
+# first failed assertion is the one reported, so each case adds at most one FAIL line.
+check_jobs() {
+  CASES=$((CASES + 1))
+  out="$TMP/jobs$CASES.out"
+  err="$TMP/jobs$CASES.err"
+  if [ "$4" = inner ]; then
+    env VALIDATE_WORKFLOW_INNER=1 VALIDATE_WORKFLOW_ROOT="$2" VALIDATE_WORKFLOW_BASE=base \
+      VALIDATE_WORKFLOW_JOBS="$3" sh "$RUN" > "$out" 2> "$err"
+  else
+    env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$2" VALIDATE_WORKFLOW_BASE=base \
+      VALIDATE_WORKFLOW_JOBS="$3" sh "$RUN" > "$out" 2> "$err"
+  fi
+  rc=$?
+  reason=""
+  if [ "$rc" -ne "$5" ]; then
+    reason="exit $rc, expected $5"
+  elif [ "$5" -eq 2 ] && ! grep -F "VALIDATE_WORKFLOW_JOBS" "$err" > /dev/null; then
+    reason="stderr lacks VALIDATE_WORKFLOW_JOBS"
+  elif [ "$5" -eq 2 ] && LC_ALL=C grep -q '[^ -~]' "$err"; then
+    reason="stderr holds a byte outside printable ASCII"
+  elif [ "$5" -eq 2 ] && grep -q '^PROOF' "$out"; then
+    reason="stdout has a line starting with PROOF"
+  fi
+  if [ -z "$reason" ]; then
+    echo "PASS: $1"
+  else
+    echo "FAIL: $1: $reason"
+    FAILS=$((FAILS + 1))
+  fi
+}
+
+# PROBE_CHECK: the closing test of a probe step. It exits 1 with "echo two" in its output when
+# SIZE_FILE holds the line "echo two"; the control run of a probe passes and the must-fail run fails.
+PROBE_CHECK="if grep -qx \"echo two\" $SIZE_FILE; then echo \"appended line found: echo two\"; exit 1; fi"
+
+# step_block NAME BODY: print a workflow step named NAME whose run block is the one line BODY.
+# BODY goes through printf %s, so its dollar signs reach the workflow file unexpanded.
+step_block() {
+  printf '      - name: %s\n        run: |\n          %s\n' "$1" "$2"
+}
+
+# add_steps_first REPO BLOCKS: insert BLOCKS before the first named step of the head workflow.
+add_steps_first() {
+  VW_BLOCK=$2 awk '!added && /^      - name: / { print ENVIRON["VW_BLOCK"]; added = 1 } { print }' \
+    "$1/.github/workflows/validate.yml" | set_content "$1/.github/workflows/validate.yml"
+}
+
+# probe_body LOG: the run body of a probe step. It appends S to LOG, sleeps 1 second, appends E
+# to LOG, then runs PROBE_CHECK.
+probe_body() {
+  printf 'echo S >> %s; sleep 1; echo E >> %s; %s' "$1" "$1" "$PROBE_CHECK"
+}
+
+# probe_pid_body PIDS TAIL: the run body of a probe step that appends its shell pid to PIDS,
+# sleeps 2 seconds, then runs TAIL.
+probe_pid_body() {
+  printf 'echo $$ >> %s; sleep 2; %s' "$1" "$2"
+}
+
+# probe_steps LOG NAME...: print one probe step per NAME, each with the run body probe_body LOG.
+probe_steps() {
+  ps_log=$1
+  shift
+  for ps_name in "$@"; do
+    step_block "$ps_name" "$(probe_body "$ps_log")"
+  done
+}
+
+# list_probe NAME [TEXT]: print the step entry of NAME and its append proof row. The row expects
+# TEXT (default two) in the must-fail output and appends "echo two" to SIZE_FILE.
+list_probe() {
+  printf 'step\t%s\nproof\t%s\t-\t%s\tappend\t%s\techo two\n' "$1" "$1" "$SIZE_FILE" "${2:-two}"
+}
+
+# run_par REPO JOBS OUT ERR: run run.sh against REPO with VALIDATE_WORKFLOW_JOBS=JOBS and the inner
+# guard unset; stdout goes to OUT, stderr to ERR, and the exit status is left in RC.
+run_par() {
+  env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$1" VALIDATE_WORKFLOW_BASE=base \
+    VALIDATE_WORKFLOW_JOBS="$2" sh "$RUN" > "$3" 2> "$4"
+  RC=$?
+}
+
+# par_result LABEL REASON: count one case; print PASS when REASON is empty, else FAIL with REASON.
+par_result() {
+  CASES=$((CASES + 1))
+  if [ -z "$2" ]; then
+    echo "PASS: $1"
+  else
+    echo "FAIL: $1: $2"
+    FAILS=$((FAILS + 1))
+  fi
+}
+
+# is_alive PID: exit 0 only when PID exists and is not a zombie. kill -0 also succeeds on a zombie (a
+# process that ended but was not reaped), so the state from ps decides: an empty state or one that
+# starts with Z counts as dead.
+is_alive() {
+  kill -0 "$1" 2> /dev/null || return 1
+  ia_stat=$(ps -o stat= -p "$1" 2> /dev/null | tr -d ' ')
+  case $ia_stat in
+    '' | Z*) return 1 ;;
+  esac
+  return 0
+}
+
+# peak_overlap LOG: print the most S lines open at once in LOG; each E line closes one.
+peak_overlap() {
+  awk '$0 == "S" { n++; if (n > m) m = n } $0 == "E" { n-- } END { print m + 0 }' "$1"
+}
+
+# in_order FILE TEXT...: exit 0 when each TEXT occurs in FILE as a fixed string, each on a later
+# line than the one before it.
+in_order() {
+  io_file=$1
+  shift
+  io_prev=0
+  for io_text in "$@"; do
+    io_n=$(grep -nF -- "$io_text" "$io_file" | head -n 1 | cut -d: -f1)
+    [ -n "$io_n" ] && [ "$io_n" -gt "$io_prev" ] || return 1
+    io_prev=$io_n
+  done
 }
 
 # Case a: control. Head equals base and the list holds an entry for every step.
@@ -731,7 +863,7 @@ use_head "$repo"
 wf="$repo/.github/workflows/validate.yml"
 # Act
 awk '
-  $0 == "    runs-on: ubuntu-latest" { print; print "    if: always()"; next }
+  $0 == "    runs-on: ubuntu-latest" && !added { added = 1; print; print "    if: always()"; next }
   { print }
 ' "$wf" | set_content "$wf"
 commit_all "$repo" "head: job-level if"
@@ -836,6 +968,677 @@ printf 'step\tProbe deleted line\nproof\tProbe deleted line\t-\tskills/honesty/L
 commit_all "$repo" "head: delete-line proof with six fields"
 # Assert
 check_run "delete-d delete-line with six fields exits 2 at parse" "$repo" 2 - - "expected 7 fields"
+
+# Cases jobs-*: VALIDATE_WORKFLOW_JOBS resolves to a positive integer before any proof runs.
+# Arrange
+repo="$TMP/jobs"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+commit_all "$repo" "head: no change"
+# Assert
+check_jobs jobs-zero "$repo" 0 - 2
+check_jobs jobs-negative "$repo" -2 - 2
+check_jobs jobs-word "$repo" abc - 2
+check_jobs jobs-plus "$repo" +4 - 2
+check_jobs jobs-decimal "$repo" 1.5 - 2
+check_jobs jobs-space "$repo" " 4" - 2
+check_jobs jobs-inner-invalid "$repo" 0 inner 2
+check_jobs jobs-empty "$repo" "" inner 0
+check_jobs jobs-leading-zero "$repo" 04 inner 0
+check_jobs jobs-large "$repo" 8 inner 0
+
+# Case par-peak-4: four probe steps at JOBS 4. Proof runs must overlap, so the peak is at least 2.
+# Arrange
+repo="$TMP/par-peak-4"
+log="$TMP/par-peak-4.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(probe_steps "$log" "Probe A" "Probe B" "Probe C" "Probe D")"
+{ list_probe "Probe A"; list_probe "Probe B"; list_probe "Probe C"; list_probe "Probe D"; } >> "$list"
+commit_all "$repo" "head: four probe steps"
+run_par "$repo" 4 "$TMP/par-peak-4.out" "$TMP/par-peak-4.err"
+# Assert
+peak=$(peak_overlap "$log")
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="run.sh exited $RC, expected 0"
+elif [ "$peak" -lt 2 ]; then
+  reason="peak overlap is $peak, expected at least 2"
+fi
+par_result "par-peak-4 proof runs overlap at JOBS 4" "$reason"
+
+# Case par-peak-2: the same four probe steps at JOBS 2. The peak must be exactly 2.
+# Arrange
+repo="$TMP/par-peak-2"
+log="$TMP/par-peak-2.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(probe_steps "$log" "Probe A" "Probe B" "Probe C" "Probe D")"
+{ list_probe "Probe A"; list_probe "Probe B"; list_probe "Probe C"; list_probe "Probe D"; } >> "$list"
+commit_all "$repo" "head: four probe steps"
+run_par "$repo" 2 "$TMP/par-peak-2.out" "$TMP/par-peak-2.err"
+# Assert
+peak=$(peak_overlap "$log")
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="run.sh exited $RC, expected 0"
+elif [ "$peak" -ne 2 ]; then
+  reason="peak overlap is $peak, expected 2"
+fi
+par_result "par-peak-2 peak is 2 at JOBS 2" "$reason"
+
+# Case par-peak-1: the same four probe steps at JOBS 1. The peak must be exactly 1.
+# Arrange
+repo="$TMP/par-peak-1"
+log="$TMP/par-peak-1.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(probe_steps "$log" "Probe A" "Probe B" "Probe C" "Probe D")"
+{ list_probe "Probe A"; list_probe "Probe B"; list_probe "Probe C"; list_probe "Probe D"; } >> "$list"
+commit_all "$repo" "head: four probe steps"
+run_par "$repo" 1 "$TMP/par-peak-1.out" "$TMP/par-peak-1.err"
+# Assert
+peak=$(peak_overlap "$log")
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="run.sh exited $RC, expected 0"
+elif [ "$peak" -ne 1 ]; then
+  reason="peak overlap is $peak, expected 1"
+fi
+par_result "par-peak-1 peak is 1 at JOBS 1" "$reason"
+
+# Case par-order-same: probe A passes, B's control fails, C passes, D lacks its expected text.
+# At JOBS 1 and JOBS 4 the two stdout files are identical and the four lines keep list order.
+# Arrange
+repo="$TMP/par-order-same"
+log="$TMP/par-order-same.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+blocks=$(step_block "Probe A" "$(probe_body "$log")"
+  step_block "Probe B" "exit 1"
+  step_block "Probe C" "$(probe_body "$log")"
+  step_block "Probe D" "$(probe_body "$log")")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe A"; list_probe "Probe B"; list_probe "Probe C"; list_probe "Probe D" "no such text"; } >> "$list"
+commit_all "$repo" "head: four probes with two findings"
+run_par "$repo" 1 "$TMP/par-order-same.1.out" "$TMP/par-order-same.1.err"
+rc1=$RC
+run_par "$repo" 4 "$TMP/par-order-same.4.out" "$TMP/par-order-same.4.err"
+rc4=$RC
+# Assert
+out1="$TMP/par-order-same.1.out"
+out4="$TMP/par-order-same.4.out"
+reason=""
+if [ "$rc1" -ne 1 ] || [ "$rc4" -ne 1 ]; then
+  reason="exit $rc1 and $rc4, expected 1 and 1"
+elif ! cmp -s "$out1" "$out4"; then
+  reason="stdout differs between JOBS 1 and JOBS 4"
+elif ! in_order "$out4" 'PROOF ok: Probe A' 'FINDING R2: proof control for "Probe B" failed' \
+  'PROOF ok: Probe C' 'FINDING R2: proof for "Probe D" did not fail with the expected output'; then
+  reason="findings and proof lines are out of list order"
+elif [ "$(tail -n 1 "$out4")" != "validate-workflow: 2 findings" ]; then
+  reason="last stdout line is not the findings count"
+fi
+par_result "par-order-same output is ordered and identical at JOBS 1 and 4" "$reason"
+
+# Case par-die: probe A passes, probe B's delete-line row matches two lines and stops the guard
+# with exit 2 at JOBS 4, and probe C never reports a proof.
+# Arrange
+repo="$TMP/par-die"
+log="$TMP/par-die.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+printf 'drop me\nkeep\ndrop me\n' > "$repo/skills/honesty/LINES.txt" || exit 2
+# Act
+blocks=$(step_block "Probe A" "$(probe_body "$log")"
+  step_block "Probe B" 'grep -qF "drop me" skills/honesty/LINES.txt || { echo "line is absent"; exit 1; }'
+  step_block "Probe C" "$(probe_body "$log")")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe A"
+  printf 'step\tProbe B\nproof\tProbe B\t-\tskills/honesty/LINES.txt\tdelete-line\tline is absent\tdrop me\n'
+  list_probe "Probe C"; } >> "$list"
+commit_all "$repo" "head: delete-line probe between two probes"
+run_par "$repo" 4 "$TMP/par-die.out" "$TMP/par-die.err"
+rc=$RC
+# Assert
+out="$TMP/par-die.out"
+err="$TMP/par-die.err"
+reason=""
+if [ "$rc" -ne 2 ]; then
+  reason="exit $rc, expected 2"
+elif ! grep -qF "PROOF ok: Probe A" "$out"; then
+  reason="stdout lacks PROOF ok: Probe A"
+elif grep -qF "PROOF ok: Probe C" "$out"; then
+  reason="stdout holds a PROOF line for Probe C"
+elif ! grep -qF "needs exactly one matching line" "$err"; then
+  reason="stderr lacks needs exactly one matching line"
+fi
+par_result "par-die delete-line guard stops before probe C at JOBS 4" "$reason"
+
+# Case par-skip-slot: probe A passes, a step with no run key carries a proof row, probe C passes.
+# At JOBS 4 the lines keep list order: PROOF ok A, the no-run finding, PROOF ok C.
+# Arrange
+repo="$TMP/par-skip-slot"
+log="$TMP/par-skip-slot.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+blocks=$(step_block "Probe A" "$(probe_body "$log")"
+  printf '      - name: Probe no run\n        shell: bash\n'
+  step_block "Probe C" "$(probe_body "$log")")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe A"; list_probe "Probe no run"; list_probe "Probe C"; } >> "$list"
+commit_all "$repo" "head: probe, no-run step, probe"
+run_par "$repo" 4 "$TMP/par-skip-slot.out" "$TMP/par-skip-slot.err"
+rc=$RC
+# Assert
+out="$TMP/par-skip-slot.out"
+reason=""
+if [ "$rc" -ne 1 ]; then
+  reason="exit $rc, expected 1"
+elif ! in_order "$out" 'PROOF ok: Probe A' \
+  'FINDING R2: proof for "Probe no run" has no run block in the head workflow' 'PROOF ok: Probe C'; then
+  reason="lines out of order or missing"
+fi
+par_result "par-skip-slot a step without a run block keeps its slot at JOBS 4" "$reason"
+
+# Case par-no-leftover: four probes append their shell pid to a file and sleep 2 seconds; probe P2
+# then exits 1, so its control run fails. At JOBS 4 no recorded proof process may outlive run.sh.
+# Arrange
+repo="$TMP/par-no-leftover"
+pids="$TMP/par-no-leftover.pids"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+blocks=$(step_block "Probe P1" "$(probe_pid_body "$pids" "$PROBE_CHECK")"
+  step_block "Probe P2" "$(probe_pid_body "$pids" "exit 1")"
+  step_block "Probe P3" "$(probe_pid_body "$pids" "$PROBE_CHECK")"
+  step_block "Probe P4" "$(probe_pid_body "$pids" "$PROBE_CHECK")")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe P1"; list_probe "Probe P2"; list_probe "Probe P3"; list_probe "Probe P4"; } >> "$list"
+commit_all "$repo" "head: four pid probes, one failing control"
+run_par "$repo" 4 "$TMP/par-no-leftover.out" "$TMP/par-no-leftover.err"
+# Assert
+reason=""
+if [ ! -s "$pids" ]; then
+  reason="no pid recorded in $pids"
+else
+  while IFS= read -r pid; do
+    if is_alive "$pid"; then
+      reason="proof process $pid outlives run.sh"
+      break
+    fi
+  done < "$pids"
+fi
+par_result "par-no-leftover no proof process outlives run.sh at JOBS 4" "$reason"
+
+# Case par-term: one probe appends its shell pid to a file and sleeps 30 seconds. run.sh gets TERM
+# once the file holds the pid; the recorded proof process must be gone within 5 seconds of that.
+# Arrange
+repo="$TMP/par-term"
+pidfile="$TMP/par-term.pid"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(step_block "Probe P" "echo \$\$ > $pidfile; sleep 30")"
+list_probe "Probe P" >> "$list"
+commit_all "$repo" "head: probe that sleeps 30 seconds"
+env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$repo" VALIDATE_WORKFLOW_BASE=base \
+  VALIDATE_WORKFLOW_JOBS=2 sh "$RUN" > "$TMP/par-term.out" 2>&1 &
+runpid=$!
+i=0
+while [ "$i" -lt 10 ] && [ ! -s "$pidfile" ]; do
+  sleep 1
+  i=$((i + 1))
+done
+pid=$(head -n 1 "$pidfile" 2> /dev/null)
+kill -TERM "$runpid" 2> /dev/null
+wait "$runpid" 2> /dev/null
+alive=0
+if [ -n "$pid" ]; then
+  i=0
+  while [ "$i" -lt 5 ] && is_alive "$pid"; do
+    sleep 1
+    i=$((i + 1))
+  done
+  is_alive "$pid" && alive=1
+  pkill -9 -P "$pid" 2> /dev/null
+  kill -9 "$pid" 2> /dev/null
+fi
+# Assert
+reason=""
+if [ -z "$pid" ]; then
+  reason="no pid recorded in $pidfile"
+elif [ "$alive" -eq 1 ]; then
+  reason="proof process $pid still alive 5 seconds after TERM to run.sh"
+fi
+par_result "par-term TERM to run.sh ends the proof process at JOBS 2" "$reason"
+
+# Case par-term-window: two probes at JOBS 1. Probe W1 records its pid and sleeps 30 seconds; probe W2
+# is queued behind it. TERM to run.sh while W1 is still running must end W1 and must not start W2.
+# Arrange
+repo="$TMP/par-term-window"
+pidfile1="$TMP/par-term-window.1.pid"
+pidfile2="$TMP/par-term-window.2.pid"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(step_block "Probe W1" "echo \$\$ > $pidfile1; sleep 30")
+$(step_block "Probe W2" "echo \$\$ > $pidfile2; sleep 30")"
+list_probe "Probe W1" >> "$list"
+list_probe "Probe W2" >> "$list"
+commit_all "$repo" "head: two probes that sleep 30 seconds"
+env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$repo" VALIDATE_WORKFLOW_BASE=base \
+  VALIDATE_WORKFLOW_JOBS=1 sh "$RUN" > "$TMP/par-term-window.out" 2>&1 &
+runpid=$!
+i=0
+while [ "$i" -lt 10 ] && [ ! -s "$pidfile1" ]; do
+  sleep 1
+  i=$((i + 1))
+done
+pid1=$(head -n 1 "$pidfile1" 2> /dev/null)
+kill -TERM "$runpid" 2> /dev/null
+wait "$runpid" 2> /dev/null
+alive1=0
+if [ -n "$pid1" ]; then
+  i=0
+  while [ "$i" -lt 5 ] && is_alive "$pid1"; do
+    sleep 1
+    i=$((i + 1))
+  done
+  is_alive "$pid1" && alive1=1
+fi
+pid2=$(head -n 1 "$pidfile2" 2> /dev/null)
+alive2=0
+if [ -n "$pid2" ] && is_alive "$pid2"; then
+  alive2=1
+fi
+for p in "$pid1" "$pid2"; do
+  if [ -n "$p" ]; then
+    pkill -9 -P "$p" 2> /dev/null
+    kill -9 "$p" 2> /dev/null
+  fi
+done
+# Assert
+reason=""
+if [ -z "$pid1" ]; then
+  reason="no pid recorded in $pidfile1"
+elif [ "$alive1" -eq 1 ]; then
+  reason="proof process $pid1 still alive 5 seconds after TERM to run.sh"
+elif [ "$alive2" -eq 1 ]; then
+  reason="queued proof process $pid2 is alive after TERM to run.sh"
+fi
+par_result "par-term-window TERM during the oldest-worker wait ends every proof process at JOBS 1" "$reason"
+
+# Case par-term-prompt: one probe records its pid and sleeps 30 seconds, at JOBS 1. run.sh runs under a
+# wrapper subshell that waits for it, so run.sh is reaped as soon as it exits and is_alive sees it gone.
+# TERM to run.sh must end run.sh within 10 seconds, not after the probe's sleep, and the probe must be
+# gone once run.sh has exited.
+# Arrange
+repo="$TMP/par-term-prompt"
+pidfile="$TMP/par-term-prompt.pid"
+runpidfile="$TMP/par-term-prompt.runpid"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(step_block "Probe T" "echo \$\$ > $pidfile; sleep 30")"
+list_probe "Probe T" >> "$list"
+commit_all "$repo" "head: probe that sleeps 30 seconds at JOBS 1"
+( sh -c 'echo $$ > "$1"; exec env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$2" VALIDATE_WORKFLOW_BASE=base VALIDATE_WORKFLOW_JOBS=1 sh "$3"' _ "$runpidfile" "$repo" "$RUN" > "$TMP/par-term-prompt.out" 2>&1 ) &
+wrapper=$!
+i=0
+while [ "$i" -lt 10 ] && [ ! -s "$pidfile" ]; do
+  sleep 1
+  i=$((i + 1))
+done
+pid=$(head -n 1 "$pidfile" 2> /dev/null)
+runpid=$(head -n 1 "$runpidfile" 2> /dev/null)
+kill -TERM "$runpid" 2> /dev/null
+runalive=0
+if [ -n "$runpid" ]; then
+  i=0
+  while [ "$i" -lt 10 ] && is_alive "$runpid"; do
+    sleep 1
+    i=$((i + 1))
+  done
+  is_alive "$runpid" && runalive=1
+fi
+probealive=0
+if [ "$runalive" -eq 0 ] && [ -n "$runpid" ] && [ -n "$pid" ]; then
+  i=0
+  while [ "$i" -lt 5 ] && is_alive "$pid"; do
+    sleep 1
+    i=$((i + 1))
+  done
+  is_alive "$pid" && probealive=1
+fi
+if [ -n "$pid" ]; then
+  pkill -9 -P "$pid" 2> /dev/null
+  kill -9 "$pid" 2> /dev/null
+fi
+if [ "$runalive" -eq 1 ]; then
+  kill -9 "$runpid" 2> /dev/null
+fi
+wait "$wrapper" 2> /dev/null
+# Assert
+reason=""
+if [ -z "$runpid" ]; then
+  reason="no run.sh pid recorded in $runpidfile"
+elif [ -z "$pid" ]; then
+  reason="no pid recorded in $pidfile"
+elif [ "$runalive" -eq 1 ]; then
+  reason="run.sh still alive 10 seconds after TERM"
+elif [ "$probealive" -eq 1 ]; then
+  reason="proof process $pid still alive after run.sh exited"
+fi
+par_result "par-term-prompt TERM to run.sh ends run.sh within 10 seconds at JOBS 1" "$reason"
+
+# gitdir_probe_block ROOTOBJ: print the Probe private git dir step. Its run block checks the
+# private git dir of a proof tree; ROOTOBJ is the absolute objects directory that alternates
+# must name. Read through a quoted heredoc, so the dollar signs and quotes stay literal; sed
+# fills in ROOTOBJ and SIZE_FILE.
+gitdir_probe_block() {
+  sed -e "s|ROOTOBJ|$1|" -e "s|SIZE_FILE|$SIZE_FILE|" <<'EOF'
+      - name: Probe private git dir
+        run: |
+          test -d .git
+          test ! -L .git/objects
+          test -d .git/objects
+          grep -qxF "ROOTOBJ" .git/objects/info/alternates
+          test -z "$(find .git/objects -type f ! -path '*/info/*')"
+          git cat-file -e 'HEAD^{commit}'
+          if grep -qx "echo two" SIZE_FILE; then echo "appended line found: echo two"; exit 1; fi
+EOF
+}
+
+# gitdir_insert REPO BLOCK: insert BLOCK before the first named step of the head workflow of REPO,
+# with a blank line after it, as case z does.
+gitdir_insert() {
+  VW_BLOCK=$2 awk '!added && /^      - name: / { print ENVIRON["VW_BLOCK"]; print ""; added = 1 } { print }' \
+    "$1/.github/workflows/validate.yml" | set_content "$1/.github/workflows/validate.yml"
+}
+
+# gitdir_rows REPO NAME: append the step row of NAME and its append proof row for SIZE_FILE to the
+# head checks.list of REPO, with the seventh field of case z.
+gitdir_rows() {
+  printf 'step\t%s\nproof\t%s\t-\t%s\tappend\ttwo\t%s\n' "$2" "$2" "$SIZE_FILE" "echo \$HOME\\necho two" \
+    >> "$1/tools/validate_workflow/checks.list"
+}
+
+# gitdir_run ROOT OUT: run run.sh against ROOT with the inner guard unset and the base branch
+# "base"; stdout and stderr go to OUT and the exit status is left in GRC.
+gitdir_run() {
+  env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$1" VALIDATE_WORKFLOW_BASE=base \
+    sh "$RUN" > "$2" 2>&1
+  GRC=$?
+}
+
+# Case gitdir-private: the proof tree gets its own private git dir whose objects directory names
+# the real objects directory in alternates.
+# Arrange
+repo="$TMP/gitdir-private"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+gitdir_insert "$repo" "$(gitdir_probe_block "$repo/.git/objects")"
+gitdir_rows "$repo" "Probe private git dir"
+commit_all "$repo" "head: private git dir probe with append proof"
+# Assert
+check_run "gitdir-private: probe runs in a private git dir with alternates" "$repo" 0 - - \
+  "PROOF ok: Probe private git dir"
+
+# Case gitdir-no-write-through: an object written in a proof tree lands in its private copy, so the
+# real repository keeps the same object count and git status. A regression guard.
+# Arrange
+repo="$TMP/gitdir-nwt"
+make_base "$repo" 1
+use_head "$repo"
+block=$(printf '%s\n' '      - name: Probe no write-through' '        run: |' \
+  '          echo "probe-$$" | git hash-object -w --stdin > /dev/null' "          $PROBE_CHECK")
+# Act
+gitdir_insert "$repo" "$block"
+gitdir_rows "$repo" "Probe no write-through"
+commit_all "$repo" "head: write-through probe with append proof"
+objects_before=$(git -C "$repo" count-objects -v | grep -E '^(count|in-pack):')
+status_before=$(git -C "$repo" status --porcelain)
+gitdir_run "$repo" "$TMP/gitdir-nwt.out"
+objects_after=$(git -C "$repo" count-objects -v | grep -E '^(count|in-pack):')
+status_after=$(git -C "$repo" status --porcelain)
+# Assert
+reason=""
+if [ "$GRC" -ne 0 ]; then
+  reason="exit $GRC, expected 0"
+elif [ "$objects_before" != "$objects_after" ]; then
+  reason="object count of the real repository changed"
+elif [ "$status_before" != "$status_after" ]; then
+  reason="git status of the real repository changed"
+fi
+par_result "gitdir-no-write-through: object writes in a proof tree stay out of the real store" "$reason"
+
+# Case gitdir-worktree: a proof tree of a linked worktree gets a private git DIRECTORY, not a copy
+# of the pointer file, with alternates naming the shared objects directory.
+# Arrange
+repo="$TMP/gitdir-wt-src"
+wt="$TMP/gitdir-wt"
+make_base "$repo" 1
+use_head "$repo"
+common=$(git -C "$repo" rev-parse --git-common-dir)
+case "$common" in
+  /*) ;;
+  *) common="$repo/$common" ;;
+esac
+# Act
+gitdir_insert "$repo" "$(gitdir_probe_block "$common/objects")"
+gitdir_rows "$repo" "Probe private git dir"
+commit_all "$repo" "head: private git dir probe for a worktree"
+git -C "$repo" worktree add -q "$wt" -b wt > /dev/null 2>&1
+wt_rc=$?
+objects_before=$(git -C "$repo" count-objects -v | grep -E '^(count|in-pack):')
+status_before=$(git -C "$wt" status --porcelain 2> /dev/null)
+gitdir_run "$wt" "$TMP/gitdir-wt.out"
+objects_after=$(git -C "$repo" count-objects -v | grep -E '^(count|in-pack):')
+status_after=$(git -C "$wt" status --porcelain 2> /dev/null)
+git -C "$repo" worktree remove --force "$wt" > /dev/null 2>&1
+# Assert
+reason=""
+if [ "$wt_rc" -ne 0 ]; then
+  reason="git worktree add failed"
+elif [ "$GRC" -ne 0 ]; then
+  reason="exit $GRC, expected 0"
+elif ! grep -qF "PROOF ok: Probe private git dir" "$TMP/gitdir-wt.out"; then
+  reason="output lacks PROOF ok: Probe private git dir"
+elif [ "$objects_before" != "$objects_after" ]; then
+  reason="object count of the common repository changed"
+elif [ "$status_before" != "$status_after" ]; then
+  reason="git status of the worktree changed"
+fi
+par_result "gitdir-worktree: probe in a worktree runs in a private git dir with alternates" "$reason"
+
+# Case par-tree-lifetime: six probes at JOBS 1 each append the number of validate.yml files under
+# TMPDIR, found by content (a path with /.github/workflows/), to a log before their PROBE_CHECK. The
+# count is measured at 3 at the highest: the prepared tree, then its own control tree, then its own
+# fail tree, so no count may exceed 3; the log holds at least 12 lines (six probes, two runs each).
+# The count must reach 2 at least once (the prepared tree plus one proof tree); a highest count under 2 means
+# the case never saw a proof tree and tested nothing.
+# The guard runs under a private TMPDIR, so the count sees only that directory.
+# Arrange
+repo="$TMP/par-tree-lifetime"
+log="$TMP/par-tree-lifetime.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+mkdir -p "$TMP/lifetime-tmp" || exit 2
+# Act
+count_cmd="find \"\$TMPDIR\" -type f -name validate.yml -path '*/.github/workflows/*' 2> /dev/null | wc -l | tr -d ' '"
+tl_body=$(printf '%s >> %s; %s' "$count_cmd" "$log" "$PROBE_CHECK")
+blocks=$(for tl_n in 1 2 3 4 5 6; do step_block "Probe T$tl_n" "$tl_body"; done)
+add_steps_first "$repo" "$blocks"
+for tl_n in 1 2 3 4 5 6; do list_probe "Probe T$tl_n"; done >> "$list"
+commit_all "$repo" "head: six tree-count probes"
+tl_had_tmpdir=${TMPDIR+set}; tl_old_tmpdir=${TMPDIR-}
+TMPDIR=$TMP/lifetime-tmp; export TMPDIR
+run_par "$repo" 1 "$TMP/par-tree-lifetime.out" "$TMP/par-tree-lifetime.err"
+if [ "$tl_had_tmpdir" = set ]; then TMPDIR=$tl_old_tmpdir; export TMPDIR; else unset TMPDIR; fi
+# Assert
+reason=""
+lines=0
+largest=0
+if [ -f "$log" ]; then
+  lines=$(wc -l < "$log" | tr -d ' ')
+  largest=$(awk '{ if ($1 + 0 > m) m = $1 + 0 } END { print m + 0 }' "$log")
+fi
+if [ "$lines" -lt 12 ]; then
+  reason="log has $lines lines, expected at least 12"
+elif [ "$largest" -lt 2 ]; then
+  reason="the highest count was $largest, so the case never saw a proof tree"
+elif [ "$largest" -gt 3 ]; then
+  reason="a proof saw $largest proof trees alive, expected at most 3"
+fi
+par_result "par-tree-lifetime a proof holds at most three validate.yml trees at JOBS 1" "$reason"
+
+# Case par-missing-result: a cat first on the PATH exits 1 with no output for any argument under TMPDIR,
+# the guard's temporary directory. It simulates an unreadable result by failing every cat of a file in
+# the guard's temporary directory. The guard must exit 2 with "left no result" on stderr and print no
+# FINDING line on stdout.
+# Arrange
+repo="$TMP/par-missing-result"
+shim="$TMP/shim-cat"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+real_cat=$(command -v cat)
+mkdir -p "$shim" "$TMP/missing-tmp" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+# Act
+add_steps_first "$repo" "$(step_block "Probe M1" "$PROBE_CHECK")"
+list_probe "Probe M1" >> "$list"
+commit_all "$repo" "head: one probe for the missing-result guard"
+old_path=$PATH
+PATH="$shim:$PATH"; export PATH
+mm_had_tmpdir=${TMPDIR+set}; mm_old_tmpdir=${TMPDIR-}
+TMPDIR=$TMP/missing-tmp; export TMPDIR
+run_par "$repo" 1 "$TMP/par-missing-result.out" "$TMP/par-missing-result.err"
+if [ "$mm_had_tmpdir" = set ]; then TMPDIR=$mm_old_tmpdir; export TMPDIR; else unset TMPDIR; fi
+PATH=$old_path; export PATH
+# Assert
+rc=$RC
+out="$TMP/par-missing-result.out"
+err="$TMP/par-missing-result.err"
+reason=""
+if [ "$rc" -ne 2 ]; then
+  reason="exit $rc, expected 2"
+elif ! grep -qF "left no result" "$err"; then
+  reason="stderr lacks left no result"
+elif grep -qF "FINDING" "$out"; then
+  reason="stdout holds a FINDING line"
+fi
+par_result "par-missing-result an unreadable result file stops the guard with exit 2 at JOBS 1" "$reason"
+
+# Case par-empty-result: a cat first on the PATH prints nothing and exits 0 for any file under TMPDIR,
+# the guard's temporary directory, so every result reads as empty. The guard must exit 2 with
+# "left no result" on stderr and print no FINDING line on stdout.
+# Arrange
+repo="$TMP/par-empty-result"
+shim="$TMP/shim-empty"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+real_cat=$(command -v cat)
+mkdir -p "$shim" "$TMP/empty-tmp" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*) exit 0 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+# Act
+add_steps_first "$repo" "$(step_block "Probe E1" "$PROBE_CHECK")"
+list_probe "Probe E1" >> "$list"
+commit_all "$repo" "head: one probe for the empty-result guard"
+old_path=$PATH
+PATH="$shim:$PATH"; export PATH
+me_had_tmpdir=${TMPDIR+set}; me_old_tmpdir=${TMPDIR-}
+TMPDIR=$TMP/empty-tmp; export TMPDIR
+run_par "$repo" 1 "$TMP/par-empty-result.out" "$TMP/par-empty-result.err"
+if [ "$me_had_tmpdir" = set ]; then TMPDIR=$me_old_tmpdir; export TMPDIR; else unset TMPDIR; fi
+PATH=$old_path; export PATH
+# Assert
+rc=$RC
+out="$TMP/par-empty-result.out"
+err="$TMP/par-empty-result.err"
+reason=""
+if [ "$rc" -ne 2 ]; then
+  reason="exit $rc, expected 2"
+elif ! grep -qF "proof 1 left no result" "$err"; then
+  reason="stderr lacks proof 1 left no result"
+elif grep -qF "FINDING" "$out"; then
+  reason="stdout holds a FINDING line"
+fi
+par_result "par-empty-result an empty result file stops the guard with exit 2 at JOBS 1" "$reason"
+
+# Case is-alive-zombie: kill -0 succeeds on a zombie, so is_alive must report a zombie as dead and a
+# live process as alive. The outer shell execs sleep, which never waits, so the inner child stays a
+# zombie while the parent lives.
+# Arrange
+zfile="$TMP/is-alive-zombie.pid"
+# Act
+sh -c 'sh -c "exit 0" & echo $! > "$1"; exec sleep 30' _ "$zfile" &
+zparent=$!
+i=0
+while [ "$i" -lt 5 ] && [ ! -s "$zfile" ]; do
+  sleep 1
+  i=$((i + 1))
+done
+sleep 1
+zpid=$(head -n 1 "$zfile" 2> /dev/null)
+# Assert
+reason=""
+if ! kill -0 "$zpid" 2> /dev/null; then
+  reason="no zombie was made: kill -0 $zpid fails"
+elif is_alive "$zpid"; then
+  reason="is_alive reports zombie $zpid as alive"
+elif ! is_alive "$zparent"; then
+  reason="is_alive reports live process $zparent as dead"
+fi
+kill "$zparent" 2> /dev/null
+wait "$zparent" 2> /dev/null
+par_result "is-alive-zombie is_alive treats a zombie as dead and a live process as alive" "$reason"
+
+# Case cdpath-relative-root: an exported CDPATH must not change the guard when ROOT is relative.
+# The run starts in the parent directory, so with CDPATH=.:/tmp the cd into ROOT=repo prints the
+# directory; the guard must still exit 0 with no FINDING line, as it does without CDPATH.
+# Arrange
+repo="$TMP/cdpath-relative-root/repo"
+log="$TMP/cdpath-relative-root.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(probe_steps "$log" "Probe Q")"
+list_probe "Probe Q" >> "$list"
+commit_all "$repo" "head: one probe step"
+( cd "$TMP/cdpath-relative-root" && env -u VALIDATE_WORKFLOW_INNER CDPATH=".:/tmp" \
+  VALIDATE_WORKFLOW_ROOT=repo VALIDATE_WORKFLOW_BASE=base VALIDATE_WORKFLOW_JOBS=1 \
+  sh "$RUN" > "$TMP/cdpath-relative-root.out" 2> "$TMP/cdpath-relative-root.err" )
+RC=$?
+# Assert
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="exit $RC, expected 0"
+elif grep -qF "FINDING" "$TMP/cdpath-relative-root.out"; then
+  reason="stdout holds a FINDING line"
+fi
+par_result "cdpath-relative-root: a relative root with CDPATH set exits 0 with no FINDING" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

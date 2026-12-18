@@ -202,6 +202,50 @@ class _DispatchWorkspaceMixin:
         dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
         cls._clear_skills(["session-bootstrap"], cwd=cwd, artifact_dir=artifact_dir, conv_id=conv_id)
 
+    @staticmethod
+    def _transcript_checkpoint_line(step_index: Any) -> str:
+        return json.dumps({
+            "step_index": step_index,
+            "source": "SYSTEM",
+            "type": "CHECKPOINT",
+            "status": "DONE",
+        })
+
+    @staticmethod
+    def _transcript_skill_read_line(
+        step_index: Any,
+        skill_name: str,
+        *,
+        status: str = "DONE",
+        source: str = "MODEL",
+        json_quoted_path: bool = False,
+    ) -> str:
+        raw_path = f"/abs/repo/skills/{skill_name}/SKILL.md"
+        path_value = json.dumps(raw_path) if json_quoted_path else raw_path
+        return json.dumps({
+            "step_index": step_index,
+            "source": source,
+            "type": "PLANNER_RESPONSE",
+            "status": status,
+            "tool_calls": [{"name": "read_file", "args": {"Path": path_value}}],
+        })
+
+    @classmethod
+    def _start_and_clear_all_startup(
+        cls,
+        *,
+        cwd: Path,
+        artifact_dir: Path,
+        conv_id: str = "conv-main-alpha",
+    ) -> None:
+        cls._start_and_clear_bootstrap(cwd=cwd, artifact_dir=artifact_dir, conv_id=conv_id)
+        cls._clear_skills(
+            ["honesty", "communication"],
+            cwd=cwd,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+        )
+
 
 class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCase):
     """Tests for SessionStart, PreInvocation, compaction detection, and safety."""
@@ -522,6 +566,441 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         self.assertEqual(result, expected_result)
         self.assertFalse(bootstrap_flag.exists())
         self.assertFalse(reload_flag.exists())
+
+    def test_HandleEvent_PreInvocationLateCompactionCompleteReload_ClearsGatesAndSuppressesBanner(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        transcript_path.write_text(
+            "\n".join([
+                self._transcript_checkpoint_line(5320),
+                self._transcript_skill_read_line(5321, "session-bootstrap", json_quoted_path=True),
+                self._transcript_skill_read_line(5322, "honesty", json_quoted_path=False),
+                self._transcript_skill_read_line(5323, "communication", json_quoted_path=True),
+                self._transcript_skill_read_line(
+                    5324, "subagent-driven-development", json_quoted_path=False
+                ),
+                self._transcript_skill_read_line(5325, "using-git-worktrees", json_quoted_path=True),
+            ])
+            + "\n",
+            encoding="utf-8",
+        )
+        pre_inv = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        run_cmd_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        run_cmd_call["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        invoke_sub_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        invoke_sub_call["toolCall"] = {
+            "name": "invoke_subagent",
+            "args": {
+                "TypeName": "research",
+                "Model": "flash_lite",
+                "Role": "Explore",
+                "Prompt": "Inspect repo",
+            },
+        }
+        expected_banner_marker = "[CONTINUATION: source=compact]"
+        expected_allow = {"decision": "allow"}
+
+        # Act
+        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        invoke_sub_result = dispatch.handle_event(invoke_sub_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertNotIn(expected_banner_marker, json.dumps(pre_inv_result))
+        self.assertEqual(run_cmd_result, expected_allow)
+        self.assertEqual(invoke_sub_result, expected_allow)
+
+    def test_HandleEvent_PreInvocationLateCompactionPartialReload_AllowsRunCommandAndKeepsBannerAndSubagentGate(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        transcript_path.write_text(
+            "\n".join([
+                self._transcript_checkpoint_line(5000),
+                self._transcript_skill_read_line(5001, "session-bootstrap"),
+            ])
+            + "\n",
+            encoding="utf-8",
+        )
+        pre_inv = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        run_cmd_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        run_cmd_call["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        invoke_sub_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        invoke_sub_call["toolCall"] = {
+            "name": "invoke_subagent",
+            "args": {
+                "TypeName": "research",
+                "Model": "flash_lite",
+                "Role": "Explore",
+                "Prompt": "Inspect repo",
+            },
+        }
+        expected_top_keys = {"injectSteps"}
+        expected_banner_marker = "[CONTINUATION: source=compact]"
+        expected_allow = {"decision": "allow"}
+        expected_decision = "deny"
+        expected_subagent_skill_a = "subagent-driven-development"
+        expected_subagent_skill_b = "using-git-worktrees"
+
+        # Act
+        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        invoke_sub_result = dispatch.handle_event(invoke_sub_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
+        message_text = pre_inv_result["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertIn(expected_banner_marker, message_text)
+        self.assertEqual(run_cmd_result, expected_allow)
+        self.assertEqual(invoke_sub_result["decision"], expected_decision)
+        self.assertIn(expected_subagent_skill_a, invoke_sub_result["reason"])
+        self.assertIn(expected_subagent_skill_b, invoke_sub_result["reason"])
+
+    def test_HandleEvent_PreInvocationInvalidPostCheckpointSkillReads_IgnoresAndLeavesBootstrapGateArmed(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        transcript_path.write_text(
+            "\n".join([
+                self._transcript_skill_read_line(4999, "session-bootstrap"),
+                self._transcript_skill_read_line(4999, "honesty"),
+                self._transcript_skill_read_line(4999, "communication"),
+                self._transcript_checkpoint_line(5000),
+                self._transcript_skill_read_line(5001, "session-bootstrap", status="ACTIVE"),
+                json.dumps({
+                    "step_index": 5002,
+                    "source": "MODEL",
+                    "type": "PLANNER_RESPONSE",
+                    "status": "DONE",
+                    "tool_calls": [{"name": "read_file", "args": {"Path": "README.md"}}],
+                }),
+                self._transcript_skill_read_line(True, "honesty"),
+            ])
+            + "\n",
+            encoding="utf-8",
+        )
+        pre_inv = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        run_cmd_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        run_cmd_call["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        expected_top_keys = {"injectSteps"}
+        expected_banner_marker = "[CONTINUATION: source=compact]"
+        expected_deny = "deny"
+        expected_gate_marker = "bootstrap-gate"
+
+        # Act
+        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
+        self.assertIn(
+            expected_banner_marker,
+            pre_inv_result["injectSteps"][0]["systemMessage"]["systemMessage"],
+        )
+        self.assertEqual(run_cmd_result["decision"], expected_deny)
+        self.assertIn(expected_gate_marker, run_cmd_result["reason"])
+
+    def test_HandleEvent_PreInvocationValidPostCheckpointReadAfterInvalidReads_ClearsBootstrapGate(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        transcript_path.write_text(
+            "\n".join([
+                self._transcript_skill_read_line(4999, "session-bootstrap"),
+                self._transcript_checkpoint_line(5000),
+                self._transcript_skill_read_line(5001, "session-bootstrap", status="ACTIVE"),
+                json.dumps({
+                    "step_index": 5002,
+                    "source": "MODEL",
+                    "type": "PLANNER_RESPONSE",
+                    "status": "DONE",
+                    "tool_calls": [{"name": "read_file", "args": {"Path": "README.md"}}],
+                }),
+                self._transcript_skill_read_line(True, "honesty"),
+                self._transcript_skill_read_line(5003, "session-bootstrap"),
+            ])
+            + "\n",
+            encoding="utf-8",
+        )
+        pre_inv = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        run_cmd_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        run_cmd_call["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        expected_top_keys = {"injectSteps"}
+        expected_banner_marker = "[CONTINUATION: source=compact]"
+        expected_allow = {"decision": "allow"}
+
+        # Act
+        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
+        self.assertIn(
+            expected_banner_marker,
+            pre_inv_result["injectSteps"][0]["systemMessage"]["systemMessage"],
+        )
+        self.assertEqual(run_cmd_result, expected_allow)
+
+    def test_HandleEvent_PreInvocationNonModelSkillReadSource_IgnoresReadsAndArmsBootstrapGate(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        transcript_path.write_text(
+            "\n".join([
+                self._transcript_checkpoint_line(5000),
+                self._transcript_skill_read_line(
+                    5001, "session-bootstrap", status="DONE", source="USER"
+                ),
+                self._transcript_skill_read_line(
+                    5002, "session-bootstrap", status="DONE", source="SYSTEM"
+                ),
+            ])
+            + "\n",
+            encoding="utf-8",
+        )
+        pre_inv = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        run_cmd_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        run_cmd_call["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        expected_top_keys = {"injectSteps"}
+        expected_banner_marker = "[CONTINUATION: source=compact]"
+        expected_deny = "deny"
+        expected_gate_marker = "bootstrap-gate"
+
+        # Act
+        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
+        self.assertIn(
+            expected_banner_marker,
+            pre_inv_result["injectSteps"][0]["systemMessage"]["systemMessage"],
+        )
+        self.assertEqual(run_cmd_result["decision"], expected_deny)
+        self.assertIn(expected_gate_marker, run_cmd_result["reason"])
+
+    def test_HandleEvent_PreInvocationLateCompactionMissingCommunicationOnly_KeepsBannerAndAllowsRunCommand(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        transcript_path.write_text(
+            "\n".join([
+                self._transcript_checkpoint_line(5000),
+                self._transcript_skill_read_line(5001, "session-bootstrap"),
+                self._transcript_skill_read_line(5002, "honesty"),
+            ])
+            + "\n",
+            encoding="utf-8",
+        )
+        pre_inv = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        run_cmd_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        run_cmd_call["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        expected_top_keys = {"injectSteps"}
+        expected_banner_marker = "[CONTINUATION: source=compact]"
+        expected_allow = {"decision": "allow"}
+
+        # Act
+        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
+        self.assertIn(
+            expected_banner_marker,
+            pre_inv_result["injectSteps"][0]["systemMessage"]["systemMessage"],
+        )
+        self.assertEqual(run_cmd_result, expected_allow)
+
+    def test_HandleEvent_PreInvocationLateCompactionMissingHonestyOnly_KeepsBannerAndAllowsRunCommand(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        transcript_path.write_text(
+            "\n".join([
+                self._transcript_checkpoint_line(5000),
+                self._transcript_skill_read_line(5001, "session-bootstrap"),
+                self._transcript_skill_read_line(5002, "communication"),
+            ])
+            + "\n",
+            encoding="utf-8",
+        )
+        pre_inv = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        run_cmd_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        run_cmd_call["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        expected_top_keys = {"injectSteps"}
+        expected_banner_marker = "[CONTINUATION: source=compact]"
+        expected_allow = {"decision": "allow"}
+
+        # Act
+        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
+        self.assertIn(
+            expected_banner_marker,
+            pre_inv_result["injectSteps"][0]["systemMessage"]["systemMessage"],
+        )
+        self.assertEqual(run_cmd_result, expected_allow)
+
+    def test_HandleEvent_PreInvocationMalformedLinesBeforeValidCompaction_ProcessesCheckpointAndReconcilesReloads(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        transcript_path.write_text(
+            "\n".join([
+                "{broken",
+                "[1, 2]",
+                self._transcript_checkpoint_line(5000),
+                json.dumps({
+                    "step_index": 5001,
+                    "source": "MODEL",
+                    "type": "PLANNER_RESPONSE",
+                    "status": "DONE",
+                    "tool_calls": "bad",
+                }),
+                self._transcript_skill_read_line(5002, "session-bootstrap"),
+                self._transcript_skill_read_line(5003, "communication"),
+            ])
+            + "\n",
+            encoding="utf-8",
+        )
+        pre_inv = self._base_payload(
+            "PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, root_id=conv_id
+        )
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        run_cmd_call = self._base_payload(
+            "PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, root_id=conv_id
+        )
+        run_cmd_call["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        checkpoint_file = state_dir / f".last-checkpoint-{conv_id}"
+        expected_top_keys = {"injectSteps"}
+        expected_banner_marker = "[CONTINUATION: source=compact]"
+        expected_checkpoint_step = "5000"
+        expected_allow = {"decision": "allow"}
+
+        # Act
+        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
+        self.assertIn(
+            expected_banner_marker,
+            pre_inv_result["injectSteps"][0]["systemMessage"]["systemMessage"],
+        )
+        self.assertTrue(checkpoint_file.exists())
+        self.assertEqual(
+            checkpoint_file.read_text(encoding="utf-8").strip(),
+            expected_checkpoint_step,
+        )
+        self.assertEqual(run_cmd_result, expected_allow)
+
+    def test_HandleEvent_PreInvocationMissingTranscriptPath_FailsOpenWithEmptyResult(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        pre_inv = self._base_payload(
+            "PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, root_id=conv_id
+        )
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path.parent / "nonexistent.jsonl")
+        checkpoint_file = state_dir / f".last-checkpoint-{conv_id}"
+        expected_result: dict[str, Any] = {}
+
+        # Act
+        result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+        self.assertFalse(checkpoint_file.exists())
+
+    def test_HandleEvent_PreInvocationNormalCompactionThenLateCompaction_ArmsThenReconciles(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        first_transcript = self._transcript_checkpoint_line(5000) + "\n"
+        second_transcript = (
+            first_transcript
+            + "\n".join([
+                self._transcript_checkpoint_line(6000),
+                self._transcript_skill_read_line(6001, "session-bootstrap"),
+                self._transcript_skill_read_line(6002, "honesty"),
+                self._transcript_skill_read_line(6003, "communication"),
+            ])
+            + "\n"
+        )
+        pre_inv = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        run_cmd_call = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        run_cmd_call["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        expected_top_keys = {"injectSteps"}
+        expected_banner_marker = "[CONTINUATION: source=compact]"
+        expected_deny = "deny"
+        expected_gate_marker = "bootstrap-gate"
+        expected_allow = {"decision": "allow"}
+
+        # Act
+        transcript_path.write_text(first_transcript, encoding="utf-8")
+        first_pre_inv = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        first_run_cmd = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        transcript_path.write_text(second_transcript, encoding="utf-8")
+        second_pre_inv = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        second_run_cmd = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(set(first_pre_inv.keys()), expected_top_keys)
+        self.assertIn(
+            expected_banner_marker,
+            first_pre_inv["injectSteps"][0]["systemMessage"]["systemMessage"],
+        )
+        self.assertEqual(first_run_cmd["decision"], expected_deny)
+        self.assertIn(expected_gate_marker, first_run_cmd["reason"])
+        self.assertNotIn(expected_banner_marker, json.dumps(second_pre_inv))
+        self.assertEqual(second_run_cmd, expected_allow)
 
     def test_HandleEvent_UnsafeSessionIdWithTraversal_CreatesNoEscapedFilesAndFailsOpen(
         self,

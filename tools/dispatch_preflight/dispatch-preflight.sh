@@ -3,6 +3,8 @@
 # Only routing lives here; each subcommand is implemented in its own function.
 
 set -u
+# cd must resolve relative paths from the current directory, never through the caller's CDPATH.
+unset CDPATH
 
 # die CODE MESSAGE: print MESSAGE to stderr and exit with CODE.
 die() {
@@ -23,6 +25,14 @@ subcommands:
   check-prompt <file>... [--allow-discovery-markers]
   check-readset --paths-file <file> --brief <file> [--brief <file>...]
 EOF
+}
+
+# die_usage SUB FLAG: print "dispatch-preflight: SUB: empty value for FLAG" and
+# the usage text on stderr, then exit 2. Used when FLAG was given an empty value.
+die_usage() {
+  printf 'dispatch-preflight: %s: empty value for %s\n' "$1" "$2" >&2
+  usage >&2
+  exit 2
 }
 
 # check_name SUB NAME: NAME must match the name pattern. SUB labels the error
@@ -68,7 +78,8 @@ need_value() {
 
 # create_parse ARGS...: set the CREATE_* variables from the create arguments.
 # Flags may come before or after the name. Exits 2 on an unknown option, a
-# flag without a value, a second positional argument or a missing name.
+# flag without a value, a second positional argument or a missing name. An
+# empty --repo value exits 2 with the usage text on stderr.
 create_parse() {
   CREATE_NAME=""
   CREATE_HAS_NAME=0
@@ -91,6 +102,7 @@ create_parse() {
             CREATE_HAS_BRANCH=1
             ;;
           --repo)
+            [ -n "$2" ] || die_usage create --repo
             CREATE_REPO="$2"
             ;;
         esac
@@ -222,7 +234,9 @@ cmd_create() {
 
 # clean_parse ARGS...: set the CLEAN_* variables from the clean arguments.
 # Flags may come before or after the name. Exits 2 on an unknown option, a
-# flag without a value, a second positional argument or a missing name.
+# flag without a value, an empty --checkout or --repo value (with the usage
+# text on stderr), a second positional argument or a missing name. The parse
+# runs before any validation or change, so no state changes.
 clean_parse() {
   CLEAN_NAME=""
   CLEAN_HAS_NAME=0
@@ -251,10 +265,12 @@ clean_parse() {
             CLEAN_HAS_BRANCH=1
             ;;
           --checkout)
+            [ -n "$2" ] || die_usage clean --checkout
             CLEAN_CHECKOUT="$2"
             CLEAN_HAS_CHECKOUT=1
             ;;
           --repo)
+            [ -n "$2" ] || die_usage clean --repo
             CLEAN_REPO="$2"
             ;;
         esac
@@ -297,9 +313,11 @@ clean_validate() {
 
 # clean_check_checkout: --checkout defaults to --repo. It must be a worktree
 # of the same repository, which means the same git common directory. Sets
-# CLEAN_COMMON to that directory's physical path.
+# CLEAN_COMMON to that directory's physical path. A checkout that is the
+# worktrees folder of that directory, or a path inside it, is refused with
+# exit 2.
 clean_check_checkout() {
-  local repo_common checkout_common
+  local repo_common checkout_common checkout_path
   if [ "$CLEAN_HAS_CHECKOUT" -eq 0 ]; then
     CLEAN_CHECKOUT="$CLEAN_REPO"
   fi
@@ -311,6 +329,12 @@ clean_check_checkout() {
   if ! CLEAN_COMMON="$(cd "$repo_common" && pwd -P)"; then
     die 1 "clean: cannot read the git directory of repo: $(printf '%q' "$CLEAN_TOP")"
   fi
+  checkout_path="$(cd -- "$CLEAN_CHECKOUT" 2>/dev/null && pwd -P)" || checkout_path=""
+  case "$checkout_path" in
+    "$CLEAN_COMMON/worktrees" | "$CLEAN_COMMON/worktrees/"*)
+      die 2 "clean: checkout is a git admin directory, not a worktree: $(printf '%q' "$CLEAN_CHECKOUT")"
+      ;;
+  esac
 }
 
 # clean_check_worktree: the path <top>/.worktrees/agent-<name> must be a
@@ -613,7 +637,7 @@ check_scan_all() {
   check_class "$path" word-token -E -e '(^|[^A-Za-z0-9_])(TODO|FIXME|HACK|XXX|PLACEHOLDER|TBD)([^A-Za-z0-9_]|$)'
   check_class "$path" unclear-marker -F -e '[UNCLEAR:'
   check_class "$path" hash-digits -E -e '#[0-9]'
-  check_class "$path" issue-reference -i -E -e '(^|[^A-Za-z0-9_])issues?[ ]+#?[0-9]+([^A-Za-z0-9_]|$)'
+  check_class "$path" issue-reference -i -E -e '(^|[^A-Za-z0-9_])issues?[[:blank:]]+#?[0-9]+([^A-Za-z0-9_]|$)'
   check_class "$path" numbered-label -E -e '(^|[^A-Za-z0-9_])(Task|Phase|Stage)[ ]+[0-9]+([^A-Za-z0-9_]|$)'
   check_class "$path" cross-tree-path -E -e '(\.\./\.\./skills/|skills/[^/ ]+/references/)'
   check_class "$path" non-ascii -E -e "$high"

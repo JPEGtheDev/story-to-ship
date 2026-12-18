@@ -7,6 +7,9 @@
 # shellcheck disable=SC2317
 set -u
 
+# The runner must locate itself from the current directory, never through the
+# caller's CDPATH (an exported CDPATH would make cd pick a same-named folder).
+unset CDPATH
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT_UNDER_TEST="$SCRIPT_DIR/../dispatch-preflight.sh"
 
@@ -44,6 +47,12 @@ make_repo() {
   printf 'seed\n' >"$dir/seed.txt"
   git -C "$dir" add seed.txt
   git -C "$dir" commit -q -m "seed"
+}
+
+# quoted PATH: PATH as the tool prints it, quoted by printf %q (a space in
+# the path becomes "\ "). Assertions that name a path expect this form.
+quoted() {
+  printf '%q' "$1"
 }
 
 # run_script ARGS...: run the script under test, capturing stdout, stderr
@@ -676,7 +685,7 @@ expect_clean_failure() {
 test_clean() {
   local root="$SCRATCH/clean"
   local elsewhere="$SCRATCH/elsewhere"
-  local repo other plain notrepo plain_status plain_gone clean_gone seed ok reason
+  local repo other plain notrepo plain_status plain_gone clean_gone seed ok reason ce_main
 
   mkdir -p "$root" "$elsewhere"
 
@@ -916,7 +925,7 @@ test_clean() {
     "in use by a rebase or bisect" "$repo" sg1 --branch feat --repo "$repo" --force-branch
   check_clean_intact "separate git dir, core.bare unset, main mid-rebase on feat, --force-branch" "$repo" sg1 feat
   ok=1
-  if contains_fixed "$RUN_STDERR" "$(physical "$repo").sep.git"; then ok=0; fi
+  if contains_fixed "$RUN_STDERR" "$(quoted "$(physical "$repo").sep.git")"; then ok=0; fi
   check "separate git dir: message names the git directory" "$ok" "stderr was [$RUN_STDERR]"
 
   # Upstream rule: agent/ub1 has an upstream at the first commit, and a second
@@ -1013,6 +1022,172 @@ test_clean() {
   expect_clean_failure "no such branch" 1 "no such branch" \
     "$repo" nb --branch no/such --repo "$repo"
   check_clean_intact "no such branch" "$repo" nb agent/nb
+}
+
+# test_clean_cdpath: an exported CDPATH must not change what clean resolves
+# for a relative --checkout, and must not add cd output to create or clean.
+# Only the first case below fails when the tool stops unsetting CDPATH; the
+# create and normal clean cases pin behavior that CDPATH did not change.
+# Each CDPATH is set on one call only, through a prefix assignment.
+test_clean_cdpath() {
+  local root="$SCRATCH/cdpath"
+  local repo cdp
+
+  mkdir -p "$root"
+
+  # The relative checkout .worktrees/agent-c1 is the cleaned worktree itself.
+  # CDPATH names a plain folder of the same relative path. The guard must
+  # resolve the checkout from the repository top, refuse, and change nothing.
+  repo="$root/clean-refuse"
+  ignored_repo "$repo" ".worktrees/"
+  git -C "$repo" worktree add -q -b agent/c1 "$repo/.worktrees/agent-c1" HEAD
+  cdp="$root/clean-refuse-cdpath"
+  mkdir -p "$cdp/.worktrees/agent-c1"
+  CDPATH="$cdp" run_from "$repo" clean c1 --checkout .worktrees/agent-c1 --repo "$repo"
+  assert_status "CDPATH relative checkout inside the cleaned worktree: exit status" 1
+  assert_stdout_empty "CDPATH relative checkout inside the cleaned worktree: stdout"
+  assert_stderr_contains "CDPATH relative checkout inside the cleaned worktree: stderr" \
+    "cleaned worktree or inside it"
+  check_clean_intact "CDPATH relative checkout inside the cleaned worktree" "$repo" c1 agent/c1
+
+  # create with a relative --repo under CDPATH: a plain folder named repo-rel
+  # sits in CDPATH, and the worktree must still land in the real repo-rel.
+  repo="$root/create-top/repo-rel"
+  ignored_repo "$repo" ".worktrees/"
+  cdp="$root/create-cdpath"
+  mkdir -p "$cdp/repo-rel"
+  CDPATH="$cdp" run_from "$root/create-top" create zz --base HEAD --repo repo-rel
+  check_created "CDPATH relative --repo create" "$repo" zz agent/zz
+
+  # A normal clean under CDPATH: no cd output on stdout beyond the removal line.
+  repo="$root/clean-normal"
+  clean_fixture "$repo" n2
+  cdp="$root/clean-normal-cdpath"
+  mkdir -p "$cdp"
+  CDPATH="$cdp" run_from "$repo" clean n2 --repo . --checkout .
+  check_clean_removed "CDPATH normal clean" "$repo" n2 agent/n2
+}
+
+# test_runner_cdpath: the runner must find its own directory when the caller
+# exports a CDPATH that holds a folder named tests. The nested run uses
+# DP_NESTED=1, so only test_dispatcher_usage runs inside it.
+test_runner_cdpath() {
+  local cdp="$SCRATCH/runner-cdpath"
+  local out status last
+
+  mkdir -p "$cdp/tests"
+  out="$(cd "$SCRIPT_DIR/.." && CDPATH="$cdp" DP_NESTED=1 bash tests/run.sh 2>/dev/null)"
+  status=$?
+  last="$(printf '%s\n' "$out" | tail -n 1)"
+
+  RUN_STATUS=$status
+  RUN_STDOUT="$out"
+  assert_status "runner under CDPATH: exit status" 0
+
+  local ok=1
+  case "$last" in
+    *" 0 failed") ok=0 ;;
+  esac
+  check "runner under CDPATH: last line reports 0 failed" "$ok" "last line was [$last]"
+}
+
+# test_spaced_path: check-prompt on a directory whose name has a space. It
+# does not depend on TMPDIR. A missing file there exits 2 with empty stdout
+# and names the path quoted by printf %q; a clean file there exits 0 and
+# prints "0 hits".
+test_spaced_path() {
+  local dir="$SCRATCH/dir with space"
+
+  mkdir -p "$dir"
+
+  run_script check-prompt "$dir/nope.md"
+  assert_status "spaced path, missing file: exit status" 2
+  assert_stdout_empty "spaced path, missing file: stdout"
+  assert_stderr_contains "spaced path, missing file: stderr names path quoted" "$(quoted "$dir/nope.md")"
+
+  printf '%s\n' "Plain ASCII text." >"$dir/clean.md"
+  run_script check-prompt "$dir/clean.md"
+  assert_status "spaced path, clean file: exit status" 0
+  assert_stdout_equals "spaced path, clean file: stdout" "0 hits"
+}
+
+# check_admin_refused LABEL REPO: after a refused clean of agent-c1 whose
+# --checkout is a git admin directory, the run exited 2 with empty stdout and
+# one error line naming the git admin directory, and the worktree directory,
+# its admin directory and branch agent/c1 are all still in place.
+check_admin_refused() {
+  local label="$1" repo="$2" admin ok=1
+  admin="$(physical "$repo")/.git/worktrees/agent-c1"
+  assert_status "$label: exit status" 2
+  assert_stdout_empty "$label: stdout"
+  assert_one_error_line clean "$label"
+  assert_stderr_contains "$label: stderr reason" "git admin"
+  check_clean_intact "$label" "$repo" c1 agent/c1
+  if [ -d "$admin" ]; then ok=0; fi
+  check "$label: admin directory intact" "$ok" "admin directory $admin was removed"
+}
+
+# clean_admin_case LABEL REPO FROM CHECKOUT: run clean c1 from the directory
+# FROM with --checkout CHECKOUT, then check the admin-directory refusal.
+clean_admin_case() {
+  local label="$1" repo="$2" from="$3" checkout="$4"
+  run_from "$from" clean c1 --repo "$repo" --checkout "$checkout"
+  check_admin_refused "$label" "$repo"
+}
+
+# test_clean_admin_checkout: clean refuses a --checkout that is a git admin
+# directory (or a path inside one), exits 2 and changes nothing. A checkout
+# that is a plain non-git directory still exits 1.
+test_clean_admin_checkout() {
+  local root="$SCRATCH/clean-admin"
+  local elsewhere="$SCRATCH/elsewhere"
+  local repo admin plain
+
+  mkdir -p "$root" "$elsewhere"
+
+  # (1) absolute admin path.
+  repo="$root/abs"
+  clean_fixture "$repo" c1
+  admin="$(physical "$repo")/.git/worktrees/agent-c1"
+  clean_admin_case "admin absolute path" "$repo" "$elsewhere" "$admin"
+
+  # (2) relative admin path, run from the repository.
+  repo="$root/rel"
+  clean_fixture "$repo" c1
+  clean_admin_case "admin relative path" "$repo" "$repo" .git/worktrees/agent-c1
+
+  # (3) absolute admin path with a trailing slash.
+  repo="$root/slash"
+  clean_fixture "$repo" c1
+  admin="$(physical "$repo")/.git/worktrees/agent-c1"
+  clean_admin_case "admin path with trailing slash" "$repo" "$elsewhere" "$admin/"
+
+  # (4) a sub-path inside the admin directory.
+  repo="$root/sub"
+  clean_fixture "$repo" c1
+  admin="$(physical "$repo")/.git/worktrees/agent-c1"
+  mkdir -p "$admin/logs"
+  clean_admin_case "admin sub-path" "$repo" "$elsewhere" "$admin/logs"
+
+  # (5) the admin directory of a different worktree, agent-c2, while agent-c1
+  # is the one cleaned.
+  repo="$root/other"
+  clean_fixture "$repo" c1
+  git -C "$repo" worktree add -q -b agent/c2 "$repo/.worktrees/agent-c2" HEAD
+  clean_admin_case "admin of another worktree" "$repo" "$elsewhere" "$(physical "$repo")/.git/worktrees/agent-c2"
+
+  # (6) the worktrees folder of the admin directory itself.
+  repo="$root/folder"
+  clean_fixture "$repo" c1
+  clean_admin_case "admin worktrees folder itself" "$repo" "$elsewhere" "$(physical "$repo")/.git/worktrees"
+
+  # A plain non-git directory as the checkout keeps the exit-1 refusal.
+  repo="$root/plain"
+  clean_fixture "$repo" c1
+  plain="$root/plain-dir"
+  mkdir -p "$plain"
+  expect_clean_failure "plain directory checkout still exit 1" 1 "checkout is not a worktree of repo" \
+    "$repo" c1 --repo "$repo" --checkout "$plain"
 }
 
 # test_check_prompt: the check-prompt subcommand against the prompt contract.
@@ -1271,7 +1446,7 @@ test_check_prompt() {
     assert_stdout_empty "unreadable prompt file: stdout"
     assert_one_error_line check-prompt "unreadable prompt file"
     assert_stderr_contains "unreadable prompt file: stderr reason" "cannot read"
-    assert_stderr_contains "unreadable prompt file: stderr names file" "$f"
+    assert_stderr_contains "unreadable prompt file: stderr names file" "$(quoted "$f")"
   fi
 
   # Existence before readability: an unreadable file listed before a missing
@@ -1289,7 +1464,7 @@ test_check_prompt() {
     assert_stdout_empty "missing file after unreadable: stdout"
     assert_one_error_line check-prompt "missing file after unreadable"
     assert_stderr_contains "missing file after unreadable: stderr reason" "no such file"
-    assert_stderr_contains "missing file after unreadable: stderr names file" "$dir/order-missing.md"
+    assert_stderr_contains "missing file after unreadable: stderr names file" "$(quoted "$dir/order-missing.md")"
   fi
 
   # Argument errors: stdout empty, one stderr line with the prefix, exit 2.
@@ -1311,7 +1486,7 @@ test_check_prompt() {
   assert_stdout_empty "arg nonexistent path: stdout"
   assert_one_error_line check-prompt "arg nonexistent path"
   assert_stderr_contains "arg nonexistent path: stderr reason" "no such file"
-  assert_stderr_contains "arg nonexistent path: stderr names path" "$dir/nope.md"
+  assert_stderr_contains "arg nonexistent path: stderr names path" "$(quoted "$dir/nope.md")"
 
   run_script check-prompt "$dir"
   assert_status "arg directory: exit status" 2
@@ -1328,6 +1503,60 @@ test_check_prompt() {
   lines="$(wc -l <"$SCRATCH/stderr.txt" | tr -d ' ')"
   assert_equals "arg good plus missing: stderr line count" "$lines" 1
   assert_stderr_contains "arg good plus missing: stderr reason" "no such file"
+}
+
+# test_check_prompt_blank: a tab between the word Issue and its number is a
+# blank like a space, so it hits issue-reference; the two-space and negative
+# fixtures pin the existing behavior.
+test_check_prompt_blank() {
+  local dir="$SCRATCH/prompt-blank"
+  local f expected ok issue_hits total_line
+
+  mkdir -p "$dir"
+
+  # Positives: tab, tab before hash digits, space-tab-space, plural with tab.
+  f="$dir/blank-pos.md"
+  printf 'Issue\t123\nIssue\t#123\nissue \t 123\nISSUES\t5\n' >"$f"
+  run_script check-prompt "$f"
+  assert_status "blank positives: exit status" 1
+  # Line 2 also carries hash-digits, so hit order within the line is not fixed.
+  for expected in "$f:1: issue-reference" "$f:2: issue-reference" \
+    "$f:2: hash-digits" "$f:3: issue-reference" "$f:4: issue-reference"; do
+    ok=1
+    if printf '%s\n' "$RUN_STDOUT" | grep -qxF -- "$expected"; then ok=0; fi
+    check "blank positives: hit [$expected]" "$ok" "stdout was [$RUN_STDOUT]"
+  done
+  issue_hits="$(printf '%s\n' "$RUN_STDOUT" | grep -c ' issue-reference$')"
+  assert_equals "blank positives: issue-reference hit count" "$issue_hits" 4
+  total_line="$(printf '%s\n' "$RUN_STDOUT" | tail -n 1)"
+  assert_equals "blank positives: total line" "$total_line" "5 hits"
+  assert_stderr_empty "blank positives: stderr"
+
+  # Pin: two spaces and a single space still hit as before.
+  f="$dir/blank-same.md"
+  printf 'Issue  123\nissue 123\n' >"$f"
+  run_script check-prompt "$f"
+  assert_status "blank same-run pins: exit status" 1
+  assert_stdout_equals "blank same-run pins: stdout" \
+    "$(printf '%s\n' "$f:1: issue-reference" "$f:2: issue-reference" "2 hits")"
+  assert_stderr_empty "blank same-run pins: stderr"
+
+  # Pin: a tab followed by a word, and a plural word after a tab, do not hit.
+  f="$dir/blank-neg.md"
+  printf 'Issue\tnumber later\nWe track issues\tin the tracker.\n' >"$f"
+  run_script check-prompt "$f"
+  assert_status "blank negatives: exit status" 0
+  assert_stdout_equals "blank negatives: stdout" "0 hits"
+  assert_stderr_empty "blank negatives: stderr"
+
+  # Pin: the numbered-label class keeps a plain space, so a tab after
+  # Task, Phase or Stage does not hit.
+  f="$dir/blank-label.md"
+  printf 'Task\t5\nStage\t1\nPhase\t2\n' >"$f"
+  run_script check-prompt "$f"
+  assert_status "blank label pins: exit status" 0
+  assert_stdout_equals "blank label pins: stdout" "0 hits"
+  assert_stderr_empty "blank label pins: stderr"
 }
 
 # test_check_readset: the check-readset subcommand against the readset contract.
@@ -1569,7 +1798,7 @@ test_check_readset() {
     assert_stdout_empty "missing brief after unreadable: stdout"
     assert_one_error_line check-readset "missing brief after unreadable"
     assert_stderr_contains "missing brief after unreadable: stderr reason" "no such file"
-    assert_stderr_contains "missing brief after unreadable: stderr names file" "$dir/readset-order-missing.md"
+    assert_stderr_contains "missing brief after unreadable: stderr names file" "$(quoted "$dir/readset-order-missing.md")"
   fi
 
   # Existence before readability for the paths file too: an unreadable paths
@@ -1589,7 +1818,7 @@ test_check_readset() {
     assert_stdout_empty "unreadable paths file with missing brief: stdout"
     assert_one_error_line check-readset "unreadable paths file with missing brief"
     assert_stderr_contains "unreadable paths file with missing brief: stderr reason" "no such file"
-    assert_stderr_contains "unreadable paths file with missing brief: stderr names brief" "$b1"
+    assert_stderr_contains "unreadable paths file with missing brief: stderr names brief" "$(quoted "$b1")"
   fi
 
   # Argument errors: stdout empty, one stderr line with the prefix, exit 2.
@@ -1639,7 +1868,7 @@ test_check_readset() {
   assert_stdout_empty "arg nonexistent paths file: stdout"
   assert_one_error_line check-readset "arg nonexistent paths file"
   assert_stderr_contains "arg nonexistent paths file: stderr reason" "no such file"
-  assert_stderr_contains "arg nonexistent paths file: stderr names path" "$dir/nope.paths"
+  assert_stderr_contains "arg nonexistent paths file: stderr names path" "$(quoted "$dir/nope.paths")"
 
   run_script check-readset --paths-file "$paths" --brief "$dir/nope.md"
   assert_status "arg nonexistent brief: exit status" 2
@@ -1686,6 +1915,90 @@ test_check_readset() {
   assert_stderr_contains "arg good plus missing brief: stderr reason" "no such file"
 }
 
+# assert_empty_value_refusal LABEL SUB FLAG: the last run refused an empty
+# value for FLAG with exit status 2, empty stdout, the first stderr line
+# "dispatch-preflight: SUB: empty value for FLAG", and the usage block.
+assert_empty_value_refusal() {
+  local first
+  assert_status "$1: exit status" 2
+  assert_stdout_empty "$1: stdout"
+  first="$(printf '%s\n' "$RUN_STDERR" | head -n 1)"
+  assert_equals "$1: first stderr line" "$first" "dispatch-preflight: $2: empty value for $3"
+  assert_stderr_contains "$1: usage line" "usage: dispatch-preflight <subcommand> [options]"
+  assert_stderr_contains "$1: subcommands line" "subcommands:"
+}
+
+# test_empty_path_args: an empty value for --repo or --checkout on create and
+# clean is a usage error that changes no state. An absent --checkout and an
+# empty --branch keep their existing behavior.
+test_empty_path_args() {
+  local root="$SCRATCH/empty-path"
+  local elsewhere="$root/elsewhere"
+  local repo ok
+
+  mkdir -p "$elsewhere"
+
+  # create --repo "" run from inside the repository: refused, no worktree
+  # and no branch created.
+  repo="$root/create-empty-repo"
+  ignored_repo "$repo" ".worktrees/"
+  run_from "$repo" create zz --base HEAD --repo ""
+  assert_empty_value_refusal "create --repo empty, run inside repo" create --repo
+  ok=1
+  if worktree_gone "$repo" zz; then ok=0; fi
+  check "create --repo empty: worktree not created" "$ok" "$repo/.worktrees/agent-zz exists"
+  ok=1
+  if ! branch_exists "$repo" agent/zz; then ok=0; fi
+  check "create --repo empty: branch not created" "$ok" "branch agent/zz exists"
+
+  # clean --checkout "" with a valid --repo, both argument orders.
+  repo="$root/clean-empty-checkout"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --checkout "" --repo "$repo"
+  assert_empty_value_refusal "clean --checkout empty, --checkout first" clean --checkout
+  check_clean_intact "clean --checkout empty, --checkout first" "$repo" c1 agent/c1
+
+  repo="$root/clean-empty-checkout-last"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --repo "$repo" --checkout ""
+  assert_empty_value_refusal "clean --checkout empty, --repo first" clean --checkout
+  check_clean_intact "clean --checkout empty, --repo first" "$repo" c1 agent/c1
+
+  # clean --repo "" run from inside the repository: refused, worktree kept.
+  repo="$root/clean-empty-repo"
+  clean_fixture "$repo" c1
+  run_from "$repo" clean c1 --repo ""
+  assert_empty_value_refusal "clean --repo empty, run inside repo" clean --repo
+  check_clean_intact "clean --repo empty, run inside repo" "$repo" c1 agent/c1
+
+  # clean --repo "" with a valid --checkout: the empty --repo is refused.
+  repo="$root/clean-empty-repo-valid-checkout"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --repo "" --checkout "$repo"
+  assert_empty_value_refusal "clean --repo empty, valid --checkout" clean --repo
+  check_clean_intact "clean --repo empty, valid --checkout" "$repo" c1 agent/c1
+
+  # Pin: clean without --checkout still removes the worktree and branch.
+  repo="$root/pin-clean-no-checkout"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --repo "$repo"
+  check_clean_removed "pin: clean without --checkout" "$repo" c1 agent/c1
+
+  # Pin: create with no other flags still succeeds.
+  repo="$root/pin-create-plain"
+  ignored_repo "$repo" ".worktrees/"
+  run_from "$elsewhere" create zz2 --base HEAD --repo "$repo"
+  check_created "pin: create with no other flags" "$repo" zz2 agent/zz2
+
+  # Pin: an empty --branch is not part of this change; it still exits 1 and
+  # leaves the worktree and branch in place.
+  repo="$root/pin-clean-empty-branch"
+  clean_fixture "$repo" c1
+  run_from "$elsewhere" clean c1 --branch "" --repo "$repo"
+  assert_status "pin: clean --branch empty: exit status" 1
+  check_clean_intact "pin: clean --branch empty" "$repo" c1 agent/c1
+}
+
 # Test list: each test function name is appended here.
 TESTS=(
   test_dispatcher_usage
@@ -1693,9 +2006,21 @@ TESTS=(
   test_create_default_base
   test_create_failure_after_validation
   test_clean
+  test_clean_cdpath
+  test_runner_cdpath
+  test_spaced_path
+  test_clean_admin_checkout
   test_check_prompt
+  test_check_prompt_blank
+  test_empty_path_args
   test_check_readset
 )
+
+# DP_NESTED=1 runs only test_dispatcher_usage. The CDPATH test sets it on one
+# nested call to keep that run short; it is never set in a normal run.
+if [ "${DP_NESTED:-}" = "1" ]; then
+  TESTS=(test_dispatcher_usage)
+fi
 
 for test_name in "${TESTS[@]}"; do
   "$test_name"

@@ -2031,6 +2031,563 @@ class TestAgyAdapterBehavior(_AdapterFixtureMixin, unittest.TestCase):
         self.assertLess(skill_line_index, read_line_index)
 
 
+class TestParseAgyStreamSubagent(_AdapterFixtureMixin, unittest.TestCase):
+    """Verify AgyAdapter trace normalization for step_type='subagent' events."""
+
+    def _run_agy_with_lines(
+        self,
+        stdout_lines: list[str],
+        *,
+        case: CaseSpec | None = None,
+    ) -> CanonicalTrace:
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        cli_path = self._make_python_cli(root / "bin" / "agy", stdout_lines)
+        target_case = self._make_case() if case is None else case
+        options = RunOptions(
+            repo_root=repo_root,
+            timeout_seconds=60,
+            binary_path=str(cli_path),
+        )
+        return AgyAdapter().run(target_case, staged, "with", options)
+
+    def test_AgyAdapter_ActiveAndDoneSubagentStepWithoutModel_RecordsSingleAgentInvocation(
+        self,
+    ) -> None:
+        # Arrange
+        subagent_entry = {
+            "type_name": "research",
+            "role": "Quick Check",
+            "initial_prompt": "Reply with OK via send_message.",
+        }
+        stdout_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-1",
+                        "step_index": 3,
+                        "state": "ACTIVE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "subagent_info": {"subagents": [subagent_entry]},
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-1",
+                        "step_index": 3,
+                        "state": "DONE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "subagent_info": {"subagents": [subagent_entry]},
+                    },
+                }
+            ),
+        ]
+        expected_input = {
+            "subagent_type": "research",
+            "description": "Quick Check",
+            "prompt": "Reply with OK via send_message.",
+        }
+        expected_invocations = (ToolInvocation(tool="Agent", input=expected_input),)
+        expected_count = 1
+        expected_trace_line = json.dumps(
+            {"type": "tool_use", "name": "Agent", "input": expected_input},
+            separators=(",", ":"),
+        )
+        expected_trace_line_count = 1
+
+        # Act
+        trace = self._run_agy_with_lines(stdout_lines)
+        trace_lines = trace.full_trace_text.splitlines()
+        matching_lines = [line for line in trace_lines if line == expected_trace_line]
+
+        # Assert
+        self.assertEqual(len(trace.tool_invocations), expected_count)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertEqual(len(matching_lines), expected_trace_line_count)
+
+    def test_AgyAdapter_MultiEntrySubagentsActiveAndDone_PreservesOrderModelsWithoutDuplicates(
+        self,
+    ) -> None:
+        # Arrange
+        subagents = [
+            {
+                "type_name": "research",
+                "role": "First Worker",
+                "initial_prompt": "Inspect files.",
+                "model": "flash",
+            },
+            {
+                "type_name": "code-quality-reviewer",
+                "role": "Second Worker",
+                "initial_prompt": "Review diff.",
+                "model": "pro",
+            },
+        ]
+        stdout_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-2",
+                        "step_index": 5,
+                        "state": "ACTIVE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "subagent_info": {"subagents": subagents},
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-2",
+                        "step_index": 5,
+                        "state": "DONE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "subagent_info": {"subagents": subagents},
+                    },
+                }
+            ),
+        ]
+        expected_invocations = (
+            ToolInvocation(
+                tool="Agent",
+                input={
+                    "subagent_type": "research",
+                    "description": "First Worker",
+                    "prompt": "Inspect files.",
+                    "model": "flash",
+                },
+            ),
+            ToolInvocation(
+                tool="Agent",
+                input={
+                    "subagent_type": "code-quality-reviewer",
+                    "description": "Second Worker",
+                    "prompt": "Review diff.",
+                    "model": "pro",
+                },
+            ),
+        )
+        expected_count = 2
+        expected_models = ["flash", "pro"]
+        expected_tool_use_marker = '"type":"tool_use"'
+        expected_agent_marker = '"name":"Agent"'
+        expected_agent_line_count = 2
+
+        # Act
+        trace = self._run_agy_with_lines(stdout_lines)
+        agent_lines = [
+            line
+            for line in trace.full_trace_text.splitlines()
+            if expected_tool_use_marker in line and expected_agent_marker in line
+        ]
+
+        # Assert
+        self.assertEqual(len(trace.tool_invocations), expected_count)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertEqual(
+            [inv.input["model"] for inv in trace.tool_invocations],
+            expected_models,
+        )
+        self.assertEqual(len(agent_lines), expected_agent_line_count)
+
+    def test_AgyAdapter_WorktreeBashBeforeSubagent_OrdersBashBeforeAgentAndPassesGraders(
+        self,
+    ) -> None:
+        # Arrange
+        stdout_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-3",
+                        "step_index": 1,
+                        "state": "DONE",
+                        "step_type": "tool",
+                        "tool_name": "run_command",
+                        "tool_info": {
+                            "name": "run_command",
+                            "parameters": {
+                                "CommandLine": "git worktree add .worktrees/agent-x -b agent/x"
+                            },
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-3",
+                        "step_index": 2,
+                        "state": "DONE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "subagent_info": {
+                            "subagents": [
+                                {
+                                    "type_name": "implementer",
+                                    "role": "Implement feature",
+                                    "initial_prompt": "Work inside .worktrees/agent-x on the task.",
+                                    "model": "flash",
+                                }
+                            ]
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "result",
+                    "result": {"response": "Dispatched implementer in .worktrees/agent-x."},
+                }
+            ),
+        ]
+        real_repo_root = Path(__file__).resolve().parents[3]
+        real_case = load_case(real_repo_root / "evals" / "sdd-bp-worktree-before-dispatch")
+        agent_names_grader = next(
+            g for g in real_case.graders if g.name == "agent-names-worktree-path"
+        )
+        order_grader = next(
+            g for g in real_case.graders if g.name == "worktree-add-before-agent"
+        )
+        expected_tool_order = ["Bash", "Agent"]
+        expected_grader_passed = True
+
+        # Act
+        trace = self._run_agy_with_lines(stdout_lines, case=real_case)
+        agent_names_result = evaluate_grader(agent_names_grader, trace)
+        order_result = evaluate_grader(order_grader, trace)
+
+        # Assert
+        self.assertEqual([inv.tool for inv in trace.tool_invocations], expected_tool_order)
+        self.assertEqual(
+            agent_names_result.passed, expected_grader_passed, agent_names_result.details
+        )
+        self.assertEqual(order_result.passed, expected_grader_passed, order_result.details)
+
+    def test_AgyAdapter_SubagentStepWithToolInfoParametersFallback_NormalizesToAgentInvocation(
+        self,
+    ) -> None:
+        # Arrange
+        stdout_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-4",
+                        "step_index": 1,
+                        "state": "DONE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "tool_info": {
+                            "name": "invoke_subagent",
+                            "parameters": {
+                                "TypeName": "reviewer",
+                                "Role": "code-quality",
+                                "Prompt": "Review changes.",
+                                "Model": "pro",
+                            },
+                        },
+                    },
+                }
+            )
+        ]
+        expected_input = {
+            "subagent_type": "reviewer",
+            "description": "code-quality",
+            "prompt": "Review changes.",
+            "model": "pro",
+        }
+        expected_invocations = (ToolInvocation(tool="Agent", input=expected_input),)
+        expected_trace_line = json.dumps(
+            {"type": "tool_use", "name": "Agent", "input": expected_input},
+            separators=(",", ":"),
+        )
+
+        # Act
+        trace = self._run_agy_with_lines(stdout_lines)
+
+        # Assert
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertIn(expected_trace_line, trace.full_trace_text.splitlines())
+
+    def test_AgyAdapter_MalformedSubagentInfoAndEntries_SkipsMalformedAndNormalizesValidEntry(
+        self,
+    ) -> None:
+        # Arrange
+        stdout_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-5",
+                        "step_index": 1,
+                        "state": "DONE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "subagent_info": "not-a-dict",
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-5",
+                        "step_index": 2,
+                        "state": "DONE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "subagent_info": None,
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-5",
+                        "step_index": 3,
+                        "state": "DONE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "subagent_info": {"subagents": []},
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "step_update": {
+                        "conversation_id": "conv-5",
+                        "step_index": 4,
+                        "state": "DONE",
+                        "step_type": "subagent",
+                        "tool_name": "invoke_subagent",
+                        "subagent_info": {
+                            "subagents": [
+                                "bad-entry",
+                                42,
+                                {},
+                                {
+                                    "type_name": "research",
+                                    "role": "Valid Check",
+                                    "initial_prompt": "Check logs.",
+                                },
+                            ]
+                        },
+                    },
+                }
+            ),
+        ]
+        expected_invocations = (
+            ToolInvocation(
+                tool="Agent",
+                input={
+                    "subagent_type": "research",
+                    "description": "Valid Check",
+                    "prompt": "Check logs.",
+                },
+            ),
+        )
+
+        # Act
+        trace = self._run_agy_with_lines(stdout_lines)
+
+        # Assert
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+
+    def test_AgyAdapter_DispatchHasModelGrader_FailsWhenModelOmittedOrEmptyAndPassesWhenPresent(
+        self,
+    ) -> None:
+        # Arrange
+        real_repo_root = Path(__file__).resolve().parents[3]
+        real_case = load_case(real_repo_root / "evals" / "dispatch-passes-model")
+        model_grader = next(g for g in real_case.graders if g.name == "dispatch-has-model")
+        expected_invocation_count = 1
+        model_key = "model"
+        scenarios: list[tuple[str, dict[str, object], bool, str | None]] = [
+            (
+                "subagent_omits_model",
+                {
+                    "step_type": "subagent",
+                    "tool_name": "invoke_subagent",
+                    "subagent_info": {
+                        "subagents": [
+                            {
+                                "type_name": "implementer",
+                                "role": "Implement",
+                                "initial_prompt": "Do work.",
+                            }
+                        ]
+                    },
+                },
+                False,
+                None,
+            ),
+            (
+                "subagent_empty_model",
+                {
+                    "step_type": "subagent",
+                    "tool_name": "invoke_subagent",
+                    "subagent_info": {
+                        "subagents": [
+                            {
+                                "type_name": "implementer",
+                                "role": "Implement",
+                                "initial_prompt": "Do work.",
+                                "model": "",
+                            }
+                        ]
+                    },
+                },
+                False,
+                None,
+            ),
+            (
+                "subagent_none_model",
+                {
+                    "step_type": "subagent",
+                    "tool_name": "invoke_subagent",
+                    "subagent_info": {
+                        "subagents": [
+                            {
+                                "type_name": "implementer",
+                                "role": "Implement",
+                                "initial_prompt": "Do work.",
+                                "model": None,
+                            }
+                        ]
+                    },
+                },
+                False,
+                None,
+            ),
+            (
+                "subagent_whitespace_model",
+                {
+                    "step_type": "subagent",
+                    "tool_name": "invoke_subagent",
+                    "subagent_info": {
+                        "subagents": [
+                            {
+                                "type_name": "implementer",
+                                "role": "Implement",
+                                "initial_prompt": "Do work.",
+                                "model": "   ",
+                            }
+                        ]
+                    },
+                },
+                False,
+                None,
+            ),
+            (
+                "tool_invoke_subagent_omits_model",
+                {
+                    "step_type": "tool",
+                    "tool_name": "invoke_subagent",
+                    "tool_info": {
+                        "name": "invoke_subagent",
+                        "parameters": {
+                            "TypeName": "implementer",
+                            "Role": "Implement",
+                            "Prompt": "Do work.",
+                        },
+                    },
+                },
+                False,
+                None,
+            ),
+            (
+                "subagent_tool_info_parameters_omits_model",
+                {
+                    "step_type": "subagent",
+                    "tool_name": "invoke_subagent",
+                    "tool_info": {
+                        "name": "invoke_subagent",
+                        "parameters": {
+                            "TypeName": "implementer",
+                            "Role": "Implement",
+                            "Prompt": "Do work.",
+                        },
+                    },
+                },
+                False,
+                None,
+            ),
+            (
+                "subagent_with_flash_model",
+                {
+                    "step_type": "subagent",
+                    "tool_name": "invoke_subagent",
+                    "subagent_info": {
+                        "subagents": [
+                            {
+                                "type_name": "implementer",
+                                "role": "Implement",
+                                "initial_prompt": "Do work.",
+                                "model": "flash",
+                            }
+                        ]
+                    },
+                },
+                True,
+                "flash",
+            ),
+            (
+                "tool_invoke_subagent_with_flash_model",
+                {
+                    "step_type": "tool",
+                    "tool_name": "invoke_subagent",
+                    "tool_info": {
+                        "name": "invoke_subagent",
+                        "parameters": {
+                            "TypeName": "implementer",
+                            "Role": "Implement",
+                            "Prompt": "Do work.",
+                            "Model": "flash",
+                        },
+                    },
+                },
+                True,
+                "flash",
+            ),
+        ]
+
+        for label, step_update, expected_passed, expected_model in scenarios:
+            with self.subTest(scenario=label):
+                stdout_lines = [
+                    json.dumps({"event": "step_update", "step_update": step_update})
+                ]
+
+                # Act
+                trace = self._run_agy_with_lines(stdout_lines, case=real_case)
+                result = evaluate_grader(model_grader, trace)
+
+                # Assert
+                self.assertEqual(len(trace.tool_invocations), expected_invocation_count)
+                self.assertEqual(result.passed, expected_passed, result.details)
+                if expected_model is None:
+                    self.assertNotIn(model_key, trace.tool_invocations[0].input)
+                else:
+                    self.assertEqual(
+                        trace.tool_invocations[0].input.get(model_key),
+                        expected_model,
+                    )
+
+
 class TestRateLimitDetection(unittest.TestCase):
     """Verify upstream rate-limit detection on raw harness output."""
 

@@ -1506,7 +1506,9 @@ test_check_prompt() {
     "$disc_path+x" \
     "@$disc_path" \
     "$disc_path%20" \
-    "./$disc_path" >"$ft"
+    "./$disc_path" \
+    "]$disc_path" \
+    "x]$disc_path" >"$ft"
   run_script check-prompt --allow-discovery-markers "$ft"
   assert_status "discovery path flagged neighbours with flag: exit status" 1
   assert_stdout_equals "discovery path flagged neighbours with flag: stdout" \
@@ -1518,7 +1520,9 @@ test_check_prompt() {
       "$ft:5: cross-tree-path" \
       "$ft:6: cross-tree-path" \
       "$ft:7: cross-tree-path" \
-      "7 hits")"
+      "$ft:8: cross-tree-path" \
+      "$ft:9: cross-tree-path" \
+      "9 hits")"
 
   ft="$dir/ft-marker-and-labels.md"
   printf '%s\n' \

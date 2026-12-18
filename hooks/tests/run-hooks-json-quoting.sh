@@ -27,7 +27,9 @@
 # self-check on copies of hooks.json (SubagentStop key removed, PostToolUse
 # matcher changed to "Task", SubagentStop entry given a matcher). The outbound
 # check has its own (outbound entry removed, its matcher changed to "Shell",
-# the entry moved before the shell-write-guard entry).
+# the entry moved before the shell-write-guard entry, the outbound path given a
+# .sh.bak suffix, the shell-write-guard entry removed, the shell-write-guard
+# path given a .sh.bak suffix).
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOKS_JSON="$SCRIPT_DIR/../hooks.json"
@@ -240,6 +242,8 @@ out_mutant "outbound path with .sh.bak suffix" \
   ".hooks.PreToolUse |= map(if $OUT_IS then (.hooks[] |= (.command |= sub(\"\\\"\$\"; \".bak\\\"\"))) else . end)"
 out_mutant "shell-write-guard removed" \
   '.hooks.PreToolUse |= map(select(any(.hooks[]; .command | endswith("hooks/shell-write-guard.sh\"")) | not))'
+out_mutant "shell-write-guard path with .sh.bak suffix" \
+  '.hooks.PreToolUse |= map(if any(.hooks[]; .command | endswith("hooks/shell-write-guard.sh\"")) then (.hooks[] |= (.command |= sub("\"$"; ".bak\""))) else . end)'
 
 echo "Results: $pass_count passed, $fail_count failed"
 

@@ -671,10 +671,10 @@ mkdir -p "$SUBST_CWD/x"
 printf 'caf%s\n' "$NA" >"$SUBST_CWD/x/dirty.md"
 # shellcheck disable=SC2016 # the command text is single-quoted on purpose
 expect_allow "--body-file with a dollar-paren substitution before the name is not scanned" \
-  "$(payload_cwd_for Bash 'gh pr create --body-file "$(pwd)/dirty.md"' "$SUBST_CWD")"
+  "$(payload_cwd_for Bash 'gh pr create --body-file "$(true)x/dirty.md"' "$SUBST_CWD")"
 # shellcheck disable=SC2016 # the command text is single-quoted on purpose
 expect_allow "--body-file with a backtick substitution before the name is not scanned" \
-  "$(payload_cwd_for Bash 'gh pr create --body-file "`pwd`/dirty.md"' "$SUBST_CWD")"
+  "$(payload_cwd_for Bash 'gh pr create --body-file "`true`x/dirty.md"' "$SUBST_CWD")"
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

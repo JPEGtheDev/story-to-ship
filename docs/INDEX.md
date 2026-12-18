@@ -43,6 +43,7 @@ chain (linked from the table), not listed here.
 |------|--------|-----------|-------------|
 | [DOD.md](DOD.md) | cross-cutting | -- | Ratified Definition of Done canon: one owner ruling per taxonomy layer, stamped. |
 | [dod/INDEX.md](dod/INDEX.md) | dod | -- | Domain index for the DoD canon's per-layer detail files. |
+| [eval-triage-and-graders.md](eval-triage-and-graders.md) | testing | evals | Three-bucket triage for new eval rules and the grader self-test validator. |
 
 ## Related
 

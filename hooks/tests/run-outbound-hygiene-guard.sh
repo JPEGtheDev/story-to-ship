@@ -141,6 +141,24 @@ allow_cmd() {
   expect_allow "$1" "$(payload_for Bash "$2")" "$3"
 }
 
+# Allow within a time limit: exit 0, empty stdout, and the hook call takes under
+# 2 seconds. A hook that opens a FIFO blocks until its own 3 second timeout, so
+# a call that long fails the case. Args: name, stdin text.
+expect_allow_timed() {
+  local t0 t1
+  begin_case "$1"
+  # EPOCHREALTIME is seconds.microseconds; dropping the dot gives microseconds.
+  t0="${EPOCHREALTIME/./}"
+  run_hook "$2" ""
+  t1="${EPOCHREALTIME/./}"
+  [[ "$rc" -eq 0 ]] || reasons+=("exit code: expected 0 got $rc")
+  [[ -s "$tmp/stdout" ]] && reasons+=("stdout not empty: expected no output")
+  if ((t1 - t0 >= 2000000)); then
+    reasons+=("hook call took $(((t1 - t0) / 1000)) ms: expected under 2000 ms")
+  fi
+  end_case
+}
+
 # Deny: exit 0, deny JSON, reason names the class and is ASCII-only and free of
 # the phrase text. Args: name, stdin text, class (non-ASCII | banned phrase |
 # either), optional text the reason must contain.
@@ -539,6 +557,10 @@ deny_cmd "--body-file symlink to a regular file with a non-ASCII byte" \
   "gh pr create --body-file $BD/link.md" 'non-ASCII'
 deny_cmd "--body-file path holding a non-ASCII byte is denied by the command text scan" \
   "gh pr create --body-file $BD/caf$NA.md" 'non-ASCII'
+# The command text holds a banned phrase and the body file holds a non-ASCII
+# byte. The command text is scanned first, so the reason names the command.
+expect_deny "banned phrase in the command text wins over a non-ASCII body file" \
+  "$(payload_for Bash "gh pr create --body-file $BD/na.md --body \"$W1 $W2\"")" 'banned phrase' 'source: command'
 # A file whose name holds a TAB. The command text stays ASCII (the path is in
 # double quotes), so only the file scan can deny it, and its reason must show
 # the TAB as "?".
@@ -562,6 +584,8 @@ allow_cmd "--body-file with an unexpanded \$BODY" 'gh pr create --body-file "$BO
 allow_cmd "--body-file with a tilde path" 'gh pr create --body-file ~/m.md'
 allow_cmd "--body-file names a directory" "gh pr create --body-file $BD/adir"
 allow_cmd "--body-file names a FIFO" "gh pr create --body-file $BD/fifo"
+expect_allow_timed "--body-file names a FIFO and the hook returns without blocking" \
+  "$(payload_for Bash "gh pr create --body-file $BD/fifo")"
 allow_cmd "--body-file names a file of 1048577 bytes with a non-ASCII byte at the end" \
   "gh pr create --body-file $BD/over.md"
 if [[ "$(id -u)" -eq 0 ]]; then
@@ -573,6 +597,21 @@ fi
 run_in_dir "$BD/elsewhere" expect_allow "relative --body-file path with no payload cwd and no file in the hook cwd" \
   "$PROC_PAYLOAD"
 allow_cmd "echo with --body-file naming a non-ASCII file is not a target" "echo --body-file $BD/na.md"
+
+# Literal $BODY and ~ in the body-file path. The working directory holds a file
+# named $BODY and a directory named ~, each with a non-ASCII byte, so a path
+# that is expanded or resolved against the cwd would be denied. Both must pass.
+LIT_CWD="$BD/literal-cwd"
+mkdir -p "$LIT_CWD/~"
+printf 'caf%s\n' "$NA" >"$LIT_CWD/\$BODY"
+printf 'caf%s\n' "$NA" >"$LIT_CWD/~/m.md"
+LIT_DOLLAR_CMD="gh pr create --body-file '\$BODY'"
+# shellcheck disable=SC2088 # the tilde is kept literal on purpose
+LIT_TILDE_CMD='gh pr create --body-file ~/m.md'
+expect_allow "--body-file '\$BODY' is literal, so a file named \$BODY in the payload cwd is not read" \
+  "$(payload_cwd_for Bash "$LIT_DOLLAR_CMD" "$LIT_CWD")"
+expect_allow "--body-file ~/m.md is literal, so a ~ directory in the payload cwd is not read" \
+  "$(payload_cwd_for Bash "$LIT_TILDE_CMD" "$LIT_CWD")"
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

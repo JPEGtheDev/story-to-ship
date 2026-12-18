@@ -517,10 +517,7 @@ run_proofs() {
     running_n=$((running_n + 1))
   done < "$TMP/head.list"
 
-  for rp_pid in $RUNNING; do
-    wait "$rp_pid"
-  done
-  RUNNING=
+  while [ -n "$RUNNING" ]; do wait_oldest; done
 
   # Replay in list order. A proof whose rc or out file cannot be read left no result: die, exit 2.
   # res.N.out is read twice on purpose: the first cat only proves it reads, the second prints it,

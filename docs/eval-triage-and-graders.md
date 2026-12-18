@@ -59,7 +59,7 @@ The fixture sits beside the grader as `<grader>.selftest.json`:
 ```
 
 Both lists are non-empty, `schema_version` is the string "1", and each entry
-needs a `label` and a `trace`. Unknown trace keys are errors. A trace may carry
+needs a `label` and a `trace`. Unknown keys are errors. A trace may carry
 `workspace_snapshot`: `{"files": {"path": "text"}}`, read by `source: file`
 graders; its keys are not checked.
 

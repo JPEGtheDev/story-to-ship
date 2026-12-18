@@ -328,6 +328,20 @@ deny_cmd "git commit inside an unquoted command substitution is a target" \
 # shellcheck disable=SC2016 # the command text is single-quoted on purpose
 deny_cmd "git commit inside an unquoted backtick substitution is a target" \
   "$(nc 'echo `git commit -m "@"`')" 'non-ASCII'
+# An unquoted arithmetic expansion is an argument of its command, and a git
+# commit that follows it is still the target.
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "timeout with an arithmetic argument before a git commit with a non-ASCII byte" \
+  "$(nc 'timeout $((5*60)) git commit -m "@"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "git -C with an arithmetic argument before a commit with a non-ASCII byte" \
+  "$(nc 'git -C $((1)) commit -m "@"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "sudo -u with an arithmetic argument before a git commit with a non-ASCII byte" \
+  "$(nc 'sudo -u $((1)) git commit -m "@"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+allow_cmd "git commit after an unquoted arithmetic argument of echo is an argument" \
+  "$(nc 'echo $((1)) git commit -m "@"')"
 
 # Backtick substitutions inside double quotes, with and without a quoted
 # word before them.
@@ -342,6 +356,15 @@ deny_cmd "git commit inside a backtick substitution after a quoted word" \
 # shellcheck disable=SC2016 # the command text is single-quoted on purpose
 deny_cmd "git commit inside a substitution followed by an unterminated quote" \
   "$(nc 'echo "$(git commit -m '"'"'@'"'"')" "never closed')" 'non-ASCII'
+
+# Arithmetic expansions inside double quotes: the expansion is skipped, and a
+# git commit after the closing quote is still a target.
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "arithmetic expansion inside double quotes before a git commit with a non-ASCII byte" \
+  "$(nc 'echo "$((1<<2))"; git commit -m "@"')" 'non-ASCII'
+# shellcheck disable=SC2016 # the command text is single-quoted on purpose
+deny_cmd "arithmetic shift expansion inside double quotes in a git commit message with a non-ASCII byte" \
+  "$(nc 'git commit -m "$((1<<2)) @"')" 'non-ASCII'
 
 # Global git options that take no value, and gh repo flags placed between the
 # subcommand and its verb.

@@ -609,15 +609,20 @@ check_make_scratch() {
 }
 
 # check_strip_markers PATH: write PATH to the scratch copy with the two
-# discovery marker texts removed from each line, and the one exact Discovery
-# reference path (skills/three-amigos/references/FORMULATION.md, not a longer
-# or prefixed form) replaced by "_" with its neighbouring characters kept; line
-# numbers are kept.
+# discovery marker texts removed, and each Discovery reference path
+# (skills/three-amigos/references/FORMULATION.md) replaced by "_" only when the
+# character before it is start of line, whitespace, backtick, double quote, a
+# bracket, parenthesis, angle bracket, comma, semicolon, colon, pipe or asterisk,
+# and the character after it is end of line, whitespace, backtick, double quote,
+# a closing bracket, parenthesis or angle bracket, comma, semicolon, colon, pipe
+# or asterisk, or a period that is itself followed by end of line or one of
+# those. Line numbers are kept.
 check_strip_markers() {
+  # shellcheck disable=SC2016 # backticks are literal characters in the sed pattern
   LC_ALL=C sed -E -e 's/\[UNCLEAR: optional\?\]//g' \
     -e 's/\[UNPLANNED: entry-path\]//g' \
     -e ':a' \
-    -e 's#(^|[^A-Za-z0-9_./-])skills/three-amigos/references/FORMULATION\.md($|[^A-Za-z0-9_./-]|\.($|[[:space:]]))#\1_\2#' \
+    -e 's#(^|[][:space:]`"(<,;:|*[])skills/three-amigos/references/FORMULATION\.md($|[][:space:]`"),;:|*>]|\.($|[][:space:]`"),;:|*>]))#\1_\2#' \
     -e 'ta' -- "$1" >"$CHECK_SCRATCH/scan.txt" ||
     die 1 "check-prompt: cannot read $(printf '%q' "$1")"
 }

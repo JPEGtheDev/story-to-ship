@@ -1457,7 +1457,7 @@ test_check_prompt() {
   run_script check-prompt "$ft" --allow-discovery-markers
   assert_status "discovery path flag after file: exit status" 0
   assert_stdout_equals "discovery path flag after file: stdout" "0 hits"
-  run_script check-prompt --allow-discovery-markers "$ft" "$ft_b"
+  run_script check-prompt "$ft" --allow-discovery-markers "$ft_b"
   assert_status "discovery path flag between files: exit status" 0
   assert_stdout_equals "discovery path flag between files: stdout" "0 hits"
 
@@ -1484,6 +1484,41 @@ test_check_prompt() {
       "$ft:7: cross-tree-path" \
       "$ft:8: cross-tree-path" \
       "8 hits")"
+
+  ft="$dir/ft-allowed-punctuation.md"
+  printf '%s\n' \
+    "\"$disc_path.\"" \
+    "($disc_path.)" \
+    "**$disc_path.**" \
+    "[$disc_path]" \
+    "<$disc_path>" \
+    "| $disc_path |" \
+    "a: $disc_path;" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path punctuation with flag: exit status" 0
+  assert_stdout_equals "discovery path punctuation with flag: stdout" "0 hits"
+
+  ft="$dir/ft-flagged-neighbours.md"
+  printf '%s\n' \
+    "x $disc_path~" \
+    "x\\$disc_path" \
+    "+$disc_path" \
+    "$disc_path+x" \
+    "@$disc_path" \
+    "$disc_path%20" \
+    "./$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path flagged neighbours with flag: exit status" 1
+  assert_stdout_equals "discovery path flagged neighbours with flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "$ft:4: cross-tree-path" \
+      "$ft:5: cross-tree-path" \
+      "$ft:6: cross-tree-path" \
+      "$ft:7: cross-tree-path" \
+      "7 hits")"
 
   ft="$dir/ft-marker-and-labels.md"
   printf '%s\n' \

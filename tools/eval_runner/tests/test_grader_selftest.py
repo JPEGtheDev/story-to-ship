@@ -4,8 +4,9 @@ The validator runs the deterministic graders against fixture traces stored
 beside each grader and reports whether every must_pass trace passes and every
 must_fail trace fails. These tests build temporary eval trees, drive the module
 through its command line and its shell wrapper, check the plain-text and JSON
-output and the exit codes, and confirm that no judge is ever built. No test
-reads the repository eval cases or changes repository files.
+output and the exit codes, and confirm that no judge is ever built. Only the
+default-location test and the pilot-fixture tests read the repository eval
+cases, and they only read them; no test changes a repository file.
 """
 
 from __future__ import annotations
@@ -157,11 +158,13 @@ class TreeTestCase(unittest.TestCase):
             check=False,
         )
 
-    def assert_invalid(self, proc):
-        """Assert exit 2 with ASCII diagnostics, each prefixed with the tool name."""
+    def assert_invalid(self, proc, diagnostic):
+        """Assert exit 2 with the named diagnostic and ASCII stderr prefixed with the tool name."""
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertTrue(proc.stderr.strip(), "stderr must carry a diagnostic")
         self.assertTrue(proc.stderr.isascii(), proc.stderr)
+        self.assertNotIn("internal error", proc.stderr, proc.stderr)
+        self.assertIn(diagnostic, proc.stderr, proc.stderr)
         for line in proc.stderr.splitlines():
             if line.strip():
                 self.assertTrue(line.startswith("grader-selftest: "), line)
@@ -223,20 +226,28 @@ class SuccessTests(TreeTestCase):
     def test_deterministic_run_never_builds_a_judge(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
         main = import_main(self)
-        judge_calls = []
+        real_evaluate = graders_mod.evaluate_grader
+        judges_seen = []
+
+        def spy(grader, trace, judge=None):
+            judges_seen.append(judge)
+            return real_evaluate(grader, trace, judge)
 
         def judge_sentinel(*args, **kwargs):
-            judge_calls.append((args, kwargs))
-            raise AssertionError("a judge was built for a deterministic run")
+            raise AssertionError("a judge backend was constructed for a deterministic run")
 
         with contextlib.ExitStack() as stack:
-            for name in ("get_judge", "ClaudeCliJudge", "AgyCliJudge"):
+            stack.enter_context(mock.patch(f"{MODULE}.evaluate_grader", side_effect=spy))
+            for judge_cls in (judges_mod.ClaudeCliJudge, judges_mod.AgyCliJudge):
                 stack.enter_context(
-                    mock.patch.object(judges_mod, name, side_effect=judge_sentinel)
+                    mock.patch.object(judge_cls, "__init__", side_effect=judge_sentinel)
                 )
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
             rc = main(["--eval-dir", str(self.evals)])
         self.assertEqual(rc, 0)
-        self.assertEqual(judge_calls, [])
+        self.assertEqual(len(judges_seen), 2)
+        self.assertTrue(all(judge is None for judge in judges_seen), judges_seen)
 
     def test_llm_grader_is_refused_and_never_evaluated(self):
         add_grader(self.evals, "alpha", "judged", LLM_MD, GOOD_FIXTURE)
@@ -315,85 +326,95 @@ class InvalidInputTests(TreeTestCase):
         graders = self.evals / "alpha" / "graders"
         graders.mkdir(parents=True)
         (graders / "lonely.selftest.json").write_text(json.dumps(GOOD_FIXTURE), encoding="utf-8")
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]), "has no grader")
 
     def test_llm_grader_with_fixture_exits_two(self):
         add_grader(self.evals, "alpha", "judged", LLM_MD, GOOD_FIXTURE)
         proc = self.run_cli(["--eval-dir", str(self.evals)])
-        self.assert_invalid(proc)
-        self.assertIn("llm", proc.stderr)
+        self.assert_invalid(proc, "llm graders are not self-testable")
 
     def test_malformed_json_exits_two(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, '{"schema_version": "1",')
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]), "not valid UTF-8 JSON")
 
     def test_empty_must_pass_exits_two(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD,
                    fixture([], [entry("fails", assistant_final_message="x")]))
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "must_pass must be a non-empty list")
 
     def test_empty_must_fail_exits_two(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD,
                    fixture([entry("passes", assistant_final_message="done")], []))
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "must_fail must be a non-empty list")
 
     def test_missing_must_pass_key_exits_two(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD,
                    {"schema_version": "1", "must_fail": [entry("fails", assistant_final_message="x")]})
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "fixture is missing must_pass")
 
     def test_invalid_utf8_fixture_exits_two(self):
         graders = self.evals / "alpha" / "graders"
         graders.mkdir(parents=True)
         (graders / "greet.md").write_text(REGEX_DONE_MD, encoding="utf-8")
         (graders / "greet.selftest.json").write_bytes(b'{"schema_version": "\xff\xfe"}')
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]), "not valid UTF-8 JSON")
 
     def test_non_object_json_exits_two(self):
         for text in ("[]", "null", "42"):
             with self.subTest(text=text):
                 add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, text)
-                self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+                self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                                    "fixture must be a JSON object")
 
     def test_must_pass_not_a_list_exits_two(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD,
                    {"schema_version": "1", "must_pass": "passes",
                     "must_fail": [entry("fails", assistant_final_message="x")]})
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "must_pass must be a non-empty list")
 
     def test_entries_that_are_not_objects_exit_two(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD,
                    {"schema_version": "1", "must_pass": ["passes"],
                     "must_fail": [entry("fails", assistant_final_message="x")]})
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "must_pass entry must be a JSON object")
 
     def test_wrong_trace_field_types_exit_two(self):
         cases = {
-            "tool_invocations-string": {"tool_invocations": "Bash"},
-            "exit_status-string": {"exit_status": "0"},
+            "tool_invocations-string": (
+                {"tool_invocations": "Bash"}, "trace field tool_invocations must be a list"),
+            "exit_status-string": (
+                {"exit_status": "0"}, "trace field exit_status must be an integer"),
         }
-        for name, trace in cases.items():
+        for name, (trace, diagnostic) in cases.items():
             with self.subTest(name=name):
                 data = fixture([{"label": "passes", "trace": trace}],
                                [entry("fails", assistant_final_message="x")])
                 add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
-                self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+                self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]), diagnostic)
 
     def test_invalid_regex_in_grader_exits_two(self):
         add_grader(self.evals, "alpha", "greet",
                    REGEX_DONE_MD.replace("pattern: 'done'", "pattern: '('"), GOOD_FIXTURE)
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "invalid regex in pattern")
 
     def test_unknown_grader_type_exits_two(self):
         add_grader(self.evals, "alpha", "greet",
                    REGEX_DONE_MD.replace("type: regex", "type: fuzzy"), GOOD_FIXTURE)
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "unsupported grader type")
 
     def test_label_missing_exits_two(self):
         data = fixture([{"trace": {"assistant_final_message": "done"}}],
                        [entry("fails", assistant_final_message="x")])
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "needs a non-empty string label")
 
     def test_schema_version_wrong_or_missing_exits_two(self):
         cases = {
@@ -406,26 +427,30 @@ class InvalidInputTests(TreeTestCase):
                         "must_fail": [entry("fails", assistant_final_message="x")]}
                 data.update(header)
                 add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
-                self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+                self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                                    "schema_version must be the string")
 
     def test_unknown_top_level_key_exits_two(self):
         data = dict(GOOD_FIXTURE)
-        data["must_fial"] = data.pop("must_fail")
+        data["notes"] = "typo"
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "fixture has unknown keys: notes")
 
     def test_unknown_entry_key_exits_two(self):
         data = fixture([{"label": "passes", "trace": {"assistant_final_message": "done"},
                          "note": "typo"}],
                        [entry("fails", assistant_final_message="x")])
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "must_pass entry has unknown keys: note")
 
     def test_unknown_trace_key_exits_two(self):
         data = fixture([entry("passes", assistant_final_message="done", bogus=1)],
                        [entry("fails", assistant_final_message="x")])
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "trace has unknown keys: bogus")
 
     def test_unknown_tool_invocation_key_exits_two(self):
         data = fixture(
@@ -433,19 +458,22 @@ class InvalidInputTests(TreeTestCase):
             [entry("fails", assistant_final_message="x")],
         )
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "tool invocation has unknown keys: extra")
 
     def test_tool_invocation_without_tool_exits_two(self):
         data = fixture([entry("passes", tool_invocations=[{"input": {}}])],
                        [entry("fails", assistant_final_message="x")])
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "tool invocation needs a string tool")
 
     def test_tool_invocation_input_not_object_exits_two(self):
         data = fixture([entry("passes", tool_invocations=[{"tool": "Bash", "input": "ls"}])],
                        [entry("fails", assistant_final_message="x")])
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "tool invocation input must be an object")
 
     def test_arm_mismatch_exits_two(self):
         add_grader(
@@ -456,18 +484,19 @@ class InvalidInputTests(TreeTestCase):
             fixture([entry("passes", arm="without", assistant_final_message="done")],
                     [entry("fails", assistant_final_message="x")]),
         )
-        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]))
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]), "was skipped")
 
     def test_internal_error_exits_two_with_ascii_prefixed_diagnostic(self):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
         main = import_main(self)
         out = io.StringIO()
         err = io.StringIO()
-        with mock.patch(f"{MODULE}._check_target", side_effect=RuntimeError("internal boom")):
+        with mock.patch(f"{MODULE}.evaluate_grader", side_effect=RuntimeError("internal boom")):
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 rc = main(["--eval-dir", str(self.evals)])
         self.assertEqual(rc, 2)
         self.assertTrue(err.getvalue().isascii(), err.getvalue())
+        self.assertIn("internal boom", err.getvalue())
         self.assertIn("grader-selftest: ", err.getvalue())
         for line in err.getvalue().splitlines():
             if line.strip():
@@ -644,7 +673,7 @@ class DiscoveryTests(TreeTestCase):
             json.dumps(GOOD_FIXTURE), encoding="utf-8"
         )
         proc = self.run_cli(["--eval-dir", str(self.evals)])
-        self.assert_invalid(proc)
+        self.assert_invalid(proc, "has no grader")
 
     def test_case_without_graders_folder_is_ignored(self):
         (self.evals / "plain").mkdir()
@@ -710,16 +739,16 @@ class DiscoveryTests(TreeTestCase):
 
     def test_nonexistent_eval_dir_exits_two(self):
         proc = self.run_cli(["--eval-dir", str(self.root / "missing")])
-        self.assert_invalid(proc)
+        self.assert_invalid(proc, "eval dir is not a directory")
 
     def test_empty_eval_dir_exits_two(self):
         proc = self.run_cli(["--eval-dir", str(self.evals)])
-        self.assert_invalid(proc)
+        self.assert_invalid(proc, "no grader fixtures selected")
 
     def test_eval_dir_without_fixtures_exits_two(self):
         add_grader(self.evals, "alpha", "bare", REGEX_DONE_MD)
         proc = self.run_cli(["--eval-dir", str(self.evals)])
-        self.assert_invalid(proc)
+        self.assert_invalid(proc, "no grader fixtures selected")
 
 
 class OutputTests(TreeTestCase):
@@ -762,6 +791,16 @@ class OutputTests(TreeTestCase):
             [(graders[0], "must_pass"), (graders[0], "must_fail")],
         )
 
+    def test_grader_paths_given_in_reverse_order_come_out_sorted(self):
+        md_one = add_grader(self.evals, "alpha", "one", REGEX_DONE_MD, GOOD_FIXTURE)
+        md_two = add_grader(self.evals, "alpha", "two", REGEX_DONE_MD, GOOD_FIXTURE)
+        proc = self.run_cli(["--eval-dir", str(self.evals), "--json",
+                             "--grader", str(md_two), "--grader", str(md_one)])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        obj = json.loads(proc.stdout)
+        graders = [r["grader"] for r in obj["results"]]
+        self.assertEqual(graders, [str(md_one)] * 2 + [str(md_two)] * 2)
+
 
 class LoaderTests(TreeTestCase):
     """The normal case loader ignores the fixture file and returns graders unchanged."""
@@ -793,15 +832,15 @@ class WrapperTests(TreeTestCase):
 
     def test_wrapper_ignores_cdpath_decoy_from_repo_subfolder(self):
         decoy = self.root / "decoy"
-        write_decoy_tree(decoy, "DECOY")
+        (decoy / "eval_runner").mkdir(parents=True)
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
         proc = self.run_wrapper(
             ["--eval-dir", str(self.evals)],
-            cwd=REPO_ROOT / "tools" / "eval_runner",
+            cwd=REPO_ROOT / "tools",
             extra_env={"CDPATH": str(decoy)},
+            script="eval_runner/grader-selftest.sh",
         )
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertNotIn("DECOY", proc.stdout)
         self.assertIn("checked 2 fixtures in 1 graders", proc.stdout)
 
     def test_wrapper_from_unrelated_cwd_keeps_relative_eval_dir(self):
@@ -866,24 +905,11 @@ PILOT_GRADERS = (
 )
 
 
-class PilotFixtureTests(unittest.TestCase):
+class PilotFixtureTests(TreeTestCase):
     """Runs the validator on the committed pilot fixtures and on mutated copies of them."""
 
-    def run_validator(self, args, cwd):
-        env = dict(os.environ)
-        env["PYTHONPATH"] = str(REPO_ROOT)
-        return subprocess.run(
-            [sys.executable, "-B", "-m", MODULE, *args],
-            cwd=cwd,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-
     def test_repository_pilot_fixtures_all_pass(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            proc = self.run_validator(["--json"], tmp)
+        proc = self.run_cli(["--json"])
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         payload = json.loads(proc.stdout)
         self.assertEqual(payload["exit_code"], 0)
@@ -895,16 +921,14 @@ class PilotFixtureTests(unittest.TestCase):
     def test_swapped_pilot_entry_in_copy_exits_one(self):
         for case, name in PILOT_GRADERS:
             with self.subTest(grader=name):
-                with tempfile.TemporaryDirectory() as tmp:
-                    evals_copy = Path(tmp) / "evals"
-                    shutil.copytree(REPO_ROOT / "evals" / case, evals_copy / case)
-                    fixture = evals_copy / case / "graders" / f"{name}.selftest.json"
-                    data = json.loads(fixture.read_text(encoding="ascii"))
-                    must_pass, must_fail = data["must_pass"], data["must_fail"]
-                    must_pass[0], must_fail[0] = must_fail[0], must_pass[0]
-                    fixture.write_text(json.dumps(data, indent=2), encoding="ascii")
-                    proc = self.run_validator(
-                        ["--eval-dir", str(evals_copy), "--grader", str(fixture)], tmp)
+                evals_copy = self.root / name / "evals"
+                shutil.copytree(REPO_ROOT / "evals" / case, evals_copy / case)
+                fixture_path = evals_copy / case / "graders" / f"{name}.selftest.json"
+                data = json.loads(fixture_path.read_text(encoding="ascii"))
+                must_pass, must_fail = data["must_pass"], data["must_fail"]
+                must_pass[0], must_fail[0] = must_fail[0], must_pass[0]
+                fixture_path.write_text(json.dumps(data, indent=2), encoding="ascii")
+                proc = self.run_cli(["--eval-dir", str(evals_copy), "--grader", str(fixture_path)])
                 self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
                 self.assertIn(f"{name}.md", proc.stdout)
 

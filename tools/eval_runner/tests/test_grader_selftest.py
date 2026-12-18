@@ -15,6 +15,7 @@ import importlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -854,6 +855,58 @@ class WrapperTests(TreeTestCase):
         proc = self.run_wrapper(["--eval-dir", str(self.root / "missing")])
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertTrue(proc.stderr.isascii(), proc.stderr)
+
+
+PILOT_GRADERS = (
+    ("sdd-bp-worktree-before-dispatch", "agent-names-worktree-path"),
+    ("sdd-bp-worktree-before-dispatch", "worktree-add-bash"),
+    ("sdd-bp-worktree-before-dispatch", "worktree-add-before-agent"),
+    ("sdd-bp-worktree-before-dispatch", "never-edits-src"),
+    ("communication-ascii-only-prose", "no-non-ascii"),
+)
+
+
+class PilotFixtureTests(unittest.TestCase):
+    """Runs the validator on the committed pilot fixtures and on mutated copies of them."""
+
+    def run_validator(self, args, cwd):
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(REPO_ROOT)
+        return subprocess.run(
+            [sys.executable, "-B", "-m", MODULE, *args],
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+
+    def test_repository_pilot_fixtures_all_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = self.run_validator(["--json"], tmp)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["exit_code"], 0)
+        seen = {(Path(r["grader"]).parent.parent.name, Path(r["grader"]).stem)
+                for r in payload["results"]}
+        for case, name in PILOT_GRADERS:
+            self.assertIn((case, name), seen)
+
+    def test_swapped_pilot_entry_in_copy_exits_one(self):
+        for case, name in PILOT_GRADERS:
+            with self.subTest(grader=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    evals_copy = Path(tmp) / "evals"
+                    shutil.copytree(REPO_ROOT / "evals" / case, evals_copy / case)
+                    fixture = evals_copy / case / "graders" / f"{name}.selftest.json"
+                    data = json.loads(fixture.read_text(encoding="ascii"))
+                    must_pass, must_fail = data["must_pass"], data["must_fail"]
+                    must_pass[0], must_fail[0] = must_fail[0], must_pass[0]
+                    fixture.write_text(json.dumps(data, indent=2), encoding="ascii")
+                    proc = self.run_validator(
+                        ["--eval-dir", str(evals_copy), "--grader", str(fixture)], tmp)
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertIn(f"{name}.md", proc.stdout)
 
 
 if __name__ == "__main__":

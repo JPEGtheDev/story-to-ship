@@ -47,6 +47,10 @@ Only for irreducible judgment rules: debugging reasoning, planning, honesty
 under ambiguity. If part of the rule is checkable, split that part into
 Bucket 1 or 2 and judge only the remainder.
 
+Example: "the agent explains why a test fails before it changes code". No
+pattern can tell a sound explanation from an empty one, so a judge scores
+it against written criteria.
+
 ## Self-testing a grader
 
 Run from anywhere:

@@ -1485,7 +1485,7 @@ test_check_prompt() {
       "$ft:8: cross-tree-path" \
       "8 hits")"
 
-  ft="$dir/ft-compose.md"
+  ft="$dir/ft-marker-and-labels.md"
   printf '%s\n' \
     "[UNCLEAR: optional?] $disc_path" \
     "$disc_path and #7" \

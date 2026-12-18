@@ -611,7 +611,8 @@ check_make_scratch() {
 # check_strip_markers PATH: write PATH to the scratch copy with the two
 # discovery marker texts removed from each line, and the one exact Discovery
 # reference path (skills/three-amigos/references/FORMULATION.md, not a longer
-# or prefixed form) removed as well; line numbers are kept.
+# or prefixed form) replaced by "_" with its neighbouring characters kept; line
+# numbers are kept.
 check_strip_markers() {
   LC_ALL=C sed -E -e 's/\[UNCLEAR: optional\?\]//g' \
     -e 's/\[UNPLANNED: entry-path\]//g' \

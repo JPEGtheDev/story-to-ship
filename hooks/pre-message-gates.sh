@@ -64,7 +64,7 @@ update_prompt_count() {
   local count=0
   local count_text=""
   if [[ -f "$count_file" ]]; then
-    count_text="$(head -c 32 -- "$count_file" 2>/dev/null | head -n 1)"
+    count_text="$(head -c 32 -- "$count_file" 2>/dev/null | tr -d '\0' | head -n 1)"
     if [[ "$count_text" =~ ^[0-9]{1,9}$ ]]; then
       count=$((10#$count_text))
     fi

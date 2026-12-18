@@ -314,13 +314,31 @@ case_bad_stdin() {
 
 # ---- counter file contents -----------------------------------------------
 
+# case_counter_nul: a count file holding 3, a NUL byte and a newline is read
+# as 3: the prompt exits 0, leaves stderr empty, emits N=4 and the file holds 4.
+case_counter_nul() {
+  begin_case "counter file '3' plus NUL byte and newline: exit 0, empty stderr, prompt emits N=4, file holds 4"
+  local state="$CASE_TMP/state" file
+  mkdir -p -- "$state"
+  file="$state/.prompt-count-sess-1"
+  printf '3\0\n' >"$file"
+  make_hook_copy
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
+  expect_advisory 4 "prompt"
+  if [[ -s "$CASE_TMP/stderr" ]]; then
+    note "stderr not empty at prompt: [$(head -c 160 "$CASE_TMP/stderr")]"
+  fi
+  count_is "$file" 4
+  end_case
+}
+
 # case_readonly OLD_COUNT LABEL: read-only state dir, silent, no stderr, no tmp file left.
 case_readonly() {
   begin_case "$2"
   local state="$CASE_TMP/state"
   mkdir -p -- "$state"
   if [[ -n "$1" ]]; then
-    printf '2\n' >"$state/.prompt-count-sess-1"
+    printf '%s\n' "$1" >"$state/.prompt-count-sess-1"
   fi
   chmod 555 -- "$state"
   if [[ "$(id -u)" -eq 0 || -w "$state" ]]; then
@@ -548,6 +566,7 @@ case_counter_read "08" 9 "counter file 08 counts as 8: prompt emits N=9"
 case_counter_read "09" 10 "counter file 09 counts as 9: prompt emits N=10"
 case_counter_read "007" 8 "counter file 007 counts as 7: prompt emits N=8"
 case_counter_read "123456789012" 1 "counter file 12-digit number counts as 0: prompt reads 1, silent"
+case_counter_nul
 
 case_counting
 case_threshold_5

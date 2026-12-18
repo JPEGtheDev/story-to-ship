@@ -305,7 +305,7 @@ if robust_scratch="$(mktemp -d)"; then
     local name="$1" input="$2"
     local count_file="$robust_scratch/$1.count" err_file="$robust_scratch/$1.stderr"
     local direct_out out rc k n err
-    local ok=1 detail="" notes=""
+    local ok=1 detail=""
     direct_out="$(bash "$SCRIPT_UNDER_TEST" "$input" 2>/dev/null)"
     rm -f -- "$count_file"
     out="$(PATH="$jq_shim_dir:$PATH" SHIM_COUNT_FILE="$count_file" SHIM_FAIL_AT=0 bash "$SCRIPT_UNDER_TEST" "$input" 2>/dev/null)"
@@ -328,7 +328,8 @@ if robust_scratch="$(mktemp -d)"; then
         ok=0
         detail+=" N=$n: exit $rc or VERDICT line present;"
       elif ! grep -qF "internal jq failure" <<<"$err"; then
-        notes+="  - note: N=$n stderr differs [$err] (exit 2 and no VERDICT checked only)"$'\n'
+        ok=0
+        detail+=" N=$n stderr lacks 'internal jq failure';"
       fi
     done
     if [[ "$ok" -eq 1 ]]; then
@@ -339,7 +340,6 @@ if robust_scratch="$(mktemp -d)"; then
       echo "  - failed:$detail"
       fail=$((fail + 1))
     fi
-    [[ -z "$notes" ]] || printf '%s' "$notes"
   }
 
   robust_jq_check robust_jq_failure_antigravity "$FIXTURES_DIR/ag_clean_plain_path/input.jsonl"

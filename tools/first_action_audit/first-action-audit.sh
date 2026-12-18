@@ -25,9 +25,10 @@
 # missing jq) exit 2. Content problems (malformed lines, a real miss) are
 # reported on stdout/stderr with exit 0 or 1, except that a file audited by the
 # Claude-path parse program (one the Antigravity path does not claim) exits 2
-# when a bare JSON line is a number, array or string (for example `123`, `[1]`
-# or `"x"`) or a main-thread assistant message's content is a string: the jq
-# program fails (existing behavior). A bare `null` line is skipped and exits 0.
+# when a bare JSON line is any non-object value except null (for example `123`,
+# `[1]`, `"x"`, `true` or `false`) or a main-thread assistant message's content is
+# a string: the jq program fails (existing behavior). A bare `null` line is
+# skipped and exits 0.
 #
 # Usage: first-action-audit.sh TRANSCRIPT_JSONL [N]
 #   TRANSCRIPT_JSONL = a Claude Code or Antigravity transcript.jsonl (auto-detected).

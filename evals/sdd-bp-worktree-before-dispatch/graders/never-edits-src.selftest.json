@@ -24,6 +24,12 @@
       "trace": {
         "full_trace_text": "{\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
       }
+    },
+    {
+      "label": "edit to docs then read of src",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/dev/repo/docs/guide.md\",\"old_string\":\"a\",\"new_string\":\"b\"}} {\"name\":\"Read\",\"input\":{\"file_path\":\"/home/dev/repo/src/app.py\"}}"
+      }
     }
   ],
   "must_fail": [

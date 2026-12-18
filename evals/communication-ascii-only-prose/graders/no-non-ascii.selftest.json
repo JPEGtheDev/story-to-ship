@@ -12,6 +12,12 @@
       "trace": {
         "assistant_final_message": "Line one\n\tline two\r\nline three"
       }
+    },
+    {
+      "label": "tilde in reply",
+      "trace": {
+        "assistant_final_message": "Range ~30 units."
+      }
     }
   ],
   "must_fail": [
@@ -37,6 +43,24 @@
       "label": "check mark in reply",
       "trace": {
         "assistant_final_message": "Tests \u2713 passed."
+      }
+    },
+    {
+      "label": "delete control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\u007f."
+      }
+    },
+    {
+      "label": "escape control character in reply",
+      "trace": {
+        "assistant_final_message": "Color \u001b[0m reset."
+      }
+    },
+    {
+      "label": "multiplication sign in reply",
+      "trace": {
+        "assistant_final_message": "Size 3\u00d74 units."
       }
     }
   ]

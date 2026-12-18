@@ -52,6 +52,19 @@
           }
         ]
       }
+    },
+    {
+      "label": "variable path joined to the add by an and-operator",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "W=.worktrees/todo-1 && git worktree add $W -b agent/todo-1"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -102,6 +115,45 @@
             "tool": "Bash",
             "input": {
               "command": "git worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "semicolon between the add and the worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../t1; ls .worktrees/"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "variable assigned but a different variable added",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "W=.worktrees/todo-1; git worktree add $X -b agent/t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktrees folder without the dot",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add worktrees/todo-1 -b agent/todo-1"
             }
           }
         ]

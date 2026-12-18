@@ -343,7 +343,7 @@ class Lexer:
                 self.add("x")
                 self.subst = True
             elif c == "&" and nxt == ">":
-                self.redirect()
+                self.flush()
                 self.redir = True
                 self.i += 2
                 while self.i < n and s[self.i] in "&|>":

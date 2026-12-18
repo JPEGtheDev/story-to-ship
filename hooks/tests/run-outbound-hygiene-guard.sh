@@ -339,12 +339,20 @@ deny_cmd "target after an &> redirection and && with a non-ASCII byte" \
   "echo x &> out && git commit -m \"caf${NA}\"" 'non-ASCII'
 allow_cmd "clean commit after an &> redirection and a semicolon" \
   'echo a &> out ; git commit -m ok'
+deny_cmd "&> redirection before a git commit with a non-ASCII byte" \
+  "&>/dev/null git commit -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "&> glued to the git commit subcommand with a non-ASCII byte" \
+  "git commit&>/dev/null -m \"caf${NA}\"" 'non-ASCII'
+deny_cmd "digit word glued to &> stays an argument before a git commit" \
+  "timeout 5&>log git commit -m \"caf${NA}\"" 'non-ASCII'
 allow_cmd "letter before the first phrase's first word" \
   "git commit -m \"x${W1} ${W2}\""
 allow_cmd "letters after the first phrase's last word" \
   "git commit -m \"${W1} ${W2}s\""
 allow_cmd "second phrase followed directly by letters" \
   "git commit -m \"that ${W1} do items\""
+allow_cmd "letter before the second phrase's first word" \
+  "git commit -m \"xthat ${W1} do it\""
 for opt in "sudo -u u" "sudo -g g" "sudo -C 3" "sudo -D d" "sudo -h h" \
   "sudo -p p" "sudo -r r" "sudo -t t" "sudo -T 5" "sudo -U u" \
   "env -u V" "env -C /r" \

@@ -360,6 +360,13 @@ class InvalidInputTests(TreeTestCase):
         self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
                             "fixture is missing must_pass")
 
+    def test_missing_must_fail_key_exits_two(self):
+        passes = entry("passes", assistant_final_message="done")
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD,
+                   {"schema_version": "1", "must_pass": [passes]})
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "fixture is missing must_fail")
+
     def test_invalid_utf8_fixture_exits_two(self):
         graders = self.evals / "alpha" / "graders"
         graders.mkdir(parents=True)
@@ -457,6 +464,13 @@ class InvalidInputTests(TreeTestCase):
         self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
                             "must_pass entry 'passes' needs a trace object")
 
+    def test_trace_that_is_not_an_object_exits_two(self):
+        data = fixture([{"label": "passes", "trace": []}],
+                       [entry("fails", assistant_final_message="x")])
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "trace must be a JSON object")
+
     def test_malformed_workspace_snapshot_exits_two_naming_the_field(self):
         snapshots = {
             "top-level-string": "src",
@@ -494,6 +508,7 @@ class InvalidInputTests(TreeTestCase):
         cases = {
             "version-two": {"schema_version": "2"},
             "version-missing": {},
+            "version-number": {"schema_version": 1},
         }
         for name, header in cases.items():
             with self.subTest(name=name):
@@ -541,6 +556,20 @@ class InvalidInputTests(TreeTestCase):
         add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
         self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
                             "tool invocation needs a string tool")
+
+    def test_tool_invocation_with_non_string_tool_exits_two(self):
+        data = fixture([entry("passes", tool_invocations=[{"tool": 5, "input": {}}])],
+                       [entry("fails", assistant_final_message="x")])
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "tool invocation needs a string tool")
+
+    def test_tool_invocation_that_is_not_an_object_exits_two(self):
+        data = fixture([entry("passes", tool_invocations=[[]])],
+                       [entry("fails", assistant_final_message="x")])
+        add_grader(self.evals, "alpha", "greet", REGEX_DONE_MD, data)
+        self.assert_invalid(self.run_cli(["--eval-dir", str(self.evals)]),
+                            "tool invocation must be a JSON object")
 
     def test_tool_invocation_input_not_object_exits_two(self):
         data = fixture([entry("passes", tool_invocations=[{"tool": "Bash", "input": "ls"}])],
@@ -834,6 +863,11 @@ class DiscoveryTests(TreeTestCase):
         proc = self.run_cli(["--eval-dir", str(self.evals), "--grader", str(md)])
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
 
+    def test_grader_option_without_fixture_names_the_missing_fixture(self):
+        md = add_grader(self.evals, "alpha", "bare", REGEX_DONE_MD)
+        proc = self.run_cli(["--eval-dir", str(self.evals), "--grader", str(md)])
+        self.assert_invalid(proc, "no fixture bare.selftest.json beside bare.md")
+
     def test_fixture_directory_named_like_fixture_is_ignored(self):
         add_grader(self.evals, "alpha", "real", REGEX_DONE_MD, GOOD_FIXTURE)
         graders = self.evals / "alpha" / "graders"
@@ -896,6 +930,14 @@ class DiscoveryTests(TreeTestCase):
         proc = self.run_cli(["--eval-dir", str(self.evals), "--grader", str(case / "x.md")])
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
 
+    def test_grader_md_outside_graders_folder_names_the_folder_rule(self):
+        case = self.evals / "alpha"
+        case.mkdir(parents=True)
+        (case / "x.md").write_text(REGEX_DONE_MD, encoding="utf-8")
+        (case / "x.selftest.json").write_text(json.dumps(GOOD_FIXTURE), encoding="utf-8")
+        proc = self.run_cli(["--eval-dir", str(self.evals), "--grader", str(case / "x.md")])
+        self.assert_invalid(proc, "grader must sit in a graders folder")
+
     def test_grader_option_naming_a_non_grader_file_exits_two(self):
         add_grader(self.evals, "alpha", "real", REGEX_DONE_MD, GOOD_FIXTURE)
         other = self.evals / "alpha" / "graders" / "real.txt"
@@ -914,6 +956,12 @@ class DiscoveryTests(TreeTestCase):
         proc = self.run_cli(["--eval-dir", str(self.evals), "--grader",
                              str(self.evals / "alpha" / "graders" / "missing.md")])
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+
+    def test_nonexistent_grader_path_names_the_missing_grader(self):
+        add_grader(self.evals, "alpha", "real", REGEX_DONE_MD, GOOD_FIXTURE)
+        missing = self.evals / "alpha" / "graders" / "missing.md"
+        proc = self.run_cli(["--eval-dir", str(self.evals), "--grader", str(missing)])
+        self.assert_invalid(proc, f"no grader file for --grader {missing}")
 
     def test_positive_grader_md_run_exits_zero(self):
         md = add_grader(self.evals, "alpha", "real", REGEX_DONE_MD, GOOD_FIXTURE)

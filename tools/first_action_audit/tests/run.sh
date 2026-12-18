@@ -260,6 +260,30 @@ if robust_scratch="$(mktemp -d)"; then
       fail=$((fail + 1))
     fi
   fi
+
+  # A jq that fails only on `-r .use` must abort with exit 2, never reach a verdict.
+  real_jq="$(command -v jq)"
+  jq_shim_dir="$robust_scratch/jq-shim"
+  mkdir -p -- "$jq_shim_dir"
+  # The shim body is written literally on purpose; its $ expansions run at shim time.
+  # shellcheck disable=SC2016
+  printf '%s\n' '#!/usr/bin/env bash' \
+    'if [[ $# -eq 2 && "$1" == "-r" && "$2" == ".use" ]]; then exit 5; fi' \
+    "exec \"$real_jq\" \"\$@\"" >"$jq_shim_dir/jq"
+  chmod +x -- "$jq_shim_dir/jq"
+  jq_err_file="$robust_scratch/jq-shim-stderr.txt"
+  jq_out="$(PATH="$jq_shim_dir:$PATH" bash "$SCRIPT_UNDER_TEST" "$FIXTURES_DIR/ag_clean_plain_path/input.jsonl" 2>"$jq_err_file")"
+  jq_rc=$?
+  jq_err="$(cat "$jq_err_file")"
+  if [[ "$jq_rc" -eq 2 ]] && ! grep -q '^VERDICT=' <<<"$jq_out" && grep -qF "internal jq failure" <<<"$jq_err"; then
+    echo "PASS: robust_jq_failure"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: robust_jq_failure"
+    echo "  - expected exit 2, no VERDICT= line, stderr with 'internal jq failure'"
+    echo "  - got exit $jq_rc stdout [$jq_out] stderr [$jq_err]"
+    fail=$((fail + 1))
+  fi
 else
   echo "FAIL: robust_setup"
   echo "  - mktemp -d failed"

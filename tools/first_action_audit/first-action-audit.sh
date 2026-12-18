@@ -204,7 +204,9 @@ def window_for($cs; $b; $nx):
 '
 AG_RESULT="$(jq -Rn "$AG_PROG" "$TRANSCRIPT")"
 check_rc "$?"
-if [[ "$(jq -r '.use' <<<"$AG_RESULT")" == "true" ]]; then
+AG_USE="$(jq -r '.use' <<<"$AG_RESULT")"
+check_rc "$?"
+if [[ "$AG_USE" == "true" ]]; then
   RESULT="$(jq -c '{bad, windows}' <<<"$AG_RESULT")"
   check_rc "$?"
 else

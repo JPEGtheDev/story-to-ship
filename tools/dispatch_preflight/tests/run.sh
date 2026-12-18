@@ -1277,7 +1277,7 @@ test_check_prompt() {
   assert_stdout_equals "issue-reference negatives: stdout" "0 hits"
   assert_stderr_empty "issue-reference negatives: stderr"
 
-  # Numbered label: Task, Phase or Stage then digits; plurals and lower case do not hit.
+  # Numbered label: Task or Phase then digits, or Stage then digits other than Stage 1 or 2; plurals and lower case do not hit.
   f="$dir/label-pos.md"
   printf '%s\n' "Task 4 begins" "Phase 2 done" "Stage 10 ok" >"$f"
   run_script check-prompt "$f"

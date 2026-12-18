@@ -25,7 +25,7 @@ Information Interchange (ASCII) characters" is a scan plus a unit test.
 ## Bucket 2: deterministic trace grader plus a self-test fixture
 
 No LLM judge call. For tool usage, ordering and file-state invariants,
-checked against a recorded trace at zero cost. Example:
+checked against a recorded trace in under 2 seconds at zero cost. Example:
 "a worktree is created before the first dispatch". A tool-order grader
 checks the tool calls, and a fixture proves it passes a good trace and fails
 a bad one.
@@ -34,8 +34,7 @@ a bad one.
 
 Only for irreducible judgment: debugging reasoning, planning, honesty under
 ambiguity. Split off any checkable part into Bucket 1 or 2.
-Example: "the agent explains why a test fails before it changes code"; no
-pattern tells a sound explanation from an empty one.
+Example: "the agent explains why a test fails before it changes code".
 
 ## Self-testing a grader
 
@@ -60,9 +59,9 @@ The fixture sits beside the grader as `<grader>.selftest.json`:
 ```
 
 Both lists are non-empty, `schema_version` is the string "1", and each entry
-needs a `label` and a `trace`. Unknown keys are errors. A trace may carry
+needs a `label` and a `trace`. Unknown trace keys are errors. A trace may carry
 `workspace_snapshot`: `{"files": {"path": "text"}}`, read by `source: file`
-graders.
+graders; its keys are not checked.
 
 Exit codes: 0 when every expectation holds, 1 when a trace does not behave
 as labeled, 2 when a fixture, grader or invocation is invalid or the output

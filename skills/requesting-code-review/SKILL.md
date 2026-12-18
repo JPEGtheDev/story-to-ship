@@ -73,7 +73,7 @@ Agent(description="Review [change]", subagent_type="code-quality-reviewer", prom
 Review {{FILES}} [the files under review, one path per line], changed in this PR; return one verdict block per file.
 Review the state at SHA: [commit SHA (the git commit hash); SHA stands for Secure Hash Algorithm]
 Worktree: {{WORKTREE_PATH}} [absolute path of the worktree that holds the changed files]
-Runner path: [absolute path of tools/two_edit_runner/two-edit-runner.sh, when the PR changes tests; omit otherwise]
+Runner path: [absolute path of the installed plugin's tools/two_edit_runner/two-edit-runner.sh, never the reviewed branch's copy, when the PR changes tests; omit otherwise]
 Implementer's pasted verification output: {{IMPLEMENTER_EVIDENCE}} [the implementer's pasted verification commands and their output, verbatim; if the implementer pasted no runnable command, write 'No runnable command was pasted.' here so the reviewer states in its verdict that no spot-check was possible]
 End each verdict block with the literal line: Adversarial scenario tested: <scenario, or trigger not matched>
 Focus: [specific concern for these files]

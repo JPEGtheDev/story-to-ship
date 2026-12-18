@@ -73,7 +73,7 @@ update_prompt_count() {
   local tmp_file="$count_file.tmp.$$"
   # A directory at the count path is a failed write: mv would move the tmp
   # file inside it instead of failing.
-  if [[ ! -d "$count_file" ]] && printf '%s\n' "$new_count" >"$tmp_file" 2>/dev/null && mv -f -- "$tmp_file" "$count_file" 2>/dev/null; then
+  if [[ ! -d "$count_file" ]] && { printf '%s\n' "$new_count" >"$tmp_file"; } 2>/dev/null && mv -f -- "$tmp_file" "$count_file" 2>/dev/null; then
     local threshold="${SKILL_REFRESH_PROMPT_THRESHOLD:-}"
     if [[ ! "$threshold" =~ ^[1-9][0-9]{0,8}$ ]]; then
       threshold=3

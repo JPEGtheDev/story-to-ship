@@ -29,6 +29,7 @@ CASE_REASON=""
 CASE_SKIP=""
 COPY_DIR=""
 COPY_HOOK=""
+EXACT_CTX=""
 RUN_EXIT=0
 
 # begin_case NAME: fresh temp dir, globals reset, env cleared.
@@ -77,6 +78,15 @@ ctx_of() {
   jq -r '.hookSpecificOutput.additionalContext // empty' "$1" 2>/dev/null
 }
 
+# load_exact_ctx FILE: sets EXACT_CTX to the additionalContext bytes, with
+# every trailing newline kept (only the newline jq adds is removed).
+load_exact_ctx() {
+  local out
+  out="$(jq -r '.hookSpecificOutput.additionalContext // empty' "$1" 2>/dev/null; printf x)"
+  out="${out%x}"
+  EXACT_CTX="${out%$'\n'}"
+}
+
 # run_prompt STATE_DIR JSON [HOOK]: pipe JSON into the hook; sets RUN_EXIT,
 # stdout goes to $CASE_TMP/stdout.
 run_prompt() {
@@ -107,17 +117,6 @@ expect_advisory() { # expect_advisory N LABEL
   fi
 }
 
-# expect_advisory_loose N LABEL: as expect_advisory, but whitespace may lead.
-expect_advisory_loose() {
-  local ctx
-  expect_exit0 "$2"
-  ctx="$(ctx_of "$CASE_TMP/stdout")"
-  ctx="${ctx#"${ctx%%[![:space:]]*}"}"
-  if [[ "$ctx" != "$(advisory "$1")" ]]; then
-    note "expected only the SKILL-REFRESH N=$1 line at $2, got [$ctx]"
-  fi
-}
-
 expect_full() { # expect_full LABEL: additionalContext is the full md text
   local ctx
   expect_exit0 "$1"
@@ -139,13 +138,19 @@ no_count_file_created() {
   fi
 }
 
+no_count_tmp_left() { # no_count_tmp_left LABEL
+  if [[ -n "$(find "$CASE_TMP" -name '.prompt-count-*.tmp.*' -print -quit 2>/dev/null)" ]]; then
+    note "a .prompt-count-*.tmp.* file was left at $1"
+  fi
+}
+
 count_is() { # count_is FILE VALUE: the file holds VALUE (trailing newline ignored)
   [[ -f "$1" && "$(cat -- "$1")" == "$2" ]] || note "count file does not hold $2 (path ${1##*/})"
 }
 
-# expect_three_prompt_sequence STATE [HOOK]: prompts 1,2 silent, prompt 3 emits N=3.
+# expect_three_prompt_sequence STATE HOOK: prompts 1,2 silent, prompt 3 emits N=3.
 expect_three_prompt_sequence() {
-  local hook="${2:-$HOOK}"
+  local hook="$2"
   run_prompt "$1" "$JSON_MAIN" "$hook"
   expect_silent "prompt 1"
   run_prompt "$1" "$JSON_MAIN" "$hook"
@@ -154,13 +159,22 @@ expect_three_prompt_sequence() {
   expect_advisory 3 "prompt 3"
 }
 
-# make_hook_copy: copy the hook and its full md into COPY_DIR.
+# copy_hook_into DIR: copy the hook and its full md into DIR, with an empty
+# (0-byte) loaded file, so a silent case is not affected by shipped text.
+copy_hook_into() {
+  if ! { mkdir -p -- "$1" &&
+    cp -- "$HOOK" "$1/pre-message-gates.sh" &&
+    cp -- "$MD_FILE" "$1/pre-message-gates.md" &&
+    : >"$1/pre-message-gates-loaded.md"; }; then
+    note "could not copy the hook into $1"
+    return 1
+  fi
+}
+
+# make_hook_copy: a hook copy under CASE_TMP; sets COPY_DIR and COPY_HOOK.
 make_hook_copy() {
   COPY_DIR="$CASE_TMP/hook-copy"
-  if ! { mkdir -p -- "$COPY_DIR" &&
-    cp -- "$HOOK" "$COPY_DIR/pre-message-gates.sh" &&
-    cp -- "$MD_FILE" "$COPY_DIR/pre-message-gates.md"; }; then
-    note "could not copy the hook into $COPY_DIR"
+  if ! copy_hook_into "$COPY_DIR"; then
     return 1
   fi
   COPY_HOOK="$COPY_DIR/pre-message-gates.sh"
@@ -172,10 +186,11 @@ case_counting() {
   begin_case "counting: prompts 1 and 2 silent, prompt 3 emits N=3, prompt 4 emits N=4, file holds 4"
   local state="$CASE_TMP/state"
   mkdir -p -- "$state"
-  run_prompt "$state" "$JSON_MAIN"; expect_silent "prompt 1"
-  run_prompt "$state" "$JSON_MAIN"; expect_silent "prompt 2"
-  run_prompt "$state" "$JSON_MAIN"; expect_advisory 3 "prompt 3"
-  run_prompt "$state" "$JSON_MAIN"; expect_advisory 4 "prompt 4"
+  make_hook_copy
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"; expect_silent "prompt 1"
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"; expect_silent "prompt 2"
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"; expect_advisory 3 "prompt 3"
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"; expect_advisory 4 "prompt 4"
   count_is "$state/.prompt-count-sess-1" 4
   end_case
 }
@@ -184,12 +199,13 @@ case_threshold_5() {
   begin_case "threshold 5: silent at prompts 1-4, emits N=5 at prompt 5"
   local state="$CASE_TMP/state" n
   mkdir -p -- "$state"
+  make_hook_copy
   export SKILL_REFRESH_PROMPT_THRESHOLD=5
   for n in 1 2 3 4; do
-    run_prompt "$state" "$JSON_MAIN"
+    run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
     expect_silent "prompt $n"
   done
-  run_prompt "$state" "$JSON_MAIN"; expect_advisory 5 "prompt 5"
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"; expect_advisory 5 "prompt 5"
   end_case
 }
 
@@ -198,8 +214,9 @@ case_bad_threshold() {
   begin_case "threshold $2 acts as 3: silent at 2, emits N=3 at prompt 3"
   local state="$CASE_TMP/state"
   mkdir -p -- "$state"
+  make_hook_copy
   export SKILL_REFRESH_PROMPT_THRESHOLD="$1"
-  expect_three_prompt_sequence "$state"
+  expect_three_prompt_sequence "$state" "$COPY_HOOK"
   end_case
 }
 
@@ -211,7 +228,8 @@ case_counter_read() {
   mkdir -p -- "$state"
   file="$state/.prompt-count-sess-1"
   printf '%s' "$1" >"$file"
-  run_prompt "$state" "$JSON_MAIN"
+  make_hook_copy
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
   if [[ "$2" -ge 3 ]]; then
     expect_advisory "$2" "prompt"
   else
@@ -222,11 +240,13 @@ case_counter_read() {
 }
 
 case_counter_dir() {
-  begin_case "counter path that is a directory: exit 0, no crash"
+  begin_case "counter path that is a directory: exit 0, silent, no tmp file left"
   local state="$CASE_TMP/state"
   mkdir -p -- "$state/.prompt-count-sess-1"
-  run_prompt "$state" "$JSON_MAIN"
-  expect_exit0 "prompt 1"
+  make_hook_copy
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
+  expect_silent "prompt 1"
+  no_count_tmp_left "prompt 1"
   end_case
 }
 
@@ -236,10 +256,11 @@ case_subagent() {
   mkdir -p -- "$state"
   file="$state/.prompt-count-sess-1"
   printf '2\n' >"$file"
-  run_prompt "$state" "$JSON_SUB"
+  make_hook_copy
+  run_prompt "$state" "$JSON_SUB" "$COPY_HOOK"
   expect_silent "subagent prompt"
   count_is "$file" 2
-  run_prompt "$state" "$JSON_MAIN"
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
   expect_advisory 3 "main prompt"
   end_case
 }
@@ -293,7 +314,7 @@ case_bad_stdin() {
 
 # ---- counter file contents -----------------------------------------------
 
-# case_readonly OLD_COUNT LABEL: read-only state dir, silent, no tmp left.
+# case_readonly OLD_COUNT LABEL: read-only state dir, silent, no stderr, no tmp file left.
 case_readonly() {
   begin_case "$2"
   local state="$CASE_TMP/state"
@@ -305,8 +326,12 @@ case_readonly() {
   if [[ "$(id -u)" -eq 0 || -w "$state" ]]; then
     CASE_SKIP="running as root"
   else
-    run_prompt "$state" "$JSON_MAIN"
+    make_hook_copy
+    run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
     expect_silent "prompt"
+    if [[ -s "$CASE_TMP/stderr" ]]; then
+      note "stderr not empty at prompt: [$(head -c 160 "$CASE_TMP/stderr")]"
+    fi
     if [[ -n "$(find "$state" -name '*tmp*' -print -quit 2>/dev/null)" ]]; then
       note "a tmp file was left behind in the state dir"
     fi
@@ -319,7 +344,8 @@ case_rename_fail() {
   begin_case "rename failure: count path is a non-empty directory -> exit 0, silent, no tmp file left"
   local state="$CASE_TMP/state"
   mkdir -p -- "$state/.prompt-count-sess-1/x"
-  run_prompt "$state" "$JSON_MAIN"
+  make_hook_copy
+  run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
   expect_silent "prompt"
   if [[ -n "$(find "$state" -name '*tmp*' -print -quit 2>/dev/null)" ]]; then
     note "a tmp file was left behind in the state dir"
@@ -327,26 +353,47 @@ case_rename_fail() {
   end_case
 }
 
+# case_mv_fail: a shim mv (first on PATH) exits 1 after the tmp file is
+# written; the count stays at 2 (a success would emit N=3) and the tmp file
+# is removed.
+case_mv_fail() {
+  begin_case "mv failure: count file holds 2, mv exits 1 -> exit 0, silent, count stays 2, no .prompt-count-*.tmp.* left"
+  local state="$CASE_TMP/state" shim="$CASE_TMP/shim" file
+  mkdir -p -- "$state" "$shim"
+  file="$state/.prompt-count-sess-1"
+  printf '2\n' >"$file"
+  printf '#!/bin/sh\nexit 1\n' >"$shim/mv"
+  chmod 755 -- "$shim/mv"
+  make_hook_copy
+  printf '%s' "$JSON_MAIN" | PATH="$shim:$PATH" BOOTSTRAP_GATE_STATE_DIR="$state" bash "$COPY_HOOK" \
+    >"$CASE_TMP/stdout" 2>"$CASE_TMP/stderr"
+  RUN_EXIT=$?
+  expect_silent "prompt"
+  count_is "$file" 2
+  no_count_tmp_left "prompt"
+  end_case
+}
+
 # ---- loaded-file variants -------------------------------------------------
 
 case_loaded_one_line() {
-  begin_case "loaded file one line: below threshold exactly that line; at threshold the line then the advisory"
-  local state="$CASE_TMP/state" ctx
+  begin_case "loaded file one line, no final newline: below threshold exactly that line; at threshold that line, a newline, then the advisory"
+  local state="$CASE_TMP/state"
   mkdir -p -- "$state"
   if make_hook_copy; then
-    printf 'Reload skills on a new todo.\n' >"$COPY_DIR/pre-message-gates-loaded.md"
+    printf 'Reload skills on a new todo.' >"$COPY_DIR/pre-message-gates-loaded.md"
     run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
     expect_exit0 "prompt 1"
-    ctx="$(ctx_of "$CASE_TMP/stdout")"
-    [[ "$ctx" == "Reload skills on a new todo." ]] || note "prompt 1: expected the one line, got [${ctx:0:120}]"
+    load_exact_ctx "$CASE_TMP/stdout"
+    [[ "$EXACT_CTX" == "Reload skills on a new todo." ]] || note "prompt 1: expected the one line, got [${EXACT_CTX:0:120}]"
     run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
     expect_exit0 "prompt 2"
-    ctx="$(ctx_of "$CASE_TMP/stdout")"
-    [[ "$ctx" == "Reload skills on a new todo." ]] || note "prompt 2: expected the one line, got [${ctx:0:120}]"
+    load_exact_ctx "$CASE_TMP/stdout"
+    [[ "$EXACT_CTX" == "Reload skills on a new todo." ]] || note "prompt 2: expected the one line, got [${EXACT_CTX:0:120}]"
     run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
     expect_exit0 "prompt 3"
-    ctx="$(ctx_of "$CASE_TMP/stdout")"
-    [[ "$ctx" == "Reload skills on a new todo."*"$(advisory 3)" ]] || note "prompt 3: expected the line then the advisory N=3, got [${ctx:0:160}]"
+    load_exact_ctx "$CASE_TMP/stdout"
+    [[ "$EXACT_CTX" == "Reload skills on a new todo."$'\n'"$(advisory 3)" ]] || note "prompt 3: expected the line, a newline, then the advisory N=3, got [${EXACT_CTX:0:160}]"
   fi
   end_case
 }
@@ -362,25 +409,32 @@ case_loaded_whitespace() {
     run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
     expect_silent "prompt 2"
     run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
-    expect_advisory_loose 3 "prompt 3"
+    expect_exit0 "prompt 3"
+    load_exact_ctx "$CASE_TMP/stdout"
+    [[ "$EXACT_CTX" == "$(advisory 3)" ]] || note "prompt 3: expected only the SKILL-REFRESH N=3 line, got [${EXACT_CTX:0:160}]"
   fi
   end_case
 }
 
 case_loaded_missing() {
-  begin_case "loaded file missing: full text below threshold; at threshold full text then the advisory"
-  local state="$CASE_TMP/state" ctx full
+  begin_case "loaded file missing: full text below threshold; at threshold full text, a newline if it lacks one, then the advisory"
+  local state="$CASE_TMP/state" full
   mkdir -p -- "$state"
   if make_hook_copy; then
+    rm -f -- "$COPY_DIR/pre-message-gates-loaded.md"
     run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
     expect_full "prompt 1"
     run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
     expect_full "prompt 2"
     run_prompt "$state" "$JSON_MAIN" "$COPY_HOOK"
     expect_exit0 "prompt 3"
-    full="$(cat -- "$MD_FILE")"
-    ctx="$(ctx_of "$CASE_TMP/stdout")"
-    [[ "$ctx" == "$full"*"$(advisory 3)" ]] || note "prompt 3: expected full text then advisory N=3, got [${ctx:0:120}]"
+    full="$(cat -- "$MD_FILE"; printf x)"
+    full="${full%x}"
+    if [[ "$full" != *$'\n' ]]; then
+      full+=$'\n'
+    fi
+    load_exact_ctx "$CASE_TMP/stdout"
+    [[ "$EXACT_CTX" == "$full$(advisory 3)" ]] || note "prompt 3: expected full text, newline if needed, then advisory N=3, got [${EXACT_CTX:0:120}]"
   fi
   end_case
 }
@@ -417,13 +471,15 @@ case_harness_cdpath() {
   begin_case "harness: CDPATH holds a folder named like a hook-dir path component"
   local hdir_name root old state="$CASE_TMP/state"
   hdir_name="$(basename -- "$HOOKS_DIR")"
-  root="$(dirname -- "$HOOKS_DIR")"
   old="$PWD"
+  root="$CASE_TMP/copy"
   mkdir -p -- "$CASE_TMP/cd/$hdir_name" "$state"
-  export CDPATH="$CASE_TMP/cd"
-  cd -- "$root" || note "could not cd to $root"
-  expect_three_prompt_sequence "$state" "$hdir_name/pre-message-gates.sh"
-  cd -- "$old" || note "could not cd back to $old"
+  if copy_hook_into "$root/$hdir_name"; then
+    export CDPATH="$CASE_TMP/cd"
+    cd -- "$root" || note "could not cd to $root"
+    expect_three_prompt_sequence "$state" "$hdir_name/pre-message-gates.sh"
+    cd -- "$old" || note "could not cd back to $old"
+  fi
   end_case
 }
 
@@ -431,10 +487,12 @@ case_harness_relative_cwd() {
   begin_case "harness: cwd is hooks/tests and the hook is given as a relative path"
   local old state="$CASE_TMP/state"
   old="$PWD"
-  mkdir -p -- "$state"
-  cd -- "$HOOKS_DIR/tests" || note "could not cd to hooks/tests"
-  expect_three_prompt_sequence "$state" "../pre-message-gates.sh"
-  cd -- "$old" || note "could not cd back to $old"
+  mkdir -p -- "$state" "$CASE_TMP/rel/hooks/tests"
+  if copy_hook_into "$CASE_TMP/rel/hooks"; then
+    cd -- "$CASE_TMP/rel/hooks/tests" || note "could not cd to hooks/tests"
+    expect_three_prompt_sequence "$state" "../pre-message-gates.sh"
+    cd -- "$old" || note "could not cd back to $old"
+  fi
   end_case
 }
 
@@ -443,7 +501,8 @@ case_harness_space_nonascii() {
   local na=$'\xc3\xa9' state
   state="$CASE_TMP/sta te-$na"
   mkdir -p -- "$state"
-  expect_three_prompt_sequence "$state"
+  make_hook_copy
+  expect_three_prompt_sequence "$state" "$COPY_HOOK"
   end_case
 }
 
@@ -452,7 +511,8 @@ case_harness_symlink_state() {
   local real="$CASE_TMP/real" link="$CASE_TMP/link"
   mkdir -p -- "$real"
   ln -s -- "$real" "$link"
-  expect_three_prompt_sequence "$link"
+  make_hook_copy
+  expect_three_prompt_sequence "$link" "$COPY_HOOK"
   end_case
 }
 
@@ -464,8 +524,9 @@ case_harness_tmpdir_space() {
     saved="$TMPDIR"
   fi
   mkdir -p -- "$tdir/state"
+  make_hook_copy
   export TMPDIR="$tdir"
-  expect_three_prompt_sequence "$tdir/state"
+  expect_three_prompt_sequence "$tdir/state" "$COPY_HOOK"
   if [[ "$saved_set" -eq 1 ]]; then
     export TMPDIR="$saved"
   else
@@ -508,6 +569,7 @@ case_bad_stdin "empty stdin: exit 0, no SKILL-REFRESH line" ""
 case_readonly "" "read-only state dir (no old count file): exit 0, silent, no tmp file left"
 case_readonly "2" "read-only state dir (old count file 2): exit 0, silent, no tmp file left"
 case_rename_fail
+case_mv_fail
 case_loaded_one_line
 case_loaded_whitespace
 case_loaded_missing

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# first-action-audit.sh -- audits a Claude Code session transcript JSONL for
-# bootstrap-first compliance after every context compaction.
+# first-action-audit.sh -- audits a Claude Code or Antigravity session transcript
+# JSONL for bootstrap-first compliance after every context compaction.
 #
 # Built after a 2026-08-09 incident where a preserved-segment replay
 # (pre-compaction tool calls carried into a continuation context) was
@@ -12,6 +12,13 @@
 # script prints one BOUNDARY/listing/VERDICT block per window, in file
 # order, and exits 1 if any window is a MISS.
 #
+# Antigravity transcript.jsonl files (CHECKPOINT and PLANNER_RESPONSE lines keyed
+# by step_index) are detected automatically, with no flag. A file holding any
+# Claude Code compact_boundary line or non-sidechain assistant tool_use line is
+# audited as Claude Code; otherwise a file with a valid Antigravity boundary or
+# candidate is audited as Antigravity; any other file prints the empty-transcript
+# result (BOUNDARY=none, VERDICT=NO_TOOL_CALLS).
+#
 # Fail LOUD by design: this is an audit tool, the deliberate inverse of this
 # repo's fail-open hooks (see hooks/bootstrap-gate-pre.sh). Usage and
 # environment problems (missing argument, unreadable/nonexistent file,
@@ -19,6 +26,7 @@
 # exit 2 -- they are reported on stdout/stderr with exit 0 or 1.
 #
 # Usage: first-action-audit.sh TRANSCRIPT_JSONL [N]
+#   TRANSCRIPT_JSONL = a Claude Code or Antigravity transcript.jsonl (auto-detected).
 #   N = max first-calls listing lines, default 3.
 
 usage() {
@@ -141,6 +149,10 @@ readonly PARSE_PROG='
 # step_index is strictly less than the candidate's step_index; a candidate at or
 # before the first boundary belongs to no window and is listed nowhere. With no
 # valid boundary, one window labeled none holds every valid candidate.
+# A step_index is an integer when it is a JSON number equal to its floor (5320.0
+# is accepted; true, "5320" and 5320.5 are not). Lines that parse as JSON but fail
+# the shape rules are ignored silently; only lines that fail to parse are counted
+# in the malformed-line warning.
 # jq program: $-identifiers are jq variables, not shell expansions
 # shellcheck disable=SC2016
 readonly AG_PROG='

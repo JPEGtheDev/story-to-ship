@@ -2,9 +2,9 @@
 # PreToolUse hook (matcher Bash): outbound-hygiene-guard.sh
 #
 # Denies outbound git commit, gh pr create|edit|comment and gh issue
-# create|comment command text when it holds a non-ASCII byte or one of the
-# two banned confidence phrases (case-insensitive, any whitespace run between
-# the words, whole phrase only).
+# create|comment command text, or the body file such a command names, when it
+# holds a non-ASCII byte or one of the two banned confidence phrases
+# (case-insensitive, any whitespace run between the words, whole phrase only).
 #
 # Scope of this hook: the command text, and for a target the file named by
 # --body-file, --body-file=, -F or -F= in that target's own words. The command
@@ -56,7 +56,8 @@
 #
 # Deny JSON: hookSpecificOutput with hookEventName PreToolUse,
 # permissionDecision deny, and an ASCII reason that names the class and the
-# source and never echoes the offending text. Exit status is always 0.
+# source (the command, or the resolved body-file path) and never echoes the
+# offending text. Exit status is always 0.
 
 # Guard against a TTY and bound the read with timeout, mirroring
 # shell-write-guard.sh.
@@ -501,7 +502,10 @@ if reason:
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "outbound command text holds a " + reason + " (source: " + source + ")",
+        "permissionDecisionReason": (
+            "outbound command text holds a " + reason
+            + " (source: " + source + ")"
+        ),
     }}))
 PY
 

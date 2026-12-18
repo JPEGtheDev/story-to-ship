@@ -14,8 +14,14 @@
 # a heredoc whose closing line is EOF) (the delimiter is matched only on its
 # own line); a case pattern with an odd quote inside "$( )"; sudo --user;
 # nice; xargs; X+=1 assignments; coproc; $((cmd) ) (read as arithmetic, so a
-# command inside it is skipped); forms outside the six targets (git tag,
-# gh pr merge, gh issue edit, and so on).
+# command inside it is skipped); git --config-env and --attr-source; gh -Ro
+# and gh -r with an attached value; exec -a; a {fd}> redirection before git;
+# a target inside $( ) in an unquoted heredoc body; a target inside $(( ));
+# false denies for process substitution <( ) used as an argument and for an
+# array assignment a=(git commit ...); nesting deeper than the Python
+# recursion limit; commands of tens of thousands of words (the 3 second
+# timeout, fail open); forms outside the six targets (git tag, gh pr merge,
+# gh issue edit, and so on).
 #
 # Fail-open list (exit 0, empty stdout): TTY stdin; empty stdin; malformed
 # JSON; jq or python3 not on PATH; tool_name other than Bash; empty command;
@@ -276,6 +282,7 @@ class Lexer:
                     self.i += 1
             elif s.startswith("$((", self.i):
                 self.i = self.skip_arith(self.i)
+                self.add("x")
             elif c == "$" and nxt == "(":
                 self.i = self.nested(self.i + 2, ")")
                 self.add("x")

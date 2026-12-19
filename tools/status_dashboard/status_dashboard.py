@@ -124,6 +124,8 @@ def load_json_input(path: str, flag: str) -> dict:
         raise InputError("%s: contains a lone surrogate" % where)
     if flag == "--eval-report":
         _check_eval_report(value, where)
+    if flag == "--status":
+        _check_status(value, where)
     return value
 
 
@@ -135,6 +137,65 @@ def _check_eval_report(value: dict, where: str) -> None:
         raise InputError(
             "%s: eval report needs summary.by_harness or cases" % where
         )
+
+
+_STATUS_TEXT_FIELDS = ("page_title", "as_of", "working", "needs_you")
+_STATUS_LIST_FIELDS = (
+    "ready_to_merge",
+    "open_questions",
+    "waiting_on_runners",
+)
+
+
+def _type_error(where: str, field: str, expected: str) -> None:
+    raise InputError("%s: field %s must be %s" % (where, field, expected))
+
+
+def _check_status(status: dict, where: str) -> None:
+    """Check the field types of a status object (D4); raise InputError."""
+    for field in _STATUS_TEXT_FIELDS:
+        value = status.get(field)
+        if value is not None and not isinstance(value, str):
+            _type_error(where, field, "a string")
+    for field in _STATUS_LIST_FIELDS:
+        _check_status_list(status.get(field), field, where)
+    for question in status.get("open_questions") or ():
+        _check_options(question.get("options"), where)
+    for item in status.get("ready_to_merge") or ():
+        _check_pr_number(item.get("pr_number"), where)
+
+
+def _check_status_list(value, field: str, where: str) -> None:
+    """Require a list of mappings (waiting_on_runners also takes strings)."""
+    if value is None:
+        return
+    if not isinstance(value, list):
+        _type_error(where, field, "a list")
+    allowed = (dict, str) if field == "waiting_on_runners" else (dict,)
+    for entry in value:
+        if not isinstance(entry, allowed):
+            expected = "a list of objects"
+            if field == "waiting_on_runners":
+                expected = "a list of strings or objects"
+            _type_error(where, field, expected)
+
+
+def _check_options(options, where: str) -> None:
+    """Require options to be a string or a list of strings."""
+    if options is None or isinstance(options, str):
+        return
+    if not isinstance(options, list) or not all(
+        isinstance(option, str) for option in options
+    ):
+        _type_error(where, "options", "a list of strings or a string")
+
+
+def _check_pr_number(value, where: str) -> None:
+    """Require pr_number to be an integer or a string (bool is rejected)."""
+    if value is None or isinstance(value, str):
+        return
+    if isinstance(value, bool) or not isinstance(value, int):
+        _type_error(where, "pr_number", "an integer or a string")
 
 
 def _load_inputs(args):
@@ -184,6 +245,140 @@ def to_ascii(text: str) -> str:
     return text.encode("ascii", "xmlcharrefreplace").decode("ascii")
 
 
+def _line(html_text: str) -> str:
+    """Return html_text as a paragraph, or an empty string when it is empty."""
+    return "<p>%s</p>" % html_text if html_text else ""
+
+
+def _field(label: str, html_value: str) -> str:
+    """Return a labelled paragraph; an empty value leaves the row out."""
+    if not html_value:
+        return ""
+    return _line("%s: %s" % (esc(label), html_value))
+
+
+def _card(parts) -> str:
+    return '<div class="card">%s</div>' % "".join(parts)
+
+
+def _section(heading: str, content: str) -> str:
+    """Return an h2 heading and its content; nothing when content is empty."""
+    return "<h2>%s</h2>%s" % (esc(heading), content) if content else ""
+
+
+def _link(url, label=None) -> str:
+    """Return an anchor for a safe URL, else label and URL as plain text."""
+    link = safe_link(url)
+    if link is None:
+        return " - ".join(esc(part) for part in (label, url) if part)
+    return '<a href="%s" rel="noopener noreferrer">%s</a>' % (
+        esc(link),
+        esc(label or link),
+    )
+
+
+def _meta(as_of) -> str:
+    text = esc(as_of)
+    return '<p class="meta">As of %s</p>' % text if text else ""
+
+
+def _ready_card(item: dict) -> str:
+    number = esc(item.get("pr_number"))
+    return _card(
+        [
+            _line("PR #" + number) if number else "",
+            _line(_link(item.get("pr_url"))),
+            _line(esc(item.get("summary"))),
+            _field("Repo", esc(item.get("repo"))),
+            _field("Story", esc(item.get("story"))),
+            _field("Verification", esc(item.get("verification"))),
+            _field("Harness", esc(item.get("harness"))),
+        ]
+    )
+
+
+_QUESTION_FIELDS = (
+    ("ID", "id"),
+    ("Story", "story"),
+    ("Topic", "topic"),
+    ("Question", "question"),
+)
+_QUESTION_DETAILS = (
+    ("Recommendation", "recommendation"),
+    ("Status", "status"),
+    ("Harness", "harness"),
+    ("Class", "class"),
+    ("Why not settled", "why_not_settled"),
+    ("Context", "context_text"),
+)
+
+
+def _options(options) -> str:
+    """Return options as a list; a single string is one item."""
+    items = [options] if isinstance(options, str) else options or []
+    lis = "".join("<li>%s</li>" % esc(option) for option in items if option)
+    return "<ul>%s</ul>" % lis if lis else ""
+
+
+def _question_card(item: dict) -> str:
+    parts = [
+        _field(label, esc(item.get(key))) for label, key in _QUESTION_FIELDS
+    ]
+    parts.append(_options(item.get("options")))
+    parts.extend(
+        _field(label, esc(item.get(key))) for label, key in _QUESTION_DETAILS
+    )
+    parts.append(
+        _field(
+            "Context link",
+            _link(item.get("context_url"), item.get("context_link_label")),
+        )
+    )
+    return _card(parts)
+
+
+def _waiting_item(entry) -> str:
+    if isinstance(entry, str):
+        return "<li>%s</li>" % esc(entry)
+    harness = esc(entry.get("harness"))
+    suffix = " (%s)" % harness if harness else ""
+    return "<li>%s%s</li>" % (esc(entry.get("text")), suffix)
+
+
+def _waiting_list(entries) -> str:
+    items = "".join(_waiting_item(entry) for entry in entries)
+    return "<ul>%s</ul>" % items if items else ""
+
+
+def render_status(status: dict) -> str:
+    """Return the HTML body fragment for the status panel (all escaped)."""
+    return "".join(
+        (
+            _meta(status.get("as_of")),
+            _section("Working", _line(esc(status.get("working")))),
+            _section("Needs you", _line(esc(status.get("needs_you")))),
+            _section(
+                "Ready to merge",
+                "".join(
+                    _ready_card(item)
+                    for item in status.get("ready_to_merge") or ()
+                ),
+            ),
+            _section(
+                "Open questions",
+                "".join(
+                    _question_card(item)
+                    for item in status.get("open_questions") or ()
+                ),
+            ),
+            _section(
+                "Waiting on runners",
+                _waiting_list(status.get("waiting_on_runners") or ()),
+            ),
+        )
+    )
+
+
 DEFAULT_TITLE = "Story-to-Ship Status Dashboard"
 
 _PAGE_STYLE = """\
@@ -227,6 +422,15 @@ a { color: var(--accent); }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 code, pre { font-family: var(--font-mono); }
 .table-wrap { overflow-x: auto; }
+h2 { font-size: 1.1rem; font-weight: 600; margin: 12px 0 0; }
+.meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.card p { margin: 4px 0; }
 """
 
 
@@ -297,8 +501,9 @@ def main(argv, stdout=None, stderr=None) -> int:
         return 2
 
     title = args.title if args.title is not None else _status_title(status)
+    body = render_status(status) if status is not None else ""
     try:
-        write_output(args.out, render_page(title, ""))
+        write_output(args.out, render_page(title, body))
     except OSError:
         _report_error(
             stderr,

@@ -51,3 +51,7 @@ List what the plan file promises for the PR body, then count each promised item 
 ## Dispatch-prompt sweep
 
 Write the prompt to a file, set `PROMPT_FILE` to its path, and run the changed-file sweep above over it, with `$PROMPT_FILE` in place of `$f`. Paste the sweep output, or write `0 hits`, in the dispatch turn.
+
+## Fixture and test input files
+
+A sweep hit inside a fixture or test input file still counts. Fixture and test input files are tracked shipped files like any other file on the branch. A label or jargon hit inside a fixture is a real hit -- fix it, no exceptions; the PR body may adjudicate a sweep match only when it is a detector false positive, not actually one of the defect classes. No exemption for fixture or test-input scenarios.

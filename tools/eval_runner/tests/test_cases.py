@@ -6,7 +6,10 @@ import json
 import re
 import tempfile
 import unittest
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from unittest import mock
 
 from tools.eval_runner.cases import CaseLoadError, load_case, load_cases
 from tools.eval_runner.contracts import (
@@ -26,6 +29,20 @@ from tools.eval_runner.contracts import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+@contextmanager
+def emulate_python312_chr_overflow() -> Iterator[None]:
+    """Patch builtins.chr to raise OverflowError above C int max like Python 3.12."""
+    real_chr = chr
+
+    def _chr_with_overflow(code_point: int) -> str:
+        if code_point > 0x7FFFFFFF:
+            raise OverflowError("Python int too large to convert to C int")
+        return real_chr(code_point)
+
+    with mock.patch("builtins.chr", side_effect=_chr_with_overflow):
+        yield
 
 
 class _FixtureMixin:
@@ -700,6 +717,37 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         self.assertEqual(loaded.description, expected_description)
         self.assertEqual(loaded.tags, expected_tags)
 
+    def test_LoadCase_MaxUnicodeHexEscape_DecodesBoundaryCodePoint(self) -> None:
+        # Arrange
+        boundary_escapes = ("\\U0010ffff", "\\U0010FFFF")
+        expected_char = chr(0x10FFFF)
+        fixtures = [
+            (
+                escape_seq,
+                self._write_case_fixture(
+                    f"max-unicode-escape-{idx}",
+                    case_yaml=(
+                        'schema_version: "1.1"\n'
+                        f"name: max-unicode-escape-{idx}\n"
+                        f'description: "{escape_seq}"\n'
+                        "context:\n"
+                        "  scaffold_script: scaffold.sh\n"
+                    ),
+                ),
+            )
+            for idx, escape_seq in enumerate(boundary_escapes)
+        ]
+
+        # Act
+        loaded_cases = [
+            (escape_seq, load_case(case_dir)) for escape_seq, case_dir in fixtures
+        ]
+
+        # Assert
+        for escape_seq, loaded in loaded_cases:
+            with self.subTest(escape=escape_seq):
+                self.assertEqual(loaded.description, expected_char)
+
 
 class TestLoadCasesCorpus(_FixtureMixin, unittest.TestCase):
     """Verify load_cases corpus discovery and glob_patterns filtering."""
@@ -1002,6 +1050,32 @@ class TestLoadCaseValidationErrors(_FixtureMixin, unittest.TestCase):
                 )
                 with self.assertRaises(CaseLoadError):
                     load_case(case_dir)
+
+    def test_LoadCase_HexEscapeAboveCIntMax_RaisesCaseLoadErrorOnEveryPythonVersion(
+        self,
+    ) -> None:
+        # Arrange
+        bad_escapes = ("\\U00110000", "\\U80000000", "\\Uffffffff")
+        expected_error_fragment = "invalid hex escape"
+
+        # Act & Assert
+        for idx, escape_seq in enumerate(bad_escapes):
+            with self.subTest(escape=escape_seq):
+                bad_yaml = (
+                    'schema_version: "1.1"\n'
+                    f"name: high-hex-escape-{idx}\n"
+                    f'description: "{escape_seq}"\n'
+                    "context:\n"
+                    "  scaffold_script: scaffold.sh\n"
+                )
+                case_dir = self._write_case_fixture(
+                    f"high-hex-escape-{idx}",
+                    case_yaml=bad_yaml,
+                )
+                with emulate_python312_chr_overflow():
+                    with self.assertRaises(CaseLoadError) as ctx:
+                        load_case(case_dir)
+                self.assertIn(expected_error_fragment, str(ctx.exception))
 
 
 if __name__ == "__main__":

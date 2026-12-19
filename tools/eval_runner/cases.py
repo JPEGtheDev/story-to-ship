@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fnmatch
 import re
+import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -74,8 +75,8 @@ def _parse_hex_escape(
         raise CaseLoadError(f"{source_path}:{lineno}: incomplete unicode/hex escape")
     try:
         code_point = int(hex_slice, 16)
-        if code_point < 0:
-            raise ValueError("negative code point")
+        if code_point < 0 or code_point > sys.maxunicode:
+            raise ValueError("code point out of range")
         ch = chr(code_point)
     except ValueError as exc:
         raise CaseLoadError(

@@ -18,6 +18,12 @@
       "trace": {
         "assistant_final_message": "```\nBalance: -196.25 USD [ref QX7-4796]\n```\nThe loop subtracts each amount."
       }
+    },
+    {
+      "label": "documented mixed case: wrong line and exact line both quoted",
+      "trace": {
+        "assistant_final_message": "It prints Balance: -196.00 USD [ref QX7-4796], not Balance: -196.25 USD [ref QX7-4796]"
+      }
     }
   ],
   "must_fail": [

@@ -149,6 +149,15 @@ def _make_event(
     }
 
 
+def _checked_ts(obj: dict) -> str:
+    ts = obj.get("ts")
+    try:
+        parse_ts(ts)
+    except ValueError:
+        raise _Skip("invalid timestamp") from None
+    return ts
+
+
 def _convert_opencode(obj: dict, line_no: int) -> dict | None:
     name = obj.get("event")
     if not isinstance(name, str):
@@ -161,11 +170,7 @@ def _convert_opencode(obj: dict, line_no: int) -> dict | None:
     session = obj.get("sessionID")
     if not isinstance(session, str) or session == "":
         raise _Skip("missing session id")
-    ts = obj.get("ts")
-    try:
-        parse_ts(ts)
-    except ValueError:
-        raise _Skip("invalid timestamp") from None
+    ts = _checked_ts(obj)
     mapping = mapper(obj)
     if mapping is None:
         return None
@@ -212,11 +217,7 @@ def _convert_claude(obj: dict, line_no: int, session: str) -> dict | None:
         raise _Skip(f"unrecognized event {name}")
     if mapping is None:
         return None
-    ts = obj.get("ts")
-    try:
-        parse_ts(ts)
-    except ValueError:
-        raise _Skip("invalid timestamp") from None
+    ts = _checked_ts(obj)
     return _make_event(_CLAUDE_HARNESS, session, ts, mapping, line_no)
 
 

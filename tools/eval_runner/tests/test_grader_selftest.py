@@ -104,6 +104,33 @@ def import_main(test):
     return module.main
 
 
+@contextlib.contextmanager
+def emulate_python314_path_checks():
+    """Make Path.is_dir and Path.is_file return False on OSError, as Python 3.14 does.
+
+    Use only around the call under test, never around a test's own helpers.
+    """
+    def swallowing(original):
+        def wrapper(self, *args, **kwargs):
+            try:
+                return original(self, *args, **kwargs)
+            except OSError:
+                return False
+        return wrapper
+
+    with mock.patch.object(Path, "is_dir", swallowing(Path.is_dir)), \
+            mock.patch.object(Path, "is_file", swallowing(Path.is_file)):
+        yield
+
+
+def run_main_captured(main, argv):
+    """Run main in-process and return (exit code, captured stderr)."""
+    err = io.StringIO()
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+        code = main(argv)
+    return code, err.getvalue()
+
+
 def write_decoy_tree(tree_root, marker):
     """Create tree_root/tools/eval_runner/grader_selftest.py that prints a marker and exits 9."""
     package = tree_root / "tools" / "eval_runner"
@@ -680,6 +707,123 @@ class InvalidInputTests(TreeTestCase):
             self.skipTest("mode 000 has no effect on this filesystem")
         proc = self.run_cli(["--eval-dir", str(locked / "evals")])
         self.assert_invalid(proc, "cannot read eval dir")
+
+    def test_eval_dir_read_errors_hold_on_every_python_version(self):
+        main = import_main(self)
+        root_user = hasattr(os, "geteuid") and os.geteuid() == 0
+        locked = self.root / "locked"
+        (locked / "evals").mkdir(parents=True)
+        os.chmod(locked, 0)
+        self.addCleanup(os.chmod, locked, 0o700)
+        loop = self.root / "loop"
+        loop.symlink_to(loop)
+        plain = self.root / "plain-file"
+        plain.write_text("not a directory\n", encoding="utf-8")
+        cases = [
+            ("overlong name", ["--eval-dir", "a" * 300], "cannot read eval dir"),
+            ("mode 000 parent", ["--eval-dir", str(locked / "evals")], "cannot read eval dir"),
+            ("symlink to itself", ["--eval-dir", str(loop)], "cannot read eval dir"),
+            ("regular file", ["--eval-dir", str(plain)], "eval dir is not a directory"),
+        ]
+        for label, argv, diagnostic in cases:
+            with self.subTest(label):
+                if label == "mode 000 parent" and root_user:
+                    self.skipTest("root ignores directory permissions")
+                with emulate_python314_path_checks():
+                    code, err = run_main_captured(main, argv)
+                self.assertEqual(code, 2, err)
+                self.assertIn(diagnostic, err)
+
+    def test_unreadable_case_folder_is_reported_not_skipped(self):
+        main = import_main(self)
+        root_user = hasattr(os, "geteuid") and os.geteuid() == 0
+        with self.subTest("mode 000 sibling case folder"):
+            if root_user:
+                self.skipTest("root ignores directory permissions")
+            evals = self.root / "sibling" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            add_grader(evals, "beta", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            beta = evals / "beta"
+            os.chmod(beta, 0)
+            self.addCleanup(os.chmod, beta, 0o700)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read eval dir", err)
+        with self.subTest("regular file beside a valid case"):
+            evals = self.root / "readme" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            (evals / "README").write_text("notes, not a case\n", encoding="utf-8")
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 0, err)
+
+    def test_unreadable_graders_folder_or_entry_is_reported_not_skipped(self):
+        main = import_main(self)
+        root_user = hasattr(os, "geteuid") and os.geteuid() == 0
+        with self.subTest("graders folder mode 0o400, entries cannot be stat-ed"):
+            if root_user:
+                self.skipTest("root ignores file permissions")
+            evals = self.root / "unstatable" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            graders = evals / "alpha" / "graders"
+            os.chmod(graders, 0o400)
+            self.addCleanup(os.chmod, graders, 0o700)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read eval dir", err)
+        with self.subTest("self-referential fixture symlink beside a valid pair"):
+            evals = self.root / "fixture-loop" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            loop = evals / "alpha" / "graders" / "loop.selftest.json"
+            loop.symlink_to(loop)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read eval dir", err)
+        with self.subTest("graders folder mode 000"):
+            if root_user:
+                self.skipTest("root ignores directory permissions")
+            evals = self.root / "graders-000" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            graders = evals / "alpha" / "graders"
+            os.chmod(graders, 0)
+            self.addCleanup(os.chmod, graders, 0o700)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read eval dir", err)
+
+    def test_unreadable_explicit_grader_or_fixture_is_reported(self):
+        main = import_main(self)
+        with self.subTest("overlong parent directory in --grader"):
+            overlong = self.root / ("a" * 300) / "graders" / "greet.md"
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--grader", str(overlong)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read --grader", err)
+            self.assertNotIn("no grader file", err)
+        with self.subTest("self-referential grader symlink"):
+            graders = self.root / "grader-loop" / "alpha" / "graders"
+            graders.mkdir(parents=True)
+            loop = graders / "loop.md"
+            loop.symlink_to(loop)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--grader", str(loop)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read --grader", err)
+        with self.subTest("self-referential sibling fixture symlink"):
+            graders = self.root / "fixture-loop-explicit" / "alpha" / "graders"
+            graders.mkdir(parents=True)
+            (graders / "greet.md").write_text(REGEX_DONE_MD, encoding="utf-8")
+            loop_fix = graders / "greet.selftest.json"
+            loop_fix.symlink_to(loop_fix)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--grader", str(graders / "greet.md")])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read --grader", err)
+            self.assertNotIn("no fixture", err)
 
     def test_deleted_cwd_with_relative_eval_dir_exits_two(self):
         proc = self.run_from_deleted_cwd(["--eval-dir", "x"])

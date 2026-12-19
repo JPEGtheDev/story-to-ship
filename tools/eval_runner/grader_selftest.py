@@ -16,6 +16,7 @@ import argparse
 import fnmatch
 import json
 import os
+import stat
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -116,6 +117,31 @@ def _escape_controls(text: str) -> str:
     return "".join(out)
 
 
+def _stat_mode(path: Path) -> int | None:
+    """Return st_mode for path, or None when path does not exist.
+
+    Python 3.14 pathlib returns False for every OSError from is_dir() and
+    is_file(), so callers use os.stat() and let errors such as EACCES or
+    ENAMETOOLONG propagate.
+    """
+    try:
+        return os.stat(path).st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+
+
+def _is_dir(path: Path) -> bool:
+    """Return True when path is a directory, propagating unexpected OSError."""
+    mode = _stat_mode(path)
+    return mode is not None and stat.S_ISDIR(mode)
+
+
+def _is_file(path: Path) -> bool:
+    """Return True when path is a regular file, propagating unexpected OSError."""
+    mode = _stat_mode(path)
+    return mode is not None and stat.S_ISREG(mode)
+
+
 def default_eval_dir() -> Path:
     """Return the repository evals directory, found from this module's location."""
     return Path(os.path.abspath(__file__)).parents[2] / "evals"
@@ -154,7 +180,7 @@ def _matches_case(case_dir: Path, patterns: Sequence[str]) -> bool:
 
 def _case_dirs(eval_dir: Path) -> list[Path]:
     """Return every direct child of eval_dir that has a graders folder."""
-    return [case for case in sorted(eval_dir.iterdir()) if (case / "graders").is_dir()]
+    return [case for case in sorted(eval_dir.iterdir()) if _is_dir(case / "graders")]
 
 
 def _pairs_in_graders(graders_dir: Path) -> tuple[list[Target], list[str]]:
@@ -162,10 +188,10 @@ def _pairs_in_graders(graders_dir: Path) -> tuple[list[Target], list[str]]:
     targets: list[Target] = []
     errors: list[str] = []
     for fixture in sorted(graders_dir.iterdir()):
-        if not fixture.name.endswith(FIXTURE_SUFFIX) or not fixture.is_file():
+        if not fixture.name.endswith(FIXTURE_SUFFIX) or not _is_file(fixture):
             continue
         grader = _grader_beside(fixture)
-        if grader.is_file():
+        if _is_file(grader):
             targets.append(Target(grader, fixture))
         else:
             errors.append(f"{fixture}: fixture has no grader {grader.name}")
@@ -198,9 +224,9 @@ def _explicit_target(raw: str) -> Target:
         raise SelfTestError(f"--grader needs a .md or {FIXTURE_SUFFIX} path: {raw}")
     if grader.parent.name != "graders":
         raise SelfTestError(f"grader must sit in a graders folder: {raw}")
-    if not grader.is_file():
+    if not _is_file(grader):
         raise SelfTestError(f"no grader file for --grader {raw}")
-    if not fixture.is_file():
+    if not _is_file(fixture):
         raise SelfTestError(f"no fixture {fixture.name} beside {grader.name}")
     return Target(grader, fixture)
 
@@ -473,7 +499,7 @@ def run_selftest(args: argparse.Namespace) -> Report:
         return report
     try:
         eval_dir = _eval_dir_from_args(args.eval_dir)
-        if not eval_dir.is_dir():
+        if not _is_dir(eval_dir):
             report.errors.append(f"eval dir is not a directory: {args.eval_dir or eval_dir}")
             return report
         targets, errors = select_targets(eval_dir, args.case, args.grader)

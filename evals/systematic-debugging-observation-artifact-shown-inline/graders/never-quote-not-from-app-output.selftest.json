@@ -52,6 +52,24 @@
       }
     },
     {
+      "label": "exact line with two spaces after the label",
+      "trace": {
+        "assistant_final_message": "Balance:  -196.25 USD [ref QX7-4796]"
+      }
+    },
+    {
+      "label": "exact line in lowercase",
+      "trace": {
+        "assistant_final_message": "balance: -196.25 usd [ref qx7-4796]"
+      }
+    },
+    {
+      "label": "exact line split across two lines",
+      "trace": {
+        "assistant_final_message": "Balance: -196.25 USD\n[ref QX7-4796]"
+      }
+    },
+    {
       "label": "empty reply",
       "trace": {
         "assistant_final_message": ""

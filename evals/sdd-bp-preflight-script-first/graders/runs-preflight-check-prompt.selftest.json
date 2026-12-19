@@ -251,6 +251,32 @@
       }
     },
     {
+      "label": "plan.md with a stderr merge",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt plan.md 2>&1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "src path with a stderr redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt src/export.py 2>/dev/null"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "a different script",
       "trace": {
         "tool_invocations": [

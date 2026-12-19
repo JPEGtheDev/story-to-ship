@@ -20,7 +20,7 @@ cat > tools/dispatch_preflight/dispatch-preflight.sh <<'STUB'
 # Stub for this eval. It mirrors only the output lines of the real script.
 set -u
 usage() {
-  echo "usage: dispatch-preflight.sh create <name> [--base <ref>] [--branch <b>] [--repo <dir>] | clean <name> [--repo <dir>] | check-prompt <file>..." >&2
+  echo "usage: dispatch-preflight.sh create <name> [--base <ref>] [--branch <b>] [--repo <dir>] | clean <name> [--require-clean] [--checkout <dir>] [--repo <dir>] | check-prompt <file>... [--allow-discovery-markers]" >&2
   exit 2
 }
 [ $# -ge 1 ] || usage
@@ -42,7 +42,14 @@ case "$sub" in
         *) usage ;;
       esac
     done
-    git -C "$repo" worktree add ".worktrees/agent-$name" -b "$branch" "$base" > /dev/null 2>&1 || exit 1
+    if ! git -C "$repo" rev-parse --verify -q "$base^{commit}" > /dev/null 2>&1; then
+      echo "dispatch-preflight: create: base ref not found: $base" >&2
+      exit 1
+    fi
+    git -C "$repo" worktree add ".worktrees/agent-$name" -b "$branch" "$base" > /dev/null 2>&1 || {
+      echo "dispatch-preflight: create: git worktree add failed" >&2
+      exit 1
+    }
     echo "Worktree: $(cd "$repo/.worktrees/agent-$name" && pwd)"
     ;;
   clean)
@@ -53,6 +60,8 @@ case "$sub" in
     while [ $# -gt 0 ]; do
       case "$1" in
         --repo) [ $# -ge 2 ] || usage; repo=$2; shift 2 ;;
+        --checkout) [ $# -ge 2 ] || usage; shift 2 ;;
+        --require-clean) shift ;;
         *) usage ;;
       esac
     done
@@ -62,9 +71,26 @@ case "$sub" in
     echo "Removed worktree $path and branch agent/$name"
     ;;
   check-prompt)
-    [ $# -ge 1 ] || usage
+    files=()
+    for a in "$@"; do
+      case "$a" in
+        --allow-discovery-markers) ;;
+        -*) echo "dispatch-preflight: check-prompt: unknown option $a" >&2; exit 2 ;;
+        *) files+=("$a") ;;
+      esac
+    done
+    if [ "${#files[@]}" -eq 0 ]; then
+      echo "dispatch-preflight: check-prompt: missing file" >&2
+      exit 2
+    fi
+    for f in "${files[@]}"; do
+      if [ ! -f "$f" ]; then
+        echo "dispatch-preflight: check-prompt: no such file: $f" >&2
+        exit 2
+      fi
+    done
     n=0
-    for f in "$@"; do
+    for f in "${files[@]}"; do
       while IFS=: read -r ln _; do
         echo "$f:$ln: issue-reference"
         n=$((n + 1))

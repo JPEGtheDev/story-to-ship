@@ -2279,9 +2279,22 @@ _TELEMETRY_TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0
 _FT_SCHEMA_PATH = _REPO_ROOT / "tools" / "friction_telemetry" / "ft_schema.py"
 
 
+_SAVED_TELEMETRY_VALUE: str | None = None
+
+
 def setUpModule() -> None:
     """Remove an inherited telemetry target so no existing test writes a log."""
+    global _SAVED_TELEMETRY_VALUE
+    _SAVED_TELEMETRY_VALUE = os.environ.get(_TELEMETRY_ENV)
     os.environ.pop(_TELEMETRY_ENV, None)
+
+
+def tearDownModule() -> None:
+    """Restore the telemetry target the process had before this module ran."""
+    if _SAVED_TELEMETRY_VALUE is None:
+        os.environ.pop(_TELEMETRY_ENV, None)
+    else:
+        os.environ[_TELEMETRY_ENV] = _SAVED_TELEMETRY_VALUE
 
 
 def _check_telemetry_event(event: dict[str, Any]) -> list[str]:
@@ -2344,15 +2357,25 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         return dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
 
     @staticmethod
-    def _snapshot_files(root: Path) -> set[str]:
+    def _snapshot_files(*roots: Path) -> set[str]:
         found: set[str] = set()
-        for dirpath, _dirnames, filenames in os.walk(root):
-            for name in filenames:
-                found.add(os.path.join(dirpath, name))
+        for root in roots:
+            for dirpath, _dirnames, filenames in os.walk(root):
+                for name in filenames:
+                    found.add(os.path.join(dirpath, name))
         return found
 
+    def _enter_scratch_cwd(self) -> Path:
+        """Make a fresh temp directory the process cwd, so a relative target lands there."""
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        old_cwd = os.getcwd()
+        os.chdir(scratch.name)
+        self.addCleanup(os.chdir, old_cwd)
+        return Path(scratch.name)
+
     def _assert_emitter_writes_good_path(self) -> None:
-        """Control: a writable target must receive one line, so RED is the missing emitter."""
+        """Control: a writable target must get one line; a failure means the emitter is missing."""
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         log_path = repo_dir.parent / "control.jsonl"
         with self._telemetry_env(str(log_path)):
@@ -2386,14 +2409,15 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         self._assert_emitter_writes_good_path()
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         tree_root = repo_dir.parent
-        files_before = self._snapshot_files(tree_root)
+        scratch_dir = self._enter_scratch_cwd()
+        files_before = self._snapshot_files(tree_root, scratch_dir)
         good_log = tree_root / "telemetry.jsonl"
         expected_extra_root = str(state_dir) + os.sep
 
         # Act
         with self._telemetry_env(None):
             unset_result = self._run_session_start(repo_dir, artifact_dir, state_dir)
-        files_created = self._snapshot_files(tree_root) - files_before
+        files_created = self._snapshot_files(tree_root, scratch_dir) - files_before
         with self._telemetry_env(str(good_log)):
             good_result = self._run_session_start(repo_dir, artifact_dir, state_dir)
 
@@ -2409,7 +2433,8 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         self._assert_emitter_writes_good_path()
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         tree_root = repo_dir.parent
-        files_before = self._snapshot_files(tree_root)
+        scratch_dir = self._enter_scratch_cwd()
+        files_before = self._snapshot_files(tree_root, scratch_dir)
         blank_values = ("", "   \t ")
         expected_extra_root = str(state_dir) + os.sep
 
@@ -2418,7 +2443,7 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         for value in blank_values:
             with self._telemetry_env(value):
                 results.append(self._run_session_start(repo_dir, artifact_dir, state_dir))
-        files_created = self._snapshot_files(tree_root) - files_before
+        files_created = self._snapshot_files(tree_root, scratch_dir) - files_before
         with self._telemetry_env(str(tree_root / "telemetry.jsonl")):
             good_result = self._run_session_start(repo_dir, artifact_dir, state_dir)
 
@@ -2768,13 +2793,45 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         self.assertTrue(log_path.exists(), "emitter wrote no line to the log path")
         event = json.loads(log_path.read_bytes().decode("ascii").splitlines()[0])
         self.assertEqual(_check_telemetry_event(event), [])
-        if os.path.isfile(_FT_SCHEMA_PATH):
-            spec = importlib.util.spec_from_file_location("ft_schema_checked", _FT_SCHEMA_PATH)
-            self.assertIsNotNone(spec)
-            assert spec is not None and spec.loader is not None
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            self.assertEqual(module.validate_event(event), [])
+        self.assertTrue(
+            os.path.isfile(_FT_SCHEMA_PATH),
+            f"schema module missing at {_FT_SCHEMA_PATH}",
+        )
+        spec = importlib.util.spec_from_file_location("ft_schema_checked", _FT_SCHEMA_PATH)
+        self.assertIsNotNone(spec)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(module.validate_event(event), [])
+
+    def test_EmitTelemetryLongDetail_CutsDetailToTwoHundredCharacters(self) -> None:
+        # Arrange
+        repo_dir, _artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        ctx = dispatch._EventContext(
+            effective_cwd=str(repo_dir),
+            session_id="conv-main-alpha",
+            conv_id="conv-main-alpha",
+            is_subagent=False,
+            state_dir=state_dir,
+            hook_env={},
+            hooks_dir=HOOKS_DIR,
+            runner=dispatch._default_runner,
+        )
+        long_detail = "0123456789" * 50
+        expected_detail = long_detail[:200]
+        expected_line_count = 1
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            dispatch._emit_telemetry(ctx, "session_start", "agy-dispatch", long_detail)
+
+        # Assert
+        lines = log_path.read_bytes().decode("ascii").splitlines()
+        self.assertEqual(len(lines), expected_line_count)
+        event = json.loads(lines[0])
+        self.assertEqual(event["detail"], expected_detail)
+        self.assertEqual(len(event["detail"]), 200)
 
 
 if __name__ == "__main__":

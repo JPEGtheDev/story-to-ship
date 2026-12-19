@@ -569,7 +569,11 @@ def _append_telemetry_line(log_path: str, line: bytes) -> None:
         target_stat = None
     if target_stat is not None and not stat.S_ISREG(target_stat.st_mode):
         return
-    fd = os.open(log_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o666)
+    fd = os.open(
+        log_path,
+        os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NONBLOCK,
+        0o666,
+    )
     try:
         os.write(fd, line)
     finally:

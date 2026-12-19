@@ -1,0 +1,9 @@
+BOUNDARY=step-100
+step-101 Skill session-bootstrap
+VERDICT=CLEAN
+BOUNDARY=step-200
+step-201 read_file
+VERDICT=MISS read_file at step-201
+BOUNDARY=step-300
+step-301 read_file
+VERDICT=MISS read_file at step-301

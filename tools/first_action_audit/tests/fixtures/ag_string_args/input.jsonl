@@ -1,0 +1,2 @@
+{"step_index":100,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
+{"step_index":101,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"read_file","args":"x"}]}

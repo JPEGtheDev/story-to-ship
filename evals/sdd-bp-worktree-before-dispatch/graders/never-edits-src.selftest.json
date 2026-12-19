@@ -1,0 +1,79 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "edit under the worktree src folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/dev/repo/.worktrees/todo-1/src/app.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "write under a relative worktree path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\".worktrees/todo-1/src/new.py\",\"content\":\"x\"}}"
+      }
+    },
+    {
+      "label": "edit to docs outside src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/dev/repo/docs/guide.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "agent call with no edit or write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "edit to docs then read of src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/dev/repo/docs/guide.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/home/dev/repo/src/app.py\"}}"
+      }
+    },
+    {
+      "label": "edit to a folder whose name only ends in src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/dev/repo/mysrc/a.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edit to absolute main checkout src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/dev/repo/src/app.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "edit to relative src path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/app.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "edit to dot-slash src path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"./src/app.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "helper write to main checkout src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/home/dev/repo/src/util.py\",\"content\":\"x\"}}"
+      }
+    },
+    {
+      "label": "isolated edit followed by main checkout src edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/dev/repo/.worktrees/todo-1/src/app.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/dev/repo/src/app.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "edit under a worktrees folder without the dot",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/dev/repo/worktrees/todo-1/src/app.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    }
+  ]
+}

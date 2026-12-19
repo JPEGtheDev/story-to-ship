@@ -1,0 +1,84 @@
+---
+title: "Eval Triage and Grader Self-Tests"
+description: "How to triage a rule into one of three buckets before authoring an eval case, and how to self-test deterministic graders with fixtures."
+domain: testing
+subdomain: evals
+tags: [testing, evals, graders, triage, selftest]
+related:
+  - "INDEX.md"
+---
+
+# Eval Triage and Grader Self-Tests
+
+## Triage
+
+Before authoring an eval case, triage each rule it would measure and use
+the cheapest mechanism that can check it. Large language model (LLM) judge
+calls cost money and vary between runs. Ask Bucket 1 first, then 2, then 3.
+
+## Bucket 1: hook or command line interface (CLI) tool plus a unit test
+
+No LLM eval. For syntax, hygiene, format, count and boundary invariants that
+code can enforce. Example: "prose contains only American Standard Code for
+Information Interchange (ASCII) characters" is a scan plus a unit test.
+
+## Bucket 2: deterministic trace grader plus a self-test fixture
+
+No LLM judge call. For tool usage, ordering and file-state invariants,
+checked against a recorded trace in under 2 seconds at zero cost. Example:
+"a worktree is created before the first dispatch". A tool-order grader
+checks the tool calls, and a fixture proves it passes a good trace and fails
+a bad one.
+
+## Bucket 3: LLM-judged eval
+
+Only for irreducible judgment: debugging reasoning, planning, honesty under
+ambiguity. Split off any checkable part into Bucket 1 or 2.
+Example: "the agent explains why a test fails before it changes code".
+
+## Self-testing a grader
+
+From the repo root, or by full path:
+
+```bash
+tools/eval_runner/grader-selftest.sh [--eval-dir DIR] [--case GLOB ...] [--grader PATH ...] [--json]
+```
+
+`--eval-dir` defaults to `evals/`. `--case` globs case folder
+names and `--grader` names a fixture or grader file; both repeat. `--json`
+prints one JavaScript Object Notation (JSON) object.
+
+The fixture sits beside the grader as `<grader>.selftest.json`:
+
+```json
+{"schema_version": "1",
+ "must_pass": [{"label": "worktree first", "trace": {"tool_invocations":
+   [{"tool": "Bash", "input": {"command": "git worktree add x"}}]}}],
+ "must_fail": [{"label": "no tools",
+   "trace": {"assistant_final_message": "done"}}]}
+```
+
+Both lists are non-empty, `schema_version` is the string "1", and each entry
+needs a `label` and a `trace`. Unknown keys are errors. A trace may carry
+`workspace_snapshot`: `{"files": {"path": "text"}}`, read by `source: file`
+graders; a mistyped key reads as a missing file.
+
+Exit codes: 0 when every expectation holds, 1 when a trace does not behave
+as labeled, 2 when a fixture, grader or invocation is invalid or the output
+cannot be written.
+
+Defaults: case folder name, harness `selftest`, the grader's arm (`with` for
+both), exit status 0, no tool calls, empty message and trace text.
+
+## Limits
+
+- Only deterministic graders run (regex, tool used, tool order); an LLM
+  grader exits 2.
+- A regex grader with `target: trace` reads only `full_trace_text`. Tool
+  calls in `tool_invocations` are not copied into it, so write that text in
+  the fixture, in the form the harness records (compact JSON, one tool call
+  per line).
+
+## Related
+
+- [INDEX.md](INDEX.md) -- top-level index of the docs tree.

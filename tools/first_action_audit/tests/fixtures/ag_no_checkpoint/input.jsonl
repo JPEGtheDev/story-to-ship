@@ -1,0 +1,1 @@
+{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"read_file","args":{"Path":"/repo/skills/session-bootstrap/SKILL.md"}}]}

@@ -16,7 +16,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=68
+EXPECTED_CASES=70
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -1639,6 +1639,149 @@ elif grep -qF "FINDING" "$TMP/cdpath-relative-root.out"; then
   reason="stdout holds a FINDING line"
 fi
 par_result "cdpath-relative-root: a relative root with CDPATH set exits 0 with no FINDING" "$reason"
+
+# Case python-matrix-structure: python-tests job runs the seven Python unittest suites on a
+# 3.12, 3.13, 3.14 matrix with an unnamed SHA-pinned setup-python step, while tests holds none.
+# Arrange
+py_block="$TMP/python-tests.block"
+tests_block="$TMP/tests.block"
+awk '
+  /^  python-tests:/ { in_job = 1; print; next }
+  in_job && /^  [A-Za-z]/ { exit }
+  in_job { print }
+' "$REAL_WF" > "$py_block"
+awk '
+  /^  tests:/ { in_job = 1; print; next }
+  in_job && /^  [A-Za-z]/ { exit }
+  in_job { print }
+' "$REAL_WF" > "$tests_block"
+# Assert
+reason=""
+if [ ! -s "$py_block" ]; then
+  reason="python-tests job block missing from validate.yml"
+elif ! grep -q '^    runs-on: ubuntu-latest$' "$py_block"; then
+  reason="python-tests missing runs-on: ubuntu-latest"
+elif ! awk '
+  /^    permissions:/ { p = 1; next }
+  p && /^    [A-Za-z]/ { p = 0 }
+  p && /^      contents: read$/ { ok = 1 }
+  END { exit !ok }
+' "$py_block"; then
+  reason="python-tests missing permissions contents: read"
+elif ! grep -q '^    timeout-minutes: 15$' "$py_block"; then
+  reason="python-tests missing timeout-minutes: 15"
+elif ! awk '
+  /^[[:space:]]*#/ { next }
+  /^    strategy:[[:space:]]*(#.*)?$/ { strat = 1; mat = 0; next }
+  strat && (/^    [A-Za-z]/ || /^  [A-Za-z]/) { strat = 0; mat = 0 }
+  strat && /^      [A-Za-z]/ { mat = 0 }
+  strat && /^      fail-fast: false[[:space:]]*(#.*)?$/ { ff = 1 }
+  strat && /^      matrix:[[:space:]]*(#.*)?$/ { mat = 1; next }
+  mat && /^        python-version: \["3\.12", "3\.13", "3\.14"\][[:space:]]*(#.*)?$/ { pv = 1 }
+  END { exit !(ff && pv) }
+' "$py_block"; then
+  reason="python-tests missing strategy fail-fast: false or matrix python-version 3.12, 3.13, 3.14"
+elif ! awk '
+  /^[[:space:]]*#/ { next }
+  /actions\/setup-python/ { sp_refs++ }
+  /^    steps:[[:space:]]*(#.*)?$/ { in_steps = 1; next }
+  in_steps && (/^    [A-Za-z]/ || /^  [A-Za-z]/) {
+    in_steps = 0
+    in_sp = 0
+    sp_in_with = 0
+    in_named = 0
+  }
+  in_steps && /^      - name:/ {
+    seen_named = 1
+    in_sp = 0
+    sp_in_with = 0
+    in_named = 1
+    if (tolower($0) ~ /setup-python/) bad_named = 1
+    next
+  }
+  in_steps && /^      - / {
+    in_sp = 0
+    sp_in_with = 0
+    in_named = 0
+  }
+  in_named && tolower($0) ~ /setup-python/ { bad_named = 1 }
+  in_steps && /^      - uses: actions\/setup-python@/ {
+    if (seen_named) sp_after_named = 1
+    rest = $0
+    sub(/^      - uses: actions\/setup-python@/, "", rest)
+    if (rest ~ /^[0-9a-fA-F]+([[:space:]]+(#.*)?)?$/) {
+      sha = rest
+      sub(/[[:space:]].*$/, "", sha)
+      if (length(sha) == 40) {
+        sp_pinned = 1
+        in_sp = 1
+      }
+    }
+    next
+  }
+  in_sp && /^        name[[:space:]]*:/ { sp_bad_name = 1 }
+  in_sp && /^        with:[[:space:]]*(#.*)?$/ { sp_in_with = 1; next }
+  in_sp && /^        [A-Za-z]/ { sp_in_with = 0 }
+  in_sp && sp_in_with && /^          python-version: \$\{\{ matrix\.python-version \}\}[[:space:]]*(#.*)?$/ {
+    sp_with_pyver = 1
+  }
+  END {
+    exit !(sp_refs == 1 && sp_pinned && sp_with_pyver && !sp_bad_name && !sp_after_named && !bad_named)
+  }
+' "$py_block"; then
+  reason="python-tests setup-python step must be unique, unnamed, SHA-pinned, with matrix.python-version, and before named steps"
+elif grep -qE 'git (commit|push)' "$py_block"; then
+  reason="python-tests contains git commit or git push"
+fi
+if [ -z "$reason" ]; then
+  for py_step in \
+    "Run session-events converter unit tests" \
+    "Run context-measure unit tests" \
+    "Run tier usage script unit tests" \
+    "Run eval grouping unit tests" \
+    "Run behavior-index unit tests" \
+    "Run Antigravity hook dispatcher unit tests" \
+    "Run eval runner unit tests"; do
+    if ! grep -qxF "      - name: $py_step" "$py_block"; then
+      reason="python-tests missing step: $py_step"
+      break
+    fi
+    if grep -qxF "      - name: $py_step" "$tests_block"; then
+      reason="tests still contains Python step: $py_step"
+      break
+    fi
+  done
+fi
+par_result "python-matrix-structure: python-tests matrix job owns all 7 Python unittest steps" "$reason"
+
+# Case unnamed-setup-python: an unnamed uses setup-python step under a job passes workflow_parse
+# and exits 0 with no FINDING line.
+# Arrange
+repo="$TMP/unnamed-setup-python"
+make_base "$repo" 1
+use_head "$repo"
+wf="$repo/.github/workflows/validate.yml"
+# Act
+awk '
+  !added && /^      - name: / {
+    print "      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
+    print "        with:"
+    print "          python-version: \"3.13\""
+    print ""
+    added = 1
+  }
+  { print }
+' "$wf" | set_content "$wf"
+commit_all "$repo" "head: add unnamed setup-python step"
+run_par "$repo" 1 "$TMP/unnamed-setup-python.out" "$TMP/unnamed-setup-python.err"
+# Assert
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="exit $RC, expected 0"
+elif grep -qF "FINDING" "$TMP/unnamed-setup-python.out"; then
+  reason="stdout holds a FINDING line"
+fi
+par_result "unnamed-setup-python: unnamed uses setup-python step exits 0 with no FINDING" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

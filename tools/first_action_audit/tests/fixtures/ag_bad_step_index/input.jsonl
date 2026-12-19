@@ -1,0 +1,6 @@
+{"step_index":true,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
+{"step_index":100,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
+{"step_index":true,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"run_command","args":{"CommandLine":"ls"}}]}
+{"step_index":"101","source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"run_command","args":{"CommandLine":"ls"}}]}
+{"step_index":101.5,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"run_command","args":{"CommandLine":"ls"}}]}
+{"step_index":102.0,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","created_at":"2026-12-18T09:00:02Z","tool_calls":[{"name":"read_file","args":{"Path":"/repo/skills/session-bootstrap/SKILL.md"}}]}

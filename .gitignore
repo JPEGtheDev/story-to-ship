@@ -11,6 +11,7 @@ node_modules/
 .claude/.inline-edit-ledger-*
 .claude/.*-pending-*
 .claude/.skills-loaded-*
+.claude/.prompt-count-*
 skills/subagent-driven-development/scripts/tests/generated/
 evals/results/
 evals-expected-default/results/

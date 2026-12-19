@@ -8,6 +8,7 @@ import html
 import io
 import json
 import os
+import secrets
 import stat
 import sys
 
@@ -1166,20 +1167,50 @@ def render_page(title: str, body: str) -> str:
     return to_ascii(text)
 
 
-def write_output(path: str, text: str) -> None:
-    """Write text as ASCII to path, creating missing parent folders.
+def _write_temp_file(tmp_path: str, text: str) -> None:
+    """Create tmp_path exclusively, write text as ASCII and flush it to disk."""
+    fd = os.open(tmp_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+    with os.fdopen(fd, "wb") as handle:
+        handle.write(text.encode("ascii"))
+        handle.flush()
+        os.fsync(handle.fileno())
 
-    Raise OSError for a path that names a folder (ends with a separator).
+
+def _remove_quietly(tmp_path: str) -> None:
+    """Remove tmp_path, ignoring a file that is already gone."""
+    try:
+        os.unlink(tmp_path)
+    except FileNotFoundError:
+        pass
+
+
+def write_output(path: str, text: str) -> None:
+    """Write text as ASCII to path, replacing it atomically.
+
+    A symlink at path is resolved first, so its target is replaced and the
+    link stays in place. Missing parent folders are created. The text goes
+    to a temporary file in the target's folder, which then replaces the
+    target; on any failure the temporary file is removed and the target is
+    left unchanged. Raise OSError for a path that names a folder (ends with
+    a separator).
     """
     if not os.path.basename(path):
         raise IsADirectoryError(
             errno.EISDIR, "output path names a folder", path
         )
-    folder = os.path.dirname(path)
+    target = os.path.realpath(path)
+    folder = os.path.dirname(target)
     if folder:
         os.makedirs(folder, exist_ok=True)
-    with open(path, "wb") as handle:
-        handle.write(text.encode("ascii"))
+    tmp_path = os.path.join(
+        folder, ".status-dashboard-%s.tmp" % secrets.token_hex(8)
+    )
+    try:
+        _write_temp_file(tmp_path, text)
+        os.replace(tmp_path, target)
+    except BaseException:
+        _remove_quietly(tmp_path)
+        raise
 
 
 def _status_title(status) -> str:

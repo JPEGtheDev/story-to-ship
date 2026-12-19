@@ -145,6 +145,21 @@ def _load_inputs(args) -> None:
         load_json_input(path, "--telemetry")
 
 
+def esc(value) -> str:
+    """Return the HTML-escaped form of value (stub)."""
+    return ""
+
+
+def safe_link(url) -> str | None:
+    """Return url if it is a safe link, else None (stub)."""
+    return None
+
+
+def to_ascii(html: str) -> str:
+    """Return html reduced to ASCII (stub)."""
+    return ""
+
+
 def main(argv, stdout=None, stderr=None) -> int:
     if stdout is None:
         stdout = sys.stdout

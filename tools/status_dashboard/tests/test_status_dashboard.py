@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -2020,6 +2021,172 @@ class AtomicWriteTest(_RenderTestCase):
                 )
                 self.assertEqual(
                     os.listdir(link_dir), [os.path.basename(link)]
+                )
+
+
+class WrapperScriptTest(unittest.TestCase):
+    """The shell wrapper must start the module from any calling context."""
+
+    WRAPPER = os.path.join(MODULE_FOLDER, "status-dashboard.sh")
+    MODULE_SOURCE = os.path.join(MODULE_FOLDER, "status_dashboard.py")
+    SCRATCH_ROOT = "/dev/shm/status_dashboard_wrapper_tests"
+    WRAPPER_FOLDER_NAME = os.path.basename(MODULE_FOLDER)
+
+    def _new_case(self, parent, name):
+        """Make a folder with a valid status input; return (status, out)."""
+        folder = os.path.join(parent, name)
+        os.mkdir(folder)
+        status = os.path.join(folder, "status.json")
+        with open(status, "w", encoding="utf-8") as handle:
+            json.dump({"page_title": "T"}, handle)
+        return status, os.path.join(folder, "out.html")
+
+    def _scratch_parent(self):
+        """Return the /dev/shm scratch folder, else the temp folder."""
+        try:
+            os.makedirs(self.SCRATCH_ROOT, exist_ok=True)
+        except OSError:
+            return tempfile.gettempdir()
+        if not os.access(self.SCRATCH_ROOT, os.W_OK):
+            return tempfile.gettempdir()
+        return self.SCRATCH_ROOT
+
+    def _run_process(self, argv, env=None, cwd=None):
+        return subprocess.run(
+            argv, capture_output=True, env=env, cwd=cwd, check=False
+        )
+
+    def _in_process_code(self, argv):
+        """Return the exit code main() gives for argv, run in this process."""
+        return status_dashboard.main(
+            argv, stdout=io.StringIO(), stderr=io.StringIO()
+        )
+
+    def _assert_page_written(self, result, out):
+        stderr_tail = ascii(result.stderr[-300:])
+        self.assertEqual(result.returncode, 0, stderr_tail)
+        self.assertTrue(os.path.isfile(out), "output file was not written")
+        with open(out, "rb") as handle:
+            page = handle.read()
+        self.assertTrue(page.startswith(b"<!DOCTYPE html>"))
+
+    def test_wrapper_runs_the_module_from_any_context(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            with self.subTest(case="direct run"):
+                status, out = self._new_case(scratch, "direct")
+                result = self._run_process(
+                    ["sh", self.WRAPPER, "--status", status, "--out", out]
+                )
+                self._assert_page_written(result, out)
+
+            with self.subTest(case="exported CDPATH"):
+                # With CDPATH set, a relative wrapper folder resolves first
+                # to the decoy folder, which holds no status_dashboard.py.
+                cdpath_root = os.path.join(scratch, "cdpath root")
+                decoy = os.path.join(cdpath_root, self.WRAPPER_FOLDER_NAME)
+                os.makedirs(decoy)
+                relative_wrapper = os.path.join(
+                    self.WRAPPER_FOLDER_NAME, "status-dashboard.sh"
+                )
+                status, out = self._new_case(scratch, "cdpath")
+                env = dict(os.environ, CDPATH=cdpath_root)
+                result = self._run_process(
+                    [
+                        "sh",
+                        relative_wrapper,
+                        "--status",
+                        status,
+                        "--out",
+                        out,
+                    ],
+                    env=env,
+                    cwd=os.path.dirname(MODULE_FOLDER),
+                )
+                self._assert_page_written(result, out)
+                self.assertNotIn(cdpath_root.encode("utf-8"), result.stdout)
+
+            with self.subTest(case="unrelated working directory"):
+                status, out = self._new_case(scratch, "cwd")
+                unrelated = os.path.join(scratch, "unrelated cwd")
+                os.mkdir(unrelated)
+                result = self._run_process(
+                    ["sh", self.WRAPPER, "--status", status, "--out", out],
+                    cwd=unrelated,
+                )
+                self._assert_page_written(result, out)
+
+            with self.subTest(case="through a symlink"):
+                status, out = self._new_case(scratch, "symlink")
+                link_folder = os.path.join(scratch, "link holder")
+                os.mkdir(link_folder)
+                link = os.path.join(link_folder, "dashboard-link.sh")
+                os.symlink(self.WRAPPER, link)
+                result = self._run_process(
+                    [link, "--status", status, "--out", out]
+                )
+                self._assert_page_written(result, out)
+
+            with self.subTest(case="path with spaces and non-ASCII folder"):
+                copy_base = os.path.join(
+                    self._scratch_parent(), "wrapper copy"
+                )
+                os.makedirs(copy_base, exist_ok=True)
+                try:
+                    copy_folder = os.path.join(copy_base, "dash board \u00e9")
+                    os.mkdir(copy_folder)
+                    copy_wrapper = os.path.join(
+                        copy_folder, "status-dashboard.sh"
+                    )
+                    shutil.copy2(self.WRAPPER, copy_wrapper)
+                    shutil.copy2(
+                        self.MODULE_SOURCE,
+                        os.path.join(copy_folder, "status_dashboard.py"),
+                    )
+                    status, out = self._new_case(scratch, "spaces")
+                    result = self._run_process(
+                        [copy_wrapper, "--status", status, "--out", out]
+                    )
+                    self._assert_page_written(result, out)
+                finally:
+                    shutil.rmtree(copy_base, ignore_errors=True)
+
+            with self.subTest(case="TMPDIR with a space"):
+                status, out = self._new_case(scratch, "tmpdir")
+                tmp_folder = os.path.join(scratch, "tmp dir")
+                os.mkdir(tmp_folder)
+                env = dict(os.environ, TMPDIR=tmp_folder)
+                result = self._run_process(
+                    ["sh", self.WRAPPER, "--status", status, "--out", out],
+                    env=env,
+                )
+                self._assert_page_written(result, out)
+                self.assertEqual(os.listdir(tmp_folder), [])
+
+            with self.subTest(case="exit status passes through"):
+                for argv in ([], ["--bogus"]):
+                    expected = self._in_process_code(argv)
+                    result = self._run_process(["sh", self.WRAPPER] + argv)
+                    self.assertEqual(
+                        result.returncode,
+                        expected,
+                        "argv %s" % ascii(argv),
+                    )
+
+            with self.subTest(case="executable bit and shebang"):
+                self.assertTrue(os.access(self.WRAPPER, os.X_OK))
+                with open(self.WRAPPER, "rb") as handle:
+                    self.assertEqual(handle.readline(), b"#!/bin/sh\n")
+
+            with self.subTest(case="shellcheck"):
+                if shutil.which("shellcheck") is None:
+                    self.skipTest("shellcheck is not installed")
+                result = subprocess.run(
+                    ["shellcheck", self.WRAPPER],
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(
+                    result.returncode, 0, ascii(result.stdout[-300:])
                 )
 
 

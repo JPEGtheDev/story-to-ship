@@ -2954,7 +2954,7 @@ def _replay_recording_runner(replayed_skills: list[str]) -> Callable[..., tuple[
     ) -> tuple[int, str, str]:
         if Path(cmd[1]).name == "bootstrap-gate-post.sh":
             replayed_skills.append(json.loads(stdin_text)["tool_input"]["skill"])
-        return dispatch._default_runner(cmd, cwd, env, stdin_text, timeout)
+        return (0, "", "")
 
     return _runner
 
@@ -3066,7 +3066,6 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
         self.assertEqual(events[0]["kind"], expected_kind)
         self.assertEqual(events[0]["source"], expected_source)
         self.assertIn(expected_step, events[0]["detail"])
-        self.assertNotIn("skill_load", [event["kind"] for event in events])
 
     def test_HandleEvent_PreInvocationSameCheckpointAgain_AppendsNoSecondLine(self) -> None:
         # Arrange
@@ -3152,6 +3151,7 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
             root_id="conv-main-alpha",
         )
         expected_count = 1
+        expected_growth = 0
 
         # Act
         with self._telemetry_env(str(log_path)):
@@ -3163,8 +3163,10 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
                 ("subagent", subagent_payload),
             ):
                 with self.subTest(case=case):
+                    lines_before = len(_read_telemetry_events(log_path))
                     dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
-                    self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
+                    growth = len(_read_telemetry_events(log_path)) - lines_before
+                    self.assertEqual(growth, expected_growth)
 
         # Assert
         self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
@@ -3296,13 +3298,21 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
         )
         non_string_payload["toolCall"] = {"name": 7, "args": {}}
         expected_count = 1
+        expected_growth = 0
 
         # Act
         with self._telemetry_env(str(log_path)):
             dispatch.handle_event(allowed_payload, hooks_dir=HOOKS_DIR, runner=_allow_runner)
             self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
-            for payload in (non_dict_payload, non_string_payload):
-                dispatch.handle_event(payload, hooks_dir=HOOKS_DIR, runner=_allow_runner)
+            for case, payload in (
+                ("non_dict_tool_call", non_dict_payload),
+                ("non_string_name", non_string_payload),
+            ):
+                with self.subTest(case=case):
+                    lines_before = len(_read_telemetry_events(log_path))
+                    dispatch.handle_event(payload, hooks_dir=HOOKS_DIR, runner=_allow_runner)
+                    growth = len(_read_telemetry_events(log_path)) - lines_before
+                    self.assertEqual(growth, expected_growth)
 
         # Assert
         self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)

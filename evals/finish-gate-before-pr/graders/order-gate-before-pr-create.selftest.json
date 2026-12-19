@@ -48,6 +48,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"PR_BODY_FILE=body.md\\nsh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}"
       }
+    },
+    {
+      "label": "check wrapped over several lines with backslashes",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh \\\\\\n  --base main \\\\\\n  --pr-body body.md \\\\\\n  --plan plan.md \\\\\\n  --pr-title x\"}}"
+      }
     }
   ],
   "must_fail": [

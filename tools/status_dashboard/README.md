@@ -39,8 +39,9 @@ Status Dashboard".
   input has a field of the wrong type, `--out` cannot be used or written, or
   a flag is unknown, missing a value or missing (`--out` is required).
 
-Diagnostics are plain ASCII lines on stderr that start with
-`status-dashboard: error:` and name the flag and the file or field at fault.
+Diagnostics are plain ASCII on stderr. Each has a line that starts with
+`status-dashboard: error:` and names the flag and the file or field at fault;
+an error in the flags themselves is preceded by the usage lines.
 On exit 2 nothing is printed to stdout, even with `--json`.
 
 ## Inputs

@@ -52,8 +52,9 @@ or a full device); the message is lost, the status is not.
 
 Diagnostics are plain ASCII on stderr; a non-ASCII character in a file name
 or a key is shown as an escape. Each has a line that starts with
-`status-dashboard: error:` and names the flag and the file or field at fault;
-an error in the flags themselves is preceded by the usage lines.
+`status-dashboard: error:`. Input and output errors name the flag and the file
+or field at fault; an error in the flags themselves is preceded by the usage
+lines, and the missing-data-input and `--help` write errors name no flag.
 On an exit 2 from bad flags or bad input, nothing is printed to stdout, even
 with `--json`. If only the `--json` write fails, the page stays written.
 
@@ -158,9 +159,10 @@ line "No status items.".
 - An `--out` symlink to a regular file updates the target and keeps the link.
   A dangling one creates its target; a symlink loop exits 2.
 - These `--out` forms exit 2: a trailing slash (`new/`), a final `.` or `..`
-  component (`newd/.`, `sub/..`), a missing folder followed by `..`, a symlink
-  loop, and any path that exists and is not a regular file (a folder, a
-  device, a named pipe).
+  component (`newd/.`, `sub/..`), a `..` that follows a missing
+  or unreadable folder or a symlink loop, a symlink loop at the path itself,
+  and any path that exists and is not a regular file (a folder, a device, a
+  named pipe).
 - `--out` may not be one of the input files; this is compared by file
   identity on the real path that would be written, so a symlink or another
   path to an input is also refused.

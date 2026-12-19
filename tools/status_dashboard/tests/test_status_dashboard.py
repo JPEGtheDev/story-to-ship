@@ -2074,6 +2074,84 @@ class OutTargetTest(_RenderTestCase):
                     )
 
 
+    def test_out_through_a_missing_folder_and_dotdot_is_not_written(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status = _write_json(
+                os.path.join(folder, "v.json"), {"page_title": "T"}
+            )
+            absolute = os.path.join(folder, "nope", "..", "mm.html")
+            cases = (
+                ("absolute", absolute),
+                ("relative", os.path.join("nope", "..", "mm.html")),
+            )
+            for label, out in cases:
+                with self.subTest(case=label):
+                    old = os.getcwd()
+                    os.chdir(folder)
+                    try:
+                        code, stdout, stderr = self._run(
+                            ["--status", status, "--out", out]
+                        )
+                    finally:
+                        os.chdir(old)
+                    self.assertEqual(code, 2)
+                    self.assertEqual(stdout, "")
+                    self.assertIn("--out", stderr)
+                    self.assertIn("missing folder", stderr)
+                    self.assertFalse(
+                        os.path.exists(os.path.join(folder, "mm.html"))
+                    )
+                    self.assertFalse(
+                        os.path.exists(os.path.join(folder, "nope"))
+                    )
+
+    def test_out_through_a_symlink_loop_and_dotdot_keeps_the_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status = _write_json(
+                os.path.join(folder, "v.json"), {"page_title": "T"}
+            )
+            target = os.path.join(folder, "notes.txt")
+            with open(target, "wb") as handle:
+                handle.write(b"precious\n")
+            os.symlink("loop", os.path.join(folder, "loop"))
+            out = os.path.join(folder, "loop", "..", "notes.txt")
+            code, stdout, stderr = self._run(
+                ["--status", status, "--out", out]
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("--out", stderr)
+            self.assertIn("symbolic link loop", stderr)
+            self.assertEqual(_read_bytes(target), b"precious\n")
+            self.assertEqual(
+                sorted(os.listdir(folder)), ["loop", "notes.txt", "v.json"]
+            )
+
+    def test_out_through_an_unreadable_folder_and_dotdot_is_refused(self):
+        if os.geteuid() == 0:
+            self.skipTest("a folder with mode 0 is readable by root")
+        with tempfile.TemporaryDirectory() as folder:
+            status = _write_json(
+                os.path.join(folder, "v.json"), {"page_title": "T"}
+            )
+            locked = os.path.join(folder, "locked")
+            os.mkdir(locked)
+            os.mkdir(os.path.join(locked, "inner"))
+            os.chmod(locked, 0)
+            try:
+                out = os.path.join(locked, "inner", "..", "mm.html")
+                code, stdout, stderr = self._run(
+                    ["--status", status, "--out", out]
+                )
+            finally:
+                os.chmod(locked, 0o755)
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("--out", stderr)
+            self.assertIn("cannot be read", stderr)
+            self.assertEqual(os.listdir(locked), ["inner"])
+
+
 class AtomicWriteTest(_RenderTestCase):
     def test_write_is_atomic_with_normal_mode_and_no_leftovers(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -2595,6 +2673,34 @@ class RobustnessTest(_RenderTestCase):
         self._assert_plain_error(err, "--json")
         self.assertNotIn("Traceback", err)
         self.assertTrue(os.path.isfile(self.out))
+
+    def test_json_with_stdout_closed_before_start_exits_2(self):
+        path = self._input("closed-first.json", b'{"cases": {}}')
+        result = self._child(
+            ["--eval-report", path, "--out", self.out, "--json"],
+            preexec_fn=lambda: os.close(1),
+            stderr=subprocess.PIPE,
+        )
+        self.assertEqual(result.returncode, 2)
+        err = result.stderr.decode("ascii")
+        self._assert_plain_error(err, "--json")
+        self.assertNotIn("Traceback", err)
+        self.assertTrue(os.path.isfile(self.out))
+
+    def test_forced_color_adds_no_escape_to_help_or_usage(self):
+        env = dict(os.environ, FORCE_COLOR="1")
+        env.pop("NO_COLOR", None)
+        env.pop("PYTHON_COLORS", None)
+        for label, argv in (("help", ["--help"]), ("bad flag", ["--bogus"])):
+            with self.subTest(case=label):
+                result = self._child(
+                    argv,
+                    env=env,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                )
+                self.assertNotIn(b"\x1b", result.stdout)
+                self.assertNotIn(b"\x1b", result.stderr)
 
     def test_a_valid_run_with_a_closed_stderr_writes_the_page(self):
         path = self._input("closed-stderr.json", b"{}")

@@ -80,6 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="print a JSON section summary to stdout after writing",
     )
+    parser.color = False
     return parser
 
 
@@ -676,11 +677,12 @@ def _is_same_file(out_info, path: str) -> bool:
     return info.st_dev == out_info.st_dev and info.st_ino == out_info.st_ino
 
 
-def _goes_through_missing_folder(out: str) -> bool:
-    """Return True when out has a ".." that follows a part that is not there.
+def _unresolved_before_dotdot(out: str):
+    """Return the OSError for a ".." that follows an unresolvable part.
 
-    Resolving such a path by name alone would drop the missing part and the
-    "..", so the file written would not be the one named.
+    Resolving such a path by name alone would drop that part and the "..",
+    so the file written would not be the one named. Return None when every
+    part that a ".." follows can be looked up.
     """
     parts = out.split("/")
     for index, part in enumerate(parts):
@@ -689,9 +691,19 @@ def _goes_through_missing_folder(out: str) -> bool:
         try:
             os.stat("/".join(parts[: index + 1]) or "/")
         except OSError as error:
-            if error.errno != errno.ELOOP:
-                return True
-    return False
+            return error
+    return None
+
+
+def _dotdot_refusal(out: str, error: OSError) -> str:
+    """Return the message that names why a ".." in out cannot be resolved."""
+    if error.errno == errno.ELOOP:
+        return "--out %s: symbolic link loop" % ascii(out)
+    if error.errno in (errno.ENOENT, errno.ENOTDIR):
+        return "--out %s: a missing folder is followed by .." % ascii(out)
+    return "--out %s: a folder that cannot be read is followed by .." % (
+        ascii(out)
+    )
 
 
 def check_out_target(out: str, inputs) -> None:
@@ -701,15 +713,15 @@ def check_out_target(out: str, inputs) -> None:
     stat is used, so a named pipe or device at out is never opened. A path
     that does not exist yet is accepted; the write step reports its errors.
     A symbolic link loop at out is refused, since the write would replace
-    the link. A final part of "." or "..", and a ".." after a part that is
-    not there, are refused.
+    the link. A final part of "." or "..", and a ".." after a part that
+    cannot be looked up (a loop, a missing or unreadable folder), are
+    refused.
     """
     if os.path.basename(out) in (".", ".."):
         raise InputError("--out %s: names a folder" % ascii(out))
-    if _goes_through_missing_folder(out):
-        raise InputError(
-            "--out %s: a missing folder is followed by .." % ascii(out)
-        )
+    unresolved = _unresolved_before_dotdot(out)
+    if unresolved is not None:
+        raise InputError(_dotdot_refusal(out, unresolved))
     try:
         out_info = os.stat(os.path.realpath(out))
     except OSError as error:

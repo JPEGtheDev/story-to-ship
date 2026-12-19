@@ -604,6 +604,410 @@ class ConvertRecordsTests(unittest.TestCase):
         )
 
 
+def build_compact_boundary(ts, trigger="auto"):
+    return {
+        "type": "system",
+        "subtype": "compact_boundary",
+        "timestamp": ts,
+        "compactMetadata": {"trigger": trigger},
+    }
+
+
+def build_compact_summary(ts, text):
+    return {
+        "type": "user",
+        "timestamp": ts,
+        "isCompactSummary": True,
+        "message": {"content": text},
+    }
+
+
+def build_attachment(ts, hook_name):
+    record = {"type": "attachment", "attachment": {"hookName": hook_name}}
+    if ts is not None:
+        record["timestamp"] = ts
+    return record
+
+
+def build_user_text(ts, text):
+    return {"type": "user", "timestamp": ts, "message": {"content": text}}
+
+
+class CompactionAndResumeTests(unittest.TestCase):
+    def test_ConvertRecords_CompactBoundary_EmitsSessionCompactedWithTrigger(self):
+        # Arrange
+        records = [build_compact_boundary("tc1", trigger="auto")]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event = {"ts": "tc1", "event": "session.compacted", "trigger": "auto"}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_CompactBoundaryWithoutMetadata_EmitsNullTrigger(self):
+        # Arrange
+        records = [
+            {
+                "type": "system",
+                "subtype": "compact_boundary",
+                "timestamp": "tc2",
+            }
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event = {"ts": "tc2", "event": "session.compacted", "trigger": None}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_CompactBoundaryWithoutTriggerKey_EmitsNullTrigger(self):
+        # Arrange
+        records = [
+            {
+                "type": "system",
+                "subtype": "compact_boundary",
+                "timestamp": "tc3",
+                "compactMetadata": {},
+            }
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event = {"ts": "tc3", "event": "session.compacted", "trigger": None}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_TwoCompactBoundaries_EmitsTwoEvents(self):
+        # Arrange
+        records = [
+            build_compact_boundary("tc4", trigger="auto"),
+            build_compact_boundary("tc5", trigger="manual"),
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_events = [
+            {"ts": "tc4", "event": "session.compacted", "trigger": "auto"},
+            {"ts": "tc5", "event": "session.compacted", "trigger": "manual"},
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_CompactBoundaryFollowedBySummary_EmitsCompactedOnly(self):
+        # Arrange
+        records = [
+            build_compact_boundary("tc6", trigger="auto"),
+            build_compact_summary("tc7", "Made-up summary of earlier work."),
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event = {"ts": "tc6", "event": "session.compacted", "trigger": "auto"}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_CompactBoundaryWithoutTimestamp_EmitsNullTs(self):
+        # Arrange
+        records = [
+            {
+                "type": "system",
+                "subtype": "compact_boundary",
+                "compactMetadata": {"trigger": "auto"},
+            }
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event = {"ts": None, "event": "session.compacted", "trigger": "auto"}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_CompactBoundaryWithoutMessageKey_DoesNotRaise(self):
+        # Arrange
+        records = [build_compact_boundary("tc8", trigger="auto")]
+        self.assertNotIn("message", records[0])
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event_count = 1
+        self.assertEqual(expected_event_count, len(events))
+
+    def test_ConvertRecords_CompactSummaryStringContent_EmitsNoUserMessage(self):
+        # Arrange
+        records = [build_compact_summary("ts1", "Made-up summary text.")]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_events = []
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_CompactSummaryListContent_EmitsNoUserMessage(self):
+        # Arrange
+        records = [
+            {
+                "type": "user",
+                "timestamp": "ts2",
+                "isCompactSummary": True,
+                "message": {
+                    "content": [{"type": "text", "text": "Made-up summary text."}]
+                },
+            }
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_events = []
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_ResumeAttachment_EmitsSessionResumed(self):
+        # Arrange
+        records = [build_attachment("tr1", "SessionStart:resume")]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event = {"ts": "tr1", "event": "session.resumed"}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_CompactStartAttachment_EmitsNoEvent(self):
+        # Arrange
+        records = [build_attachment("tr2", "SessionStart:compact")]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_events = []
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_ResumeAndCompactAttachments_EmitsOneSessionResumed(self):
+        # Arrange
+        records = [
+            build_attachment("tr3", "SessionStart:resume"),
+            build_attachment("tr4", "SessionStart:compact"),
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event = {"ts": "tr3", "event": "session.resumed"}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_AdjacentResumeAttachments_EmitsOneWithFirstTimestamp(self):
+        # Arrange
+        records = [
+            build_attachment("tr5", "SessionStart:resume"),
+            build_attachment("tr6", "SessionStart:resume"),
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event = {"ts": "tr5", "event": "session.resumed"}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_ResumeAttachmentsSeparatedByRecord_EmitsTwo(self):
+        # Arrange
+        records = [
+            build_attachment("tr7", "SessionStart:resume"),
+            build_user_text("tr8", "Made-up follow-up message."),
+            build_attachment("tr9", "SessionStart:resume"),
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_events = [
+            {"ts": "tr7", "event": "session.resumed"},
+            {
+                "ts": "tr8",
+                "event": "user.message",
+                "text": "Made-up follow-up message.",
+            },
+            {"ts": "tr9", "event": "session.resumed"},
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_ResumeAttachmentAsFirstRecord_EmitsOnce(self):
+        # Arrange
+        records = [
+            build_attachment("tr10", "SessionStart:resume"),
+            build_user_text("tr11", "Made-up message."),
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        resumed_events = [
+            event for event in events if event["event"] == "session.resumed"
+        ]
+        self.assertEqual(1, len(resumed_events))
+        self.assertEqual("tr10", resumed_events[0]["ts"])
+
+    def test_ConvertRecords_ResumeAttachmentWithoutTimestamp_EmitsNullTs(self):
+        # Arrange
+        records = [build_attachment(None, "SessionStart:resume")]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_event = {"ts": None, "event": "session.resumed"}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_CompactThenSummaryThenResume_FollowsTranscriptOrder(self):
+        # Arrange
+        records = [
+            build_compact_boundary("to1", trigger="auto"),
+            build_compact_summary("to2", "Made-up summary text."),
+            build_attachment("to3", "SessionStart:resume"),
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_events = [
+            {"ts": "to1", "event": "session.compacted", "trigger": "auto"},
+            {"ts": "to3", "event": "session.resumed"},
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_MixedFixture_ExistingEventKindsUnchanged(self):
+        # Arrange
+        records = [
+            build_user_text("rg1", "Made-up request."),
+            {
+                "type": "assistant",
+                "timestamp": "rg2",
+                "message": {
+                    "model": "claude-fable-5-1",
+                    "content": [{"type": "text", "text": "Made-up reply."}],
+                },
+            },
+            {
+                "type": "assistant",
+                "timestamp": "rg3",
+                "message": {
+                    "model": "claude-fable-5-1",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_RS1",
+                            "name": "Skill",
+                            "input": {"skill": "made-up-skill"},
+                        }
+                    ],
+                },
+            },
+            {
+                "type": "assistant",
+                "timestamp": "rg4",
+                "message": {
+                    "model": "claude-fable-5-1",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_RA1",
+                            "name": "Agent",
+                            "input": {
+                                "subagent_type": "made-up-agent",
+                                "model": "haiku",
+                            },
+                        }
+                    ],
+                },
+            },
+            {
+                "type": "user",
+                "timestamp": "rg5",
+                "message": {
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "toolu_RA1",
+                            "content": "Made-up agent result.",
+                        }
+                    ]
+                },
+            },
+            {
+                "type": "assistant",
+                "timestamp": "rg6",
+                "message": {
+                    "model": "claude-fable-5-1",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_RB1",
+                            "name": "Bash",
+                            "input": {"command": "made-up-command"},
+                        }
+                    ],
+                },
+            },
+            {
+                "type": "user",
+                "timestamp": "rg7",
+                "message": {
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "toolu_RB1",
+                            "content": "Made-up command output.",
+                        }
+                    ]
+                },
+            },
+        ]
+
+        # Act
+        events = session_to_events.convert_records(records)
+
+        # Assert
+        expected_events = [
+            {"ts": "rg1", "event": "user.message", "text": "Made-up request."},
+            {
+                "ts": "rg2",
+                "event": "assistant.message",
+                "model": "claude-fable-5-1",
+                "text": "Made-up reply.",
+            },
+            {"ts": "rg3", "event": "skill.invoked", "skill": "made-up-skill"},
+            {
+                "ts": "rg4",
+                "event": "subagent.started",
+                "tool_use_id": "toolu_RA1",
+                "agent_type": "made-up-agent",
+                "model": "haiku",
+            },
+            {
+                "ts": "rg5",
+                "event": "subagent.completed",
+                "tool_use_id": "toolu_RA1",
+                "text": "Made-up agent result.",
+            },
+        ]
+        self.assertEqual(expected_events, events)
+
+
 class ReadRecordsTests(unittest.TestCase):
     def test_ReadRecords_MalformedLine_RaisesValueErrorNamingLineNumber(self):
         # Arrange

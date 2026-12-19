@@ -2297,8 +2297,15 @@ def tearDownModule() -> None:
         os.environ[_TELEMETRY_ENV] = _SAVED_TELEMETRY_VALUE
 
 
-def _check_telemetry_event(event: dict[str, Any]) -> list[str]:
-    """Return the problems found in one SessionStart telemetry event."""
+def _check_telemetry_event(
+    event: dict[str, Any],
+    expected_kind: str = "session_start",
+    expected_source: str | None = "agy-dispatch",
+) -> list[str]:
+    """Return the problems found in one telemetry event.
+
+    A None expected_source accepts any non-empty string source.
+    """
     problems: list[str] = []
     if set(event.keys()) != _TELEMETRY_REQUIRED_KEYS:
         problems.append(f"keys are {sorted(event.keys())}")
@@ -2306,10 +2313,14 @@ def _check_telemetry_event(event: dict[str, Any]) -> list[str]:
         problems.append("schema_version is not '1'")
     if event.get("harness") != "agy":
         problems.append("harness is not 'agy'")
-    if event.get("kind") != "session_start":
-        problems.append("kind is not 'session_start'")
-    if event.get("source") != "agy-dispatch":
-        problems.append("source is not 'agy-dispatch'")
+    if event.get("kind") != expected_kind:
+        problems.append(f"kind is not {expected_kind!r}")
+    source = event.get("source")
+    if expected_source is not None:
+        if source != expected_source:
+            problems.append(f"source is not {expected_source!r}")
+    elif not isinstance(source, str) or not source:
+        problems.append("source is empty or not a string")
     session_id = event.get("session_id")
     if not isinstance(session_id, str) or not session_id:
         problems.append("session_id is empty or not a string")
@@ -2931,6 +2942,23 @@ def _deny_runner_for(deny_script: str, reason: str) -> Callable[..., tuple[int, 
     return _runner
 
 
+def _replay_recording_runner(replayed_skills: list[str]) -> Callable[..., tuple[int, str, str]]:
+    """Hook runner fake: records each skill sent to bootstrap-gate-post.sh, then runs for real."""
+
+    def _runner(
+        cmd: Sequence[str],
+        cwd: str,
+        env: dict[str, str],
+        stdin_text: str,
+        timeout: float,
+    ) -> tuple[int, str, str]:
+        if Path(cmd[1]).name == "bootstrap-gate-post.sh":
+            replayed_skills.append(json.loads(stdin_text)["tool_input"]["skill"])
+        return dispatch._default_runner(cmd, cwd, env, stdin_text, timeout)
+
+    return _runner
+
+
 def _read_telemetry_events(log_path: Path) -> list[dict[str, Any]]:
     """Return the parsed lines of a telemetry log; a missing log has no events."""
     if not log_path.exists():
@@ -2941,31 +2969,7 @@ def _read_telemetry_events(log_path: Path) -> list[dict[str, Any]]:
 
 def _check_call_site_event(event: dict[str, Any], expected_kind: str) -> list[str]:
     """Return the problems found in one call-site telemetry event."""
-    problems: list[str] = []
-    if set(event.keys()) != _TELEMETRY_REQUIRED_KEYS:
-        problems.append(f"keys are {sorted(event.keys())}")
-    if event.get("schema_version") != "1":
-        problems.append("schema_version is not '1'")
-    if event.get("harness") != "agy":
-        problems.append("harness is not 'agy'")
-    if event.get("kind") != expected_kind:
-        problems.append(f"kind is not {expected_kind!r}")
-    source = event.get("source")
-    if not isinstance(source, str) or not source:
-        problems.append("source is empty or not a string")
-    session_id = event.get("session_id")
-    if not isinstance(session_id, str) or not session_id:
-        problems.append("session_id is empty or not a string")
-    event_id = event.get("event_id")
-    if not isinstance(event_id, str) or not _TELEMETRY_EVENT_ID_RE.match(event_id):
-        problems.append("event_id is not 16 lowercase hex characters")
-    ts = event.get("ts")
-    if not isinstance(ts, str) or not _TELEMETRY_TS_RE.match(ts):
-        problems.append("ts does not match %Y-%m-%dT%H:%M:%SZ")
-    detail = event.get("detail")
-    if not isinstance(detail, str) or len(detail) > 200:
-        problems.append("detail is not a string of at most 200 characters")
-    return problems
+    return _check_telemetry_event(event, expected_kind=expected_kind, expected_source=None)
 
 
 class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
@@ -3044,12 +3048,19 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
         expected_kind = "compaction"
         expected_source = "agy-dispatch"
         expected_step = "5320"
+        expected_replayed_skills = ["honesty", "communication"]
+        replayed_skills: list[str] = []
 
         # Act
         with self._telemetry_env(str(log_path)):
-            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+            dispatch.handle_event(
+                payload,
+                hooks_dir=HOOKS_DIR,
+                runner=_replay_recording_runner(replayed_skills),
+            )
 
         # Assert
+        self.assertCountEqual(replayed_skills, expected_replayed_skills)
         events = _read_telemetry_events(log_path)
         self.assertEqual(len(events), expected_count)
         self.assertEqual(events[0]["kind"], expected_kind)
@@ -3146,8 +3157,14 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
         with self._telemetry_env(str(log_path)):
             dispatch.handle_event(main_payload, hooks_dir=HOOKS_DIR)
             self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
-            for payload in (error_payload, non_skill_payload, subagent_payload):
-                dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+            for case, payload in (
+                ("error_payload", error_payload),
+                ("non_skill_path", non_skill_payload),
+                ("subagent", subagent_payload),
+            ):
+                with self.subTest(case=case):
+                    dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+                    self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
 
         # Assert
         self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
@@ -3179,6 +3196,68 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
         self.assertEqual(events[0]["kind"], expected_kind)
         self.assertEqual(events[0]["source"], expected_source)
         self.assertEqual(events[0]["detail"], expected_detail)
+
+    def test_HandleEvent_PreToolUseDeniedByLaterGuard_AppendsGateDeniedNamingThatGuard(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        deny_reason = "blocked by later guard fake"
+        runner = _deny_runner_for("shell-write-guard.sh", deny_reason)
+        expected_result = {"decision": "deny", "reason": deny_reason}
+        expected_count = 1
+        expected_kind = "gate_denied"
+        expected_source = "shell-write-guard.sh"
+        expected_detail = "denied tool run_command"
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR, runner=runner)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+        events = _read_telemetry_events(log_path)
+        self.assertEqual(len(events), expected_count)
+        self.assertEqual(events[0]["kind"], expected_kind)
+        self.assertEqual(events[0]["source"], expected_source)
+        self.assertEqual(events[0]["detail"], expected_detail)
+
+    def test_HandleEvent_PreToolUseSubagentDeniedByGuard_AppendsGateDeniedWithRootSessionId(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._base_payload(
+            "PreToolUse",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id="conv-sub-beta",
+            root_id="conv-main-alpha",
+        )
+        payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        deny_reason = "blocked by subagent fake"
+        runner = _deny_runner_for("bootstrap-gate-pre.sh", deny_reason)
+        expected_result = {"decision": "deny", "reason": deny_reason}
+        expected_count = 1
+        expected_kind = "gate_denied"
+        expected_source = "bootstrap-gate-pre.sh"
+        expected_session_id = "conv-main-alpha"
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR, runner=runner)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+        events = _read_telemetry_events(log_path)
+        self.assertEqual(len(events), expected_count)
+        self.assertEqual(events[0]["kind"], expected_kind)
+        self.assertEqual(events[0]["source"], expected_source)
+        self.assertEqual(events[0]["session_id"], expected_session_id)
 
     def test_HandleEvent_PreToolUseAllowedByAllGuards_AppendsOneGateAllowedLine(self) -> None:
         # Arrange
@@ -3271,7 +3350,9 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
                 targets = (("unset", None), ("good", str(good_log)), ("bad", str(bad_log)))
                 results: dict[str, Any] = {}
                 stdouts: dict[str, str] = {}
+                stderrs: dict[str, str] = {}
                 exit_codes: dict[str, int] = {}
+                expected_main_good_lines = 1
 
                 # Act
                 for label, target in targets:
@@ -3287,11 +3368,20 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
                     )
                     stdin_buf = io.StringIO(json.dumps(payload))
                     stdout_buf = io.StringIO()
+                    stderr_buf = io.StringIO()
+                    good_lines_before = len(_read_telemetry_events(good_log))
                     with self._telemetry_env(target), \
                             mock.patch.object(sys, "stdin", stdin_buf), \
-                            contextlib.redirect_stdout(stdout_buf):
+                            contextlib.redirect_stdout(stdout_buf), \
+                            contextlib.redirect_stderr(stderr_buf):
                         exit_codes[label] = dispatch.main()
                     stdouts[label] = stdout_buf.getvalue()
+                    stderrs[label] = stderr_buf.getvalue()
+                    if label == "good":
+                        good_lines_added = (
+                            len(_read_telemetry_events(good_log)) - good_lines_before
+                        )
+                        self.assertEqual(good_lines_added, expected_main_good_lines)
 
                 # Assert
                 self.assertEqual(results["good"], results["unset"])
@@ -3300,6 +3390,7 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
                 self.assertEqual(stdouts["bad"], stdouts["unset"])
                 for label in ("unset", "good", "bad"):
                     self.assertEqual(exit_codes[label], expected_exit_code)
+                    self.assertEqual(stderrs[label], "", f"stderr written for {label}")
 
     def test_HandleEvent_FourEventPaths_EachLineIsAsciiSchemaEventAndValidates(self) -> None:
         # Arrange

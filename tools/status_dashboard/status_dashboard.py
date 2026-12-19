@@ -8,6 +8,7 @@ import html
 import io
 import json
 import os
+import stat
 import sys
 
 
@@ -1145,6 +1146,40 @@ def write_output(path: str, text: str) -> None:
         handle.write(text.encode("ascii"))
 
 
+def _is_same_file(out_info, path: str) -> bool:
+    """Return True when path names the file that out_info describes."""
+    try:
+        info = os.stat(path)
+    except OSError:
+        return False
+    return info.st_dev == out_info.st_dev and info.st_ino == out_info.st_ino
+
+
+def check_out_target(out: str, inputs) -> None:
+    """Raise InputError when out is not a regular file or is an input.
+
+    Only stat is used, so a FIFO or device at out is never opened. A path
+    that does not exist yet is accepted; the write step reports its errors.
+    """
+    try:
+        out_info = os.stat(out)
+    except OSError:
+        return
+    if not stat.S_ISREG(out_info.st_mode):
+        raise InputError("--out is not a regular file: %s" % ascii(out))
+    for path in inputs:
+        if _is_same_file(out_info, path):
+            raise InputError(
+                "--out is the same file as input %s" % ascii(path)
+            )
+
+
+def _input_paths(args) -> list:
+    """Return every input path named on the command line, in order."""
+    paths = [] if args.status is None else [args.status]
+    return paths + list(args.eval_report or ()) + list(args.telemetry or ())
+
+
 def _status_title(status) -> str:
     """Return the status object's non-empty page_title, else the default."""
     if status is not None:
@@ -1192,6 +1227,7 @@ def main(argv, stdout=None, stderr=None) -> int:
 
     try:
         status, eval_reports, telemetry_reports = _load_inputs(args)
+        check_out_target(args.out, _input_paths(args))
     except InputError as error:
         _report_error(stderr, str(error))
         return 2
@@ -1214,5 +1250,9 @@ def main(argv, stdout=None, stderr=None) -> int:
         )
         return 2
     if args.json:
-        stdout.write(summarize(title, sections) + "\n")
+        try:
+            stdout.write(summarize(title, sections) + "\n")
+            stdout.flush()
+        except BrokenPipeError:
+            return 0
     return 0

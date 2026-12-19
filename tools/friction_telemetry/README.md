@@ -1,0 +1,291 @@
+# friction-telemetry
+
+friction-telemetry is a stdlib-only Python 3 command line tool. It
+normalizes friction events from Claude Code, OpenCode and Antigravity
+("agy") sessions into one JSON Lines schema, lets an agent file a claim
+about a skill, verifies claims against the events they cite, and
+summarizes sessions and skills. The events are only what a source
+records; the tool adds nothing to them, and it never reads credentials.
+
+## Requirements
+
+- Python 3, written for 3.12 to 3.14. It was run locally on 3.13 and
+  3.14; 3.12 was not run.
+- No third-party packages.
+- `shellcheck` is needed only by the shell tests, which skip themselves
+  when it is not installed.
+
+## Entry paths
+
+- `tools/friction_telemetry/friction-telemetry.sh` works from any
+  directory. It follows a symlink to find the Python files and unsets
+  `CDPATH`.
+- `python3 -B tools/friction_telemetry/friction_telemetry.py` runs the
+  same program directly.
+
+Subcommands: `ingest`, `claim`, `verify`, `summarize`. The examples
+below write `friction-telemetry.sh` for the wrapper path.
+
+Exit codes:
+
+- 0: success.
+- 1: a verify rule failure. Only `verify` returns 1 (see below).
+- 2: invalid input or usage. A diagnostic goes to stderr as plain ASCII
+  starting with `friction-telemetry: `, for example
+  `friction-telemetry: error: d: cannot read file`.
+
+`ingest` also writes warnings for skipped input lines, as
+`friction-telemetry: warning: <file>:<line>: <reason>`. Warnings do not
+change the exit code.
+
+## The event record
+
+One JSON object per line. Output is canonical JSON: keys sorted, no
+spaces, one object per line, ASCII only (non-ASCII text is escaped).
+
+| Field | Rule |
+|-------|------|
+| `schema_version` | the string `"1"` |
+| `event_id` | non-empty string |
+| `session_id` | non-empty string |
+| `source` | non-empty string |
+| `ts` | ISO-8601 timestamp with a zone (`Z`, `+hh:mm` or `-hh:mm`) |
+| `harness` | `claude`, `opencode` or `agy` |
+| `kind` | `session_start`, `compaction`, `restart`, `skill_load`, `gate_denied`, `gate_allowed`, `tool_error`, `quota_exhausted` or `session_end` |
+| `detail` | string, may be empty |
+| `duration_ms` | optional, number >= 0 |
+| `tokens_in`, `tokens_out` | optional, integer >= 0 |
+| `model_tier` | optional string |
+
+`model_tier` has no fixed list of values. `summarize` groups
+`quota_exhausted` events by it, and an event with no `model_tier` goes
+into the bucket named `unknown`. Everything `ingest` writes for the
+claude and opencode sources lacks `model_tier`, so those events land in
+`unknown`.
+
+Event id rule: the first 16 hex characters of the SHA-256 of the JSON
+array `[harness, session_id, ts, kind, source, detail, line]`, written
+without spaces and with ASCII escapes. `line` is the 1-based physical
+line number of the record in the input file. The `detail` that goes into
+the hash is already ASCII-escaped and cut to 200 characters.
+
+## The claim record
+
+| Field | Rule |
+|-------|------|
+| `schema_version` | the string `"1"` |
+| `claim_id` | non-empty string; `claim` generates a random UUID as 32 hex characters |
+| `session_id` | non-empty string |
+| `skill` | non-empty string |
+| `summary` | non-empty string |
+| `polarity` | `helped`, `hurt` or `neutral` |
+| `restriction_level` | `none`, `mild`, `moderate` or `severe` |
+| `friction_kind` | `helped_catch_defect`, `extra_turns`, `false_positive_gate`, `context_bloat`, `conflicting_rules`, `blocked_shortcut`, `reload_interruption`, `unclear_rule` or `other` |
+| `evidence_ids` | list of non-empty strings, may be empty |
+| `suggested_change` | optional string |
+
+## ingest
+
+```
+friction-telemetry ingest --source {opencode,agy,claude} --input FILE
+    [--out FILE] [--session-id ID]
+```
+
+Converts a log to event lines on stdout, or to `--out`. With
+`--session-id`, only events of that session are kept (the claude source
+requires it, see below). Example, with a small OpenCode log in which one
+line is an event name the tool does not know:
+
+```
+$ friction-telemetry.sh ingest --source opencode --input oc.jsonl --out ev.jsonl
+friction-telemetry: warning: oc.jsonl:5: unrecognized event mystery
+$ echo $?
+0
+$ cat ev.jsonl
+{"detail":"session_start source=startup","event_id":"3cfe29de81bc0958","harness":"opencode","kind":"session_start","schema_version":"1","session_id":"s1","source":"opencode-plugin","ts":"2026-03-01T10:00:00Z"}
+{"detail":"denied tool Edit","event_id":"f5153cf9240b6125","harness":"opencode","kind":"gate_denied","schema_version":"1","session_id":"s1","source":"bootstrap-gate","ts":"2026-03-01T10:01:00Z"}
+{"detail":"skill loaded: testing","event_id":"7fc44f9c778b792e","harness":"opencode","kind":"skill_load","schema_version":"1","session_id":"s1","source":"opencode-plugin","ts":"2026-03-01T10:02:00Z"}
+{"detail":"prompt allowed with no pending gates","event_id":"5436c340b4bb7bc2","harness":"opencode","kind":"gate_allowed","schema_version":"1","session_id":"s1","source":"opencode-plugin","ts":"2026-03-01T10:05:00Z"}
+```
+
+`--out` overwrites an existing file; a missing file is created. Without
+`--out` the events go to stdout.
+
+A line of the input that is not valid UTF-8, not valid JSON, or not a
+JSON object is skipped with a warning. A blank line is skipped without
+one. A leading UTF-8 byte order mark and CRLF line ends are accepted.
+
+## claim
+
+```
+friction-telemetry claim --out FILE --session-id ID --skill NAME
+    --polarity P --restriction R --kind K --summary TEXT
+    [--evidence-id ID]... [--suggested-change TEXT]
+```
+
+Appends one claim line to `--out` and prints the new claim id. The
+option values for `--polarity`, `--restriction` and `--kind` must come
+from the lists above. Text options must be ASCII; `--session-id`,
+`--skill` and `--summary` must not be blank. `--evidence-id` may be
+repeated. Example:
+
+```
+$ friction-telemetry.sh claim --out cl.out --session-id s1 --skill testing --polarity helped --restriction none --kind helped_catch_defect --summary "Skill load caught a missing test" --evidence-id 7fc44f9c778b792e
+97538c5061064f5fa9a6b1a2debc3d27
+$ echo $?
+0
+$ cat cl.out
+{"claim_id":"97538c5061064f5fa9a6b1a2debc3d27","evidence_ids":["7fc44f9c778b792e"],"friction_kind":"helped_catch_defect","polarity":"helped","restriction_level":"none","schema_version":"1","session_id":"s1","skill":"testing","summary":"Skill load caught a missing test"}
+```
+
+`--out` appends: earlier lines stay, and if the file does not end in a
+newline one is added first. A missing file is created.
+
+## verify
+
+```
+friction-telemetry verify --events FILE --claims FILE
+    [--require-backed] [--json]
+```
+
+Gives each claim one status:
+
+- `VERIFIED`: it cites at least one event id, and every cited id is an
+  event of the same session.
+- `UNBACKED_SUBJECTIVE`: it cites no event id.
+- `INVALID_EVIDENCE`: at least one cited id has no event in the claim's
+  session.
+
+An event matches on the pair of event id and session id; the same id in
+another session does not match. Exit code 1 when any claim is
+`INVALID_EVIDENCE`, or, with `--require-backed`, when any claim is
+`UNBACKED_SUBJECTIVE`. Otherwise 0. Example with three claims, one of
+each status:
+
+```
+$ friction-telemetry.sh verify --events ev.jsonl --claims cl.out
+97538c5061064f5fa9a6b1a2debc3d27 VERIFIED s1 testing
+13796e575d2e4e3eaaa7f01871b6f979 INVALID_EVIDENCE s1 bootstrap-gate bad_evidence_ids=deadbeefdeadbeef
+8b60db2ff9434a09b333c727e06ded06 UNBACKED_SUBJECTIVE s1 testing
+verified=1 unbacked_subjective=1 invalid_evidence=1
+$ echo $?
+1
+$ friction-telemetry.sh verify --events ev.jsonl --claims cl.out --json
+{"claims":[{"bad_evidence_ids":[],"claim_id":"97538c5061064f5fa9a6b1a2debc3d27","session_id":"s1","skill":"testing","status":"VERIFIED"},{"bad_evidence_ids":["deadbeefdeadbeef"],"claim_id":"13796e575d2e4e3eaaa7f01871b6f979","session_id":"s1","skill":"bootstrap-gate","status":"INVALID_EVIDENCE"},{"bad_evidence_ids":[],"claim_id":"8b60db2ff9434a09b333c727e06ded06","session_id":"s1","skill":"testing","status":"UNBACKED_SUBJECTIVE"}],"counts":{"INVALID_EVIDENCE":1,"UNBACKED_SUBJECTIVE":1,"VERIFIED":1}}
+$ echo $?
+1
+```
+
+Both input files must hold valid records. The first bad line stops the
+command with exit code 2 (see the next section).
+
+## summarize
+
+```
+friction-telemetry summarize --events FILE [--claims FILE] [--json]
+```
+
+Prints one block per session: event count, time span, the count of each
+countable kind, `quota_exhausted` by model tier, and the gate denial
+rate for the first and the second half of the session (split by event
+index after sorting by time) with the difference between them. With
+`--claims`, it also prints one block per skill, with verified, subjective
+and rejected claim tallies, using the same rules as `verify`. A repeated
+(event_id, session_id) pair is counted once; the first one wins.
+Example, events only:
+
+```
+$ friction-telemetry.sh summarize --events ev.jsonl
+sessions: 1
+session s1 harness=opencode events=4 span_seconds=300
+compaction=0 restart=0 gate_denied=1 gate_allowed=1 skill_load=1 tool_error=0 quota_exhausted=0
+quota_exhausted_by_tier: none
+gate_denial_rate early=0.5 late=0.0 drift_delta=-0.5
+skills: 0
+$ echo $?
+0
+$ friction-telemetry.sh summarize --events ev.jsonl --json
+{"sessions":[{"compaction":0,"drift_delta":-0.5,"early_gate_denial_rate":0.5,"event_count":4,"gate_allowed":1,"gate_denied":1,"harness":"opencode","late_gate_denial_rate":0.0,"quota_exhausted":0,"quota_exhausted_by_tier":{},"restart":0,"session_id":"s1","skill_load":1,"span_seconds":300,"tool_error":0}],"skills":{}}
+```
+
+The rates are `n/a` in text and `null` in JSON for a session with fewer
+than two events. `summarize` always exits 0 when its input is valid.
+
+## Input rules
+
+- Input diagnostics for events and claims name the file and the 1-based
+  physical line number, for example
+  `friction-telemetry: error: bad.jsonl:1: schema_version: bad value None`.
+  Blank lines count toward the number.
+- `verify` and `summarize` stop at the first invalid line (exit 2).
+  `ingest` skips a bad line with a warning and goes on.
+- A missing `--out` file is created by `ingest` and `claim`.
+- A path that is not a regular file is rejected, not skipped: `ingest`
+  on a directory exits 2 with `cannot read file`, and `ingest --out` or
+  `claim --out` on a directory exits 2 with `cannot write file`.
+- A symlink is followed for every input and output path.
+
+## Source coverage and its limits
+
+`ingest` maps only what each source records today.
+
+Claude Code (`--source claude`). The input is the converter output of
+the session events tool, not a raw transcript. It supplies `skill_load`
+(from `skill.invoked`) and `quota_exhausted` only. It cannot supply
+`compaction`, `restart`, `tool_error`, gate decisions, or session start
+and end, so the claude source never writes those kinds. `--session-id`
+is required for this source, because the converter output carries no
+session id; every event gets that id. A `quota_exhausted` event is
+written only for an `assistant.message` whose `model` is `<synthetic>`
+and whose `text` itself begins with the "You've hit your ... limit"
+form. A 429 or RESOURCE_EXHAUSTED mention is deliberately unmapped,
+because no reliable Claude form of it exists in the converter output, and
+an ordinary message that discusses 429 must not count. Skipped without a
+warning: `user.message`, `subagent.started`, `subagent.completed`, and
+any `assistant.message` that is not a usage-limit message. Any other
+event name gives a warning.
+
+OpenCode (`--source opencode`). It maps these records and no others:
+
+| OpenCode `event` | Event kind |
+|------------------|------------|
+| `session_start` with `source` `compact` | `compaction` |
+| `session_start` with any other `source` | `session_start` |
+| `tool_denied` | `gate_denied` |
+| `tool_after_skill` | `skill_load` |
+| `prompt` with `gateCount` 0 | `gate_allowed` |
+| `session_deleted` | `session_end` |
+
+A `prompt` with any other `gateCount` is skipped without a warning. It
+cannot supply `tool_error`, `quota_exhausted` or `restart`. Skipped
+without a warning: `compaction_deduped`, `compaction_skipped_subagent`,
+`prompt_skipped_subagent`, `tool_after_skipped_subagent`, `setup`,
+`idle` and `shutdown`. Any other event name gives a warning. A mapped
+record with no string `sessionID` or with an invalid `ts` is skipped with
+a warning.
+
+Antigravity (`--source agy`). Each line is already an event, so it passes
+through the schema check and is written in canonical form. A line that
+fails the check, or whose `harness` is not `agy`, is skipped with a
+warning.
+
+## Opt-in emitter
+
+`hooks/agy/dispatch.py` can append events to a log file when the
+environment variable `STS_TELEMETRY_LOG` names a file. It is off by
+default and fails open: it never prints, never raises and never changes
+what the hook returns. The kinds it logs and its rules are in the
+section "Friction telemetry in hooks/agy/dispatch.py" of
+`hooks/README.md`. That emitter skips the write when the path is not a
+regular file, where the commands above exit 2.
+
+## Tests
+
+```
+tools/friction_telemetry/tests/run.sh
+python3 -B -m unittest discover -s tools/friction_telemetry/tests -p 'test_*.py'
+```
+
+`run.sh` passes extra arguments to unittest. The tests are hermetic:
+they work in temporary directories that they remove afterward. The shell tests need `shellcheck` and skip
+themselves without it. CI does not run this suite yet.

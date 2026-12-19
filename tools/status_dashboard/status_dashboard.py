@@ -199,7 +199,7 @@ def _mapping(value, field: str, where: str) -> dict:
 
 
 def _check_stats(entry, path: str, where: str) -> None:
-    """Check one by_harness entry or case arm (D4 per-field types)."""
+    """Check one by_harness entry or case arm, field by field."""
     stats = _mapping(entry, path, where)
     for key in _EVAL_COUNT_FIELDS:
         _check_value(
@@ -234,7 +234,7 @@ def _check_case(case: str, harnesses, where: str) -> None:
 
 
 def _check_eval_fields(report: dict, where: str) -> None:
-    """Check the D4 field types of an eval report (null means missing)."""
+    """Check the field types of an eval report (null means missing)."""
     _check_value(
         where, "timestamp", report.get("timestamp"), _is_str, "a string"
     )
@@ -282,7 +282,7 @@ def _type_error(where: str, field: str, expected: str) -> None:
 
 
 def _check_status(status: dict, where: str) -> None:
-    """Check the field types of a status object (D4); raise InputError."""
+    """Check the field types of a status object; raise InputError."""
     for field in _STATUS_TEXT_FIELDS:
         _check_value(where, field, status.get(field), _is_str, "a string")
     for field in _STATUS_LIST_FIELDS:
@@ -381,7 +381,7 @@ def _check_int_map(value, path: str, where: str) -> None:
 
 
 def _check_session(session, path: str, where: str) -> None:
-    """Check one session row (D4): scalar types and the tier count map."""
+    """Check one session row: scalar types and the tier count map."""
     record = _mapping(session, path, where)
     _check_fields(record, path, where, _SESSION_RULES)
     _check_int_map(
@@ -425,7 +425,7 @@ def _check_skill(skill, path: str, where: str) -> None:
 
 
 def _check_telemetry(report: dict, where: str) -> None:
-    """Check the D4 field types of a telemetry object (null means missing)."""
+    """Check the field types of a telemetry object (null means missing)."""
     _check_sessions(report.get("sessions"), where)
     skills = _mapping(report.get("skills"), "skills", where)
     for name, skill in skills.items():
@@ -448,6 +448,40 @@ def _load_inputs(args):
     for path in args.telemetry or ():
         telemetry_reports.append(load_json_input(path, "--telemetry"))
     return status, eval_reports, telemetry_reports
+
+
+def _is_same_file(out_info, path: str) -> bool:
+    """Return True when path names the file that out_info describes."""
+    try:
+        info = os.stat(path)
+    except OSError:
+        return False
+    return info.st_dev == out_info.st_dev and info.st_ino == out_info.st_ino
+
+
+def check_out_target(out: str, inputs) -> None:
+    """Raise InputError when out is not a regular file or is an input.
+
+    Only stat is used, so a FIFO or device at out is never opened. A path
+    that does not exist yet is accepted; the write step reports its errors.
+    """
+    try:
+        out_info = os.stat(out)
+    except OSError:
+        return
+    if not stat.S_ISREG(out_info.st_mode):
+        raise InputError("--out is not a regular file: %s" % ascii(out))
+    for path in inputs:
+        if _is_same_file(out_info, path):
+            raise InputError(
+                "--out is the same file as input %s" % ascii(path)
+            )
+
+
+def _input_paths(args) -> list:
+    """Return every input path named on the command line, in order."""
+    paths = [] if args.status is None else [args.status]
+    return paths + list(args.eval_report or ()) + list(args.telemetry or ())
 
 
 def esc(value) -> str:
@@ -512,8 +546,10 @@ def _link(url, label=None) -> str:
 
 
 def _meta(as_of) -> str:
-    text = esc(as_of)
-    return '<p class="meta">As of %s</p>' % text if text else ""
+    """Return the as-of paragraph; nothing when as_of is missing or empty."""
+    if not esc(as_of):
+        return ""
+    return _meta_paragraph("As of " + str(as_of))
 
 
 def _ready_card(item: dict) -> str:
@@ -613,7 +649,7 @@ def render_status(status: dict) -> str:
 
 
 def _status_items(status: dict) -> int:
-    """Return the D15 status count: ready, question and runner entries."""
+    """Return the status item count: ready, question and runner entries."""
     return sum(
         len(status.get(key) or ())
         for key in ("ready_to_merge", "open_questions", "waiting_on_runners")
@@ -621,7 +657,7 @@ def _status_items(status: dict) -> int:
 
 
 def unique_stems(paths) -> list:
-    """Return one label stem per path (D1): repeats get " #2", " #3", ..."""
+    """Return one label stem per path: repeats get " #2", " #3", ..."""
     used = set()
     stems = []
     for path in paths:
@@ -662,7 +698,7 @@ def _harness_counts(reports) -> collections.Counter:
 
 
 def _label(counts, stem: str, harness: str) -> str:
-    """Return the D16 label: bare name unless several reports share it."""
+    """Return the harness label: bare name unless several reports share it."""
     if counts[harness] > 1:
         return "%s (%s)" % (harness, stem)
     return harness
@@ -683,7 +719,7 @@ def _table(headers, rows) -> str:
     )
 
 
-def _count(stats: dict, key: str) -> int:
+def _count_or_zero(stats: dict, key: str) -> int:
     return stats.get(key) or 0
 
 
@@ -703,13 +739,13 @@ def _format_arm(arm) -> str:
     """Return "PASS% (passed/scored, mean)", UNSCORED, or "-" when absent."""
     if arm is None:
         return "-"
-    scored = _count(arm, "scored_runs")
+    scored = _count_or_zero(arm, "scored_runs")
     rate, mean = arm.get("pass_rate"), arm.get("mean_score")
     if not scored or rate is None or mean is None:
         return "UNSCORED"
     return "%s (%d/%d, %.2f)" % (
         _format_rate(rate),
-        _count(arm, "passed_runs"),
+        _count_or_zero(arm, "passed_runs"),
         scored,
         mean,
     )
@@ -731,7 +767,7 @@ def _summary_cells(label: str, stats: dict) -> list:
     """Return one summary row: the label, the counts, then the rates."""
     return (
         [label]
-        + [str(_count(stats, key)) for key in _EVAL_COUNT_FIELDS]
+        + [str(_count_or_zero(stats, key)) for key in _EVAL_COUNT_FIELDS]
         + [
             _format_rate(stats.get("pass_rate")),
             _format_score(stats.get("mean_score")),
@@ -824,7 +860,7 @@ def _meta_line(stem: str, report: dict) -> str:
 
 
 def _eval_panel(reports) -> tuple:
-    """Return the eval panel fragment and its D15 item count (summary rows)."""
+    """Return the eval panel fragment and its item count (summary rows)."""
     counts = _harness_counts(reports)
     rows = _summary_rows(reports, counts)
     parts = ["<h2>Eval pass rates</h2>"]
@@ -842,7 +878,7 @@ def _new_skill_total() -> dict:
 def _add_counts(total: dict, block: dict, scalars) -> None:
     """Sum the named scalar counts and the count maps of block into total."""
     for name in scalars:
-        total[name] = total.get(name, 0) + _count(block, name)
+        total[name] = total.get(name, 0) + _count_or_zero(block, name)
     for name in _SKILL_COUNT_MAPS:
         counts = total.setdefault(name, collections.Counter())
         for key, count in (block.get(name) or {}).items():
@@ -858,7 +894,7 @@ def _merge_skill(total: dict, skill: dict) -> None:
     _add_counts(total["subjective"], subjective, _SUBJECTIVE_SCALARS)
     ids = total["verified"].setdefault("evidence_ids", set())
     ids.update(verified.get("evidence_ids") or ())
-    total["invalid_evidence_claims"] += _count(
+    total["invalid_evidence_claims"] += _count_or_zero(
         skill, "invalid_evidence_claims"
     )
 
@@ -939,15 +975,15 @@ def _session_cells(source: str, session: dict) -> list:
         source,
         _text_or_dash(session.get("session_id")),
         _text_or_dash(session.get("harness")),
-        str(_count(session, "event_count")),
+        str(_count_or_zero(session, "event_count")),
         _format_number(session.get("span_seconds"), "%.1f"),
-        str(_count(session, "compaction")),
-        str(_count(session, "restart")),
-        str(_count(session, "gate_denied")),
-        str(_count(session, "gate_allowed")),
-        str(_count(session, "skill_load")),
-        str(_count(session, "tool_error")),
-        str(_count(session, "quota_exhausted")),
+        str(_count_or_zero(session, "compaction")),
+        str(_count_or_zero(session, "restart")),
+        str(_count_or_zero(session, "gate_denied")),
+        str(_count_or_zero(session, "gate_allowed")),
+        str(_count_or_zero(session, "skill_load")),
+        str(_count_or_zero(session, "tool_error")),
+        str(_count_or_zero(session, "quota_exhausted")),
         _format_counts(session.get("quota_exhausted_by_tier")),
         _format_number(session.get("early_gate_denial_rate"), "%.2f"),
         _format_number(session.get("late_gate_denial_rate"), "%.2f"),
@@ -959,9 +995,9 @@ def _verified_cells(name: str, total: dict) -> list:
     verified = total["verified"]
     return [
         name,
-        str(_count(verified, "helped")),
-        str(_count(verified, "hurt")),
-        str(_count(verified, "neutral")),
+        str(_count_or_zero(verified, "helped")),
+        str(_count_or_zero(verified, "hurt")),
+        str(_count_or_zero(verified, "neutral")),
         _format_counts(verified.get("restriction_counts")),
         _format_counts(verified.get("friction_kind_counts")),
         ", ".join(sorted(verified.get("evidence_ids") or ())) or "-",
@@ -973,7 +1009,7 @@ def _subjective_cells(name: str, total: dict) -> list:
     subjective = total["subjective"]
     return [
         name,
-        str(_count(subjective, "count")),
+        str(_count_or_zero(subjective, "count")),
         _format_counts(subjective.get("restriction_counts")),
         _format_counts(subjective.get("friction_kind_counts")),
     ]
@@ -1025,7 +1061,7 @@ def render_telemetry(merged: dict) -> str:
 
 
 def _telemetry_panel(pairs) -> tuple:
-    """Return the telemetry panel fragment and its D15 item count (rows)."""
+    """Return the telemetry panel fragment and its item count (rows)."""
     merged = merge_telemetry(pairs)
     return render_telemetry(merged), len(merged["sessions"])
 
@@ -1033,7 +1069,7 @@ def _telemetry_panel(pairs) -> tuple:
 def render_panels(status, eval_pairs, telemetry_pairs) -> tuple:
     """Return (body, sections) for status, then eval, then telemetry panels.
 
-    body is the HTML fragment; sections maps each panel rendered to its D15
+    body is the HTML fragment; sections maps each panel rendered to its
     item count, computed by the same builder that renders the panel.
     """
     parts, sections = [], {}
@@ -1144,40 +1180,6 @@ def write_output(path: str, text: str) -> None:
         os.makedirs(folder, exist_ok=True)
     with open(path, "wb") as handle:
         handle.write(text.encode("ascii"))
-
-
-def _is_same_file(out_info, path: str) -> bool:
-    """Return True when path names the file that out_info describes."""
-    try:
-        info = os.stat(path)
-    except OSError:
-        return False
-    return info.st_dev == out_info.st_dev and info.st_ino == out_info.st_ino
-
-
-def check_out_target(out: str, inputs) -> None:
-    """Raise InputError when out is not a regular file or is an input.
-
-    Only stat is used, so a FIFO or device at out is never opened. A path
-    that does not exist yet is accepted; the write step reports its errors.
-    """
-    try:
-        out_info = os.stat(out)
-    except OSError:
-        return
-    if not stat.S_ISREG(out_info.st_mode):
-        raise InputError("--out is not a regular file: %s" % ascii(out))
-    for path in inputs:
-        if _is_same_file(out_info, path):
-            raise InputError(
-                "--out is the same file as input %s" % ascii(path)
-            )
-
-
-def _input_paths(args) -> list:
-    """Return every input path named on the command line, in order."""
-    paths = [] if args.status is None else [args.status]
-    return paths + list(args.eval_report or ()) + list(args.telemetry or ())
 
 
 def _status_title(status) -> str:

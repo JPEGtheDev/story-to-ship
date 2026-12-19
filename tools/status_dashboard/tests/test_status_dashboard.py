@@ -2126,6 +2126,34 @@ class WrapperScriptTest(unittest.TestCase):
                 )
                 self._assert_page_written(result, out)
 
+            with self.subTest(case="chained symlinks"):
+                # The first link is relative and points into a folder with
+                # a space; the second link is absolute and points at the
+                # real wrapper. Both hops must be followed.
+                status, out = self._new_case(scratch, "chained")
+                absolute_folder = os.path.join(scratch, "ln dir")
+                relative_folder = os.path.join(scratch, "rl")
+                os.mkdir(absolute_folder)
+                os.mkdir(relative_folder)
+                absolute_link = os.path.join(absolute_folder, "l.sh")
+                os.symlink(self.WRAPPER, absolute_link)
+                relative_link = os.path.join(relative_folder, "r.sh")
+                os.symlink("../ln dir/l.sh", relative_link)
+                run_cwd = os.path.join(scratch, "chain cwd")
+                os.mkdir(run_cwd)
+                result = self._run_process(
+                    [
+                        "sh",
+                        relative_link,
+                        "--status",
+                        status,
+                        "--out",
+                        out,
+                    ],
+                    cwd=run_cwd,
+                )
+                self._assert_page_written(result, out)
+
             with self.subTest(case="path with spaces and non-ASCII folder"):
                 copy_base = os.path.join(
                     self._scratch_parent(), "wrapper copy"

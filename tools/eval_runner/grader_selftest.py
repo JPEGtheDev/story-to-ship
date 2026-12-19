@@ -130,6 +130,20 @@ def _is_dir(path: Path) -> bool:
     return stat.S_ISDIR(st.st_mode)
 
 
+def _is_file(path: Path) -> bool:
+    """Return True when path is a regular file, reporting other OSError values to the caller.
+
+    Same reason as _is_dir: Python 3.14 pathlib returns False for every OSError
+    from is_file(), so the check uses os.stat() and lets errors such as EACCES
+    or ENAMETOOLONG propagate.
+    """
+    try:
+        st = os.stat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return stat.S_ISREG(st.st_mode)
+
+
 def default_eval_dir() -> Path:
     """Return the repository evals directory, found from this module's location."""
     return Path(os.path.abspath(__file__)).parents[2] / "evals"
@@ -176,10 +190,10 @@ def _pairs_in_graders(graders_dir: Path) -> tuple[list[Target], list[str]]:
     targets: list[Target] = []
     errors: list[str] = []
     for fixture in sorted(graders_dir.iterdir()):
-        if not fixture.name.endswith(FIXTURE_SUFFIX) or not fixture.is_file():
+        if not fixture.name.endswith(FIXTURE_SUFFIX) or not _is_file(fixture):
             continue
         grader = _grader_beside(fixture)
-        if grader.is_file():
+        if _is_file(grader):
             targets.append(Target(grader, fixture))
         else:
             errors.append(f"{fixture}: fixture has no grader {grader.name}")

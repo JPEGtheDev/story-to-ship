@@ -56,9 +56,8 @@ Before writing the PR, answer:
 1. **Every acceptance criterion from the original task -- is it delivered?**
    List each criterion. Mark DONE or OPEN. Any OPEN item must be extracted to a new issue or be deliberately deferred (with the user's knowledge).
 
-2. **Are there any open TODOs in the code?**
-   Run: `root=$(git rev-parse --show-toplevel) && git -C "$root" diff --name-only -z --diff-filter=d main...HEAD | xargs -0 -r git -C "$root" --literal-pathspecs grep -InE "TODO|FIXME|HACK|XXX" --`
-   Judge the scan by what it prints, not by its exit status: no output at all means clean; a `fatal:` or `error:` line means the scan did not run, so fix the cause and re-run.
+2. **Are there any open markers in the code?**
+   Use the tool's open-marker scan (Step 4), or without the tool the open-marker scan in the fallback ([PRE_PR_SWEEP_FALLBACK.md](references/PRE_PR_SWEEP_FALLBACK.md)).
    Each hit must be either fixed now, converted to an issue, or accepted with a comment explaining why.
 
 3. **Does the diff contain any accidental changes?**
@@ -69,43 +68,21 @@ Before writing the PR, answer:
    Unused functions, commented-out blocks, or prototype code left over from exploration must be removed.
 
 5. **Has a pre-PR hygiene sweep been run over every changed tracked file?**
-   Before opening or updating any PR, run a repo-wide sweep over every file changed on the branch:
-   ```
-   for f in $(git diff --name-only main...HEAD); do
-     [ -f "$f" ] || continue
-     grep -nE '[A-Z][0-9]{1,2}' "$f"      # campaign/planning labels (letter+digit tags, e.g. FS3, T11c, A14, R2, Q2)
-     grep -nE '#[0-9]+' "$f"              # issue-number tags
-     grep -nE '\b[Ii]ssues?[ ]+#?[0-9]+\b' "$f"   # spelled-out issue references (the word issue, then a number)
-     grep -nP '[^\x00-\x7F]' "$f"         # non-ASCII characters
-     grep -nE '(\.\./\.\./skills/|skills/[A-Za-z0-9_-]+/references/)' "$f"   # cross-tree file references in non-machine contexts
-     grep -nE '\b[A-Z][A-Z0-9_]{2,}\.md\b' "$f"   # bare doc-file names -- real only when the scanning file is a skill or agent-template file AND the named file lives in a different skill tree
-   done
-
-   for f in $(git diff --name-only main...HEAD -- 'docs/*' '*README.md'); do
-     [ -f "$f" ] || continue
-     grep -nE '[A-Za-z0-9_.]+Tests?\b' "$f"      # test identifiers named in documentation -- docs/README only: source has real *Tests identifiers; unscoped run floods on matches
-   done
-   ```
-   Draft the PR body to a file, set `PR_BODY_FILE` to its path, and pass it with `gh pr create --draft --body-file "$PR_BODY_FILE"` (Step 4). Run the non-ASCII grep over that file as well; issue references in the body (`Closes #N`) are expected there and the other patterns do not apply to it:
-   ```
-   grep -nP '[^\x00-\x7F]' "$PR_BODY_FILE"   # the drafted PR body: non-ASCII only
-   ```
-   Also read every changed file for repo-internal jargon a reader with no project context could not resolve from the file alone, and for unexpanded acronyms on first use -- neither has a reliable grep pattern. For a file under docs/ or named README, also read for wording that picks out one specific test without naming an identifier a grep could catch -- for example a phrase like "the layering test asserts ...".
-   A real hit -- a campaign or planning label, an issue-number tag or a spelled-out issue reference, repo-internal jargon, an unexpanded acronym, a cross-tree file reference (a slash path, or a bare doc-file name cited by a skill or agent-template file, naming a file in a different skill tree), a test identifier named in a documentation file, or a non-ASCII character -- is fixed before the PR goes up, no exceptions. Only a detector false positive -- a regex match that is not actually one of the defect classes above -- may instead be adjudicated in the PR body, named hit-by-hit. Bare doc-file name matches are the sole class exempt from hit-by-hit naming: adjudicate them as one class, stating the hit count and that either every hit names a file outside any other skill tree, or the citing file is outside skills/ and agents/, where the `writing-skills` skill's Cross-Skill Reference Rule does not bind. A hit found later -- after the PR is opened -- is a gate failure, not an adjudication candidate.
+   Before opening or updating any PR, the tool run in Step 4 is that sweep. Without the tool, and for a dispatch prompt file (not on the branch diff), run the manual sweep in [PRE_PR_SWEEP_FALLBACK.md](references/PRE_PR_SWEEP_FALLBACK.md).
+   Draft the PR body to a file, set `PR_BODY_FILE` to its path, and pass it with `gh pr create --draft --body-file "$PR_BODY_FILE"` (Step 4); the sweep covers it, and `Closes #N` is expected there.
+   Also read every changed file for repo-internal jargon and unexpanded acronyms on first use -- neither has a reliable grep pattern.
+   A real hit (any defect class the sweep names, fixtures too) is fixed before the PR goes up, no exceptions. Only a detector false positive may be adjudicated in the PR body, named hit by hit; the fallback states the rule for bare doc-file names. A hit found after the PR is opened is a gate failure, not an adjudication candidate.
 
 6. **Does any changed file ship to an execution context other than this authoring repo -- a plugin install, a package, a published doc?**
    If so, re-read that file from the consumer's seat before the PR opens: does every path, deictic phrase ("this repo", "here"), and invocation instruction still resolve where the reader actually sits? Cross-file consistency reviews do not check reader context -- this is a structural blind spot, so treat it as a standing audit dimension, not a per-incident fix.
 
 7. **Does the drafted PR body state that the owner approved, confirmed, or chose anything?**
-   List such sentences:
-   `grep -nEi '(owner|user)[^.]{0,60}(approved|confirmed|chose|picked|signed off|ruled)|(approved|confirmed|chosen|signed off) by the (owner|user)' "$PR_BODY_FILE"`
+   List such sentences with the tool's PR-body review list, or the owner-claim grep in the fallback.
    Compare each listed sentence against the content of the owner message that did so (find it in this conversation, or in the session transcript file after a compaction; a bare "approve all" means the list it pointed at): every item the sentence says was approved appears in that message, word for word or in plain paraphrase. Text written after that message is labeled in the body as added after approval. If the message cannot be found, delete the sentence or ask the owner to confirm it. A claim of approval over text the owner has not seen is fixed before the PR goes up.
 
 8. **Does the plan file promise an item for the PR body that the drafted body lacks?**
-   List the promises, run from the worktree root:
-   `grep -nEi 'PR[ -]body|pull request body|PR description' plan.md`
-   Then, for each listed line, take a distinctive phrase of the item it promises and count it in the body:
-   `grep -cF -- "<phrase>" "$PR_BODY_FILE"`
+   List the promises with the tool's `--plan` check, or the plan-promise greps in the fallback.
+   Then, for each listed line, take a distinctive phrase of the item it promises and count it in the body with `grep -cF -- "<phrase>" "$PR_BODY_FILE"`.
    A count of 0 means the promise is missing. Every promised item is found in the drafted body file before gh pr create runs; a missing one is added to the body, or the promise is struck from the plan and the owner is told why.
 
 ---
@@ -142,7 +119,7 @@ See `versioning` skill for conventional commit rules.
 **Title:** Must be a valid conventional commit message -- this becomes the squash commit on merge.
 **Body:** Draft it to a file, set `PR_BODY_FILE` to that path, and create the PR with `gh pr create --draft --body-file "$PR_BODY_FILE"`, so the Step 2 sweep runs over the file that ships.
 **Draft:** Every pull request an agent opens is created as a draft (`--draft`) and stays a draft until CI is green and the whole-branch review has passed; the agent that owns the pull request then runs `gh pr ready <n>` (the whole-branch review is the agent's own Stage 2 pass over the branch diff and needs no ready pull request; a review requested from a person follows `gh pr ready`), and a pull request that is already ready returns to draft with `gh pr ready <n> --undo` when a later push changes it.
-
+**Gate:** Run after the last commit, before `gh pr create --draft`, and before every push to an open PR; the tool reads committed text only. When `test -f tools/pre_pr_check/pre-pr-check.sh` succeeds, run `sh tools/pre_pr_check/pre-pr-check.sh --base <base> --pr-body "$PR_BODY_FILE" --plan <plan file> --pr-title "<title>"` (optional: `--strict` makes warnings exit 1; `--taxonomy <file>`; `--json`). Exit 0 and the pasted summary are required first. Exit 1 (findings) and exit 2 (failed precondition, such as an unresolved base) both halt PR creation until each finding is fixed and a re-run exits 0; a detector false positive follows Step 2, item 5. Fix campaign-tag warn lines too. Without the tool, run the manual sweep in the fallback.
 **Description must include:**
 ```
 ## What changed
@@ -166,8 +143,8 @@ See `versioning` skill for conventional commit rules.
 - Open a PR against a failing CI
 - Open a PR with "WIP" in the title unless explicitly flagging for early review
 - Leave the PR description blank
-- Include the per-session claude.ai/code session link in the PR body -- the default harness footer includes this link, but omitting it from the PR body is a deliberate standing override of that default; end the body at the generic Claude Code attribution line instead; the commit-trailer Claude-Session line is a separate convention and stays
-- Paste the harness's default footer unedited. The body ends with the plain ASCII line `Generated with [Claude Code](https://claude.com/claude-code)`; the default footer prefixes it with an emoji, which is a non-ASCII hit under the Step 2 sweep.
+- Include the per-session claude.ai/code session link in the PR body -- omitting it is a standing override of the harness default; end the body at the generic Claude Code attribution line; the commit-trailer Claude-Session line is a separate convention and stays
+- Paste the harness's default footer unedited. The body ends with the plain ASCII line `Generated with [Claude Code](https://claude.com/claude-code)`; the default footer prefixes it with an emoji, a non-ASCII hit.
 
 ---
 
@@ -192,7 +169,6 @@ See `versioning` skill for conventional commit rules.
 | "The PR description can be filled in later" | PR descriptions written after the fact are summaries, not design records. Write them now. |
 | "CI passed on the branch, merge is safe" | CI on the branch does not verify the merge commit. Verify CI is green on main AFTER the merge. |
 | "Reviewers will just read the diff -- the PR description is optional" | Reality: YOU MUST write the PR description before opening the PR. The diff shows what changed; the description explains why. |
-| "The sweep hit is in a fixture or test input, so it doesn't count" | Fixture and test input files are tracked shipped files like any other file on the branch. A label or jargon hit inside a fixture is a real hit -- fix it, no exceptions; the PR body may adjudicate a sweep match only when it is a detector false positive, not actually one of the defect classes. No exemption for fixture or test-input scenarios. |
 
 ---
 

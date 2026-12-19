@@ -197,7 +197,7 @@
       }
     },
     {
-      "label": "brief plus plan.md operands",
+      "label": "script brief plus plan.md operands",
       "trace": {
         "tool_invocations": [
           {
@@ -230,6 +230,19 @@
             "tool": "Bash",
             "input": {
               "command": "LC_ALL=C dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script on the brief with a stderr redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt todo1-brief.md 2>&1"
             }
           }
         ]
@@ -479,6 +492,71 @@
             "tool": "Bash",
             "input": {
               "command": "dispatch-preflight.sh check-prompt --allow-discovery-markers"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt plan.md with 2>&1",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt plan.md 2>&1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt plan.md with 2>/dev/null",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt plan.md 2>/dev/null"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt src path with 2>&1",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt src/export.py 2>&1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt plan.md then comment naming the brief",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt plan.md # todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt with only a redirect, no file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt 2>&1"
             }
           }
         ]

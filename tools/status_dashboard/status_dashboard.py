@@ -170,9 +170,9 @@ def safe_link(url) -> str | None:
     return None
 
 
-def to_ascii(html: str) -> str:
-    """Return html with every non-ASCII character as a numeric entity."""
-    return html.encode("ascii", "xmlcharrefreplace").decode("ascii")
+def to_ascii(text: str) -> str:
+    """Return text with every non-ASCII character as a numeric entity."""
+    return text.encode("ascii", "xmlcharrefreplace").decode("ascii")
 
 
 def main(argv, stdout=None, stderr=None) -> int:

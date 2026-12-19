@@ -1042,6 +1042,12 @@ async function executeToolAfter(runtime: SessionRuntime, arg: unknown): Promise<
   try {
     const obj = asRecord(arg)
     const sessionID = extractSessionIDFromArg(arg)
+    if (obj.status === "error") {
+      if (isValidSessionID(sessionID) && typeof obj.tool === "string") {
+        env.debugLog("tool_error", { sessionID, tool: obj.tool })
+      }
+      return
+    }
     if (
       obj.tool !== "skill" ||
       obj.status !== "completed" ||

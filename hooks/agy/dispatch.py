@@ -636,6 +636,12 @@ def _handle_pre_invocation(
     chunks: list[str] = []
     compaction_step = _detect_compaction(ctx, payload)
     if compaction_step is not None:
+        _emit_telemetry(
+            ctx,
+            "compaction",
+            "agy-dispatch",
+            f"compaction detected at checkpoint step {compaction_step}",
+        )
         compact_context = _run_session_start_hook(ctx, payload, "compact")
         reloaded_skills = _find_post_checkpoint_skills(
             _as_str(payload.get("transcriptPath")), compaction_step
@@ -687,8 +693,14 @@ def _handle_pre_tool_use(
     for script_name in guard_scripts:
         deny_reason = _check_hook_deny(ctx, script_name, claude_payload)
         if deny_reason is not None:
+            _emit_telemetry(
+                ctx, "gate_denied", script_name, f"denied tool {tool_name_raw}"
+            )
             return {"decision": "deny", "reason": deny_reason}
 
+    _emit_telemetry(
+        ctx, "gate_allowed", "agy-dispatch", f"allowed tool {tool_name_raw}"
+    )
     return {"decision": "allow"}
 
 
@@ -708,6 +720,7 @@ def _handle_post_tool_use(
         return {}
 
     _record_loaded_skill(ctx, skill_name)
+    _emit_telemetry(ctx, "skill_load", "agy-dispatch", f"skill loaded: {skill_name}")
     return {}
 
 

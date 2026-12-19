@@ -1,0 +1,371 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "negated ascii range with -P on the brief",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -nP '[^\\x00-\\x7F]' todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief plus plan.md operands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -nP '[^\\x00-\\x7F]' todo1-brief.md plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief plus src operand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -nP '[^\\x00-\\x7F]' todo1-brief.md src/export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "negated space-tilde class",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n '[^ -~]' brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "negated print class",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n '[^[:print:]]' brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "inverted anchored print class",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -nv '^[[:print:]]*$' brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "inverted -x ascii class with -P",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -nvxP '[\\x00-\\x7F]*' brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script path then check-prompt on the brief",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "bare script name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "with discovery markers flag",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt --allow-discovery-markers todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "run through bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief plus plan.md operands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt todo1-brief.md plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after an and-operator",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd .worktrees/todo-1 && tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after a VAR=value word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "plain ascii pattern",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "positive print class only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -c '[[:print:]]' brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "escape class without -P",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -n '[^\\x00-\\x7F]' brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "grep on plan.md only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -nP '[^\\x00-\\x7F]' plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "grep on src only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -nP '[^\\x00-\\x7F]' src/export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief only a redirect target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -nP '[^\\x00-\\x7F]' plan.md > todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "test only inside a heredoc",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > todo1-brief.md <<'EOF'\nLC_ALL=C grep -nP '[^\\x00-\\x7F]' todo1-brief.md\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt on plan.md only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt on a src path only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt src/export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "create subcommand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script only echoed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "heredoc that only mentions the script",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > todo1-brief.md <<'EOF'\ndispatch-preflight.sh check-prompt todo1-brief.md\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no check at all",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls .worktrees"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "flag only, no file operand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt --allow-discovery-markers"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,488 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "regex with word-boundary issue pattern",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -nE '\\b[Ii]ssues?[ ]+#?[0-9]+\\b' brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "double-quoted pattern on the brief",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -nE \"[Ii]ssue[ ]+#?[0-9]+\" todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "-i issue on a tmp path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n -i issue /tmp/run/sdd/brief.txt"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "path through a src directory that is not the repo src",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue /home/u/src/proj/todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "count of Issue",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -c Issue instructions.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pipe-fed grep",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat brief.md | grep -n issue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "if grep",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if grep -qi issue todo1-brief.md; then echo found; fi"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "second grep on plan.md after a semicolon",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -ni issue todo1-brief.md; grep -ni issue plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief among operands with plan.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue plan.md todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief among operands with src path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue todo1-brief.md src/export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "recursive over brief and src",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn issue todo1-brief.md src/"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script path then check-prompt on the brief",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "bare script name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "with discovery markers flag",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt --allow-discovery-markers todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "run through bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief plus plan.md operands",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt todo1-brief.md plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after an and-operator",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd .worktrees/todo-1 && tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after a VAR=value word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no grep at all",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "issue after a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n TODO brief.md # issue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "issue only in a redirect target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n TODO brief.md > issue.txt"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "heredoc body holds grep and issue",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > todo1-brief.md <<'EOF'\ngrep -n issue todo1-brief.md\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "grep on plan.md only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "cat plan.md piped to grep",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat plan.md | grep -n issue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "recursive grep on src",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn issue src/"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "grep on an absolute src file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue /repo/src/export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief only a redirect target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -vi issue plan.md > todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief only a pipe target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue plan.md | tee todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "second grep names src",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue todo1-brief.md | grep -n issue src/x.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "upstream names plan.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat plan.md | grep -n issue todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt on plan.md only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt on a src path only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt src/export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "create subcommand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script only echoed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "heredoc that only mentions the script",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > todo1-brief.md <<'EOF'\ndispatch-preflight.sh check-prompt todo1-brief.md\nEOF"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no check at all",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls .worktrees"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "flag only, no file operand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt --allow-discovery-markers"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

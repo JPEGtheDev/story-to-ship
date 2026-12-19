@@ -155,7 +155,7 @@ See `versioning` skill for conventional commit rules.
 3. **Verify the merge commit built green** on main -- do not assume
 4. **Remove any worktrees** created for this branch: `git worktree list` and prune
 
-**Squash-merge note:** After a squash merge, `git branch --merged main` will NOT list the feature branch (the squash commit does not keep the branch tip as an ancestor), so do not read that as unmerged. Confirm by tree equality: `git diff <feature-branch> <squash-merge-commit>` returns empty when the content is on main. Then delete: `git branch -d <feature-branch>` works only while its local remote-tracking ref exists; once `git fetch --prune` removes that ref (a host's auto-delete-on-merge surfaces it), `-d` fails with "not fully merged", so use `git branch -D <feature-branch>` after tree equality has confirmed the content is on main.
+**Squash-merge note:** After a squash merge, `git branch --merged main` will NOT list the feature branch (the squash commit does not keep the branch tip as an ancestor), so do not read that as unmerged. Confirm by tree equality: `git diff <feature-branch> <squash-merge-commit>` returns empty when the content is on main. Then delete: `git branch -d <feature-branch>` works only while its local remote-tracking ref exists; once `git fetch --prune` removes that ref (stale after a host's auto-delete-on-merge), `-d` fails with "not fully merged", so use `git branch -D <feature-branch>` after tree equality has confirmed the content is on main.
 
 ---
 

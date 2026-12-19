@@ -12,6 +12,15 @@ TASK_NOTIFICATION_PREFIX = "<task-notification>"
 LAUNCH_ACKNOWLEDGMENT_PREFIX = "Async agent launched successfully"
 RESUME_HOOK_NAME = "SessionStart:resume"
 TOOL_USE_ID_TAG_PATTERN = re.compile(r"<tool-use-id>(.*?)</tool-use-id>", re.DOTALL)
+TOOL_ERROR_EVENT = "tool.error"
+REJECT_DECISION = "reject"
+HOOK_DENIAL_PATTERN = re.compile(r"PreToolUse:[^ ]+ hook error:")
+DENIAL_TEXT_PREFIXES = (
+    "Permission for this action was denied",
+    "Permission for this command was denied",
+    "The user doesn't want to proceed with this tool use",
+    "[Tool call interrupted:",
+)
 
 
 def truncate(text, max_text):
@@ -28,10 +37,27 @@ def flatten_tool_result_content(content):
         return content
     if isinstance(content, list):
         text_blocks = [
-            block.get("text", "") for block in content if block.get("type") == "text"
+            block.get("text", "")
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
         ]
         return "\n".join(text_blocks)
     return ""
+
+
+def is_denial_text(text):
+    if HOOK_DENIAL_PATTERN.match(text):
+        return True
+    return text.startswith(DENIAL_TEXT_PREFIXES)
+
+
+def is_denial_record(record, flattened_text):
+    if record.get("toolDenialKind") is not None:
+        return True
+    decision = record.get("permissionDecision")
+    if isinstance(decision, dict) and decision.get("decision") == REJECT_DECISION:
+        return True
+    return is_denial_text(flattened_text)
 
 
 def convert_user_string_content(text, ts, max_text):
@@ -47,29 +73,49 @@ def convert_user_string_content(text, ts, max_text):
     return [event]
 
 
-def convert_user_list_content(blocks, ts, max_text, agent_tool_use_ids):
+def convert_tool_result_block(block, record, max_text, agent_tool_use_ids, tool_names):
+    ts = record.get("timestamp")
+    tool_use_id = block.get("tool_use_id")
+    flattened_text = flatten_tool_result_content(block.get("content"))
     events = []
-    for block in blocks:
-        if block.get("type") != "tool_result":
-            continue
-        tool_use_id = block.get("tool_use_id")
-        if tool_use_id not in agent_tool_use_ids:
-            continue
-        flattened_text = flatten_tool_result_content(block.get("content"))
-        if flattened_text.startswith(LAUNCH_ACKNOWLEDGMENT_PREFIX):
-            continue
+    if block.get("is_error") is True and not is_denial_record(record, flattened_text):
         events.append(
             {
                 "ts": ts,
-                "event": "subagent.completed",
+                "event": TOOL_ERROR_EVENT,
                 "tool_use_id": tool_use_id,
-                "text": truncate(flattened_text, max_text),
+                "tool": tool_names.get(tool_use_id),
             }
+        )
+    if tool_use_id not in agent_tool_use_ids:
+        return events
+    if flattened_text.startswith(LAUNCH_ACKNOWLEDGMENT_PREFIX):
+        return events
+    events.append(
+        {
+            "ts": ts,
+            "event": "subagent.completed",
+            "tool_use_id": tool_use_id,
+            "text": truncate(flattened_text, max_text),
+        }
+    )
+    return events
+
+
+def convert_user_list_content(blocks, record, max_text, agent_tool_use_ids, tool_names):
+    events = []
+    for block in blocks:
+        if not isinstance(block, dict) or block.get("type") != "tool_result":
+            continue
+        events.extend(
+            convert_tool_result_block(
+                block, record, max_text, agent_tool_use_ids, tool_names
+            )
         )
     return events
 
 
-def convert_user_record(record, max_text, agent_tool_use_ids):
+def convert_user_record(record, max_text, agent_tool_use_ids, tool_names):
     if record.get("isCompactSummary"):
         return []
     ts = record.get("timestamp")
@@ -77,7 +123,9 @@ def convert_user_record(record, max_text, agent_tool_use_ids):
     if isinstance(content, str):
         return convert_user_string_content(content, ts, max_text)
     if isinstance(content, list):
-        return convert_user_list_content(content, ts, max_text, agent_tool_use_ids)
+        return convert_user_list_content(
+            content, record, max_text, agent_tool_use_ids, tool_names
+        )
     return []
 
 
@@ -102,7 +150,7 @@ def convert_tool_use_block(block, ts, agent_tool_use_ids):
     return None
 
 
-def convert_assistant_record(record, max_text, agent_tool_use_ids):
+def convert_assistant_record(record, max_text, agent_tool_use_ids, tool_names):
     ts = record.get("timestamp")
     model = record.get("message", {}).get("model")
     content = record.get("message", {}).get("content")
@@ -121,6 +169,7 @@ def convert_assistant_record(record, max_text, agent_tool_use_ids):
                 }
             )
         elif block_type == "tool_use":
+            tool_names[block.get("id")] = block.get("name")
             event = convert_tool_use_block(block, ts, agent_tool_use_ids)
             if event is not None:
                 events.append(event)
@@ -146,12 +195,16 @@ def is_resume_attachment(record):
     return record.get("attachment", {}).get("hookName") == RESUME_HOOK_NAME
 
 
-def convert_typed_record(record, max_text, agent_tool_use_ids):
+def convert_typed_record(record, max_text, agent_tool_use_ids, tool_names):
     record_type = record.get("type")
     if record_type == "user":
-        return convert_user_record(record, max_text, agent_tool_use_ids)
+        return convert_user_record(
+            record, max_text, agent_tool_use_ids, tool_names
+        )
     if record_type == "assistant":
-        return convert_assistant_record(record, max_text, agent_tool_use_ids)
+        return convert_assistant_record(
+            record, max_text, agent_tool_use_ids, tool_names
+        )
     if record_type == "system":
         return convert_system_record(record)
     return []
@@ -160,9 +213,12 @@ def convert_typed_record(record, max_text, agent_tool_use_ids):
 def convert_records(records, max_text=DEFAULT_MAX_TEXT):
     events = []
     agent_tool_use_ids = set()
+    tool_names = {}
     previous_was_resume = False
     for record in records:
-        events.extend(convert_typed_record(record, max_text, agent_tool_use_ids))
+        events.extend(
+            convert_typed_record(record, max_text, agent_tool_use_ids, tool_names)
+        )
         is_resume = is_resume_attachment(record)
         if is_resume and not previous_was_resume:
             events.append({"ts": record.get("timestamp"), "event": "session.resumed"})

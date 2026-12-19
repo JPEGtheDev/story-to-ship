@@ -1305,13 +1305,15 @@ test_check_prompt() {
 
   # Every other numbered label still hits, one line per input line.
   f="$dir/label-other-pos.md"
-  printf '%s\n' "Stage 0" "Stage 3" "Stage 10" "Stage 12" "Stage 01" "Task 1" "Phase 2" >"$f"
+  printf '%s\n' "Stage 0" "Stage 3" "Stage 10" "Stage 11" "Stage 12" "Stage 21" \
+    "Stage 01" "Stage 1 and Stage 3" "Task 1" "Phase 2" >"$f"
   run_script check-prompt "$f"
   assert_status "numbered-label other labels: exit status" 1
   assert_stdout_equals "numbered-label other labels: stdout" \
     "$(printf '%s\n' "$f:1: numbered-label" "$f:2: numbered-label" \
       "$f:3: numbered-label" "$f:4: numbered-label" "$f:5: numbered-label" \
-      "$f:6: numbered-label" "$f:7: numbered-label" "7 hits")"
+      "$f:6: numbered-label" "$f:7: numbered-label" "$f:8: numbered-label" \
+      "$f:9: numbered-label" "$f:10: numbered-label" "10 hits")"
   assert_stderr_empty "numbered-label other labels: stderr"
 
   # Cross-tree path: the ../../skills/ form and the skills/<name>/references/ form.
@@ -1467,7 +1469,6 @@ test_check_prompt() {
     "../../skills/other/SKILL.md" \
     "$disc_path skills/foo/references/bar.md" \
     "../../$disc_path" \
-    "x/$disc_path" \
     "${disc_path}x" \
     "$disc_path.bak" \
     "$disc_path/x" >"$ft"
@@ -1482,8 +1483,82 @@ test_check_prompt() {
       "$ft:5: cross-tree-path" \
       "$ft:6: cross-tree-path" \
       "$ft:7: cross-tree-path" \
-      "$ft:8: cross-tree-path" \
-      "8 hits")"
+      "7 hits")"
+
+  # A non-dot prefix segment before the exact path is allowed under the flag.
+  # The worktree-rooted form is the one Discovery briefs write.
+  local rooted="/home/example/projects/story-to-ship/.worktrees/amigo-x/$disc_path"
+
+  ft="$dir/ft-allowed-prefix.md"
+  printf '%s\n' \
+    "$rooted" \
+    "- $rooted" \
+    "Read $rooted." \
+    "\`$rooted\`," \
+    ".claude/$disc_path" \
+    "x/$disc_path" \
+    "./$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "prefixed discovery path with flag: exit status" 0
+  assert_stdout_equals "prefixed discovery path with flag: stdout" "0 hits"
+  assert_stderr_empty "prefixed discovery path with flag: stderr"
+  run_script check-prompt "$ft"
+  assert_status "prefixed discovery path without flag: exit status" 1
+  assert_stdout_equals "prefixed discovery path without flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "$ft:4: cross-tree-path" \
+      "$ft:5: cross-tree-path" \
+      "$ft:6: cross-tree-path" \
+      "$ft:7: cross-tree-path" \
+      "7 hits")"
+
+  # A parent-directory segment before the path is never stripped.
+  ft="$dir/ft-flagged-parent.md"
+  printf '%s\n' \
+    "../../$disc_path" \
+    "/r/x/../../$disc_path" \
+    "x/../$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "parent segment prefix with flag: exit status" 1
+  assert_stdout_equals "parent segment prefix with flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "3 hits")"
+  run_script check-prompt "$ft"
+  assert_status "parent segment prefix without flag: exit status" 1
+  assert_stdout_equals "parent segment prefix without flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "3 hits")"
+
+  # A rooted path does not hide another cross-tree path on the same line,
+  # nor a prefix that itself names a cross-tree path.
+  ft="$dir/ft-flagged-rooted.md"
+  printf '%s\n' \
+    "$rooted skills/foo/references/bar.md" \
+    "/r/skills/foo/references/$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "rooted path with other cross-tree path: exit status" 1
+  assert_stdout_equals "rooted path with other cross-tree path: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "2 hits")"
+
+  # A non-ASCII directory name in the rooted path: only the non-ascii class hits.
+  ft="$dir/ft-rooted-non-ascii.md"
+  printf '/home/example/projects/story-to-ship/.worktrees/\303\251-x/%s\n' "$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "rooted non-ASCII path with flag: exit status" 1
+  assert_stdout_equals "rooted non-ASCII path with flag: stdout" \
+    "$(printf '%s\n' "$ft:1: non-ascii" "1 hits")"
 
   ft="$dir/ft-allowed-punctuation.md"
   printf '%s\n' \
@@ -1506,7 +1581,6 @@ test_check_prompt() {
     "$disc_path+x" \
     "@$disc_path" \
     "$disc_path%20" \
-    "./$disc_path" \
     "]$disc_path" \
     "x]$disc_path" >"$ft"
   run_script check-prompt --allow-discovery-markers "$ft"
@@ -1521,8 +1595,7 @@ test_check_prompt() {
       "$ft:6: cross-tree-path" \
       "$ft:7: cross-tree-path" \
       "$ft:8: cross-tree-path" \
-      "$ft:9: cross-tree-path" \
-      "9 hits")"
+      "8 hits")"
 
   ft="$dir/ft-marker-and-labels.md"
   printf '%s\n' \

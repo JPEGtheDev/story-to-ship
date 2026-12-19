@@ -117,8 +117,8 @@ def _make_event(
     mapping: Mapping,
     line_no: int,
 ) -> dict:
-    kind, source, detail = mapping
-    detail = error_text(detail)[:_DETAIL_MAX]
+    kind, source, raw_detail = mapping
+    detail = error_text(raw_detail)[:_DETAIL_MAX]
     return {
         "event_id": make_event_id(
             harness, session, ts, kind, source, detail, line_no
@@ -211,13 +211,14 @@ def _warn(path: str, line_no: int, reason: str) -> None:
     )
 
 
-def _emit(data: bytes, out_path: str | None) -> None:
+def _emit(text: str, out_path: str | None) -> None:
+    """Write ASCII text to stdout, or overwrite out_path with it."""
     if out_path is None:
-        sys.stdout.write(data.decode("ascii"))
+        sys.stdout.write(text)
         return
     try:
         with open(out_path, "wb") as handle:
-            handle.write(data)
+            handle.write(text.encode("ascii"))
     except OSError:
         raise InputError(f"{out_path}: cannot write file") from None
 
@@ -239,6 +240,6 @@ def run(args: argparse.Namespace) -> int:
             continue
         if args.session_id is None or event["session_id"] == args.session_id:
             events.append(event)
-    data = "".join(canonical(event) + "\n" for event in events)
-    _emit(data.encode("ascii"), args.out)
+    text = "".join(canonical(event) + "\n" for event in events)
+    _emit(text, args.out)
     return 0

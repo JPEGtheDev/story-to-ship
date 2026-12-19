@@ -1,0 +1,244 @@
+"""The ingest subcommand: opencode and agy logs to events (stdlib only)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Callable
+
+from ft_schema import (
+    SCHEMA_VERSION,
+    InputError,
+    error_text,
+    make_event_id,
+    parse_ts,
+    validate_event,
+)
+
+PROG = "friction-telemetry"
+SOURCES = ("opencode", "agy")
+_BOM = b"\xef\xbb\xbf"
+_DETAIL_MAX = 200
+_OPENCODE_HARNESS = "opencode"
+_OPENCODE_SOURCE = "opencode-plugin"
+_UNMAPPED_EVENTS = frozenset(
+    (
+        "compaction_deduped",
+        "compaction_skipped_subagent",
+        "prompt_skipped_subagent",
+        "tool_after_skipped_subagent",
+        "setup",
+        "idle",
+        "shutdown",
+    )
+)
+
+# A mapper returns (kind, source, detail), or None when the record
+# records no event.
+Mapping = tuple[str, str, str]
+
+
+class _Skip(Exception):
+    """A line that is skipped with a warning; str(exc) is the reason."""
+
+
+def add_parser(subparsers) -> argparse.ArgumentParser:
+    sub = subparsers.add_parser(
+        "ingest", help="convert opencode or agy logs to events"
+    )
+    sub.add_argument("--source", required=True, choices=SOURCES)
+    sub.add_argument("--input", required=True)
+    sub.add_argument("--out", default=None)
+    sub.add_argument("--session-id", default=None)
+    return sub
+
+
+def canonical(obj: dict) -> str:
+    return json.dumps(
+        obj, ensure_ascii=True, separators=(",", ":"), sort_keys=True
+    )
+
+
+def _str_or_unknown(value: object) -> str:
+    return value if isinstance(value, str) else "unknown"
+
+
+def _is_int_zero(value: object) -> bool:
+    return (
+        isinstance(value, int) and not isinstance(value, bool) and value == 0
+    )
+
+
+def _map_session_start(obj: dict) -> Mapping:
+    source = obj.get("source")
+    if source == "compact":
+        return "compaction", _OPENCODE_SOURCE, "session_start source=compact"
+    detail = f"session_start source={_str_or_unknown(source)}"
+    return "session_start", _OPENCODE_SOURCE, detail
+
+
+def _map_tool_denied(obj: dict) -> Mapping:
+    hook = obj.get("hook")
+    source = hook if isinstance(hook, str) and hook != "" else _OPENCODE_SOURCE
+    detail = f"denied tool {_str_or_unknown(obj.get('tool'))}"
+    return "gate_denied", source, detail
+
+
+def _map_tool_after_skill(obj: dict) -> Mapping:
+    detail = f"skill loaded: {_str_or_unknown(obj.get('skill'))}"
+    return "skill_load", _OPENCODE_SOURCE, detail
+
+
+def _map_prompt(obj: dict) -> Mapping | None:
+    if not _is_int_zero(obj.get("gateCount")):
+        return None
+    detail = "prompt allowed with no pending gates"
+    return "gate_allowed", _OPENCODE_SOURCE, detail
+
+
+def _map_session_deleted(obj: dict) -> Mapping:
+    return "session_end", _OPENCODE_SOURCE, "session deleted"
+
+
+_OPENCODE_MAPPERS: dict[str, Callable[[dict], Mapping | None]] = {
+    "session_start": _map_session_start,
+    "tool_denied": _map_tool_denied,
+    "tool_after_skill": _map_tool_after_skill,
+    "prompt": _map_prompt,
+    "session_deleted": _map_session_deleted,
+}
+
+
+def _make_event(
+    harness: str,
+    session: str,
+    ts: str,
+    mapping: Mapping,
+    line_no: int,
+) -> dict:
+    kind, source, detail = mapping
+    detail = error_text(detail)[:_DETAIL_MAX]
+    return {
+        "event_id": make_event_id(
+            harness, session, ts, kind, source, detail, line_no
+        ),
+        "harness": harness,
+        "kind": kind,
+        "detail": detail,
+        "session_id": session,
+        "source": source,
+        "ts": ts,
+        "schema_version": SCHEMA_VERSION,
+    }
+
+
+def _convert_opencode(obj: dict, line_no: int) -> dict | None:
+    name = obj.get("event")
+    if not isinstance(name, str):
+        raise _Skip("missing event name")
+    if name in _UNMAPPED_EVENTS:
+        return None
+    mapper = _OPENCODE_MAPPERS.get(name)
+    if mapper is None:
+        raise _Skip(f"unrecognized event {name}")
+    session = obj.get("sessionID")
+    if not isinstance(session, str) or session == "":
+        raise _Skip("missing session id")
+    ts = obj.get("ts")
+    try:
+        parse_ts(ts)
+    except ValueError:
+        raise _Skip("invalid timestamp") from None
+    mapping = mapper(obj)
+    if mapping is None:
+        return None
+    return _make_event(_OPENCODE_HARNESS, session, ts, mapping, line_no)
+
+
+def _convert_agy(obj: dict) -> dict:
+    problems = validate_event(obj)
+    if problems:
+        raise _Skip(problems[0])
+    if obj["harness"] != "agy":
+        raise _Skip("harness is not agy")
+    return obj
+
+
+def _convert(source: str, obj: dict, line_no: int) -> dict | None:
+    if source == "agy":
+        return _convert_agy(obj)
+    return _convert_opencode(obj, line_no)
+
+
+def _raw_lines(path: str) -> list[tuple[int, bytes]]:
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError:
+        raise InputError(f"{path}: cannot read file") from None
+    if data.startswith(_BOM):
+        data = data[len(_BOM):]
+    lines: list[tuple[int, bytes]] = []
+    for line_no, raw in enumerate(data.split(b"\n"), start=1):
+        if raw.endswith(b"\r"):
+            raw = raw[:-1]
+        lines.append((line_no, raw))
+    return lines
+
+
+def _parse_line(raw: bytes) -> tuple[dict | None, str | None]:
+    """Return (object, None), (None, reason), or (None, None) when blank."""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, "not valid UTF-8"
+    if not text.strip():
+        return None, None
+    try:
+        obj = json.loads(text)
+    except ValueError:
+        return None, "malformed JSON"
+    if not isinstance(obj, dict):
+        return None, "not a JSON object"
+    return obj, None
+
+
+def _warn(path: str, line_no: int, reason: str) -> None:
+    sys.stderr.write(
+        f"{PROG}: warning: {error_text(path)}:{line_no}: "
+        f"{error_text(reason)}\n"
+    )
+
+
+def _emit(data: bytes, out_path: str | None) -> None:
+    if out_path is None:
+        sys.stdout.write(data.decode("ascii"))
+        return
+    try:
+        with open(out_path, "wb") as handle:
+            handle.write(data)
+    except OSError:
+        raise InputError(f"{out_path}: cannot write file") from None
+
+
+def run(args: argparse.Namespace) -> int:
+    events: list[dict] = []
+    for line_no, raw in _raw_lines(args.input):
+        obj, reason = _parse_line(raw)
+        if obj is None:
+            if reason is not None:
+                _warn(args.input, line_no, reason)
+            continue
+        try:
+            event = _convert(args.source, obj, line_no)
+        except _Skip as exc:
+            _warn(args.input, line_no, str(exc))
+            continue
+        if event is None:
+            continue
+        if args.session_id is None or event["session_id"] == args.session_id:
+            events.append(event)
+    data = "".join(canonical(event) + "\n" for event in events)
+    _emit(data.encode("ascii"), args.out)
+    return 0

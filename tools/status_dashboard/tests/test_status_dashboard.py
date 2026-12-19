@@ -2378,6 +2378,128 @@ class RobustnessTest(_RenderTestCase):
         self.assertNotIn("Traceback", err)
         self.assertTrue(os.path.isfile(self.out))
 
+    def test_a_valid_run_with_a_closed_stderr_writes_the_page(self):
+        path = self._input("closed-stderr.json", b"{}")
+        result = self._child(
+            ["--status", path, "--out", self.out],
+            preexec_fn=lambda: os.close(2),
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(os.path.isfile(self.out))
+
+    def test_an_error_with_a_closed_stderr_still_exits_2(self):
+        path = self._input("closed-stderr-bad.json", b"[]")
+        result = self._child(
+            ["--status", path, "--out", self.out],
+            preexec_fn=lambda: os.close(2),
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_help_to_a_closed_pipe_exits_0_quietly(self):
+        child = subprocess.Popen(
+            _child_argv(["--help"], "sys.stdin.read();"),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        child.stdout.close()
+        child.stdin.close()
+        err = child.stderr.read()
+        child.stderr.close()
+        self.assertEqual(child.wait(timeout=SUBPROCESS_TIMEOUT), 0)
+        self.assertEqual(err, b"")
+
+    def test_help_to_a_full_device_exits_2_with_a_diagnostic(self):
+        if not os.path.exists("/dev/full"):
+            self.skipTest("/dev/full is not available")
+        with open("/dev/full", "wb") as full:
+            result = self._child(
+                ["--help"], stdout=full, stderr=subprocess.PIPE
+            )
+        self.assertEqual(result.returncode, 2)
+        err = result.stderr.decode("ascii")
+        self._assert_plain_error(err, "stdout")
+        self.assertNotIn("Traceback", err)
+        self.assertNotIn("Exception ignored", err)
+
+    def test_help_with_a_closed_stdout_exits_0(self):
+        result = self._child(
+            ["--help"],
+            preexec_fn=lambda: os.close(1),
+            stderr=subprocess.PIPE,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, b"")
+
+    def test_a_rate_or_score_too_large_to_render_is_rejected(self):
+        cases = (
+            ("pass_rate in by_harness", "pass_rate", 1.7e308,
+             "summary.by_harness.claude.pass_rate"),
+            ("negative pass_rate", "pass_rate", -1.7e308,
+             "summary.by_harness.claude.pass_rate"),
+            ("mean_score", "mean_score", 1e301,
+             "summary.by_harness.claude.mean_score"),
+            ("ablation_delta", "ablation_delta", 1e301,
+             "summary.by_harness.claude.ablation_delta"),
+        )
+        for label, key, number, field in cases:
+            with self.subTest(case=label):
+                report = {"summary": {"by_harness": {"claude": {key: number}}}}
+                path = self._input(
+                    "huge-rate.json", json.dumps(report).encode("ascii")
+                )
+                code, _, err = self._run(
+                    ["--eval-report", path, "--out", self.out]
+                )
+                self.assertEqual(code, 2)
+                self._assert_plain_error(err, field)
+                self.assertFalse(os.path.exists(self.out))
+        with self.subTest(case="a large but renderable rate is accepted"):
+            report = {
+                "summary": {"by_harness": {"claude": {"pass_rate": 1e300}}}
+            }
+            path = self._input("big-rate.json", json.dumps(report).encode())
+            code, _, _ = self._run(["--eval-report", path, "--out", self.out])
+            self.assertEqual(code, 0)
+
+    def test_a_huge_key_over_many_numbers_is_checked_without_bloat(self):
+        key = "k" * 100000
+        numbers = ",".join(["1"] * 3000)
+        raw = ('{"%s": [%s, 1e999]}' % (key, numbers)).encode("ascii")
+        path = self._input("wide-key.json", raw)
+        code, _, err = self._run(["--status", path, "--out", self.out])
+        self.assertEqual(code, 2)
+        self.assertIn("[3000]", err)
+        with self.subTest(case="path reaches nested keys and indexes"):
+            raw = b'{"a": {"b": [1, {"c": [0, 1e999]}]}}'
+            path = self._input("nested.json", raw)
+            code, _, err = self._run(["--status", path, "--out", self.out])
+            self.assertEqual(code, 2)
+            self.assertIn("a.b[1].c[1]", err)
+
+    def test_a_symlink_loop_as_out_exits_2_and_changes_nothing(self):
+        path = self._input("loop-case.json", b'{"cases": {}}')
+        first = os.path.join(self.folder, "loop-a")
+        second = os.path.join(self.folder, "loop-b")
+        os.symlink(second, first)
+        os.symlink(first, second)
+        code, _, err = self._run(["--eval-report", path, "--out", first])
+        self.assertEqual(code, 2)
+        self._assert_plain_error(err, "--out")
+        self.assertTrue(os.path.islink(first))
+        self.assertTrue(os.path.islink(second))
+        self.assertEqual(os.readlink(first), second)
+        self.assertEqual(os.readlink(second), first)
+        with self.subTest(case="a dangling link still gets its target"):
+            target = os.path.join(self.folder, "made.html")
+            link = os.path.join(self.folder, "dangling")
+            os.symlink(target, link)
+            code, _, _ = self._run(["--eval-report", path, "--out", link])
+            self.assertEqual(code, 0)
+            self.assertTrue(os.path.islink(link))
+            self.assertTrue(os.path.isfile(target))
+
     def test_status_text_fields_must_be_strings(self):
         cases = (
             ("ready summary", {"ready_to_merge": [{"summary": 123}]},

@@ -93,23 +93,71 @@ def _escape_text(text: str) -> str:
     return "".join(pieces)
 
 
+def _write_stderr(stderr, text: str) -> None:
+    """Write text to stderr; a closed or failing stderr is ignored."""
+    if stderr is None or not text:
+        return
+    try:
+        stderr.write(text)
+        stderr.flush()
+    except (OSError, ValueError):
+        pass
+
+
 def _report_error(stderr, message: str) -> None:
     """Write one error line in the tool's standard prefix form."""
-    stderr.write("status-dashboard: error: %s\n" % _escape_text(message))
+    _write_stderr(
+        stderr, "status-dashboard: error: %s\n" % _escape_text(message)
+    )
+
+
+def _write_stdout(stdout, stderr, text: str, failure: str) -> int:
+    """Write text to stdout and flush; return 0, or 2 after a failure.
+
+    A closed stdout (None) is skipped. A reader that went away is not an
+    error (0, quietly). Any other write failure is reported with the
+    failure text and gives 2. After a failure the stdout descriptor points
+    at the null device, so no later flush fails.
+    """
+    if stdout is None or not text:
+        return 0
+    try:
+        stdout.write(text)
+        stdout.flush()
+    except BrokenPipeError:
+        _point_stdout_at_devnull(stdout)
+        return 0
+    except (OSError, ValueError):
+        _point_stdout_at_devnull(stdout)
+        _report_error(stderr, failure)
+        return 2
+    return 0
 
 
 def _parse_arguments(argv, stdout, stderr):
     """Return (args, None), or (None, exit code) when parsing ends the run."""
     parser = build_parser()
+    parser_stdout = io.StringIO()
     parser_stderr = io.StringIO()
+    exit_code = None
+    args = None
     try:
-        with contextlib.redirect_stdout(stdout):
+        with contextlib.redirect_stdout(parser_stdout):
             with contextlib.redirect_stderr(parser_stderr):
                 args = parser.parse_args(argv)
     except SystemExit as exit_request:
-        return None, int(exit_request.code or 0)
-    finally:
-        stderr.write(_stderr_ascii(parser_stderr.getvalue()))
+        exit_code = int(exit_request.code or 0)
+    _write_stderr(stderr, _stderr_ascii(parser_stderr.getvalue()))
+    write_code = _write_stdout(
+        stdout,
+        stderr,
+        _stderr_ascii(parser_stdout.getvalue()),
+        "cannot write the help text to stdout",
+    )
+    if exit_code is not None:
+        return None, exit_code or write_code
+    if write_code:
+        return None, write_code
     return args, None
 
 
@@ -150,17 +198,35 @@ def _check_numbers(value, where: str) -> None:
     Walks the parsed value with an explicit stack and names the field path
     of the first offender found.
     """
-    pending = [("", value)]
+    pending = [(None, value)]
     while pending:
-        path, item = pending.pop()
+        link, item = pending.pop()
         if isinstance(item, dict):
-            for key, child in item.items():
-                pending.append((path + "." + key if path else key, child))
-        elif isinstance(item, list):
-            for index, child in enumerate(item):
-                pending.append(("%s[%d]" % (path, index), child))
-        elif _is_number(item) and not _is_usable_number(item):
-            _type_error(where, path, "a finite number")
+            children = item.items()
+        else:
+            children = enumerate(item)
+        for key, child in children:
+            if isinstance(child, (dict, list)):
+                pending.append(((link, key), child))
+            elif _is_number(child) and not _is_usable_number(child):
+                _type_error(
+                    where, _field_path((link, key)), "a finite number"
+                )
+
+
+def _field_path(link) -> str:
+    """Return the field path a chain of (parent, key) links stands for."""
+    keys = []
+    while link is not None:
+        link, key = link
+        keys.append(key)
+    path = ""
+    for key in reversed(keys):
+        if isinstance(key, int):
+            path += "[%d]" % key
+        else:
+            path += "." + key if path else key
+    return path
 
 
 def load_json_input(path: str, flag: str) -> dict:
@@ -224,6 +290,15 @@ def _is_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+_MAX_RATE_MAGNITUDE = 1e300
+_BOUNDED_NUMBER = "a number no larger than 1e300 in absolute value"
+
+
+def _is_bounded_number(value) -> bool:
+    """Return True for a number whose size cannot overflow when rendered."""
+    return _is_number(value) and abs(value) <= _MAX_RATE_MAGNITUDE
+
+
 def _is_string_list(value) -> bool:
     return isinstance(value, list) and all(
         isinstance(item, str) for item in value
@@ -265,8 +340,8 @@ def _check_stats(entry, path: str, where: str) -> None:
             where,
             "%s.%s" % (path, key),
             stats.get(key),
-            _is_number,
-            "a number",
+            _is_bounded_number,
+            _BOUNDED_NUMBER,
         )
 
 
@@ -280,8 +355,8 @@ def _check_case(case: str, harnesses, where: str) -> None:
             where,
             entry_path + ".ablation_delta",
             arms.get("ablation_delta"),
-            _is_number,
-            "a number",
+            _is_bounded_number,
+            _BOUNDED_NUMBER,
         )
         for arm, stats in arms.items():
             if arm != "ablation_delta":
@@ -581,11 +656,15 @@ def check_out_target(out: str, inputs) -> None:
     """Raise InputError when out is not a regular file or is an input.
 
     Only stat is used, so a named pipe or device at out is never opened. A path
-    that does not exist yet is accepted; the write step reports its errors.
+    that does not exist yet is accepted; the write step reports its errors. A
+    symbolic link loop at out is refused, since the write would replace the
+    link.
     """
     try:
         out_info = os.stat(out)
-    except OSError:
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise InputError("--out %s: symbolic link loop" % ascii(out))
         return
     if not stat.S_ISREG(out_info.st_mode):
         raise InputError("--out is not a regular file: %s" % ascii(out))
@@ -1387,17 +1466,12 @@ def _write_summary(stdout, stderr, text: str) -> int:
     if stdout is None:
         _report_error(stderr, "--json: standard output is closed")
         return 2
-    try:
-        stdout.write(text + "\n")
-        stdout.flush()
-    except BrokenPipeError:
-        _point_stdout_at_devnull(stdout)
-        return 0
-    except (OSError, ValueError):
-        _point_stdout_at_devnull(stdout)
-        _report_error(stderr, "--json: cannot write the summary to stdout")
-        return 2
-    return 0
+    return _write_stdout(
+        stdout,
+        stderr,
+        text + "\n",
+        "--json: cannot write the summary to stdout",
+    )
 
 
 def main(argv, stdout=None, stderr=None) -> int:

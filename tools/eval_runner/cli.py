@@ -9,12 +9,18 @@ import itertools
 import math
 import sys
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
-from .adapters import AdapterError, HarnessAdapter, RunOptions, get_adapter
+from .adapters import (
+    AdapterError,
+    HarnessAdapter,
+    RunOptions,
+    get_adapter,
+    resolve_opencode_config_path,
+)
 from .cases import CaseLoadError, load_cases
 from .checkpoint import CheckpointError, CheckpointStore
 from .contracts import (
@@ -86,6 +92,7 @@ class _ExecutionContext:
     judge: JudgeBackend | None
     store: CheckpointStore
     stop_event: threading.Event
+    opencode_config: str | None = None
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -178,6 +185,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional model override for the agy harness.",
     )
     parser.add_argument(
+        "--opencode-model",
+        default=None,
+        help="Optional model override for the opencode harness.",
+    )
+    parser.add_argument(
+        "--opencode-config",
+        default=None,
+        help="Optional OpenCode config file path copied into staged workspaces (falls back to EVAL_OPENCODE_CONFIG).",
+    )
+    parser.add_argument(
         "--keep-temp",
         action="store_true",
         help="Preserve staged temporary workspaces after runs finish.",
@@ -251,6 +268,17 @@ def _resolve_harnesses(
     return adapters
 
 
+def _validate_opencode_config_preflight(
+    opencode_config: str | None,
+    adapters: Mapping[str, HarnessAdapter],
+) -> None:
+    """Validate explicit or EVAL_OPENCODE_CONFIG file path before running adapters."""
+    if opencode_config is not None:
+        resolve_opencode_config_path(opencode_config)
+    elif "opencode" in adapters:
+        resolve_opencode_config_path(None)
+
+
 def _resolve_judge(
     judge_name: str,
     judge_model: str | None,
@@ -304,6 +332,7 @@ def _run_preflight(
         raw_eval_dir if raw_eval_dir.is_absolute() else resolved_repo_root / raw_eval_dir
     )
     adapters = _resolve_harnesses(args.harness, adapter_resolver)
+    _validate_opencode_config_preflight(args.opencode_config, adapters)
     judge = _resolve_judge(args.judge, args.judge_model, judge_resolver)
     cases = _load_filtered_cases(eval_dir, args.case)
     return _PreflightResources(
@@ -344,7 +373,11 @@ def _plan_invocation_runs(
     active_cases = [
         case for case in all_cases if args.include_skipped or case.skip is None
     ]
-    model_overrides = {"claude": args.claude_model, "agy": args.agy_model}
+    model_overrides = {
+        "claude": args.claude_model,
+        "agy": args.agy_model,
+        "opencode": args.opencode_model,
+    }
     arms = _ABLATION_ARMS[args.ablation]
     planned = [
         _PlannedRun(
@@ -411,6 +444,7 @@ def _run_adapter_in_staged_workspace(
         repo_root=context.repo_root,
         timeout_seconds=context.timeout_seconds,
         model=planned.model,
+        opencode_config=context.opencode_config,
     )
     try:
         return planned.adapter.run(
@@ -591,6 +625,7 @@ def main(
         judge=resources.judge,
         store=store,
         stop_event=threading.Event(),
+        opencode_config=args.opencode_config,
     )
     try:
         new_records, rate_limited_hit = _execute_pending_runs(

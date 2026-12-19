@@ -21,6 +21,7 @@ from tools.eval_runner.adapters import (
     ClaudeAdapter,
     HarnessAdapter,
     MissingBinaryError,
+    OpenCodeAdapter,
     RunOptions,
     UnsupportedAdapterError,
     get_adapter,
@@ -205,6 +206,11 @@ class _AdapterFixtureMixin:
         )
         (repo_root / ".agents" / "skills.json").write_text(
             '{"entries":[{"path":"skills"}]}\n',
+            encoding="utf-8",
+        )
+        (repo_root / "opencode").mkdir(parents=True, exist_ok=True)
+        (repo_root / "opencode" / "plugin.ts").write_text(
+            "export default async function StoryToShipPlugin() { return {}; }\n",
             encoding="utf-8",
         )
         return repo_root
@@ -400,6 +406,25 @@ class _AdapterFixtureMixin:
             ),
         ]
 
+    def _golden_opencode_lines(self) -> list[str]:
+        return [
+            json.dumps(
+                {
+                    "type": "tool_use",
+                    "part": {
+                        "tool": "read",
+                        "state": {"input": {"filePath": "greet.sh"}},
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "type": "text",
+                    "part": {"text": "Updated greet.sh to say Good morning."},
+                }
+            ),
+        ]
+
     def _golden_fake_lines(self) -> list[str]:
         return [
             json.dumps(
@@ -422,6 +447,7 @@ class _AdapterFixtureMixin:
         mapping = {
             "claude": self._golden_claude_lines,
             "agy": self._golden_agy_lines,
+            "opencode": self._golden_opencode_lines,
             "fake": self._golden_fake_lines,
         }
         return mapping[adapter_name]()
@@ -442,6 +468,7 @@ class _AdapterFixtureMixin:
             FakeHarnessAdapter(),
             ClaudeAdapter(),
             AgyAdapter(),
+            OpenCodeAdapter(),
         )
         scenarios: list[tuple[HarnessAdapter, CaseSpec, StagedWorkspace, RunOptions]] = []
         for adapter in adapters:
@@ -495,9 +522,9 @@ class TestAdapterRegistryAndDiscovery(_AdapterFixtureMixin, unittest.TestCase):
 
         self.addCleanup(_restore)
 
-    def test_ListAdapters_DefaultRegistry_IncludesClaudeAndAgy(self) -> None:
+    def test_ListAdapters_DefaultRegistry_IncludesBuiltinAdapters(self) -> None:
         # Arrange
-        expected_adapters = {"claude", "agy"}
+        expected_adapters = {"claude", "agy", "opencode"}
 
         # Act
         actual = set(list_adapters())
@@ -510,6 +537,7 @@ class TestAdapterRegistryAndDiscovery(_AdapterFixtureMixin, unittest.TestCase):
         expected_types: dict[str, type[HarnessAdapter]] = {
             "claude": ClaudeAdapter,
             "agy": AgyAdapter,
+            "opencode": OpenCodeAdapter,
         }
 
         # Act
@@ -523,7 +551,7 @@ class TestAdapterRegistryAndDiscovery(_AdapterFixtureMixin, unittest.TestCase):
 
     def test_GetAdapter_UnsupportedName_RaisesUnsupportedAdapterError(self) -> None:
         # Arrange
-        unsupported_names = ("opencode", "local", "unknown")
+        unsupported_names = ("local", "unknown")
 
         # Act & Assert
         for name in unsupported_names:
@@ -566,12 +594,19 @@ class TestAdapterRegistryAndDiscovery(_AdapterFixtureMixin, unittest.TestCase):
 class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
     """Shared behavioral contract parameterized across all HarnessAdapter impls."""
 
+    def setUp(self) -> None:
+        super().setUp()
+        env_patch = mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+
     def test_HarnessAdapter_MissingBinaryPath_RaisesMissingBinaryError(self) -> None:
         # Arrange
         adapters: tuple[HarnessAdapter, ...] = (
             FakeHarnessAdapter(),
             ClaudeAdapter(),
             AgyAdapter(),
+            OpenCodeAdapter(),
         )
         missing_path = "/nonexistent/bin/foo"
 
@@ -596,6 +631,7 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
             FakeHarnessAdapter(),
             ClaudeAdapter(),
             AgyAdapter(),
+            OpenCodeAdapter(),
         )
 
         # Act
@@ -798,7 +834,11 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
 
     def test_HarnessAdapter_BinaryPathNoneOnPath_ResolvesFromPath(self) -> None:
         # Arrange
-        adapters: tuple[HarnessAdapter, ...] = (ClaudeAdapter(), AgyAdapter())
+        adapters: tuple[HarnessAdapter, ...] = (
+            ClaudeAdapter(),
+            AgyAdapter(),
+            OpenCodeAdapter(),
+        )
         root = self._create_temp_dir()
         path_bin = root / "path_bin"
         empty_home = root / "empty_home"
@@ -825,7 +865,11 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
 
     def test_HarnessAdapter_BinaryPathNoneInLocalBin_ResolvesFromLocalBinFallback(self) -> None:
         # Arrange
-        adapters: tuple[HarnessAdapter, ...] = (ClaudeAdapter(), AgyAdapter())
+        adapters: tuple[HarnessAdapter, ...] = (
+            ClaudeAdapter(),
+            AgyAdapter(),
+            OpenCodeAdapter(),
+        )
         root = self._create_temp_dir()
         empty_path_dir = root / "empty_path"
         empty_path_dir.mkdir()
@@ -852,7 +896,11 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
 
     def test_HarnessAdapter_InvalidArm_RaisesAdapterError(self) -> None:
         # Arrange
-        adapters: tuple[HarnessAdapter, ...] = (ClaudeAdapter(), AgyAdapter())
+        adapters: tuple[HarnessAdapter, ...] = (
+            ClaudeAdapter(),
+            AgyAdapter(),
+            OpenCodeAdapter(),
+        )
         invalid_arm = "invalid"
 
         # Act & Assert
@@ -3419,12 +3467,14 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
 
     def _make_opencode_repo(self, root: Path, *, with_plugin: bool = True) -> Path:
         repo_root = self._make_repo_root(root)
+        plugin_path = repo_root / "opencode" / "plugin.ts"
         if with_plugin:
-            plugin_dir = repo_root / "opencode"
-            plugin_dir.mkdir(parents=True, exist_ok=True)
-            (plugin_dir / "plugin.ts").write_text(
+            plugin_path.parent.mkdir(parents=True, exist_ok=True)
+            plugin_path.write_text(
                 "export default async () => ({})\n", encoding="utf-8"
             )
+        else:
+            plugin_path.unlink(missing_ok=True)
         return repo_root
 
     def test_StageOpenCodeWorkspace_InvalidArm_RaisesAdapterError(self) -> None:
@@ -3647,6 +3697,310 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(actual_config_text, expected_config_text)
         self.assertEqual(actual_exclude_lines, expected_exclude_lines)
+
+
+class TestOpenCodeAdapter(_AdapterFixtureMixin, unittest.TestCase):
+    """Verify OpenCodeAdapter discovery, CLI invocation, env isolation, and staging."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        env_patch = mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+
+    def test_OpenCodeAdapter_CheckAvailableInOpencodeBinFallback_ResolvesFallbackBinary(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        empty_path_dir = root / "empty_path"
+        empty_path_dir.mkdir()
+        fake_home = root / "home"
+        expected_binary = self._write_executable_script(
+            fake_home / ".opencode" / "bin" / "opencode",
+            "#!/bin/sh\nexit 0\n",
+        ).resolve()
+        adapter = OpenCodeAdapter()
+
+        # Act
+        with mock.patch.dict(
+            os.environ, {"PATH": str(empty_path_dir), "HOME": str(fake_home)}
+        ):
+            actual = adapter.check_available(binary_path=None)
+
+        # Assert
+        self.assertEqual(actual, expected_binary)
+
+    def test_OpenCodeAdapter_CheckAvailableMissingOrExplicitMissing_RaisesMissingBinaryError(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        empty_path_dir = root / "empty_path"
+        empty_path_dir.mkdir()
+        fake_home = root / "home"
+        non_exec_fallback = fake_home / ".opencode" / "bin" / "opencode"
+        non_exec_fallback.parent.mkdir(parents=True)
+        non_exec_fallback.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        non_exec_fallback.chmod(0o644)
+        adapter = OpenCodeAdapter()
+
+        # Act & Assert
+        with mock.patch.dict(
+            os.environ, {"PATH": str(empty_path_dir), "HOME": str(fake_home)}
+        ):
+            with self.subTest(case="absent_everywhere_or_non_exec"):
+                with self.assertRaises(MissingBinaryError):
+                    adapter.check_available(binary_path=None)
+
+        exec_fallback = self._write_executable_script(
+            non_exec_fallback,
+            "#!/bin/sh\nexit 0\n",
+        )
+        self.assertTrue(exec_fallback.is_file())
+        with mock.patch.dict(
+            os.environ, {"PATH": str(empty_path_dir), "HOME": str(fake_home)}
+        ):
+            with self.subTest(case="explicit_binary_path_missing"):
+                with self.assertRaises(MissingBinaryError):
+                    adapter.check_available(binary_path=str(root / "missing-opencode"))
+
+    def test_OpenCodeAdapter_RunWithAndWithoutModel_PassesExpectedCliArgs(self) -> None:
+        # Arrange
+        cases = (
+            ("with_model", "opencode/claude-sonnet-4-5"),
+            ("without_model", None),
+        )
+        adapter = OpenCodeAdapter()
+        outcomes: list[tuple[str, list[str], str]] = []
+
+        # Act
+        for label, model_name in cases:
+            root = self._create_temp_dir()
+            repo_root = self._make_repo_root(root)
+            staged = self._make_staged_workspace(root)
+            record_path = root / "invocation.json"
+            cli_path = self._make_python_cli(
+                root / "bin" / "opencode",
+                self._golden_opencode_lines(),
+                record_path=record_path,
+            )
+            prompt = f"Update greet.sh for {label}."
+            case = self._make_case(prompt=prompt)
+            options = RunOptions(
+                repo_root=repo_root,
+                timeout_seconds=60,
+                model=model_name,
+                binary_path=str(cli_path),
+            )
+            adapter.run(case, staged, "with", options)
+            recorded = json.loads(record_path.read_text(encoding="utf-8"))
+            outcomes.append((label, recorded["argv"], prompt))
+
+        # Assert
+        for label, argv, prompt in outcomes:
+            with self.subTest(case=label):
+                if label == "with_model":
+                    expected_argv = [
+                        "run",
+                        "--standalone",
+                        "--auto",
+                        "--format",
+                        "json",
+                        "--model",
+                        "opencode/claude-sonnet-4-5",
+                        "--",
+                        prompt,
+                    ]
+                else:
+                    expected_argv = [
+                        "run",
+                        "--standalone",
+                        "--auto",
+                        "--format",
+                        "json",
+                        "--",
+                        prompt,
+                    ]
+                self.assertEqual(argv, expected_argv)
+
+    def test_OpenCodeAdapter_RunChildEnv_IsolatesXdgAndStripsHostOpencodeEnvVars(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        record_path = root / "invocation.json"
+        cli_path = self._make_python_cli(
+            root / "bin" / "opencode",
+            self._golden_opencode_lines(),
+            record_path=record_path,
+        )
+        case = self._make_case()
+        options = RunOptions(
+            repo_root=repo_root,
+            timeout_seconds=60,
+            binary_path=str(cli_path),
+        )
+        adapter = OpenCodeAdapter()
+        xdg_root = staged.home_dir / ".xdg"
+        expected_xdg = {
+            "XDG_CONFIG_HOME": str(xdg_root / "config"),
+            "XDG_DATA_HOME": str(xdg_root / "data"),
+            "XDG_STATE_HOME": str(xdg_root / "state"),
+            "XDG_CACHE_HOME": str(xdg_root / "cache"),
+            "STS_STATE_DIR": str(xdg_root / "sts-state"),
+        }
+        forbidden_vars = (
+            "ANTHROPIC_API_KEY",
+            "OPENCODE_CONFIG",
+            "OPENCODE_CONFIG_DIR",
+            "OPENCODE_CONFIG_CONTENT",
+        )
+        host_env = {
+            "ANTHROPIC_API_KEY": "sk-ant-secret",
+            "OPENCODE_CONFIG": "/host/opencode.json",
+            "OPENCODE_CONFIG_DIR": "/host/opencode-dir",
+            "OPENCODE_CONFIG_CONTENT": '{"host":true}',
+        }
+
+        # Act
+        with mock.patch.dict(os.environ, host_env):
+            adapter.run(case, staged, "with", options)
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        child_env: dict[str, str] = recorded["env"]
+
+        # Assert
+        self.assertEqual(child_env["HOME"], str(staged.home_dir))
+        self.assertEqual(child_env["PATH"].split(os.pathsep)[0], str(staged.bin_dir))
+        for key, expected_val in expected_xdg.items():
+            with self.subTest(xdg_var=key):
+                self.assertEqual(child_env.get(key), expected_val)
+                self.assertTrue(Path(expected_val).is_dir())
+        for key in forbidden_vars:
+            with self.subTest(stripped_var=key):
+                self.assertNotIn(key, child_env)
+
+    def test_OpenCodeAdapter_RunWithAndWithoutArmsAndConfig_StagesPluginAndOpencodeJson(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        plugin_src = (repo_root / "opencode" / "plugin.ts").resolve()
+        config_src = root / "custom-opencode.json"
+        expected_config_text = '{"model": "opencode/test-model"}\n'
+        config_src.write_text(expected_config_text, encoding="utf-8")
+        adapter = OpenCodeAdapter()
+
+        # Act & Assert: with arm stages plugin and opencode.json
+        with self.subTest(arm="with"):
+            staged_with = self._make_staged_workspace(root / "with-run")
+            cli_with = self._make_python_cli(
+                root / "bin" / "opencode-with",
+                self._golden_opencode_lines(),
+            )
+            options_with = RunOptions(
+                repo_root=repo_root,
+                timeout_seconds=60,
+                binary_path=str(cli_with),
+                opencode_config=str(config_src),
+            )
+            adapter.run(self._make_case(), staged_with, "with", options_with)
+            plugin_dst = staged_with.workspace_dir / ".opencode" / "plugins" / "story-to-ship.ts"
+            self.assertTrue(plugin_dst.is_file())
+            self.assertIn(str(plugin_src), plugin_dst.read_text(encoding="utf-8"))
+            self.assertEqual(
+                (staged_with.workspace_dir / "opencode.json").read_text(encoding="utf-8"),
+                expected_config_text,
+            )
+
+        # Act & Assert: without arm removes stale plugin and still stages opencode.json
+        with self.subTest(arm="without"):
+            staged_without = self._make_staged_workspace(root / "without-run")
+            stale_plugin = (
+                staged_without.workspace_dir / ".opencode" / "plugins" / "story-to-ship.ts"
+            )
+            stale_plugin.parent.mkdir(parents=True, exist_ok=True)
+            stale_plugin.write_text("export default {}\n", encoding="utf-8")
+            cli_without = self._make_python_cli(
+                root / "bin" / "opencode-without",
+                self._golden_opencode_lines(),
+            )
+            options_without = RunOptions(
+                repo_root=repo_root,
+                timeout_seconds=60,
+                binary_path=str(cli_without),
+                opencode_config=str(config_src),
+            )
+            adapter.run(self._make_case(), staged_without, "without", options_without)
+            self.assertFalse(stale_plugin.exists())
+            self.assertEqual(
+                (staged_without.workspace_dir / "opencode.json").read_text(encoding="utf-8"),
+                expected_config_text,
+            )
+
+    def test_OpenCodeAdapter_RateLimitErrorEvent_SetsRateLimitedTrue(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        error_msg = "HTTP 429 rate limit exceeded"
+        cli_path = self._make_python_cli(
+            root / "bin" / "opencode",
+            [json.dumps({"type": "error", "error": {"message": error_msg}})],
+            stderr_text="",
+            exit_code=1,
+        )
+        options = RunOptions(
+            repo_root=repo_root,
+            timeout_seconds=60,
+            binary_path=str(cli_path),
+        )
+        adapter = OpenCodeAdapter()
+        expected_rate_limited = True
+        expected_timed_out = False
+        expected_exit_status = 1
+
+        # Act
+        trace = adapter.run(self._make_case(), staged, "with", options)
+
+        # Assert
+        self.assertEqual(trace.rate_limited, expected_rate_limited)
+        self.assertEqual(trace.timed_out, expected_timed_out)
+        self.assertEqual(trace.exit_status, expected_exit_status)
+        self.assertIn(error_msg, trace.full_trace_text)
+
+    def test_OpenCodeAdapter_SubprocessTimeout_SetsTimedOutTrueAndNegativeExitStatus(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        cli_path = self._make_python_cli(
+            root / "bin" / "opencode",
+            [],
+            sleep_seconds=10.0,
+        )
+        options = RunOptions(
+            repo_root=repo_root,
+            timeout_seconds=1,
+            binary_path=str(cli_path),
+        )
+        adapter = OpenCodeAdapter()
+        expected_timed_out = True
+        expected_exit_status = -1
+        expected_rate_limited = False
+
+        # Act
+        trace = adapter.run(self._make_case(), staged, "without", options)
+
+        # Assert
+        self.assertEqual(trace.timed_out, expected_timed_out)
+        self.assertEqual(trace.exit_status, expected_exit_status)
+        self.assertEqual(trace.rate_limited, expected_rate_limited)
 
 
 class TestRateLimitDetection(unittest.TestCase):

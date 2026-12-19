@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
@@ -89,6 +89,7 @@ class RunOptions:
     timeout_seconds: int = 300
     model: str | None = None
     binary_path: str | None = None
+    opencode_config: str | None = None
 
 
 class HarnessAdapter(ABC):
@@ -749,9 +750,16 @@ def _run_harness_subprocess(
     cmd: list[str],
     staged: StagedWorkspace,
     timeout_seconds: int,
+    *,
+    extra_env: Mapping[str, str] | None = None,
+    unset_env: Iterable[str] = (),
 ) -> tuple[int, str, str, bool]:
     """Run a harness CLI command inside staged workspace and return process outputs."""
     env = build_isolated_child_env(staged.home_dir)
+    for key in unset_env:
+        env.pop(key, None)
+    if extra_env is not None:
+        env.update(extra_env)
     try:
         completed = subprocess.run(
             cmd,
@@ -780,6 +788,8 @@ def _execute_harness(
     cmd: list[str],
     timeout_seconds: int,
     parse_stream: Callable[[str], tuple[list[ToolInvocation], str, str]],
+    extra_env: Mapping[str, str] | None = None,
+    unset_env: Iterable[str] = (),
 ) -> CanonicalTrace:
     """Execute a harness subprocess and return a normalized CanonicalTrace."""
     start = time.monotonic()
@@ -788,6 +798,8 @@ def _execute_harness(
         cmd,
         staged,
         timeout_seconds,
+        extra_env=extra_env,
+        unset_env=unset_env,
     )
     duration = time.monotonic() - start
 
@@ -1184,6 +1196,57 @@ class AgyAdapter(HarnessAdapter):
         return _reconstruct_agy_edit_diffs(trace, staged.workspace_dir, pre_snapshot)
 
 
+class OpenCodeAdapter(HarnessAdapter):
+    """Harness adapter for the OpenCode CLI."""
+
+    name = "opencode"
+
+    def check_available(self, binary_path: str | None = None) -> Path:
+        """Return the resolved path to the opencode binary."""
+        try:
+            return resolve_cli_binary(self.name, binary_path, MissingBinaryError)
+        except MissingBinaryError:
+            if binary_path is None:
+                fallback = Path.home() / ".opencode" / "bin" / self.name
+                if fallback.is_file() and os.access(fallback, os.X_OK):
+                    return fallback.resolve()
+            raise
+
+    def run(
+        self,
+        case: CaseSpec,
+        staged: StagedWorkspace,
+        arm: str,
+        options: RunOptions,
+    ) -> CanonicalTrace:
+        """Execute an eval case arm using the OpenCode CLI."""
+        _validate_arm(arm)
+        binary = self.check_available(options.binary_path)
+        _stage_opencode_workspace(
+            staged.workspace_dir,
+            options.repo_root,
+            arm,
+            options.opencode_config,
+        )
+
+        cmd = [str(binary), "run", "--standalone", "--auto", "--format", "json"]
+        if options.model:
+            cmd.extend(["--model", options.model])
+        cmd.extend(["--", case.prompt])
+
+        return _execute_harness(
+            case=case,
+            staged=staged,
+            arm=arm,
+            harness_name=self.name,
+            cmd=cmd,
+            timeout_seconds=options.timeout_seconds,
+            parse_stream=_parse_opencode_stream,
+            extra_env=_build_opencode_xdg_env(staged.home_dir),
+            unset_env=_OPENCODE_STRIP_ENV_VARS,
+        )
+
+
 _ADAPTERS: dict[str, HarnessAdapter] = {}
 
 
@@ -1259,3 +1322,4 @@ def _detect_stream_rate_limit(stdout_text: str, stderr_text: str) -> bool:
 
 register_adapter(ClaudeAdapter())
 register_adapter(AgyAdapter())
+register_adapter(OpenCodeAdapter())

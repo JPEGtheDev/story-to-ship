@@ -117,31 +117,29 @@ def _escape_controls(text: str) -> str:
     return "".join(out)
 
 
-def _is_dir(path: Path) -> bool:
-    """Return True when path is a directory, reporting other OSError values to the caller.
+def _stat_mode(path: Path) -> int | None:
+    """Return st_mode for path, or None when path does not exist.
 
-    Python 3.14 pathlib returns False for every OSError from is_dir(), so the
-    check uses os.stat() and lets errors such as EACCES or ENAMETOOLONG propagate.
+    Python 3.14 pathlib returns False for every OSError from is_dir() and
+    is_file(), so callers use os.stat() and let errors such as EACCES or
+    ENAMETOOLONG propagate.
     """
     try:
-        st = os.stat(path)
+        return os.stat(path).st_mode
     except (FileNotFoundError, NotADirectoryError):
-        return False
-    return stat.S_ISDIR(st.st_mode)
+        return None
+
+
+def _is_dir(path: Path) -> bool:
+    """Return True when path is a directory, propagating unexpected OSError."""
+    mode = _stat_mode(path)
+    return mode is not None and stat.S_ISDIR(mode)
 
 
 def _is_file(path: Path) -> bool:
-    """Return True when path is a regular file, reporting other OSError values to the caller.
-
-    Same reason as _is_dir: Python 3.14 pathlib returns False for every OSError
-    from is_file(), so the check uses os.stat() and lets errors such as EACCES
-    or ENAMETOOLONG propagate.
-    """
-    try:
-        st = os.stat(path)
-    except (FileNotFoundError, NotADirectoryError):
-        return False
-    return stat.S_ISREG(st.st_mode)
+    """Return True when path is a regular file, propagating unexpected OSError."""
+    mode = _stat_mode(path)
+    return mode is not None and stat.S_ISREG(mode)
 
 
 def default_eval_dir() -> Path:

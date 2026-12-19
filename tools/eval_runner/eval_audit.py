@@ -1,4 +1,4 @@
-"""Grader audit checker: verifies the classification of every LLM-judged grader.
+"""Grader audit checker: verifies the classification of every grader a large language model (LLM) judges.
 
 Each audit TSV row classifies one grader file. This module reads those rows,
 compares them with the llm graders under the eval directories and reports
@@ -12,10 +12,11 @@ import os
 import stat
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 AUDIT_REL = Path("tools") / "eval_runner" / "audit-data"
 HEADER = b"path\tcategory\tskill_area\treplacement\treason\tstatus"
+# UTF-8 bytes of the byte order mark (BOM) that may start a line
 BOM = b"\xef\xbb\xbf"
 CATEGORIES = (1, 2, 3)
 PLACEHOLDERS = ("", "-")
@@ -79,12 +80,9 @@ def _default_repo_root() -> Path:
     return Path(os.path.abspath(__file__)).parents[2]
 
 
-def _is_llm(path: Path) -> bool:
-    """Return True when the front matter of path holds a line that starts with type: llm."""
-    try:
-        text = path.read_bytes().decode("utf-8", errors="replace")
-    except OSError:
-        return False
+def _has_llm_front_matter(path: Path) -> bool:
+    """Return True when path front matter has a type: llm line; raises OSError when unreadable."""
+    text = path.read_bytes().decode("utf-8", errors="replace")
     lines = text.splitlines()
     if not lines or lines[0] != "---":
         return False
@@ -94,6 +92,14 @@ def _is_llm(path: Path) -> bool:
         if line.startswith("type: llm"):
             return True
     return False
+
+
+def _is_llm(path: Path) -> bool:
+    """Return True when path is an llm grader; an unreadable file is not one."""
+    try:
+        return _has_llm_front_matter(path)
+    except OSError:
+        return False
 
 
 def _llm_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> set[str]:
@@ -125,8 +131,9 @@ def _tsv_files(audit_dir: Path) -> list[Path]:
     return sorted(names, key=lambda p: p.name)
 
 
-def _parse_line(raw: bytes) -> _Row | str:
+def _parse_line(raw: bytes, eval_dirs: tuple[str, ...]) -> _Row | str:
     """Return the row for one data line, or the reason the line is a bad row."""
+    # A carriage return plus line feed (CRLF) line ending is rejected.
     if raw.endswith(b"\r"):
         return "CRLF line ending"
     if raw.startswith(BOM):
@@ -141,6 +148,10 @@ def _parse_line(raw: bytes) -> _Row | str:
     path, category_text, area, replacement, reason, status = fields
     if path.startswith("/") or "\\" in path or ".." in path.split("/"):
         return "bad path"
+    if path != PurePosixPath(path).as_posix():
+        return "path is not canonical"
+    if not path.startswith(tuple(f"{eval_dir}/" for eval_dir in eval_dirs)):
+        return "path is outside the eval folders"
     if category_text not in ("1", "2", "3"):
         return "unknown category"
     if status not in STATUSES:
@@ -150,6 +161,8 @@ def _parse_line(raw: bytes) -> _Row | str:
         return "converted needs category 1"
     if not area:
         return "empty skill_area"
+    if not area.strip(" ") or any(not 32 <= ord(char) <= 126 for char in area):
+        return "skill_area is not printable text"
     if category in (1, 2) and replacement in PLACEHOLDERS:
         return "replacement required"
     if category == 3 and reason in PLACEHOLDERS:
@@ -157,7 +170,7 @@ def _parse_line(raw: bytes) -> _Row | str:
     return _Row(path, category, area, status)
 
 
-def _read_rows(tsv: Path) -> list[tuple[int, _Row | str]]:
+def _read_rows(tsv: Path, eval_dirs: tuple[str, ...]) -> list[tuple[int, _Row | str]]:
     """Return (line number, row or bad-row reason) for every data line of one TSV file."""
     try:
         data = tsv.read_bytes()
@@ -168,7 +181,7 @@ def _read_rows(tsv: Path) -> list[tuple[int, _Row | str]]:
         lines.pop()
     if not lines or lines[0] != HEADER:
         raise AuditInputError(f"{tsv.name}: header must be the exact six-column header")
-    return [(number, _parse_line(raw)) for number, raw in enumerate(lines[1:], start=2)]
+    return [(number, _parse_line(raw, eval_dirs)) for number, raw in enumerate(lines[1:], start=2)]
 
 
 def _empty_counts() -> dict[int, int]:
@@ -176,13 +189,13 @@ def _empty_counts() -> dict[int, int]:
     return {category: 0 for category in CATEGORIES}
 
 
-def _collect_rows(audit_dir: Path) -> tuple[list[str], list[_Row]]:
+def _collect_rows(audit_dir: Path, eval_dirs: tuple[str, ...]) -> tuple[list[str], list[_Row]]:
     """Return the bad-row and duplicate findings, and the accepted rows in file order."""
     findings: list[str] = []
     seen: dict[str, str] = {}
     rows: list[_Row] = []
     for tsv in _tsv_files(audit_dir):
-        for number, parsed in _read_rows(tsv):
+        for number, parsed in _read_rows(tsv, eval_dirs):
             where = f"{tsv.name}:{number}"
             if isinstance(parsed, str):
                 findings.append(_finding("bad-row", f"{where}: {parsed}"))
@@ -203,7 +216,11 @@ def _check_rows(repo_root: Path, rows: list[_Row], llm: set[str]) -> tuple[list[
         if not _is_file(target):
             findings.append(_finding("missing-file", row.path))
             continue
-        is_llm = _is_llm(target)
+        try:
+            is_llm = _has_llm_front_matter(target)
+        except OSError:
+            findings.append(_finding("unreadable", row.path))
+            continue
         if row.status == "llm" and not is_llm:
             findings.append(_finding("not-llm", row.path))
             continue
@@ -229,7 +246,7 @@ def verify_audit(
     audit_dir: Path,
     eval_dirs: tuple[str, ...] = ("evals", "evals-expected-default"),
 ) -> AuditReport:
-    findings, rows = _collect_rows(audit_dir)
+    findings, rows = _collect_rows(audit_dir, eval_dirs)
     llm = _llm_corpus(repo_root, eval_dirs)
     check_findings, classified = _check_rows(repo_root, rows, llm)
     findings.extend(check_findings)

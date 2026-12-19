@@ -27,8 +27,19 @@ class _SingleValueAction(argparse.Action):
         setattr(namespace, self.dest, values)
 
 
+class _Parser(argparse.ArgumentParser):
+    """Argument parser whose error line is printable ASCII on one line."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(
+            2,
+            "%s: error: %s\n" % (self.prog, _escape_text(message)),
+        )
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="status-dashboard",
         allow_abbrev=False,
         description="Write an offline HTML status dashboard.",
@@ -94,14 +105,18 @@ def _escape_text(text: str) -> str:
 
 
 def _write_stderr(stderr, text: str) -> None:
-    """Write text to stderr; a closed or failing stderr is ignored."""
+    """Write text to stderr; a closed or failing stderr is ignored.
+
+    After a failed write the descriptor points at the null device, so the
+    flush at interpreter exit cannot change the exit status.
+    """
     if stderr is None or not text:
         return
     try:
         stderr.write(text)
         stderr.flush()
     except (OSError, ValueError):
-        pass
+        _point_at_devnull(stderr)
 
 
 def _report_error(stderr, message: str) -> None:
@@ -116,8 +131,8 @@ def _write_stdout(stdout, stderr, text: str, failure: str) -> int:
 
     A closed stdout (None) is skipped. A reader that went away is not an
     error (0, quietly). Any other write failure is reported with the
-    failure text and gives 2. After a failure the stdout descriptor points
-    at the null device, so no later flush fails.
+    failure text and gives 2. After a failure the stream's descriptor
+    points at the null device, so no later flush fails.
     """
     if stdout is None or not text:
         return 0
@@ -125,10 +140,10 @@ def _write_stdout(stdout, stderr, text: str, failure: str) -> int:
         stdout.write(text)
         stdout.flush()
     except BrokenPipeError:
-        _point_stdout_at_devnull(stdout)
+        _point_at_devnull(stdout)
         return 0
     except (OSError, ValueError):
-        _point_stdout_at_devnull(stdout)
+        _point_at_devnull(stdout)
         _report_error(stderr, failure)
         return 2
     return 0
@@ -233,6 +248,12 @@ def load_json_input(path: str, flag: str) -> dict:
     """Read one JSON object input; raise InputError naming flag and path."""
     where = "%s %s" % (flag, ascii(path))
     try:
+        mode = os.stat(path).st_mode
+    except OSError:
+        raise InputError("%s: cannot read file" % where)
+    if not stat.S_ISREG(mode):
+        raise InputError("%s: not a regular file" % where)
+    try:
         with open(path, "rb") as handle:
             raw = handle.read()
     except OSError:
@@ -319,9 +340,12 @@ def _check_value(where, field, value, valid, expected) -> None:
         _type_error(where, field, expected)
 
 
-def _mapping(value, field: str, where: str) -> dict:
-    """Return value as a mapping; null counts as an empty mapping."""
-    if value is None:
+def _mapping(value, field: str, where: str, optional: bool = False) -> dict:
+    """Return value as a mapping; null is an empty mapping when optional.
+
+    A null where the contract needs a mapping is an input error.
+    """
+    if value is None and optional:
         return {}
     if not isinstance(value, dict):
         _type_error(where, field, "a mapping")
@@ -388,13 +412,13 @@ def _check_eval_fields(report: dict, where: str) -> None:
         _is_string_list,
         "a list of strings",
     )
-    summary = _mapping(report.get("summary"), "summary", where)
+    summary = _mapping(report.get("summary"), "summary", where, True)
     by_harness = _mapping(
-        summary.get("by_harness"), "summary.by_harness", where
+        summary.get("by_harness"), "summary.by_harness", where, True
     )
     for name, entry in by_harness.items():
         _check_stats(entry, "summary.by_harness.%s" % name, where)
-    cases = _mapping(report.get("cases"), "cases", where)
+    cases = _mapping(report.get("cases"), "cases", where, True)
     for case, harnesses in cases.items():
         _check_case(case, harnesses, where)
 
@@ -567,7 +591,7 @@ def _check_fields(record: dict, path: str, where: str, rules) -> None:
 
 def _check_int_map(value, path: str, where: str) -> None:
     """Check a count map: a mapping of integers (null values are missing)."""
-    for key, count in _mapping(value, path, where).items():
+    for key, count in _mapping(value, path, where, True).items():
         _check_value(
             where, "%s.%s" % (path, key), count, _is_int, "an integer"
         )
@@ -596,7 +620,7 @@ def _check_sessions(value, where: str) -> None:
 
 def _check_block(block, path: str, where: str, rules) -> None:
     """Check one verified or subjective block: scalars and count maps."""
-    record = _mapping(block, path, where)
+    record = _mapping(block, path, where, True)
     _check_fields(record, path, where, rules)
     for name in _SKILL_COUNT_MAPS:
         _check_int_map(record.get(name), "%s.%s" % (path, name), where)
@@ -620,7 +644,7 @@ def _check_skill(skill, path: str, where: str) -> None:
 def _check_telemetry(report: dict, where: str) -> None:
     """Check the field types of a telemetry object (null means missing)."""
     _check_sessions(report.get("sessions"), where)
-    skills = _mapping(report.get("skills"), "skills", where)
+    skills = _mapping(report.get("skills"), "skills", where, True)
     for name, skill in skills.items():
         _check_skill(skill, "skills.%s" % name, where)
 
@@ -652,16 +676,42 @@ def _is_same_file(out_info, path: str) -> bool:
     return info.st_dev == out_info.st_dev and info.st_ino == out_info.st_ino
 
 
+def _goes_through_missing_folder(out: str) -> bool:
+    """Return True when out has a ".." that follows a part that is not there.
+
+    Resolving such a path by name alone would drop the missing part and the
+    "..", so the file written would not be the one named.
+    """
+    parts = out.split("/")
+    for index, part in enumerate(parts):
+        if part != "..":
+            continue
+        try:
+            os.stat("/".join(parts[: index + 1]) or "/")
+        except OSError as error:
+            if error.errno != errno.ELOOP:
+                return True
+    return False
+
+
 def check_out_target(out: str, inputs) -> None:
     """Raise InputError when out is not a regular file or is an input.
 
-    Only stat is used, so a named pipe or device at out is never opened. A path
-    that does not exist yet is accepted; the write step reports its errors. A
-    symbolic link loop at out is refused, since the write would replace the
-    link.
+    The checks run on the resolved path, the one the write replaces. Only
+    stat is used, so a named pipe or device at out is never opened. A path
+    that does not exist yet is accepted; the write step reports its errors.
+    A symbolic link loop at out is refused, since the write would replace
+    the link. A final part of "." or "..", and a ".." after a part that is
+    not there, are refused.
     """
+    if os.path.basename(out) in (".", ".."):
+        raise InputError("--out %s: names a folder" % ascii(out))
+    if _goes_through_missing_folder(out):
+        raise InputError(
+            "--out %s: a missing folder is followed by .." % ascii(out)
+        )
     try:
-        out_info = os.stat(out)
+        out_info = os.stat(os.path.realpath(out))
     except OSError as error:
         if error.errno == errno.ELOOP:
             raise InputError("--out %s: symbolic link loop" % ascii(out))
@@ -856,12 +906,26 @@ def _status_items(status: dict) -> int:
     )
 
 
+def _argument_text(text: str) -> str:
+    """Return a command-line text as UTF-8 text, whatever the locale was.
+
+    Bytes the interpreter could not decode come back as the original bytes,
+    read as UTF-8; invalid sequences become U+FFFD. Text that holds real
+    non-ASCII characters is returned unchanged.
+    """
+    try:
+        raw = os.fsencode(text)
+    except UnicodeEncodeError:
+        return text
+    return raw.decode("utf-8", "replace")
+
+
 def unique_stems(paths) -> list:
     """Return one label stem per path: repeats get " #2", " #3", ..."""
     used = set()
     stems = []
     for path in paths:
-        base = os.path.splitext(os.path.basename(path))[0]
+        base = _argument_text(os.path.splitext(os.path.basename(path))[0])
         label, count = base, 1
         while label in used:
             count += 1
@@ -1393,7 +1457,7 @@ def write_output(path: str, text: str) -> None:
     left unchanged. Raise OSError for a path that names a folder (ends with
     a separator).
     """
-    if not os.path.basename(path):
+    if os.path.basename(path) in ("", ".", ".."):
         raise IsADirectoryError(
             errno.EISDIR, "output path names a folder", path
         )
@@ -1439,10 +1503,10 @@ def summarize(title: str, sections: dict) -> str:
     )
 
 
-def _point_stdout_at_devnull(stdout) -> None:
-    """Send the stdout descriptor to the null device; no later flush fails."""
+def _point_at_devnull(stream) -> None:
+    """Send the stream's descriptor to the null device; no later flush fails."""
     try:
-        target = stdout.fileno()
+        target = stream.fileno()
     except (AttributeError, OSError, ValueError):
         return
     try:
@@ -1504,7 +1568,7 @@ def main(argv, stdout=None, stderr=None) -> int:
         _labeled(args.telemetry, telemetry_reports),
     )
     if args.title is not None:
-        title = args.title
+        title = _argument_text(args.title)
     else:
         title = _status_title(status)
     try:

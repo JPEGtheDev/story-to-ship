@@ -42,16 +42,25 @@ SUBPROCESS_TIMEOUT = 60
 
 
 def setUpModule():
-    """Keep color settings of the calling shell out of every test run.
+    """Keep color and text encoding settings of the caller out of the runs.
 
     Child processes copy os.environ, so one patch covers them and the
     in-process runs alike; the original environment is restored afterwards.
+    Children always run in UTF-8 mode with no stream encoding override.
     """
-    patcher = mock.patch.dict(os.environ, {"NO_COLOR": "1"})
+    patcher = mock.patch.dict(
+        os.environ, {"NO_COLOR": "1", "PYTHONUTF8": "1"}
+    )
     patcher.start()
     unittest.addModuleCleanup(patcher.stop)
     os.environ.pop("FORCE_COLOR", None)
+    os.environ.pop("PYTHONIOENCODING", None)
     os.environ["PYTHON_COLORS"] = "0"
+
+
+def _utf8_name(text):
+    """Return text as a file name that holds its UTF-8 bytes in any locale."""
+    return os.fsdecode(text.encode("utf-8"))
 
 
 def _child_argv(argv, prefix=""):
@@ -126,28 +135,44 @@ class ArgumentParsingTest(unittest.TestCase):
                             "--out must not be written on an error",
                         )
 
-            with self.subTest(case="--help"):
-                stdout = io.StringIO()
-                stderr = io.StringIO()
-                code = status_dashboard.main(
-                    ["--help"], stdout=stdout, stderr=stderr
-                )
-                text = stdout.getvalue() + stderr.getvalue()
-                self.assertEqual(code, 0)
-                self.assertTrue(text.isascii(), "help text must be ASCII")
-                for flag in ALL_FLAGS:
-                    self.assertIn(flag, text)
+    def test_help_lists_every_flag_in_ascii_and_exits_0(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        code = status_dashboard.main(["--help"], stdout=stdout, stderr=stderr)
+        text = stdout.getvalue() + stderr.getvalue()
+        self.assertEqual(code, 0)
+        self.assertTrue(text.isascii(), "help text must be ASCII")
+        for flag in ALL_FLAGS:
+            self.assertIn(flag, text)
 
-            with self.subTest(case="--out=x form with --json"):
-                stdout = io.StringIO()
-                stderr = io.StringIO()
-                code = status_dashboard.main(
-                    ["--status", status, "--out=" + out, "--json"],
-                    stdout=stdout,
-                    stderr=stderr,
-                )
-                self.assertEqual(code, 0)
-                self.assertTrue(os.path.exists(out))
+    def test_out_equals_form_with_json_writes_the_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status = _write_json(
+                os.path.join(folder, "status.json"), {"page_title": "T"}
+            )
+            out = os.path.join(folder, "out.html")
+            code = status_dashboard.main(
+                ["--status", status, "--out=" + out, "--json"],
+                stdout=io.StringIO(),
+                stderr=io.StringIO(),
+            )
+            self.assertEqual(code, 0)
+            self.assertTrue(os.path.exists(out))
+
+    def test_argument_errors_are_one_escaped_ascii_line(self):
+        stderr = io.StringIO()
+        code = status_dashboard.main(
+            ["--out", "x.html", "--bo\x1bgus\nzz", "\u00e9"],
+            stdout=io.StringIO(),
+            stderr=stderr,
+        )
+        text = stderr.getvalue()
+        self.assertEqual(code, 2)
+        self.assertTrue(text.isascii())
+        self.assertEqual(len(_error_lines(text)), 1, ascii(text))
+        controls = [c for c in text if ord(c) < 32 and c != "\n"]
+        self.assertEqual(controls, [], ascii(text))
+        self.assertIn("\\x1bgus\\x0azz", text)
 
 
 BAD_INPUT_CASES = (
@@ -266,7 +291,7 @@ class InputLoadingTest(unittest.TestCase):
                     "status in non-ASCII folder",
                     "--status",
                     b'{"page_title": "T"}',
-                    "caf\u00e9",
+                    _utf8_name("caf\u00e9"),
                 ),
             )
             for label, flag, payload, subfolder in good_cases:
@@ -898,6 +923,22 @@ _EVAL_TYPE_ERRORS = (
     ("a case is a list", ("cases", "case-a"), [], "cases"),
     ("a harness entry under a case is a number",
      ("cases", "case-a", "agy"), 5, "cases"),
+    ("a case is null", ("cases", "case-a"), None, "cases.case-a"),
+    ("a harness entry under a case is null",
+     ("cases", "case-a", "agy"), None, "cases.case-a.agy"),
+    ("a by_harness entry is null", ("summary", "by_harness", "agy"), None,
+     "summary.by_harness.agy"),
+    ("an arm is null", ("cases", "case-a", "agy", "with"), None,
+     "cases.case-a.agy.with"),
+    ("an arm pass_rate is a string",
+     ("cases", "case-a", "agy", "with", "pass_rate"), "x",
+     "cases.case-a.agy.with.pass_rate"),
+    ("an arm runs is a string",
+     ("cases", "case-a", "agy", "with", "runs"), "1",
+     "cases.case-a.agy.with.runs"),
+    ("a case ablation_delta is a string",
+     ("cases", "case-a", "agy", "ablation_delta"), "x",
+     "cases.case-a.agy.ablation_delta"),
 )
 
 
@@ -1058,7 +1099,9 @@ class EvalPanelTest(_RenderTestCase):
                 self.assertIn("<td>agy (x #2)</td>", text)
 
             with self.subTest(case="non-ASCII stem"):
-                cafe_path = os.path.join(folder, "caf\u00e9-smoke.json")
+                cafe_path = os.path.join(
+                    folder, _utf8_name("caf\u00e9-smoke.json")
+                )
                 _write_json(cafe_path, _eval_report_s())
                 code, _, _, out = render("cafe", [cafe_path, n_path])
                 self.assertEqual(code, 0)
@@ -1279,6 +1322,10 @@ def _telemetry_type_errors():
          lambda p: p.update(skills=[]), "skills"),
         ("a skill entry a string",
          lambda p: p["skills"].update({"skill-a": "x"}), "skill-a"),
+        ("a skill entry null",
+         lambda p: p["skills"].update({"skill-a": None}), "skills.skill-a"),
+        ("a session entry null",
+         lambda p: p.update(sessions=[None]), "sessions[0]"),
         ("verified a list",
          lambda p: p["skills"]["skill-a"].update(verified=[]), "verified"),
         ("helped a string",
@@ -1466,7 +1513,7 @@ class TelemetryPanelTest(_RenderTestCase):
                 self.assertNotIn("<h2>Friction telemetry</h2>", text)
 
             with self.subTest(case="non-ASCII stem is escaped"):
-                cafe_path = os.path.join(folder, "caf\u00e9.json")
+                cafe_path = os.path.join(folder, _utf8_name("caf\u00e9.json"))
                 _write_json(cafe_path, _TEL_A)
                 code, text, _ = render(
                     "cafe", ["--telemetry", cafe_path]
@@ -1852,24 +1899,6 @@ class OutTargetTest(_RenderTestCase):
                 self.assertIn("--out", stderr)
                 self.assertEqual(_read_bytes(telemetry), before)
 
-            with self.subTest(case="same telemetry file passed twice"):
-                case, status, telemetry = make_case("repeated-input")
-                out = os.path.join(case, "out.html")
-                code, _stdout, stderr = self._run(
-                    [
-                        "--status",
-                        status,
-                        "--telemetry",
-                        telemetry,
-                        "--telemetry",
-                        telemetry,
-                        "--out",
-                        out,
-                    ]
-                )
-                self.assertEqual(code, 0, stderr)
-                self.assertTrue(os.path.isfile(out))
-
             with self.subTest(case="--out is an existing directory"):
                 case, status, _ = make_case("directory")
                 out = os.path.join(case, "outdir")
@@ -1899,22 +1928,6 @@ class OutTargetTest(_RenderTestCase):
                 self.assertTrue(proc.stderr.isascii())
                 self.assertIn(b"--out", proc.stderr)
                 self.assertTrue(stat.S_ISFIFO(os.stat(out).st_mode))
-
-            with self.subTest(case="--out is a symlink to a separate file"):
-                case, status, _ = make_case("link-to-other")
-                real = os.path.join(case, "real.html")
-                with open(real, "w", encoding="utf-8") as handle:
-                    handle.write("")
-                link = os.path.join(case, "link.html")
-                os.symlink(real, link)
-                code, _stdout, stderr = self._run(
-                    ["--status", status, "--out", link]
-                )
-                self.assertEqual(code, 0, stderr)
-                self.assertTrue(
-                    self._read_ascii(real).startswith("<!DOCTYPE html>")
-                )
-                self.assertTrue(os.path.islink(link))
 
             with self.subTest(case="parent of --out is a regular file"):
                 case, status, _ = make_case("file-parent")
@@ -1948,20 +1961,117 @@ class OutTargetTest(_RenderTestCase):
                     self.assertIn("--out", stderr)
                     self.assertFalse(os.path.exists(out))
 
-            with self.subTest(case="stdout closed early with --json"):
-                case, status, _ = make_case("broken-pipe")
-                out = os.path.join(case, "out.html")
-                stderr = io.StringIO()
-                try:
-                    code = status_dashboard.main(
-                        ["--status", status, "--out", out, "--json"],
-                        stdout=_BrokenStdout(),
-                        stderr=stderr,
-                    )
-                except Exception as error:
-                    self.fail("main() raised %s" % ascii(error))
-                self.assertEqual(code, 0)
+    def test_out_targets_that_look_odd_but_are_safe_are_written(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status = _write_json(
+                os.path.join(folder, "status.json"), {"page_title": "T"}
+            )
+            telemetry = _write_json(os.path.join(folder, "tel.json"), {})
+
+            with self.subTest(case="same telemetry file passed twice"):
+                out = os.path.join(folder, "twice.html")
+                code, _stdout, stderr = self._run(
+                    [
+                        "--status",
+                        status,
+                        "--telemetry",
+                        telemetry,
+                        "--telemetry",
+                        telemetry,
+                        "--out",
+                        out,
+                    ]
+                )
+                self.assertEqual(code, 0, stderr)
                 self.assertTrue(os.path.isfile(out))
+
+            with self.subTest(case="--out is a symlink to a separate file"):
+                real = os.path.join(folder, "real.html")
+                with open(real, "w", encoding="utf-8") as handle:
+                    handle.write("")
+                link = os.path.join(folder, "link.html")
+                os.symlink(real, link)
+                code, _stdout, stderr = self._run(
+                    ["--status", status, "--out", link]
+                )
+                self.assertEqual(code, 0, stderr)
+                self.assertTrue(
+                    self._read_ascii(real).startswith("<!DOCTYPE html>")
+                )
+                self.assertTrue(os.path.islink(link))
+
+            with self.subTest(case="--out goes up through an existing folder"):
+                os.mkdir(os.path.join(folder, "there"))
+                out = os.path.join(folder, "there", "..", "up.html")
+                code, _stdout, stderr = self._run(
+                    ["--status", status, "--out", out]
+                )
+                self.assertEqual(code, 0, stderr)
+                self.assertTrue(
+                    os.path.isfile(os.path.join(folder, "up.html"))
+                )
+
+    def test_stdout_closed_early_with_json_still_exits_0(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status = _write_json(
+                os.path.join(folder, "status.json"), {"page_title": "T"}
+            )
+            out = os.path.join(folder, "out.html")
+            stderr = io.StringIO()
+            try:
+                code = status_dashboard.main(
+                    ["--status", status, "--out", out, "--json"],
+                    stdout=_BrokenStdout(),
+                    stderr=stderr,
+                )
+            except Exception as error:
+                self.fail("main() raised %s" % ascii(error))
+            self.assertEqual(code, 0)
+            self.assertTrue(os.path.isfile(out))
+
+    def test_out_that_resolves_elsewhere_than_it_names_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status = _write_json(
+                os.path.join(folder, "v.json"), {"page_title": "T"}
+            )
+            before = _read_bytes(status)
+            fifo = os.path.join(folder, "pipe")
+            os.mkfifo(fifo)
+            os.mkdir(os.path.join(folder, "real-folder"))
+
+            cases = (
+                ("input reached through a missing folder",
+                 os.path.join(folder, "missing", "..", "v.json")),
+                ("named pipe reached through a missing folder",
+                 os.path.join(folder, "missing", "..", "pipe")),
+                ("folder reached through a missing folder",
+                 os.path.join(folder, "missing", "..", "real-folder")),
+                ("relative path through a missing folder",
+                 os.path.join("missing", "..", "v.json")),
+                ("final part is a dot",
+                 os.path.join(folder, "newdir", ".")),
+                ("final part is two dots",
+                 os.path.join(folder, "newdir", "..")),
+            )
+            for label, out in cases:
+                with self.subTest(case=label):
+                    old = os.getcwd()
+                    os.chdir(folder)
+                    try:
+                        code, stdout, stderr = self._run(
+                            ["--status", status, "--out", out]
+                        )
+                    finally:
+                        os.chdir(old)
+                    self.assertEqual(code, 2)
+                    self.assertEqual(stdout, "")
+                    self.assertTrue(stderr.isascii())
+                    self.assertIn("--out", stderr)
+                    self.assertEqual(_read_bytes(status), before)
+                    self.assertTrue(stat.S_ISFIFO(os.stat(fifo).st_mode))
+                    self.assertFalse(
+                        os.path.exists(os.path.join(folder, "newdir"))
+                    )
 
 
 class AtomicWriteTest(_RenderTestCase):
@@ -2211,6 +2321,25 @@ class WrapperScriptTest(unittest.TestCase):
         )
         self.assertNotIn(cdpath_root.encode("utf-8"), result.stdout)
 
+    def _run_wrapper_without_stderr(self, argv):
+        """Run the wrapper with descriptor 2 closed by the calling shell."""
+        return self._run_process(
+            ["sh", "-c", 'exec sh "$@" 2>&-', "caller", self.WRAPPER] + argv
+        )
+
+    def test_valid_run_with_a_closed_stderr_exits_0(self):
+        status, out = self._new_case("closed-stderr-valid")
+        result = self._run_wrapper_without_stderr(
+            ["--status", status, "--out", out]
+        )
+        self._assert_page_written(result, out)
+
+    def test_error_run_with_a_closed_stderr_exits_2(self):
+        _, out = self._new_case("closed-stderr-error")
+        result = self._run_wrapper_without_stderr(["--out", out])
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(os.path.exists(out))
+
     def test_unrelated_working_directory(self):
         self._run_wrapper(
             ["sh", self.WRAPPER],
@@ -2242,7 +2371,8 @@ class WrapperScriptTest(unittest.TestCase):
 
     def test_copy_in_a_folder_with_spaces_and_non_ascii(self):
         copy_folder = os.path.join(
-            self._make_folder("wrapper copy"), "dash board \u00e9"
+            self._make_folder("wrapper copy"),
+            _utf8_name("dash board \u00e9"),
         )
         os.mkdir(copy_folder)
         copy_wrapper = os.path.join(copy_folder, "status-dashboard.sh")
@@ -2484,6 +2614,102 @@ class RobustnessTest(_RenderTestCase):
         self.assertEqual(result.returncode, 2)
         self.assertFalse(os.path.exists(self.out))
 
+    def _full_device(self):
+        """Return /dev/full opened for writing; skip when it is absent."""
+        if not os.path.exists("/dev/full"):
+            self.skipTest("/dev/full is not available")
+        handle = open("/dev/full", "wb")
+        self.addCleanup(handle.close)
+        return handle
+
+    def _run_with_stderr_into_a_closed_pipe(self, argv):
+        """Run main(argv) with stderr closed on the reader side; return status.
+
+        The child waits for stdin to close, so the pipe is already broken
+        when it writes. Stdout goes to the null device.
+        """
+        child = subprocess.Popen(
+            _child_argv(argv, "sys.stdin.read();"),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+        try:
+            child.stderr.close()
+            child.stdin.close()
+            return child.wait(timeout=SUBPROCESS_TIMEOUT)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+
+    def test_error_run_with_stderr_on_a_full_device_exits_2(self):
+        full = self._full_device()
+        path = self._input("full-stderr.json", b"[]")
+        result = self._child(
+            ["--status", path, "--out", self.out],
+            stdout=subprocess.DEVNULL,
+            stderr=full,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_error_run_with_stderr_in_a_closed_pipe_exits_2(self):
+        path = self._input("pipe-stderr.json", b"[]")
+        status = self._run_with_stderr_into_a_closed_pipe(
+            ["--status", path, "--out", self.out]
+        )
+        self.assertEqual(status, 2)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_unknown_flag_with_both_streams_on_a_full_device_exits_2(self):
+        full = self._full_device()
+        result = self._child(["--bogus"], stdout=full, stderr=full)
+        self.assertEqual(result.returncode, 2)
+
+    def test_help_with_both_streams_on_a_full_device_exits_2(self):
+        full = self._full_device()
+        result = self._child(["--help"], stdout=full, stderr=full)
+        self.assertEqual(result.returncode, 2)
+
+    def test_json_with_both_streams_on_a_full_device_exits_2(self):
+        full = self._full_device()
+        path = self._input("full-both.json", b"{}")
+        result = self._child(
+            ["--status", path, "--out", self.out, "--json"],
+            stdout=full,
+            stderr=full,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertTrue(os.path.isfile(self.out))
+
+    def test_input_that_is_not_a_regular_file_exits_2_without_waiting(self):
+        fifo = os.path.join(self.folder, "no-writer.json")
+        try:
+            os.mkfifo(fifo)
+        except (AttributeError, OSError):
+            self.skipTest("named pipes are not available")
+        cases = (("a named pipe", fifo), ("a device", os.devnull))
+        for label, path in cases:
+            for flag in DATA_FLAGS:
+                with self.subTest(case=label, flag=flag):
+                    result = self._child(
+                        [flag, path, "--out", self.out],
+                        stdin=subprocess.DEVNULL,
+                        stderr=subprocess.PIPE,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    err = result.stderr.decode("ascii")
+                    self._assert_plain_error(err, flag)
+                    self.assertFalse(os.path.exists(self.out))
+
+    def test_input_symlink_to_a_regular_file_is_accepted(self):
+        real = self._input("real-status.json", b"{}")
+        link = os.path.join(self.folder, "link-status.json")
+        os.symlink(real, link)
+        code, _, err = self._run(["--status", link, "--out", self.out])
+        self.assertEqual(code, 0, err)
+
     def test_help_to_a_closed_pipe_exits_0_quietly(self):
         status, err = self._run_into_a_closed_pipe(["--help"])
         self.assertEqual(status, 0)
@@ -2542,7 +2768,40 @@ class RobustnessTest(_RenderTestCase):
             code, _, _ = self._run(["--eval-report", path, "--out", self.out])
             self.assertEqual(code, 0)
 
-    def test_a_huge_key_over_many_numbers_is_checked_without_bloat(self):
+    def test_a_huge_key_over_many_numbers_stays_within_a_memory_bound(self):
+        try:
+            import resource
+        except ImportError:
+            self.skipTest("the resource module is not available")
+        key = "k" * 100000
+        numbers = ",".join(["1"] * 3000)
+        raw = ('{"%s": [%s, 1e999]}' % (key, numbers)).encode("ascii")
+        path = self._input("wide-key-memory.json", raw)
+        code = (
+            "import resource, sys; sys.path.insert(0, "
+            + ascii(MODULE_FOLDER)
+            + "); import status_dashboard\n"
+            "try:\n"
+            "    status_dashboard.load_json_input(sys.argv[1], '--status')\n"
+            "except status_dashboard.InputError:\n"
+            "    pass\n"
+            "print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)\n"
+        )
+        result = subprocess.run(
+            [sys.executable, "-B", "-c", code, path],
+            capture_output=True,
+            timeout=SUBPROCESS_TIMEOUT,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        peak = int(result.stdout)
+        if sys.platform == "darwin":
+            peak //= 1024
+        # A walk that keeps a full path per child needs about 300 MB here;
+        # an interpreter that holds only the input needs about 20 MB.
+        self.assertLess(peak, 90 * 1024, "peak %d KB" % peak)
+
+    def test_a_huge_key_over_many_numbers_names_the_offending_path(self):
         key = "k" * 100000
         numbers = ",".join(["1"] * 3000)
         raw = ('{"%s": [%s, 1e999]}' % (key, numbers)).encode("ascii")
@@ -2659,6 +2918,126 @@ class RobustnessTest(_RenderTestCase):
         self.assertIn("overflow-wrap: anywhere", page)
         for banned in ("<script", "<link", "@import", "http://", "https://"):
             self.assertNotIn(banned, page)
+
+
+def _sweep_status():
+    """Return a small valid status with every field set once."""
+    return {
+        "page_title": "Board",
+        "as_of": "2026-12-19",
+        "working": "Working text",
+        "needs_you": "Needs text",
+        "ready_to_merge": [
+            {
+                "pr_number": 1,
+                "pr_url": "https://example.test/pull/1",
+                "repo": "repo-a",
+                "story": "story-a",
+                "summary": "summary",
+                "verification": "verified",
+                "harness": "claude",
+            }
+        ],
+        "open_questions": [
+            {
+                "id": "Q1",
+                "story": "story-q",
+                "topic": "topic-q",
+                "question": "Question?",
+                "options": ["A", "B"],
+                "recommendation": "A",
+                "status": "open",
+                "harness": "agy",
+                "class": "preference",
+                "why_not_settled": "why",
+                "context_text": "context",
+                "context_url": "https://example.test/c",
+                "context_link_label": "label",
+            }
+        ],
+        "waiting_on_runners": [
+            {"text": "runner", "harness": "agy"},
+            "runner two",
+        ],
+    }
+
+
+def _sweep_eval_report():
+    """Return a small valid eval report with both arms and a delta."""
+    report = _eval_payload_base()
+    arm = dict(report["cases"]["case-a"]["agy"]["with"])
+    report["cases"]["case-a"]["agy"]["without"] = arm
+    report["cases"]["case-a"]["agy"]["ablation_delta"] = 0.1
+    return report
+
+
+def _sweep_replacements():
+    """Return (label, value) pairs; a huge number is written as raw text."""
+    return (
+        ("null", None),
+        ("true", True),
+        ("zero", 0),
+        ("minus one", -1),
+        ("huge number", "__HUGE_NUMBER__"),
+        ("string", "text"),
+        ("empty list", []),
+        ("list", ["x"]),
+        ("empty object", {}),
+        ("object", {"k": "x"}),
+    )
+
+
+def _sweep_paths(value, prefix=()):
+    """Return the path of every value inside value, containers included."""
+    paths = []
+    if isinstance(value, dict):
+        children = value.items()
+    elif isinstance(value, list):
+        children = enumerate(value)
+    else:
+        return paths
+    for key, child in children:
+        paths.append(prefix + (key,))
+        paths.extend(_sweep_paths(child, prefix + (key,)))
+    return paths
+
+
+class InputSweepTest(_RenderTestCase):
+    """Every field of every input kind, set to every kind of bad value."""
+
+    def test_no_field_value_ends_in_a_traceback_or_a_wrong_status(self):
+        documents = (
+            ("--status", _sweep_status()),
+            ("--eval-report", _sweep_eval_report()),
+            ("--telemetry", _telemetry_base()),
+        )
+        count = 0
+        with tempfile.TemporaryDirectory() as folder:
+            input_path = os.path.join(folder, "input.json")
+            out = os.path.join(folder, "page.html")
+            for flag, base in documents:
+                for path in _sweep_paths(base):
+                    for label, value in _sweep_replacements():
+                        payload = json.loads(json.dumps(base))
+                        _set_path(payload, path, value)
+                        text = json.dumps(payload).replace(
+                            '"__HUGE_NUMBER__"', "1e999"
+                        )
+                        with open(input_path, "w", encoding="ascii") as file:
+                            file.write(text)
+                        count += 1
+                        where = "%s %s = %s" % (flag, path, label)
+                        with self.subTest(case=where):
+                            code, stdout, stderr = self._run(
+                                [flag, input_path, "--out", out]
+                            )
+                            self.assertIn(code, (0, 2))
+                            self.assertTrue(stderr.isascii())
+                            self.assertNotIn("Traceback", stderr)
+                            self.assertEqual(stdout, "")
+                            if code == 0:
+                                self._read_ascii(out)
+        self.assertGreater(count, 900)
 
 
 if __name__ == "__main__":

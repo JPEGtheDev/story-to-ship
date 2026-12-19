@@ -1,6 +1,7 @@
 """Offline HTML status dashboard generator: inputs, rendering and output."""
 
 import argparse
+import collections
 import contextlib
 import errno
 import html
@@ -142,6 +143,119 @@ def _check_eval_report(value: dict, where: str) -> None:
         raise InputError(
             "%s: eval report needs summary.by_harness or cases" % where
         )
+    _check_eval_fields(value, where)
+
+
+_EVAL_COUNT_FIELDS = ("runs", "scored_runs", "unscored_runs", "passed_runs")
+_EVAL_NUMBER_FIELDS = ("pass_rate", "mean_score", "ablation_delta")
+
+
+def _is_str(value) -> bool:
+    return isinstance(value, str)
+
+
+def _is_bool(value) -> bool:
+    return isinstance(value, bool)
+
+
+def _is_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_string_list(value) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(item, str) for item in value
+    )
+
+
+def _check_value(where, field, value, valid, expected) -> None:
+    """Raise InputError unless value is null (missing) or valid."""
+    if value is not None and not valid(value):
+        _type_error(where, field, expected)
+
+
+def _mapping(value, field: str, where: str) -> dict:
+    """Return value as a mapping; null counts as an empty mapping."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        _type_error(where, field, "a mapping")
+    return value
+
+
+def _check_stats(entry, path: str, where: str) -> None:
+    """Check one by_harness entry or case arm (D4 per-field types)."""
+    stats = _mapping(entry, path, where)
+    for key in _EVAL_COUNT_FIELDS:
+        _check_value(
+            where, "%s.%s" % (path, key), stats.get(key), _is_int, "an integer"
+        )
+    for key in _EVAL_NUMBER_FIELDS:
+        _check_value(
+            where,
+            "%s.%s" % (path, key),
+            stats.get(key),
+            _is_number,
+            "a number",
+        )
+
+
+def _check_case(case: str, harnesses, where: str) -> None:
+    """Check cases.<case>: a mapping of harness mappings of arm mappings."""
+    path = "cases.%s" % case
+    for harness, entry in _mapping(harnesses, path, where).items():
+        entry_path = "%s.%s" % (path, harness)
+        arms = _mapping(entry, entry_path, where)
+        _check_value(
+            where,
+            entry_path + ".ablation_delta",
+            arms.get("ablation_delta"),
+            _is_number,
+            "a number",
+        )
+        for arm, stats in arms.items():
+            if arm != "ablation_delta":
+                _check_stats(stats, "%s.%s" % (entry_path, arm), where)
+
+
+def _check_eval_fields(report: dict, where: str) -> None:
+    """Check the D4 field types of an eval report (null means missing)."""
+    _check_value(
+        where, "timestamp", report.get("timestamp"), _is_str, "a string"
+    )
+    _check_value(
+        where, "threshold", report.get("threshold"), _is_number, "a number"
+    )
+    _check_value(
+        where,
+        "meets_threshold",
+        report.get("meets_threshold"),
+        _is_bool,
+        "a boolean",
+    )
+    _check_value(
+        where, "total_runs", report.get("total_runs"), _is_int, "an integer"
+    )
+    _check_value(
+        where,
+        "skipped_cases",
+        report.get("skipped_cases"),
+        _is_string_list,
+        "a list of strings",
+    )
+    summary = _mapping(report.get("summary"), "summary", where)
+    by_harness = _mapping(
+        summary.get("by_harness"), "summary.by_harness", where
+    )
+    for name, entry in by_harness.items():
+        _check_stats(entry, "summary.by_harness.%s" % name, where)
+    cases = _mapping(report.get("cases"), "cases", where)
+    for case, harnesses in cases.items():
+        _check_case(case, harnesses, where)
 
 
 _STATUS_TEXT_FIELDS = ("page_title", "as_of", "working", "needs_you")
@@ -383,6 +497,226 @@ def render_status(status: dict) -> str:
     )
 
 
+def unique_stems(paths) -> list:
+    """Return one label stem per path (D1): repeats get " #2", " #3", ..."""
+    used = set()
+    stems = []
+    for path in paths:
+        base = os.path.splitext(os.path.basename(path))[0]
+        label, count = base, 1
+        while label in used:
+            count += 1
+            label = "%s #%d" % (base, count)
+        used.add(label)
+        stems.append(label)
+    return stems
+
+
+def _report_harnesses(report: dict) -> set:
+    """Return the harness names a report mentions in its summary or cases."""
+    names = set((report.get("summary") or {}).get("by_harness") or {})
+    for harnesses in (report.get("cases") or {}).values():
+        names.update(harnesses)
+    return names
+
+
+def _harness_counts(reports) -> collections.Counter:
+    """Count in how many reports each harness name appears."""
+    counts = collections.Counter()
+    for _stem, report in reports:
+        counts.update(_report_harnesses(report))
+    return counts
+
+
+def _label(counts, stem: str, harness: str) -> str:
+    """Return the D16 label: bare name unless several reports share it."""
+    if counts[harness] > 1:
+        return "%s (%s)" % (harness, stem)
+    return harness
+
+
+def _cell(text) -> str:
+    return "<td>%s</td>" % esc(text)
+
+
+def _row(cells) -> str:
+    return "<tr>%s</tr>" % "".join(_cell(cell) for cell in cells)
+
+
+def _header(names) -> str:
+    return "<tr>%s</tr>" % "".join("<th>%s</th>" % esc(n) for n in names)
+
+
+def _table(headers, rows) -> str:
+    body = "".join(_row(cells) for cells in rows)
+    return '<div class="table-wrap"><table>%s%s</table></div>' % (
+        _header(headers),
+        body,
+    )
+
+
+def _count(stats: dict, key: str) -> int:
+    return stats.get(key) or 0
+
+
+def _format_rate(rate) -> str:
+    return "UNSCORED" if rate is None else "%.0f%%" % (rate * 100)
+
+
+def _format_score(score) -> str:
+    return "UNSCORED" if score is None else "%.2f" % score
+
+
+def _format_delta(delta) -> str:
+    return "n/a" if delta is None else "%+.2f" % delta
+
+
+def _format_arm(arm) -> str:
+    """Return "PASS% (passed/scored, mean)", UNSCORED, or "-" when absent."""
+    if arm is None:
+        return "-"
+    scored = _count(arm, "scored_runs")
+    rate, mean = arm.get("pass_rate"), arm.get("mean_score")
+    if not scored or rate is None or mean is None:
+        return "UNSCORED"
+    return "%s (%d/%d, %.2f)" % (
+        _format_rate(rate),
+        _count(arm, "passed_runs"),
+        scored,
+        mean,
+    )
+
+
+_SUMMARY_HEADERS = (
+    "Harness",
+    "Runs",
+    "Scored",
+    "Unscored",
+    "Passed",
+    "Pass rate",
+    "Mean score",
+    "Ablation delta",
+)
+
+
+def _summary_table(reports, counts) -> str:
+    """Return the summary table, or nothing when no report has by_harness."""
+    rows = []
+    for stem, report in reports:
+        by_harness = (report.get("summary") or {}).get("by_harness") or {}
+        for harness, stats in by_harness.items():
+            label = _label(counts, stem, harness)
+            rows.append(
+                (
+                    label,
+                    [label]
+                    + [
+                        str(_count(stats, key))
+                        for key in (
+                            "runs",
+                            "scored_runs",
+                            "unscored_runs",
+                            "passed_runs",
+                        )
+                    ]
+                    + [
+                        _format_rate(stats.get("pass_rate")),
+                        _format_score(stats.get("mean_score")),
+                        _format_delta(stats.get("ablation_delta")),
+                    ],
+                )
+            )
+    if not rows:
+        return ""
+    rows.sort(key=lambda pair: pair[0])
+    return _table(_SUMMARY_HEADERS, [cells for _label_text, cells in rows])
+
+
+_ARM_ORDER = ("with", "without")
+
+
+def _arm_names(reports) -> list:
+    """Return arm names: "with" and "without" first, then the rest sorted."""
+    names = set()
+    for _stem, report in reports:
+        for harnesses in (report.get("cases") or {}).values():
+            for entry in harnesses.values():
+                names.update(arm for arm in entry if arm != "ablation_delta")
+    preferred = [arm for arm in _ARM_ORDER if arm in names]
+    return preferred + sorted(names - set(preferred))
+
+
+def _case_rows(reports, counts, arms) -> list:
+    """Return case rows: case sorted, then report order, then harness."""
+    names = {case for _stem, report in reports for case in _cases_of(report)}
+    rows = []
+    for case in sorted(names):
+        for stem, report in reports:
+            cases = _cases_of(report)
+            for harness in sorted(cases.get(case) or {}):
+                entry = cases[case][harness]
+                cells = [case, _label(counts, stem, harness)]
+                cells += [_format_arm(entry.get(arm)) for arm in arms]
+                cells.append(_format_delta(entry.get("ablation_delta")))
+                rows.append(cells)
+    return rows
+
+
+def _cases_of(report: dict) -> dict:
+    """Return a report's cases mapping; absent means empty."""
+    return report.get("cases") or {}
+
+
+def _cases_table(reports, counts) -> str:
+    """Return the cases table under its heading, or nothing without cases."""
+    if not any(report.get("cases") for _stem, report in reports):
+        return ""
+    arms = _arm_names(reports)
+    headers = ["Case", "Harness"] + arms + ["Ablation delta"]
+    return "<h3>Cases</h3>" + _table(
+        headers, _case_rows(reports, counts, arms)
+    )
+
+
+def _meta_line(stem: str, report: dict) -> str:
+    """Return the meta paragraph for one report; absent fields are skipped."""
+    parts = []
+    if report.get("timestamp") is not None:
+        parts.append("timestamp %s" % report["timestamp"])
+    if report.get("threshold") is not None:
+        parts.append("threshold %.2f" % report["threshold"])
+    if report.get("meets_threshold") is not None:
+        verdict = "yes" if report["meets_threshold"] else "no"
+        parts.append("meets threshold %s" % verdict)
+    if report.get("total_runs") is not None:
+        parts.append("total runs %d" % report["total_runs"])
+    if report.get("skipped_cases") is not None:
+        skipped = ", ".join(report["skipped_cases"]) or "none"
+        parts.append("skipped cases %s" % skipped)
+    text = stem + (": " + "; ".join(parts) if parts else "")
+    return '<p class="meta">%s</p>' % esc(text)
+
+
+def render_eval(reports) -> str:
+    """Return the eval panel fragment for (stem, report) pairs in order."""
+    counts = _harness_counts(reports)
+    parts = ["<h2>Eval pass rates</h2>"]
+    parts += [_meta_line(stem, report) for stem, report in reports]
+    parts.append(_summary_table(reports, counts))
+    parts.append(_cases_table(reports, counts))
+    return "".join(parts)
+
+
+def render_body(status, reports) -> str:
+    """Return the body fragment: status panel, then eval panel if any."""
+    parts = []
+    if status is not None:
+        parts.append(render_status(status))
+    if reports:
+        parts.append(render_eval(reports))
+    return "".join(parts)
+
+
 DEFAULT_TITLE = "Story-to-Ship Status Dashboard"
 
 _PAGE_STYLE = """\
@@ -435,6 +769,14 @@ h2 { font-size: 1.1rem; font-weight: 600; margin: 12px 0 0; }
   padding: 12px 14px;
 }
 .card p { margin: 4px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+th { color: var(--muted); font-weight: 600; }
 """
 
 
@@ -499,13 +841,14 @@ def main(argv, stdout=None, stderr=None) -> int:
         return 2
 
     try:
-        status, _eval_reports, _telemetry_reports = _load_inputs(args)
+        status, eval_reports, _telemetry_reports = _load_inputs(args)
     except InputError as error:
         _report_error(stderr, str(error))
         return 2
 
     title = args.title if args.title is not None else _status_title(status)
-    body = render_status(status) if status is not None else ""
+    stems = unique_stems(args.eval_report or ())
+    body = render_body(status, list(zip(stems, eval_reports)))
     try:
         write_output(args.out, render_page(title, body))
     except OSError:

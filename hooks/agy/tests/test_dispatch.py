@@ -2875,35 +2875,6 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         spec.loader.exec_module(module)
         self.assertEqual(module.validate_event(event), [])
 
-    def test_EmitTelemetryLongDetail_CutsDetailToTwoHundredCharacters(self) -> None:
-        # Arrange
-        repo_dir, _artifact_dir, _transcript, state_dir = self._create_workspace()
-        log_path = repo_dir.parent / "telemetry.jsonl"
-        ctx = dispatch._EventContext(
-            effective_cwd=str(repo_dir),
-            session_id="conv-main-alpha",
-            conv_id="conv-main-alpha",
-            is_subagent=False,
-            state_dir=state_dir,
-            hook_env={},
-            hooks_dir=HOOKS_DIR,
-            runner=dispatch._default_runner,
-        )
-        long_detail = "0123456789" * 50
-        expected_detail = long_detail[:200]
-        expected_line_count = 1
-
-        # Act
-        with self._telemetry_env(str(log_path)):
-            dispatch._emit_telemetry(ctx, "session_start", "agy-dispatch", long_detail)
-
-        # Assert
-        lines = log_path.read_bytes().decode("ascii").splitlines()
-        self.assertEqual(len(lines), expected_line_count)
-        event = json.loads(lines[0])
-        self.assertEqual(event["detail"], expected_detail)
-        self.assertEqual(len(event["detail"]), 200)
-
 
 _CALL_SITE_SCENARIOS = ("compaction", "skill_load", "gate_denied", "gate_allowed")
 
@@ -2943,14 +2914,14 @@ def _deny_runner_for(deny_script: str, reason: str) -> Callable[..., tuple[int, 
 
 
 def _replay_recording_runner(replayed_skills: list[str]) -> Callable[..., tuple[int, str, str]]:
-    """Hook runner fake: records each skill sent to bootstrap-gate-post.sh, then runs for real."""
+    """Hook runner fake: records skills sent to bootstrap-gate-post.sh; allows every script."""
 
     def _runner(
         cmd: Sequence[str],
-        cwd: str,
-        env: dict[str, str],
+        _cwd: str,
+        _env: dict[str, str],
         stdin_text: str,
-        timeout: float,
+        _timeout: float,
     ) -> tuple[int, str, str]:
         if Path(cmd[1]).name == "bootstrap-gate-post.sh":
             replayed_skills.append(json.loads(stdin_text)["tool_input"]["skill"])
@@ -3346,6 +3317,31 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
         self.assertEqual(events[0]["kind"], expected_kind)
         self.assertEqual(events[0]["source"], expected_source)
         self.assertEqual(events[0]["session_id"], expected_session_id)
+
+    def test_HandleEvent_PreToolUseLongToolName_CutsGateAllowedDetailToTwoHundredCharacters(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        long_tool_name = "t" * 500
+        payload["toolCall"] = {"name": long_tool_name, "args": {"CommandLine": "echo ok"}}
+        expected_count = 1
+        expected_kind = "gate_allowed"
+        expected_detail = ("allowed tool " + long_tool_name)[:200]
+        expected_detail_length = 200
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR, runner=_allow_runner)
+
+        # Assert
+        events = _read_telemetry_events(log_path)
+        self.assertEqual(len(events), expected_count)
+        self.assertEqual(events[0]["kind"], expected_kind)
+        self.assertEqual(events[0]["detail"], expected_detail)
+        self.assertEqual(len(events[0]["detail"]), expected_detail_length)
 
     def test_HandleEvent_FourEventPaths_ResultAndMainStdoutIgnoreTelemetryTarget(self) -> None:
         # Arrange

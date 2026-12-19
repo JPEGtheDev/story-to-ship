@@ -35,13 +35,18 @@ Status Dashboard".
 ## Exit codes
 
 - 0: the page was written, or `--help` was requested (help goes to stdout).
-  A closed pipe on `--json` also exits 0, quietly; the page is written.
+  A closed pipe on `--json` also exits 0, quietly; the page is written. So
+  does a closed pipe or closed stdout on `--help` (`--help | true`).
 - 2: no data input was given, an input file is unreadable or malformed, an
   input has a checked field of the wrong type (see Inputs), a number in an
-  input is not finite or too large for a float, `--out` cannot be used or
-  written, `--out` or `--title` is given more than once, `--json` output
-  cannot be written (stdout closed, disk full), or a flag is unknown, missing
-  a value or missing (`--out` is required).
+  input is not finite or too large for a float (a pass rate, mean score or
+  ablation delta larger than 1e300 in absolute value is too large), `--out`
+  cannot be used or written, `--out`, `--status` or `--title` is given more
+  than once, `--json` output cannot be written (stdout closed, disk full),
+  `--help` cannot write to a full device (`--help >/dev/full`), or a flag is
+  unknown, missing a value or missing (`--out` is required).
+
+A closed stderr or stdout does not change the exit status of a valid run.
 
 Diagnostics are plain ASCII on stderr; a non-ASCII character in a file name
 or a key is shown as an escape. Each has a line that starts with
@@ -144,6 +149,7 @@ line "No status items.".
   parent folders are created. Replacing an existing `--out` file gives it the
   mode the umask allows for a new file, not the old file's mode.
 - An `--out` symlink to a regular file updates the target and keeps the link.
+  A dangling one creates its target; a symlink loop exits 2.
 - An `--out` that exists and is not a regular file (a folder, a device, a
   named pipe) exits 2.
 - `--out` may not be one of the input files; this is compared by file
@@ -159,9 +165,8 @@ line "No status items.".
     python3 -B -m unittest discover -s tools/status_dashboard/tests -p 'test_*.py'
     sh tools/status_dashboard/tests/run.sh
 
-The second command runs the same suite. The suite has 34 tests. It was run
-on Python 3.12, 3.13 and 3.14 and passes on each. Both scripts,
-`status-dashboard.sh` and `tests/run.sh`, pass `shellcheck`.
+The second command runs the same suite, which passes on Python 3.12, 3.13 and
+3.14. Both scripts (`status-dashboard.sh`, `tests/run.sh`) pass `shellcheck`.
 
 ## Follow-up
 

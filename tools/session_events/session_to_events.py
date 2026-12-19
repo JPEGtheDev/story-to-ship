@@ -23,6 +23,15 @@ DENIAL_TEXT_PREFIXES = (
 )
 
 
+class ConversionState:
+    """State shared by the record converters during one conversion."""
+
+    def __init__(self, max_text):
+        self.max_text = max_text
+        self.agent_tool_use_ids = set()
+        self.tool_names = {}
+
+
 def truncate(text, max_text):
     return text[:max_text]
 
@@ -60,20 +69,24 @@ def is_denial_record(record, flattened_text):
     return is_denial_text(flattened_text)
 
 
-def convert_user_string_content(text, ts, max_text):
+def convert_user_string_content(text, ts, state):
     if text.startswith(TASK_NOTIFICATION_PREFIX):
         event = {
             "ts": ts,
             "event": "subagent.completed",
             "tool_use_id": extract_tool_use_id_tag(text),
-            "text": truncate(text, max_text),
+            "text": truncate(text, state.max_text),
         }
     else:
-        event = {"ts": ts, "event": "user.message", "text": truncate(text, max_text)}
+        event = {
+            "ts": ts,
+            "event": "user.message",
+            "text": truncate(text, state.max_text),
+        }
     return [event]
 
 
-def convert_tool_result_block(block, record, max_text, agent_tool_use_ids, tool_names):
+def convert_tool_result_block(block, record, state):
     ts = record.get("timestamp")
     tool_use_id = block.get("tool_use_id")
     flattened_text = flatten_tool_result_content(block.get("content"))
@@ -84,10 +97,10 @@ def convert_tool_result_block(block, record, max_text, agent_tool_use_ids, tool_
                 "ts": ts,
                 "event": TOOL_ERROR_EVENT,
                 "tool_use_id": tool_use_id,
-                "tool": tool_names.get(tool_use_id),
+                "tool": state.tool_names.get(tool_use_id),
             }
         )
-    if tool_use_id not in agent_tool_use_ids:
+    if tool_use_id not in state.agent_tool_use_ids:
         return events
     if flattened_text.startswith(LAUNCH_ACKNOWLEDGMENT_PREFIX):
         return events
@@ -96,36 +109,30 @@ def convert_tool_result_block(block, record, max_text, agent_tool_use_ids, tool_
             "ts": ts,
             "event": "subagent.completed",
             "tool_use_id": tool_use_id,
-            "text": truncate(flattened_text, max_text),
+            "text": truncate(flattened_text, state.max_text),
         }
     )
     return events
 
 
-def convert_user_list_content(blocks, record, max_text, agent_tool_use_ids, tool_names):
+def convert_user_list_content(blocks, record, state):
     events = []
     for block in blocks:
         if not isinstance(block, dict) or block.get("type") != "tool_result":
             continue
-        events.extend(
-            convert_tool_result_block(
-                block, record, max_text, agent_tool_use_ids, tool_names
-            )
-        )
+        events.extend(convert_tool_result_block(block, record, state))
     return events
 
 
-def convert_user_record(record, max_text, agent_tool_use_ids, tool_names):
+def convert_user_record(record, state):
     if record.get("isCompactSummary"):
         return []
     ts = record.get("timestamp")
     content = record.get("message", {}).get("content")
     if isinstance(content, str):
-        return convert_user_string_content(content, ts, max_text)
+        return convert_user_string_content(content, ts, state)
     if isinstance(content, list):
-        return convert_user_list_content(
-            content, record, max_text, agent_tool_use_ids, tool_names
-        )
+        return convert_user_list_content(content, record, state)
     return []
 
 
@@ -150,7 +157,7 @@ def convert_tool_use_block(block, ts, agent_tool_use_ids):
     return None
 
 
-def convert_assistant_record(record, max_text, agent_tool_use_ids, tool_names):
+def convert_assistant_record(record, state):
     ts = record.get("timestamp")
     model = record.get("message", {}).get("model")
     content = record.get("message", {}).get("content")
@@ -165,12 +172,12 @@ def convert_assistant_record(record, max_text, agent_tool_use_ids, tool_names):
                     "ts": ts,
                     "event": "assistant.message",
                     "model": model,
-                    "text": truncate(block.get("text", ""), max_text),
+                    "text": truncate(block.get("text", ""), state.max_text),
                 }
             )
         elif block_type == "tool_use":
-            tool_names[block.get("id")] = block.get("name")
-            event = convert_tool_use_block(block, ts, agent_tool_use_ids)
+            state.tool_names[block.get("id")] = block.get("name")
+            event = convert_tool_use_block(block, ts, state.agent_tool_use_ids)
             if event is not None:
                 events.append(event)
     return events
@@ -195,16 +202,12 @@ def is_resume_attachment(record):
     return record.get("attachment", {}).get("hookName") == RESUME_HOOK_NAME
 
 
-def convert_typed_record(record, max_text, agent_tool_use_ids, tool_names):
+def convert_typed_record(record, state):
     record_type = record.get("type")
     if record_type == "user":
-        return convert_user_record(
-            record, max_text, agent_tool_use_ids, tool_names
-        )
+        return convert_user_record(record, state)
     if record_type == "assistant":
-        return convert_assistant_record(
-            record, max_text, agent_tool_use_ids, tool_names
-        )
+        return convert_assistant_record(record, state)
     if record_type == "system":
         return convert_system_record(record)
     return []
@@ -212,13 +215,10 @@ def convert_typed_record(record, max_text, agent_tool_use_ids, tool_names):
 
 def convert_records(records, max_text=DEFAULT_MAX_TEXT):
     events = []
-    agent_tool_use_ids = set()
-    tool_names = {}
+    state = ConversionState(max_text)
     previous_was_resume = False
     for record in records:
-        events.extend(
-            convert_typed_record(record, max_text, agent_tool_use_ids, tool_names)
-        )
+        events.extend(convert_typed_record(record, state))
         is_resume = is_resume_attachment(record)
         if is_resume and not previous_was_resume:
             events.append({"ts": record.get("timestamp"), "event": "session.resumed"})

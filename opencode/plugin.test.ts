@@ -2300,11 +2300,14 @@ describe("OpenCode v2 plugin lifecycle", () => {
         )
 
       const rawLog = readDebugLogRaw(debugLogPath)
+      const events = readDebugLogEvents(debugLogPath)
+      const errorLines = events.filter((entry) => entry.event === "tool_error")
 
       // Assert
       expect(missingIdsError).toBe(expectedNull)
       expect(nonStringToolError).toBe(expectedNull)
       expect(rawLog.includes(forbiddenMarker)).toBe(false)
+      expect(errorLines.length).toBe(0)
     } finally {
       mockCtx.closeEvents()
       if (prevDebugEnv === undefined) {

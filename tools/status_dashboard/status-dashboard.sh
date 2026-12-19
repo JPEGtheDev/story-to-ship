@@ -3,7 +3,7 @@ unset CDPATH
 p=$0
 while [ -L "$p" ]; do
   target=$(readlink "$p"; printf x)
-  target=${target%x}
+  target=${target%?x}
   case $target in
     /*) p=$target ;;
     *) p=$(dirname "$p")/$target ;;

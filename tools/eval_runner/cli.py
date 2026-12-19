@@ -7,7 +7,6 @@ import concurrent.futures
 import contextlib
 import itertools
 import math
-import os
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
@@ -15,7 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
-from .adapters import AdapterError, HarnessAdapter, RunOptions, get_adapter
+from .adapters import (
+    AdapterError,
+    HarnessAdapter,
+    RunOptions,
+    get_adapter,
+    resolve_opencode_config_path,
+)
 from .cases import CaseLoadError, load_cases
 from .checkpoint import CheckpointError, CheckpointStore
 from .contracts import (
@@ -269,13 +274,9 @@ def _validate_opencode_config_preflight(
 ) -> None:
     """Validate explicit or EVAL_OPENCODE_CONFIG file path before running adapters."""
     if opencode_config is not None:
-        stripped = opencode_config.strip()
-        if not stripped or not Path(stripped).is_file():
-            raise ValueError(f"missing opencode config file: {opencode_config}")
+        resolve_opencode_config_path(opencode_config)
     elif "opencode" in adapters:
-        env_val = os.environ.get("EVAL_OPENCODE_CONFIG", "").strip()
-        if env_val and not Path(env_val).is_file():
-            raise ValueError(f"missing opencode config file: {env_val}")
+        resolve_opencode_config_path(None)
 
 
 def _resolve_judge(

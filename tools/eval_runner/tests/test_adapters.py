@@ -28,6 +28,7 @@ from tools.eval_runner.adapters import (
     is_rate_limited,
     list_adapters,
     register_adapter,
+    resolve_opencode_config_path,
 )
 from tools.eval_runner.cases import load_case
 from tools.eval_runner.contracts import (
@@ -2636,17 +2637,103 @@ class TestParseAgyStreamSubagent(_AdapterFixtureMixin, unittest.TestCase):
                     )
 
 
-class TestNormalizeOpenCodeTool(unittest.TestCase):
-    """Verify OpenCode raw tool normalization to canonical ToolInvocation."""
+class _OpenCodeRunMixin(_AdapterFixtureMixin):
+    """Helper mixin for running OpenCodeAdapter against mocked subprocess output."""
 
-    def test_NormalizeOpenCodeTool_SkillWithIdSkillOrName_MapsToCanonicalSkillInvocation(
+    def _run_opencode_stream(
+        self,
+        ndjson: str,
+        *,
+        arm: str = "with",
+        opencode_config: str | None = None,
+        staged: StagedWorkspace | None = None,
+        repo_root: Path | None = None,
+        clear_env_config: bool = True,
+        env_overrides: dict[str, str] | None = None,
+    ) -> tuple[CanonicalTrace, dict[str, object]]:
+        root = self._create_temp_dir()
+        resolved_repo = self._make_repo_root(root) if repo_root is None else repo_root
+        resolved_staged = (
+            self._make_staged_workspace(root) if staged is None else staged
+        )
+        cli_path = self._write_executable_script(
+            root / "bin" / "opencode",
+            "#!/bin/sh\nexit 0\n",
+        )
+        options = RunOptions(
+            repo_root=resolved_repo,
+            timeout_seconds=60,
+            binary_path=str(cli_path),
+            opencode_config=opencode_config,
+        )
+        captured: dict[str, object] = {}
+
+        def _fake_run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+            captured["args"] = args
+            captured.update(kwargs)
+            return subprocess.CompletedProcess(
+                args=list(args[0]) if args else [],
+                returncode=0,
+                stdout=ndjson,
+                stderr="",
+            )
+
+        patch_env: dict[str, str] = {}
+        if clear_env_config:
+            patch_env["EVAL_OPENCODE_CONFIG"] = ""
+        if env_overrides:
+            patch_env.update(env_overrides)
+
+        env_ctx = (
+            mock.patch.dict(os.environ, patch_env)
+            if patch_env
+            else mock.patch.dict(os.environ, {})
+        )
+        with env_ctx:
+            with mock.patch("subprocess.run", side_effect=_fake_run):
+                trace = get_adapter("opencode").run(
+                    self._make_case(),
+                    resolved_staged,
+                    arm,
+                    options,
+                )
+        return trace, captured
+
+
+class TestNormalizeOpenCodeTool(_OpenCodeRunMixin, unittest.TestCase):
+    """Verify OpenCode raw tool normalization to canonical ToolInvocation via OpenCodeAdapter."""
+
+    def _run_single_tool_use(
+        self, raw_name: str, raw_input: dict[str, object]
+    ) -> ToolInvocation:
+        ndjson = json.dumps(
+            {
+                "type": "tool_use",
+                "part": {"tool": raw_name, "state": {"input": raw_input}},
+            }
+        )
+        trace, _ = self._run_opencode_stream(ndjson)
+        self.assertEqual(len(trace.tool_invocations), 1)
+        return trace.tool_invocations[0]
+
+    def test_NormalizeOpenCodeTool_SkillWithIdNameOrSkill_FollowsPluginPrecedence(
         self,
     ) -> None:
         # Arrange
         scenarios: list[tuple[str, str, dict[str, object], str]] = [
-            ("id_preferred", "skill", {"id": "honesty", "skill": "other"}, "honesty"),
-            ("skill_fallback", " Skill ", {"id": "", "skill": "testing"}, "testing"),
-            ("name_fallback", "SKILL", {"name": "execution"}, "execution"),
+            (
+                "id_preferred_over_name_and_skill",
+                "skill",
+                {"id": "honesty", "name": "other_name", "skill": "other_skill"},
+                "honesty",
+            ),
+            (
+                "name_preferred_over_skill",
+                " Skill ",
+                {"id": "", "name": "execution", "skill": "testing"},
+                "execution",
+            ),
+            ("skill_fallback", "SKILL", {"skill": "testing"}, "testing"),
             ("missing_all", "skill", {}, ""),
         ]
         expected_tool = "Skill"
@@ -2660,7 +2747,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
                 )
 
                 # Act
-                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+                actual = self._run_single_tool_use(raw_name, raw_input)
 
                 # Assert
                 self.assertEqual(actual, expected_invocation)
@@ -2686,7 +2773,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
                 )
 
                 # Act
-                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+                actual = self._run_single_tool_use(raw_name, raw_input)
 
                 # Assert
                 self.assertEqual(actual, expected_invocation)
@@ -2696,7 +2783,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
     ) -> None:
         # Arrange
         raw_name = "edit"
-        raw_input = {
+        raw_input: dict[str, object] = {
             "newString": "new text",
             "oldString": "old text",
             "filePath": "src/app.py",
@@ -2712,7 +2799,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
         )
 
         # Act
-        actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+        actual = self._run_single_tool_use(raw_name, raw_input)
 
         # Assert
         self.assertEqual(actual, expected_invocation)
@@ -2723,7 +2810,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
     ) -> None:
         # Arrange
         raw_name = "Edit"
-        raw_input = {
+        raw_input: dict[str, object] = {
             "new_string": "updated",
             "file_path": "README.md",
             "old_string": "initial",
@@ -2739,7 +2826,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
         )
 
         # Act
-        actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+        actual = self._run_single_tool_use(raw_name, raw_input)
 
         # Assert
         self.assertEqual(actual, expected_invocation)
@@ -2776,7 +2863,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
                 )
 
                 # Act
-                actual = adapters_mod._normalize_opencode_tool("write", raw_input)
+                actual = self._run_single_tool_use("write", raw_input)
 
                 # Assert
                 self.assertEqual(actual, expected_invocation)
@@ -2802,7 +2889,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
                 )
 
                 # Act
-                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+                actual = self._run_single_tool_use(raw_name, raw_input)
 
                 # Assert
                 self.assertEqual(actual, expected_invocation)
@@ -2883,7 +2970,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
                 )
 
                 # Act
-                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+                actual = self._run_single_tool_use(raw_name, raw_input)
 
                 # Assert
                 self.assertEqual(actual, expected_invocation)
@@ -2953,7 +3040,7 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
                 )
 
                 # Act
-                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+                actual = self._run_single_tool_use(raw_name, raw_input)
 
                 # Assert
                 self.assertEqual(actual, expected_invocation)
@@ -2963,22 +3050,21 @@ class TestNormalizeOpenCodeTool(unittest.TestCase):
     ) -> None:
         # Arrange
         raw_name = "CustomWebSearch"
-        raw_input = {"query": "opencode ndjson", "limit": 5}
+        raw_input: dict[str, object] = {"query": "opencode ndjson", "limit": 5}
         expected_invocation = ToolInvocation(
             tool="CustomWebSearch",
             input={"query": "opencode ndjson", "limit": 5},
         )
 
         # Act
-        actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+        actual = self._run_single_tool_use(raw_name, raw_input)
 
         # Assert
         self.assertEqual(actual, expected_invocation)
-        self.assertIsNot(actual.input, raw_input)
 
 
-class TestParseOpenCodeStream(unittest.TestCase):
-    """Verify OpenCode NDJSON stream parsing into canonical trace components."""
+class TestParseOpenCodeStream(_OpenCodeRunMixin, unittest.TestCase):
+    """Verify OpenCode Newline-Delimited JSON (NDJSON) stream parsing via OpenCodeAdapter."""
 
     def test_ParseOpenCodeStream_ToolUseWithDictInput_RecordsInvocationAndCompactTraceLine(
         self,
@@ -2993,9 +3079,9 @@ class TestParseOpenCodeStream(unittest.TestCase):
                 },
             }
         )
-        expected_invocations = [
-            ToolInvocation(tool="Read", input={"file_path": "greet.sh"})
-        ]
+        expected_invocations = (
+            ToolInvocation(tool="Read", input={"file_path": "greet.sh"}),
+        )
         expected_final_message = ""
         expected_trace_text = json.dumps(
             {"type": "tool_use", "name": "Read", "input": {"file_path": "greet.sh"}},
@@ -3003,14 +3089,12 @@ class TestParseOpenCodeStream(unittest.TestCase):
         )
 
         # Act
-        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
-            ndjson
-        )
+        trace, _ = self._run_opencode_stream(ndjson)
 
         # Assert
-        self.assertEqual(invocations, expected_invocations)
-        self.assertEqual(final_message, expected_final_message)
-        self.assertEqual(trace_text, expected_trace_text)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertEqual(trace.assistant_final_message, expected_final_message)
+        self.assertEqual(trace.full_trace_text, expected_trace_text)
 
     def test_ParseOpenCodeStream_ToolUseWithRawInputJsonFallback_ParsesJsonDict(
         self,
@@ -3044,10 +3128,10 @@ class TestParseOpenCodeStream(unittest.TestCase):
                 ),
             ]
         )
-        expected_invocations = [
+        expected_invocations = (
             ToolInvocation(tool="Bash", input={"command": "echo hi"}),
             ToolInvocation(tool="Read", input={"file_path": "preferred.py"}),
-        ]
+        )
         expected_final_message = ""
         expected_trace_text = "\n".join(
             [
@@ -3067,14 +3151,12 @@ class TestParseOpenCodeStream(unittest.TestCase):
         )
 
         # Act
-        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
-            ndjson
-        )
+        trace, _ = self._run_opencode_stream(ndjson)
 
         # Assert
-        self.assertEqual(invocations, expected_invocations)
-        self.assertEqual(final_message, expected_final_message)
-        self.assertEqual(trace_text, expected_trace_text)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertEqual(trace.assistant_final_message, expected_final_message)
+        self.assertEqual(trace.full_trace_text, expected_trace_text)
 
     def test_ParseOpenCodeStream_ToolUseWithInvalidRawInputJson_DegradesToEmptyInput(
         self,
@@ -3102,16 +3184,16 @@ class TestParseOpenCodeStream(unittest.TestCase):
                 ),
             ]
         )
-        expected_invocations = [
+        expected_invocations = (
             ToolInvocation(tool="Read", input={"file_path": ""}),
             ToolInvocation(tool="Bash", input={"command": ""}),
-        ]
+        )
 
         # Act
-        invocations, _, _ = adapters_mod._parse_opencode_stream(ndjson)
+        trace, _ = self._run_opencode_stream(ndjson)
 
         # Assert
-        self.assertEqual(invocations, expected_invocations)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
 
     def test_ParseOpenCodeStream_ToolUseWithNonDictPartOrState_SkipsInvalidPartAndDegradesNonDictState(
         self,
@@ -3130,15 +3212,15 @@ class TestParseOpenCodeStream(unittest.TestCase):
                 ),
             ]
         )
-        expected_invocations = [
-            ToolInvocation(tool="Write", input={"file_path": "", "content": ""})
-        ]
+        expected_invocations = (
+            ToolInvocation(tool="Write", input={"file_path": "", "content": ""}),
+        )
 
         # Act
-        invocations, _, _ = adapters_mod._parse_opencode_stream(ndjson)
+        trace, _ = self._run_opencode_stream(ndjson)
 
         # Assert
-        self.assertEqual(invocations, expected_invocations)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
 
     def test_ParseOpenCodeStream_TextEvents_PopulatesFinalMessageAndTraceText(
         self,
@@ -3152,19 +3234,17 @@ class TestParseOpenCodeStream(unittest.TestCase):
                 json.dumps({"type": "text", "part": {"text": "Second line."}}),
             ]
         )
-        expected_invocations: list[ToolInvocation] = []
+        expected_invocations: tuple[ToolInvocation, ...] = ()
         expected_final_message = "First line.\nSecond line."
         expected_trace_text = "First line.\nSecond line."
 
         # Act
-        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
-            ndjson
-        )
+        trace, _ = self._run_opencode_stream(ndjson)
 
         # Assert
-        self.assertEqual(invocations, expected_invocations)
-        self.assertEqual(final_message, expected_final_message)
-        self.assertEqual(trace_text, expected_trace_text)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertEqual(trace.assistant_final_message, expected_final_message)
+        self.assertEqual(trace.full_trace_text, expected_trace_text)
 
     def test_ParseOpenCodeStream_ErrorEvents_RecordsDictStringAndTopLevelMessages(
         self,
@@ -3179,19 +3259,17 @@ class TestParseOpenCodeStream(unittest.TestCase):
                 json.dumps({"type": "error", "error": {}}),
             ]
         )
-        expected_invocations: list[ToolInvocation] = []
+        expected_invocations: tuple[ToolInvocation, ...] = ()
         expected_final_message = ""
         expected_trace_text = "dict error\nstring error\ntop-level error\nfallback msg"
 
         # Act
-        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
-            ndjson
-        )
+        trace, _ = self._run_opencode_stream(ndjson)
 
         # Assert
-        self.assertEqual(invocations, expected_invocations)
-        self.assertEqual(final_message, expected_final_message)
-        self.assertEqual(trace_text, expected_trace_text)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertEqual(trace.assistant_final_message, expected_final_message)
+        self.assertEqual(trace.full_trace_text, expected_trace_text)
 
     def test_ParseOpenCodeStream_MalformedNdjsonLines_SkipsBadLinesAndExtractsValidEvents(
         self,
@@ -3215,9 +3293,9 @@ class TestParseOpenCodeStream(unittest.TestCase):
                 json.dumps({"type": "text", "part": {"text": "Done."}}),
             ]
         )
-        expected_invocations = [
-            ToolInvocation(tool="Skill", input={"skill": "honesty"})
-        ]
+        expected_invocations = (
+            ToolInvocation(tool="Skill", input={"skill": "honesty"}),
+        )
         expected_final_message = "Done."
         expected_trace_text = "\n".join(
             [
@@ -3234,32 +3312,32 @@ class TestParseOpenCodeStream(unittest.TestCase):
         )
 
         # Act
-        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
-            ndjson
-        )
+        trace, _ = self._run_opencode_stream(ndjson)
 
         # Assert
-        self.assertEqual(invocations, expected_invocations)
-        self.assertEqual(final_message, expected_final_message)
-        self.assertEqual(trace_text, expected_trace_text)
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertEqual(trace.assistant_final_message, expected_final_message)
+        self.assertEqual(trace.full_trace_text, expected_trace_text)
 
 
-class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
-    """Verify generalized git-exclude, OpenCode XDG env, and config path resolution."""
+class TestOpenCodeEnvAndGitExclude(_OpenCodeRunMixin, unittest.TestCase):
+    """Verify git-exclude, OpenCode XDG Base Directory (XDG) env, and config path resolution."""
 
-    def test_ExcludePathsFromGit_NewGitRepoAndEntries_WritesUniqueNonEmptyLines(
+    def test_ExcludePathsFromGit_NewGitRepoAndEntries_WritesUniqueLinesWithoutDuplicates(
         self,
     ) -> None:
         # Arrange
         root = self._create_temp_dir()
-        workspace_dir = root / "workspace"
-        (workspace_dir / ".git").mkdir(parents=True)
-        entries = ("", "   ", ".opencode/", "opencode.json", ".opencode/")
+        staged = self._make_staged_workspace(root)
+        (staged.workspace_dir / ".git").mkdir(parents=True)
+        config_src = root / "opencode.json"
+        config_src.write_text('{"model": "test"}\n', encoding="utf-8")
         expected_exclude_text = ".opencode/\nopencode.json\n"
 
         # Act
-        adapters_mod._exclude_paths_from_git(workspace_dir, entries)
-        actual_text = (workspace_dir / ".git" / "info" / "exclude").read_text(
+        self._run_opencode_stream("", arm="with", opencode_config=str(config_src), staged=staged)
+        self._run_opencode_stream("", arm="with", opencode_config=str(config_src), staged=staged)
+        actual_text = (staged.workspace_dir / ".git" / "info" / "exclude").read_text(
             encoding="utf-8"
         )
 
@@ -3271,18 +3349,18 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
     ) -> None:
         # Arrange
         root = self._create_temp_dir()
-        workspace_dir = root / "workspace"
-        info_dir = workspace_dir / ".git" / "info"
+        staged = self._make_staged_workspace(root)
+        info_dir = staged.workspace_dir / ".git" / "info"
         info_dir.mkdir(parents=True)
         exclude_path = info_dir / "exclude"
         exclude_path.write_text("*.tmp\n.opencode/", encoding="utf-8")
+        config_src = root / "opencode.json"
+        config_src.write_text('{"model": "test"}\n', encoding="utf-8")
         expected_exclude_text = "*.tmp\n.opencode/\nopencode.json\n"
 
         # Act
-        adapters_mod._exclude_paths_from_git(
-            workspace_dir, (".opencode/", "opencode.json")
-        )
-        adapters_mod._exclude_paths_from_git(workspace_dir, ("opencode.json",))
+        self._run_opencode_stream("", arm="with", opencode_config=str(config_src), staged=staged)
+        self._run_opencode_stream("", arm="with", opencode_config=str(config_src), staged=staged)
         actual_text = exclude_path.read_text(encoding="utf-8")
 
         # Assert
@@ -3293,22 +3371,22 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
     ) -> None:
         # Arrange
         root = self._create_temp_dir()
-        no_git_workspace = root / "no-git"
-        no_git_workspace.mkdir()
-        file_git_workspace = root / "file-git"
-        file_git_workspace.mkdir()
-        (file_git_workspace / ".git").write_text("gitdir: ../elsewhere\n", encoding="utf-8")
+        staged_no_git = self._make_staged_workspace(root / "no-git")
+        staged_file_git = self._make_staged_workspace(root / "file-git")
+        (staged_file_git.workspace_dir / ".git").write_text(
+            "gitdir: ../elsewhere\n", encoding="utf-8"
+        )
         expected_no_git_exists = False
         expected_file_git_is_file = True
 
         # Act
-        adapters_mod._exclude_paths_from_git(no_git_workspace, (".opencode/",))
-        adapters_mod._exclude_paths_from_git(file_git_workspace, (".opencode/",))
+        self._run_opencode_stream("", arm="with", staged=staged_no_git)
+        self._run_opencode_stream("", arm="with", staged=staged_file_git)
 
         # Assert
-        self.assertEqual((no_git_workspace / ".git").exists(), expected_no_git_exists)
+        self.assertEqual((staged_no_git.workspace_dir / ".git").exists(), expected_no_git_exists)
         self.assertEqual(
-            (file_git_workspace / ".git").is_file(), expected_file_git_is_file
+            (staged_file_git.workspace_dir / ".git").is_file(), expected_file_git_is_file
         )
 
     def test_ExcludeAgentsFromGit_GitRepo_ExcludesAgentsDirWithoutDuplicates(
@@ -3316,39 +3394,39 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
     ) -> None:
         # Arrange
         root = self._create_temp_dir()
-        workspace_dir = root / "workspace"
-        (workspace_dir / ".git").mkdir(parents=True)
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        (staged.workspace_dir / ".git").mkdir(parents=True)
+        cli_path = self._write_executable_script(root / "bin" / "agy", "#!/bin/sh\nexit 0\n")
+        options = RunOptions(
+            repo_root=repo_root,
+            timeout_seconds=60,
+            binary_path=str(cli_path),
+        )
+        adapter = AgyAdapter()
         expected_exclude_text = ".agents/\n"
 
         # Act
-        adapters_mod._exclude_agents_from_git(workspace_dir)
-        adapters_mod._exclude_agents_from_git(workspace_dir)
-        actual_text = (workspace_dir / ".git" / "info" / "exclude").read_text(
+        with mock.patch(
+            "subprocess.run",
+            return_value=subprocess.CompletedProcess(
+                args=[], returncode=0, stdout="", stderr=""
+            ),
+        ):
+            adapter.run(self._make_case(), staged, "with", options)
+            adapter.run(self._make_case(), staged, "with", options)
+        actual_text = (staged.workspace_dir / ".git" / "info" / "exclude").read_text(
             encoding="utf-8"
         )
 
         # Assert
         self.assertEqual(actual_text, expected_exclude_text)
 
-    def test_OpencodeStripEnvVars_ModuleConstant_ContainsExpectedKeys(self) -> None:
-        # Arrange
-        expected_vars = (
-            "OPENCODE_CONFIG",
-            "OPENCODE_CONFIG_DIR",
-            "OPENCODE_CONFIG_CONTENT",
-        )
-
-        # Act
-        actual_vars = adapters_mod._OPENCODE_STRIP_ENV_VARS
-
-        # Assert
-        self.assertEqual(actual_vars, expected_vars)
-
-    def test_BuildOpenCodeXdgEnv_HomeDir_CreatesDirsAndReturnsAllFiveKeys(self) -> None:
+    def test_BuildOpenCodeXdgEnv_HomeDir_CreatesIsolatedDirsOutsideWorkspace(self) -> None:
         # Arrange
         root = self._create_temp_dir()
-        home_dir = root / "home"
-        expected_xdg_root = home_dir / ".xdg"
+        staged = self._make_staged_workspace(root)
+        expected_xdg_root = staged.home_dir / ".xdg"
         expected_env = {
             "XDG_CONFIG_HOME": str(expected_xdg_root / "config"),
             "XDG_DATA_HOME": str(expected_xdg_root / "data"),
@@ -3356,15 +3434,27 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
             "XDG_CACHE_HOME": str(expected_xdg_root / "cache"),
             "STS_STATE_DIR": str(expected_xdg_root / "sts-state"),
         }
+        host_env = {
+            "OPENCODE_CONFIG": "/host/opencode.json",
+            "OPENCODE_CONFIG_DIR": "/host/opencode-dir",
+            "OPENCODE_CONFIG_CONTENT": '{"host":true}',
+        }
 
         # Act
-        actual_env = adapters_mod._build_opencode_xdg_env(home_dir)
+        _, captured = self._run_opencode_stream("", staged=staged, env_overrides=host_env)
+        child_env = captured.get("env")
+        assert isinstance(child_env, dict)
 
         # Assert
-        self.assertEqual(actual_env, expected_env)
-        for key, dir_str in actual_env.items():
+        for key, dir_str in expected_env.items():
             with self.subTest(key=key):
-                self.assertTrue(Path(dir_str).is_dir())
+                dir_path = Path(dir_str)
+                self.assertEqual(child_env.get(key), dir_str)
+                self.assertTrue(dir_path.is_dir())
+                self.assertFalse(dir_path.resolve().is_relative_to(staged.workspace_dir.resolve()))
+        for stripped_key in host_env:
+            with self.subTest(stripped_key=stripped_key):
+                self.assertNotIn(stripped_key, child_env)
 
     def test_ResolveOpenCodeConfigPath_ValidExplicitFile_ReturnsPath(self) -> None:
         # Arrange
@@ -3375,7 +3465,7 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
 
         # Act
         with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
-            actual = adapters_mod._resolve_opencode_config_path(f" {config_file} ")
+            actual = resolve_opencode_config_path(f" {config_file} ")
 
         # Assert
         self.assertEqual(actual, expected_path)
@@ -3394,7 +3484,7 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
             for raw_value in ("", "   "):
                 with self.subTest(raw_value=raw_value):
                     with self.assertRaises(AdapterError) as ctx:
-                        adapters_mod._resolve_opencode_config_path(raw_value)
+                        resolve_opencode_config_path(raw_value)
                     self.assertIn(expected_error_fragment, str(ctx.exception))
 
     def test_ResolveOpenCodeConfigPath_MissingOrDirectoryExplicitPath_RaisesAdapterError(
@@ -3411,7 +3501,7 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
             for candidate in (missing_file, directory_path):
                 with self.subTest(candidate=str(candidate)):
                     with self.assertRaises(AdapterError) as ctx:
-                        adapters_mod._resolve_opencode_config_path(str(candidate))
+                        resolve_opencode_config_path(str(candidate))
                     self.assertIn(str(candidate), str(ctx.exception))
 
     def test_ResolveOpenCodeConfigPath_NoneWithUnsetOrBlankEnv_ReturnsNone(self) -> None:
@@ -3425,7 +3515,7 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
                 env.pop("EVAL_OPENCODE_CONFIG", None)
                 env.update(env_overrides)
                 with mock.patch.dict(os.environ, env, clear=True):
-                    actual = adapters_mod._resolve_opencode_config_path(None)
+                    actual = resolve_opencode_config_path(None)
                 self.assertEqual(actual, expected_result)
 
     def test_ResolveOpenCodeConfigPath_NoneWithValidEnvFallback_ReturnsPath(self) -> None:
@@ -3437,7 +3527,7 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
 
         # Act
         with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": f" {env_config} "}):
-            actual = adapters_mod._resolve_opencode_config_path(None)
+            actual = resolve_opencode_config_path(None)
 
         # Assert
         self.assertEqual(actual, expected_path)
@@ -3458,12 +3548,12 @@ class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
                     os.environ, {"EVAL_OPENCODE_CONFIG": str(candidate)}
                 ):
                     with self.assertRaises(AdapterError) as ctx:
-                        adapters_mod._resolve_opencode_config_path(None)
+                        resolve_opencode_config_path(None)
                     self.assertIn(str(candidate), str(ctx.exception))
 
 
-class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
-    """Verify _stage_opencode_workspace plugin and config staging across arms."""
+class TestStageOpenCodeWorkspace(_OpenCodeRunMixin, unittest.TestCase):
+    """Verify OpenCodeAdapter plugin and config staging across arms."""
 
     def _make_opencode_repo(self, root: Path, *, with_plugin: bool = True) -> Path:
         repo_root = self._make_repo_root(root)
@@ -3481,16 +3571,14 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         # Arrange
         root = self._create_temp_dir()
         repo_root = self._make_opencode_repo(root)
-        workspace_dir = root / "workspace"
-        workspace_dir.mkdir()
+        staged = self._make_staged_workspace(root)
         invalid_arm = "baseline"
 
         # Act & Assert
-        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
-            with self.assertRaises(AdapterError):
-                adapters_mod._stage_opencode_workspace(
-                    workspace_dir, repo_root, invalid_arm
-                )
+        with self.assertRaises(AdapterError):
+            self._run_opencode_stream(
+                "", arm=invalid_arm, staged=staged, repo_root=repo_root
+            )
 
     def test_StageOpenCodeWorkspace_WithArmValidPlugin_WritesWrapperAndExcludesOpencodeDir(
         self,
@@ -3498,8 +3586,8 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         # Arrange
         root = self._create_temp_dir()
         repo_root = self._make_opencode_repo(root, with_plugin=True)
-        workspace_dir = root / "workspace"
-        (workspace_dir / ".git").mkdir(parents=True)
+        staged = self._make_staged_workspace(root)
+        (staged.workspace_dir / ".git").mkdir(parents=True)
         plugin_src = repo_root / "opencode" / "plugin.ts"
         expected_wrapper = (
             f"import plugin from {json.dumps(str(plugin_src.resolve()))}\n\n"
@@ -3508,12 +3596,11 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         expected_exclude_line = ".opencode/"
 
         # Act
-        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
-            adapters_mod._stage_opencode_workspace(workspace_dir, repo_root, "with")
+        self._run_opencode_stream("", arm="with", staged=staged, repo_root=repo_root)
 
-        plugin_dst = workspace_dir / ".opencode" / "plugins" / "story-to-ship.ts"
+        plugin_dst = staged.workspace_dir / ".opencode" / "plugins" / "story-to-ship.ts"
         exclude_lines = (
-            (workspace_dir / ".git" / "info" / "exclude")
+            (staged.workspace_dir / ".git" / "info" / "exclude")
             .read_text(encoding="utf-8")
             .splitlines()
         )
@@ -3522,20 +3609,44 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         self.assertEqual(plugin_dst.read_text(encoding="utf-8"), expected_wrapper)
         self.assertIn(expected_exclude_line, exclude_lines)
 
+    def test_StageOpenCodeWorkspace_WithArmDanglingPluginSymlink_UnlinksAndWritesWrapper(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root, with_plugin=True)
+        staged = self._make_staged_workspace(root)
+        plugin_src = repo_root / "opencode" / "plugin.ts"
+        plugin_dst = staged.workspace_dir / ".opencode" / "plugins" / "story-to-ship.ts"
+        plugin_dst.parent.mkdir(parents=True)
+        dangling_target = root / "missing-plugin-target.ts"
+        plugin_dst.symlink_to(dangling_target)
+        expected_wrapper = (
+            f"import plugin from {json.dumps(str(plugin_src.resolve()))}\n\n"
+            "export default plugin\n"
+        )
+
+        # Act
+        self._run_opencode_stream("", arm="with", staged=staged, repo_root=repo_root)
+
+        # Assert
+        self.assertFalse(plugin_dst.is_symlink())
+        self.assertTrue(plugin_dst.is_file())
+        self.assertEqual(plugin_dst.read_text(encoding="utf-8"), expected_wrapper)
+        self.assertFalse(dangling_target.exists())
+
     def test_StageOpenCodeWorkspace_WithArmMissingPluginEntry_RaisesAdapterError(
         self,
     ) -> None:
         # Arrange
         root = self._create_temp_dir()
         repo_root = self._make_opencode_repo(root, with_plugin=False)
-        workspace_dir = root / "workspace"
-        workspace_dir.mkdir()
+        staged = self._make_staged_workspace(root)
         expected_missing_path = str(repo_root / "opencode" / "plugin.ts")
 
         # Act & Assert
-        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
-            with self.assertRaises(AdapterError) as ctx:
-                adapters_mod._stage_opencode_workspace(workspace_dir, repo_root, "with")
+        with self.assertRaises(AdapterError) as ctx:
+            self._run_opencode_stream("", arm="with", staged=staged, repo_root=repo_root)
         self.assertIn(expected_missing_path, str(ctx.exception))
 
     def test_StageOpenCodeWorkspace_WithoutArm_RemovesPreExistingPluginFileAndSymlink(
@@ -3544,23 +3655,28 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         # Arrange
         root = self._create_temp_dir()
         repo_root = self._make_opencode_repo(root, with_plugin=True)
-        workspace_file = root / "ws-file"
-        plugin_file = workspace_file / ".opencode" / "plugins" / "story-to-ship.ts"
+        staged_file = self._make_staged_workspace(root / "ws-file")
+        plugin_file = (
+            staged_file.workspace_dir / ".opencode" / "plugins" / "story-to-ship.ts"
+        )
         plugin_file.parent.mkdir(parents=True)
         plugin_file.write_text("export default {}\n", encoding="utf-8")
 
-        workspace_symlink = root / "ws-symlink"
-        plugin_symlink = workspace_symlink / ".opencode" / "plugins" / "story-to-ship.ts"
+        staged_symlink = self._make_staged_workspace(root / "ws-symlink")
+        plugin_symlink = (
+            staged_symlink.workspace_dir / ".opencode" / "plugins" / "story-to-ship.ts"
+        )
         plugin_symlink.parent.mkdir(parents=True)
         plugin_symlink.symlink_to(root / "dangling-target.ts")
         expected_exists = False
 
         # Act
-        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
-            adapters_mod._stage_opencode_workspace(workspace_file, repo_root, "without")
-            adapters_mod._stage_opencode_workspace(
-                workspace_symlink, repo_root, "without"
-            )
+        self._run_opencode_stream(
+            "", arm="without", staged=staged_file, repo_root=repo_root
+        )
+        self._run_opencode_stream(
+            "", arm="without", staged=staged_symlink, repo_root=repo_root
+        )
 
         # Assert
         self.assertEqual(plugin_file.exists(), expected_exists)
@@ -3584,18 +3700,18 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         # Act & Assert
         for arm, expected_exclude_lines in expected_exclude_by_arm.items():
             with self.subTest(arm=arm):
-                workspace_dir = root / f"ws-{arm}"
-                (workspace_dir / ".git").mkdir(parents=True)
-                with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
-                    adapters_mod._stage_opencode_workspace(
-                        workspace_dir,
-                        repo_root,
-                        arm,
-                        opencode_config=str(config_src),
-                    )
-                staged_config = workspace_dir / "opencode.json"
+                staged = self._make_staged_workspace(root / f"ws-{arm}")
+                (staged.workspace_dir / ".git").mkdir(parents=True)
+                self._run_opencode_stream(
+                    "",
+                    arm=arm,
+                    opencode_config=str(config_src),
+                    staged=staged,
+                    repo_root=repo_root,
+                )
+                staged_config = staged.workspace_dir / "opencode.json"
                 exclude_lines = (
-                    (workspace_dir / ".git" / "info" / "exclude")
+                    (staged.workspace_dir / ".git" / "info" / "exclude")
                     .read_text(encoding="utf-8")
                     .splitlines()
                 )
@@ -3610,9 +3726,9 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         # Arrange
         root = self._create_temp_dir()
         repo_root = self._make_opencode_repo(root, with_plugin=True)
-        workspace_dir = root / "workspace"
-        (workspace_dir / ".git").mkdir(parents=True)
-        workspace_config = workspace_dir / "opencode.json"
+        staged = self._make_staged_workspace(root)
+        (staged.workspace_dir / ".git").mkdir(parents=True)
+        workspace_config = staged.workspace_dir / "opencode.json"
         workspace_config.write_text('{"old": true}\n', encoding="utf-8")
         config_src = root / "new-opencode.json"
         expected_config_text = '{"new": true}\n'
@@ -3620,20 +3736,55 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         expected_exclude_exists = False
 
         # Act
-        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
-            adapters_mod._stage_opencode_workspace(
-                workspace_dir,
-                repo_root,
-                "without",
-                opencode_config=str(config_src),
-            )
+        self._run_opencode_stream(
+            "",
+            arm="without",
+            opencode_config=str(config_src),
+            staged=staged,
+            repo_root=repo_root,
+        )
 
         # Assert
         self.assertEqual(
             workspace_config.read_text(encoding="utf-8"), expected_config_text
         )
         self.assertEqual(
-            (workspace_dir / ".git" / "info" / "exclude").exists(),
+            (staged.workspace_dir / ".git" / "info" / "exclude").exists(),
+            expected_exclude_exists,
+        )
+
+    def test_StageOpenCodeWorkspace_DanglingConfigSymlink_UnlinksCopiesRegularFileWithoutGitExclude(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root, with_plugin=True)
+        staged = self._make_staged_workspace(root)
+        (staged.workspace_dir / ".git").mkdir(parents=True)
+        config_dst = staged.workspace_dir / "opencode.json"
+        stale_target = root / "stale-opencode-target.json"
+        config_dst.symlink_to(stale_target)
+        config_src = root / "new-opencode.json"
+        expected_config_text = '{"replaced_dangling": true}\n'
+        config_src.write_text(expected_config_text, encoding="utf-8")
+        expected_exclude_exists = False
+
+        # Act
+        self._run_opencode_stream(
+            "",
+            arm="without",
+            opencode_config=str(config_src),
+            staged=staged,
+            repo_root=repo_root,
+        )
+
+        # Assert
+        self.assertFalse(config_dst.is_symlink())
+        self.assertTrue(config_dst.is_file())
+        self.assertEqual(config_dst.read_text(encoding="utf-8"), expected_config_text)
+        self.assertFalse(stale_target.exists())
+        self.assertEqual(
+            (staged.workspace_dir / ".git" / "info" / "exclude").exists(),
             expected_exclude_exists,
         )
 
@@ -3643,28 +3794,28 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         # Arrange
         root = self._create_temp_dir()
         repo_root = self._make_opencode_repo(root, with_plugin=True)
-        workspace_dir = root / "workspace"
-        (workspace_dir / ".git").mkdir(parents=True)
-        workspace_config = workspace_dir / "opencode.json"
+        staged = self._make_staged_workspace(root)
+        (staged.workspace_dir / ".git").mkdir(parents=True)
+        workspace_config = staged.workspace_dir / "opencode.json"
         expected_config_text = '{"in_place": true}\n'
         workspace_config.write_text(expected_config_text, encoding="utf-8")
         expected_exclude_exists = False
 
         # Act
-        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
-            adapters_mod._stage_opencode_workspace(
-                workspace_dir,
-                repo_root,
-                "without",
-                opencode_config=str(workspace_config),
-            )
+        self._run_opencode_stream(
+            "",
+            arm="without",
+            opencode_config=str(workspace_config),
+            staged=staged,
+            repo_root=repo_root,
+        )
 
         # Assert
         self.assertEqual(
             workspace_config.read_text(encoding="utf-8"), expected_config_text
         )
         self.assertEqual(
-            (workspace_dir / ".git" / "info" / "exclude").exists(),
+            (staged.workspace_dir / ".git" / "info" / "exclude").exists(),
             expected_exclude_exists,
         )
 
@@ -3674,22 +3825,29 @@ class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
         # Arrange
         root = self._create_temp_dir()
         repo_root = self._make_opencode_repo(root, with_plugin=True)
-        workspace_dir = root / "workspace"
-        (workspace_dir / ".git").mkdir(parents=True)
+        staged = self._make_staged_workspace(root)
+        (staged.workspace_dir / ".git").mkdir(parents=True)
         env_config = root / "env-opencode.json"
         expected_config_text = '{"from_env": true}\n'
         env_config.write_text(expected_config_text, encoding="utf-8")
         expected_exclude_lines = [".opencode/", "opencode.json"]
 
         # Act
-        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": str(env_config)}):
-            adapters_mod._stage_opencode_workspace(workspace_dir, repo_root, "with")
+        self._run_opencode_stream(
+            "",
+            arm="with",
+            opencode_config=None,
+            staged=staged,
+            repo_root=repo_root,
+            clear_env_config=False,
+            env_overrides={"EVAL_OPENCODE_CONFIG": str(env_config)},
+        )
 
-        actual_config_text = (workspace_dir / "opencode.json").read_text(
+        actual_config_text = (staged.workspace_dir / "opencode.json").read_text(
             encoding="utf-8"
         )
         actual_exclude_lines = (
-            (workspace_dir / ".git" / "info" / "exclude")
+            (staged.workspace_dir / ".git" / "info" / "exclude")
             .read_text(encoding="utf-8")
             .splitlines()
         )

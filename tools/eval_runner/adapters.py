@@ -590,7 +590,7 @@ def _normalize_opencode_skill(raw_input: dict[str, Any]) -> ToolInvocation:
     """Normalize an OpenCode skill tool call into a Skill ToolInvocation."""
     return ToolInvocation(
         tool="Skill",
-        input={"skill": _first_non_empty_str(raw_input, "id", "skill", "name")},
+        input={"skill": _first_non_empty_str(raw_input, "id", "name", "skill")},
     )
 
 
@@ -699,12 +699,11 @@ def _extract_opencode_tool_input(state: Any) -> dict[str, Any]:
 
 def _record_opencode_error_line(event: dict[str, Any], trace_lines: list[str]) -> None:
     """Append an OpenCode error event message to trace_lines if present."""
+    before = len(trace_lines)
+    _record_error_line(event, trace_lines)
+    if len(trace_lines) > before:
+        return
     err = event.get("error")
-    if isinstance(err, dict):
-        msg = err.get("message")
-        if isinstance(msg, str) and msg:
-            _record_error_line(event, trace_lines)
-            return
     if isinstance(err, str) and err:
         trace_lines.append(err)
         return
@@ -714,7 +713,7 @@ def _record_opencode_error_line(event: dict[str, Any], trace_lines: list[str]) -
 
 
 def _parse_opencode_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]:
-    """Parse OpenCode run --format json NDJSON into canonical trace parts."""
+    """Parse OpenCode run --format json Newline-Delimited JSON (NDJSON) into canonical trace parts."""
     invocations: list[ToolInvocation] = []
     trace_lines: list[str] = []
     assistant_texts: list[str] = []
@@ -852,7 +851,7 @@ def _exclude_agents_from_git(workspace_dir: Path) -> None:
 
 
 def _build_opencode_xdg_env(home_dir: Path) -> dict[str, str]:
-    """Create isolated XDG and STS state directories under home_dir/.xdg."""
+    """Create isolated XDG Base Directory (XDG) and story-to-ship (STS) state directories under home_dir/.xdg."""
     xdg_root = Path(home_dir) / ".xdg"
     env_dirs = {
         "XDG_CONFIG_HOME": xdg_root / "config",
@@ -866,7 +865,7 @@ def _build_opencode_xdg_env(home_dir: Path) -> dict[str, str]:
     return {key: str(directory) for key, directory in env_dirs.items()}
 
 
-def _resolve_opencode_config_path(opencode_config: str | None) -> Path | None:
+def resolve_opencode_config_path(opencode_config: str | None) -> Path | None:
     """Resolve an explicit opencode config file path or fall back to EVAL_OPENCODE_CONFIG."""
     if opencode_config is not None:
         raw_path = opencode_config.strip()
@@ -897,6 +896,8 @@ def _stage_opencode_workspace(
         if not plugin_src.is_file():
             raise AdapterError(f"missing opencode plugin entry point: {plugin_src}")
         plugin_dst.parent.mkdir(parents=True, exist_ok=True)
+        if plugin_dst.is_symlink():
+            plugin_dst.unlink()
         plugin_dst.write_text(
             f"import plugin from {json.dumps(str(plugin_src.resolve()))}\n\nexport default plugin\n",
             encoding="utf-8",
@@ -906,11 +907,13 @@ def _stage_opencode_workspace(
         if plugin_dst.exists() or plugin_dst.is_symlink():
             plugin_dst.unlink()
 
-    config_src = _resolve_opencode_config_path(opencode_config)
+    config_src = resolve_opencode_config_path(opencode_config)
     if config_src is not None:
         config_dst = workspace_dir / "opencode.json"
-        existed_before = config_dst.exists()
+        existed_before = config_dst.exists() or config_dst.is_symlink()
         if config_src.resolve() != config_dst.resolve():
+            if config_dst.is_symlink():
+                config_dst.unlink()
             shutil.copy2(config_src, config_dst)
         if not existed_before:
             _exclude_paths_from_git(workspace_dir, ("opencode.json",))

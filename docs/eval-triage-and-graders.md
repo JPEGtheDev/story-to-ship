@@ -6,6 +6,7 @@ subdomain: evals
 tags: [testing, evals, graders, triage, selftest]
 related:
   - "INDEX.md"
+  - "eval-grader-roadmap.md"
 ---
 
 # Eval Triage and Grader Self-Tests
@@ -74,9 +75,12 @@ both), exit status 0, no tool calls, empty message and trace text.
 
 Every grader whose front matter has `type: llm`, under `evals/` and
 `evals-expected-default/`, has one row in the tab-separated values (TSV)
-files under `tools/eval_runner/audit-data/`. The audit reports every
-mismatch between those rows and the grader files as a finding. An unreadable
-audit row or file is reported as a finding of kind `unreadable`.
+files under `tools/eval_runner/audit-data/`. The audit reports these
+finding kinds: `bad-row`, `duplicate`, `missing-file`, `not-llm`,
+`still-llm`, `unclassified` and `unreadable`. A malformed row is `bad-row`.
+A grader file that cannot be read is `unreadable`, whether or not a row names
+it. An audit file that cannot be read exits 2 and prints an error instead of
+a finding.
 
 ```bash
 tools/eval_runner/grader-audit.sh [--repo-root DIR] [--audit-dir DIR] [--summary]
@@ -89,8 +93,8 @@ semantic. Status is `llm` (still judged) or `converted`.
 
 The last output line is `graders: N; classified: C; category 1: a; category 2:
 b; category 3: c; unclassified: u`. `--summary` replaces the findings with a
-per-skill-area table whose savings columns count 3 judge calls saved per
-grader per run, for category 1 and category 2. `--summary` still exits 1 when
+per-skill-area table whose savings columns show the judge calls once converted: 3 per grader
+per run that a conversion would save, for category 1 and category 2. `--summary` still exits 1 when
 there are findings.
 
 Exit codes: 0 no findings, 1 findings, 2 bad usage or unreadable input.
@@ -110,3 +114,5 @@ conversion plan, see [eval-grader-roadmap.md](eval-grader-roadmap.md).
 ## Related
 
 - [INDEX.md](INDEX.md) -- top-level index of the docs tree.
+- [eval-grader-roadmap.md](eval-grader-roadmap.md) -- plan for converting
+  LLM-judged graders to deterministic checks.

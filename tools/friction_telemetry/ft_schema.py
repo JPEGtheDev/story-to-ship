@@ -6,6 +6,7 @@ import datetime
 import hashlib
 import json
 import re
+from collections.abc import Callable
 
 SCHEMA_VERSION = "1"
 HARNESSES = ("claude", "opencode", "agy")
@@ -131,16 +132,24 @@ def _is_ts(value: object) -> bool:
     return True
 
 
+def _header_problems(
+    obj: dict, string_fields: tuple[str, ...]
+) -> list[str]:
+    """Check schema_version, then each named field as a non-empty string."""
+    problems: list[str] = []
+    if obj.get("schema_version") != SCHEMA_VERSION:
+        problems.append(_problem("schema_version", obj.get("schema_version")))
+    for field in string_fields:
+        if not _is_nonempty_str(obj.get(field)):
+            problems.append(_problem(field, obj.get(field)))
+    return problems
+
+
 def validate_event(obj: object) -> list[str]:
     """Return the problems with an event object; an empty list is valid."""
     if not isinstance(obj, dict):
         return ["event is not an object"]
-    problems: list[str] = []
-    if obj.get("schema_version") != SCHEMA_VERSION:
-        problems.append(_problem("schema_version", obj.get("schema_version")))
-    for field in ("event_id", "session_id", "source"):
-        if not _is_nonempty_str(obj.get(field)):
-            problems.append(_problem(field, obj.get(field)))
+    problems = _header_problems(obj, ("event_id", "session_id", "source"))
     if not _is_ts(obj.get("ts")):
         problems.append(_problem("ts", obj.get("ts")))
     if obj.get("harness") not in HARNESSES:
@@ -166,12 +175,9 @@ def validate_claim(obj: object) -> list[str]:
     """Return the problems with a claim object; an empty list is valid."""
     if not isinstance(obj, dict):
         return ["claim is not an object"]
-    problems: list[str] = []
-    if obj.get("schema_version") != SCHEMA_VERSION:
-        problems.append(_problem("schema_version", obj.get("schema_version")))
-    for field in ("claim_id", "session_id", "skill", "summary"):
-        if not _is_nonempty_str(obj.get(field)):
-            problems.append(_problem(field, obj.get(field)))
+    problems = _header_problems(
+        obj, ("claim_id", "session_id", "skill", "summary")
+    )
     if obj.get("polarity") not in POLARITIES:
         problems.append(_problem("polarity", obj.get("polarity")))
     if obj.get("restriction_level") not in RESTRICTIONS:
@@ -193,7 +199,9 @@ def validate_claim(obj: object) -> list[str]:
     return problems
 
 
-def read_jsonl(path: str, validator) -> list[tuple[int, dict]]:
+def read_jsonl(
+    path: str, validator: Callable[[dict], list[str]]
+) -> list[tuple[int, dict]]:
     """Read a JSONL file into (physical line number, object) pairs."""
     try:
         with open(path, "rb") as handle:

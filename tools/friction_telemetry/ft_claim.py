@@ -39,13 +39,21 @@ def _check_text(option: str, value: str, *, allow_blank: bool) -> None:
         raise InputError(f"{option}: must not be empty")
 
 
-def _build_claim(args: argparse.Namespace) -> dict:
+def _check_inputs(args: argparse.Namespace) -> None:
     _check_text("--session-id", args.session_id, allow_blank=False)
     _check_text("--skill", args.skill, allow_blank=False)
     _check_text("--summary", args.summary, allow_blank=False)
-    evidence = args.evidence_id or []
-    for item in evidence:
+    for item in args.evidence_id or []:
         _check_text("--evidence-id", item, allow_blank=True)
+    if args.suggested_change is not None:
+        _check_text(
+            "--suggested-change", args.suggested_change, allow_blank=True
+        )
+
+
+def _build_claim(args: argparse.Namespace) -> dict:
+    _check_inputs(args)
+    evidence = args.evidence_id or []
     obj: dict = {
         "schema_version": SCHEMA_VERSION,
         "claim_id": uuid.uuid4().hex,
@@ -58,9 +66,6 @@ def _build_claim(args: argparse.Namespace) -> dict:
         "evidence_ids": list(evidence),
     }
     if args.suggested_change is not None:
-        _check_text(
-            "--suggested-change", args.suggested_change, allow_blank=True
-        )
         obj["suggested_change"] = args.suggested_change
     problems = validate_claim(obj)
     if problems:

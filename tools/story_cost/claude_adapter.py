@@ -26,6 +26,7 @@ _MODE = "running-a-sprint"
 _COORDINATOR_TYPE = "story-coordinator"
 _IMPLEMENTER_TYPE = "implementer"
 _SYNTHETIC_MODEL = "<synthetic>"
+_UNKNOWN = "unknown"
 _HANDBACK_TOOL = "SubagentHandback"
 _AGENT_PREFIX = "agent-"
 _META_SUFFIX = ".meta.json"
@@ -124,6 +125,14 @@ def _extract_story_id(
     return runner_id
 
 
+def _append_timestamp(timestamps: list[str], raw_ts: object) -> None:
+    """Append stripped ISO timestamp when raw_ts is a non-empty string."""
+    if isinstance(raw_ts, str):
+        stripped = raw_ts.strip()
+        if stripped:
+            timestamps.append(stripped)
+
+
 @dataclass
 class _ModelBucket:
     """Per-(model, reasoning_effort) counters for a single agent transcript."""
@@ -135,6 +144,15 @@ class _ModelBucket:
     total_input_tokens: int = 0
     output_tokens: int = 0
     thinking_calls: int = 0
+
+
+@dataclass
+class _MessageOutputs:
+    """Handback and text report strings gathered while scanning transcript messages."""
+
+    handback_seen: bool = False
+    handback_text: str | None = None
+    text_report: str | None = None
 
 
 @dataclass
@@ -154,100 +172,75 @@ class _ParsedTranscript:
     total_input_tokens: int = 0
     output_tokens: int = 0
     thinking_calls: int = 0
-    primary_model: str = "unknown"
+    primary_model: str = _UNKNOWN
     final_text: str | None = None
 
 
-def _parse_transcript_records(
-    records: list[dict[str, object]],
-    diagnostics: list[MalformedDiagnostic],
-    fallback_model: str = "unknown",
-) -> _ParsedTranscript:
-    """Deduplicate assistant usage/thinking by message.id and collect transcript metrics."""
-    parsed = _ParsedTranscript(
-        records=records,
-        diagnostics=diagnostics,
-        primary_model=fallback_model,
-    )
-    usage_by_msg: dict[object, dict[str, object]] = {}
-    model_by_msg: dict[object, str] = {}
-    thinking_by_msg: dict[object, int] = {}
-    seen_thinking_blocks: set[tuple[object, str]] = set()
-    seen_content_blocks: set[tuple[object, str]] = set()
-    handback_seen = False
-    handback_text: str | None = None
-    text_report: str | None = None
+def _process_content_blocks(
+    content: list[object],
+    msg_key: object,
+    has_msg_id: bool,
+    thinking_by_msg: dict[object, int],
+    seen_thinking_blocks: set[tuple[object, str]],
+    seen_content_blocks: set[tuple[object, str]],
+    outputs: _MessageOutputs,
+) -> None:
+    """Deduplicate thinking, handback, and text blocks for one assistant message."""
+    msg_text_parts: list[str] = []
+    for block in content:
+        if not isinstance(block, dict):
+            continue
+        block_sig = json.dumps(block, sort_keys=True)
+        block_key = (msg_key, block_sig)
+        block_type = block.get("type")
 
-    for line_idx, record in enumerate(records):
-        rec_type = record.get("type")
-        ts = record.get("timestamp")
-        if rec_type != "assistant":
-            if isinstance(ts, str) and ts.strip():
-                parsed.timestamps.append(ts.strip())
+        if block_type == "thinking":
+            thinking_text = block.get("thinking")
+            if (
+                isinstance(thinking_text, str)
+                and thinking_text.strip()
+                and block_key not in seen_thinking_blocks
+            ):
+                seen_thinking_blocks.add(block_key)
+                thinking_by_msg[msg_key] = thinking_by_msg.get(msg_key, 0) + 1
             continue
 
-        message = record.get("message")
-        if not isinstance(message, dict):
+        is_handback = (
+            block_type == "tool_use" and block.get("name") == _HANDBACK_TOOL
+        )
+        text_val = block.get("text")
+        is_text = block_type == "text" and isinstance(text_val, str)
+        if not (is_handback or is_text):
             continue
-        raw_model = message.get("model")
-        model = raw_model if isinstance(raw_model, str) and raw_model else "unknown"
-        if model == _SYNTHETIC_MODEL:
+        if has_msg_id and block_key in seen_content_blocks:
             continue
+        seen_content_blocks.add(block_key)
 
-        if isinstance(ts, str) and ts.strip():
-            parsed.timestamps.append(ts.strip())
+        if is_handback:
+            outputs.handback_seen = True
+            tool_input = block.get("input")
+            handed_back = (
+                tool_input.get("message")
+                if isinstance(tool_input, dict)
+                else None
+            )
+            outputs.handback_text = (
+                handed_back if isinstance(handed_back, str) else None
+            )
+        elif isinstance(text_val, str):
+            msg_text_parts.append(text_val)
 
-        parsed.primary_model = model
-        raw_msg_id = message.get("id")
-        has_msg_id = isinstance(raw_msg_id, str) and raw_msg_id != ""
-        msg_key: object = raw_msg_id if has_msg_id else ("line", line_idx)
+    if msg_text_parts:
+        outputs.text_report = "\n".join(msg_text_parts)
 
-        model_by_msg[msg_key] = model
-        usage = message.get("usage")
-        usage_by_msg[msg_key] = usage if isinstance(usage, dict) else {}
 
-        content = message.get("content")
-        if not isinstance(content, list):
-            continue
-
-        msg_text_parts: list[str] = []
-        for block in content:
-            if not isinstance(block, dict):
-                continue
-            block_sig = json.dumps(block, sort_keys=True)
-            block_type = block.get("type")
-            if block_type == "thinking":
-                thinking_text = block.get("thinking")
-                if isinstance(thinking_text, str) and thinking_text.strip():
-                    t_key = (msg_key, block_sig)
-                    if t_key not in seen_thinking_blocks:
-                        seen_thinking_blocks.add(t_key)
-                        thinking_by_msg[msg_key] = thinking_by_msg.get(msg_key, 0) + 1
-            elif block_type == "tool_use" and block.get("name") == _HANDBACK_TOOL:
-                c_key = (msg_key, block_sig)
-                if has_msg_id and c_key in seen_content_blocks:
-                    continue
-                seen_content_blocks.add(c_key)
-                handback_seen = True
-                tool_input = block.get("input")
-                handed_back = (
-                    tool_input.get("message")
-                    if isinstance(tool_input, dict)
-                    else None
-                )
-                handback_text = handed_back if isinstance(handed_back, str) else None
-            elif block_type == "text" and isinstance(block.get("text"), str):
-                c_key = (msg_key, block_sig)
-                if has_msg_id and c_key in seen_content_blocks:
-                    continue
-                seen_content_blocks.add(c_key)
-                msg_text_parts.append(block["text"])
-
-        if msg_text_parts:
-            text_report = "\n".join(msg_text_parts)
-
-    parsed.final_text = handback_text if handback_seen else text_report
-
+def _accumulate_usage_buckets(
+    parsed: _ParsedTranscript,
+    usage_by_msg: dict[object, dict[str, object]],
+    model_by_msg: dict[object, str],
+    thinking_by_msg: dict[object, int],
+) -> None:
+    """Roll deduplicated per-message usage and thinking counts into bucket and totals."""
     for msg_key, usage in usage_by_msg.items():
         model = model_by_msg[msg_key]
         effort = parse_reasoning_effort(model)
@@ -264,22 +257,74 @@ def _parse_transcript_records(
             bucket = _ModelBucket()
             parsed.by_model_effort[bucket_key] = bucket
 
-        bucket.model_calls += 1
-        bucket.fresh_input_tokens += fresh
-        bucket.cache_write_tokens += cache_write
-        bucket.cache_read_tokens += cache_read
-        bucket.total_input_tokens += total_input
-        bucket.output_tokens += output
-        bucket.thinking_calls += thinking
+        for target in (bucket, parsed):
+            target.model_calls += 1
+            target.fresh_input_tokens += fresh
+            target.cache_write_tokens += cache_write
+            target.cache_read_tokens += cache_read
+            target.total_input_tokens += total_input
+            target.output_tokens += output
+            target.thinking_calls += thinking
 
-        parsed.model_calls += 1
-        parsed.fresh_input_tokens += fresh
-        parsed.cache_write_tokens += cache_write
-        parsed.cache_read_tokens += cache_read
-        parsed.total_input_tokens += total_input
-        parsed.output_tokens += output
-        parsed.thinking_calls += thinking
 
+def _parse_transcript_records(
+    records: list[dict[str, object]],
+    diagnostics: list[MalformedDiagnostic],
+    fallback_model: str = _UNKNOWN,
+) -> _ParsedTranscript:
+    """Deduplicate assistant usage/thinking by message.id and collect transcript metrics."""
+    parsed = _ParsedTranscript(
+        records=records,
+        diagnostics=diagnostics,
+        primary_model=fallback_model,
+    )
+    usage_by_msg: dict[object, dict[str, object]] = {}
+    model_by_msg: dict[object, str] = {}
+    thinking_by_msg: dict[object, int] = {}
+    seen_thinking_blocks: set[tuple[object, str]] = set()
+    seen_content_blocks: set[tuple[object, str]] = set()
+    outputs = _MessageOutputs()
+
+    for line_idx, record in enumerate(records):
+        ts = record.get("timestamp")
+        if record.get("type") != "assistant":
+            _append_timestamp(parsed.timestamps, ts)
+            continue
+
+        message = record.get("message")
+        if not isinstance(message, dict):
+            continue
+        raw_model = message.get("model")
+        model = raw_model if isinstance(raw_model, str) and raw_model else _UNKNOWN
+        if model == _SYNTHETIC_MODEL:
+            continue
+
+        _append_timestamp(parsed.timestamps, ts)
+        parsed.primary_model = model
+        raw_msg_id = message.get("id")
+        has_msg_id = isinstance(raw_msg_id, str) and raw_msg_id != ""
+        msg_key: object = raw_msg_id if has_msg_id else ("line", line_idx)
+
+        model_by_msg[msg_key] = model
+        usage = message.get("usage")
+        usage_by_msg[msg_key] = usage if isinstance(usage, dict) else {}
+
+        content = message.get("content")
+        if isinstance(content, list):
+            _process_content_blocks(
+                content=content,
+                msg_key=msg_key,
+                has_msg_id=has_msg_id,
+                thinking_by_msg=thinking_by_msg,
+                seen_thinking_blocks=seen_thinking_blocks,
+                seen_content_blocks=seen_content_blocks,
+                outputs=outputs,
+            )
+
+    parsed.final_text = (
+        outputs.handback_text if outputs.handback_seen else outputs.text_report
+    )
+    _accumulate_usage_buckets(parsed, usage_by_msg, model_by_msg, thinking_by_msg)
     return parsed
 
 
@@ -490,7 +535,7 @@ def _load_agent_transcript(
     fallback_model = (
         raw_meta_model
         if isinstance(raw_meta_model, str) and raw_meta_model
-        else "unknown"
+        else _UNKNOWN
     )
     if transcript_path is None:
         if warnings is not None:
@@ -502,6 +547,40 @@ def _load_agent_transcript(
 
     records, diagnostics = read_jsonl(transcript_path, recover=recover)
     return _parse_transcript_records(records, diagnostics, fallback_model), False
+
+
+def _merge_agent_model_stats(
+    agent_model_map: dict[tuple[str, str, str], AgentModelStats],
+    agent_type: str,
+    by_model_effort: dict[tuple[str, str], _ModelBucket],
+) -> None:
+    """Merge one agent's per-(model, effort) buckets into story-level stats."""
+    for (model, effort), bucket in by_model_effort.items():
+        stats_key = (agent_type, model, effort)
+        stats = agent_model_map.get(stats_key)
+        if stats is None:
+            stats = AgentModelStats(
+                agent_type=agent_type,
+                model=model,
+                reasoning_effort=effort,
+                dispatches=0,
+                model_calls=0,
+                fresh_input_tokens=0,
+                cache_write_tokens=0,
+                cache_read_tokens=0,
+                total_input_tokens=0,
+                output_tokens=0,
+                thinking_calls=0,
+            )
+            agent_model_map[stats_key] = stats
+        stats.dispatches += 1
+        stats.model_calls += bucket.model_calls
+        stats.fresh_input_tokens += bucket.fresh_input_tokens
+        stats.cache_write_tokens += bucket.cache_write_tokens
+        stats.cache_read_tokens += bucket.cache_read_tokens
+        stats.total_input_tokens += bucket.total_input_tokens
+        stats.output_tokens += bucket.output_tokens
+        stats.thinking_calls += bucket.thinking_calls
 
 
 def _aggregate_story(
@@ -537,7 +616,7 @@ def _aggregate_story(
     for agent_id in sorted(member_ids):
         meta = metas[agent_id]
         raw_type = meta.get("agentType")
-        agent_type = raw_type if isinstance(raw_type, str) and raw_type else "unknown"
+        agent_type = raw_type if isinstance(raw_type, str) and raw_type else _UNKNOWN
         parsed = parsed_by_agent[agent_id]
 
         model_calls += parsed.model_calls
@@ -571,32 +650,9 @@ def _aggregate_story(
                 )
             )
 
-        for (model, effort), bucket in parsed.by_model_effort.items():
-            stats_key = (agent_type, model, effort)
-            stats = agent_model_map.get(stats_key)
-            if stats is None:
-                stats = AgentModelStats(
-                    agent_type=agent_type,
-                    model=model,
-                    reasoning_effort=effort,
-                    dispatches=0,
-                    model_calls=0,
-                    fresh_input_tokens=0,
-                    cache_write_tokens=0,
-                    cache_read_tokens=0,
-                    total_input_tokens=0,
-                    output_tokens=0,
-                    thinking_calls=0,
-                )
-                agent_model_map[stats_key] = stats
-            stats.dispatches += 1
-            stats.model_calls += bucket.model_calls
-            stats.fresh_input_tokens += bucket.fresh_input_tokens
-            stats.cache_write_tokens += bucket.cache_write_tokens
-            stats.cache_read_tokens += bucket.cache_read_tokens
-            stats.total_input_tokens += bucket.total_input_tokens
-            stats.output_tokens += bucket.output_tokens
-            stats.thinking_calls += bucket.thinking_calls
+        _merge_agent_model_stats(
+            agent_model_map, agent_type, parsed.by_model_effort
+        )
 
     all_diagnostics = story_diagnostics + shared_diagnostics
     sorted_runner_labels = sorted(f"{rid}:{_COORDINATOR_TYPE}" for rid in runner_ids)

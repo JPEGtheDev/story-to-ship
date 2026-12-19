@@ -29,19 +29,35 @@ ALL_FLAGS = (
     "--json",
 )
 
-# Code for "python -c": runs main() in a fresh interpreter. The %s slot takes
-# extra statements that run first (each ending in a semicolon).
-CHILD_CODE = (
-    "import os, sys; sys.path.insert(0, %s); import status_dashboard; "
-    "%%s sys.exit(status_dashboard.main(sys.argv[1:]))"
-    % (ascii(MODULE_FOLDER),)
+# Code for "python -c": runs main() in a fresh interpreter. Extra statements
+# (each ending in a semicolon) go between the two parts. The parts are joined,
+# never %-formatted, so a percent sign in the checkout path is harmless.
+CHILD_CODE_HEAD = (
+    "import os, sys; sys.path.insert(0, "
+    + ascii(MODULE_FOLDER)
+    + "); import status_dashboard; "
 )
+CHILD_CODE_TAIL = " sys.exit(status_dashboard.main(sys.argv[1:]))"
 SUBPROCESS_TIMEOUT = 60
+
+
+def setUpModule():
+    """Keep color settings of the calling shell out of every test run.
+
+    Child processes copy os.environ, so one patch covers them and the
+    in-process runs alike; the original environment is restored afterwards.
+    """
+    patcher = mock.patch.dict(os.environ, {"NO_COLOR": "1"})
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+    os.environ.pop("FORCE_COLOR", None)
+    os.environ["PYTHON_COLORS"] = "0"
 
 
 def _child_argv(argv, prefix=""):
     """Return the command line that runs main(argv) in a fresh interpreter."""
-    return [sys.executable, "-B", "-c", CHILD_CODE % prefix] + list(argv)
+    code = CHILD_CODE_HEAD + prefix + CHILD_CODE_TAIL
+    return [sys.executable, "-B", "-c", code] + list(argv)
 
 
 def _error_lines(text):
@@ -155,17 +171,24 @@ BAD_INPUT_CASES = (
 )
 
 
-class InputLoadingTest(unittest.TestCase):
-    def test_bad_inputs_exit_2_and_good_inputs_load(self):
-        with tempfile.TemporaryDirectory() as folder:
-            counter = 0
+def _fresh_paths_in(folder):
+    """Return a function that gives a new (input path, out path) each call."""
+    counter = 0
 
-            def fresh_paths():
-                nonlocal counter
-                counter += 1
-                input_path = os.path.join(folder, "input-%d.json" % counter)
-                out = os.path.join(folder, "out-%d.html" % counter)
-                return input_path, out
+    def fresh_paths():
+        nonlocal counter
+        counter += 1
+        input_path = os.path.join(folder, "input-%d.json" % counter)
+        out = os.path.join(folder, "out-%d.html" % counter)
+        return input_path, out
+
+    return fresh_paths
+
+
+class InputLoadingTest(unittest.TestCase):
+    def test_bad_inputs_exit_2_naming_the_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fresh_paths = _fresh_paths_in(folder)
 
             for label, payload, flags in BAD_INPUT_CASES:
                 for flag in flags:
@@ -221,6 +244,9 @@ class InputLoadingTest(unittest.TestCase):
                                 if unreadable:
                                     os.chmod(input_path, 0o600)
 
+    def test_good_inputs_load_and_write_the_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fresh_paths = _fresh_paths_in(folder)
             good_cases = (
                 ("status object", "--status", b'{"page_title": "T"}', None),
                 ("telemetry object", "--telemetry", b"{}", None),
@@ -267,7 +293,7 @@ class InputLoadingTest(unittest.TestCase):
 
 
 class SanitizerTest(unittest.TestCase):
-    def test_escape_link_and_ascii_rules(self):
+    def test_esc_escapes_markup_and_quotes(self):
         escape_cases = (
             (
                 "<script>alert(1)</script>",
@@ -282,6 +308,7 @@ class SanitizerTest(unittest.TestCase):
             with self.subTest(esc=repr(value)):
                 self.assertEqual(status_dashboard.esc(value), expected)
 
+    def test_safe_link_keeps_only_http_https_and_fragment_links(self):
         allowed_links = (
             ("https://github.com/example/repo/pull/1",
              "https://github.com/example/repo/pull/1"),
@@ -318,6 +345,7 @@ class SanitizerTest(unittest.TestCase):
             with self.subTest(safe_link=repr(url)):
                 self.assertIsNone(status_dashboard.safe_link(url))
 
+    def test_to_ascii_turns_non_ascii_into_character_references(self):
         ascii_cases = (
             ("caf\u00e9", "caf&#233;"),
             ("a\u20acb", "a&#8364;b"),
@@ -381,129 +409,120 @@ class _RenderTestCase(unittest.TestCase):
 
 
 class PageShellTest(_RenderTestCase):
-    def test_page_shell_title_and_out_paths(self):
-        default_title = "Story-to-Ship Status Dashboard"
-        with tempfile.TemporaryDirectory() as folder:
-            empty = _write_json(os.path.join(folder, "empty.json"), {})
-            board = _write_json(
-                os.path.join(folder, "board.json"), {"page_title": "Board"}
+    DEFAULT_TITLE = "Story-to-Ship Status Dashboard"
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.folder = scratch.name
+        self.empty = _write_json(os.path.join(self.folder, "empty.json"), {})
+        self.board = _write_json(
+            os.path.join(self.folder, "board.json"), {"page_title": "Board"}
+        )
+        self.report = _write_json(
+            os.path.join(self.folder, "report.json"), {"cases": {}}
+        )
+
+    def _render(self, name, argv):
+        """Run main() with argv plus --out name; return the page text."""
+        out = os.path.join(self.folder, name)
+        code, _, _ = self._run(argv + ["--out", out])
+        self.assertEqual(code, 0)
+        return self._read_ascii(out)
+
+    def test_page_is_a_self_contained_html_shell(self):
+        text = self._render("shell.html", ["--status", self.empty])
+        lower = text.lower()
+        self.assertTrue(text.startswith("<!DOCTYPE html>"))
+        self.assertTrue(text.isascii())
+        for needle in (
+            '<html lang="en">',
+            '<meta charset="utf-8">',
+            'name="viewport"',
+            "prefers-color-scheme: dark",
+            "prefers-color-scheme: light",
+            "system-ui",
+            "ui-monospace",
+            "overflow-x: auto",
+            "<style>",
+            "</style>",
+        ):
+            self.assertIn(needle, lower)
+        for banned in (
+            "<script",
+            "<link",
+            "@import",
+            "url(",
+            "http://",
+            "https://",
+        ):
+            self.assertNotIn(banned, lower)
+
+    def test_eval_report_alone_renders_the_shell(self):
+        text = self._render("eval_only.html", ["--eval-report", self.report])
+        self.assertIn("<title>%s</title>" % self.DEFAULT_TITLE, text)
+
+    def test_default_title_without_any_title_input(self):
+        text = self._render("default.html", ["--status", self.empty])
+        self.assertIn("<title>%s</title>" % self.DEFAULT_TITLE, text)
+        self.assertIn("<h1>%s</h1>" % self.DEFAULT_TITLE, text)
+
+    def test_status_page_title_is_used(self):
+        text = self._render("status_title.html", ["--status", self.board])
+        self.assertIn("<title>Board</title>", text)
+        self.assertIn("<h1>Board</h1>", text)
+
+    def test_title_flag_wins_over_status_page_title(self):
+        text = self._render(
+            "title_wins.html",
+            ["--status", self.board, "--title", "My Board"],
+        )
+        self.assertIn("<title>My Board</title>", text)
+        self.assertIn("<h1>My Board</h1>", text)
+        self.assertNotIn("<title>Board</title>", text)
+        self.assertNotIn("<h1>Board</h1>", text)
+
+    def test_title_is_escaped_and_ascii(self):
+        title = '<b>"x"</b> caf\u00e9'
+        expected = "&lt;b&gt;&quot;x&quot;&lt;/b&gt; caf&#233;"
+        text = self._render(
+            "escaped.html", ["--status", self.empty, "--title", title]
+        )
+        self.assertIn("<title>%s</title>" % expected, text)
+        self.assertIn("<h1>%s</h1>" % expected, text)
+        self.assertNotIn("<b>", text)
+
+    def test_out_creates_missing_parent_folders(self):
+        out = os.path.join(self.folder, "a", "b", "c.html")
+        code, _, _ = self._run(["--status", self.empty, "--out", out])
+        self.assertEqual(code, 0)
+        self.assertTrue(os.path.isfile(out))
+
+    def test_out_with_no_folder_part_lands_in_the_working_folder(self):
+        rel_folder = os.path.join(self.folder, "rel")
+        os.mkdir(rel_folder)
+        old_cwd = os.getcwd()
+        try:
+            os.chdir(rel_folder)
+            code, _, _ = self._run(
+                ["--status", self.empty, "--out", "rel.html"]
             )
-            report = _write_json(
-                os.path.join(folder, "report.json"), {"cases": {}}
-            )
+        finally:
+            os.chdir(old_cwd)
+        self.assertEqual(code, 0)
+        self.assertTrue(os.path.isfile(os.path.join(rel_folder, "rel.html")))
 
-            with self.subTest(case="shell"):
-                out = os.path.join(folder, "shell.html")
-                code, _, _ = self._run(["--status", empty, "--out", out])
-                self.assertEqual(code, 0)
-                text = self._read_ascii(out)
-                lower = text.lower()
-                self.assertTrue(text.startswith("<!DOCTYPE html>"))
-                self.assertTrue(text.isascii())
-                for needle in (
-                    '<html lang="en">',
-                    '<meta charset="utf-8">',
-                    'name="viewport"',
-                    "prefers-color-scheme: dark",
-                    "prefers-color-scheme: light",
-                    "system-ui",
-                    "ui-monospace",
-                    "overflow-x: auto",
-                    "<style>",
-                    "</style>",
-                ):
-                    self.assertIn(needle, lower)
-                for banned in (
-                    "<script",
-                    "<link",
-                    "@import",
-                    "url(",
-                    "http://",
-                    "https://",
-                ):
-                    self.assertNotIn(banned, lower)
-
-            with self.subTest(case="default title"):
-                out = os.path.join(folder, "default.html")
-                code, _, _ = self._run(["--status", empty, "--out", out])
-                self.assertEqual(code, 0)
-                text = self._read_ascii(out)
-                self.assertIn("<title>%s</title>" % default_title, text)
-                self.assertIn("<h1>%s</h1>" % default_title, text)
-
-            with self.subTest(case="status title"):
-                out = os.path.join(folder, "status_title.html")
-                code, _, _ = self._run(["--status", board, "--out", out])
-                self.assertEqual(code, 0)
-                text = self._read_ascii(out)
-                self.assertIn("<title>Board</title>", text)
-                self.assertIn("<h1>Board</h1>", text)
-
-            with self.subTest(case="--title wins over status title"):
-                out = os.path.join(folder, "title_wins.html")
-                code, _, _ = self._run(
-                    ["--status", board, "--title", "My Board", "--out", out]
-                )
-                self.assertEqual(code, 0)
-                text = self._read_ascii(out)
-                self.assertIn("<title>My Board</title>", text)
-                self.assertIn("<h1>My Board</h1>", text)
-                self.assertNotIn("<title>Board</title>", text)
-                self.assertNotIn("<h1>Board</h1>", text)
-
-            with self.subTest(case="escaped title"):
-                out = os.path.join(folder, "escaped.html")
-                title = '<b>"x"</b> caf\u00e9'
-                expected = "&lt;b&gt;&quot;x&quot;&lt;/b&gt; caf&#233;"
-                code, _, _ = self._run(
-                    ["--status", empty, "--title", title, "--out", out]
-                )
-                self.assertEqual(code, 0)
-                text = self._read_ascii(out)
-                self.assertIn("<title>%s</title>" % expected, text)
-                self.assertIn("<h1>%s</h1>" % expected, text)
-                self.assertNotIn("<b>", text)
-
-            with self.subTest(case="eval report alone renders the shell"):
-                out = os.path.join(folder, "eval_only.html")
-                code, _, _ = self._run(["--eval-report", report, "--out", out])
-                self.assertEqual(code, 0)
-                text = self._read_ascii(out)
-                self.assertIn("<title>%s</title>" % default_title, text)
-
-            with self.subTest(case="missing parent folders are created"):
-                out = os.path.join(folder, "a", "b", "c.html")
-                code, _, _ = self._run(["--status", empty, "--out", out])
-                self.assertEqual(code, 0)
-                self.assertTrue(os.path.isfile(out))
-
-            with self.subTest(case="relative --out with no folder part"):
-                rel_folder = os.path.join(folder, "rel")
-                os.mkdir(rel_folder)
-                old_cwd = os.getcwd()
-                try:
-                    os.chdir(rel_folder)
-                    code, _, _ = self._run(
-                        ["--status", empty, "--out", "rel.html"]
-                    )
-                finally:
-                    os.chdir(old_cwd)
-                self.assertEqual(code, 0)
-                self.assertTrue(
-                    os.path.isfile(os.path.join(rel_folder, "rel.html"))
-                )
-
-            with self.subTest(case="trailing slash --out is rejected"):
-                target = os.path.join(folder, "dir")
-                code, stdout, stderr = self._run(
-                    ["--status", empty, "--out", target + os.sep]
-                )
-                self.assertEqual(code, 2)
-                self.assertEqual(stdout, "")
-                self.assertTrue(stderr)
-                self.assertTrue(stderr.isascii())
-                self.assertIn("--out", stderr)
-                self.assertFalse(os.path.exists(target))
+    def test_out_with_a_trailing_slash_is_rejected(self):
+        target = os.path.join(self.folder, "dir")
+        code, stdout, stderr = self._run(
+            ["--status", self.empty, "--out", target + os.sep]
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(stdout, "")
+        self.assertTrue(stderr)
+        self.assertTrue(stderr.isascii())
+        self.assertIn("--out", stderr)
+        self.assertFalse(os.path.exists(target))
 
 
 # (label, status payload, field name stderr must name)
@@ -533,7 +552,7 @@ _STATUS_TYPE_ERRORS = (
 
 
 class StatusCardsTest(_RenderTestCase):
-    def test_status_cards_escaping_and_field_errors(self):
+    def test_status_cards_render_escaped_text_and_safe_links(self):
         card_headings = (
             "Ready to merge",
             "Open questions",
@@ -892,7 +911,7 @@ def _table_rows(text):
 
 
 class EvalPanelTest(_RenderTestCase):
-    def test_eval_matrix_labels_values_and_type_errors(self):
+    def test_eval_matrix_labels_and_values(self):
         with tempfile.TemporaryDirectory() as folder:
             s_path = os.path.join(folder, "sonnet-smoke.json")
             n_path = os.path.join(folder, "neon-smoke.json")
@@ -1312,7 +1331,7 @@ def _section(text, heading):
 
 
 class TelemetryPanelTest(_RenderTestCase):
-    def test_telemetry_merge_split_and_type_errors(self):
+    def test_telemetry_merge_and_split_tables(self):
         with tempfile.TemporaryDirectory() as folder:
             a_path = os.path.join(folder, "a.json")
             b_path = os.path.join(folder, "b.json")
@@ -1497,6 +1516,54 @@ class TelemetryPanelTest(_RenderTestCase):
                     )
 
 
+_MARKUP_AND = _MARKUP + " & more"
+_MARKUP_AND_ESCAPED = _MARKUP_ESCAPED + " &amp; more"
+_STEM = "<u>stem&"
+_STEM_ESCAPED = "&lt;u&gt;stem&amp;"
+
+
+class MetaParagraphEscapingTest(_RenderTestCase):
+    """Text in the grey meta paragraphs comes from the inputs: escape it."""
+
+    def _render(self, flag, payload, file_name="input.json"):
+        with tempfile.TemporaryDirectory() as folder:
+            path = _write_json(os.path.join(folder, file_name), payload)
+            out = os.path.join(folder, "page.html")
+            code, _, err = self._run([flag, path, "--out", out])
+            self.assertEqual((code, err), (0, ""))
+            return self._read_ascii(out)
+
+    def _meta_paragraphs(self, page):
+        return re.findall(r'<p class="meta">(.*?)</p>', page)
+
+    def test_status_as_of_is_escaped(self):
+        page = self._render("--status", {"as_of": _MARKUP_AND})
+        self.assertIn(
+            '<p class="meta">As of %s</p>' % _MARKUP_AND_ESCAPED, page
+        )
+        self.assertNotIn("<script", page.lower())
+
+    def test_eval_timestamp_skipped_cases_and_file_stem_are_escaped(self):
+        report = {
+            "cases": {},
+            "timestamp": _MARKUP_AND,
+            "skipped_cases": [_MARKUP_AND, "plain"],
+        }
+        page = self._render("--eval-report", report, _STEM + ".json")
+        meta = " ".join(self._meta_paragraphs(page))
+        self.assertIn(_STEM_ESCAPED, meta)
+        self.assertIn("timestamp " + _MARKUP_AND_ESCAPED, meta)
+        self.assertIn("skipped cases %s, plain" % _MARKUP_AND_ESCAPED, meta)
+        self.assertNotIn("<script", page.lower())
+        self.assertNotIn("<u>", page.lower())
+
+    def test_telemetry_file_stem_is_escaped(self):
+        page = self._render("--telemetry", {}, _STEM + ".json")
+        meta = " ".join(self._meta_paragraphs(page))
+        self.assertIn(_STEM_ESCAPED + ": 0 sessions, 0 skills", meta)
+        self.assertNotIn("<u>", page.lower())
+
+
 def _status_board():
     """Return the status fixture for --json cases: 2, 2 and 1 items."""
     return {
@@ -1545,154 +1612,155 @@ def _read_bytes(path):
 
 
 class JsonSummaryTest(_RenderTestCase):
-    def test_json_summary_and_determinism(self):
-        board_json = (
-            '{"sections": {"eval": {"items": 2}, "status": {"items": 5}, '
-            '"telemetry": {"items": 1}}, "title": "Board"}\n'
+    BOARD_JSON = (
+        '{"sections": {"eval": {"items": 2}, "status": {"items": 5}, '
+        '"telemetry": {"items": 1}}, "title": "Board"}\n'
+    )
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.folder = scratch.name
+        self.status_path = os.path.join(self.folder, "status.json")
+        self.eval_path = os.path.join(self.folder, "eval.json")
+        tel_path = os.path.join(self.folder, "telemetry.json")
+        _write_json(self.status_path, _status_board())
+        _write_json(self.eval_path, _eval_report_s())
+        _write_json(tel_path, _TEL_A)
+        self.board_argv = [
+            "--status", self.status_path,
+            "--eval-report", self.eval_path,
+            "--telemetry", tel_path,
+            "--title", "Board",
+            "--json",
+        ]
+
+    def test_summary_of_status_eval_and_telemetry_with_title(self):
+        out = os.path.join(self.folder, "board.html")
+        code, stdout, stderr = self._run(self.board_argv + ["--out", out])
+        self.assertEqual(code, 0)
+        self.assertEqual(stdout, self.BOARD_JSON)
+        self.assertEqual(stderr, "")
+        self._read_ascii(out)
+
+    def test_summary_of_an_eval_report_alone(self):
+        out = os.path.join(self.folder, "eval_only.html")
+        code, stdout, stderr = self._run(
+            ["--eval-report", self.eval_path, "--out", out, "--json"]
         )
-        with tempfile.TemporaryDirectory() as folder:
-            status_path = os.path.join(folder, "status.json")
-            eval_path = os.path.join(folder, "eval.json")
-            tel_path = os.path.join(folder, "telemetry.json")
-            _write_json(status_path, _status_board())
-            _write_json(eval_path, _eval_report_s())
-            _write_json(tel_path, _TEL_A)
-            board_argv = [
-                "--status", status_path,
-                "--eval-report", eval_path,
-                "--telemetry", tel_path,
-                "--title", "Board",
-                "--json",
-            ]
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            stdout,
+            '{"sections": {"eval": {"items": 2}}, '
+            '"title": "Story-to-Ship Status Dashboard"}\n',
+        )
+        self._read_ascii(out)
 
-            with self.subTest(case="status, eval and telemetry with --title"):
-                out = os.path.join(folder, "board.html")
-                code, stdout, stderr = self._run(board_argv + ["--out", out])
-                self.assertEqual(code, 0)
-                self.assertEqual(stdout, board_json)
-                self.assertEqual(stderr, "")
-                self._read_ascii(out)
+    def test_summary_of_an_empty_status_object_counts_0_items(self):
+        empty_path = os.path.join(self.folder, "empty_status.json")
+        _write_json(empty_path, {})
+        out = os.path.join(self.folder, "empty_status.html")
+        code, stdout, stderr = self._run(
+            ["--status", empty_path, "--out", out, "--json"]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            stdout,
+            '{"sections": {"status": {"items": 0}}, '
+            '"title": "Story-to-Ship Status Dashboard"}\n',
+        )
+        self._read_ascii(out)
 
-            with self.subTest(case="eval report alone"):
-                out = os.path.join(folder, "eval_only.html")
-                code, stdout, stderr = self._run(
-                    ["--eval-report", eval_path, "--out", out, "--json"]
-                )
-                self.assertEqual(code, 0)
-                self.assertEqual(
-                    stdout,
-                    '{"sections": {"eval": {"items": 2}}, '
-                    '"title": "Story-to-Ship Status Dashboard"}\n',
-                )
-                self._read_ascii(out)
+    def test_summary_escapes_a_non_ascii_title_and_page_uses_references(self):
+        uni_path = os.path.join(self.folder, "unicode_status.json")
+        _write_json(
+            uni_path,
+            {
+                "page_title": "T\u00e9",
+                "ready_to_merge": [{"summary": "caf\u00e9"}],
+            },
+        )
+        out = os.path.join(self.folder, "unicode.html")
+        code, stdout, stderr = self._run(
+            ["--status", uni_path, "--out", out, "--json"]
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue(stdout.isascii(), "stdout must be ASCII")
+        self.assertIn("\\u00e9", stdout)
+        self.assertEqual(
+            stdout,
+            '{"sections": {"status": {"items": 1}}, '
+            '"title": "T\\u00e9"}\n',
+        )
+        html = self._read_ascii(out)
+        self.assertIn("caf&#233;", html)
+        self.assertIn("<title>T&#233;</title>", html)
 
-            with self.subTest(case="empty status object renders 0 items"):
-                empty_path = os.path.join(folder, "empty_status.json")
-                _write_json(empty_path, {})
-                out = os.path.join(folder, "empty_status.html")
-                code, stdout, stderr = self._run(
-                    ["--status", empty_path, "--out", out, "--json"]
-                )
-                self.assertEqual(code, 0)
-                self.assertEqual(
-                    stdout,
-                    '{"sections": {"status": {"items": 0}}, '
-                    '"title": "Story-to-Ship Status Dashboard"}\n',
-                )
-                self._read_ascii(out)
+    def test_no_json_flag_prints_nothing(self):
+        out = os.path.join(self.folder, "plain.html")
+        code, stdout, stderr = self._run(
+            self.board_argv[:-1] + ["--out", out]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(stdout, "")
+        self._read_ascii(out)
 
-            with self.subTest(case="non-ASCII title and summary"):
-                uni_path = os.path.join(folder, "unicode_status.json")
-                _write_json(
-                    uni_path,
-                    {
-                        "page_title": "T\u00e9",
-                        "ready_to_merge": [{"summary": "caf\u00e9"}],
-                    },
-                )
-                out = os.path.join(folder, "unicode.html")
-                code, stdout, stderr = self._run(
-                    ["--status", uni_path, "--out", out, "--json"]
-                )
-                self.assertEqual(code, 0)
-                self.assertTrue(stdout.isascii(), "stdout must be ASCII")
-                self.assertIn("\\u00e9", stdout)
-                self.assertEqual(
-                    stdout,
-                    '{"sections": {"status": {"items": 1}}, '
-                    '"title": "T\\u00e9"}\n',
-                )
-                html = self._read_ascii(out)
-                self.assertIn("caf&#233;", html)
-                self.assertIn("<title>T&#233;</title>", html)
+    def test_in_process_runs_are_byte_identical(self):
+        htmls = []
+        stdouts = []
+        for name in ("first", "second"):
+            sub = os.path.join(self.folder, name)
+            os.mkdir(sub)
+            out = os.path.join(sub, "page.html")
+            code, stdout, stderr = self._run(self.board_argv + ["--out", out])
+            self.assertEqual(code, 0)
+            htmls.append(_read_bytes(out))
+            stdouts.append(stdout)
+        self.assertEqual(htmls[0], htmls[1])
+        self.assertEqual(stdouts[0], stdouts[1])
+        self.assertEqual(stdouts[0], self.BOARD_JSON)
 
-            with self.subTest(case="no --json prints nothing"):
-                out = os.path.join(folder, "plain.html")
-                code, stdout, stderr = self._run(
-                    board_argv[:-1] + ["--out", out]
-                )
-                self.assertEqual(code, 0)
-                self.assertEqual(stdout, "")
-                self._read_ascii(out)
+    def test_subprocess_runs_are_byte_identical(self):
+        runs = ((1, "C"), (2, "C.UTF-8"))
+        htmls = []
+        stdouts = []
+        for index, (seed, lc_all) in enumerate(runs):
+            out = os.path.join(self.folder, "sub-%d.html" % index)
+            proc = _run_main_in_subprocess(
+                self.board_argv + ["--out", out], seed, lc_all
+            )
+            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(proc.stderr, b"")
+            htmls.append(_read_bytes(out))
+            stdouts.append(proc.stdout)
+        time.sleep(1.1)
+        out = os.path.join(self.folder, "sub-2.html")
+        proc = _run_main_in_subprocess(
+            self.board_argv + ["--out", out], 1, "C"
+        )
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(proc.stderr, b"")
+        htmls.append(_read_bytes(out))
+        stdouts.append(proc.stdout)
+        self.assertEqual(htmls[0], htmls[1])
+        self.assertEqual(htmls[0], htmls[2])
+        self.assertEqual(stdouts[0], stdouts[1])
+        self.assertEqual(stdouts[0], stdouts[2])
+        self.assertEqual(stdouts[0], self.BOARD_JSON.encode("ascii"))
 
-            with self.subTest(case="in-process runs are byte-identical"):
-                htmls = []
-                stdouts = []
-                for name in ("first", "second"):
-                    sub = os.path.join(folder, name)
-                    os.mkdir(sub)
-                    out = os.path.join(sub, "page.html")
-                    code, stdout, stderr = self._run(
-                        board_argv + ["--out", out]
-                    )
-                    self.assertEqual(code, 0)
-                    htmls.append(_read_bytes(out))
-                    stdouts.append(stdout)
-                self.assertEqual(htmls[0], htmls[1])
-                self.assertEqual(stdouts[0], stdouts[1])
-                self.assertEqual(stdouts[0], board_json)
-
-            with self.subTest(case="subprocess runs are byte-identical"):
-                runs = ((1, "C"), (2, "C.UTF-8"))
-                htmls = []
-                stdouts = []
-                for index, (seed, lc_all) in enumerate(runs):
-                    out = os.path.join(folder, "sub-%d.html" % index)
-                    proc = _run_main_in_subprocess(
-                        board_argv + ["--out", out], seed, lc_all
-                    )
-                    self.assertEqual(proc.returncode, 0)
-                    self.assertEqual(proc.stderr, b"")
-                    htmls.append(_read_bytes(out))
-                    stdouts.append(proc.stdout)
-                time.sleep(1.1)
-                out = os.path.join(folder, "sub-2.html")
-                proc = _run_main_in_subprocess(
-                    board_argv + ["--out", out], 1, "C"
-                )
-                self.assertEqual(proc.returncode, 0)
-                self.assertEqual(proc.stderr, b"")
-                htmls.append(_read_bytes(out))
-                stdouts.append(proc.stdout)
-                self.assertEqual(htmls[0], htmls[1])
-                self.assertEqual(htmls[0], htmls[2])
-                self.assertEqual(stdouts[0], stdouts[1])
-                self.assertEqual(stdouts[0], stdouts[2])
-                self.assertEqual(stdouts[0], board_json.encode("ascii"))
-
-            with self.subTest(case="error invocation prints nothing"):
-                missing = os.path.join(folder, "missing.json")
-                out = os.path.join(folder, "error.html")
-                code, stdout, stderr = self._run(
-                    ["--status", missing, "--out", out, "--json"]
-                )
-                self.assertEqual(code, 2)
-                self.assertEqual(stdout, "")
-                self.assertTrue(stderr, "stderr must be non-empty")
-                self.assertFalse(
-                    os.path.exists(out),
-                    "--out must not be written on an error",
-                )
+    def test_error_run_with_json_prints_nothing(self):
+        missing = os.path.join(self.folder, "missing.json")
+        out = os.path.join(self.folder, "error.html")
+        code, stdout, stderr = self._run(
+            ["--status", missing, "--out", out, "--json"]
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(stdout, "")
+        self.assertTrue(stderr, "stderr must be non-empty")
+        self.assertFalse(
+            os.path.exists(out),
+            "--out must not be written on an error",
+        )
 
 
 class _BrokenStdout:
@@ -2250,8 +2318,13 @@ class RobustnessTest(_RenderTestCase):
             if (ord(char) < 32 and char != "\n") or ord(char) == 127
         ]
         self.assertEqual(controls, [], ascii(stderr))
+        lines = _error_lines(stderr)
+        self.assertTrue(lines, "no error line in " + ascii(stderr))
         for text in mentions:
-            self.assertIn(text, stderr)
+            self.assertTrue(
+                any(text in line for line in lines),
+                "%r is not named on an error line: %s" % (text, ascii(stderr)),
+            )
 
     def test_non_ascii_and_control_keys_are_escaped_in_errors(self):
         keys = {
@@ -2329,22 +2402,37 @@ class RobustnessTest(_RenderTestCase):
             self.assertEqual(result.returncode, 2)
             self.assertNotIn(b"Traceback", result.stderr)
 
+    def _run_into_a_closed_pipe(self, argv):
+        """Run main(argv) with stdout closed on the reader side.
+
+        The child waits for stdin to close, so the pipe is already broken
+        when it writes. Stderr goes to a file, so every wait is bounded.
+        Return (exit status, stderr bytes).
+        """
+        err_path = os.path.join(self.folder, "child-stderr.txt")
+        with open(err_path, "wb") as err_file:
+            child = subprocess.Popen(
+                _child_argv(argv, "sys.stdin.read();"),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=err_file,
+            )
+            try:
+                child.stdout.close()
+                child.stdin.close()
+                status = child.wait(timeout=SUBPROCESS_TIMEOUT)
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
+        return status, _read_bytes(err_path)
+
     def test_json_to_a_closed_pipe_exits_0_quietly(self):
         path = self._input("pipe-case.json", b'{"cases": {}}')
-        child = subprocess.Popen(
-            _child_argv(
-                ["--eval-report", path, "--out", self.out, "--json"],
-                "sys.stdin.read();",
-            ),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+        status, err = self._run_into_a_closed_pipe(
+            ["--eval-report", path, "--out", self.out, "--json"]
         )
-        child.stdout.close()
-        child.stdin.close()
-        err = child.stderr.read()
-        child.stderr.close()
-        self.assertEqual(child.wait(timeout=60), 0)
+        self.assertEqual(status, 0)
         self.assertEqual(err, b"")
         self.assertTrue(os.path.isfile(self.out))
 
@@ -2397,17 +2485,8 @@ class RobustnessTest(_RenderTestCase):
         self.assertFalse(os.path.exists(self.out))
 
     def test_help_to_a_closed_pipe_exits_0_quietly(self):
-        child = subprocess.Popen(
-            _child_argv(["--help"], "sys.stdin.read();"),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        child.stdout.close()
-        child.stdin.close()
-        err = child.stderr.read()
-        child.stderr.close()
-        self.assertEqual(child.wait(timeout=SUBPROCESS_TIMEOUT), 0)
+        status, err = self._run_into_a_closed_pipe(["--help"])
+        self.assertEqual(status, 0)
         self.assertEqual(err, b"")
 
     def test_help_to_a_full_device_exits_2_with_a_diagnostic(self):
@@ -2556,10 +2635,11 @@ class RobustnessTest(_RenderTestCase):
             json.loads(out)["sections"], {"status": {"items": 0}}
         )
 
-    def test_repeated_out_and_title_exit_2(self):
+    def test_repeated_flags_exit_2_naming_the_flag(self):
         path = self._input("board.json", b"{}")
         other = os.path.join(self.folder, "other.html")
         cases = (
+            ("--status", ["--out", self.out, "--status", path]),
             ("--out", ["--out", self.out, "--out", other]),
             ("--title", ["--out", self.out, "--title", "a", "--title", "b"]),
         )
@@ -2571,13 +2651,14 @@ class RobustnessTest(_RenderTestCase):
                 self.assertFalse(os.path.exists(self.out))
                 self.assertFalse(os.path.exists(other))
 
-    def test_page_style_wraps_long_card_text_and_has_no_unused_variable(self):
+    def test_page_style_wraps_long_card_text_and_loads_nothing_external(self):
         path = self._input("board.json", b"{}")
         code, _, _ = self._run(["--status", path, "--out", self.out])
         self.assertEqual(code, 0)
-        page = self._read_ascii(self.out)
+        page = self._read_ascii(self.out).lower()
         self.assertIn("overflow-wrap: anywhere", page)
-        self.assertNotIn("--rec", page)
+        for banned in ("<script", "<link", "@import", "http://", "https://"):
+            self.assertNotIn(banned, page)
 
 
 if __name__ == "__main__":

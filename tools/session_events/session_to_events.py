@@ -13,6 +13,7 @@ LAUNCH_ACKNOWLEDGMENT_PREFIX = "Async agent launched successfully"
 RESUME_HOOK_NAME = "SessionStart:resume"
 TOOL_USE_ID_TAG_PATTERN = re.compile(r"<tool-use-id>(.*?)</tool-use-id>", re.DOTALL)
 TOOL_ERROR_EVENT = "tool.error"
+SUBAGENT_COMPLETED_EVENT = "subagent.completed"
 QUOTA_EXHAUSTED_EVENT = "quota.exhausted"
 RATE_LIMIT_ERROR_KIND = "rate_limit"
 API_ERROR_FLAG_KEY = "isApiErrorMessage"
@@ -78,7 +79,7 @@ def convert_user_string_content(text, ts, state):
     if text.startswith(TASK_NOTIFICATION_PREFIX):
         event = {
             "ts": ts,
-            "event": "subagent.completed",
+            "event": SUBAGENT_COMPLETED_EVENT,
             "tool_use_id": extract_tool_use_id_tag(text),
             "text": truncate(text, state.max_text),
         }
@@ -112,7 +113,7 @@ def convert_tool_result_block(block, record, state):
     events.append(
         {
             "ts": ts,
-            "event": "subagent.completed",
+            "event": SUBAGENT_COMPLETED_EVENT,
             "tool_use_id": tool_use_id,
             "text": truncate(flattened_text, state.max_text),
         }

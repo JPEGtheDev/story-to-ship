@@ -1008,6 +1008,596 @@ class CompactionAndResumeTests(unittest.TestCase):
         self.assertEqual(expected_events, events)
 
 
+DENIAL_KIND_VALUES = ["permission-rule", "automode-blocked", "user-rejected", "interrupted"]
+REJECT_SOURCE_VALUES = ["hook", "config", "user_reject"]
+DENIAL_TEXT_FORMS = [
+    "PreToolUse:Bash hook error: Made-up hook message.",
+    "Permission for this action was denied. Made-up reason.",
+    "Permission for this command was denied. Made-up reason.",
+    "The user doesn't want to proceed with this tool use. Made-up note.",
+    "[Tool call interrupted: made-up reason]",
+]
+DENIAL_PREFIXES = [" ", "Exit code 1\n"]
+CONTROL_TOOL_USE_ID = "toolu_C1"
+CONTROL_TOOL_ERROR_EVENT = {
+    "ts": "tg4",
+    "event": "tool.error",
+    "tool_use_id": CONTROL_TOOL_USE_ID,
+    "tool": "Bash",
+}
+
+
+def build_tool_use_record(ts, tool_use_id, name, tool_input=None):
+    return {
+        "type": "assistant",
+        "timestamp": ts,
+        "message": {
+            "model": "claude-fable-5-1",
+            "content": [
+                {
+                    "type": "tool_use",
+                    "id": tool_use_id,
+                    "name": name,
+                    "input": tool_input if tool_input is not None else {},
+                }
+            ],
+        },
+    }
+
+
+def build_tool_result_record(ts, tool_use_id, content, is_error=True, top_level=None):
+    block = {"type": "tool_result", "tool_use_id": tool_use_id, "content": content}
+    if is_error is not None:
+        block["is_error"] = is_error
+    record = {"type": "user", "timestamp": ts, "message": {"content": [block]}}
+    if top_level:
+        record.update(top_level)
+    return record
+
+
+def build_denial_control_records(denied_result_record):
+    # The control failure keeps each denial test RED on the current code: a
+    # correct converter emits exactly one tool.error here, for the control only.
+    return [
+        build_tool_use_record("tg1", "toolu_D1", "Bash"),
+        denied_result_record,
+        build_tool_use_record("tg3", CONTROL_TOOL_USE_ID, "Bash"),
+        build_tool_result_record("tg4", CONTROL_TOOL_USE_ID, "Made-up failure output."),
+    ]
+
+
+def convert_or_fail(test_case, records):
+    try:
+        return session_to_events.convert_records(records)
+    except Exception as exc:
+        test_case.fail("convert_records raised {}: {}".format(type(exc).__name__, exc))
+
+
+class ToolErrorTests(unittest.TestCase):
+    def test_ConvertRecords_FailedToolResultOrdinaryText_EmitsToolError(self):
+        # Arrange
+        records = [
+            build_tool_use_record("te1", "toolu_01", "Bash", {"command": "made-up"}),
+            build_tool_result_record("te2", "toolu_01", "Made-up failure output."),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "te2",
+            "event": "tool.error",
+            "tool_use_id": "toolu_01",
+            "tool": "Bash",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_FailedToolResultWithoutTimestamp_EmitsNullTs(self):
+        # Arrange
+        result_record = build_tool_result_record("unused", "toolu_02", "Made-up failure.")
+        del result_record["timestamp"]
+        records = [build_tool_use_record("te3", "toolu_02", "Bash"), result_record]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": None,
+            "event": "tool.error",
+            "tool_use_id": "toolu_02",
+            "tool": "Bash",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_FailedToolResultListContent_EmitsToolError(self):
+        # Arrange
+        content = [{"type": "text", "text": "Made-up failure output."}]
+        records = [
+            build_tool_use_record("te4", "toolu_03", "Bash"),
+            build_tool_result_record("te5", "toolu_03", content),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "te5",
+            "event": "tool.error",
+            "tool_use_id": "toolu_03",
+            "tool": "Bash",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_ToolUseNamedOtherThanAgentOrSkill_NamesToolInError(self):
+        # Arrange
+        records = [
+            {
+                "type": "assistant",
+                "timestamp": "te6",
+                "message": {
+                    "model": "claude-fable-5-1",
+                    "content": [
+                        {"type": "tool_use", "id": "toolu_04", "name": "Read", "input": {}},
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_05",
+                            "name": "Edit",
+                            "input": {"file_path": "made-up.txt"},
+                        },
+                    ],
+                },
+            },
+            build_tool_result_record("te7", "toolu_05", "Made-up edit failure."),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "te7",
+            "event": "tool.error",
+            "tool_use_id": "toolu_05",
+            "tool": "Edit",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_DenialToolDenialKind_EmitsNoToolError(self):
+        for denial_kind in DENIAL_KIND_VALUES:
+            with self.subTest(toolDenialKind=denial_kind):
+                # Arrange
+                denied_record = build_tool_result_record(
+                    "tg2",
+                    "toolu_D1",
+                    "Made-up denial text.",
+                    top_level={"toolDenialKind": denial_kind},
+                )
+                records = build_denial_control_records(denied_record)
+
+                # Act
+                events = convert_or_fail(self, records)
+
+                # Assert
+                self.assertEqual([CONTROL_TOOL_ERROR_EVENT], events)
+
+    def test_ConvertRecords_DenialPermissionDecisionReject_EmitsNoToolError(self):
+        for source in REJECT_SOURCE_VALUES:
+            with self.subTest(source=source):
+                # Arrange
+                decision = {"decision": "reject", "source": source}
+                denied_record = build_tool_result_record(
+                    "tg2",
+                    "toolu_D1",
+                    "Made-up denial text.",
+                    top_level={"permissionDecision": decision},
+                )
+                records = build_denial_control_records(denied_record)
+
+                # Act
+                events = convert_or_fail(self, records)
+
+                # Assert
+                self.assertEqual([CONTROL_TOOL_ERROR_EVENT], events)
+
+    def test_ConvertRecords_SuccessfulToolResult_EmitsNoToolError(self):
+        for is_error in [None, False]:
+            with self.subTest(is_error=is_error):
+                # Arrange
+                success_record = build_tool_result_record(
+                    "tg2", "toolu_D1", "Made-up success output.", is_error=is_error
+                )
+                records = build_denial_control_records(success_record)
+
+                # Act
+                events = convert_or_fail(self, records)
+
+                # Assert
+                self.assertEqual([CONTROL_TOOL_ERROR_EVENT], events)
+
+    def test_ConvertRecords_DenialMarkerWithOrdinaryText_EmitsNoToolError(self):
+        # Arrange
+        denied_record = build_tool_result_record(
+            "tg2",
+            "toolu_D1",
+            "Made-up ordinary text.",
+            top_level={
+                "toolDenialKind": "user-rejected",
+                "permissionDecision": {"decision": "reject", "source": "user_reject"},
+            },
+        )
+        records = build_denial_control_records(denied_record)
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual([CONTROL_TOOL_ERROR_EVENT], events)
+
+    def test_ConvertRecords_AcceptedPermissionDecisionFailure_EmitsToolError(self):
+        # Arrange
+        failed_record = build_tool_result_record(
+            "te8",
+            "toolu_06",
+            "Made-up failure output.",
+            top_level={"permissionDecision": {"decision": "accept", "source": "config"}},
+        )
+        records = [build_tool_use_record("te9", "toolu_06", "Bash"), failed_record]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "te8",
+            "event": "tool.error",
+            "tool_use_id": "toolu_06",
+            "tool": "Bash",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_DenialFormAtStartWithoutMarker_EmitsNoToolError(self):
+        for form_text in DENIAL_TEXT_FORMS:
+            with self.subTest(form=form_text):
+                # Arrange
+                denied_record = build_tool_result_record("tg2", "toolu_D1", form_text)
+                records = build_denial_control_records(denied_record)
+
+                # Act
+                events = convert_or_fail(self, records)
+
+                # Assert
+                self.assertEqual([CONTROL_TOOL_ERROR_EVENT], events)
+
+    def test_ConvertRecords_DenialFormAtStartInListContentWithoutMarker_EmitsNoToolError(self):
+        for form_text in DENIAL_TEXT_FORMS:
+            with self.subTest(form=form_text):
+                # Arrange
+                content = [{"type": "text", "text": form_text}]
+                denied_record = build_tool_result_record("tg2", "toolu_D1", content)
+                records = build_denial_control_records(denied_record)
+
+                # Act
+                events = convert_or_fail(self, records)
+
+                # Assert
+                self.assertEqual([CONTROL_TOOL_ERROR_EVENT], events)
+
+    def test_ConvertRecords_DenialFormPrecededByWhitespaceOrExitCode_EmitsToolError(self):
+        for prefix in DENIAL_PREFIXES:
+            for form_text in DENIAL_TEXT_FORMS:
+                with self.subTest(prefix=prefix, form=form_text):
+                    # Arrange
+                    records = [
+                        build_tool_use_record("tp1", "toolu_P1", "Bash"),
+                        build_tool_result_record("tp2", "toolu_P1", prefix + form_text),
+                    ]
+
+                    # Act
+                    events = convert_or_fail(self, records)
+
+                    # Assert
+                    expected_event = {
+                        "ts": "tp2",
+                        "event": "tool.error",
+                        "tool_use_id": "toolu_P1",
+                        "tool": "Bash",
+                    }
+                    self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_HookErrorOnlyMentionedLater_EmitsToolError(self):
+        # Arrange
+        text = "Made-up output line.\nPreToolUse:Bash hook error: made-up later mention."
+        records = [
+            build_tool_use_record("tq1", "toolu_Q1", "Bash"),
+            build_tool_result_record("tq2", "toolu_Q1", text),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "tq2",
+            "event": "tool.error",
+            "tool_use_id": "toolu_Q1",
+            "tool": "Bash",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_ToolUseIdWithoutEarlierToolUse_EmitsNullTool(self):
+        # Arrange
+        records = [build_tool_result_record("tr1", "toolu_R1", "Made-up failure.")]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "tr1",
+            "event": "tool.error",
+            "tool_use_id": "toolu_R1",
+            "tool": None,
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_ToolResultWithoutToolUseId_EmitsNullToolUseIdAndTool(self):
+        # Arrange
+        block = {
+            "type": "tool_result",
+            "is_error": True,
+            "content": "Made-up failure.",
+        }
+        records = [
+            build_tool_use_record("tr2", "toolu_R2", "Bash"),
+            {"type": "user", "timestamp": "tr3", "message": {"content": [block]}},
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "tr3",
+            "event": "tool.error",
+            "tool_use_id": None,
+            "tool": None,
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_NonDictContentEntry_SkipsEntryWithoutCrash(self):
+        # Arrange
+        content = [
+            "made-up plain string entry",
+            {
+                "type": "tool_result",
+                "tool_use_id": "toolu_S1",
+                "is_error": True,
+                "content": "Made-up failure.",
+            },
+        ]
+        records = [
+            build_tool_use_record("ts1", "toolu_S1", "Bash"),
+            {"type": "user", "timestamp": "ts2", "message": {"content": content}},
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "ts2",
+            "event": "tool.error",
+            "tool_use_id": "toolu_S1",
+            "tool": "Bash",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_IsErrorAsStringOrNumber_EmitsNoToolError(self):
+        for is_error_value in ["true", 1]:
+            with self.subTest(is_error=is_error_value):
+                # Arrange
+                non_boolean_record = build_tool_result_record(
+                    "tg2", "toolu_D1", "Made-up failure.", is_error=is_error_value
+                )
+                records = build_denial_control_records(non_boolean_record)
+
+                # Act
+                events = convert_or_fail(self, records)
+
+                # Assert
+                self.assertEqual([CONTROL_TOOL_ERROR_EVENT], events)
+
+    def test_ConvertRecords_ToolResultRecordWithoutMessageKey_DoesNotRaise(self):
+        # Arrange
+        records = [
+            build_tool_use_record("tn0", "toolu_N1", "Bash"),
+            {"type": "user", "timestamp": "tn1"},
+            build_tool_use_record("tn2", "toolu_N3", "Bash"),
+            build_tool_result_record("tn3", "toolu_N3", "Made-up failure output."),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "tn3",
+            "event": "tool.error",
+            "tool_use_id": "toolu_N3",
+            "tool": "Bash",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_FailedAgentLaunchAcknowledgment_EmitsToolErrorNoCompleted(self):
+        # Arrange
+        records = [
+            build_tool_use_record(
+                "ta1", "toolu_A9", "Agent", {"subagent_type": "implementer", "model": "sonnet"}
+            ),
+            build_tool_result_record(
+                "ta2", "toolu_A9", "Async agent launched successfully. Made-up id."
+            ),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_events = [
+            {
+                "ts": "ta1",
+                "event": "subagent.started",
+                "tool_use_id": "toolu_A9",
+                "agent_type": "implementer",
+                "model": "sonnet",
+            },
+            {
+                "ts": "ta2",
+                "event": "tool.error",
+                "tool_use_id": "toolu_A9",
+                "tool": "Agent",
+            },
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_FailedAgentResult_KeepsSubagentCompletedAndEmitsToolError(self):
+        # Arrange
+        records = [
+            build_tool_use_record(
+                "tb1", "toolu_A8", "Agent", {"subagent_type": "implementer", "model": "sonnet"}
+            ),
+            build_tool_result_record("tb2", "toolu_A8", "Made-up agent failure text."),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_completed = {
+            "ts": "tb2",
+            "event": "subagent.completed",
+            "tool_use_id": "toolu_A8",
+            "text": "Made-up agent failure text.",
+        }
+        expected_error = {
+            "ts": "tb2",
+            "event": "tool.error",
+            "tool_use_id": "toolu_A8",
+            "tool": "Agent",
+        }
+        completed_events = [e for e in events if e["event"] == "subagent.completed"]
+        error_events = [e for e in events if e["event"] == "tool.error"]
+        self.assertEqual([expected_completed], completed_events)
+        self.assertEqual([expected_error], error_events)
+
+    def test_ConvertRecords_SidechainFailedToolResult_EmitsToolError(self):
+        # Arrange
+        tool_use_record = build_tool_use_record("tsc1", "toolu_SC1", "Bash")
+        tool_use_record["isSidechain"] = True
+        result_record = build_tool_result_record("tsc2", "toolu_SC1", "Made-up failure.")
+        result_record["isSidechain"] = True
+        records = [tool_use_record, result_record]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "tsc2",
+            "event": "tool.error",
+            "tool_use_id": "toolu_SC1",
+            "tool": "Bash",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_FailedToolErrorText_NeverLeaksIntoToolErrorEvents(self):
+        # Arrange
+        records = [
+            build_tool_use_record(
+                "tm1", "toolu_MK1", "Bash", {"command": "echo MARKER_X made-up"}
+            ),
+            build_tool_result_record("tm2", "toolu_MK1", "MARKER_X made-up failure output."),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        error_events = [e for e in events if e["event"] == "tool.error"]
+        self.assertEqual(1, len(error_events))
+        for event in error_events:
+            self.assertNotIn("MARKER_X", json.dumps(event))
+
+    def test_ConvertRecords_MixedTranscript_EmitsToolErrorInTranscriptOrder(self):
+        # Arrange
+        records = [
+            build_user_text("tm1", "Made-up request."),
+            {
+                "type": "assistant",
+                "timestamp": "tm2",
+                "message": {
+                    "model": "claude-fable-5-1",
+                    "content": [{"type": "text", "text": "Made-up reply."}],
+                },
+            },
+            build_tool_use_record("tm3", "toolu_M1", "Bash", {"command": "made-up"}),
+            build_tool_result_record("tm4", "toolu_M1", "Made-up failure output."),
+            build_tool_use_record(
+                "tm5", "toolu_M2", "Agent", {"subagent_type": "implementer", "model": "sonnet"}
+            ),
+            {
+                "type": "user",
+                "timestamp": "tm6",
+                "message": {
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "toolu_M2",
+                            "content": "Made-up agent result.",
+                        }
+                    ]
+                },
+            },
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_events = [
+            {"ts": "tm1", "event": "user.message", "text": "Made-up request."},
+            {
+                "ts": "tm2",
+                "event": "assistant.message",
+                "model": "claude-fable-5-1",
+                "text": "Made-up reply.",
+            },
+            {
+                "ts": "tm4",
+                "event": "tool.error",
+                "tool_use_id": "toolu_M1",
+                "tool": "Bash",
+            },
+            {
+                "ts": "tm5",
+                "event": "subagent.started",
+                "tool_use_id": "toolu_M2",
+                "agent_type": "implementer",
+                "model": "sonnet",
+            },
+            {
+                "ts": "tm6",
+                "event": "subagent.completed",
+                "tool_use_id": "toolu_M2",
+                "text": "Made-up agent result.",
+            },
+        ]
+        self.assertEqual(expected_events, events)
+
+
 class ReadRecordsTests(unittest.TestCase):
     def test_ReadRecords_MalformedLine_RaisesValueErrorNamingLineNumber(self):
         # Arrange

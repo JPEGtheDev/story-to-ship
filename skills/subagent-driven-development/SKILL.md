@@ -28,7 +28,7 @@ Pick up todo -> Dispatch implementer (or, for a todo that fits the Dispatch Deci
 
 **Do not advance past a todo until its Stage 1 (spec review) returns PASS; a risky todo also waits for its Stage 2 verdict blocks to advance.** Stage 2 otherwise runs once over the whole branch after CI is green (`two-stage-review` skill, Review Cadence). Independent todos dispatched together (the coordinator's Parallel todos section) each merge after their Stage 1 (a risky todo after its Stage 2), and the next batch starts once the batch is merged.
 
-See `references/SDD_LOOP.md` (Subagent-Driven Development (SDD) loop) for the full decision tree with complete ASCII flow. For a todo marked `loop: three-role`, see `references/THREE_ROLE_LOOP.md` (three role dispatches, role rules, boundary detector). Every implementer dispatch fills `{{ROLE_RULES}}` with `Role: <role>` and that role's subsection of section 3 of `references/THREE_ROLE_LOOP.md`, using `single` for every todo not marked `loop: three-role`; slot values copied verbatim from that reference are not injected rules.
+Decision tree: `references/SDD_LOOP.md`. For a todo marked `loop: three-role`, see `references/THREE_ROLE_LOOP.md` (three role dispatches, role rules, boundary detector). Every implementer dispatch fills `{{ROLE_RULES}}` with `Role: <role>` and that role's subsection of section 3 of `references/THREE_ROLE_LOOP.md`, using `single` for every todo not marked `loop: three-role`; slot values copied verbatim from that reference are not injected rules.
 
 ---
 
@@ -39,14 +39,14 @@ Before dispatching any subagent:
 1. The todo has a single, clear objective -- no compound tasks bundled together. Any specific limits, counts, or numbers in the task description are verified from source files, not from memory.
 2. The agent prompt includes all necessary context: file paths, constraints, and return format.
 3. A worktree exists for this agent. **All agents -- read-only and write-side alike -- run in a worktree.** Work done inline by the main agent (the "do inline" rows of the Dispatch Decision Table) is exempt -- the worktree rule attaches to dispatch.
-   When `tools/dispatch_preflight/dispatch-preflight.sh` exists, make the worktree with `tools/dispatch_preflight/dispatch-preflight.sh create <name> [--base <ref>] --repo <main checkout>` and remove it with `clean <name> [--require-clean] --repo <main checkout>` of the same script; `--repo` is required because a run from inside a feature worktree takes that worktree as the repository. If `create` fails, fix the cause it names by the failure steps of the `using-git-worktrees` skill and re-run it; if it still fails, do not dispatch and surface the error. Without it: `references/PREFLIGHT_FALLBACK.md`.
-   See `references/WORKTREE_SETUP.md` for the `{{WORKTREE_PATH}}` value and the read-only exemption; the setup commands are in the `using-git-worktrees` skill. `references/WORKTREE_SELF_CHECK.md` is the canonical self-check block that agent templates taking a `{{WORKTREE_PATH}}` or `{{REPO_PATH}}` input run on start.
+   If `tools/dispatch_preflight/dispatch-preflight.sh` exists, run its `create <name> [--base <ref>] --repo <main checkout>` for the worktree and its `clean <name> [--checkout <feature worktree>] [--require-clean] --repo <main checkout>` to remove it (`--repo` is required: from inside a worktree the script takes that worktree as the repository; `--checkout` is needed for an agent branch merged into the feature branch, and `--force-branch` for a discarded one). If `create` fails, fix the cause it names (failure steps of the `using-git-worktrees` skill) and re-run; if it still fails, do not dispatch and surface the error. Without the script: `references/PREFLIGHT_FALLBACK.md`.
+   Setup: `references/WORKTREE_SETUP.md` (the `{{WORKTREE_PATH}}` value, the read-only exemption) and the `using-git-worktrees` skill; self-check block for agent templates: `references/WORKTREE_SELF_CHECK.md`.
 4. If a pre-built template exists in `.claude/agents/` for this task type (index: `references/AGENT_TEMPLATES.md`): use it instead of injecting rules inline; general-purpose only under the rule in `references/MODEL_SELECTION.md`.
-5. Agent type is correct for the task: explore for read-only research, `skill-reviewer.md` or `code-quality-reviewer.md` for Stage 2 review (grouped as the `two-stage-review` skill's Stage 2 rule says), `implementer.md`+worktree for file modifications, general-purpose for build/test/lint.
+5. Agent type is correct for the task: explore for read-only research, `skill-reviewer.md` or `code-quality-reviewer.md` for Stage 2 review, `implementer.md`+worktree for file modifications, general-purpose for build/test/lint.
 6. Dispatch text is shipped text: the implementer builds on it and the reviewers review the result as the implementer's own, so a label, tag, or wrong tool claim in the prompt ships as a defect. The prompt for this dispatch -- research or implementation alike -- was written to a file before sending, and the dispatch message points the agent at that file.
-7. That prompt file passed the prompt sweep, and its output (or "0 hits") is pasted in the dispatch turn: run `tools/dispatch_preflight/dispatch-preflight.sh check-prompt <prompt-file>` when the script exists (`--allow-discovery-markers` only for a Discovery amigo's brief); on exit 1 or 2, fix the hits or the call and re-run. Before briefing a reviewer or amigo that must verify evidence (Signoff always), also run `check-readset --paths-file <file> --brief <file>` of the same script, the paths file listing the files the brief tells the reader to read, one per line; exit 1 means fix the brief and re-run. Without it, follow `references/PREFLIGHT_FALLBACK.md`.
+7. That prompt file passed the prompt sweep, and its output (or "0 hits") is pasted in the dispatch turn: when the script exists, run its `check-prompt <prompt-file>` (`--allow-discovery-markers` only for a Discovery amigo's brief) and also `grep -nE '[A-Z][0-9]{1,2}|\b[A-Z][A-Z0-9_]{2,}\.md\b' <prompt-file>` for planning labels and bare doc-file names, which `check-prompt` does not search; adjudicate each grep hit, and on exit 1 or 2 from the script or a real hit, fix the hits or the call and re-run. Before briefing a reviewer or amigo that must verify evidence (Signoff always), also run its `check-readset --paths-file <file> --brief <file>` (the paths file lists the files the brief tells the reader to read, one per line); exit 1 means fix the brief and re-run. Without the script: `references/PREFLIGHT_FALLBACK.md`.
 8. Every claim in the prompt file about a tool, SDK (software development kit), library, or command-line interface (CLI) flag was verified by running the command or reading the target repo's config (package manifest, CI file), or is labeled `unverified` in the prompt. Enforcement for items 6-8 is procedural self-check with no detector; the checkable signal is the sent prompt file -- a label, tag, or unlabeled tool claim in it is the violation.
-9. Every verification command written into the prompt file -- an implementer's or a reviewer's (a grep, wc, sed, or test the agent must run and paste) -- was run by the dispatcher against one input where it must pass and one where it must fail, with both outputs pasted in the dispatch turn (the reply that sends the dispatch). For a check on text not yet written, the pass and fail inputs are in `references/VERIFY_COMMAND_FORMS.md`. A check that passes on both, or that cannot be made to fail, is redesigned before dispatch. Enforcement is procedural self-check; the after-the-fact detector is the postmortem-reviewer template's Dispatch-check audit row, and a verification command with no paired pass/fail run above it in the dispatch turn is the violation.
+9. Every verification command written into the prompt file -- an implementer's or a reviewer's (a grep, wc, sed, or test the agent must run and paste) -- was run by the dispatcher against one input where it must pass and one where it must fail, with both outputs pasted in the dispatch turn (the reply that sends the dispatch). For a check on text not yet written, the must-pass input is a scratch copy of the target file with the intended edit applied; the must-fail input is the unedited file for a check that asserts the change, and a copy with the kept text altered for a check that asserts something the edit must keep (a count, a size, a required string). A check that passes on both, or that cannot be made to fail, is redesigned before dispatch. Enforcement is procedural self-check; the after-the-fact detector is the postmortem-reviewer template's Dispatch-check audit row, and a verification command with no paired pass/fail run above it in the dispatch turn is the violation.
 
 [+] All 9 met -> dispatch the agent
 [-] Any unmet -> refine the todo, complete the prompt, create the worktree, select the correct agent type, or sweep, verify, and pass/fail-prove the prompt file before dispatching
@@ -108,21 +108,15 @@ These thoughts mean stop immediately:
 | Scanning 5+ files for patterns | Yes | explore agent |
 | Confirming a theory or assumption | Yes | explore agent |
 | Validating a plan before implementation | Yes | Skeptic + plan-reviewer pair (see writing-plans skill) |
-| Code review (Stage 2) | Yes | `skill-reviewer.md` for skill `.md` files, `code-quality-reviewer.md` for code/config files -- one dispatch per group of at most two files that implement one change, one verdict block per file (the `two-stage-review` skill, Stage 2); once over the branch diff after CI is green, per todo only if risky (Review Cadence) |
+| Code review (Stage 2) | Yes | `skill-reviewer.md` for skill `.md` files, `code-quality-reviewer.md` for code/config files -- grouping and timing: the `two-stage-review` skill, Stage 2 and Review Cadence |
 | Architecture review (per-file) | Yes | `architecture-reviewer.md`, 1 per file -- the template takes one file path, so no grouping |
 | Skill review | Yes | `writing-skills` + `skill-reviewer.md` agent template |
 | Multi-file implementation with file isolation | Yes | `implementer.md` + git worktree |
-| Inline lane: coordinator edit to a prose file (.md or .txt) where the replacement text is already literal (written out in full before the edit, not composed while editing), at most 10 changed lines in that file and 30 in the session, where a changed line is one inserted or one deleted line, so replacing a line counts 2 (the inline-edit guard hook counts each edit this way, sums the file's edits over the session, and denies past either cap or on any other file type) | No | do inline in the feature worktree; its Stage 1 still runs and its Stage 2 follows the Review Cadence (the `two-stage-review` skill, Inline-lane todos) |
+| Inline lane: coordinator edit to a prose file (.md or .txt) where the replacement text is already literal (written out in full before the edit, not composed while editing), at most 10 changed lines in that file and 30 in the session, where a changed line is one inserted or one deleted line, so replacing a line counts 2 | No | do inline in the feature worktree; its Stage 1 still runs and its Stage 2 follows the Review Cadence (the `two-stage-review` skill, Inline-lane todos) |
 | Investigating a runtime behavior bug (symptom can only be observed by running the app -- see the `systematic-debugging` skill Phase 1 for definition) | Yes | researcher agent ("Build + observe" is a required method for this hypothesis type) |
 | Quick grep/glob in 1-2 files | No | do inline (read-only tasks only -- implementation todos dispatch unless they fit the inline-lane row) |
 | Reading one known file | No | do inline |
-| Single-step trivial command | No | do inline (read-only tasks only, AND if the command reads file content, the file must be under 2 000 tokens -- larger files require explore agent dispatch; implementation todos dispatch unless they fit the inline-lane row) |
-
----
-
-## Git Worktrees for Parallel Work
-
-See the `using-git-worktrees` skill for full worktree lifecycle, commands, and safety gates.
+| Single-step trivial command | No | do inline (read-only tasks only, AND if the command reads file content, the file must be under 2 000 tokens -- larger files require explore agent dispatch) |
 
 ---
 
@@ -132,17 +126,10 @@ See `references/MODEL_SELECTION.md` for the model tier table and the general-pur
 
 ---
 
-## Rationale, Evidence, Delegation, Anti-Patterns
+## References
 
-See `references/SDD_RATIONALE.md` for the rationale and anti-patterns.
-
----
-
-## Related Skills
-
-- `two-stage-review` -- handles every implementer result: status code, canary confirmation, Stage 1 spec review, Stage 2 quality review
-- `using-git-worktrees` -- isolation for every dispatched agent
-- `dispatching-parallel-agents` -- parallel dispatch patterns; one worktree per agent
+- The `using-git-worktrees` skill: worktree lifecycle, commands, and safety gates.
+- `references/SDD_RATIONALE.md`: the rationale and anti-patterns.
 
 ---
 
@@ -151,6 +138,7 @@ See `references/SDD_RATIONALE.md` for the rationale and anti-patterns.
 | Excuse | Reality |
 |--------|---------|
 | "The skill says use worktrees -- I'll follow it when I remember" | The skill is not re-read before every dispatch. The worktree PATH in the prompt is the structural check -- not re-reading the skill. No path in the prompt = no dispatch. Run the worktree creation check in the `using-git-worktrees` skill first: write-side agents run all checks, read-only agents skip the `branch --show-current` check. |
+| "I'll add the worktree after dispatching" | Worktrees MUST exist before dispatch. The agent needs the worktree path in its prompt -- it cannot create its own isolation after the fact. |
 | "I'll include the rules in the prompt instead of using a template" | Injected rules drift between sessions. Pre-built templates in `.claude/agents/` are the single source of truth. Use them. |
 | "I already know what to do -- the researcher step is overhead" | YOU MUST dispatch the researcher.md template to confirm an assumption about runtime behavior (observable only by running the app) before acting; any other assumption follows the Dispatch Decision Table, and a 1-2 file read follows the inline rows. |
 | "I dispatched an audit subagent -- that's a complete audit" | NO. Name every dimension the agent must check in the prompt. An unnamed dimension will not be checked. The audit prompt is the specification -- an incomplete specification produces an incomplete audit. |
@@ -158,3 +146,4 @@ See `references/SDD_RATIONALE.md` for the rationale and anti-patterns.
 | "Todo is short -- I'll do it inline" | Short is not the test. The inline lane admits a prose file, replacement text already literal, and the guard hook's caps; anything else dispatches regardless of estimated size. |
 | "The user approved the last run -- this retry is covered" | Spend-bearing launches need explicit consent PER INVOCATION. A failed launch returns to the user for a fresh go; a silent retry spends money without authorization. Ask before every launch. |
 | "The dispatch prompt is scratch text -- hygiene applies to shipped files, not to what I dictate to an implementer" | The prompt IS shipped text: the implementer builds on it and the reviewers review the result as the implementer's own. Three measured defects (a dictated issue tag, a wrong SDK line, a wrong CLI flag) each cost a full dispatch round trip. Check before sending. |
+| "One line at a time keeps each edit under the cap" | The guard sums every edit to the file and every inline edit over the session, so a split change reaches the same total: pieces sent one after another are denied once the total passes a cap, and pieces sent in parallel, which the guard cannot see together, are still one change over the cap. A denied edit, or a change over a cap, means dispatch, not smaller edits. |

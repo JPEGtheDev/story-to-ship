@@ -680,6 +680,42 @@ class CompactionAndResumeTests(unittest.TestCase):
         expected_event = {"ts": "tc3", "event": "session.compacted", "trigger": None}
         self.assertEqual([expected_event], events)
 
+    def test_ConvertRecords_CompactMetadataNull_EmitsNullTriggerWithoutRaise(self):
+        # Arrange
+        records = [
+            {
+                "type": "system",
+                "subtype": "compact_boundary",
+                "timestamp": "tc9",
+                "compactMetadata": None,
+            }
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {"ts": "tc9", "event": "session.compacted", "trigger": None}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_CompactMetadataNonObject_EmitsNullTriggerWithoutRaise(self):
+        # Arrange
+        records = [
+            {
+                "type": "system",
+                "subtype": "compact_boundary",
+                "timestamp": "tc10",
+                "compactMetadata": "Made-up metadata text.",
+            }
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {"ts": "tc10", "event": "session.compacted", "trigger": None}
+        self.assertEqual([expected_event], events)
+
     def test_ConvertRecords_TwoCompactBoundaries_EmitsTwoEvents(self):
         # Arrange
         records = [
@@ -1802,6 +1838,46 @@ class NonDictShapeTests(unittest.TestCase):
         # Assert
         self.assertEqual([], events)
 
+    def test_ConvertRecords_UserMessageNull_ProducesNoEventWithoutCrash(self):
+        # Arrange
+        records = [{"type": "user", "timestamp": "tm1", "message": None}]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual([], events)
+
+    def test_ConvertRecords_UserMessageString_ProducesNoEventWithoutCrash(self):
+        # Arrange
+        records = [{"type": "user", "timestamp": "tm2", "message": "Made-up text."}]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual([], events)
+
+    def test_ConvertRecords_AssistantMessageNull_ProducesNoEventWithoutCrash(self):
+        # Arrange
+        records = [{"type": "assistant", "timestamp": "tm3", "message": None}]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual([], events)
+
+    def test_ConvertRecords_AssistantMessageString_ProducesNoEventWithoutCrash(self):
+        # Arrange
+        records = [{"type": "assistant", "timestamp": "tm4", "message": "Made-up text."}]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual([], events)
+
 
 RATE_LIMIT_NOTICE_TEXT = "Made-up limit notice."
 ORDINARY_RATE_TEXT = "Made-up note that mentions error 429 and rate_limit."
@@ -1846,7 +1922,7 @@ def expected_quota_event(ts, status=429):
 
 
 def expected_control_events(non_quota_ts):
-    # The control record pins that a later non-denial rate-limit error still
+    # The control record pins that a later rate-limit error still
     # yields exactly one quota.exhausted, so each negative test also shows the
     # quota path is live.
     return [

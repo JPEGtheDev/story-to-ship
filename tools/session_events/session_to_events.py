@@ -42,6 +42,11 @@ def truncate(text, max_text):
     return text[:max_text]
 
 
+def dict_or_empty(value):
+    # A null or non-object field is malformed input; read it as absent.
+    return value if isinstance(value, dict) else {}
+
+
 def id_key(value):
     # Only string ids are tracked; a non-string id is unhashable or unmatched
     # data and must never be stored in or looked up in an id set or map.
@@ -143,7 +148,7 @@ def convert_user_record(record, state):
     if record.get("isCompactSummary"):
         return []
     ts = record.get("timestamp")
-    content = record.get("message", {}).get("content")
+    content = dict_or_empty(record.get("message")).get("content")
     if isinstance(content, str):
         return convert_user_string_content(content, ts, state)
     if isinstance(content, list):
@@ -192,8 +197,9 @@ def convert_quota_exhausted(record):
 
 def convert_assistant_content(record, state):
     ts = record.get("timestamp")
-    model = record.get("message", {}).get("model")
-    content = record.get("message", {}).get("content")
+    message = dict_or_empty(record.get("message"))
+    model = message.get("model")
+    content = message.get("content")
     if not isinstance(content, list):
         return []
     events = []
@@ -229,7 +235,7 @@ def convert_assistant_record(record, state):
 def convert_system_record(record):
     if record.get("subtype") != "compact_boundary":
         return []
-    trigger = record.get("compactMetadata", {}).get("trigger")
+    trigger = dict_or_empty(record.get("compactMetadata")).get("trigger")
     return [
         {
             "ts": record.get("timestamp"),

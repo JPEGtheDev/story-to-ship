@@ -1,9 +1,15 @@
-"""The ingest subcommand: opencode and agy logs to events (stdlib only)."""
+"""The ingest subcommand: opencode, agy and claude logs to events.
+
+The claude source reads the session-events converter output. That output
+cannot supply compaction, restart, tool_error, gate decisions or session
+start or end, so the claude source never writes those kinds.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections.abc import Callable
 
@@ -17,11 +23,21 @@ from ft_schema import (
 )
 
 PROG = "friction-telemetry"
-SOURCES = ("opencode", "agy")
+SOURCES = ("opencode", "agy", "claude")
 _BOM = b"\xef\xbb\xbf"
 _DETAIL_MAX = 200
 _OPENCODE_HARNESS = "opencode"
 _OPENCODE_SOURCE = "opencode-plugin"
+_CLAUDE_HARNESS = "claude"
+_CLAUDE_SOURCE = "session-events"
+_CLAUDE_SILENT = frozenset(
+    ("user.message", "subagent.started", "subagent.completed")
+)
+_SYNTHETIC_MODEL = "<synthetic>"
+# Start-anchored: a usage-limit stop is the whole assistant text, not a
+# sentence quoted inside other text.
+_QUOTA_RE = re.compile(r"You've hit your .{1,40}? limit")
+_QUOTA_TEXT_MAX = 100
 _UNMAPPED_EVENTS = frozenset(
     (
         "compaction_deduped",
@@ -45,7 +61,7 @@ class _Skip(Exception):
 
 def add_parser(subparsers) -> argparse.ArgumentParser:
     sub = subparsers.add_parser(
-        "ingest", help="convert opencode or agy logs to events"
+        "ingest", help="convert opencode, agy or claude logs to events"
     )
     sub.add_argument("--source", required=True, choices=SOURCES)
     sub.add_argument("--input", required=True)
@@ -165,9 +181,52 @@ def _convert_agy(obj: dict) -> dict:
     return obj
 
 
-def _convert(source: str, obj: dict, line_no: int) -> dict | None:
+def _claude_skill(obj: dict) -> Mapping:
+    skill = obj.get("skill")
+    if not isinstance(skill, str) or skill == "":
+        raise _Skip("missing skill name")
+    return "skill_load", _CLAUDE_SOURCE, f"skill loaded: {skill}"
+
+
+def _claude_quota(obj: dict) -> Mapping | None:
+    text = obj.get("text")
+    if obj.get("model") != _SYNTHETIC_MODEL or not isinstance(text, str):
+        return None
+    if _QUOTA_RE.match(text) is None:
+        return None
+    detail = "usage limit message: " + text[:_QUOTA_TEXT_MAX]
+    return "quota_exhausted", _CLAUDE_SOURCE, detail
+
+
+def _convert_claude(obj: dict, line_no: int, session: str) -> dict | None:
+    name = obj.get("event")
+    if not isinstance(name, str):
+        raise _Skip("missing event name")
+    if name in _CLAUDE_SILENT:
+        return None
+    if name == "skill.invoked":
+        mapping: Mapping | None = _claude_skill(obj)
+    elif name == "assistant.message":
+        mapping = _claude_quota(obj)
+    else:
+        raise _Skip(f"unrecognized event {name}")
+    if mapping is None:
+        return None
+    ts = obj.get("ts")
+    try:
+        parse_ts(ts)
+    except ValueError:
+        raise _Skip("invalid timestamp") from None
+    return _make_event(_CLAUDE_HARNESS, session, ts, mapping, line_no)
+
+
+def _convert(
+    source: str, obj: dict, line_no: int, session_id: str | None
+) -> dict | None:
     if source == "agy":
         return _convert_agy(obj)
+    if source == "claude":
+        return _convert_claude(obj, line_no, session_id or "")
     return _convert_opencode(obj, line_no)
 
 
@@ -224,6 +283,8 @@ def _emit(text: str, out_path: str | None) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.source == "claude" and not args.session_id:
+        raise InputError("--session-id is required with --source claude")
     events: list[dict] = []
     for line_no, raw in _raw_lines(args.input):
         obj, reason = _parse_line(raw)
@@ -232,7 +293,7 @@ def run(args: argparse.Namespace) -> int:
                 _warn(args.input, line_no, reason)
             continue
         try:
-            event = _convert(args.source, obj, line_no)
+            event = _convert(args.source, obj, line_no, args.session_id)
         except _Skip as exc:
             _warn(args.input, line_no, str(exc))
             continue

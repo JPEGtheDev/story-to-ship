@@ -48,7 +48,7 @@ record has none.
 
 - A tool-result block in a user record is considered for
   `subagent.completed` only when its tool_use_id matches an Agent tool_use
-  already seen earlier in the conversion, as before. A tool-result block
+  already seen earlier in the conversion. A tool-result block
   with is_error true also yields a `tool.error` (rule below).
 - A tool-result block that acknowledges an asynchronous agent launch (its
   flattened text starts with "Async agent launched successfully") is
@@ -56,14 +56,16 @@ record has none.
 - A task-notification user message (its content starts with
   `<task-notification>`) is converted to a `subagent.completed` event; this
   is where the real result of a backgrounded agent arrives.
-- Thinking blocks, and hook-injected text blocks in a user record's content
-  list, are skipped: they carry no event this schema tracks.
+- Thinking blocks are skipped. In a user record whose content is a list,
+  only tool-result blocks are converted; every other block is skipped,
+  including a real prompt sent as a text block in that list, so such a
+  prompt yields no `user.message`.
 - A `<synthetic>` model string is kept verbatim rather than being treated
   as missing or normalized away.
 - Text fields are truncated to a maximum length (2000 characters by
   default) so a single long message cannot dominate the output.
 - A compact summary (a user record with `isCompactSummary` true, whatever
-  its content) produces no event, so it no longer shows as a
+  its content) produces no event, so it does not show as a
   `user.message`. Each system record with subtype `compact_boundary` yields
   one `session.compacted`, even when no summary follows.
 - `tool.error`: only a tool_result block whose is_error is the JSON value
@@ -106,18 +108,30 @@ tool-execution-start events, are out of scope for this converter.
   errors, usage limits (`rate_limit` only) and resumes (only when a
   SessionStart hook ran). The denial fallback by text matches only the
   forms listed above; a denial worded differently and carrying no marker
-  would count as a tool error.
+  would count as a tool error. A call the host skipped because a message
+  arrived first (its result text begins with "<tool_use_error>This call has
+  not run, because a message for you came first") did not fail, but it is
+  recorded as a `tool.error`, so tool errors from this source can include
+  skipped calls.
 - OpenCode plugin debug log (`opencode/plugin.ts`, written only when the
-  debug log is on, as a JSON line per entry): records a compaction as a
-  `session_start` line with source compact; a failed tool as a
+  debug log is on, as a JSON line per entry; turn it on with the
+  environment variable `STS_OPENCODE_DEBUG=1` or the plugin option
+  `debugLogPath`): records a compaction of a main session as a
+  `session_start` line with source compact. A compaction of a subagent
+  session logs only `compaction_skipped_subagent`, and a repeat compaction
+  within the dedup window (2000 ms by default, option `compactionDedupMs`)
+  logs only `compaction_deduped`, so counting `session_start` lines with
+  source compact undercounts compactions. A failed tool is a
   `tool_error` line with fields `sessionID` and `tool` (also for subagent
-  sessions), written when a tool call ends with status error; a denied call
-  is logged as `tool_denied` only. It cannot record a usage limit or a
+  sessions), written when a tool call ends with status error. A call denied
+  by this plugin's hooks is logged as `tool_denied` only; a call blocked by
+  OpenCode's own permission rules also ends with status error, so it is
+  logged as `tool_error`, and those host denials count as tool errors. It cannot record a usage limit or a
   session resume: the host events the plugin receives were checked in the
   installed OpenCode host 2.5.1 by reading its code, and no resume event
   exists there; the retry and error events seen there have an unverified
-  payload shape, so neither is logged. The `tool_denied` behavior was read
-  from host 2.5.1 and not observed in a live run.
+  payload shape, so neither is logged. The `tool_denied` and host permission
+  denial behavior was read from host 2.5.1 and not observed in a live run.
 - The OpenCode log is a separate file from the events file this converter
   writes, and this converter does not read it.
 

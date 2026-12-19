@@ -237,5 +237,74 @@ class InputLoadingTest(unittest.TestCase):
                     self.assertTrue(os.path.exists(out), "--out must exist")
 
 
+class SanitizerTest(unittest.TestCase):
+    def test_escape_link_and_ascii_rules(self):
+        escape_cases = (
+            (
+                "<script>alert(1)</script>",
+                "&lt;script&gt;alert(1)&lt;/script&gt;",
+            ),
+            ('a"b\'c&d', "a&quot;b&#x27;c&amp;d"),
+            (None, ""),
+            (5, "5"),
+            ("caf\u00e9", "caf\u00e9"),
+        )
+        for value, expected in escape_cases:
+            with self.subTest(esc=repr(value)):
+                self.assertEqual(status_dashboard.esc(value), expected)
+
+        allowed_links = (
+            ("https://github.com/example/repo/pull/1",
+             "https://github.com/example/repo/pull/1"),
+            (" https://x.example/a?b=1&c=2 ",
+             "https://x.example/a?b=1&c=2"),
+            ("HTTP://X.EXAMPLE/", "HTTP://X.EXAMPLE/"),
+            ("http://x.example", "http://x.example"),
+            ("#section-1", "#section-1"),
+            ("  #frag ", "#frag"),
+        )
+        for url, expected in allowed_links:
+            with self.subTest(safe_link=repr(url)):
+                self.assertEqual(status_dashboard.safe_link(url), expected)
+
+        rejected_links = (
+            "JavaScript:alert(1)",
+            "javascript:alert(1)",
+            " javascript:alert(1)",
+            "data:text/html,<svg>",
+            "vbscript:msgbox(1)",
+            "//evil.example/x",
+            "ftp://x.example",
+            "mailto:a@b.example",
+            "",
+            "   ",
+            None,
+            5,
+            "https:/x",
+            "https:",
+            "relative/path.html",
+            "\tjava\nscript:alert(1)",
+        )
+        for url in rejected_links:
+            with self.subTest(safe_link=repr(url)):
+                self.assertIsNone(status_dashboard.safe_link(url))
+
+        ascii_cases = (
+            ("caf\u00e9", "caf&#233;"),
+            ("a\u20acb", "a&#8364;b"),
+            ("\U0001F600", "&#128512;"),
+            ("plain <b>x</b>", "plain <b>x</b>"),
+        )
+        for html, expected in ascii_cases:
+            with self.subTest(to_ascii=repr(html)):
+                self.assertEqual(status_dashboard.to_ascii(html), expected)
+
+        mixed = status_dashboard.to_ascii(
+            "x \u00e9 \u20ac \U0001F600 <b>ok</b>"
+        )
+        with self.subTest(case="mixed string is ASCII"):
+            self.assertTrue(mixed.isascii(), "to_ascii output must be ASCII")
+
+
 if __name__ == "__main__":
     unittest.main()

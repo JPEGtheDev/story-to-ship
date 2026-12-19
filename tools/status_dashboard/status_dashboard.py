@@ -1200,8 +1200,7 @@ def write_output(path: str, text: str) -> None:
         )
     target = os.path.realpath(path)
     folder = os.path.dirname(target)
-    if folder:
-        os.makedirs(folder, exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
     tmp_path = os.path.join(
         folder, ".status-dashboard-%s.tmp" % secrets.token_hex(8)
     )

@@ -1760,6 +1760,56 @@ jobs:
             || { echo "FAILED: fresh injection missing Iron-Laws block"; exit 1; }
           echo "[+] SessionStart source branching verified (compact->banner+reload, startup->no banner)"
 
+      - name: Run role-boundary detector and plan-marker fixtures
+        run: |
+          set -e
+          sh skills/subagent-driven-development/scripts/tests/run.sh
+          echo "[+] role-boundary detector and plan-marker fixtures pass"
+
+      - name: Run verify-command check kept test
+        run: |
+          set -e
+          sh skills/subagent-driven-development/scripts/tests/verify-command.test.sh
+          echo "[+] verify-command check kept test passes"
+
+      - name: Run running-a-sprint script tests
+        run: |
+          set -e
+          sh skills/running-a-sprint/scripts/tests/run.sh
+          echo "[+] running-a-sprint script tests pass"
+
+      - name: Run Antigravity dogfood script tests
+        run: |
+          set -e
+          bash tools/agy_dogfood/test-validate.sh
+          bash tools/agy_dogfood/test-eval-runner.sh
+          bash tools/agy_dogfood/test-eval-grader.sh
+          echo "[+] Antigravity dogfood script tests pass"
+
+      - name: Run ci-local script tests
+        run: |
+          set -e
+          sh scripts/tests/test-ci-local.sh
+          echo "[+] ci-local script tests pass"
+
+  python-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
       - name: Run session-events converter unit tests
         run: |
           python3 -m unittest discover -s tools/session_events -p 'test_*.py'
@@ -1785,24 +1835,6 @@ jobs:
           python3 -m unittest discover -s skills/two-stage-review/scripts/behavior_index/tests -p 'test_*.py'
           echo "[+] behavior-index unit tests pass"
 
-      - name: Run role-boundary detector and plan-marker fixtures
-        run: |
-          set -e
-          sh skills/subagent-driven-development/scripts/tests/run.sh
-          echo "[+] role-boundary detector and plan-marker fixtures pass"
-
-      - name: Run verify-command check kept test
-        run: |
-          set -e
-          sh skills/subagent-driven-development/scripts/tests/verify-command.test.sh
-          echo "[+] verify-command check kept test passes"
-
-      - name: Run running-a-sprint script tests
-        run: |
-          set -e
-          sh skills/running-a-sprint/scripts/tests/run.sh
-          echo "[+] running-a-sprint script tests pass"
-
       - name: Run Antigravity hook dispatcher unit tests
         run: |
           python3 -B -m unittest discover -s hooks/agy/tests -p 'test_*.py'
@@ -1812,20 +1844,6 @@ jobs:
         run: |
           python3 -B -m unittest discover -s tools/eval_runner/tests -p 'test_*.py'
           echo "[+] eval runner unit tests pass"
-
-      - name: Run Antigravity dogfood script tests
-        run: |
-          set -e
-          bash tools/agy_dogfood/test-validate.sh
-          bash tools/agy_dogfood/test-eval-runner.sh
-          bash tools/agy_dogfood/test-eval-grader.sh
-          echo "[+] Antigravity dogfood script tests pass"
-
-      - name: Run ci-local script tests
-        run: |
-          set -e
-          sh scripts/tests/test-ci-local.sh
-          echo "[+] ci-local script tests pass"
 
   workflow-guard:
     runs-on: ubuntu-latest

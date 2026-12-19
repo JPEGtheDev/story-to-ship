@@ -1056,8 +1056,8 @@ def build_tool_result_record(ts, tool_use_id, content, is_error=True, top_level=
 
 
 def build_denial_control_records(denied_result_record):
-    # The control failure keeps each denial test RED on the current code: a
-    # correct converter emits exactly one tool.error here, for the control only.
+    # The control record pins that a later non-denial error still yields exactly
+    # one tool.error, so each denial test also shows the error path is live.
     return [
         build_tool_use_record("tg1", "toolu_D1", "Bash"),
         denied_result_record,
@@ -1674,6 +1674,134 @@ class NonDictShapeTests(unittest.TestCase):
         ]
         self.assertEqual(expected_events, events)
 
+    def test_ConvertRecords_AttachmentNotDict_ProducesNoEvent(self):
+        for attachment in (None, "made-up string", ["made-up list"]):
+            with self.subTest(attachment=attachment):
+                # Arrange
+                records = [{"type": "attachment", "attachment": attachment}]
+
+                # Act
+                events = convert_or_fail(self, records)
+
+                # Assert
+                self.assertEqual([], events)
+
+    def test_ConvertRecords_NonAgentResultTextNotString_ProducesNoEvent(self):
+        # Arrange
+        records = [
+            build_tool_use_record("ts1", "toolu_N1", "Bash"),
+            build_tool_result_record(
+                "ts2",
+                "toolu_N1",
+                [{"type": "text", "text": None}],
+                is_error=False,
+            ),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual([], events)
+
+    def test_ConvertRecords_AgentResultTextNotString_SkipsOnlyThatBlock(self):
+        # Arrange
+        records = [
+            build_tool_use_record("ts1", "toolu_N2", "Agent"),
+            build_tool_result_record(
+                "ts2",
+                "toolu_N2",
+                [
+                    {"type": "text", "text": None},
+                    {"type": "text", "text": "Made-up output."},
+                ],
+                is_error=False,
+            ),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_events = [
+            {
+                "ts": "ts1",
+                "event": "subagent.started",
+                "tool_use_id": "toolu_N2",
+                "agent_type": "general-purpose",
+                "model": "inherit",
+            },
+            {
+                "ts": "ts2",
+                "event": "subagent.completed",
+                "tool_use_id": "toolu_N2",
+                "text": "Made-up output.",
+            },
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_NonAgentToolUseIdNotString_ProducesNoEventWithoutCrash(self):
+        # Arrange
+        records = [
+            {
+                "type": "assistant",
+                "timestamp": "ts1",
+                "message": {
+                    "model": "claude-fable-5-1",
+                    "content": [{"type": "tool_use", "id": [], "name": "Bash", "input": {}}],
+                },
+            }
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual([], events)
+
+    def test_ConvertRecords_AgentToolUseIdNotString_EmitsStartedWithoutCrash(self):
+        # Arrange
+        records = [
+            {
+                "type": "assistant",
+                "timestamp": "ts1",
+                "message": {
+                    "model": "claude-fable-5-1",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": ["made-up id"],
+                            "name": "Agent",
+                            "input": {},
+                        }
+                    ],
+                },
+            }
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "ts1",
+            "event": "subagent.started",
+            "tool_use_id": ["made-up id"],
+            "agent_type": "general-purpose",
+            "model": "inherit",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_ResultToolUseIdNotString_ProducesNoEventWithoutCrash(self):
+        # Arrange
+        records = [build_tool_result_record("ts1", ["made-up id"], "Made-up output.", is_error=False)]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual([], events)
+
 
 RATE_LIMIT_NOTICE_TEXT = "Made-up limit notice."
 ORDINARY_RATE_TEXT = "Made-up note that mentions error 429 and rate_limit."
@@ -1718,8 +1846,9 @@ def expected_quota_event(ts, status=429):
 
 
 def expected_control_events(non_quota_ts):
-    # The control record keeps each negative test RED on the current code: a
-    # correct converter emits exactly one quota.exhausted, for the control only.
+    # The control record pins that a later non-denial rate-limit error still
+    # yields exactly one quota.exhausted, so each negative test also shows the
+    # quota path is live.
     return [
         expected_api_message_event(non_quota_ts),
         expected_api_message_event("qn2"),

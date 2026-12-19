@@ -42,6 +42,12 @@ def truncate(text, max_text):
     return text[:max_text]
 
 
+def id_key(value):
+    # Only string ids are tracked; a non-string id is unhashable or unmatched
+    # data and must never be stored in or looked up in an id set or map.
+    return value if isinstance(value, str) else None
+
+
 def extract_tool_use_id_tag(text):
     match = TOOL_USE_ID_TAG_PATTERN.search(text)
     return match.group(1) if match else None
@@ -54,7 +60,9 @@ def flatten_tool_result_content(content):
         text_blocks = [
             block.get("text", "")
             for block in content
-            if isinstance(block, dict) and block.get("type") == "text"
+            if isinstance(block, dict)
+            and block.get("type") == "text"
+            and isinstance(block.get("text", ""), str)
         ]
         return "\n".join(text_blocks)
     return ""
@@ -95,6 +103,7 @@ def convert_user_string_content(text, ts, state):
 def convert_tool_result_block(block, record, state):
     ts = record.get("timestamp")
     tool_use_id = block.get("tool_use_id")
+    key = id_key(tool_use_id)
     flattened_text = flatten_tool_result_content(block.get("content"))
     events = []
     if block.get("is_error") is True and not is_denial_record(record, flattened_text):
@@ -103,10 +112,10 @@ def convert_tool_result_block(block, record, state):
                 "ts": ts,
                 "event": TOOL_ERROR_EVENT,
                 "tool_use_id": tool_use_id,
-                "tool": state.tool_names.get(tool_use_id),
+                "tool": state.tool_names.get(key),
             }
         )
-    if tool_use_id not in state.agent_tool_use_ids:
+    if key is None or key not in state.agent_tool_use_ids:
         return events
     if flattened_text.startswith(LAUNCH_ACKNOWLEDGMENT_PREFIX):
         return events
@@ -154,7 +163,8 @@ def convert_tool_use_block(block, ts, agent_tool_use_ids):
         tool_use_id = block.get("id")
         agent_type = input_.get("subagent_type") or DEFAULT_AGENT_TYPE
         model_label = input_.get("model") or DEFAULT_MODEL_LABEL
-        agent_tool_use_ids.add(tool_use_id)
+        if id_key(tool_use_id) is not None:
+            agent_tool_use_ids.add(tool_use_id)
         return {
             "ts": ts,
             "event": "subagent.started",
@@ -201,7 +211,8 @@ def convert_assistant_content(record, state):
                 }
             )
         elif block_type == "tool_use":
-            state.tool_names[block.get("id")] = block.get("name")
+            if id_key(block.get("id")) is not None:
+                state.tool_names[block.get("id")] = block.get("name")
             event = convert_tool_use_block(block, ts, state.agent_tool_use_ids)
             if event is not None:
                 events.append(event)
@@ -231,7 +242,10 @@ def convert_system_record(record):
 def is_resume_attachment(record):
     if record.get("type") != "attachment":
         return False
-    return record.get("attachment", {}).get("hookName") == RESUME_HOOK_NAME
+    attachment = record.get("attachment")
+    if not isinstance(attachment, dict):
+        return False
+    return attachment.get("hookName") == RESUME_HOOK_NAME
 
 
 def convert_typed_record(record, state):

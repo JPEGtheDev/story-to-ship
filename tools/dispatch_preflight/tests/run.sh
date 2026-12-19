@@ -3,8 +3,9 @@
 # Runs from any working directory. Never touches the real repository or its
 # .worktrees/: every test works in a scratch directory removed on exit.
 # Test functions are invoked by name from the TESTS array at the bottom, so
-# the analyzer cannot see their call sites; SC2317 is disabled for that reason.
-# shellcheck disable=SC2317
+# the analyzer cannot see their call sites. Older shellcheck versions report
+# this as SC2317, newer ones as SC2329; both are disabled.
+# shellcheck disable=SC2317,SC2329
 set -u
 
 # The runner must locate itself from the current directory, never through the

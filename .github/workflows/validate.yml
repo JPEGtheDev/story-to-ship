@@ -59,6 +59,12 @@ jobs:
           shellcheck tools/rule_text_order/tests/run.sh
           shellcheck scripts/ci-local.sh
           shellcheck scripts/tests/test-ci-local.sh
+          shellcheck tools/dispatch_preflight/dispatch-preflight.sh
+          shellcheck tools/dispatch_preflight/tests/run.sh
+          shellcheck tools/pre_pr_check/pre-pr-check.sh
+          shellcheck tools/pre_pr_check/tests/run.sh
+          shellcheck tools/two_edit_runner/two-edit-runner.sh
+          shellcheck tools/two_edit_runner/tests/run.sh
           echo "[+] All shell scripts pass shellcheck"
 
       # Cap raised from 470 to 495 to fit the communication skill into the
@@ -1786,6 +1792,12 @@ jobs:
           bash tools/agy_dogfood/test-eval-grader.sh
           echo "[+] Antigravity dogfood script tests pass"
 
+      - name: Run dispatch-preflight tests
+        run: |
+          set -e
+          bash tools/dispatch_preflight/tests/run.sh
+          echo "[+] dispatch-preflight tests pass"
+
       - name: Run ci-local script tests
         run: |
           set -e
@@ -1844,6 +1856,18 @@ jobs:
         run: |
           python3 -B -m unittest discover -s tools/eval_runner/tests -p 'test_*.py'
           echo "[+] eval runner unit tests pass"
+
+      - name: Run pre-PR check tests
+        run: |
+          set -e
+          sh tools/pre_pr_check/tests/run.sh
+          echo "[+] pre-PR check tests pass"
+
+      - name: Run two-edit runner tests
+        run: |
+          set -e
+          sh tools/two_edit_runner/tests/run.sh
+          echo "[+] two-edit runner tests pass"
 
   workflow-guard:
     runs-on: ubuntu-latest

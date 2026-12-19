@@ -125,6 +125,17 @@ async function completeSkillTool(
   })
 }
 
+function readDebugLogEvents(debugLogPath: string): Array<Record<string, unknown>> {
+  return readDebugLogRaw(debugLogPath)
+    .split("\n")
+    .filter((line) => line.length > 0)
+    .map((line) => JSON.parse(line) as Record<string, unknown>)
+}
+
+function readDebugLogRaw(debugLogPath: string): string {
+  return fs.existsSync(debugLogPath) ? fs.readFileSync(debugLogPath, "utf8") : ""
+}
+
 function sleepMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -1946,6 +1957,467 @@ describe("OpenCode v2 plugin lifecycle", () => {
       expect(gatesPresentAfterAllCleared).toBe(expectedFalse)
     } finally {
       mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteAfter_ErroredShellCall_DebugLogRecordsOneToolErrorLine", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-err-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-err-1"
+    const prevDebugEnv = process.env.STS_OPENCODE_DEBUG
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      process.env.STS_OPENCODE_DEBUG = "1"
+
+      const expectedCount = 1
+      const expectedEvent = "tool_error"
+      const expectedTool = "shell"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerToolHook("execute.after", {
+        sessionID,
+        tool: "shell",
+        status: "error",
+        input: { command: "make-believe-cmd" },
+        error: { message: "made-up failure" },
+      })
+
+      const toolErrorLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(toolErrorLines.length).toBe(expectedCount)
+      expect(toolErrorLines[0].sessionID).toBe(sessionID)
+      expect(toolErrorLines[0].tool).toBe(expectedTool)
+    } finally {
+      mockCtx.closeEvents()
+      if (prevDebugEnv === undefined) {
+        delete process.env.STS_OPENCODE_DEBUG
+      } else {
+        process.env.STS_OPENCODE_DEBUG = prevDebugEnv
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteAfter_CompletedShellAndSkillCalls_AddNoToolErrorLine", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-ok-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-ok-1"
+    const prevDebugEnv = process.env.STS_OPENCODE_DEBUG
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      process.env.STS_OPENCODE_DEBUG = "1"
+
+      const expectedCount = 0
+      const expectedEvent = "tool_error"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerToolHook("execute.after", {
+        sessionID,
+        tool: "shell",
+        status: "completed",
+        input: { command: "made-up-ok" },
+      })
+      await mockCtx.triggerToolHook("execute.after", {
+        sessionID,
+        tool: "skill",
+        status: "completed",
+        input: { id: "honesty" },
+      })
+
+      const toolErrorLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(toolErrorLines.length).toBe(expectedCount)
+    } finally {
+      mockCtx.closeEvents()
+      if (prevDebugEnv === undefined) {
+        delete process.env.STS_OPENCODE_DEBUG
+      } else {
+        process.env.STS_OPENCODE_DEBUG = prevDebugEnv
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteAfter_ErroredSubagentCall_DebugLogRecordsToolErrorLine", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-suberr-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const mainSessionID = "ses-suberr-main"
+    const subagentSessionID = "ses-suberr-sub"
+    const prevDebugEnv = process.env.STS_OPENCODE_DEBUG
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      sessionGetImpl: async (sid) =>
+        sid === subagentSessionID ? { id: sid, parentID: mainSessionID } : { id: sid },
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      process.env.STS_OPENCODE_DEBUG = "1"
+
+      const expectedCount = 1
+      const expectedEvent = "tool_error"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerToolHook("execute.after", {
+        sessionID: subagentSessionID,
+        tool: "shell",
+        status: "error",
+        input: { command: "made-up-sub-cmd" },
+        error: { message: "made-up sub failure" },
+      })
+
+      const toolErrorLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(toolErrorLines.length).toBe(expectedCount)
+      expect(toolErrorLines[0].sessionID).toBe(subagentSessionID)
+    } finally {
+      mockCtx.closeEvents()
+      if (prevDebugEnv === undefined) {
+        delete process.env.STS_OPENCODE_DEBUG
+      } else {
+        process.env.STS_OPENCODE_DEBUG = prevDebugEnv
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteAfter_ErroredCallWithMarkerText_DebugLogNeverStoresInputOrErrorText", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-marker-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-marker-1"
+    const prevDebugEnv = process.env.STS_OPENCODE_DEBUG
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      process.env.STS_OPENCODE_DEBUG = "1"
+
+      const expectedCount = 1
+      const expectedEvent = "tool_error"
+      const forbiddenMarker = "MARKER_X"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerToolHook("execute.after", {
+        sessionID,
+        tool: "shell",
+        status: "error",
+        input: { command: `echo ${forbiddenMarker}` },
+        error: { message: `made-up failure containing ${forbiddenMarker}` },
+      })
+
+      const toolErrorLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+      const rawLog = readDebugLogRaw(debugLogPath)
+
+      // Assert
+      expect(toolErrorLines.length).toBe(expectedCount)
+      expect(rawLog.includes(forbiddenMarker)).toBe(false)
+    } finally {
+      mockCtx.closeEvents()
+      if (prevDebugEnv === undefined) {
+        delete process.env.STS_OPENCODE_DEBUG
+      } else {
+        process.env.STS_OPENCODE_DEBUG = prevDebugEnv
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteBefore_DeniedShellCall_DebugLogRecordsToolDeniedWithoutToolError", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-deny-log-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-deny-1"
+    const prevDebugEnv = process.env.STS_OPENCODE_DEBUG
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      process.env.STS_OPENCODE_DEBUG = "1"
+
+      const expectedDenyCount = 1
+      const expectedErrorCount = 0
+      const expectedBootstrapMarker = "session-bootstrap"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      const shellError = await runToolBefore(mockCtx, sessionID, "shell", {
+        command: "echo denied",
+      })
+
+      // The host does not fire execute.after for a call denied in execute.before.
+
+      const events = readDebugLogEvents(debugLogPath)
+      const denyLines = events.filter((entry) => entry.event === "tool_denied")
+      const errorLines = events.filter((entry) => entry.event === "tool_error")
+
+      // Assert
+      expect(shellError).toBeInstanceOf(HookDenyError)
+      expect((shellError as Error).message).toContain(expectedBootstrapMarker)
+      expect(denyLines.length).toBe(expectedDenyCount)
+      expect(denyLines[0].sessionID).toBe(sessionID)
+      expect(denyLines[0].tool).toBe("shell")
+      expect(errorLines.length).toBe(expectedErrorCount)
+    } finally {
+      mockCtx.closeEvents()
+      if (prevDebugEnv === undefined) {
+        delete process.env.STS_OPENCODE_DEBUG
+      } else {
+        process.env.STS_OPENCODE_DEBUG = prevDebugEnv
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteAfter_MalformedErroredArgs_DoNotThrowOrLogPayloadText", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-malformed-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const prevDebugEnv = process.env.STS_OPENCODE_DEBUG
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      process.env.STS_OPENCODE_DEBUG = "1"
+
+      const expectedNull = null
+      const forbiddenMarker = "MARKER_MALFORMED"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      const missingIdsError = await mockCtx
+        .triggerToolHook("execute.after", {
+          status: "error",
+          input: { command: forbiddenMarker },
+          error: { message: forbiddenMarker },
+        })
+        .then(
+          () => null,
+          (err) => err,
+        )
+      const nonStringToolError = await mockCtx
+        .triggerToolHook("execute.after", {
+          sessionID: "ses-malformed-1",
+          tool: 42,
+          status: "error",
+          input: { command: forbiddenMarker },
+          error: { message: forbiddenMarker },
+        })
+        .then(
+          () => null,
+          (err) => err,
+        )
+
+      const rawLog = readDebugLogRaw(debugLogPath)
+      const events = readDebugLogEvents(debugLogPath)
+      const errorLines = events.filter((entry) => entry.event === "tool_error")
+
+      // Assert
+      expect(missingIdsError).toBe(expectedNull)
+      expect(nonStringToolError).toBe(expectedNull)
+      expect(rawLog.includes(forbiddenMarker)).toBe(false)
+      expect(errorLines.length).toBe(0)
+    } finally {
+      mockCtx.closeEvents()
+      if (prevDebugEnv === undefined) {
+        delete process.env.STS_OPENCODE_DEBUG
+      } else {
+        process.env.STS_OPENCODE_DEBUG = prevDebugEnv
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteAfter_CompletedSkillCall_StillWritesToolAfterSkillLine", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-skilllog-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-skilllog-1"
+    const prevDebugEnv = process.env.STS_OPENCODE_DEBUG
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      process.env.STS_OPENCODE_DEBUG = "1"
+
+      const expectedCount = 1
+      const expectedErrorCount = 0
+      const expectedEvent = "tool_after_skill"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await completeSkillTool(mockCtx, sessionID, "honesty")
+
+      const events = readDebugLogEvents(debugLogPath)
+      const skillLines = events.filter((entry) => entry.event === expectedEvent)
+      const errorLines = events.filter((entry) => entry.event === "tool_error")
+
+      // Assert
+      expect(skillLines.length).toBe(expectedCount)
+      expect(skillLines[0].sessionID).toBe(sessionID)
+      expect(errorLines.length).toBe(expectedErrorCount)
+    } finally {
+      mockCtx.closeEvents()
+      if (prevDebugEnv === undefined) {
+        delete process.env.STS_OPENCODE_DEBUG
+      } else {
+        process.env.STS_OPENCODE_DEBUG = prevDebugEnv
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteAfter_ErroredCallDebugLogOff_DoesNotThrowAndWritesNoFile", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-logoff-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const defaultLogPath = path.join(stateDir, ".opencode-plugin-debug.jsonl")
+    const prevDebugEnv = process.env.STS_OPENCODE_DEBUG
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+      delete process.env.STS_OPENCODE_DEBUG
+
+      const expectedNull = null
+      const expectedFileExists = false
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      const erroredError = await mockCtx
+        .triggerToolHook("execute.after", {
+          sessionID: "ses-logoff-1",
+          tool: "shell",
+          status: "error",
+          input: { command: "made-up-off" },
+          error: { message: "made-up off failure" },
+        })
+        .then(
+          () => null,
+          (err) => err,
+        )
+
+      // Assert
+      expect(erroredError).toBe(expectedNull)
+      expect(fs.existsSync(defaultLogPath)).toBe(expectedFileExists)
+    } finally {
+      mockCtx.closeEvents()
+      if (prevDebugEnv === undefined) {
+        delete process.env.STS_OPENCODE_DEBUG
+      } else {
+        process.env.STS_OPENCODE_DEBUG = prevDebugEnv
+      }
       fs.rmSync(tmpDir, { recursive: true, force: true })
     }
   })

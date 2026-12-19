@@ -663,5 +663,403 @@ class StatusCardsTest(_RenderTestCase):
                     )
 
 
+def _write_json(path, value):
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(value, handle)
+
+
+def _eval_report_s():
+    """Fixture report S (sonnet-smoke) with summary, cases and one skip."""
+    with_arm = {
+        "runs": 1,
+        "scored_runs": 1,
+        "unscored_runs": 0,
+        "passed_runs": 1,
+        "pass_rate": 1.0,
+        "mean_score": 0.9,
+    }
+    without_arm = {
+        "runs": 1,
+        "scored_runs": 1,
+        "unscored_runs": 0,
+        "passed_runs": 0,
+        "pass_rate": 0.0,
+        "mean_score": 0.5,
+    }
+    unscored_arm = {
+        "runs": 1,
+        "scored_runs": 0,
+        "unscored_runs": 1,
+        "passed_runs": 0,
+        "pass_rate": None,
+        "mean_score": None,
+    }
+    return {
+        "schema_version": "1",
+        "timestamp": "2026-12-18T00:00:00Z",
+        "threshold": 0.8,
+        "meets_threshold": True,
+        "total_runs": 4,
+        "skipped_cases": ["case-x"],
+        "summary": {
+            "by_harness": {
+                "agy": {
+                    "runs": 2,
+                    "scored_runs": 2,
+                    "unscored_runs": 0,
+                    "passed_runs": 2,
+                    "pass_rate": 1.0,
+                    "mean_score": 0.95,
+                    "ablation_delta": 0.1,
+                },
+                "claude": {
+                    "runs": 2,
+                    "scored_runs": 0,
+                    "unscored_runs": 2,
+                    "passed_runs": 0,
+                    "pass_rate": None,
+                    "mean_score": None,
+                    "ablation_delta": None,
+                },
+            }
+        },
+        "cases": {
+            "case-a": {
+                "agy": {
+                    "with": with_arm,
+                    "without": without_arm,
+                    "ablation_delta": 0.4,
+                }
+            },
+            "case-b": {
+                "claude": {
+                    "with": unscored_arm,
+                    "ablation_delta": None,
+                }
+            },
+        },
+    }
+
+
+def _eval_report_n():
+    """Fixture report N (neon-smoke): summary only, no cases."""
+    return {
+        "schema_version": "1",
+        "timestamp": "2026-12-19T00:00:00Z",
+        "threshold": 1.0,
+        "meets_threshold": False,
+        "total_runs": 1,
+        "skipped_cases": [],
+        "summary": {
+            "by_harness": {
+                "agy": {
+                    "runs": 1,
+                    "scored_runs": 1,
+                    "unscored_runs": 0,
+                    "passed_runs": 0,
+                    "pass_rate": 0.0,
+                    "mean_score": 0.25,
+                    "ablation_delta": -0.2,
+                }
+            }
+        },
+    }
+
+
+def _eval_payload_base():
+    """A valid eval report; type-error cases mutate one field of it."""
+    return {
+        "schema_version": "1",
+        "timestamp": "2026-12-18T00:00:00Z",
+        "threshold": 0.8,
+        "meets_threshold": True,
+        "total_runs": 4,
+        "skipped_cases": ["case-x"],
+        "summary": {
+            "by_harness": {
+                "agy": {
+                    "runs": 2,
+                    "scored_runs": 2,
+                    "unscored_runs": 0,
+                    "passed_runs": 2,
+                    "pass_rate": 1.0,
+                    "mean_score": 0.95,
+                    "ablation_delta": 0.1,
+                }
+            }
+        },
+        "cases": {
+            "case-a": {
+                "agy": {
+                    "with": {
+                        "runs": 1,
+                        "scored_runs": 1,
+                        "unscored_runs": 0,
+                        "passed_runs": 1,
+                        "pass_rate": 1.0,
+                        "mean_score": 0.9,
+                    }
+                }
+            }
+        },
+    }
+
+
+def _set_path(payload, path, value):
+    node = payload
+    for key in path[:-1]:
+        node = node[key]
+    node[path[-1]] = value
+
+
+# (label, path to the field, bad value, field name stderr must name)
+_EVAL_TYPE_ERRORS = (
+    ("timestamp is a number", ("timestamp",), 5, "timestamp"),
+    ("threshold is a string", ("threshold",), "x", "threshold"),
+    ("meets_threshold is an int", ("meets_threshold",), 1,
+     "meets_threshold"),
+    ("total_runs is a string", ("total_runs",), "4", "total_runs"),
+    ("skipped_cases is a string", ("skipped_cases",), "case-x",
+     "skipped_cases"),
+    ("skipped_cases entry is a number", ("skipped_cases",), [1],
+     "skipped_cases"),
+    ("summary.by_harness is an array", ("summary", "by_harness"), [],
+     "by_harness"),
+    ("by_harness entry is a string", ("summary", "by_harness", "agy"), "x",
+     "by_harness"),
+    ("runs is a string", ("summary", "by_harness", "agy", "runs"), "2",
+     "runs"),
+    ("pass_rate is a string", ("summary", "by_harness", "agy", "pass_rate"),
+     "1.0", "pass_rate"),
+    ("pass_rate is a bool", ("summary", "by_harness", "agy", "pass_rate"),
+     True, "pass_rate"),
+    ("ablation_delta is a list",
+     ("summary", "by_harness", "agy", "ablation_delta"), [],
+     "ablation_delta"),
+    ("cases is an array", ("cases",), [], "cases"),
+    ("a case is a list", ("cases", "case-a"), [], "cases"),
+    ("a harness entry under a case is a number",
+     ("cases", "case-a", "agy"), 5, "cases"),
+)
+
+
+def _table_rows(text):
+    return re.findall(r"<tr[^>]*>.*?</tr>", text, re.S)
+
+
+class EvalPanelTest(_RenderTestCase):
+    def test_eval_matrix_labels_values_and_type_errors(self):
+        with tempfile.TemporaryDirectory() as folder:
+            s_path = os.path.join(folder, "sonnet-smoke.json")
+            n_path = os.path.join(folder, "neon-smoke.json")
+            _write_json(s_path, _eval_report_s())
+            _write_json(n_path, _eval_report_n())
+            status_path = os.path.join(folder, "status.json")
+            _write_json(status_path, {})
+
+            def render(name, reports, extra=()):
+                """Run main() with the given reports; return its results."""
+                out = os.path.join(folder, name + ".html")
+                argv = []
+                for report in reports:
+                    argv += ["--eval-report", report]
+                argv += list(extra) + ["--out", out]
+                code, stdout, stderr = self._run(argv)
+                return code, stdout, stderr, out
+
+            with self.subTest(case="two reports: labels and values"):
+                code, _, _, out = render("both", [s_path, n_path])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<h2>Eval pass rates</h2>", text)
+                self.assertIn("<td>agy (sonnet-smoke)</td>", text)
+                self.assertIn("<td>agy (neon-smoke)</td>", text)
+                self.assertIn("<td>claude</td>", text)
+                self.assertNotIn("<td>agy</td>", text)
+                rows = _table_rows(text)
+                s_needed = (
+                    "<td>agy (sonnet-smoke)</td>",
+                    "<td>100%</td>",
+                    "<td>0.95</td>",
+                    "<td>+0.10</td>",
+                )
+                n_needed = (
+                    "<td>agy (neon-smoke)</td>",
+                    "<td>0%</td>",
+                    "<td>0.25</td>",
+                    "<td>-0.20</td>",
+                )
+                self.assertTrue(
+                    any(all(x in r for x in s_needed) for r in rows),
+                    "sonnet-smoke agy summary row is missing a value",
+                )
+                self.assertTrue(
+                    any(all(x in r for x in n_needed) for r in rows),
+                    "neon-smoke agy summary row is missing a value",
+                )
+                claude_rows = [
+                    r
+                    for r in rows
+                    if "<td>claude</td>" in r
+                    and r.count("<td>UNSCORED</td>") == 2
+                    and "<td>n/a</td>" in r
+                ]
+                self.assertTrue(
+                    claude_rows,
+                    "claude summary row must show UNSCORED twice and n/a",
+                )
+
+            with self.subTest(case="meta lines for both reports"):
+                code, _, _, out = render("meta", [s_path, n_path])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn(
+                    "sonnet-smoke: timestamp 2026-12-18T00:00:00Z; "
+                    "threshold 0.80; meets threshold yes; total runs 4; "
+                    "skipped cases case-x",
+                    text,
+                )
+                self.assertIn(
+                    "neon-smoke: timestamp 2026-12-19T00:00:00Z; "
+                    "threshold 1.00; meets threshold no; total runs 1; "
+                    "skipped cases none",
+                    text,
+                )
+
+            with self.subTest(case="single report: no stem in labels"):
+                code, _, _, out = render("s_only", [s_path])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<td>agy</td>", text)
+                cells = re.findall(r"<td>([^<]*)</td>", text)
+                self.assertFalse(
+                    any("(sonnet-smoke)" in cell for cell in cells),
+                    "a single report must not use a stem label",
+                )
+
+            with self.subTest(case="single report: cases table"):
+                code, _, _, out = render("s_cases", [s_path])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                for expected in (
+                    "<h3>Cases</h3>",
+                    "<th>Case</th>",
+                    "<th>Harness</th>",
+                    "<th>with</th>",
+                    "<th>without</th>",
+                    "<th>Ablation delta</th>",
+                    "<td>100% (1/1, 0.90)</td>",
+                    "<td>0% (0/1, 0.50)</td>",
+                    "<td>+0.40</td>",
+                ):
+                    self.assertIn(expected, text)
+                case_b_rows = [r for r in _table_rows(text)
+                               if "<td>case-b</td>" in r]
+                self.assertTrue(
+                    any(
+                        all(
+                            x in r
+                            for x in (
+                                "<td>claude</td>",
+                                "<td>UNSCORED</td>",
+                                "<td>-</td>",
+                                "<td>n/a</td>",
+                            )
+                        )
+                        for r in case_b_rows
+                    ),
+                    "case-b claude row must show UNSCORED, -, and n/a",
+                )
+
+            with self.subTest(case="single report: two table wrappers"):
+                code, _, _, out = render("s_wrap", [s_path])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertGreaterEqual(
+                    text.count('<div class="table-wrap">'), 2
+                )
+
+            with self.subTest(case="same stem in two folders"):
+                a_dir = os.path.join(folder, "a")
+                b_dir = os.path.join(folder, "b")
+                os.makedirs(a_dir)
+                os.makedirs(b_dir)
+                a_path = os.path.join(a_dir, "x.json")
+                b_path = os.path.join(b_dir, "x.json")
+                _write_json(a_path, _eval_report_s())
+                _write_json(b_path, _eval_report_s())
+                code, _, _, out = render("same_stem", [a_path, b_path])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<td>agy (x)</td>", text)
+                self.assertIn("<td>agy (x #2)</td>", text)
+
+            with self.subTest(case="non-ASCII stem"):
+                cafe_path = os.path.join(folder, "caf\u00e9-smoke.json")
+                _write_json(cafe_path, _eval_report_s())
+                code, _, _, out = render("cafe", [cafe_path, n_path])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<td>agy (caf&#233;-smoke)</td>", text)
+
+            with self.subTest(case="report with only cases"):
+                cases_only = os.path.join(folder, "cases_only.json")
+                _write_json(
+                    cases_only,
+                    {
+                        "cases": {
+                            "c": {
+                                "h": {
+                                    "with": {
+                                        "runs": 1,
+                                        "scored_runs": 1,
+                                        "unscored_runs": 0,
+                                        "passed_runs": 1,
+                                        "pass_rate": 1.0,
+                                        "mean_score": 1.0,
+                                    }
+                                }
+                            }
+                        }
+                    },
+                )
+                code, _, _, out = render("cases_only", [cases_only])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<h3>Cases</h3>", text)
+                self.assertNotIn("<th>Runs</th>", text)
+
+            with self.subTest(case="no --eval-report: no eval panel"):
+                code, _, _, out = render(
+                    "no_eval", [], extra=["--status", status_path]
+                )
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertNotIn("<h2>Eval pass rates</h2>", text)
+
+            for label, path, value, field in _EVAL_TYPE_ERRORS:
+                with self.subTest(case=label):
+                    payload = _eval_payload_base()
+                    _set_path(payload, path, value)
+                    bad = os.path.join(folder, "bad_eval.json")
+                    _write_json(bad, payload)
+                    out = os.path.join(folder, "bad_eval.html")
+                    if os.path.exists(out):
+                        os.remove(out)
+                    code, stdout, stderr = self._run(
+                        ["--eval-report", bad, "--out", out]
+                    )
+                    self.assertEqual(code, 2)
+                    self.assertEqual(stdout, "")
+                    self.assertTrue(stderr, "stderr must be non-empty")
+                    self.assertTrue(stderr.isascii(), "stderr must be ASCII")
+                    self.assertIn(ascii(bad)[1:-1], stderr)
+                    self.assertIn(field, stderr)
+                    self.assertFalse(
+                        os.path.exists(out),
+                        "--out must not be written on an error",
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()

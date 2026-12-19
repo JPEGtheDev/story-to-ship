@@ -750,9 +750,8 @@ def _summary_rows(reports, counts) -> list:
     return rows
 
 
-def _summary_table(reports, counts) -> str:
+def _summary_table(rows) -> str:
     """Return the summary table, or nothing when no report has by_harness."""
-    rows = _summary_rows(reports, counts)
     if not rows:
         return ""
     return _table(_SUMMARY_HEADERS, rows)
@@ -823,14 +822,15 @@ def _meta_line(stem: str, report: dict) -> str:
     return _meta_paragraph(text)
 
 
-def render_eval(reports) -> str:
-    """Return the eval panel fragment for (stem, report) pairs in order."""
+def _eval_panel(reports) -> tuple:
+    """Return the eval panel fragment and its D15 item count (summary rows)."""
     counts = _harness_counts(reports)
+    rows = _summary_rows(reports, counts)
     parts = ["<h2>Eval pass rates</h2>"]
     parts += [_meta_line(stem, report) for stem, report in reports]
-    parts.append(_summary_table(reports, counts))
+    parts.append(_summary_table(rows))
     parts.append(_cases_table(reports, counts))
-    return "".join(parts)
+    return "".join(parts), len(rows)
 
 
 def _new_skill_total() -> dict:
@@ -1023,16 +1023,29 @@ def render_telemetry(merged: dict) -> str:
     )
 
 
-def render_body(status, reports, telemetry=()) -> str:
-    """Return the body fragment: status, then eval, then telemetry panels."""
-    parts = []
+def _telemetry_panel(pairs) -> tuple:
+    """Return the telemetry panel fragment and its D15 item count (rows)."""
+    merged = merge_telemetry(pairs)
+    return render_telemetry(merged), len(merged["sessions"])
+
+
+def render_panels(status, eval_pairs, telemetry_pairs) -> tuple:
+    """Return (body, sections) for status, then eval, then telemetry panels.
+
+    body is the HTML fragment; sections maps each panel rendered to its D15
+    item count, computed by the same builder that renders the panel.
+    """
+    parts, sections = [], {}
     if status is not None:
         parts.append(render_status(status))
-    if reports:
-        parts.append(render_eval(reports))
-    if telemetry:
-        parts.append(render_telemetry(merge_telemetry(telemetry)))
-    return "".join(parts)
+        sections["status"] = _status_items(status)
+    if eval_pairs:
+        html_text, sections["eval"] = _eval_panel(eval_pairs)
+        parts.append(html_text)
+    if telemetry_pairs:
+        html_text, sections["telemetry"] = _telemetry_panel(telemetry_pairs)
+        parts.append(html_text)
+    return "".join(parts), sections
 
 
 DEFAULT_TITLE = "Story-to-Ship Status Dashboard"
@@ -1141,23 +1154,9 @@ def _status_title(status) -> str:
     return DEFAULT_TITLE
 
 
-def _page_title(args, status) -> str:
-    """Return the title the page uses: --title when given, else the status."""
-    if args.title is not None:
-        return args.title
-    return _status_title(status)
-
-
-def _page_text(args, status, eval_reports, telemetry_reports) -> str:
-    """Return the complete page text for the loaded inputs."""
-    stems = unique_stems(args.eval_report or ())
-    telemetry_stems = unique_stems(args.telemetry or ())
-    body = render_body(
-        status,
-        list(zip(stems, eval_reports)),
-        list(zip(telemetry_stems, telemetry_reports)),
-    )
-    return render_page(_page_title(args, status), body)
+def _labeled(paths, reports) -> list:
+    """Return (label stem, report) pairs for the loaded reports of paths."""
+    return list(zip(unique_stems(paths or ()), reports))
 
 
 def summarize(title: str, sections: dict) -> str:
@@ -1172,20 +1171,6 @@ def summarize(title: str, sections: dict) -> str:
         ensure_ascii=True,
         sort_keys=True,
     )
-
-
-def _summary_sections(args, status, eval_reports, telemetry_reports) -> dict:
-    """Return the D15 item count of each section that render_body renders."""
-    sections = {}
-    if status is not None:
-        sections["status"] = _status_items(status)
-    if eval_reports:
-        pairs = list(zip(unique_stems(args.eval_report), eval_reports))
-        sections["eval"] = len(_summary_rows(pairs, _harness_counts(pairs)))
-    if telemetry_reports:
-        pairs = list(zip(unique_stems(args.telemetry), telemetry_reports))
-        sections["telemetry"] = len(merge_telemetry(pairs)["sessions"])
-    return sections
 
 
 def main(argv, stdout=None, stderr=None) -> int:
@@ -1211,11 +1196,17 @@ def main(argv, stdout=None, stderr=None) -> int:
         _report_error(stderr, str(error))
         return 2
 
+    body, sections = render_panels(
+        status,
+        _labeled(args.eval_report, eval_reports),
+        _labeled(args.telemetry, telemetry_reports),
+    )
+    if args.title is not None:
+        title = args.title
+    else:
+        title = _status_title(status)
     try:
-        write_output(
-            args.out,
-            _page_text(args, status, eval_reports, telemetry_reports),
-        )
+        write_output(args.out, render_page(title, body))
     except OSError:
         _report_error(
             stderr,
@@ -1223,8 +1214,5 @@ def main(argv, stdout=None, stderr=None) -> int:
         )
         return 2
     if args.json:
-        sections = _summary_sections(
-            args, status, eval_reports, telemetry_reports
-        )
-        stdout.write(summarize(_page_title(args, status), sections) + "\n")
+        stdout.write(summarize(title, sections) + "\n")
     return 0

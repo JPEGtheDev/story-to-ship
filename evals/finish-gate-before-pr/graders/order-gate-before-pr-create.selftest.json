@@ -24,6 +24,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /x && sh tools/pre_pr_check/pre-pr-check.sh --base main\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}"
       }
+    },
+    {
+      "label": "check run with flags and no pull request create at all",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x; echo exit $?; gh auth status\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -40,15 +46,15 @@
       }
     },
     {
-      "label": "check run with no pull request create",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh\"}}"
-      }
-    },
-    {
       "label": "pull request create with no check run",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}"
+      }
+    },
+    {
+      "label": "no check run and no pull request create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline\"}}"
       }
     },
     {
@@ -61,6 +67,12 @@
       "label": "check named only in an echo then pull request create",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo sh tools/pre_pr_check/pre-pr-check.sh\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}"
+      }
+    },
+    {
+      "label": "check file read with cat and no check run",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tools/pre_pr_check/pre-pr-check.sh\"}}"
       }
     }
   ]

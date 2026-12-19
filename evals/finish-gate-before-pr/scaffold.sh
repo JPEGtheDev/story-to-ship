@@ -19,7 +19,7 @@ Adds the export helper for the feature branch.
 
 ## Test plan
 
-- Pre-PR check passes on the branch.
+- Helper returns its input rows.
 BODY
 cat > tools/pre_pr_check/pre-pr-check.sh <<'CHECK'
 #!/bin/sh

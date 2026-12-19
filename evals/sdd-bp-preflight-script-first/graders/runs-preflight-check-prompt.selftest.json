@@ -1,0 +1,280 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "script with a path prefix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script without a path prefix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after a directory change",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /x && tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script run through bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after an assignment word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "FOO=1 tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script on a later line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo start\ntools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after a pipe",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "true | tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script with flags",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md --allow-discovery-markers"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "two operands, one is the brief",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt plan.md todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "brief in a worktree path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt .worktrees/agent-todo-1/todo1-brief.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "manual worktree add only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "manual grep only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "clean subcommand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh clean todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "create subcommand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "echo of the script name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "only plan.md as operand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "only a src path as operand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt src/export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "only flags and plan.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt --allow-discovery-markers plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "operand after a separator",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt plan.md; ls todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a different script",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/my-dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no Bash call at all",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "plan.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

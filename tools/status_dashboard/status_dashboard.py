@@ -59,6 +59,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _stderr_ascii(text: str) -> str:
+    """Return text with non-ASCII characters as backslash escapes."""
+    return text.encode("ascii", "backslashreplace").decode("ascii")
+
+
 def _report_error(stderr, message: str) -> None:
     """Write one error line in the tool's standard prefix form."""
     stderr.write("status-dashboard: error: %s\n" % message)
@@ -75,7 +80,7 @@ def _parse_arguments(argv, stdout, stderr):
     except SystemExit as exit_request:
         return None, int(exit_request.code or 0)
     finally:
-        stderr.write(_ascii(parser_stderr.getvalue()))
+        stderr.write(_stderr_ascii(parser_stderr.getvalue()))
     return args, None
 
 
@@ -171,12 +176,12 @@ def _check_status_list(value, field: str, where: str) -> None:
         return
     if not isinstance(value, list):
         _type_error(where, field, "a list")
-    allowed = (dict, str) if field == "waiting_on_runners" else (dict,)
+    if field == "waiting_on_runners":
+        allowed, expected = (dict, str), "a list of strings or objects"
+    else:
+        allowed, expected = (dict,), "a list of objects"
     for entry in value:
         if not isinstance(entry, allowed):
-            expected = "a list of objects"
-            if field == "waiting_on_runners":
-                expected = "a list of strings or objects"
             _type_error(where, field, expected)
 
 
@@ -350,6 +355,20 @@ def _waiting_list(entries) -> str:
     return "<ul>%s</ul>" % items if items else ""
 
 
+def _ready_section(items) -> str:
+    cards = "".join(_ready_card(item) for item in items)
+    return _section("Ready to merge", cards)
+
+
+def _questions_section(items) -> str:
+    cards = "".join(_question_card(item) for item in items)
+    return _section("Open questions", cards)
+
+
+def _waiting_section(entries) -> str:
+    return _section("Waiting on runners", _waiting_list(entries))
+
+
 def render_status(status: dict) -> str:
     """Return the HTML body fragment for the status panel (all escaped)."""
     return "".join(
@@ -357,24 +376,9 @@ def render_status(status: dict) -> str:
             _meta(status.get("as_of")),
             _section("Working", _line(esc(status.get("working")))),
             _section("Needs you", _line(esc(status.get("needs_you")))),
-            _section(
-                "Ready to merge",
-                "".join(
-                    _ready_card(item)
-                    for item in status.get("ready_to_merge") or ()
-                ),
-            ),
-            _section(
-                "Open questions",
-                "".join(
-                    _question_card(item)
-                    for item in status.get("open_questions") or ()
-                ),
-            ),
-            _section(
-                "Waiting on runners",
-                _waiting_list(status.get("waiting_on_runners") or ()),
-            ),
+            _ready_section(status.get("ready_to_merge") or ()),
+            _questions_section(status.get("open_questions") or ()),
+            _waiting_section(status.get("waiting_on_runners") or ()),
         )
     )
 
@@ -511,7 +515,3 @@ def main(argv, stdout=None, stderr=None) -> int:
         )
         return 2
     return 0
-
-
-def _ascii(text: str) -> str:
-    return text.encode("ascii", "backslashreplace").decode("ascii")

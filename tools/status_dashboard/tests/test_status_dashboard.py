@@ -1,4 +1,4 @@
-"""Tests for argument parsing and exit 2 on invalid invocations."""
+"""Tests for the status dashboard CLI: arguments, inputs and rendering."""
 
 import io
 import json
@@ -307,7 +307,9 @@ class SanitizerTest(unittest.TestCase):
             self.assertTrue(mixed.isascii(), "to_ascii output must be ASCII")
 
 
-class PageShellTest(unittest.TestCase):
+class _RenderTestCase(unittest.TestCase):
+    """Shared helpers: run main() and read the written page as ASCII."""
+
     def _run(self, argv):
         """Run main() and return (exit code, stdout text, stderr text)."""
         stdout = io.StringIO()
@@ -329,6 +331,8 @@ class PageShellTest(unittest.TestCase):
         except UnicodeDecodeError as error:
             self.fail("output is not ASCII: %s" % ascii(error))
 
+
+class PageShellTest(_RenderTestCase):
     def test_page_shell_title_and_out_paths(self):
         default_title = "Story-to-Ship Status Dashboard"
         with tempfile.TemporaryDirectory() as folder:
@@ -457,28 +461,7 @@ class PageShellTest(unittest.TestCase):
                 self.assertFalse(os.path.exists(target))
 
 
-class StatusCardsTest(unittest.TestCase):
-    def _run(self, argv):
-        """Run main() and return (exit code, stdout text, stderr text)."""
-        stdout = io.StringIO()
-        stderr = io.StringIO()
-        try:
-            code = status_dashboard.main(argv, stdout=stdout, stderr=stderr)
-        except Exception as error:
-            self.fail("main() raised %s" % ascii(error))
-        return code, stdout.getvalue(), stderr.getvalue()
-
-    def _read_ascii(self, path):
-        """Return the written file decoded as ASCII, or fail the subTest."""
-        if not os.path.isfile(path):
-            self.fail("output file was not written: %s" % ascii(path))
-        with open(path, "rb") as handle:
-            raw = handle.read()
-        try:
-            return raw.decode("ascii")
-        except UnicodeDecodeError as error:
-            self.fail("output is not ASCII: %s" % ascii(error))
-
+class StatusCardsTest(_RenderTestCase):
     def test_status_cards_escaping_and_field_errors(self):
         card_headings = (
             "Ready to merge",

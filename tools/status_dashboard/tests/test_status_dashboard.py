@@ -105,5 +105,137 @@ class ArgumentParsingTest(unittest.TestCase):
                 self.assertTrue(os.path.exists(out))
 
 
+BAD_INPUT_CASES = (
+    ("nonexistent path", None, DATA_FLAGS),
+    ("empty file", b"", DATA_FLAGS),
+    ("invalid UTF-8", b"\xff\xfe{", DATA_FLAGS),
+    ("UTF-8 BOM before JSON", b"\xef\xbb\xbf{}", DATA_FLAGS),
+    ("malformed JSON", b"{", DATA_FLAGS),
+    ("NaN constant", b'{"a": NaN}', DATA_FLAGS),
+    ("Infinity constant", b'{"a": Infinity}', DATA_FLAGS),
+    ("lone surrogate escape", b'{"a": "\\ud800"}', DATA_FLAGS),
+    ("deeply nested JSON", b"[" * 100000 + b"]" * 100000, DATA_FLAGS),
+    ("top-level list", b"[]", DATA_FLAGS),
+    ("top-level number", b"3", DATA_FLAGS),
+    ("unreadable file", "unreadable", DATA_FLAGS),
+    (
+        "eval report without by_harness or cases",
+        b'{"schema_version": "1"}',
+        ("--eval-report",),
+    ),
+)
+
+
+class InputLoadingTest(unittest.TestCase):
+    def test_bad_inputs_exit_2_and_good_inputs_load(self):
+        with tempfile.TemporaryDirectory() as folder:
+            counter = 0
+
+            def fresh_paths():
+                nonlocal counter
+                counter += 1
+                input_path = os.path.join(folder, "input-%d.json" % counter)
+                out = os.path.join(folder, "out-%d.html" % counter)
+                return input_path, out
+
+            for label, payload, flags in BAD_INPUT_CASES:
+                for flag in flags:
+                    for extra in ([], ["--json"]):
+                        input_path, out = fresh_paths()
+                        unreadable = payload == "unreadable"
+                        if payload is not None and not unreadable:
+                            with open(input_path, "wb") as handle:
+                                handle.write(payload)
+                        case = "%s %s json=%s" % (label, flag, bool(extra))
+                        with self.subTest(case=case):
+                            if unreadable:
+                                is_root = hasattr(os, "geteuid") and (
+                                    os.geteuid() == 0
+                                )
+                                if is_root:
+                                    self.skipTest("root ignores file modes")
+                                with open(input_path, "wb") as handle:
+                                    handle.write(b"{}")
+                                os.chmod(input_path, 0o000)
+                            try:
+                                stdout = io.StringIO()
+                                stderr = io.StringIO()
+                                code = status_dashboard.main(
+                                    [flag, input_path, "--out", out] + extra,
+                                    stdout=stdout,
+                                    stderr=stderr,
+                                )
+                                err = stderr.getvalue()
+                                self.assertEqual(code, 2)
+                                self.assertEqual(stdout.getvalue(), "")
+                                self.assertTrue(
+                                    err, "stderr must be non-empty"
+                                )
+                                self.assertTrue(
+                                    err.isascii(), "stderr must be ASCII"
+                                )
+                                self.assertIn(
+                                    ascii(input_path)[1:-1],
+                                    err,
+                                    "stderr must name the file",
+                                )
+                                self.assertNotIn(
+                                    "Traceback",
+                                    err,
+                                    "stderr must not carry a traceback",
+                                )
+                                self.assertFalse(
+                                    os.path.exists(out),
+                                    "--out must not be written on an error",
+                                )
+                            finally:
+                                if unreadable:
+                                    os.chmod(input_path, 0o600)
+
+            good_cases = (
+                ("status object", "--status", b'{"page_title": "T"}', None),
+                ("telemetry object", "--telemetry", b"{}", None),
+                (
+                    "eval report by_harness",
+                    "--eval-report",
+                    b'{"summary": {"by_harness": {}}}',
+                    None,
+                ),
+                (
+                    "eval report cases",
+                    "--eval-report",
+                    b'{"cases": {}}',
+                    None,
+                ),
+                (
+                    "status in non-ASCII folder",
+                    "--status",
+                    b'{"page_title": "T"}',
+                    "caf\u00e9",
+                ),
+            )
+            for label, flag, payload, subfolder in good_cases:
+                input_path, out = fresh_paths()
+                if subfolder is not None:
+                    input_folder = os.path.join(folder, subfolder)
+                    os.makedirs(input_folder, exist_ok=True)
+                    input_path = os.path.join(input_folder, "input.json")
+                    out = os.path.join(input_folder, "out.html")
+                with open(input_path, "wb") as handle:
+                    handle.write(payload)
+                with self.subTest(case=label):
+                    stdout = io.StringIO()
+                    stderr = io.StringIO()
+                    code = status_dashboard.main(
+                        [flag, input_path, "--out", out],
+                        stdout=stdout,
+                        stderr=stderr,
+                    )
+                    self.assertEqual(code, 0)
+                    self.assertEqual(stdout.getvalue(), "")
+                    self.assertEqual(stderr.getvalue(), "")
+                    self.assertTrue(os.path.exists(out), "--out must exist")
+
+
 if __name__ == "__main__":
     unittest.main()

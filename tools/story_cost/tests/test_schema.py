@@ -26,6 +26,7 @@ from tools.story_cost.schema import (  # noqa: E402
     format_table,
     parse_reasoning_effort,
     safe_pct,
+    to_ascii,
 )
 
 EXPECTED_CSV_COLUMNS: tuple[str, ...] = (
@@ -204,6 +205,8 @@ class TestSchemaHelpers(unittest.TestCase):
             ("claude-opus-4-6-High", "high"),
             ("o3-XHIGH", "xhigh"),
             ("o3-mini-xhigh", "xhigh"),
+            ("  gpt-5.4-HIGH  ", "high"),
+            ("\tclaude-opus-4-6-low\n", "low"),
         ]
 
         # Act
@@ -216,6 +219,7 @@ class TestSchemaHelpers(unittest.TestCase):
         # Arrange
         cases = [
             ("", "unknown"),
+            ("   ", "unknown"),
             ("claude-sonnet-4-6", "unknown"),
             ("high-model", "unknown"),
             ("model-highest", "unknown"),
@@ -390,6 +394,60 @@ class TestSchemaDataclasses(unittest.TestCase):
         self.assertEqual(actual, expected_dict)
         self.assertNotIn(forbidden_key, actual)
 
+    def test_StoryMetrics_PartialUnorderedVerdictCounts_NormalizesToCanonicalOrder(
+        self,
+    ) -> None:
+        # Arrange
+        metrics = _sample_story_metrics()
+        partial = StoryMetrics(
+            story_id=metrics.story_id,
+            harness=metrics.harness,
+            mode=metrics.mode,
+            runners=metrics.runners,
+            runner_ids=metrics.runner_ids,
+            child_dispatches=metrics.child_dispatches,
+            model_calls=metrics.model_calls,
+            fresh_input_tokens=metrics.fresh_input_tokens,
+            cache_write_tokens=metrics.cache_write_tokens,
+            cache_read_tokens=metrics.cache_read_tokens,
+            total_input_tokens=metrics.total_input_tokens,
+            output_tokens=metrics.output_tokens,
+            coordinator_share_pct=metrics.coordinator_share_pct,
+            fix_implementer_dispatches=metrics.fix_implementer_dispatches,
+            not_pass_verdicts=4,
+            verdict_counts={"BLOCKED": 3, "GAPS": 1},
+            verdict_events=metrics.verdict_events,
+            rework_token_share_pct=metrics.rework_token_share_pct,
+            owner_turns_mentioning_story=metrics.owner_turns_mentioning_story,
+            wall_clock_minutes=metrics.wall_clock_minutes,
+            by_agent_model=metrics.by_agent_model,
+            missing_child_transcripts=metrics.missing_child_transcripts,
+            malformed_lines=metrics.malformed_lines,
+            malformed_diagnostics=metrics.malformed_diagnostics,
+        )
+        expected_counts = {
+            "REQUEST CHANGES": 0,
+            "GAPS": 1,
+            "REJECT": 0,
+            "NEEDS WORK": 0,
+            "BLOCKED": 3,
+        }
+
+        # Act
+        actual_counts = partial.verdict_counts
+
+        # Assert
+        self.assertEqual(list(actual_counts.keys()), list(VERDICT_KINDS))
+        self.assertEqual(actual_counts, expected_counts)
+
+    def test_ToAscii_NonAsciiInput_ReplacesWithQuestionMark(self) -> None:
+        # Arrange & Act
+        actual = to_ascii("caf\u00e9-\u2603")
+
+        # Assert
+        self.assertTrue(actual.isascii())
+        self.assertEqual(actual, "caf?-?")
+
 
 class TestSchemaFormatters(unittest.TestCase):
     """Tests for format_jsonl, format_csv, and format_table."""
@@ -502,6 +560,30 @@ class TestSchemaFormatters(unittest.TestCase):
         self.assertTrue(output.endswith("\n"))
         self.assertEqual(parsed_rows, [expected_header])
 
+    def test_FormatCsv_DistinctVerdictCounts_MapsEachVerdictToItsOwnColumn(
+        self,
+    ) -> None:
+        # Arrange
+        row = _sample_story_metrics()
+        row.verdict_counts = {
+            "REQUEST CHANGES": 1,
+            "GAPS": 2,
+            "REJECT": 3,
+            "NEEDS WORK": 4,
+            "BLOCKED": 5,
+        }
+
+        # Act
+        parsed_rows = list(csv.reader(io.StringIO(format_csv([row]))))
+        row_map = dict(zip(parsed_rows[0], parsed_rows[1]))
+
+        # Assert
+        self.assertEqual(row_map["verdict_request_changes"], "1")
+        self.assertEqual(row_map["verdict_gaps"], "2")
+        self.assertEqual(row_map["verdict_reject"], "3")
+        self.assertEqual(row_map["verdict_needs_work"], "4")
+        self.assertEqual(row_map["verdict_blocked"], "5")
+
     def test_FormatTable_PopulatedRows_EmitsPlainAsciiSummaryContainingStoryRows(self) -> None:
         # Arrange
         row_one = _sample_story_metrics(story_id="737", harness="claude-code")
@@ -516,10 +598,20 @@ class TestSchemaFormatters(unittest.TestCase):
 
         # Assert
         self.assertTrue(output.isascii())
-        self.assertTrue(all(ord(ch) <= 127 for ch in output))
         self.assertGreaterEqual(len(lines), expected_min_lines)
         for token in expected_tokens:
             self.assertIn(token, output)
+
+    def test_FormatTable_NonAsciiStoryId_EmitsPlainAsciiEscapedText(self) -> None:
+        # Arrange
+        row = _sample_story_metrics(story_id="story-\u00e9")
+
+        # Act
+        output = format_table([row])
+
+        # Assert
+        self.assertTrue(output.isascii())
+        self.assertIn("story-?", output)
 
     def test_FormatTable_EmptyRows_EmitsHeaderAndNoRowsMarkerInPlainAscii(self) -> None:
         # Arrange
@@ -533,7 +625,6 @@ class TestSchemaFormatters(unittest.TestCase):
 
         # Assert
         self.assertTrue(output.isascii())
-        self.assertTrue(all(ord(ch) <= 127 for ch in output))
         self.assertTrue(output.endswith(expected_suffix))
         self.assertGreaterEqual(len(lines), expected_min_lines)
         self.assertTrue(bool(lines[0].strip()))

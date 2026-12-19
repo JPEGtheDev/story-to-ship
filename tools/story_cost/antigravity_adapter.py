@@ -17,6 +17,7 @@ from tools.story_cost.schema import (
     VerdictEvent,
     parse_reasoning_effort,
     safe_pct,
+    to_ascii,
 )
 
 MAX_HOPS: int = 10
@@ -25,6 +26,10 @@ _STORY_COORDINATOR_TYPE = "story-coordinator"
 
 _VERDICT_PATTERN = re.compile(
     rf"^\s*(?:VERDICT|STATUS)\s*:\s*({'|'.join(re.escape(kind) for kind in VERDICT_KINDS)})\b",
+    re.MULTILINE | re.IGNORECASE,
+)
+_PASS_VERDICT_PATTERN = re.compile(
+    r"^\s*(?:VERDICT|STATUS)\s*:\s*(?:PASS|APPROVE\s+WITH\s+NITS|APPROVE|ACCEPTED|DONE)(?!\w)",
     re.MULTILINE | re.IGNORECASE,
 )
 _FIX_KEYWORD_PATTERN = re.compile(
@@ -38,11 +43,6 @@ _NON_FIX_ROLE_KEYWORDS = (
     "architect",
     "coordinator",
 )
-
-
-def _to_ascii(value: object) -> str:
-    """Convert any value to a plain-ASCII string."""
-    return str(value).encode("ascii", "replace").decode("ascii")
 
 
 def _resolve_root_folder_id(transcript_path: Path, brain_dir: Path) -> str | None:
@@ -156,10 +156,11 @@ def _extract_anchored_verdict(text: str) -> str | None:
     return None
 
 
-def _extract_send_message_verdict(tool_calls: object) -> str | None:
-    """Return the first anchored non-pass verdict in send_message tool_calls, if any."""
+def _extract_send_message_verdict(tool_calls: object) -> tuple[bool, str | None]:
+    """Return (has_explicit_verdict, non_pass_verdict) from send_message tool_calls."""
     if not isinstance(tool_calls, list):
-        return None
+        return False, None
+    saw_explicit = False
     for call in tool_calls:
         if not isinstance(call, dict) or call.get("name") != "send_message":
             continue
@@ -170,23 +171,30 @@ def _extract_send_message_verdict(tool_calls: object) -> str | None:
         if isinstance(message, str):
             verdict = _extract_anchored_verdict(message)
             if verdict is not None:
-                return verdict
-    return None
+                return True, verdict
+            if _PASS_VERDICT_PATTERN.search(message):
+                saw_explicit = True
+    return saw_explicit, None
 
 
 def _extract_child_verdict(records: list[dict[str, object]]) -> str | None:
     """Extract the first anchored non-pass verdict from child send_message or final content."""
     final_content: str | None = None
+    saw_explicit_send_message = False
     for record in records:
         if record.get("type") != "PLANNER_RESPONSE":
             continue
-        verdict = _extract_send_message_verdict(record.get("tool_calls"))
+        has_verdict, verdict = _extract_send_message_verdict(record.get("tool_calls"))
         if verdict is not None:
             return verdict
+        if has_verdict:
+            saw_explicit_send_message = True
         content = record.get("content")
         if isinstance(content, str) and content.strip():
             final_content = content
 
+    if saw_explicit_send_message:
+        return None
     if final_content is not None:
         return _extract_anchored_verdict(final_content)
     return None
@@ -195,7 +203,7 @@ def _extract_child_verdict(records: list[dict[str, object]]) -> str | None:
 def _matches_story_mention(text: str, story_id: str) -> bool:
     """Return True if user text mentions #<story_id> or story <story_id>."""
     pattern = re.compile(
-        rf"(?:#|story\s+){re.escape(story_id)}(?!\w)",
+        rf"(?:(?<!\w)#|\bstory\s+){re.escape(story_id)}(?!\w)",
         re.IGNORECASE,
     )
     return bool(pattern.search(text))
@@ -344,7 +352,7 @@ class _CollectionState:
 
     def add_warning(self, message: str) -> None:
         if self.warnings is not None:
-            self.warnings.append(_to_ascii(message))
+            self.warnings.append(to_ascii(message))
 
 
 @dataclass
@@ -421,11 +429,24 @@ def _select_primary_model(model_weights: dict[str, tuple[int, int]]) -> str:
     )[0]
 
 
+def _parse_nonneg_int(value: object, field_name: str, path: Path) -> int:
+    """Parse an optional non-negative int token field, rejecting bool/non-int/negative."""
+    if value is None:
+        return 0
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise InputError(
+            f"Invalid {field_name} in {to_ascii(path)}: expected non-negative integer, "
+            f"got {to_ascii(value)!r}"
+        )
+    return value
+
+
 def _consume_planner_records(
     records: list[dict[str, object]],
     indices: list[int],
     agent_type: str,
     state: _CollectionState,
+    source_path: Path,
 ) -> _TranscriptUsage:
     """Aggregate PLANNER_RESPONSE token, call, and AgentModelStats metrics."""
     seen_keys: set[tuple[str, str, str]] = set()
@@ -439,10 +460,14 @@ def _consume_planner_records(
             continue
         model = str(record.get("model") or "unknown")
         effort = parse_reasoning_effort(model)
-        fresh = int(record.get("input_tokens") or 0)
-        cache_read = int(record.get("cache_read_tokens") or 0)
+        fresh = _parse_nonneg_int(record.get("input_tokens"), "input_tokens", source_path)
+        cache_read = _parse_nonneg_int(
+            record.get("cache_read_tokens"), "cache_read_tokens", source_path
+        )
         total_in = fresh + cache_read
-        out_tok = int(record.get("output_tokens") or 0)
+        out_tok = _parse_nonneg_int(
+            record.get("output_tokens"), "output_tokens", source_path
+        )
         thinking = record.get("thinking")
         is_thinking = isinstance(thinking, str) and bool(thinking.strip())
 
@@ -472,6 +497,19 @@ def _consume_planner_records(
         total_input_tokens=transcript_input,
         output_tokens=transcript_output,
         primary_model=_select_primary_model(model_weights),
+    )
+
+
+def _is_safe_conv_id(brain_dir: Path, conv_id: str) -> bool:
+    """Return True if conv_id is a single safe relative segment inside brain_dir."""
+    if not conv_id or "/" in conv_id or "\\" in conv_id:
+        return False
+    if conv_id in (".", "..") or Path(conv_id).is_absolute():
+        return False
+    resolved_brain = brain_dir.resolve()
+    resolved_conv = (resolved_brain / conv_id).resolve()
+    return resolved_conv != resolved_brain and resolved_conv.is_relative_to(
+        resolved_brain
     )
 
 
@@ -525,11 +563,27 @@ def _process_dispatches(
             if is_fix:
                 state.fix_implementer_dispatches += 1
 
+            if not _is_safe_conv_id(state.brain_dir, dispatch.conv_id):
+                safe_id = to_ascii(dispatch.conv_id)
+                state.missing_child_transcripts.append(safe_id)
+                state.add_warning(
+                    f"Invalid child conversationId {safe_id}: path traversal rejected"
+                )
+                continue
+
             child_path = _child_transcript_path(state.brain_dir, dispatch.conv_id)
+            resolved_brain = state.brain_dir.resolve()
+            if not child_path.resolve().is_relative_to(resolved_brain):
+                safe_id = to_ascii(dispatch.conv_id)
+                state.missing_child_transcripts.append(safe_id)
+                state.add_warning(
+                    f"Invalid child conversationId {safe_id}: path outside brain_dir"
+                )
+                continue
             if not child_path.exists():
                 state.missing_child_transcripts.append(dispatch.conv_id)
                 state.add_warning(
-                    f"Missing child transcript {dispatch.conv_id}: {_to_ascii(child_path)}"
+                    f"Missing child transcript {dispatch.conv_id}: {to_ascii(child_path)}"
                 )
                 continue
 
@@ -559,7 +613,9 @@ def _traverse_child(
 
     all_indices = list(range(len(records)))
     _collect_timestamps(records, all_indices, state)
-    usage = _consume_planner_records(records, all_indices, agent_type, state)
+    usage = _consume_planner_records(
+        records, all_indices, agent_type, state, child_path
+    )
 
     if is_story_coordinator:
         state.story_coordinator_input_tokens += usage.total_input_tokens
@@ -678,7 +734,7 @@ def collect_antigravity(
 
     if not brain_dir.exists() or not brain_dir.is_dir():
         raise InputError(
-            f"Brain directory does not exist or is not a directory: {_to_ascii(brain_dir)}"
+            f"Brain directory does not exist or is not a directory: {to_ascii(brain_dir)}"
         )
     if start_step is not None and end_step is not None and start_step > end_step:
         raise InputError(
@@ -695,7 +751,7 @@ def collect_antigravity(
     ]
     if is_sliced and not filtered_indices:
         raise InputError(
-            f"Empty step slice [{start_step}, {end_step}] in {_to_ascii(transcript_path)}"
+            f"Empty step slice [{start_step}, {end_step}] in {to_ascii(transcript_path)}"
         )
 
     folder_id = _resolve_root_folder_id(transcript_path, brain_dir)
@@ -718,6 +774,7 @@ def collect_antigravity(
         filtered_indices,
         "coordinator",
         state,
+        transcript_path,
     )
     state.root_coordinator_input_tokens = root_usage.total_input_tokens
 

@@ -49,6 +49,7 @@ def _user_record(
     content: object,
     *,
     timestamp: str | None = None,
+    uuid: str | None = None,
     is_sidechain: bool = False,
     is_meta: bool = False,
     is_compact_summary: bool = False,
@@ -61,6 +62,8 @@ def _user_record(
     }
     if timestamp is not None:
         record["timestamp"] = timestamp
+    if uuid is not None:
+        record["uuid"] = uuid
     if is_sidechain:
         record["isSidechain"] = True
     if is_meta:
@@ -302,6 +305,39 @@ class TestClaudeAdapterAggregation(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0].story_id, expected_story_id)
             self.assertEqual(rows[0].runner_ids, expected_runner_ids)
+
+    def test_CollectClaude_RunnerIdStoryFallbackAndNumericSorting_SortsNineBeforeTen(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            session_dir = Path(tmp_dir) / "session-sort"
+            session_dir.mkdir()
+
+            specs = [
+                ("r10", "STORY_NUMBER = 10", "Story 10"),
+                ("r9", "STORY_NUMBER = 9", "Story 9"),
+                ("r_fallback", "No marker here", "General sprint work"),
+            ]
+            for agent_id, text, desc in specs:
+                _write_meta(
+                    session_dir,
+                    agent_id,
+                    "story-coordinator",
+                    description=desc,
+                )
+                _write_jsonl(
+                    session_dir / f"agent-{agent_id}.jsonl",
+                    [_user_record(text)],
+                )
+
+            expected_order = ["9", "10", "r_fallback"]
+
+            # Act
+            rows = collect_claude(session_dir)
+
+            # Assert
+            self.assertEqual([row.story_id for row in rows], expected_order)
 
     def test_CollectClaude_SyntheticAndMessageIdDedup_DeduplicatesUsageCallsAndThinking(
         self,
@@ -758,6 +794,68 @@ class TestClaudeAdapterVerdictsAndRework(unittest.TestCase):
             self.assertEqual(by_id["i1"].verdict, "BLOCKED")
             self.assertEqual(by_id["i1"].reasoning_effort, "unknown")
 
+    def test_CollectClaude_MostSevereTypesPrecedence_SelectsHighestSeverityForSevereTypesOnly(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            session_dir = Path(tmp_dir) / "session-severity"
+            subagents = session_dir / "subagents"
+            subagents.mkdir(parents=True)
+
+            _write_meta(subagents, "a1", "story-coordinator")
+            _write_jsonl(
+                subagents / "agent-a1.jsonl",
+                [_user_record("STORY_NUMBER = 42")],
+            )
+
+            _write_meta(
+                subagents, "r_severe", "code-quality-reviewer", parent_agent_id="a1"
+            )
+            _write_jsonl(
+                subagents / "agent-r_severe.jsonl",
+                [
+                    _assistant_record(
+                        "m_sev",
+                        "claude-opus-4-6-high",
+                        content=[
+                            {
+                                "type": "text",
+                                "text": "VERDICT: REJECT\nVERDICT: REQUEST CHANGES",
+                            }
+                        ],
+                    )
+                ],
+            )
+
+            _write_meta(
+                subagents, "r_final", "spec-compliance-reviewer", parent_agent_id="a1"
+            )
+            _write_jsonl(
+                subagents / "agent-r_final.jsonl",
+                [
+                    _assistant_record(
+                        "m_fin",
+                        "claude-sonnet-4-6-medium",
+                        content=[
+                            {
+                                "type": "text",
+                                "text": "VERDICT: BLOCKED\nVERDICT: GAPS",
+                            }
+                        ],
+                    )
+                ],
+            )
+
+            # Act
+            rows = collect_claude(session_dir)
+
+            # Assert
+            self.assertEqual(len(rows), 1)
+            by_id = {ev.agent_id: ev.verdict for ev in rows[0].verdict_events}
+            self.assertEqual(by_id["r_severe"], "REJECT")
+            self.assertEqual(by_id["r_final"], "GAPS")
+
     def test_CollectClaude_FixImplementerKeywords_AttributesDispatchesAndReworkShare(
         self,
     ) -> None:
@@ -915,6 +1013,38 @@ class TestClaudeAdapterVerdictsAndRework(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0].owner_turns_mentioning_story, expected_owner_turns)
 
+    def test_CollectClaude_InDirLauncherAndSeenUuidDedup_DeduplicatesDuplicateUuids(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            session_dir = Path(tmp_dir) / "session-indir-launcher"
+            subagents = session_dir / "subagents"
+            subagents.mkdir(parents=True)
+
+            _write_meta(subagents, "a1", "story-coordinator")
+            _write_jsonl(
+                subagents / "agent-a1.jsonl",
+                [_user_record("STORY_NUMBER = 42")],
+            )
+
+            _write_jsonl(
+                session_dir / "launcher.jsonl",
+                [
+                    _user_record(f"Start {'#'}42", uuid="dup-uuid-1"),
+                    _user_record("Follow up on story 42", uuid="dup-uuid-1"),
+                    _user_record("Second turn for story 42", uuid="unique-uuid-2"),
+                ],
+            )
+            expected_owner_turns = 2
+
+            # Act
+            rows = collect_claude(session_dir)
+
+            # Assert
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0].owner_turns_mentioning_story, expected_owner_turns)
+
 
 class TestClaudeAdapterResilienceAndErrors(unittest.TestCase):
     """Tests for cycles, orphans, missing children, filtering, and strict/recover errors."""
@@ -1036,7 +1166,7 @@ class TestClaudeAdapterResilienceAndErrors(unittest.TestCase):
                 _write_meta(
                     subagents, node_id, "researcher", parent_agent_id=parent_id
                 )
-                tokens = 7777 if idx == chain_len else 0
+                tokens = 7777 if idx > MAX_HOPS else 0
                 _write_jsonl(
                     subagents / f"agent-{node_id}.jsonl",
                     [
@@ -1063,6 +1193,7 @@ class TestClaudeAdapterResilienceAndErrors(unittest.TestCase):
             # Assert
             self.assertEqual(MAX_HOPS, expected_max_hops)
             self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0].child_dispatches, MAX_HOPS)
             self.assertEqual(rows[0].total_input_tokens, expected_total_input)
 
     def test_CollectClaude_MissingChildTranscript_CountsDispatchWithWarningAndZeroTokens(

@@ -12,11 +12,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tools.story_cost.jsonl_io import InputError  # noqa: E402
 from tools.story_cost.schema import CSV_COLUMNS  # noqa: E402
 from tools.story_cost.story_cost import build_parser, main  # noqa: E402
 
@@ -135,19 +137,19 @@ def _build_claude_fixture(
     base_dir: Path, *, include_missing_child: bool = False
 ) -> Path:
     """Create a synthetic Claude Code session directory with coordinator, fix child, and reviewer."""
-    session_dir = base_dir / "session-737"
+    session_dir = base_dir / "session-101"
     subagents = session_dir / "subagents"
     subagents.mkdir(parents=True)
 
     _write_json(
         subagents / "agent-a1.meta.json",
-        {"agentType": "story-coordinator", "description": f"Story {'#'}737 coordinator"},
+        {"agentType": "story-coordinator", "description": f"Story {'#'}101 coordinator"},
     )
     _write_jsonl(
         subagents / "agent-a1.jsonl",
         [
             _claude_user(
-                "Coordinate STORY_NUMBER = 737",
+                "Coordinate STORY_NUMBER = 101",
                 timestamp="2026-06-01T10:00:00Z",
             ),
             _claude_assistant(
@@ -191,7 +193,7 @@ def _build_claude_fixture(
         {
             "agentType": "code-quality-reviewer",
             "parentAgentId": "a1",
-            "description": f"Review {'#'}737",
+            "description": f"Review {'#'}101",
         },
     )
     _write_jsonl(
@@ -230,10 +232,10 @@ def _build_claude_fixture(
         )
 
     _write_jsonl(
-        base_dir / "session-737.jsonl",
+        base_dir / "session-101.jsonl",
         [
             _claude_user(
-                f"Please ship {'#'}737",
+                f"Please ship {'#'}101",
                 timestamp="2026-06-01T09:59:00Z",
             ),
             _claude_user(
@@ -315,7 +317,7 @@ def _build_antigravity_fixture(
 ) -> tuple[Path, Path]:
     """Create a synthetic Antigravity brain directory with depth-1 and depth-2 children."""
     brain_dir = base_dir / "brain"
-    root_id = "root-731"
+    root_id = "root-102"
     child1_id = "child-d1"
     child2_id = "child-d2"
     root_tx = brain_dir / root_id / ".system_generated" / "logs" / "transcript.jsonl"
@@ -348,7 +350,7 @@ def _build_antigravity_fixture(
                 created_at="2026-06-02T11:55:00Z",
             ),
             _ag_user(
-                "Run story 731",
+                "Run story 102",
                 step_index=10,
                 created_at="2026-06-02T12:00:00Z",
             ),
@@ -467,7 +469,7 @@ class TestCliInvocationsAndFormats(unittest.TestCase):
             expected_exit = 0
             expected_stderr = ""
             expected_line_count = 1
-            expected_story_id = "737"
+            expected_story_id = "101"
             expected_harness = "claude-code"
             expected_mode = "running-a-sprint"
             expected_runners = 1
@@ -526,7 +528,7 @@ class TestCliInvocationsAndFormats(unittest.TestCase):
             session_dir = _build_claude_fixture(Path(tmp_dir))
             expected_exit = 0
             expected_stderr = ""
-            expected_story_id = "737"
+            expected_story_id = "101"
             expected_harness = "claude-code"
 
             # Act
@@ -548,7 +550,7 @@ class TestCliInvocationsAndFormats(unittest.TestCase):
             expected_exit = 0
             expected_stderr = ""
             expected_line_count = 1
-            expected_story_id = "731"
+            expected_story_id = "102"
             expected_harness = "antigravity"
             expected_mode = "direct"
             expected_cache_write = 0
@@ -568,7 +570,7 @@ class TestCliInvocationsAndFormats(unittest.TestCase):
                     "--brain-dir",
                     str(brain_dir),
                     "--story",
-                    "731",
+                    "102",
                     "--start-step",
                     "10",
                     "--end-step",
@@ -606,7 +608,7 @@ class TestCliInvocationsAndFormats(unittest.TestCase):
             expected_exit = 0
             expected_row_count = 2
             expected_header = list(CSV_COLUMNS)
-            expected_story_id = "737"
+            expected_story_id = "101"
             expected_runner_ids = "a1:story-coordinator"
             expected_req_changes = "1"
 
@@ -637,7 +639,7 @@ class TestCliInvocationsAndFormats(unittest.TestCase):
             expected_exit = 0
             expected_header_token = "story_id"
             expected_harness_token = "antigravity"
-            expected_row_token = "root-731"
+            expected_row_token = "root-102"
 
             # Act
             proc = _run_cli(
@@ -859,12 +861,14 @@ class TestCliFlagValidation(unittest.TestCase):
     ) -> None:
         # Arrange
         with tempfile.TemporaryDirectory() as tmp_dir:
-            root_tx, brain_dir = _build_antigravity_fixture(Path(tmp_dir))
+            tmp_path = Path(tmp_dir)
+            missing_tx = tmp_path / "missing-transcript.jsonl"
+            missing_brain = tmp_path / "missing-brain"
             args = [
                 "--antigravity",
-                str(root_tx),
+                str(missing_tx),
                 "--brain-dir",
-                str(brain_dir),
+                str(missing_brain),
                 "--start-step",
                 "20",
                 "--end-step",
@@ -879,7 +883,27 @@ class TestCliFlagValidation(unittest.TestCase):
             # Assert
             self.assertEqual(proc.returncode, expected_exit)
             self.assertEqual(proc.stdout, expected_stdout)
-            self.assertTrue(proc.stderr.strip())
+            self.assertIn("--start-step", proc.stderr)
+            self.assertIn("--end-step", proc.stderr)
+            self.assertTrue(_is_plain_ascii(proc.stderr))
+
+    def test_CliModule_EmptyPathFlags_ExitsTwoNamingFlagWithAsciiStderr(
+        self,
+    ) -> None:
+        # Arrange
+        cases = [
+            (["--claude", ""], "--claude"),
+            (["--claude", "   "], "--claude"),
+            (["--antigravity", "", "--brain-dir", "/tmp/brain"], "--antigravity"),
+            (["--antigravity", "/tmp/tx.jsonl", "--brain-dir", "   "], "--brain-dir"),
+        ]
+
+        # Act & Assert
+        for args, expected_flag in cases:
+            proc = _run_cli(args, as_module=True)
+            self.assertEqual(proc.returncode, 2)
+            self.assertEqual(proc.stdout, "")
+            self.assertIn(expected_flag, proc.stderr)
             self.assertTrue(_is_plain_ascii(proc.stderr))
 
     def test_CliModule_InvalidFormatValue_ExitsTwoWithAsciiStderr(self) -> None:
@@ -920,6 +944,22 @@ class TestCliErrorHandlingAndReadOnly(unittest.TestCase):
             self.assertIn(expected_path_text, proc.stderr)
             self.assertTrue(_is_plain_ascii(proc.stderr))
 
+    def test_CliModule_NonAsciiClaudePath_ExitsTwoWithEscapedAsciiStderr(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            non_ascii_dir = Path(tmp_dir) / "caf\u00e9"
+
+            # Act
+            proc = _run_cli(["--claude", str(non_ascii_dir)], as_module=True)
+
+            # Assert
+            self.assertEqual(proc.returncode, 2)
+            self.assertEqual(proc.stdout, "")
+            self.assertTrue(proc.stderr.isascii())
+            self.assertIn("caf?", proc.stderr)
+
     def test_CliModule_MissingAntigravityTranscript_ExitsTwoWithPathOnStderr(
         self,
     ) -> None:
@@ -944,6 +984,22 @@ class TestCliErrorHandlingAndReadOnly(unittest.TestCase):
             self.assertEqual(proc.stdout, expected_stdout)
             self.assertIn(expected_path_text, proc.stderr)
             self.assertTrue(_is_plain_ascii(proc.stderr))
+
+    def test_CliModule_NonAsciiClaudePath_ExitsTwoWithEscapedAsciiStderr(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            non_ascii_dir = Path(tmp_dir) / "caf\u00e9"
+
+            # Act
+            proc = _run_cli(["--claude", str(non_ascii_dir)], as_module=True)
+
+            # Assert
+            self.assertEqual(proc.returncode, 2)
+            self.assertEqual(proc.stdout, "")
+            self.assertTrue(proc.stderr.isascii())
+            self.assertIn("caf?", proc.stderr)
 
     def test_CliModule_TruncatedJsonlStrict_ExitsTwoWithDiagnosticAndLeavesFilesUnchanged(
         self,
@@ -1038,27 +1094,67 @@ class TestCliMissingChildAndProgrammaticMain(unittest.TestCase):
 
             # Assert
             self.assertEqual(proc.returncode, expected_exit, proc.stderr)
+            self.assertIn("warning: ", proc.stderr)
             self.assertIn(expected_missing_id, proc.stderr)
             self.assertTrue(_is_plain_ascii(proc.stderr))
             record = json.loads(proc.stdout.strip())
             self.assertIn(expected_missing_id, record["missing_child_transcripts"])
 
-    def test_BuildParser_DefaultInvocation_ReturnsArgumentParser(self) -> None:
+    def test_BuildParser_DefaultInvocation_DefinesExpectedCliFlags(self) -> None:
         # Arrange
-        expected_type = argparse.ArgumentParser
-
-        # Act
         parser = build_parser()
 
+        # Act
+        claude_args = parser.parse_args(
+            ["--claude", "session-dir", "--story", "101", "--format", "csv", "--recover"]
+        )
+        ag_args = parser.parse_args(
+            [
+                "--antigravity",
+                "tx.jsonl",
+                "--brain-dir",
+                "brain",
+                "--start-step",
+                "1",
+                "--end-step",
+                "5",
+                "--format",
+                "table",
+            ]
+        )
+
         # Assert
-        self.assertIsInstance(parser, expected_type)
+        self.assertIsInstance(parser, argparse.ArgumentParser)
+        self.assertEqual(claude_args.claude, "session-dir")
+        self.assertEqual(claude_args.story, "101")
+        self.assertEqual(claude_args.output_format, "csv")
+        self.assertTrue(claude_args.recover)
+        self.assertEqual(ag_args.antigravity, "tx.jsonl")
+        self.assertEqual(ag_args.brain_dir, "brain")
+        self.assertEqual(ag_args.start_step, 1)
+        self.assertEqual(ag_args.end_step, 5)
+        self.assertEqual(ag_args.output_format, "table")
+
+    def test_Main_HelpFlag_ReturnsZeroInt(self) -> None:
+        # Arrange
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+
+        # Act
+        with redirect_stdout(stdout_buf), redirect_stderr(stderr_buf):
+            rc = main(["--help"])
+
+        # Assert
+        self.assertIs(type(rc), int)
+        self.assertEqual(rc, 0)
+        self.assertIn("--claude", stdout_buf.getvalue())
 
     def test_Main_ValidClaudeSession_ReturnsZeroIntAndEmitsJsonl(self) -> None:
         # Arrange
         with tempfile.TemporaryDirectory() as tmp_dir:
             session_dir = _build_claude_fixture(Path(tmp_dir))
             expected_code = 0
-            expected_story_id = "737"
+            expected_story_id = "101"
             stdout_buf = io.StringIO()
             stderr_buf = io.StringIO()
 
@@ -1092,6 +1188,29 @@ class TestCliMissingChildAndProgrammaticMain(unittest.TestCase):
             self.assertEqual(rc, expected_code)
             self.assertIn(expected_path_text, stderr_buf.getvalue())
             self.assertTrue(_is_plain_ascii(stderr_buf.getvalue()))
+
+    def test_Main_NonAsciiInputErrorFromAdapter_EscapesStderrToPlainAscii(
+        self,
+    ) -> None:
+        # Arrange
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+
+        # Act
+        with (
+            mock.patch(
+                "tools.story_cost.story_cost.collect_claude",
+                side_effect=InputError("Unreadable caf\u00e9"),
+            ),
+            redirect_stdout(stdout_buf),
+            redirect_stderr(stderr_buf),
+        ):
+            rc = main(["--claude", "session-dir"])
+
+        # Assert
+        self.assertEqual(rc, 2)
+        self.assertTrue(stderr_buf.getvalue().isascii())
+        self.assertIn("caf?", stderr_buf.getvalue())
 
 
 if __name__ == "__main__":

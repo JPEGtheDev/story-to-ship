@@ -5,12 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tools.story_cost.schema import MalformedDiagnostic
-
-
-def _to_ascii(value: object) -> str:
-    """Convert any value to a plain-ASCII string."""
-    return str(value).encode("ascii", "replace").decode("ascii")
+from tools.story_cost.schema import MalformedDiagnostic, to_ascii
 
 
 class InputError(Exception):
@@ -63,21 +58,28 @@ def classify_json_error(
         return "decode_error"
     if is_last_nonblank and isinstance(exc, json.JSONDecodeError):
         stripped = raw_line.strip()
-        if _has_unbalanced_delimiters(stripped) or exc.pos >= len(raw_line.rstrip()):
+        if _has_unbalanced_delimiters(stripped) or exc.pos >= len(
+            raw_line.rstrip(" \t\r\n")
+        ):
             return "eof_truncation"
     return "syntax_error"
 
 
 def _validate_readable_file(path: Path) -> str:
-    """Validate path exists and is not a directory, returning str(path)."""
-    path_str = str(path)
-    if not path.exists():
-        raise InputError(f"Input file does not exist: {_to_ascii(path_str)}")
-    if path.is_dir():
+    """Validate path exists and is not a directory, returning to_ascii(path)."""
+    path_ascii = to_ascii(path)
+    try:
+        exists = path.exists()
+        is_dir = path.is_dir() if exists else False
+    except OSError as exc:
         raise InputError(
-            f"Input path is a directory, expected file: {_to_ascii(path_str)}"
-        )
-    return path_str
+            f"Unable to access input file {path_ascii}: {to_ascii(exc)}"
+        ) from exc
+    if not exists:
+        raise InputError(f"Input file does not exist: {path_ascii}")
+    if is_dir:
+        raise InputError(f"Input path is a directory, expected file: {path_ascii}")
+    return path_ascii
 
 
 def _parse_jsonl_line(
@@ -85,15 +87,15 @@ def _parse_jsonl_line(
     is_last_nonblank: bool,
 ) -> tuple[dict[str, object] | None, tuple[str, str] | None]:
     """Decode and parse one JSONL line into (record, (kind, error))."""
+    if not raw_bytes.strip():
+        return None, None
     raw_text = ""
     try:
         raw_text = raw_bytes.decode("utf-8").rstrip("\r\n")
-        if not raw_text.strip():
-            return None, None
         value = json.loads(raw_text)
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         kind = classify_json_error(raw_text, is_last_nonblank, exc)
-        return None, (kind, _to_ascii(exc))
+        return None, (kind, to_ascii(exc))
 
     if not isinstance(value, dict):
         return None, ("non_object", f"Expected JSON object, got {type(value).__name__}")
@@ -101,27 +103,25 @@ def _parse_jsonl_line(
     return value, None
 
 
-def _read_jsonl_lines(path: Path, path_str: str) -> tuple[list[bytes], int]:
+def _read_jsonl_lines(path: Path, path_ascii: str) -> tuple[list[bytes], int]:
     """Read raw JSONL lines and return (lines, 1-based last non-blank line number)."""
     try:
         with path.open("rb") as handle:
             raw_lines = handle.readlines()
     except OSError as exc:
         raise InputError(
-            f"Unable to read input file {_to_ascii(path_str)}: {_to_ascii(exc)}"
+            f"Unable to read input file {path_ascii}: {to_ascii(exc)}"
         ) from exc
 
     if not raw_lines:
-        raise InputError(f"Input file is empty: {_to_ascii(path_str)}")
+        raise InputError(f"Input file is empty: {path_ascii}")
 
     last_nonblank_line = max(
         (line_no for line_no, line in enumerate(raw_lines, start=1) if line.strip()),
         default=0,
     )
     if last_nonblank_line == 0:
-        raise InputError(
-            f"Input file contains only whitespace: {_to_ascii(path_str)}"
-        )
+        raise InputError(f"Input file contains only whitespace: {path_ascii}")
 
     return raw_lines, last_nonblank_line
 
@@ -132,8 +132,8 @@ def read_jsonl(
 ) -> tuple[list[dict[str, object]], list[MalformedDiagnostic]]:
     """Read a JSONL file into object dictionaries and optional diagnostics."""
     path = Path(path)
-    path_str = _validate_readable_file(path)
-    raw_lines, last_nonblank_line = _read_jsonl_lines(path, path_str)
+    path_ascii = _validate_readable_file(path)
+    raw_lines, last_nonblank_line = _read_jsonl_lines(path, path_ascii)
 
     records: list[dict[str, object]] = []
     diagnostics: list[MalformedDiagnostic] = []
@@ -147,10 +147,10 @@ def read_jsonl(
                 records.append(record)
             continue
         kind, error = error_info
-        diag = MalformedDiagnostic(path=path_str, line=line_no, kind=kind, error=error)
+        diag = MalformedDiagnostic(path=path_ascii, line=line_no, kind=kind, error=error)
         if not recover:
             raise InputError(
-                f"Malformed JSONL in {_to_ascii(path_str)} line {line_no} "
+                f"Malformed JSONL in {path_ascii} line {line_no} "
                 f"({diag.kind}): {diag.error}",
                 diagnostic=diag,
             )
@@ -158,7 +158,7 @@ def read_jsonl(
 
     if recover and not records:
         raise InputError(
-            f"No valid JSON objects found in {_to_ascii(path_str)} "
+            f"No valid JSON objects found in {path_ascii} "
             f"({len(diagnostics)} malformed lines)",
             diagnostic=diagnostics[0] if diagnostics else None,
         )
@@ -169,7 +169,7 @@ def read_jsonl(
 def read_json_object(path: Path) -> dict[str, object]:
     """Read a JSON file expected to contain a single JSON object."""
     path = Path(path)
-    path_str = _validate_readable_file(path)
+    path_ascii = _validate_readable_file(path)
 
     try:
         raw_bytes = path.read_bytes()
@@ -177,13 +177,12 @@ def read_json_object(path: Path) -> dict[str, object]:
         value = json.loads(text)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise InputError(
-            f"Invalid JSON object file {_to_ascii(path_str)}: {_to_ascii(exc)}"
+            f"Invalid JSON object file {path_ascii}: {to_ascii(exc)}"
         ) from exc
 
     if not isinstance(value, dict):
         raise InputError(
-            f"Expected JSON object in {_to_ascii(path_str)}, "
-            f"got {type(value).__name__}"
+            f"Expected JSON object in {path_ascii}, got {type(value).__name__}"
         )
 
     return value

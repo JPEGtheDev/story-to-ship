@@ -51,7 +51,7 @@ def _normalize_verdict_counts(counts: dict[str, int]) -> dict[str, int]:
     return {kind: int(counts.get(kind, 0)) for kind in VERDICT_KINDS}
 
 
-def _to_ascii(value: object) -> str:
+def to_ascii(value: object) -> str:
     """Convert any value to a plain-ASCII string."""
     return str(value).encode("ascii", "replace").decode("ascii")
 
@@ -230,7 +230,7 @@ def format_csv(rows: list[StoryMetrics]) -> str:
     verdict_col_to_kind = dict(_VERDICT_CSV_MAP)
     for row in rows:
         data = row.to_dict()
-        verdict_counts = _normalize_verdict_counts(row.verdict_counts)
+        verdict_counts = data["verdict_counts"]
         csv_row: list[object] = []
         for col in CSV_COLUMNS:
             if col in ("runner_ids", "missing_child_transcripts"):
@@ -263,9 +263,9 @@ def format_table(rows: list[StoryMetrics]) -> str:
     for row in rows:
         table_rows.append(
             (
-                _to_ascii(row.story_id),
-                _to_ascii(row.harness),
-                _to_ascii(row.mode),
+                to_ascii(row.story_id),
+                to_ascii(row.harness),
+                to_ascii(row.mode),
                 str(row.runners),
                 str(row.child_dispatches),
                 str(row.total_input_tokens),

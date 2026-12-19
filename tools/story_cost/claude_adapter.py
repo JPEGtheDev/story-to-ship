@@ -17,6 +17,7 @@ from tools.story_cost.schema import (
     VerdictEvent,
     parse_reasoning_effort,
     safe_pct,
+    to_ascii,
 )
 
 MAX_HOPS: int = 10
@@ -45,11 +46,6 @@ _FIX_KEYWORD_RE = re.compile(
     r"(?i)\b(?:fix|fixes|fixed|fixing|round\d*|rework|s2fix)\b"
 )
 _ANCHORED_VERDICT_RE = re.compile(r"^\s*(?:VERDICT|STATUS)\s*:\s*(.+?)\s*$")
-
-
-def _to_ascii(value: object) -> str:
-    """Convert any value to a plain-ASCII string."""
-    return str(value).encode("ascii", "replace").decode("ascii")
 
 
 def _as_int(value: object) -> int:
@@ -456,10 +452,10 @@ def _discover_session_files(
 ]:
     """Scan session_dir (or session_dir/subagents) for agent meta and jsonl files."""
     if not session_dir.exists():
-        raise InputError(f"Session directory does not exist: {_to_ascii(session_dir)}")
+        raise InputError(f"Session directory does not exist: {to_ascii(session_dir)}")
     if not session_dir.is_dir():
         raise InputError(
-            f"Session path is not a directory: {_to_ascii(session_dir)}"
+            f"Session path is not a directory: {to_ascii(session_dir)}"
         )
 
     subagents_dir = session_dir / "subagents"
@@ -481,16 +477,16 @@ def _discover_session_files(
                 if not recover:
                     raise
                 diag = MalformedDiagnostic(
-                    path=str(entry),
+                    path=to_ascii(entry),
                     line=1,
                     kind="meta_error",
-                    error=_to_ascii(exc.message),
+                    error=to_ascii(exc.message),
                 )
                 meta_diagnostics.append(diag)
                 if warnings is not None:
                     warnings.append(
-                        f"Skipping malformed meta file {_to_ascii(entry)}: "
-                        f"{_to_ascii(exc.message)}"
+                        f"Skipping malformed meta file {to_ascii(entry)}: "
+                        f"{to_ascii(exc.message)}"
                     )
         elif name.endswith(_TRANSCRIPT_SUFFIX):
             agent_id = name[len(_AGENT_PREFIX) : -len(_TRANSCRIPT_SUFFIX)]
@@ -498,7 +494,7 @@ def _discover_session_files(
 
     if not metas:
         raise InputError(
-            f"No valid agent-*.meta.json files found in {_to_ascii(root)}",
+            f"No valid agent-*.meta.json files found in {to_ascii(root)}",
             diagnostic=meta_diagnostics[0] if meta_diagnostics else None,
         )
 
@@ -540,7 +536,7 @@ def _load_agent_transcript(
     if transcript_path is None:
         if warnings is not None:
             warnings.append(
-                f"Missing transcript for agent {_to_ascii(agent_id)}; "
+                f"Missing transcript for agent {to_ascii(agent_id)}; "
                 "counting dispatch with 0 tokens."
             )
         return _ParsedTranscript(primary_model=fallback_model), True

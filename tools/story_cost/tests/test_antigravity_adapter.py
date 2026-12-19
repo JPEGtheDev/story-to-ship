@@ -180,7 +180,7 @@ class TestAntigravityDirectAndHierarchy(unittest.TestCase):
                 _child_transcript_path(brain_dir, root_id),
                 [
                     _user_input(
-                        "Implement story 737",
+                        "Implement story 101",
                         step_index=1,
                         source="USER_EXPLICIT",
                         created_at="2026-12-19T10:00:00Z",
@@ -268,7 +268,7 @@ class TestAntigravityDirectAndHierarchy(unittest.TestCase):
                 ],
             )
 
-            expected_story_id = "737"
+            expected_story_id = "101"
             expected_harness = "antigravity"
             expected_mode = "direct"
             expected_runners = 1
@@ -390,7 +390,7 @@ class TestAntigravityDirectAndHierarchy(unittest.TestCase):
                         tool_calls=[
                             _invoke_subagent_call(
                                 type_name="story-coordinator",
-                                role="Story 737 Coordinator",
+                                role="Story 101 Coordinator",
                             )
                         ],
                     ),
@@ -436,7 +436,7 @@ class TestAntigravityDirectAndHierarchy(unittest.TestCase):
             expected_dispatches = 2
 
             # Act
-            rows = collect_antigravity(root_path, brain_dir, story_id="737")
+            rows = collect_antigravity(root_path, brain_dir, story_id="101")
 
             # Assert
             self.assertEqual(len(rows), 1)
@@ -547,7 +547,7 @@ class TestAntigravitySlicingAndStoryId(unittest.TestCase):
                 ],
             )
 
-            expected_story_id = "731"
+            expected_story_id = "102"
             expected_dispatches = 1
             expected_model_calls = 2
             expected_total_input = 1000
@@ -595,7 +595,7 @@ class TestAntigravitySlicingAndStoryId(unittest.TestCase):
                 collect_antigravity(
                     root_path,
                     brain_dir,
-                    story_id="731",
+                    story_id="102",
                     start_step=50,
                     end_step=60,
                 )
@@ -709,23 +709,33 @@ class TestAntigravitySlicingAndStoryId(unittest.TestCase):
                 _child_transcript_path(brain_dir, "root-full-story"),
                 [
                     _user_input(
-                        f"Please ship {'#'}737 today.",
+                        f"Please ship {'#'}101 today.",
                         step_index=1,
                         source="USER_EXPLICIT",
                     ),
                     _user_input(
-                        "Check story 737 acceptance criteria.",
+                        "Check story 101 acceptance criteria.",
                         step_index=2,
                         source="USER_EXPLICIT",
                     ),
                     _user_input(
-                        "Check story 999 instead.",
+                        "Ignore history 101 and earlier notes.",
                         step_index=3,
                         source="USER_EXPLICIT",
                     ),
                     _user_input(
-                        f"System message mentioning {'#'}737",
+                        f"Ignore foo{'#'}101 token.",
                         step_index=4,
+                        source="USER_EXPLICIT",
+                    ),
+                    _user_input(
+                        "Check story 999 instead.",
+                        step_index=5,
+                        source="USER_EXPLICIT",
+                    ),
+                    _user_input(
+                        f"System message mentioning {'#'}101",
+                        step_index=6,
                         source="USER_IMPLICIT",
                     ),
                     _planner_response(
@@ -733,14 +743,14 @@ class TestAntigravitySlicingAndStoryId(unittest.TestCase):
                         input_tokens=100,
                         cache_read_tokens=0,
                         output_tokens=10,
-                        step_index=5,
+                        step_index=7,
                     ),
                 ],
             )
             expected_owner_turns = 2
 
             # Act
-            rows = collect_antigravity(root_path, brain_dir, story_id="737")
+            rows = collect_antigravity(root_path, brain_dir, story_id="101")
 
             # Assert
             self.assertEqual(len(rows), 1)
@@ -977,7 +987,7 @@ class TestAntigravityVerdictsAndRework(unittest.TestCase):
             ]
 
             # Act
-            rows = collect_antigravity(root_path, brain_dir, story_id="737")
+            rows = collect_antigravity(root_path, brain_dir, story_id="101")
 
             # Assert
             self.assertEqual(len(rows), 1)
@@ -988,6 +998,64 @@ class TestAntigravityVerdictsAndRework(unittest.TestCase):
             self.assertEqual(row.verdict_events, expected_events)
             self.assertEqual(row.fix_implementer_dispatches, expected_fix_dispatches)
             self.assertEqual(row.rework_token_share_pct, expected_rework_share)
+
+    def test_CollectAntigravity_NonFixReviewerWithImplementerRoleAndApproveSendMessage_ExcludesFixAndBlocksFallthrough(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            brain_dir = Path(tmp_dir) / "brain"
+            root_id = "root-nonfix"
+            rev_id = "rev-approve"
+
+            root_path = _write_jsonl(
+                _child_transcript_path(brain_dir, root_id),
+                [
+                    _planner_response(
+                        model="gemini-4-pro",
+                        input_tokens=200,
+                        cache_read_tokens=0,
+                        output_tokens=20,
+                        step_index=1,
+                        tool_calls=[
+                            _invoke_subagent_call(
+                                type_name="code-quality-reviewer",
+                                role="Fix round 1 review of implementer",
+                            )
+                        ],
+                    ),
+                    _generic_subagent_result(rev_id, step_index=2),
+                ],
+            )
+            _write_jsonl(
+                _child_transcript_path(brain_dir, rev_id),
+                [
+                    _planner_response(
+                        model="gemini-4-flash",
+                        input_tokens=500,
+                        cache_read_tokens=0,
+                        output_tokens=30,
+                        step_index=1,
+                        tool_calls=[
+                            _send_message_call(
+                                recipient=root_id,
+                                message="VERDICT: APPROVE",
+                            )
+                        ],
+                        content="STATUS: BLOCKED\nShould not fall through after send_message VERDICT: APPROVE",
+                    )
+                ],
+            )
+
+            # Act
+            rows = collect_antigravity(root_path, brain_dir, story_id="101")
+
+            # Assert
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0].fix_implementer_dispatches, 0)
+            self.assertEqual(rows[0].rework_token_share_pct, 0.0)
+            self.assertEqual(rows[0].not_pass_verdicts, 0)
+            self.assertEqual(rows[0].verdict_events, [])
 
     def test_CollectAntigravity_ZeroInputTokens_GuardsPercentageDivisionsWithZero(
         self,
@@ -1090,7 +1158,7 @@ class TestAntigravityCyclesAndMissingChildren(unittest.TestCase):
             expected_model_calls = 3
 
             # Act
-            rows = collect_antigravity(root_path, brain_dir, story_id="737")
+            rows = collect_antigravity(root_path, brain_dir, story_id="101")
 
             # Assert
             self.assertEqual(len(rows), 1)
@@ -1139,15 +1207,14 @@ class TestAntigravityCyclesAndMissingChildren(unittest.TestCase):
                     )
                 _write_jsonl(_child_transcript_path(brain_dir, conv_id), records)
 
-            max_allowed_tokens = (MAX_HOPS + 1) * 100
+            expected_tokens = (MAX_HOPS + 1) * 100
 
             # Act
-            rows = collect_antigravity(root_path, brain_dir, story_id="737")
+            rows = collect_antigravity(root_path, brain_dir, story_id="101")
 
             # Assert
             self.assertEqual(len(rows), 1)
-            self.assertGreaterEqual(rows[0].total_input_tokens, 300)
-            self.assertLessEqual(rows[0].total_input_tokens, max_allowed_tokens)
+            self.assertEqual(rows[0].total_input_tokens, expected_tokens)
             self.assertEqual(rows[0].not_pass_verdicts, 0)
 
     def test_CollectAntigravity_MissingChildTranscriptAndUnpairedInvoke_DegradesGracefullyWithWarnings(
@@ -1199,7 +1266,7 @@ class TestAntigravityCyclesAndMissingChildren(unittest.TestCase):
             rows = collect_antigravity(
                 root_path,
                 brain_dir,
-                story_id="737",
+                story_id="101",
                 warnings=warnings,
             )
 
@@ -1214,6 +1281,113 @@ class TestAntigravityCyclesAndMissingChildren(unittest.TestCase):
             self.assertTrue(combined_warnings.isascii())
             self.assertIn(missing_uuid, combined_warnings)
             self.assertIn("unpaired:7", combined_warnings)
+
+    def test_CollectAntigravity_PathTraversalConvId_RejectsWithoutOpeningOutsideFile(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            base = Path(tmp_dir)
+            brain_dir = base / "brain"
+            outside_tx = _child_transcript_path(base, "outside")
+            _write_jsonl(
+                outside_tx,
+                [
+                    _planner_response(
+                        model="gemini-4-pro",
+                        input_tokens=99999,
+                        cache_read_tokens=0,
+                        output_tokens=999,
+                        step_index=1,
+                    )
+                ],
+            )
+            root_path = _write_jsonl(
+                _child_transcript_path(brain_dir, "root-traversal"),
+                [
+                    _planner_response(
+                        model="gemini-4-pro",
+                        input_tokens=150,
+                        cache_read_tokens=50,
+                        output_tokens=20,
+                        step_index=1,
+                        tool_calls=[
+                            _invoke_subagent_call(
+                                type_name="research",
+                                role="Traversal attempt",
+                            )
+                        ],
+                    ),
+                    _generic_subagent_result("../outside", step_index=2),
+                ],
+            )
+            warnings: list[str] = []
+
+            # Act
+            rows = collect_antigravity(
+                root_path,
+                brain_dir,
+                story_id="101",
+                warnings=warnings,
+            )
+
+            # Assert
+            self.assertEqual(len(rows), 1)
+            row = rows[0]
+            self.assertEqual(row.total_input_tokens, 200)
+            self.assertEqual(row.missing_child_transcripts, ["../outside"])
+            self.assertEqual(len(warnings), 1)
+            self.assertIn("../outside", warnings[0])
+
+    def test_CollectAntigravity_InvalidBoolOrNegativeTokenFields_RaisesInputError(
+        self,
+    ) -> None:
+        # Arrange
+        bad_records = [
+            {
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "status": "DONE",
+                "model": "gemini-4-pro",
+                "input_tokens": True,
+                "cache_read_tokens": 0,
+                "output_tokens": 10,
+                "step_index": 1,
+            },
+            {
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "status": "DONE",
+                "model": "gemini-4-pro",
+                "input_tokens": 10,
+                "cache_read_tokens": "bad",
+                "output_tokens": 10,
+                "step_index": 1,
+            },
+            {
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "status": "DONE",
+                "model": "gemini-4-pro",
+                "input_tokens": 10,
+                "cache_read_tokens": 0,
+                "output_tokens": -1,
+                "step_index": 1,
+            },
+        ]
+        for idx, bad_rec in enumerate(bad_records):
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                brain_dir = Path(tmp_dir) / "brain"
+                root_path = _write_jsonl(
+                    _child_transcript_path(brain_dir, f"root-bad-tok-{idx}"),
+                    [bad_rec],
+                )
+
+                # Act & Assert
+                with self.assertRaises(InputError) as ctx:
+                    collect_antigravity(root_path, brain_dir)
+                self.assertTrue(ctx.exception.message.isascii())
+                self.assertIn(str(root_path), ctx.exception.message)
 
 
 class TestAntigravityErrorsAndRecovery(unittest.TestCase):

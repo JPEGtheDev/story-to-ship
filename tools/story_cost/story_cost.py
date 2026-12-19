@@ -21,6 +21,7 @@ from tools.story_cost.schema import (  # noqa: E402
     format_csv,
     format_jsonl,
     format_table,
+    to_ascii,
 )
 
 _FORMATTERS: dict[str, Callable[[list[StoryMetrics]], str]] = {
@@ -30,19 +31,16 @@ _FORMATTERS: dict[str, Callable[[list[StoryMetrics]], str]] = {
 }
 
 
-def _to_ascii(value: object) -> str:
-    """Convert any value to a plain-ASCII string."""
-    return str(value).encode("ascii", "replace").decode("ascii")
-
-
 def _write_stderr(message: object) -> None:
     """Write a single plain-ASCII line to stderr."""
-    sys.stderr.write(f"{_to_ascii(message)}\n")
+    sys.stderr.write(f"{to_ascii(message)}\n")
 
 
 def _validate_args(args: argparse.Namespace) -> str | None:
     """Return a plain-ASCII diagnostic when CLI flag combinations are invalid."""
     if args.claude is not None:
+        if not args.claude.strip():
+            return "--claude path must not be empty."
         if args.brain_dir is not None:
             return "--brain-dir is only valid with --antigravity, not --claude."
         if args.start_step is not None or args.end_step is not None:
@@ -52,8 +50,12 @@ def _validate_args(args: argparse.Namespace) -> str | None:
             )
         return None
 
+    if not args.antigravity.strip():
+        return "--antigravity path must not be empty."
     if args.brain_dir is None:
         return "--brain-dir is required when --antigravity is specified."
+    if not args.brain_dir.strip():
+        return "--brain-dir path must not be empty."
     if (
         args.start_step is not None
         and args.end_step is not None
@@ -111,7 +113,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--format",
         dest="output_format",
-        choices=("jsonl", "csv", "table"),
+        choices=tuple(_FORMATTERS),
         default="jsonl",
         help="Output format: jsonl (default), csv, or table.",
     )
@@ -129,7 +131,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         args = parser.parse_args(None if argv is None else list(argv))
     except SystemExit as exc:
-        return exc.code if isinstance(exc.code, int) else 2
+        if exc.code is None:
+            return 0
+        if isinstance(exc.code, int) and not isinstance(exc.code, bool):
+            return exc.code
+        return 2
 
     validation_error = _validate_args(args)
     if validation_error is not None:

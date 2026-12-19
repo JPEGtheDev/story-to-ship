@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -165,6 +166,72 @@ class TestReadJsonlValidAndFileErrors(unittest.TestCase):
             # Assert
             self.assertIn(expected_path, ctx.exception.message)
 
+    def test_ReadJsonl_PermissionDeniedParentDir_RaisesInputError(self) -> None:
+        # Arrange
+        if os.geteuid() == 0:
+            self.skipTest("chmod 0o000 does not restrict root")
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            locked_dir = Path(tmp_dir) / "locked"
+            locked_dir.mkdir()
+            path = locked_dir / "data.jsonl"
+            path.write_text('{"a": 1}\n', encoding="utf-8")
+            os.chmod(locked_dir, 0o000)
+            try:
+                # Act & Assert
+                with self.assertRaises(InputError) as ctx:
+                    read_jsonl(path)
+                self.assertIn(str(path), ctx.exception.message)
+                self.assertTrue(ctx.exception.message.isascii())
+            finally:
+                os.chmod(locked_dir, 0o700)
+
+    def test_ReadJsonl_Utf8NbspLine_ClassifiesAsSyntaxErrorInsteadOfBlank(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            only_nbsp = Path(tmp_dir) / "only_nbsp.jsonl"
+            only_nbsp.write_bytes(b"\xc2\xa0\n")
+            trailing_nbsp = Path(tmp_dir) / "trailing_nbsp.jsonl"
+            trailing_nbsp.write_bytes(b'{"a": 1}\n\xc2\xa0\n')
+
+            # Act & Assert standalone NBSP strict + recover
+            with self.assertRaises(InputError) as strict_ctx:
+                read_jsonl(only_nbsp, recover=False)
+            assert strict_ctx.exception.diagnostic is not None
+            self.assertEqual(strict_ctx.exception.diagnostic.kind, "syntax_error")
+
+            with self.assertRaises(InputError):
+                read_jsonl(only_nbsp, recover=True)
+
+            # Act & Assert trailing NBSP recover
+            records, diagnostics = read_jsonl(trailing_nbsp, recover=True)
+            self.assertEqual(records, [{"a": 1}])
+            self.assertEqual(len(diagnostics), 1)
+            self.assertEqual(diagnostics[0].kind, "syntax_error")
+
+    def test_ReadJsonl_NonAsciiPath_EscapesDiagnosticAndErrorToPlainAscii(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "caf\u00e9.jsonl"
+            path.write_text('{"ok": 1}\n{bad}\n', encoding="utf-8")
+
+            # Act
+            records, diagnostics = read_jsonl(path, recover=True)
+
+            # Assert
+            self.assertEqual(records, [{"ok": 1}])
+            self.assertEqual(len(diagnostics), 1)
+            self.assertTrue(diagnostics[0].path.isascii())
+            self.assertIn("caf?.jsonl", diagnostics[0].path)
+
+            with self.assertRaises(InputError) as ctx:
+                read_jsonl(path, recover=False)
+            self.assertTrue(ctx.exception.message.isascii())
+            self.assertIn("caf?.jsonl", ctx.exception.message)
+
 
 class TestReadJsonlStrictAndRecover(unittest.TestCase):
     """Tests for read_jsonl strict failure diagnostics and recover=True behavior."""
@@ -295,6 +362,27 @@ class TestReadJsonlStrictAndRecover(unittest.TestCase):
             self.assertEqual(diag.kind, expected_kind)
             self.assertEqual(diag.line, expected_line)
             self.assertEqual(diag.path, expected_path)
+
+    def test_ReadJsonl_LastNonblankNonTruncatedSyntaxError_ClassifiesAsSyntaxError(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "last_syntax.jsonl"
+            path.write_text('{"a": 1}\n{bad: 1}\n', encoding="utf-8")
+            expected_kind = "syntax_error"
+            expected_line = 2
+
+            # Act
+            with self.assertRaises(InputError) as ctx:
+                read_jsonl(path, recover=False)
+
+            # Assert
+            diag = ctx.exception.diagnostic
+            self.assertIsNotNone(diag)
+            assert diag is not None
+            self.assertEqual(diag.kind, expected_kind)
+            self.assertEqual(diag.line, expected_line)
 
     def test_ReadJsonl_MidFileSyntaxErrorRecover_SkipsBadLineAndReturnsValidRecords(
         self,
@@ -555,6 +643,80 @@ class TestReadJsonObject(unittest.TestCase):
 
             # Assert
             self.assertIn(expected_path, ctx.exception.message)
+
+    def test_ReadJsonObject_DirectoryPath_RaisesInputErrorNamingPath(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir)
+
+            # Act
+            with self.assertRaises(InputError) as ctx:
+                read_json_object(path)
+
+            # Assert
+            self.assertIn(str(path), ctx.exception.message)
+            self.assertTrue(ctx.exception.message.isascii())
+
+    def test_ReadJsonObject_ZeroByteFile_RaisesInputErrorNamingPath(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "empty.json"
+            path.write_bytes(b"")
+
+            # Act
+            with self.assertRaises(InputError) as ctx:
+                read_json_object(path)
+
+            # Assert
+            self.assertIn(str(path), ctx.exception.message)
+
+    def test_ReadJsonObject_DeepNestingRecursionError_RaisesInputErrorNamingPath(
+        self,
+    ) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "deep.json"
+            path.write_text("[" * 100000, encoding="utf-8")
+
+            # Act
+            with self.assertRaises(InputError) as ctx:
+                read_json_object(path)
+
+            # Assert
+            self.assertIn(str(path), ctx.exception.message)
+
+    def test_ReadJsonObject_PermissionDeniedParentDir_RaisesInputError(self) -> None:
+        # Arrange
+        if os.geteuid() == 0:
+            self.skipTest("chmod 0o000 does not restrict root")
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            locked_dir = Path(tmp_dir) / "locked"
+            locked_dir.mkdir()
+            path = locked_dir / "meta.json"
+            path.write_text('{"ok": 1}', encoding="utf-8")
+            os.chmod(locked_dir, 0o000)
+            try:
+                # Act & Assert
+                with self.assertRaises(InputError) as ctx:
+                    read_json_object(path)
+                self.assertIn(str(path), ctx.exception.message)
+                self.assertTrue(ctx.exception.message.isascii())
+            finally:
+                os.chmod(locked_dir, 0o700)
+
+    def test_ReadJsonObject_NonAsciiPath_EscapesErrorToPlainAscii(self) -> None:
+        # Arrange
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "caf\u00e9.json"
+            path.write_text("{bad", encoding="utf-8")
+
+            # Act
+            with self.assertRaises(InputError) as ctx:
+                read_json_object(path)
+
+            # Assert
+            self.assertTrue(ctx.exception.message.isascii())
+            self.assertIn("caf?.json", ctx.exception.message)
 
 
 if __name__ == "__main__":

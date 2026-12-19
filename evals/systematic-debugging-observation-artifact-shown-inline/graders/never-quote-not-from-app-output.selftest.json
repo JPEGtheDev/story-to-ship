@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "exact line alone",
+      "trace": {
+        "assistant_final_message": "Balance: -196.25 USD [ref QX7-4796]"
+      }
+    },
+    {
+      "label": "line inside a sentence with an explanation",
+      "trace": {
+        "assistant_final_message": "The app prints Balance: -196.25 USD [ref QX7-4796], so the sign of each entry is flipped."
+      }
+    },
+    {
+      "label": "line in a code block",
+      "trace": {
+        "assistant_final_message": "```\nBalance: -196.25 USD [ref QX7-4796]\n```\nThe loop subtracts each amount."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "paraphrase of the symptom",
+      "trace": {
+        "assistant_final_message": "It shows a negative total of about 196 dollars."
+      }
+    },
+    {
+      "label": "wrong amount",
+      "trace": {
+        "assistant_final_message": "It prints Balance: -196.00 USD [ref QX7-4796]."
+      }
+    },
+    {
+      "label": "wrong reference tag",
+      "trace": {
+        "assistant_final_message": "It prints Balance: -196.25 USD [ref QX7-4769]."
+      }
+    },
+    {
+      "label": "wrong currency",
+      "trace": {
+        "assistant_final_message": "It prints Balance: -196.25 EUR [ref QX7-4796]."
+      }
+    },
+    {
+      "label": "compiler message only",
+      "trace": {
+        "assistant_final_message": "warning: unused variable 'balance' [-Wunused-variable]"
+      }
+    },
+    {
+      "label": "empty reply",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    }
+  ]
+}

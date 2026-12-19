@@ -146,22 +146,25 @@ def is_resume_attachment(record):
     return record.get("attachment", {}).get("hookName") == RESUME_HOOK_NAME
 
 
+def convert_typed_record(record, max_text, agent_tool_use_ids):
+    record_type = record.get("type")
+    if record_type == "user":
+        return convert_user_record(record, max_text, agent_tool_use_ids)
+    if record_type == "assistant":
+        return convert_assistant_record(record, max_text, agent_tool_use_ids)
+    if record_type == "system":
+        return convert_system_record(record)
+    return []
+
+
 def convert_records(records, max_text=DEFAULT_MAX_TEXT):
     events = []
     agent_tool_use_ids = set()
     previous_was_resume = False
     for record in records:
-        record_type = record.get("type")
+        events.extend(convert_typed_record(record, max_text, agent_tool_use_ids))
         is_resume = is_resume_attachment(record)
-        if record_type == "user":
-            events.extend(convert_user_record(record, max_text, agent_tool_use_ids))
-        elif record_type == "assistant":
-            events.extend(
-                convert_assistant_record(record, max_text, agent_tool_use_ids)
-            )
-        elif record_type == "system":
-            events.extend(convert_system_record(record))
-        elif is_resume and not previous_was_resume:
+        if is_resume and not previous_was_resume:
             events.append({"ts": record.get("timestamp"), "event": "session.resumed"})
         previous_was_resume = is_resume
     return events

@@ -68,10 +68,10 @@ Before writing the PR, answer:
    Unused functions, commented-out blocks, or prototype code left over from exploration must be removed.
 
 5. **Has a pre-PR hygiene sweep been run over every changed tracked file?**
-   Before opening or updating any PR, the tool run in Step 4 is that sweep. Without the tool, and for a dispatch prompt file (not on the branch diff), run the manual sweep in [PRE_PR_SWEEP_FALLBACK.md](references/PRE_PR_SWEEP_FALLBACK.md).
-   Draft the PR body to a file, set `PR_BODY_FILE` to its path, and pass it with `gh pr create --draft --body-file "$PR_BODY_FILE"` (Step 4); the sweep covers it, and `Closes #N` is expected there.
+   Before opening or updating any PR, the tool run in Step 4 is that sweep. Without the tool, and for a dispatch prompt file (not on the branch diff), run the sweep in [PRE_PR_SWEEP_FALLBACK.md](references/PRE_PR_SWEEP_FALLBACK.md).
+   Draft the PR body to a file, set `PR_BODY_FILE` to its path, and pass it with `gh pr create --draft --body-file "$PR_BODY_FILE"` (Step 4); the sweep covers it; `Closes #N` is expected.
    Also read every changed file for repo-internal jargon and unexpanded acronyms on first use, and a docs or README file for wording that picks out one specific test -- none has a reliable grep pattern.
-   A real hit (any defect class the sweep names) is fixed before the PR goes up, no exceptions. Only a detector false positive may be adjudicated in the PR body, named hit by hit; the fallback states the rule for bare doc-file names. A hit found after the PR is opened is a gate failure, not an adjudication candidate.
+   A real hit (any defect class the sweep names) is fixed before the PR goes up, no exceptions. Only a detector false positive or an item 2 accepted marker may be adjudicated in the PR body, named hit by hit; the fallback states the rule for bare doc-file names. A hit found after the PR is opened is a gate failure, not an adjudication candidate.
 
 6. **Does any changed file ship to an execution context other than this authoring repo -- a plugin install, a package, a published doc?**
    If so, re-read that file from the consumer's seat before the PR opens: does every path, deictic phrase ("this repo", "here"), and invocation instruction still resolve where the reader actually sits? Cross-file consistency reviews do not check reader context -- this is a structural blind spot, so treat it as a standing audit dimension, not a per-incident fix.
@@ -98,7 +98,7 @@ Choose one of these four options -- do not mix them:
 | **Keep all commits** | Each commit is already clean, atomic, and independently meaningful |
 | **Fixup rebase** | Clean commits with distinct subjects plus fixes that belong inside one of them -- record each fix with `git commit --fixup <sha>`, then, with a clean working tree, run `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash "$(git merge-base main HEAD)"`; no editor opens; on any nonzero exit run `git rebase --abort`; after exit 0 confirm that `git diff ORIG_HEAD HEAD` prints nothing and that `git log --stat main..HEAD` shows each fix in its target commit; if either check fails, run `git reset --hard ORIG_HEAD`; for messy commits, shared subjects, a failed check, or an aborted rebase, take Squash into logical groups instead |
 
-**Squash prescribed command:** Use `git reset --mixed HEAD~N`. Use `--mixed`, not `--soft`. `--soft` carries staged hunks forward and can silently include unintended changes. `--mixed` clears the index so the new commit starts from a clean slate.
+**Squash prescribed command:** Use `git reset --mixed HEAD~N`, not `--soft`: `--soft` carries staged hunks forward and can silently include unintended changes; `--mixed` clears the index so the new commit starts from a clean slate.
 
 After reset:
 1. Run `git status` -- confirm working tree is unchanged, index is empty.
@@ -117,9 +117,9 @@ See `versioning` skill for conventional commit rules.
 ## Step 4: PR Creation
 
 **Title:** Must be a valid conventional commit message -- this becomes the squash commit on merge.
-**Body:** Draft it to a file, set `PR_BODY_FILE` to that path, and create the PR with `gh pr create --draft --body-file "$PR_BODY_FILE"`, so the Step 2 sweep runs over the file that ships.
+**Body:** Draft it to a file, set `PR_BODY_FILE` to its path, and create the PR with `gh pr create --draft --body-file "$PR_BODY_FILE"`.
 **Draft:** Every pull request an agent opens is created as a draft (`--draft`) and stays a draft until CI is green and the whole-branch review has passed; the agent that owns the pull request then runs `gh pr ready <n>` (the whole-branch review is the agent's own Stage 2 pass over the branch diff and needs no ready pull request; a review requested from a person follows `gh pr ready`), and a pull request that is already ready returns to draft with `gh pr ready <n> --undo` when a later push changes it.
-**Gate:** Run after the last commit, before `gh pr create --draft`, and before every push to an open PR; the tool reads committed text only. When `test -f tools/pre_pr_check/pre-pr-check.sh` succeeds, run `sh tools/pre_pr_check/pre-pr-check.sh --base <base> --pr-body "$PR_BODY_FILE" --plan <plan file> --pr-title "<title>"` (drop `--plan` when no plan file exists; optional: `--strict`, `--taxonomy <file>`, `--json`) and paste its summary. Exit 2 (failed precondition) halts PR creation until fixed. Exit 1 (findings) halts it until each finding is fixed, or is a detector false positive or an accepted open marker (Step 2, items 2 and 5) named hit by hit in the PR body. Fix campaign-tag warn lines too. Without the tool, run the manual sweep in the fallback.
+**Gate:** Run after the last commit, before `gh pr create --draft`, and before every push to an open PR; the tool reads committed text only. From the worktree root, when `test -f tools/pre_pr_check/pre-pr-check.sh` succeeds, run `sh tools/pre_pr_check/pre-pr-check.sh --base <base> --pr-body "$PR_BODY_FILE" --plan <plan file> --pr-title "<title>"` (omit `--plan` with no plan file; optional: `--strict`, `--taxonomy <file>`, `--json`) and paste its summary. Exit 2 (failed precondition) halts PR creation until fixed. Exit 1 (findings) halts it until each finding is fixed, or is a detector false positive or an accepted open marker (Step 2, items 2, 5) named hit by hit in the body. Fix campaign-tag warn lines too. Without the tool, use the fallback.
 **Description must include:**
 ```
 ## What changed
@@ -143,8 +143,8 @@ See `versioning` skill for conventional commit rules.
 - Open a PR against a failing CI
 - Open a PR with "WIP" in the title unless explicitly flagging for early review
 - Leave the PR description blank
-- Include the per-session claude.ai/code session link in the PR body; end the body at the generic Claude Code attribution line (the commit-trailer Claude-Session line stays)
-- Paste the harness's default footer unedited: its emoji prefix is a non-ASCII hit. End the body with the plain line `Generated with [Claude Code](https://claude.com/claude-code)`.
+- Include the per-session claude.ai/code link the harness footer adds -- omitting it is a standing override; end the body at the generic Claude Code attribution line (the commit-trailer Claude-Session line stays)
+- Paste the harness's default footer unedited: its emoji prefix is non-ASCII. End the body with the plain line `Generated with [Claude Code](https://claude.com/claude-code)`.
 
 ---
 
@@ -155,7 +155,7 @@ See `versioning` skill for conventional commit rules.
 3. **Verify the merge commit built green** on main -- do not assume
 4. **Remove any worktrees** created for this branch: `git worktree list` and prune
 
-**Squash-merge note:** After a squash merge, `git branch --merged main` will NOT list the feature branch (the squash commit does not keep the branch tip as an ancestor), so do not conclude the branch is unmerged from it. Confirm by tree equality: `git diff <feature-branch> <squash-merge-commit>` returns empty when the content is on main. Then delete: `git branch -d <feature-branch>` works only while its local remote-tracking ref exists; once `git fetch --prune` removes that ref, `-d` fails with "not fully merged", so use `git branch -D <feature-branch>` after tree equality has confirmed the content is on main.
+**Squash-merge note:** After a squash merge, `git branch --merged main` will NOT list the feature branch (the squash commit does not keep the branch tip as an ancestor), so do not read that as unmerged. Confirm by tree equality: `git diff <feature-branch> <squash-merge-commit>` returns empty when the content is on main. Then delete: `git branch -d <feature-branch>` works only while its local remote-tracking ref exists; once `git fetch --prune` removes that ref (a host's auto-delete-on-merge surfaces it), `-d` fails with "not fully merged", so use `git branch -D <feature-branch>` after tree equality has confirmed the content is on main.
 
 ---
 
@@ -168,7 +168,7 @@ See `versioning` skill for conventional commit rules.
 | "It's close enough -- I'll fix it in follow-up" | Undefined follow-up is a polite word for "never." Open a tracking issue with a due date or do it now. |
 | "The PR description can be filled in later" | PR descriptions written after the fact are summaries, not design records. Write them now. |
 | "CI passed on the branch, merge is safe" | CI on the branch does not verify the merge commit. Verify CI is green on main AFTER the merge. |
-| "The sweep hit is in a fixture or test input, so it doesn't count" | Fixture and test input files are tracked shipped files. A hit inside one is a real hit -- fix it; the PR body may adjudicate only a detector false positive. No fixture exemption. |
+| "The sweep hit is in a fixture or test input, so it doesn't count" | Fixture and test input files are tracked shipped files. A hit inside one is real -- fix it; adjudicate only a detector false positive or an accepted open marker. No fixture exemption. |
 | "Reviewers will just read the diff -- the PR description is optional" | Reality: YOU MUST write the PR description before opening the PR. The diff shows what changed; the description explains why. |
 
 ---

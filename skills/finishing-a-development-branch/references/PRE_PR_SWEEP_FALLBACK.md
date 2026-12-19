@@ -4,7 +4,7 @@ Manual version of the pre-PR gate. Use it when the repository has no `tools/pre_
 
 ## Sweep over every changed file
 
-Before opening or updating any PR, run a repo-wide sweep over every file changed on the branch:
+Before opening or updating any PR, from the worktree root, run a repo-wide sweep over every file changed on the branch:
 ```
 for f in $(git diff --name-only main...HEAD); do
   [ -f "$f" ] || continue

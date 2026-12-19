@@ -1,6 +1,6 @@
 # Verification Command Forms
 
-The forms of verification command that cannot fail, and which of them a script checks.
+The forms of verification command that cannot fail, which of them a script checks, and the pass and fail inputs for a check on text not yet written.
 
 ## Scripted forms
 

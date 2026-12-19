@@ -6,11 +6,16 @@ Use this file when `tools/dispatch_preflight/dispatch-preflight.sh` is absent fr
 
 That prompt file passed the pre-PR hygiene sweep of the `finishing-a-development-branch` skill plus one more grep for spelled-out issue references (`\b[Ii]ssues?[ ]+#?[0-9]+\b`), and the sweep output (or "0 hits") is pasted in the dispatch turn.
 
-The two greps that the sweep adds over the prompt file, each of which prints nothing and exits 1 when the file is clean:
+The whole manual sweep, run over the prompt file; each grep prints nothing and exits 1 when the file is clean. In order, the greps find planning labels (a letter plus digits), issue-number tags, spelled-out issue references, non-ASCII characters, cross-tree file references and bare doc-file names:
 
 ```
-grep -nE '\b[Ii]ssues?[ ]+#?[0-9]+\b' <prompt-file>
-LC_ALL=C grep -nP '[^\x00-\x7F]' <prompt-file>
+f=<prompt-file>
+grep -nE '[A-Z][0-9]{1,2}' "$f"
+grep -nE '#[0-9]+' "$f"
+grep -nE '\b[Ii]ssues?[ ]+#?[0-9]+\b' "$f"
+grep -nP '[^\x00-\x7F]' "$f"
+grep -nE '(\.\./\.\./skills/|skills/[A-Za-z0-9_-]+/references/)' "$f"
+grep -nE '\b[A-Z][A-Z0-9_]{2,}\.md\b' "$f"
 ```
 
 ## Read-set check
@@ -18,9 +23,9 @@ LC_ALL=C grep -nP '[^\x00-\x7F]' <prompt-file>
 Before briefing a reviewer or amigo that must verify evidence, write the files the brief tells the reader to read into a paths file, one per line, then print each path the brief does not name. No output means the brief names every path; a `missing:` line means add that path to the brief and run the loop again.
 
 ```
-while IFS= read -r p; do grep -F -q -- "$p" <brief> || echo "missing: $p"; done < <paths-file>
+while IFS= read -r p || [ -n "$p" ]; do grep -F -q -- "$p" <brief> || echo "missing: $p"; done < <paths-file>
 ```
 
 ## Worktree
 
-Create and remove the worktree with the commands of the `using-git-worktrees` skill: `git -C <repo-root> worktree add .worktrees/agent-<name> -b agent/<name> <base>` after its gitignore and base-freshness checks, and `git -C <repo-root> worktree remove .worktrees/agent-<name>` followed by `git -C <checkout> branch -d agent/<name>` when the branch is merged or discarded. The commands live there and are not repeated here.
+Create and remove the worktree, and delete its branch, with the commands of the `using-git-worktrees` skill.

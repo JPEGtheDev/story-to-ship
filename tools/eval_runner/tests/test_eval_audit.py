@@ -74,7 +74,7 @@ def run_main(argv):
 
 
 def build_wrapper_tree(test, base):
-    """Copy the wrapper and the module into base, add one unclassified grader, and return base.
+    """Copy the wrapper, the module and the runner parser into base, add one unclassified grader, and return base.
 
     The copy keeps the wrapper's own location as the repo root, so the wrapper audits base.
     """
@@ -84,6 +84,9 @@ def build_wrapper_tree(test, base):
     shutil.copy2(WRAPPER, package / "grader-audit.sh")
     shutil.copy2(MODULE_PATH, package / "eval_audit.py")
     shutil.copy2(MODULE_PATH.parent / "__init__.py", package / "__init__.py")
+    # The checker imports the runner's front matter parser, so the copy needs it and its import.
+    for name in ("cases.py", "contracts.py"):
+        shutil.copy2(MODULE_PATH.parent / name, package / name)
     put_tsv(base, "a.tsv", "")
     put(base, "evals/a/graders/g.md", LLM_MD)
     return base
@@ -409,6 +412,52 @@ class CorpusTests(AuditTestCase):
         self.assertEqual(report.findings, ())
         self.assertEqual(report.graders, 1)
         self.assertEqual(report.classified, 1)
+
+    def test_variant_front_matter_spellings_count_as_llm(self):
+        variants = (
+            ("quoted value", '---\ntype: "llm"\n---\n\nBehavior.\n'),
+            ("double space", "---\ntype:  llm\n---\n\nBehavior.\n"),
+            ("trailing-space fence", "---\ntype: llm\n--- \n\nBehavior.\n"),
+            ("trailing-space opening fence", "--- \ntype: llm\n---\n\nBehavior.\n"),
+        )
+        for name, text in variants:
+            with self.subTest(variant=name):
+                root = self.new_root()
+                put(root, "evals/a/graders/g.md", text)
+                put_tsv(root, "a.tsv", "")
+                report = self.audit(root)
+                self.assertEqual(report.findings, ("FINDING unclassified: evals/a/graders/g.md",))
+                self.assertEqual(report.graders, 1)
+
+    def test_front_matter_the_runner_cannot_parse_is_not_llm(self):
+        # The runner raises CaseLoadError on these files, so it never runs them as llm graders.
+        texts = (
+            "---\n  type: llm\n---\n",
+            "---\ntype: llm\n",
+            "type: llm\n",
+        )
+        for text in texts:
+            with self.subTest(text=text):
+                root = self.new_root()
+                put(root, "evals/a/graders/g.md", text)
+                put_tsv(root, "a.tsv", "")
+                report = self.audit(root)
+                self.assertEqual(report.findings, ())
+                self.assertEqual(report.graders, 0)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root reads files with mode 000")
+    def test_unreadable_grader_without_a_row_is_reported(self):
+        root = self.new_root()
+        target = put(root, "evals/a/graders/g.md", LLM_MD)
+        put_tsv(root, "a.tsv", "")
+        target.chmod(0o000)
+        self.addCleanup(target.chmod, 0o644)
+        report = self.audit(root)
+        self.assertEqual(report.findings, ("FINDING unreadable: evals/a/graders/g.md",))
+        self.assertEqual(report.graders, 0)
+        code, out, err = run_main(["--repo-root", str(root), "--audit-dir", str(root / AUDIT_REL)])
+        self.assertEqual(code, 1, err)
+        self.assertIn("FINDING unreadable: evals/a/graders/g.md\n", out)
 
     def test_converted_row_leaves_graders_unchanged(self):
         root = self.new_root()

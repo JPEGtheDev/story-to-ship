@@ -14,6 +14,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from tools.eval_runner.cases import CaseLoadError, _split_frontmatter
+
 AUDIT_REL = Path("tools") / "eval_runner" / "audit-data"
 HEADER = b"path\tcategory\tskill_area\treplacement\treason\tstatus"
 # UTF-8 bytes of the byte order mark (BOM) that may start a line
@@ -81,30 +83,23 @@ def _default_repo_root() -> Path:
 
 
 def _has_llm_front_matter(path: Path) -> bool:
-    """Return True when path front matter has a type: llm line; raises OSError when unreadable."""
+    """Return True when the runner parses path front matter with type llm; raises OSError when unreadable.
+
+    The parser is the runner's own, so every spelling the runner accepts counts. A file the
+    runner cannot parse (CaseLoadError) is not an llm grader: the runner never runs it as one.
+    """
     text = path.read_bytes().decode("utf-8", errors="replace")
-    lines = text.splitlines()
-    if not lines or lines[0] != "---":
-        return False
-    for line in lines[1:]:
-        if line == "---":
-            return False
-        if line.startswith("type: llm"):
-            return True
-    return False
-
-
-def _is_llm(path: Path) -> bool:
-    """Return True when path is an llm grader; an unreadable file is not one."""
     try:
-        return _has_llm_front_matter(path)
-    except OSError:
+        metadata, _body = _split_frontmatter(text, path)
+    except CaseLoadError:
         return False
+    return metadata.get("type") == "llm"
 
 
-def _llm_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> set[str]:
-    """Return the repo-relative paths of every llm grader under the eval directories."""
+def _scan_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> tuple[set[str], set[str]]:
+    """Return the repo-relative paths of the llm graders and of the unreadable files under the eval directories."""
     found: set[str] = set()
+    unreadable: set[str] = set()
     for eval_dir in eval_dirs:
         top = repo_root / eval_dir
         if not _is_dir(top):
@@ -112,10 +107,15 @@ def _llm_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> set[str]:
         for dirpath, _dirs, names in os.walk(top):
             for name in names:
                 full = Path(dirpath) / name
-                if _is_file(full) and _is_llm(full):
-                    rel = os.path.relpath(full, top).replace(os.sep, "/")
-                    found.add(f"{eval_dir}/{rel}")
-    return found
+                if not _is_file(full):
+                    continue
+                rel = f"{eval_dir}/{os.path.relpath(full, top).replace(os.sep, '/')}"
+                try:
+                    if _has_llm_front_matter(full):
+                        found.add(rel)
+                except OSError:
+                    unreadable.add(rel)
+    return found, unreadable
 
 
 def _tsv_files(audit_dir: Path) -> list[Path]:
@@ -258,8 +258,9 @@ def verify_audit(
     audit_dir: Path,
     eval_dirs: tuple[str, ...] = ("evals", "evals-expected-default"),
 ) -> AuditReport:
+    """Compare the audit rows with the llm graders and return every finding with the counts."""
     findings, rows = _collect_rows(repo_root, audit_dir, eval_dirs)
-    llm = _llm_corpus(repo_root, eval_dirs)
+    llm, unreadable = _scan_corpus(repo_root, eval_dirs)
     check_findings, classified = _check_rows(repo_root, rows, llm)
     findings.extend(check_findings)
 
@@ -267,6 +268,8 @@ def verify_audit(
     graders = len(llm) + len(converted)
     referenced = {row.path for row in rows}
     findings.extend(_finding("unclassified", path) for path in sorted(llm - referenced))
+    # An unreadable file with a row is reported by _check_rows; without a row nothing else sees it.
+    findings.extend(_finding("unreadable", path) for path in sorted(unreadable - referenced))
 
     by_category, by_area = _tally(classified)
     return AuditReport(
@@ -311,6 +314,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the checker; return 0 when clean, 1 with findings, 2 when the audit input cannot be read."""
     args = _parser().parse_args(argv)
     repo_root = Path(args.repo_root) if args.repo_root is not None else _default_repo_root()
     audit_dir = Path(args.audit_dir) if args.audit_dir is not None else repo_root / AUDIT_REL

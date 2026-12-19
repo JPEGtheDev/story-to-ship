@@ -1670,30 +1670,66 @@ elif ! awk '
   reason="python-tests missing permissions contents: read"
 elif ! grep -q '^    timeout-minutes: 15$' "$py_block"; then
   reason="python-tests missing timeout-minutes: 15"
-elif ! grep -q '^      fail-fast: false$' "$py_block"; then
-  reason="python-tests missing fail-fast: false"
-elif ! grep -qE '^        python-version: \["3\.12", "3\.13", "3\.14"\]$' "$py_block"; then
-  reason="python-tests missing python-version matrix 3.12, 3.13, 3.14"
 elif ! awk '
-  /^      - uses: actions\/setup-python@/ {
-    sha = $0
-    sub(/^      - uses: actions\/setup-python@/, "", sha)
-    sub(/[[:space:]].*$/, "", sha)
-    if (sha ~ /^[0-9a-fA-F]+$/ && length(sha) == 40) sp = 1
+  /^[[:space:]]*#/ { next }
+  /^    strategy:[[:space:]]*(#.*)?$/ { strat = 1; mat = 0; next }
+  strat && (/^    [A-Za-z]/ || /^  [A-Za-z]/) { strat = 0; mat = 0 }
+  strat && /^      [A-Za-z]/ { mat = 0 }
+  strat && /^      fail-fast: false[[:space:]]*(#.*)?$/ { ff = 1 }
+  strat && /^      matrix:[[:space:]]*(#.*)?$/ { mat = 1; next }
+  mat && /^        python-version: \["3\.12", "3\.13", "3\.14"\][[:space:]]*(#.*)?$/ { pv = 1 }
+  END { exit !(ff && pv) }
+' "$py_block"; then
+  reason="python-tests missing strategy fail-fast: false or matrix python-version 3.12, 3.13, 3.14"
+elif ! awk '
+  /^[[:space:]]*#/ { next }
+  /actions\/setup-python/ { sp_refs++ }
+  /^    steps:[[:space:]]*(#.*)?$/ { in_steps = 1; next }
+  in_steps && (/^    [A-Za-z]/ || /^  [A-Za-z]/) {
+    in_steps = 0
+    in_sp = 0
+    sp_in_with = 0
+    in_named = 0
+  }
+  in_steps && /^      - name:/ {
+    seen_named = 1
+    in_sp = 0
+    sp_in_with = 0
+    in_named = 1
+    if (tolower($0) ~ /setup-python/) bad_named = 1
     next
   }
-  sp && (/^      - / || /^  [A-Za-z]/) { sp = 0 }
-  sp && /^          python-version: \$\{\{ matrix\.python-version \}\}$/ { ok = 1 }
-  END { exit !ok }
+  in_steps && /^      - / {
+    in_sp = 0
+    sp_in_with = 0
+    in_named = 0
+  }
+  in_named && tolower($0) ~ /setup-python/ { bad_named = 1 }
+  in_steps && /^      - uses: actions\/setup-python@/ {
+    if (seen_named) sp_after_named = 1
+    rest = $0
+    sub(/^      - uses: actions\/setup-python@/, "", rest)
+    if (rest ~ /^[0-9a-fA-F]+([[:space:]]+(#.*)?)?$/) {
+      sha = rest
+      sub(/[[:space:]].*$/, "", sha)
+      if (length(sha) == 40) {
+        sp_pinned = 1
+        in_sp = 1
+      }
+    }
+    next
+  }
+  in_sp && /^        name[[:space:]]*:/ { sp_bad_name = 1 }
+  in_sp && /^        with:[[:space:]]*(#.*)?$/ { sp_in_with = 1; next }
+  in_sp && /^        [A-Za-z]/ { sp_in_with = 0 }
+  in_sp && sp_in_with && /^          python-version: \$\{\{ matrix\.python-version \}\}[[:space:]]*(#.*)?$/ {
+    sp_with_pyver = 1
+  }
+  END {
+    exit !(sp_refs == 1 && sp_pinned && sp_with_pyver && !sp_bad_name && !sp_after_named && !bad_named)
+  }
 ' "$py_block"; then
-  reason="python-tests missing unnamed SHA-pinned setup-python step using matrix.python-version"
-elif awk '
-  /^      - name:/ { named = 1; if (/setup-python/) bad = 1; next }
-  named && (/^      - / || /^  [A-Za-z]/) { named = 0 }
-  named && /setup-python/ { bad = 1 }
-  END { exit !bad }
-' "$py_block"; then
-  reason="python-tests has a named setup-python step"
+  reason="python-tests setup-python step must be unique, unnamed, SHA-pinned, with matrix.python-version, and before named steps"
 elif grep -qE 'git (commit|push)' "$py_block"; then
   reason="python-tests contains git commit or git push"
 fi

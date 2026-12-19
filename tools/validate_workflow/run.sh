@@ -75,7 +75,7 @@ die() {
 # workflow_parse WORKFLOW STEPS BLOCKS: STEPS gets each step name in order; BLOCKS
 # gets NAME<TAB>LINE for each non-comment line of each named step block. A line
 # that starts with six spaces and a dash is a step entry; the only other entries
-# allowed are unnamed uses: setup steps (such as checkout or setup-python). Anything else exits 2.
+# allowed are unnamed uses: steps (such as checkout or setup-python). Anything else exits 2.
 workflow_parse() {
   : > "$2"
   : > "$3"

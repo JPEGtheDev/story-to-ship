@@ -1420,8 +1420,8 @@ test_check_prompt() {
   assert_stdout_equals "UNCLEAR other with flag: stdout" \
     "$(printf '%s\n' "$i:1: unclear-marker" "1 hits")"
 
-  # Discovery reference path: allowed under the flag only when it is exact;
-  # every other cross-tree path stays flagged.
+  # Discovery reference path: allowed under the flag bare or after a prefix
+  # of whole segments; every other cross-tree path stays flagged.
   local disc_path="skills/three-amigos/references/FORMULATION.md"
   local ft ft_b
 
@@ -1485,7 +1485,8 @@ test_check_prompt() {
       "$ft:7: cross-tree-path" \
       "7 hits")"
 
-  # A non-dot prefix segment before the exact path is allowed under the flag.
+  # A path prefix of whole segments (names, dot-names such as .claude, or ./)
+  # before the exact path is allowed under the flag.
   # The worktree-rooted form is the one Discovery briefs write.
   local rooted="/home/example/projects/story-to-ship/.worktrees/amigo-x/$disc_path"
 

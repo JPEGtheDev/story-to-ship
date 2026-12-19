@@ -11,7 +11,7 @@ from ft_schema import InputError, error_text
 PROG = "friction-telemetry"
 # Each entry names a module with add_parser(subparsers) -> parser and
 # run(args) -> int.
-COMMAND_MODULES: tuple[str, ...] = ("ft_claim",)
+COMMAND_MODULES: tuple[str, ...] = ("ft_claim", "ft_verify")
 
 
 class _Parser(argparse.ArgumentParser):

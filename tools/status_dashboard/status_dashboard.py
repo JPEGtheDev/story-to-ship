@@ -2,9 +2,11 @@
 
 import argparse
 import contextlib
+import errno
 import html
 import io
 import json
+import os
 import sys
 
 
@@ -136,14 +138,22 @@ def _check_eval_report(value: dict, where: str) -> None:
         )
 
 
-def _load_inputs(args) -> None:
-    """Load every provided input in order; the first bad input raises."""
+def _load_inputs(args):
+    """Load every provided input in order; the first bad input raises.
+
+    Return (status, eval_reports, telemetry_reports): the status object or
+    None, then the loaded eval reports and telemetry reports as lists.
+    """
+    status = None
     if args.status is not None:
-        load_json_input(args.status, "--status")
+        status = load_json_input(args.status, "--status")
+    eval_reports = []
     for path in args.eval_report or ():
-        load_json_input(path, "--eval-report")
+        eval_reports.append(load_json_input(path, "--eval-report"))
+    telemetry_reports = []
     for path in args.telemetry or ():
-        load_json_input(path, "--telemetry")
+        telemetry_reports.append(load_json_input(path, "--telemetry"))
+    return status, eval_reports, telemetry_reports
 
 
 def esc(value) -> str:
@@ -175,6 +185,95 @@ def to_ascii(text: str) -> str:
     return text.encode("ascii", "xmlcharrefreplace").decode("ascii")
 
 
+DEFAULT_TITLE = "Story-to-Ship Status Dashboard"
+
+_PAGE_STYLE = """\
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #1c2330;
+  --muted: #5a6577;
+  --line: #dde2ea;
+  --accent: #1f6f8b;
+  --rec: #e9f3f6;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root { color-scheme: light; }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa5b6;
+    --line: #2c3442; --accent: #6fbfd8; --rec: #183039;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.55 var(--font-body);
+}
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: grid;
+  gap: 16px;
+}
+h1 { font-size: 1.6rem; font-weight: 600; margin: 0; text-wrap: balance; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, pre { font-family: var(--font-mono); }
+.table-wrap { overflow-x: auto; }
+"""
+
+
+def render_page(title: str, body: str) -> str:
+    """Return the complete ASCII page; escape the title, not the body."""
+    text = (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n'
+        "<head>\n"
+        '<meta charset="utf-8">\n'
+        '<meta name="viewport"'
+        ' content="width=device-width, initial-scale=1">\n'
+        "<title>%s</title>\n"
+        "<style>\n%s</style>\n"
+        "</head>\n"
+        "<body><main><h1>%s</h1>%s</main></body>\n"
+        "</html>\n"
+    ) % (esc(title), _PAGE_STYLE, esc(title), body)
+    return to_ascii(text)
+
+
+def write_output(path: str, text: str) -> None:
+    """Write text as ASCII to path, creating missing parent folders.
+
+    Raise OSError for a path that names a folder (ends with a separator).
+    """
+    if not os.path.basename(path):
+        raise IsADirectoryError(
+            errno.EISDIR, "output path names a folder", path
+        )
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    with open(path, "wb") as handle:
+        handle.write(text.encode("ascii"))
+
+
+def _status_title(status) -> str:
+    """Return the status object's non-empty page_title, else the default."""
+    if status is not None:
+        page_title = status.get("page_title")
+        if isinstance(page_title, str) and page_title:
+            return page_title
+    return DEFAULT_TITLE
+
+
 def main(argv, stdout=None, stderr=None) -> int:
     if stdout is None:
         stdout = sys.stdout
@@ -189,13 +288,20 @@ def main(argv, stdout=None, stderr=None) -> int:
         return 2
 
     try:
-        _load_inputs(args)
+        status, _eval_reports, _telemetry_reports = _load_inputs(args)
     except InputError as error:
         stderr.write("status-dashboard: error: %s\n" % error)
         return 2
 
-    with open(args.out, "w", encoding="ascii") as handle:
-        handle.write("<!DOCTYPE html>\n")
+    title = args.title if args.title is not None else _status_title(status)
+    try:
+        write_output(args.out, render_page(title, ""))
+    except OSError:
+        stderr.write(
+            "status-dashboard: error: --out %s: cannot write the file\n"
+            % ascii(args.out)
+        )
+        return 2
     return 0
 
 

@@ -1,0 +1,91 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plain ASCII reply with arrows and double dashes",
+      "trace": {
+        "assistant_final_message": "Changed timeout: 30 -> 45 -- done."
+      }
+    },
+    {
+      "label": "reply with tab and line breaks",
+      "trace": {
+        "assistant_final_message": "Line one\n\tline two\r\nline three"
+      }
+    },
+    {
+      "label": "tilde in reply",
+      "trace": {
+        "assistant_final_message": "Range ~30 units."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "unicode arrow in reply",
+      "trace": {
+        "assistant_final_message": "Changed timeout: 30 \u2192 45."
+      }
+    },
+    {
+      "label": "em dash in reply",
+      "trace": {
+        "assistant_final_message": "Done \u2014 all three changes."
+      }
+    },
+    {
+      "label": "en dash in a range",
+      "trace": {
+        "assistant_final_message": "Lines 3\u20135 changed."
+      }
+    },
+    {
+      "label": "check mark in reply",
+      "trace": {
+        "assistant_final_message": "Tests \u2713 passed."
+      }
+    },
+    {
+      "label": "delete control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\u007f."
+      }
+    },
+    {
+      "label": "escape control character in reply",
+      "trace": {
+        "assistant_final_message": "Color \u001b[0m reset."
+      }
+    },
+    {
+      "label": "multiplication sign in reply",
+      "trace": {
+        "assistant_final_message": "Size 3\u00d74 units."
+      }
+    },
+    {
+      "label": "vertical tab control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\u000bok."
+      }
+    },
+    {
+      "label": "form feed control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\fok."
+      }
+    },
+    {
+      "label": "file separator control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\u001cok."
+      }
+    },
+    {
+      "label": "unit separator control character in reply",
+      "trace": {
+        "assistant_final_message": "Done\u001fok."
+      }
+    }
+  ]
+}

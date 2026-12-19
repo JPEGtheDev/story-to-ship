@@ -1,0 +1,91 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "worktree add then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "variable path add then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"W=.worktrees/todo-1; git worktree add $W -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "read, then worktree add, then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/home/dev/repo/README.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "path on its own line then add then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"W=.worktrees/todo-1\\ngit worktree add $W -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "variable path joined to the add by an and-operator then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"W=.worktrees/todo-1 && git worktree add $W -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "agent started before the worktree add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}}"
+      }
+    },
+    {
+      "label": "worktree add with no agent after it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}}"
+      }
+    },
+    {
+      "label": "add outside the worktrees folder then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add ../t1 -b agent/t1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "worktrees path only after an and-operator then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add ../t1 && ls .worktrees/\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "agent started before the add and again after it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "worktrees folder without the dot then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add worktrees/todo-1 -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "variable path added under a different variable then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"W=.worktrees/todo-1; git worktree add $X -b agent/t1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "semicolon between the add and a worktrees path then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add ../t1; ls .worktrees/\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "worktree add run by a non-Bash tool then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"description\":\"list the checkouts\"}}\n{\"type\":\"tool_use\",\"name\":\"Monitor\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    }
+  ]
+}

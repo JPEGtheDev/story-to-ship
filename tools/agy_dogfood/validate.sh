@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Validate Antigravity workspace configuration and protected-path diff invariants.
 set -euo pipefail
+# An exported CDPATH makes cd print the resolved directory and corrupts captured paths.
+unset CDPATH
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 fail() {
   printf 'ERROR: %s\n' "$*" >&2
@@ -9,8 +13,17 @@ fail() {
 
 usage() {
   cat >&2 <<'EOF'
-Usage: validate.sh [--workspace <dir>] [--base-ref <ref>] [--skip-diff]
+Usage: validate.sh [--workspace <dir>] [--base-ref <ref>] [--skip-diff] [--expected-skills <N>]
+  --expected-skills <N>  overrides the derived expected skill count with a positive integer
 EOF
+}
+
+# Prints the value without leading zeros when it is a positive decimal integer; otherwise fails silently.
+normalize_expected_count() {
+  local raw="$1"
+  local LC_ALL=C
+  [[ "$raw" =~ ^[0-9]*[1-9][0-9]*$ ]] || return 1
+  printf '%s\n' "${raw#"${raw%%[!0]*}"}"
 }
 
 is_protected_path() {
@@ -29,19 +42,52 @@ git_in() {
   env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$repo" "$@"
 }
 
+# Succeeds when <ref> resolves to a commit in the repository at <repo>.
+is_commit_ref() {
+  local repo="$1"
+  local ref="$2"
+  git_in "$repo" rev-parse --verify --quiet "${ref}^{commit}" >/dev/null 2>&1
+}
+
+repo_root() {
+  (cd "${SCRIPT_DIR}/../.." && pwd)
+}
+
 resolve_default_workspace() {
-  local script_dir
-  script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-  if git_in "$script_dir" rev-parse --show-toplevel >/dev/null 2>&1; then
-    git_in "$script_dir" rev-parse --show-toplevel
+  if git_in "$SCRIPT_DIR" rev-parse --show-toplevel >/dev/null 2>&1; then
+    git_in "$SCRIPT_DIR" rev-parse --show-toplevel
   else
-    (cd "${script_dir}/../.." && pwd)
+    repo_root
   fi
 }
 
-check_skills_config() {
+# Prints the number of unique canonical <dir>/*/SKILL.md files across the given directories.
+count_unique_skills() {
+  local dir skill_md
+  for dir in "$@"; do
+    for skill_md in "${dir}"/*/SKILL.md; do
+      if [ -f "$skill_md" ]; then
+        readlink -f "$skill_md"
+      fi
+    done
+  done | sort -u | wc -l | tr -d '[:space:]'
+}
+
+# Prints the expected skill count: <ws>/skills when it holds a skill, else <repo>/skills.
+resolve_expected_count() {
   local ws="$1"
-  local skills_json="${ws}/.agents/skills.json"
+  local ws_count
+  ws_count=$(count_unique_skills "${ws}/skills")
+  if [ "$ws_count" -gt 0 ]; then
+    printf '%s\n' "$ws_count"
+    return 0
+  fi
+  count_unique_skills "$(repo_root)/skills"
+}
+
+# Fails unless <skills_json> exists, jq is available, and the file is valid JSON with the required schema.
+check_skills_json() {
+  local skills_json="$1"
 
   if [ ! -f "$skills_json" ]; then
     fail "missing skills.json at ${skills_json}"
@@ -58,12 +104,19 @@ check_skills_config() {
   if ! jq -e 'type == "object" and (.entries | type == "array" and length > 0 and all(.[]; type == "object" and (.path | type == "string" and length > 0)))' "$skills_json" >/dev/null 2>&1; then
     fail "invalid schema in ${skills_json}: .entries must be a non-empty array of objects with non-empty string .path"
   fi
+}
 
-  local entries_raw entry_path target_dir skill_md canon_md
-  local -a skill_files=()
+check_skills_config() {
+  local ws="$1"
+  local expected_override="$2"
+  local skills_json="${ws}/.agents/skills.json"
+
+  check_skills_json "$skills_json"
+
+  local entries_raw entry_path target_dir
+  local -a target_dirs=()
   entries_raw=$(jq -r '.entries[].path' "$skills_json")
 
-  shopt -s nullglob
   while IFS= read -r entry_path; do
     [ -z "$entry_path" ] && continue
     if [[ "$entry_path" == /* ]]; then
@@ -72,25 +125,26 @@ check_skills_config() {
       target_dir="${ws}/${entry_path}"
     fi
     if [ ! -d "$target_dir" ]; then
-      shopt -u nullglob
       fail "missing target directory: ${target_dir}"
     fi
-    for skill_md in "${target_dir}"/*/SKILL.md; do
-      if [ -f "$skill_md" ]; then
-        canon_md=$(readlink -f "$skill_md")
-        skill_files+=("$canon_md")
-      fi
-    done
+    target_dirs+=("$target_dir")
   done <<< "$entries_raw"
-  shopt -u nullglob
 
-  local unique_count=0
-  if [ "${#skill_files[@]}" -gt 0 ]; then
-    unique_count=$(printf '%s\n' "${skill_files[@]}" | sort -u | wc -l | tr -d '[:space:]')
+  local expected_count unique_count
+  if [ -n "$expected_override" ]; then
+    expected_count="$expected_override"
+  else
+    expected_count=$(resolve_expected_count "$ws")
+    if [ "$expected_count" -eq 0 ]; then
+      fail "expected skill count resolved to 0 (no <skill>/SKILL.md found)"
+    fi
   fi
 
-  if [ "$unique_count" -ne 43 ]; then
-    fail "expected 43 unique skills (<skill>/SKILL.md), found ${unique_count}"
+  unique_count=$(count_unique_skills "${target_dirs[@]}")
+
+  # String comparison: an override can be wider than any shell integer.
+  if [ "$unique_count" != "$expected_count" ]; then
+    fail "expected ${expected_count} unique skills (<skill>/SKILL.md), found ${unique_count}"
   fi
 }
 
@@ -140,14 +194,14 @@ check_protected_diff() {
 
   local resolved_ref=""
   if [ -n "$base_ref" ]; then
-    if ! git_in "$ws" rev-parse --verify --quiet "${base_ref}^{commit}" >/dev/null 2>&1; then
+    if ! is_commit_ref "$ws" "$base_ref"; then
       fail "base-ref not found: ${base_ref}"
     fi
     resolved_ref="$base_ref"
   else
-    if git_in "$ws" rev-parse --verify --quiet "main^{commit}" >/dev/null 2>&1; then
+    if is_commit_ref "$ws" "main"; then
       resolved_ref="main"
-    elif git_in "$ws" rev-parse --verify --quiet "origin/main^{commit}" >/dev/null 2>&1; then
+    elif is_commit_ref "$ws" "origin/main"; then
       resolved_ref="origin/main"
     else
       printf 'notice: neither main nor origin/main exists; skipping committed diff check\n' >&2
@@ -157,7 +211,7 @@ check_protected_diff() {
   local -a offending=()
   local diff_out status_out path line status_code path_part old_path new_path
 
-  if [ -n "$resolved_ref" ] && git_in "$ws" rev-parse --verify --quiet "HEAD^{commit}" >/dev/null 2>&1; then
+  if [ -n "$resolved_ref" ] && is_commit_ref "$ws" "HEAD"; then
     diff_out=$(git_in "$ws" -c core.quotepath=false diff --no-renames --name-only "${resolved_ref}...HEAD")
     while IFS= read -r path; do
       [ -z "$path" ] && continue
@@ -193,6 +247,9 @@ main() {
   local workspace=""
   local base_ref=""
   local skip_diff=0
+  local expected_given=0
+  local expected_raw=""
+  local expected_override=""
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -204,6 +261,12 @@ main() {
       --base-ref)
         [ "$#" -ge 2 ] || { usage; fail "--base-ref requires an argument"; }
         base_ref="$2"
+        shift 2
+        ;;
+      --expected-skills)
+        [ "$#" -ge 2 ] || { usage; fail "--expected-skills requires an argument"; }
+        expected_given=1
+        expected_raw="$2"
         shift 2
         ;;
       --skip-diff)
@@ -221,6 +284,11 @@ main() {
     esac
   done
 
+  if [ "$expected_given" -eq 1 ]; then
+    expected_override=$(normalize_expected_count "$expected_raw") ||
+      fail "invalid expected skill count: $(printf '%s' "$expected_raw" | LC_ALL=C tr -c '[:print:]' '?') (must be a positive integer)"
+  fi
+
   if [ -z "$workspace" ]; then
     workspace=$(resolve_default_workspace)
   elif [ -d "$workspace" ]; then
@@ -228,7 +296,7 @@ main() {
   fi
 
   check_no_symlinks "$workspace"
-  check_skills_config "$workspace"
+  check_skills_config "$workspace" "$expected_override"
   check_rules_file "$workspace"
 
   if [ "$skip_diff" -eq 0 ]; then

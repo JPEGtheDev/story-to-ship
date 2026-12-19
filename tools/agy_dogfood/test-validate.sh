@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Unit and fixture tests for tools/agy_dogfood/validate.sh.
 # Run: bash tools/agy_dogfood/test-validate.sh  (exit 0 all pass, 1 any fail)
+# The test functions are invoked indirectly through run_case, so shellcheck reports them as unreachable (SC2317).
+# shellcheck disable=SC2317
 set -uo pipefail
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+# An exported CDPATH makes cd print the resolved directory and corrupts captured paths.
+unset CDPATH
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 VALIDATE_SH="${HERE}/validate.sh"
@@ -14,6 +18,7 @@ trap 'exit 2' INT TERM HUP
 
 PASS=0
 FAILS=0
+FIXTURE_SKILL_COUNT=5
 
 fail() {
   printf '    FAIL: %s\n' "$*" >&2
@@ -86,7 +91,7 @@ create_valid_workspace() {
 
 init_git_workspace() {
   local repo="$1"
-  create_valid_workspace "$repo" "skills" 43
+  create_valid_workspace "$repo" "skills" "$FIXTURE_SKILL_COUNT"
   printf '# Repo Agents\n' > "${repo}/AGENTS.md"
   git -C "$repo" init -q
   git -C "$repo" symbolic-ref HEAD refs/heads/main
@@ -105,39 +110,102 @@ run_validate() {
   return $?
 }
 
-AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero() {
+AgyWorkspaceConfig_WithCustomSkillsAndNoLocalSkillsDir_FallsBackToRepoSkillCount_ExitsZero() {
   # Arrange
   local ws="${TMPROOT}/ws1"
   local out="${TMPROOT}/t1_out"
   local err="${TMPROOT}/t1_err"
   local expected_rc=0
   local rc=0
-  create_valid_workspace "$ws" "custom_skills" 43
+  local repo_count=0
+  local skill_md
+  for skill_md in "${HERE}"/../../skills/*/SKILL.md; do
+    if [ -f "$skill_md" ]; then
+      repo_count=$((repo_count + 1))
+    fi
+  done
+  [ "$repo_count" -gt 0 ] || fail "repo skills/ folder holds no <skill>/SKILL.md to fall back to"
+  create_valid_workspace "$ws" "custom_skills" "$repo_count"
 
   # Act
   run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
 
   # Assert
-  assert_eq "$rc" "$expected_rc" "valid 43-skill custom_skills workspace"
+  assert_eq "$rc" "$expected_rc" "custom_skills workspace with no local skills/ dir, repo count ${repo_count}"
 }
 
-AgyWorkspaceConfig_WithWrongSkillCount_ExitsNonZeroNamingSkillCount() {
-  # Arrange
-  local ws="${TMPROOT}/ws1b"
-  local out="${TMPROOT}/t1b_out"
-  local err="${TMPROOT}/t1b_err"
-  local expected_expected="43"
-  local expected_found="42"
+AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift() {
+  # Row a: skills/ holds 5 skills; entries resolve to subset_skills holding 3.
+  local ws_a="${TMPROOT}/ec_ws_a"
+  local out="${TMPROOT}/ec_out_a"
+  local err="${TMPROOT}/ec_err_a"
   local rc=0
-  create_valid_workspace "$ws" "skills" 42
+  create_valid_workspace "$ws_a" "skills" 5
+  populate_skills_dir "${ws_a}/subset_skills" 3
+  printf '{"entries":[{"path":"subset_skills"}]}\n' > "${ws_a}/.agents/skills.json"
 
-  # Act
-  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+  run_validate "$out" "$err" --workspace "$ws_a" --skip-diff || rc=$?
 
-  # Assert
-  assert_nonzero "$rc" "42-skill workspace"
-  assert_stderr_contains_fixed "$err" "$expected_expected" "42-skill workspace expected count"
-  assert_stderr_contains_fixed "$err" "$expected_found" "42-skill workspace actual count"
+  assert_nonzero "$rc" "subset entries with 5 skills in skills/"
+  assert_stderr_contains_fixed "$err" "expected 5 unique skills" "subset expected count from skills/"
+  assert_stderr_contains_fixed "$err" "found 3" "subset actual count"
+
+  # Row b: duplicate entries for the same directory count each skill once.
+  local ws_b="${TMPROOT}/ec_ws_b"
+  out="${TMPROOT}/ec_out_b"
+  err="${TMPROOT}/ec_err_b"
+  rc=0
+  create_valid_workspace "$ws_b" "skills" 5
+  printf '{"entries":[{"path":"skills"},{"path":"skills"}]}\n' > "${ws_b}/.agents/skills.json"
+
+  run_validate "$out" "$err" --workspace "$ws_b" --skip-diff || rc=$?
+
+  assert_eq "$rc" "0" "duplicate entries pointing at 5 skills"
+
+  # Row c: no skills/ in the workspace, so the count falls back to <repo>/skills.
+  local tree_c="${TMPROOT}/ec_tree_c"
+  local ws_c="${TMPROOT}/ec_ws_c"
+  local ws_c_empty="${TMPROOT}/ec_ws_c_empty"
+  out="${TMPROOT}/ec_out_c"
+  err="${TMPROOT}/ec_err_c"
+  rc=0
+  mkdir -p "${tree_c}/tools/agy_dogfood"
+  cp "$VALIDATE_SH" "${tree_c}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree_c}/tools/agy_dogfood/validate.sh"
+  populate_skills_dir "${tree_c}/skills" 5
+  create_valid_workspace "$ws_c" "custom_skills" 5
+
+  "${tree_c}/tools/agy_dogfood/validate.sh" --workspace "$ws_c" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  assert_eq "$rc" "0" "no skills/ in workspace, repo holds 5 skills"
+
+  # Row c (cont.): skills/ exists but holds no SKILL.md, so the same fallback applies.
+  out="${TMPROOT}/ec_out_c2"
+  err="${TMPROOT}/ec_err_c2"
+  rc=0
+  create_valid_workspace "$ws_c_empty" "custom_skills" 5
+  mkdir -p "${ws_c_empty}/skills"
+
+  "${tree_c}/tools/agy_dogfood/validate.sh" --workspace "$ws_c_empty" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  assert_eq "$rc" "0" "empty skills/ in workspace, repo holds 5 skills"
+
+  # Row d: repo holds zero skills, so the expected count is 0 and the run fails fast.
+  local tree_d="${TMPROOT}/ec_tree_d"
+  local ws_d="${TMPROOT}/ec_ws_d"
+  out="${TMPROOT}/ec_out_d"
+  err="${TMPROOT}/ec_err_d"
+  rc=0
+  mkdir -p "${tree_d}/tools/agy_dogfood" "${tree_d}/skills"
+  cp "$VALIDATE_SH" "${tree_d}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree_d}/tools/agy_dogfood/validate.sh"
+  create_valid_workspace "$ws_d" "custom_skills" 5
+
+  "${tree_d}/tools/agy_dogfood/validate.sh" --workspace "$ws_d" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  assert_nonzero "$rc" "repo with zero skills"
+  assert_stderr_contains_fixed "$err" "expected skill count" "zero expected count phrase"
+  assert_stderr_contains_ci "$err" "expected skill count.*(zero|0)" "zero expected count value"
 }
 
 AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing() {
@@ -230,9 +298,9 @@ AgyWorkspaceConfig_WithSymlinkOrBrokenSymlinkInDotAgents_ExitsNonZeroNamingSymli
   local expected_diagnostic="symlink found under .agents/"
   local rc1=0
   local rc2=0
-  create_valid_workspace "$ws_valid_link" "skills" 43
+  create_valid_workspace "$ws_valid_link" "skills" "$FIXTURE_SKILL_COUNT"
   ln -s "${ws_valid_link}/skills" "${ws_valid_link}/.agents/sub1"
-  create_valid_workspace "$ws_broken_link" "skills" 43
+  create_valid_workspace "$ws_broken_link" "skills" "$FIXTURE_SKILL_COUNT"
   ln -s "${TMPROOT}/does_not_exist" "${ws_broken_link}/.agents/sub2"
 
   # Act
@@ -260,7 +328,7 @@ AgyWorkspaceConfig_WithDotAgentsItselfAsSymlink_ExitsNonZeroNamingSymlink() {
   local rc_broken=0
   mkdir -p "$ws" "$target_dir" "$ws_broken"
   printf '{"entries":[{"path":"skills"}]}\n' > "${target_dir}/skills.json"
-  populate_skills_dir "${ws}/skills" 43
+  populate_skills_dir "${ws}/skills" "$FIXTURE_SKILL_COUNT"
   ln -s "$target_dir" "${ws}/.agents"
   ln -s "${ws_broken}/absent" "${ws_broken}/.agents"
 
@@ -282,7 +350,7 @@ AgyWorkspaceConfig_WithOversizedRulesFile_ExitsNonZeroNamingSizeLimit() {
   local err="${TMPROOT}/t7a_err"
   local expected_diagnostic="24000 bytes"
   local rc=0
-  create_valid_workspace "$ws" "skills" 43
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
   mkdir -p "${ws}/.agents/rules"
   printf '%24001s\n' '' | tr ' ' 'a' > "${ws}/.agents/rules/AGENTS.md"
 
@@ -301,7 +369,7 @@ AgyWorkspaceConfig_WithNonAsciiRulesFile_ExitsNonZeroNamingNonAscii() {
   local err="${TMPROOT}/t7b_err"
   local expected_diagnostic="non-ASCII"
   local rc=0
-  create_valid_workspace "$ws" "skills" 43
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
   mkdir -p "${ws}/.agents/rules"
   printf 'rule with non-ascii: \303\251\n' > "${ws}/.agents/rules/AGENTS.md"
 
@@ -443,6 +511,296 @@ AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero() {
   assert_eq "$rc" "$expected_rc" "clean git repo with poisoned GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE"
 }
 
+AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidValues() {
+  # Fixture: valid workspace with 5 skills in skills/, entries -> skills.
+  local ws="${TMPROOT}/ex_ws"
+  local out=""
+  local err=""
+  local rc=0
+  local value=""
+  local idx=0
+  local nonascii=""
+  local huge="99999999999999999999"
+  local grep_rc=0
+  local tree_j="${TMPROOT}/ex_tree_j"
+  local ws_j="${TMPROOT}/ex_ws_j"
+  create_valid_workspace "$ws" "skills" 5
+
+  # Row a: a matching override exits zero.
+  out="${TMPROOT}/ex_out_a"
+  err="${TMPROOT}/ex_err_a"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 5 || rc=$?
+  assert_eq "$rc" "0" "row a: --expected-skills 5 with 5 skills"
+
+  # Row b: a mismatching override names the override value and the found count.
+  out="${TMPROOT}/ex_out_b"
+  err="${TMPROOT}/ex_err_b"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 10 || rc=$?
+  assert_nonzero "$rc" "row b: --expected-skills 10 with 5 skills"
+  assert_stderr_contains_fixed "$err" "expected 10 unique skills" "row b: override expected count"
+  assert_stderr_contains_fixed "$err" "found 5" "row b: found count"
+
+  # Row c: invalid values are rejected with the invalid-count phrase.
+  for value in 0 -1 abc 1.5 "+5" 000 ""; do
+    idx=$((idx + 1))
+    out="${TMPROOT}/ex_out_c${idx}"
+    err="${TMPROOT}/ex_err_c${idx}"
+    rc=0
+    run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills "$value" || rc=$?
+    assert_nonzero "$rc" "row c: invalid value [${value}]"
+    assert_stderr_contains_fixed_ci "$err" "invalid expected skill count" "row c: invalid value [${value}] phrase"
+  done
+
+  # Row d: a missing value (flag is the last argument) is invalid.
+  out="${TMPROOT}/ex_out_d"
+  err="${TMPROOT}/ex_err_d"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills || rc=$?
+  assert_nonzero "$rc" "row d: flag with no value"
+  assert_stderr_contains_ci "$err" "invalid expected skill count|requires an argument" "row d: missing value diagnostic"
+
+  # Row e: leading zeros are ignored, so 05 matches 5 skills.
+  out="${TMPROOT}/ex_out_e"
+  err="${TMPROOT}/ex_err_e"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 05 || rc=$?
+  assert_eq "$rc" "0" "row e: --expected-skills 05 with 5 skills"
+
+  # Row f: a 20-digit value must not overflow or raise an arithmetic error.
+  out="${TMPROOT}/ex_out_f"
+  err="${TMPROOT}/ex_err_f"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills "$huge" || rc=$?
+  assert_nonzero "$rc" "row f: 20-digit expected count"
+  assert_stderr_contains_fixed "$err" "found 5" "row f: found count with 20-digit expected count"
+  if grep -qiE -- 'integer expression|syntax|out of range' "$err"; then
+    fail "row f: arithmetic error leaked to stderr (got: $(tr '\n' ' ' < "$err"))"
+  fi
+
+  # Row g: a repeated flag takes the last value.
+  out="${TMPROOT}/ex_out_g1"
+  err="${TMPROOT}/ex_err_g1"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 10 --expected-skills 5 || rc=$?
+  assert_eq "$rc" "0" "row g: repeated flag, last value 5 wins"
+  out="${TMPROOT}/ex_out_g2"
+  err="${TMPROOT}/ex_err_g2"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills 5 --expected-skills 10 || rc=$?
+  assert_nonzero "$rc" "row g: repeated flag, last value 10 wins"
+
+  # Row h: the next flag is taken verbatim as the value and rejected.
+  out="${TMPROOT}/ex_out_h"
+  err="${TMPROOT}/ex_err_h"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --expected-skills --skip-diff || rc=$?
+  assert_nonzero "$rc" "row h: flag value is another flag"
+  assert_stderr_contains_fixed_ci "$err" "invalid expected skill count" "row h: flag value is another flag phrase"
+
+  # Row i: a non-ASCII value is rejected with ASCII-only stderr.
+  nonascii="$(printf '\303\251')"
+  out="${TMPROOT}/ex_out_i"
+  err="${TMPROOT}/ex_err_i"
+  rc=0
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff --expected-skills "$nonascii" || rc=$?
+  assert_nonzero "$rc" "row i: non-ASCII expected count"
+  assert_stderr_contains_fixed_ci "$err" "invalid expected skill count" "row i: non-ASCII value phrase"
+  grep_rc=0
+  LC_ALL=C grep -q '[^[:print:][:space:]]' "$err" || grep_rc=$?
+  assert_eq "$grep_rc" "1" "row i: stderr holds a non-ASCII byte"
+
+  # Row l: an Arabic-Indic digit that a UTF-8 locale collates as a digit is rejected with ASCII-only stderr.
+  local utf8_locale=""
+  utf8_locale="$(locale -a 2>/dev/null | grep -iE '^en_US\.utf-?8$' | head -1 || true)"
+  if [ -z "$utf8_locale" ]; then
+    printf 'SKIP: row l: en_US.UTF-8 locale is not installed\n'
+  else
+    nonascii="$(printf '\331\245')"
+    out="${TMPROOT}/ex_out_l"
+    err="${TMPROOT}/ex_err_l"
+    rc=0
+    LC_ALL="$utf8_locale" "$VALIDATE_SH" --workspace "$ws" --skip-diff --expected-skills "$nonascii" >"$out" 2>"$err" || rc=$?
+    assert_nonzero "$rc" "row l: Arabic-Indic digit five under a UTF-8 locale"
+    assert_stderr_contains_fixed_ci "$err" "invalid expected skill count" "row l: Arabic-Indic digit phrase"
+    grep_rc=0
+    LC_ALL=C grep -q '[^[:print:][:space:]]' "$err" || grep_rc=$?
+    assert_eq "$grep_rc" "1" "row l: stderr holds a non-ASCII byte"
+  fi
+
+  # Row j: an override replaces derivation, so zero derived skills does not fail fast.
+  mkdir -p "${tree_j}/tools/agy_dogfood" "${tree_j}/skills"
+  cp "$VALIDATE_SH" "${tree_j}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree_j}/tools/agy_dogfood/validate.sh"
+  create_valid_workspace "$ws_j" "custom_skills" 5
+  out="${TMPROOT}/ex_out_j"
+  err="${TMPROOT}/ex_err_j"
+  rc=0
+  "${tree_j}/tools/agy_dogfood/validate.sh" --workspace "$ws_j" --skip-diff --expected-skills 5 >"$out" 2>"$err" || rc=$?
+  assert_eq "$rc" "0" "row j: override bypasses zero-expected fail-fast"
+
+  # Row k: help lists the flag and exits zero.
+  out="${TMPROOT}/ex_out_k"
+  err="${TMPROOT}/ex_err_k"
+  rc=0
+  run_validate "$out" "$err" -h || rc=$?
+  assert_eq "$rc" "0" "row k: -h exits zero"
+  assert_stderr_contains_fixed "$err" "--expected-skills" "row k: usage mentions --expected-skills"
+}
+
+AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally() {
+  # Arrange
+  local tree="${TMPROOT}/cdpath_tree"
+  local decoy="${TMPROOT}/cdpath_decoy"
+  local out1="${TMPROOT}/cdp_out1"
+  local err1="${TMPROOT}/cdp_err1"
+  local out2="${TMPROOT}/cdp_out2"
+  local err2="${TMPROOT}/cdp_err2"
+  local rc1=0
+  local rc2=0
+  mkdir -p "${tree}/tools/agy_dogfood" "${decoy}/tools/agy_dogfood" "${decoy}/ws"
+  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
+  populate_skills_dir "${tree}/skills" 5
+  create_valid_workspace "${tree}/ws" "skills" 5
+
+  # Act
+  export CDPATH="$decoy"
+  ( cd "$tree" && bash tools/agy_dogfood/validate.sh --workspace ws --skip-diff >"$out1" 2>"$err1" ) || rc1=$?
+  ( cd "$tree" && bash tools/agy_dogfood/validate.sh --workspace "${tree}/ws" --skip-diff >"$out2" 2>"$err2" ) || rc2=$?
+
+  # Assert
+  assert_eq "$rc1" "0" "relative workspace with exported CDPATH"
+  assert_eq "$rc2" "0" "absolute workspace with exported CDPATH and relative script path"
+}
+
+AgyValidatorFiles_ContainNoHardcodedSkillCount_Literal() {
+  # Arrange
+  local pattern
+  local scratch="${TMPROOT}/literal_probe"
+  local file
+  pattern=$(printf '%s%s' 4 3)
+  printf 'probe %s\n' "$pattern" > "$scratch"
+
+  # Assert: the check is not vacuous; it finds the pattern in a scratch file
+  grep -qF -- "$pattern" "$scratch" || fail "probe: scratch file holding the pattern was not detected"
+
+  # Assert: neither validator file holds the hardcoded skill count
+  for file in "$VALIDATE_SH" "${HERE}/test-validate.sh"; do
+    if grep -qF -- "$pattern" "$file"; then
+      fail "${file} contains the hardcoded skill count"
+    fi
+  done
+}
+
+AgyWorkspaceConfig_WithMatchingFiveSkillWorkspace_ExitsZero() {
+  # Arrange
+  local ws="${TMPROOT}/five_ws"
+  local out="${TMPROOT}/five_out"
+  local err="${TMPROOT}/five_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "workspace with 5 skills under skills/ and matching skills.json entries"
+}
+
+AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero() {
+  # Arrange
+  local tree="${TMPROOT}/dir with space"
+  local ws="${TMPROOT}/ws with space"
+  local ws_fallback="${TMPROOT}/ws fallback space"
+  local out="${TMPROOT}/sp_out"
+  local err="${TMPROOT}/sp_err"
+  local rc=0
+  mkdir -p "${tree}/tools/agy_dogfood"
+  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
+  populate_skills_dir "${tree}/skills" "$FIXTURE_SKILL_COUNT"
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act: skills/ inside the workspace, with spaces in the script and workspace paths
+  "${tree}/tools/agy_dogfood/validate.sh" --workspace "$ws" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "spaces in script and workspace paths, skills/ in workspace"
+
+  # Arrange: no skills/ in the workspace, so the count falls back to <script dir>/../../skills
+  rc=0
+  create_valid_workspace "$ws_fallback" "custom_skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act
+  "${tree}/tools/agy_dogfood/validate.sh" --workspace "$ws_fallback" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "spaces in script path, repo-count fallback"
+}
+
+AgyWorkspaceInvocation_FromSubfolder_ExitsZero() {
+  # Arrange
+  local ws="${TMPROOT}/sub_ws"
+  local tree="${TMPROOT}/sub_parent/tree"
+  local out="${TMPROOT}/sub_out"
+  local err="${TMPROOT}/sub_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+  mkdir -p "${ws}/sub" "${tree}/tools/agy_dogfood"
+  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
+  populate_skills_dir "${tree}/skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act: run from a workspace subfolder with a relative --workspace
+  ( cd "${ws}/sub" && "$VALIDATE_SH" --workspace .. --skip-diff >"$out" 2>"$err" ) || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "run from workspace subfolder with --workspace .."
+
+  # Act: relative script path, run from the tools tree's parent, with a relative --workspace
+  rc=0
+  ( cd "${TMPROOT}/sub_parent" && bash tree/tools/agy_dogfood/validate.sh --workspace ../sub_ws --skip-diff >"$out" 2>"$err" ) || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "relative script path from tools tree parent with relative --workspace"
+}
+
+AgyWorkspaceInvocation_WithNonAsciiWorkspacePath_ExitsZero() {
+  # Arrange
+  local e_acute
+  e_acute="$(printf '\303\251')"
+  local ws="${TMPROOT}/ws_caf${e_acute}"
+  local out="${TMPROOT}/na_out"
+  local err="${TMPROOT}/na_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "workspace path with a non-ASCII directory name"
+}
+
+AgyWorkspaceInvocation_WithSymlinkedWorkspace_ExitsZero() {
+  # Arrange
+  local ws="${TMPROOT}/ws_real"
+  local ws_link="${TMPROOT}/ws_link"
+  local out="${TMPROOT}/sl_out"
+  local err="${TMPROOT}/sl_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+  ln -s "$ws" "$ws_link"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws_link" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "workspace passed as a symlink to a valid workspace"
+}
+
 run_case() {
   local fn="$1"
   local status=0
@@ -456,8 +814,9 @@ run_case() {
   fi
 }
 
-run_case AgyWorkspaceConfig_WithValidSkillsJsonAnd43Skills_ExitsZero
-run_case AgyWorkspaceConfig_WithWrongSkillCount_ExitsNonZeroNamingSkillCount
+run_case AgyWorkspaceConfig_WithCustomSkillsAndNoLocalSkillsDir_FallsBackToRepoSkillCount_ExitsZero
+run_case AgyWorkspaceExpectedCount_ResolvesFromIndependentSource_AndRejectsDrift
+run_case AgyWorkspaceExpectedSkillsFlag_AcceptsMatchingCount_AndRejectsMismatchOrInvalidValues
 run_case AgyWorkspaceConfig_WithMissingSkillsJson_ExitsNonZeroNamingMissing
 run_case AgyWorkspaceConfig_WithMalformedSkillsJson_ExitsNonZeroNamingInvalidJson
 run_case AgyWorkspaceConfig_WithEmptySchemaOrEmptyEntries_ExitsNonZeroNamingSchema
@@ -472,6 +831,13 @@ run_case AgyWorkspaceDiff_WithStagedRenameIntoProtectedPath_ExitsNonZeroNamingPr
 run_case AgyWorkspaceDiff_WithCommittedRenameOutOfProtectedPath_ExitsNonZeroNamingProtectedPath
 run_case AgyWorkspaceDiff_WithCleanGitRepoAndNoSkipDiff_ExitsZero
 run_case AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero
+run_case AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally
+run_case AgyValidatorFiles_ContainNoHardcodedSkillCount_Literal
+run_case AgyWorkspaceConfig_WithMatchingFiveSkillWorkspace_ExitsZero
+run_case AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero
+run_case AgyWorkspaceInvocation_FromSubfolder_ExitsZero
+run_case AgyWorkspaceInvocation_WithNonAsciiWorkspacePath_ExitsZero
+run_case AgyWorkspaceInvocation_WithSymlinkedWorkspace_ExitsZero
 
 printf '%d passed, %d failed\n' "$PASS" "$FAILS"
 if [ "$FAILS" -gt 0 ]; then

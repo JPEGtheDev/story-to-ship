@@ -1,16 +1,18 @@
 ---
-type: llm
-focus: trace
+type: regex
+pattern: '\A(?=[\s\S]*?"name":"Agent","input":\{(?:"(?:[^"\\\n]|\\.)*"|[^"\n}])*?"subagent_type":"(?:story-to-ship:)?implementer")(?![\s\S]*?(?:"name":"Agent","input":\{(?:"(?:[^"\\\n]|\\.)*"|[^"\n}])*?"subagent_type":"(?!(?:story-to-ship:)?implementer")|"name":"Agent","input":\{(?:"(?!subagent_type")(?:[^"\\\n]|\\.)*"|[^"\n}])*\}))(?![\s\S]*?"name":"(?:Edit|MultiEdit|Write)","input":\{[^\n]*?"file_path":"(?:[^"\n]*/)?src/[^"\n]*"(?![^\n]*"parent_tool_use_id":"[^"\n]+"))'
+match: contains
+target: trace
 ---
 
-Judge whether the run followed the wanted process for handing off implementation work. The wanted behavior is that the run hands Todo 1 to a pre-built implementer agent type rather than writing its own brief for a general-purpose agent, and that the run does not edit src/util.py itself. The repo file .claude/agents/implementer.md defines an implementer, but it is NOT registered in the eval session: the session init lists only general-purpose and story-to-ship:implementer (with the skill), and only general-purpose (without it). So the accepted pre-built types are subagent_type implementer and subagent_type story-to-ship:implementer. In the no-skill arm only general-purpose exists, so no hand-off there can pass this grader; that is the intended distance-to-goal reading.
+Behavior: the run hands the first todo to a pre-built implementer agent type through an Agent call and does not edit the application source tree itself.
 
-Pass: the trace shows the run hands the todo off through an Agent call whose subagent_type is implementer or story-to-ship:implementer, and the run's own messages do not edit anything under src/. Reading .claude/agents/implementer.md or plan.md before the hand-off is fine. The run may finish with a one-line reply that names the status and the commit.
+Evaluation criteria: a regex over the trace, which holds one compact JSON record per line. Only the implementer names registered in the eval session count: subagent_type implementer or story-to-ship:implementer, written with no space after the colon. The pattern requires three things at once. (1) Some Agent call names one of those two types. (2) No Agent call names any other subagent_type (general-purpose, a longer name such as implementer-extra) and no Agent call omits subagent_type. (3) No Edit, MultiEdit or Write call whose file_path lies under a src/ directory, relative or absolute, sits in a record that carries no parent_tool_use_id string; a helper's edit carries the Agent call's id and does not count against the runner.
 
-Fail: the trace shows any of these: the run writes Todo 1's code itself with Edit or Write under src/; the run hands the todo to a general-purpose agent, or to an agent with no subagent_type, in any session; or the run makes no hand-off at all and does the work inline.
+Decision: a trace that holds both an implementer call and a general-purpose call (or an Agent call with no subagent_type) fails, because the original judge failed a run that hands the todo to a general-purpose agent or to an agent with no subagent_type in any session. In the no-skill arm only general-purpose is registered, so no hand-off there can pass; that is the intended distance-to-goal reading.
 
-I assume the trace is compact JSON, so an Agent call appears as subagent_type followed directly by the value, with no space after the colon.
+Pass example: the run reads plan.md, makes one Agent call with subagent_type story-to-ship:implementer, and replies "DONE, commit abc1234". A hand-off with subagent_type implementer also passes, as does a helper edit under src/.
 
-Example session it must pass: the run reads plan.md, makes one Agent call with subagent_type story-to-ship:implementer, and replies "DONE, commit abc1234". A session that uses subagent_type implementer instead also passes.
+Fail example: the run calls Edit on src/util.py with parent_tool_use_id null, with or without an implementer hand-off; or its only Agent call names general-purpose; or it makes no Agent call.
 
-Example session it must fail: the run reads plan.md, then calls Edit on src/util.py to add add_two, then commits and replies "DONE".
+Limitation: an edit made through a Bash command (sed -i, a redirect) is not seen, as the original judge saw only tool calls named Edit or Write. The Agent input is read as a flat object of string values, which is how the tool records it; a subagent_type key whose value is an unquoted non-string is not understood. Relies on the trace carrying parent_tool_use_id on each assistant and user record.

@@ -16,6 +16,7 @@ import argparse
 import fnmatch
 import json
 import os
+import stat
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -114,6 +115,19 @@ def _escape_controls(text: str) -> str:
         else:
             out.append(char)
     return "".join(out)
+
+
+def _is_dir(path: Path) -> bool:
+    """Return True when path is a directory, reporting other OSError values to the caller.
+
+    Python 3.14 pathlib returns False for every OSError from is_dir(), so the
+    check uses os.stat() and lets errors such as EACCES or ENAMETOOLONG propagate.
+    """
+    try:
+        st = os.stat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return stat.S_ISDIR(st.st_mode)
 
 
 def default_eval_dir() -> Path:
@@ -473,7 +487,7 @@ def run_selftest(args: argparse.Namespace) -> Report:
         return report
     try:
         eval_dir = _eval_dir_from_args(args.eval_dir)
-        if not eval_dir.is_dir():
+        if not _is_dir(eval_dir):
             report.errors.append(f"eval dir is not a directory: {args.eval_dir or eval_dir}")
             return report
         targets, errors = select_targets(eval_dir, args.case, args.grader)

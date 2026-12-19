@@ -3,12 +3,15 @@
 
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Sequence
@@ -19,6 +22,8 @@ SubprocessRunner = Callable[
 ]
 
 _SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_TELEMETRY_ENV = "STS_TELEMETRY_LOG"
+_TELEMETRY_DETAIL_MAX = 200
 _SKILL_PATH_RE = re.compile(
     r"(?:^|[/\\])skills[/\\]([A-Za-z0-9._-]+)[/\\]SKILL\.md$"
 )
@@ -528,6 +533,56 @@ def _run_session_start_hook(
     return _extract_additional_context(output)
 
 
+def _emit_telemetry(
+    ctx: _EventContext,
+    kind: str,
+    source: str,
+    detail: str,
+) -> None:
+    """Append one friction telemetry event when STS_TELEMETRY_LOG is set.
+
+    Fail-open: never raises, never prints, never changes the caller's result.
+    """
+    try:
+        log_path = os.environ.get(_TELEMETRY_ENV, "").strip()
+        if not log_path or not _is_safe_id(ctx.session_id):
+            return
+        event = {
+            "schema_version": "1",
+            "event_id": uuid.uuid4().hex[:16],
+            "ts": datetime.datetime.now(datetime.timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            ),
+            "harness": "agy",
+            "session_id": ctx.session_id,
+            "kind": kind,
+            "source": source,
+            "detail": detail[:_TELEMETRY_DETAIL_MAX],
+        }
+        line = (
+            json.dumps(
+                event,
+                ensure_ascii=True,
+                separators=(",", ":"),
+                sort_keys=True,
+            )
+            + "\n"
+        ).encode("ascii")
+        try:
+            target_stat: os.stat_result | None = os.stat(log_path)
+        except FileNotFoundError:
+            target_stat = None
+        if target_stat is not None and not stat.S_ISREG(target_stat.st_mode):
+            return
+        fd = os.open(log_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o666)
+        try:
+            os.write(fd, line)
+        finally:
+            os.close(fd)
+    except Exception:
+        return
+
+
 def _handle_session_start(
     ctx: _EventContext,
     payload: dict[str, Any],
@@ -535,7 +590,11 @@ def _handle_session_start(
     if ctx.is_subagent:
         return {}
     context = _run_session_start_hook(ctx, payload, "startup")
-    return _inject_response(_format_injected_text([context]))
+    response = _inject_response(_format_injected_text([context]))
+    _emit_telemetry(
+        ctx, "session_start", "agy-dispatch", "SessionStart startup"
+    )
+    return response
 
 
 def _record_loaded_skill(ctx: _EventContext, skill_name: str) -> None:

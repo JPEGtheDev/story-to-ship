@@ -168,7 +168,7 @@ def _matches_case(case_dir: Path, patterns: Sequence[str]) -> bool:
 
 def _case_dirs(eval_dir: Path) -> list[Path]:
     """Return every direct child of eval_dir that has a graders folder."""
-    return [case for case in sorted(eval_dir.iterdir()) if (case / "graders").is_dir()]
+    return [case for case in sorted(eval_dir.iterdir()) if _is_dir(case / "graders")]
 
 
 def _pairs_in_graders(graders_dir: Path) -> tuple[list[Target], list[str]]:

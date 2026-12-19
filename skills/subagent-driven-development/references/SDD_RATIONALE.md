@@ -65,13 +65,21 @@ This is the observable signal that step 3 of BEFORE PROCEEDING was executed, not
 **Context:** Deciding, for one step of a todo, whether to dispatch an agent or do the step inline in the coordinator's own context.
 **Forces:** Inline is cheaper and faster and needs no worktree, but it inherits the coordinator's assumptions and reads files into a context that is already large. A dispatch pays a fixed prefix (the agent's skills and template) and a worktree, but returns an independent result. The table draws the line at read-only work that is small enough to fit, plus one write-side lane the guard hook enforces: a literal prose edit under the caps; anything else that writes a file, or reads more than a couple of files, is dispatched.
 
-## Rationalization Rows That Restate Rules in SKILL.md
+## Rationalization Rows Moved Out of SKILL.md by an Owner Exception
 
-Each row below belongs to the Rationalization Prevention table of `../SKILL.md`; its rule is also stated by an item or Red Flag row there.
+The two rows below belong to the Rationalization Prevention table of `../SKILL.md`. They moved here by an owner exception to keep SKILL.md under its byte limit; the rule of each stays enforced in the Red Flags table of `../SKILL.md`.
 
 | Excuse | Reality |
 |--------|---------|
-| "I'll add the worktree after dispatching" | Worktrees MUST exist before dispatch. The agent needs the worktree path in its prompt -- it cannot create its own isolation after the fact. |
 | "These todos form a natural 'Phase N' -- I'll dispatch them together" | Phase is a planning label, not a dispatch unit. Compound dispatch bypasses the sizing gate -- the outlier agent cost is proportional to the bundled scope. Split unconditionally. One todo = at most one implementer dispatch (a `loop: three-role` todo uses role dispatches: an optional stub, then test-writer, pass-maker and refactorer); never bundle two todos into one dispatch. |
-| "One line at a time keeps each edit under the cap" | The guard (the inline-edit guard hook) sums every edit to the file and every inline edit over the session, so a split change reaches the same total: pieces sent one after another are denied once the total passes a cap, and pieces sent in parallel, which the guard cannot see together, are still one change over the cap. A denied edit, or a change over a cap, means dispatch, not smaller edits. |
 | "The check is a one-line grep -- it obviously fires on the target" | Every externally caught defect (found by the user or a subagent, not by the coordinator) in one scored coordination session (a session the postmortem reviewer scored with its Correction-source audit row) was a one-line check that could not fire as claimed: a fixed-string grep on a phrase that wraps, a filter that breaks on an indented continuation, a line offset that assumed a fixed header. Each cost a full implementer or reviewer round. Run the check on a must-pass and a must-fail input before dispatch and paste both. |
+
+## Inline Lane Guard Hook Parenthetical
+
+Text removed from the Inline lane row of the Dispatch Decision Table in `../SKILL.md`: (the inline-edit guard hook counts each edit this way, sums the file's edits over the session, and denies past either cap or on any other file type)
+
+## Related Skills
+
+- `two-stage-review` -- handles every implementer result: status code, canary confirmation, Stage 1 spec review, Stage 2 quality review
+- `using-git-worktrees` -- isolation for every dispatched agent
+- `dispatching-parallel-agents` -- parallel dispatch patterns; one worktree per agent

@@ -1,6 +1,6 @@
 # Verification Command Forms
 
-The forms of verification command that cannot fail, which of them a script checks, and the pass and fail inputs for a check on text not yet written.
+The forms of verification command that cannot fail, and which of them a script checks.
 
 ## Scripted forms
 
@@ -17,7 +17,3 @@ The forms of verification command that cannot fail, which of them a script check
 - Re-running a long command to fix a grep: dump its output to a file once and grep the file.
 - Reading a lint gate's output as a list of falsehoods: lint output is a list of rule violations; adjudicate each by class.
 - A fixed-string grep on a phrase that wraps across lines: see the Rationalization row "The check is a one-line grep" in `SDD_RATIONALE.md`.
-
-## Pass and fail inputs for a check on text not yet written
-
-For a check on text not yet written, the must-pass input is a scratch copy of the target file with the intended edit applied; the must-fail input is the unedited file for a check that asserts the change, and a copy with the kept text altered for a check that asserts something the edit must keep (a count, a size, a required string).

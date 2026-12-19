@@ -13,12 +13,15 @@
 # entry, but maps to no flag file and is otherwise a no-op; any other tool
 # is a no-op. A call from a subagent (a payload carrying agent_id) is a
 # no-op before any state file is touched: only the main-thread session
-# records skills or clears its own flags. Never blocks: always exits 0.
+# records skills or clears its own flags. Every main-session Skill call also
+# deletes .prompt-count-<session_id>, restarting the per-session prompt count.
+# Never blocks: always exits 0.
 #
 # Fail-open philosophy: this hook NEVER exits nonzero. Missing jq, malformed
-# stdin, an unresolved state dir, an invalid session_id or skill name, or
-# any other ambiguity all resolve to a plain exit 0 (state left untouched)
-# rather than blocking or guessing.
+# stdin, an unresolved state dir, an invalid session_id, or any other
+# ambiguity all resolve to a plain exit 0 (state left untouched) rather than
+# blocking or guessing. An invalid skill name still restarts the prompt count
+# but changes no other state.
 #
 # State dir resolution: ${BOOTSTRAP_GATE_STATE_DIR:-$CLAUDE_PROJECT_DIR/.claude}.
 # If neither variable is set, there is no safe place to read or write the
@@ -83,6 +86,11 @@ SESSION_ID="$(printf '%s' "$RAW" | jq -r '.session_id // empty' 2>/dev/null)"
 # Every path built from the id appends it after a fixed file-name prefix, so
 # an id without "/" stays in the state dir.
 [[ "$SESSION_ID" =~ ^[A-Za-z0-9._-]+$ ]] || exit 0
+
+# Any main-session Skill call restarts the per-session prompt count, whatever
+# the skill name. This runs before the name checks below, so it is not gated
+# by them.
+rm -f -- "$STATE_DIR/.prompt-count-$SESSION_ID" 2>/dev/null
 
 # Record the skill and clear its own pending entry only for a name in this
 # same safe charset (an empty or malformed name -- e.g. a bare trailing

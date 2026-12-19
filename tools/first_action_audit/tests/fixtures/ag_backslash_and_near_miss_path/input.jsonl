@@ -1,0 +1,6 @@
+{"step_index":100,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
+{"step_index":101,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"read_file","args":{"Path":"C:\\repo\\skills\\session-bootstrap\\SKILL.md"}}]}
+{"step_index":200,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
+{"step_index":201,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"read_file","args":{"Path":"/repo/skills/foo/SKILL.md.bak"}}]}
+{"step_index":300,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
+{"step_index":301,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"read_file","args":{"Path":"/repo/xskills/session-bootstrap/SKILL.md"}}]}

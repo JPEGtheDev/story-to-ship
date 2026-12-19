@@ -29,13 +29,32 @@ ALL_FLAGS = (
     "--json",
 )
 
+# Code for "python -c": runs main() in a fresh interpreter. The %s slot takes
+# extra statements that run first (each ending in a semicolon).
+CHILD_CODE = (
+    "import os, sys; sys.path.insert(0, %s); import status_dashboard; "
+    "%%s sys.exit(status_dashboard.main(sys.argv[1:]))"
+    % (ascii(MODULE_FOLDER),)
+)
+SUBPROCESS_TIMEOUT = 60
+
+
+def _child_argv(argv, prefix=""):
+    """Return the command line that runs main(argv) in a fresh interpreter."""
+    return [sys.executable, "-B", "-c", CHILD_CODE % prefix] + list(argv)
+
+
+def _error_lines(text):
+    """Return the lines of text that carry the tool's error message."""
+    return [line for line in text.splitlines() if "error:" in line]
+
 
 class ArgumentParsingTest(unittest.TestCase):
     def test_invalid_invocations_exit_2_and_valid_run_writes_file(self):
         with tempfile.TemporaryDirectory() as folder:
-            status = os.path.join(folder, "status.json")
-            with open(status, "w", encoding="utf-8") as handle:
-                json.dump({"page_title": "T"}, handle)
+            status = _write_json(
+                os.path.join(folder, "status.json"), {"page_title": "T"}
+            )
             out = os.path.join(folder, "out.html")
 
             error_cases = (
@@ -54,7 +73,7 @@ class ArgumentParsingTest(unittest.TestCase):
                 (
                     "abbreviation of --eval-report",
                     ["--eval", "x.json", "--out", out],
-                    ("--eval",),
+                    ("--eval x.json",),
                 ),
                 (
                     "--out with no value",
@@ -77,11 +96,15 @@ class ArgumentParsingTest(unittest.TestCase):
                         self.assertEqual(stdout.getvalue(), "")
                         self.assertTrue(err, "stderr must be non-empty")
                         self.assertTrue(err.isascii(), "stderr must be ASCII")
-                        self.assertTrue(
-                            any(text in err for text in expected_mentions),
-                            "stderr must name the offending argument: %r"
-                            % (err,),
-                        )
+                        lines = _error_lines(err)
+                        self.assertEqual(len(lines), 1, err)
+                        for text in expected_mentions:
+                            self.assertIn(
+                                text,
+                                lines[0],
+                                "the error line must name the offending "
+                                "argument",
+                            )
                         self.assertFalse(
                             os.path.exists(out),
                             "--out must not be written on an error",
@@ -115,7 +138,7 @@ BAD_INPUT_CASES = (
     ("nonexistent path", None, DATA_FLAGS),
     ("empty file", b"", DATA_FLAGS),
     ("invalid UTF-8", b"\xff\xfe{", DATA_FLAGS),
-    ("UTF-8 BOM before JSON", b"\xef\xbb\xbf{}", DATA_FLAGS),
+    ("UTF-8 byte order mark (BOM) before JSON", b"\xef\xbb\xbf{}", DATA_FLAGS),
     ("malformed JSON", b"{", DATA_FLAGS),
     ("NaN constant", b'{"a": NaN}', DATA_FLAGS),
     ("Infinity constant", b'{"a": Infinity}', DATA_FLAGS),
@@ -336,21 +359,38 @@ class _RenderTestCase(unittest.TestCase):
         except UnicodeDecodeError as error:
             self.fail("output is not ASCII: %s" % ascii(error))
 
+    def _assert_input_rejected(self, folder, flag, payload, field):
+        """Run flag with payload as its input; expect exit 2 naming field.
+
+        The input file has a fixed name, so only the error text itself can
+        carry the field name once the file path is cut out of it.
+        """
+        bad = _write_json(os.path.join(folder, "bad-input.json"), payload)
+        out = os.path.join(folder, "bad-input.html")
+        code, stdout, stderr = self._run([flag, bad, "--out", out])
+        self.assertEqual(code, 2)
+        self.assertEqual(stdout, "")
+        self.assertTrue(stderr, "stderr must be non-empty")
+        self.assertTrue(stderr.isascii(), "stderr must be ASCII")
+        shown_path = ascii(bad)[1:-1]
+        self.assertIn(shown_path, stderr)
+        self.assertIn(field, stderr.replace(shown_path, ""))
+        self.assertFalse(
+            os.path.exists(out), "--out must not be written on an error"
+        )
+
 
 class PageShellTest(_RenderTestCase):
     def test_page_shell_title_and_out_paths(self):
         default_title = "Story-to-Ship Status Dashboard"
         with tempfile.TemporaryDirectory() as folder:
-
-            def write_json(name, value):
-                path = os.path.join(folder, name)
-                with open(path, "w", encoding="utf-8") as handle:
-                    json.dump(value, handle)
-                return path
-
-            empty = write_json("empty.json", {})
-            board = write_json("board.json", {"page_title": "Board"})
-            report = write_json("report.json", {"cases": {}})
+            empty = _write_json(os.path.join(folder, "empty.json"), {})
+            board = _write_json(
+                os.path.join(folder, "board.json"), {"page_title": "Board"}
+            )
+            report = _write_json(
+                os.path.join(folder, "report.json"), {"cases": {}}
+            )
 
             with self.subTest(case="shell"):
                 out = os.path.join(folder, "shell.html")
@@ -466,6 +506,32 @@ class PageShellTest(_RenderTestCase):
                 self.assertFalse(os.path.exists(target))
 
 
+# (label, status payload, field name stderr must name)
+_STATUS_TYPE_ERRORS = (
+    ("ready_to_merge is a string", {"ready_to_merge": "x"},
+     "ready_to_merge"),
+    ("ready_to_merge entry is a number", {"ready_to_merge": [1]},
+     "ready_to_merge"),
+    ("open_questions is a mapping", {"open_questions": {"a": 1}},
+     "open_questions"),
+    ("open_questions entry is a string", {"open_questions": ["x"]},
+     "open_questions"),
+    ("waiting_on_runners is a string",
+     {"waiting_on_runners": "x"}, "waiting_on_runners"),
+    ("waiting_on_runners entry is a number",
+     {"waiting_on_runners": [5]}, "waiting_on_runners"),
+    ("as_of is a number", {"as_of": 5}, "as_of"),
+    ("working is a list", {"working": ["x"]}, "working"),
+    ("options entry is a number",
+     {"open_questions": [{"id": "Q1", "options": [1]}]},
+     "options"),
+    ("pr_number is a list",
+     {"ready_to_merge": [{"pr_number": [1]}]}, "pr_number"),
+    ("pr_number is a mapping",
+     {"ready_to_merge": [{"pr_number": {"n": 1}}]}, "pr_number"),
+)
+
+
 class StatusCardsTest(_RenderTestCase):
     def test_status_cards_escaping_and_field_errors(self):
         card_headings = (
@@ -527,16 +593,13 @@ class StatusCardsTest(_RenderTestCase):
         link_url = "https://github.com/example/repo/pull/1"
 
         with tempfile.TemporaryDirectory() as folder:
-
-            def write_json(name, value):
-                path = os.path.join(folder, name)
-                with open(path, "w", encoding="utf-8") as handle:
-                    json.dump(value, handle)
-                return path
-
-            status_a = write_json("status_a.json", fixture_a)
-            report = write_json("report.json", {"cases": {}})
-            empty = write_json("empty.json", {})
+            status_a = _write_json(
+                os.path.join(folder, "status_a.json"), fixture_a
+            )
+            report = _write_json(
+                os.path.join(folder, "report.json"), {"cases": {}}
+            )
+            empty = _write_json(os.path.join(folder, "empty.json"), {})
 
             with self.subTest(case="fixture A escaping and links"):
                 out = os.path.join(folder, "fixture_a.html")
@@ -615,8 +678,8 @@ class StatusCardsTest(_RenderTestCase):
                     self.assertNotIn("<h2>%s</h2>" % heading, text)
 
             with self.subTest(case="entries with no id or question"):
-                sparse = write_json(
-                    "sparse.json",
+                sparse = _write_json(
+                    os.path.join(folder, "sparse.json"),
                     {
                         "ready_to_merge": [{}],
                         "open_questions": [{}],
@@ -628,49 +691,20 @@ class StatusCardsTest(_RenderTestCase):
                 self.assertEqual(code, 0)
                 self._read_ascii(out)
 
-            wrong_type_cases = (
-                ("ready_to_merge is a string", {"ready_to_merge": "x"},
-                 "ready_to_merge"),
-                ("ready_to_merge entry is a number", {"ready_to_merge": [1]},
-                 "ready_to_merge"),
-                ("open_questions is a mapping", {"open_questions": {"a": 1}},
-                 "open_questions"),
-                ("open_questions entry is a string", {"open_questions": ["x"]},
-                 "open_questions"),
-                ("waiting_on_runners is a string",
-                 {"waiting_on_runners": "x"}, "waiting_on_runners"),
-                ("waiting_on_runners entry is a number",
-                 {"waiting_on_runners": [5]}, "waiting_on_runners"),
-                ("as_of is a number", {"as_of": 5}, "as_of"),
-                ("working is a list", {"working": ["x"]}, "working"),
-                ("options entry is a number",
-                 {"open_questions": [{"id": "Q1", "options": [1]}]},
-                 "options"),
-            )
-            for label, payload, field in wrong_type_cases:
+    def test_wrong_typed_status_fields_exit_2_naming_the_field(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for label, payload, field in _STATUS_TYPE_ERRORS:
                 with self.subTest(case=label):
-                    bad = write_json("bad_%s.json" % field, payload)
-                    out = os.path.join(folder, "bad_out.html")
-                    if os.path.exists(out):
-                        os.remove(out)
-                    code, stdout, stderr = self._run(
-                        ["--status", bad, "--out", out]
-                    )
-                    self.assertEqual(code, 2)
-                    self.assertEqual(stdout, "")
-                    self.assertTrue(stderr, "stderr must be non-empty")
-                    self.assertTrue(stderr.isascii(), "stderr must be ASCII")
-                    self.assertIn(ascii(bad)[1:-1], stderr)
-                    self.assertIn(field, stderr)
-                    self.assertFalse(
-                        os.path.exists(out),
-                        "--out must not be written on an error",
+                    self._assert_input_rejected(
+                        folder, "--status", payload, field
                     )
 
 
 def _write_json(path, value):
+    """Write value as JSON to path and return path."""
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(value, handle)
+    return path
 
 
 def _eval_report_s():
@@ -846,6 +880,11 @@ _EVAL_TYPE_ERRORS = (
     ("a harness entry under a case is a number",
      ("cases", "case-a", "agy"), 5, "cases"),
 )
+
+
+# Untrusted text that must reach the page escaped, and its escaped form.
+_MARKUP = "<script>alert(1)</script>"
+_MARKUP_ESCAPED = "&lt;script&gt;alert(1)&lt;/script&gt;"
 
 
 def _table_rows(text):
@@ -1042,27 +1081,36 @@ class EvalPanelTest(_RenderTestCase):
                 text = self._read_ascii(out)
                 self.assertNotIn("<h2>Eval pass rates</h2>", text)
 
+    def test_eval_markup_in_names_is_escaped(self):
+        stats = {
+            "runs": 1,
+            "scored_runs": 1,
+            "unscored_runs": 0,
+            "passed_runs": 1,
+            "pass_rate": 1.0,
+            "mean_score": 0.9,
+        }
+        report = {
+            "summary": {"by_harness": {_MARKUP: dict(stats)}},
+            "cases": {_MARKUP: {_MARKUP: {"with": dict(stats)}}},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = _write_json(os.path.join(folder, "markup.json"), report)
+            out = os.path.join(folder, "markup.html")
+            code, _, _ = self._run(["--eval-report", path, "--out", out])
+            self.assertEqual(code, 0)
+            text = self._read_ascii(out)
+            self.assertIn("<td>%s</td>" % _MARKUP_ESCAPED, text)
+            self.assertNotIn("<script", text.lower())
+
+    def test_wrong_typed_eval_fields_exit_2_naming_the_field(self):
+        with tempfile.TemporaryDirectory() as folder:
             for label, path, value, field in _EVAL_TYPE_ERRORS:
                 with self.subTest(case=label):
                     payload = _eval_payload_base()
                     _set_path(payload, path, value)
-                    bad = os.path.join(folder, "bad_eval.json")
-                    _write_json(bad, payload)
-                    out = os.path.join(folder, "bad_eval.html")
-                    if os.path.exists(out):
-                        os.remove(out)
-                    code, stdout, stderr = self._run(
-                        ["--eval-report", bad, "--out", out]
-                    )
-                    self.assertEqual(code, 2)
-                    self.assertEqual(stdout, "")
-                    self.assertTrue(stderr, "stderr must be non-empty")
-                    self.assertTrue(stderr.isascii(), "stderr must be ASCII")
-                    self.assertIn(ascii(bad)[1:-1], stderr)
-                    self.assertIn(field, stderr)
-                    self.assertFalse(
-                        os.path.exists(out),
-                        "--out must not be written on an error",
+                    self._assert_input_rejected(
+                        folder, "--eval-report", payload, field
                     )
 
 
@@ -1417,27 +1465,35 @@ class TelemetryPanelTest(_RenderTestCase):
                     text.count('<div class="table-wrap">'), 3
                 )
 
+    def test_telemetry_markup_in_names_is_escaped(self):
+        payload = {
+            "sessions": [{"session_id": _MARKUP, "harness": _MARKUP}],
+            "skills": {_MARKUP: {"verified": {"helped": 1}}},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = _write_json(os.path.join(folder, "markup.json"), payload)
+            out = os.path.join(folder, "markup.html")
+            code, _, _ = self._run(["--telemetry", path, "--out", out])
+            self.assertEqual(code, 0)
+            text = self._read_ascii(out)
+            sessions = _data_cells(
+                _table_rows(_section(text, "<h3>Sessions</h3>"))
+            )
+            self.assertEqual(sessions[0][1:3], [_MARKUP_ESCAPED] * 2)
+            verified = _data_cells(
+                _table_rows(_section(text, "<h3>Skills (verified)</h3>"))
+            )
+            self.assertEqual(verified[0][0], _MARKUP_ESCAPED)
+            self.assertNotIn("<script", text.lower())
+
+    def test_wrong_typed_telemetry_fields_exit_2_naming_the_field(self):
+        with tempfile.TemporaryDirectory() as folder:
             for label, mutate, field in _telemetry_type_errors():
                 with self.subTest(case=label):
                     payload = _telemetry_base()
                     mutate(payload)
-                    bad = os.path.join(folder, "bad_telemetry.json")
-                    _write_json(bad, payload)
-                    out = os.path.join(folder, "bad_telemetry.html")
-                    if os.path.exists(out):
-                        os.remove(out)
-                    code, stdout, stderr = self._run(
-                        ["--telemetry", bad, "--out", out]
-                    )
-                    self.assertEqual(code, 2)
-                    self.assertEqual(stdout, "")
-                    self.assertTrue(stderr, "stderr must be non-empty")
-                    self.assertTrue(stderr.isascii(), "stderr must be ASCII")
-                    self.assertIn(ascii(bad)[1:-1], stderr)
-                    self.assertIn(field, stderr)
-                    self.assertFalse(
-                        os.path.exists(out),
-                        "--out must not be written on an error",
+                    self._assert_input_rejected(
+                        folder, "--telemetry", payload, field
                     )
 
 
@@ -1470,19 +1526,15 @@ def _status_board():
 
 def _run_main_in_subprocess(argv, hash_seed, lc_all):
     """Run main() in a fresh interpreter with explicit env; return result."""
-    code = (
-        "import sys; sys.path.insert(0, %s); import status_dashboard; "
-        "sys.exit(status_dashboard.main(sys.argv[1:]))"
-        % (ascii(MODULE_FOLDER),)
-    )
     env = dict(os.environ)
     env["PYTHONHASHSEED"] = str(hash_seed)
     env["LC_ALL"] = lc_all
     return subprocess.run(
-        [sys.executable, "-B", "-c", code] + list(argv),
+        _child_argv(argv),
         env=env,
         stdin=subprocess.DEVNULL,
         capture_output=True,
+        timeout=SUBPROCESS_TIMEOUT,
         check=False,
     )
 
@@ -1661,12 +1713,12 @@ class OutTargetTest(_RenderTestCase):
                 """Create a case folder with valid status and telemetry."""
                 case = os.path.join(folder, name)
                 os.mkdir(case)
-                status = os.path.join(case, "status.json")
-                telemetry = os.path.join(case, "telemetry.json")
-                with open(status, "w", encoding="utf-8") as handle:
-                    json.dump({"page_title": "T"}, handle)
-                with open(telemetry, "w", encoding="utf-8") as handle:
-                    json.dump({}, handle)
+                status = _write_json(
+                    os.path.join(case, "status.json"), {"page_title": "T"}
+                )
+                telemetry = _write_json(
+                    os.path.join(case, "telemetry.json"), {}
+                )
                 return case, status, telemetry
 
             def is_ascii(text):
@@ -1764,28 +1816,13 @@ class OutTargetTest(_RenderTestCase):
                 self.assertEqual(os.listdir(out), [])
 
             with self.subTest(case="--out is a named pipe"):
-                case, status, _ = make_case("fifo")
+                case, status, _ = make_case("named-pipe")
                 out = os.path.join(case, "pipe.html")
                 os.mkfifo(out)
-                code = (
-                    "import sys; sys.path.insert(0, %s); "
-                    "import status_dashboard; "
-                    "sys.exit(status_dashboard.main(sys.argv[1:]))"
-                    % (ascii(MODULE_FOLDER),)
-                )
                 try:
                     proc = subprocess.run(
-                        [
-                            sys.executable,
-                            "-B",
-                            "-c",
-                            code,
-                            "--status",
-                            status,
-                            "--out",
-                            out,
-                        ],
-                        timeout=30,
+                        _child_argv(["--status", status, "--out", out]),
+                        timeout=SUBPROCESS_TIMEOUT,
                         capture_output=True,
                     )
                 except subprocess.TimeoutExpired:
@@ -1864,9 +1901,9 @@ class AtomicWriteTest(_RenderTestCase):
         with tempfile.TemporaryDirectory() as folder:
             inputs = os.path.join(folder, "inputs")
             os.mkdir(inputs)
-            status = os.path.join(inputs, "status.json")
-            with open(status, "w", encoding="utf-8") as handle:
-                json.dump({"page_title": "Atomic"}, handle)
+            status = _write_json(
+                os.path.join(inputs, "status.json"), {"page_title": "Atomic"}
+            )
 
             def make_folder(name):
                 """Create and return an empty folder under the test folder."""
@@ -1876,18 +1913,15 @@ class AtomicWriteTest(_RenderTestCase):
 
             def run_with_umask(umask_text, out):
                 """Run main() in a child process with the given umask."""
-                code = (
-                    "import os, sys; os.umask(%s); "
-                    "sys.path.insert(0, %s); import status_dashboard; "
-                    "sys.exit(status_dashboard.main(sys.argv[1:]))"
-                    % (umask_text, ascii(MODULE_FOLDER))
-                )
                 return subprocess.run(
-                    [sys.executable, "-B", "-c", code,
-                     "--status", status, "--out", out],
+                    _child_argv(
+                        ["--status", status, "--out", out],
+                        prefix="os.umask(%s);" % umask_text,
+                    ),
                     stdin=subprocess.DEVNULL,
                     capture_output=True,
                     check=False,
+                    timeout=SUBPROCESS_TIMEOUT,
                 )
 
             with self.subTest(case="new file mode with umask 022"):
@@ -2030,37 +2064,50 @@ class WrapperScriptTest(unittest.TestCase):
     WRAPPER = os.path.join(MODULE_FOLDER, "status-dashboard.sh")
     MODULE_SOURCE = os.path.join(MODULE_FOLDER, "status_dashboard.py")
     WRAPPER_FOLDER_NAME = os.path.basename(MODULE_FOLDER)
+    RUN_SCRIPT = os.path.join(MODULE_FOLDER, "tests", "run.sh")
 
-    def _new_case(self, parent, name):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.scratch = folder.name
+
+    def _new_case(self, name):
         """Make a folder with a valid status input; return (status, out)."""
-        folder = os.path.join(parent, name)
+        folder = os.path.join(self.scratch, name)
         os.mkdir(folder)
-        status = os.path.join(folder, "status.json")
-        with open(status, "w", encoding="utf-8") as handle:
-            json.dump({"page_title": "T"}, handle)
+        status = _write_json(
+            os.path.join(folder, "status.json"), {"page_title": "T"}
+        )
         return status, os.path.join(folder, "out.html")
 
-    def _scratch_parent(self):
-        """Return a fresh private folder that is removed after the test.
-
-        The folder is made in /dev/shm when that works. When /dev/shm is
-        missing or not writable, it is made in the normal temp folder
-        instead. Both branches return a fresh private folder that is
-        removed after the test.
-        """
-        try:
-            folder = tempfile.mkdtemp(
-                prefix="status_dashboard_wrapper_", dir="/dev/shm"
-            )
-        except OSError:
-            folder = tempfile.mkdtemp(prefix="status_dashboard_wrapper_")
-        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+    def _make_folder(self, name):
+        """Make and return an empty folder under the scratch folder."""
+        folder = os.path.join(self.scratch, name)
+        os.mkdir(folder)
         return folder
 
     def _run_process(self, argv, env=None, cwd=None):
         return subprocess.run(
-            argv, capture_output=True, env=env, cwd=cwd, check=False
+            argv,
+            capture_output=True,
+            env=env,
+            cwd=cwd,
+            check=False,
+            timeout=SUBPROCESS_TIMEOUT,
         )
+
+    def _run_wrapper(self, command, case, env=None, cwd=None):
+        """Run command (a list that starts the wrapper) on a fresh case.
+
+        The status and out arguments are appended, the run must write the
+        page, and the process result is returned.
+        """
+        status, out = self._new_case(case)
+        result = self._run_process(
+            command + ["--status", status, "--out", out], env=env, cwd=cwd
+        )
+        self._assert_page_written(result, out)
+        return result
 
     def _in_process_code(self, argv):
         """Return the exit code main() gives for argv, run in this process."""
@@ -2076,159 +2123,100 @@ class WrapperScriptTest(unittest.TestCase):
             page = handle.read()
         self.assertTrue(page.startswith(b"<!DOCTYPE html>"))
 
-    def test_wrapper_runs_the_module_from_any_context(self):
-        with tempfile.TemporaryDirectory() as scratch:
-            with self.subTest(case="direct run"):
-                status, out = self._new_case(scratch, "direct")
-                result = self._run_process(
-                    ["sh", self.WRAPPER, "--status", status, "--out", out]
-                )
-                self._assert_page_written(result, out)
+    def test_direct_run(self):
+        self._run_wrapper(["sh", self.WRAPPER], "direct")
 
-            with self.subTest(case="exported CDPATH"):
-                # With CDPATH set, a relative wrapper folder resolves first
-                # to the decoy folder, which holds no status_dashboard.py.
-                cdpath_root = os.path.join(scratch, "cdpath root")
-                decoy = os.path.join(cdpath_root, self.WRAPPER_FOLDER_NAME)
-                os.makedirs(decoy)
-                relative_wrapper = os.path.join(
-                    self.WRAPPER_FOLDER_NAME, "status-dashboard.sh"
-                )
-                status, out = self._new_case(scratch, "cdpath")
-                env = dict(os.environ, CDPATH=cdpath_root)
-                result = self._run_process(
-                    [
-                        "sh",
-                        relative_wrapper,
-                        "--status",
-                        status,
-                        "--out",
-                        out,
-                    ],
-                    env=env,
-                    cwd=os.path.dirname(MODULE_FOLDER),
-                )
-                self._assert_page_written(result, out)
-                self.assertNotIn(cdpath_root.encode("utf-8"), result.stdout)
+    def test_exported_cdpath_does_not_redirect_the_wrapper_folder(self):
+        # With CDPATH set, a relative wrapper folder resolves first to the
+        # decoy folder, which holds no status_dashboard.py.
+        cdpath_root = os.path.join(self.scratch, "cdpath root")
+        decoy = os.path.join(cdpath_root, self.WRAPPER_FOLDER_NAME)
+        os.makedirs(decoy)
+        relative_wrapper = os.path.join(
+            self.WRAPPER_FOLDER_NAME, "status-dashboard.sh"
+        )
+        result = self._run_wrapper(
+            ["sh", relative_wrapper],
+            "cdpath",
+            env=dict(os.environ, CDPATH=cdpath_root),
+            cwd=os.path.dirname(MODULE_FOLDER),
+        )
+        self.assertNotIn(cdpath_root.encode("utf-8"), result.stdout)
 
-            with self.subTest(case="unrelated working directory"):
-                status, out = self._new_case(scratch, "cwd")
-                unrelated = os.path.join(scratch, "unrelated cwd")
-                os.mkdir(unrelated)
-                result = self._run_process(
-                    ["sh", self.WRAPPER, "--status", status, "--out", out],
-                    cwd=unrelated,
-                )
-                self._assert_page_written(result, out)
+    def test_unrelated_working_directory(self):
+        self._run_wrapper(
+            ["sh", self.WRAPPER],
+            "cwd",
+            cwd=self._make_folder("unrelated cwd"),
+        )
 
-            with self.subTest(case="through a symlink"):
-                status, out = self._new_case(scratch, "symlink")
-                link_folder = os.path.join(scratch, "link holder")
-                os.mkdir(link_folder)
-                link = os.path.join(link_folder, "dashboard-link.sh")
-                os.symlink(self.WRAPPER, link)
-                result = self._run_process(
-                    [link, "--status", status, "--out", out]
-                )
-                self._assert_page_written(result, out)
+    def test_run_through_a_symlink(self):
+        link = os.path.join(
+            self._make_folder("link holder"), "dashboard-link.sh"
+        )
+        os.symlink(self.WRAPPER, link)
+        self._run_wrapper([link], "symlink")
 
-            with self.subTest(case="chained symlinks"):
-                # The first link is relative and points into a folder with
-                # a space; the second link is absolute and points at the
-                # real wrapper. Both hops must be followed.
-                status, out = self._new_case(scratch, "chained")
-                absolute_folder = os.path.join(scratch, "ln dir")
-                relative_folder = os.path.join(scratch, "rl")
-                os.mkdir(absolute_folder)
-                os.mkdir(relative_folder)
-                absolute_link = os.path.join(absolute_folder, "l.sh")
-                os.symlink(self.WRAPPER, absolute_link)
-                relative_link = os.path.join(relative_folder, "r.sh")
-                os.symlink("../ln dir/l.sh", relative_link)
-                run_cwd = os.path.join(scratch, "chain cwd")
-                os.mkdir(run_cwd)
-                result = self._run_process(
-                    [
-                        "sh",
-                        relative_link,
-                        "--status",
-                        status,
-                        "--out",
-                        out,
-                    ],
-                    cwd=run_cwd,
-                )
-                self._assert_page_written(result, out)
+    def test_run_through_chained_symlinks(self):
+        # The first link is relative and points into a folder with a
+        # space; the second link is absolute and points at the real
+        # wrapper. Both hops must be followed.
+        absolute_folder = self._make_folder("ln dir")
+        relative_folder = self._make_folder("rl")
+        os.symlink(self.WRAPPER, os.path.join(absolute_folder, "l.sh"))
+        relative_link = os.path.join(relative_folder, "r.sh")
+        os.symlink("../ln dir/l.sh", relative_link)
+        self._run_wrapper(
+            ["sh", relative_link],
+            "chained",
+            cwd=self._make_folder("chain cwd"),
+        )
 
-            with self.subTest(case="path with spaces and non-ASCII folder"):
-                copy_base = os.path.join(
-                    self._scratch_parent(), "wrapper copy"
-                )
-                os.makedirs(copy_base, exist_ok=True)
-                try:
-                    copy_folder = os.path.join(copy_base, "dash board \u00e9")
-                    os.mkdir(copy_folder)
-                    copy_wrapper = os.path.join(
-                        copy_folder, "status-dashboard.sh"
-                    )
-                    shutil.copy2(self.WRAPPER, copy_wrapper)
-                    shutil.copy2(
-                        self.MODULE_SOURCE,
-                        os.path.join(copy_folder, "status_dashboard.py"),
-                    )
-                    status, out = self._new_case(scratch, "spaces")
-                    result = self._run_process(
-                        [copy_wrapper, "--status", status, "--out", out]
-                    )
-                    self._assert_page_written(result, out)
-                finally:
-                    shutil.rmtree(copy_base, ignore_errors=True)
+    def test_copy_in_a_folder_with_spaces_and_non_ascii(self):
+        copy_folder = os.path.join(
+            self._make_folder("wrapper copy"), "dash board \u00e9"
+        )
+        os.mkdir(copy_folder)
+        copy_wrapper = os.path.join(copy_folder, "status-dashboard.sh")
+        shutil.copy2(self.WRAPPER, copy_wrapper)
+        shutil.copy2(
+            self.MODULE_SOURCE,
+            os.path.join(copy_folder, "status_dashboard.py"),
+        )
+        # Run through sh: a temp folder mounted noexec cannot start it.
+        self._run_wrapper(["sh", copy_wrapper], "spaces")
 
-            with self.subTest(case="TMPDIR with a space"):
-                status, out = self._new_case(scratch, "tmpdir")
-                tmp_folder = os.path.join(scratch, "tmp dir")
-                os.mkdir(tmp_folder)
-                env = dict(os.environ, TMPDIR=tmp_folder)
-                result = self._run_process(
-                    ["sh", self.WRAPPER, "--status", status, "--out", out],
-                    env=env,
-                )
-                self._assert_page_written(result, out)
-                self.assertEqual(os.listdir(tmp_folder), [])
+    def test_tmpdir_with_a_space_is_left_empty(self):
+        tmp_folder = self._make_folder("tmp dir")
+        self._run_wrapper(
+            ["sh", self.WRAPPER],
+            "tmpdir",
+            env=dict(os.environ, TMPDIR=tmp_folder),
+        )
+        self.assertEqual(os.listdir(tmp_folder), [])
 
-            with self.subTest(case="exit status passes through"):
-                for argv in ([], ["--bogus"]):
-                    expected = self._in_process_code(argv)
-                    result = self._run_process(["sh", self.WRAPPER] + argv)
-                    self.assertEqual(
-                        result.returncode,
-                        expected,
-                        "argv %s" % ascii(argv),
-                    )
+    def test_exit_status_passes_through(self):
+        for argv in ([], ["--bogus"]):
+            with self.subTest(argv=argv):
+                expected = self._in_process_code(argv)
+                result = self._run_process(["sh", self.WRAPPER] + argv)
+                self.assertEqual(result.returncode, expected)
 
-            with self.subTest(case="executable bit and shebang"):
-                self.assertTrue(os.access(self.WRAPPER, os.X_OK))
-                with open(self.WRAPPER, "rb") as handle:
-                    self.assertEqual(handle.readline(), b"#!/bin/sh\n")
+    def test_wrapper_is_executable_with_a_shell_shebang(self):
+        self.assertTrue(os.access(self.WRAPPER, os.X_OK))
+        with open(self.WRAPPER, "rb") as handle:
+            self.assertEqual(handle.readline(), b"#!/bin/sh\n")
 
-            with self.subTest(case="shellcheck"):
-                if shutil.which("shellcheck") is None:
-                    self.skipTest("shellcheck is not installed")
-                result = subprocess.run(
-                    ["shellcheck", self.WRAPPER],
-                    capture_output=True,
-                    check=False,
-                )
+    @unittest.skipIf(
+        shutil.which("shellcheck") is None, "shellcheck is not installed"
+    )
+    def test_shell_scripts_pass_shellcheck(self):
+        for script in (self.WRAPPER, self.RUN_SCRIPT):
+            with self.subTest(script=os.path.basename(script)):
+                result = self._run_process(["shellcheck", script])
                 self.assertEqual(
                     result.returncode, 0, ascii(result.stdout[-300:])
                 )
-
-
-_CHILD_CODE = (
-    "import os, sys; sys.path.insert(0, %s); import status_dashboard; "
-    "%%s sys.exit(status_dashboard.main(sys.argv[1:]))"
-    % (ascii(MODULE_FOLDER),)
-)
 
 
 class RobustnessTest(_RenderTestCase):
@@ -2248,8 +2236,8 @@ class RobustnessTest(_RenderTestCase):
 
     def _child(self, argv, prefix="", **kwargs):
         return subprocess.run(
-            [sys.executable, "-B", "-c", _CHILD_CODE % prefix] + list(argv),
-            timeout=60,
+            _child_argv(argv, prefix),
+            timeout=SUBPROCESS_TIMEOUT,
             check=False,
             **kwargs,
         )
@@ -2344,17 +2332,10 @@ class RobustnessTest(_RenderTestCase):
     def test_json_to_a_closed_pipe_exits_0_quietly(self):
         path = self._input("pipe-case.json", b'{"cases": {}}')
         child = subprocess.Popen(
-            [
-                sys.executable,
-                "-B",
-                "-c",
-                _CHILD_CODE % "sys.stdin.read();",
-                "--eval-report",
-                path,
-                "--out",
-                self.out,
-                "--json",
-            ],
+            _child_argv(
+                ["--eval-report", path, "--out", self.out, "--json"],
+                "sys.stdin.read();",
+            ),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

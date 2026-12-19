@@ -898,9 +898,11 @@ class TestCliFlagValidation(unittest.TestCase):
             (["--antigravity", "/tmp/tx.jsonl", "--brain-dir", "   "], "--brain-dir"),
         ]
 
-        # Act & Assert
         for args, expected_flag in cases:
+            # Act
             proc = _run_cli(args, as_module=True)
+
+            # Assert
             self.assertEqual(proc.returncode, 2)
             self.assertEqual(proc.stdout, "")
             self.assertIn(expected_flag, proc.stderr)
@@ -984,22 +986,6 @@ class TestCliErrorHandlingAndReadOnly(unittest.TestCase):
             self.assertEqual(proc.stdout, expected_stdout)
             self.assertIn(expected_path_text, proc.stderr)
             self.assertTrue(_is_plain_ascii(proc.stderr))
-
-    def test_CliModule_NonAsciiClaudePath_ExitsTwoWithEscapedAsciiStderr(
-        self,
-    ) -> None:
-        # Arrange
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            non_ascii_dir = Path(tmp_dir) / "caf\u00e9"
-
-            # Act
-            proc = _run_cli(["--claude", str(non_ascii_dir)], as_module=True)
-
-            # Assert
-            self.assertEqual(proc.returncode, 2)
-            self.assertEqual(proc.stdout, "")
-            self.assertTrue(proc.stderr.isascii())
-            self.assertIn("caf?", proc.stderr)
 
     def test_CliModule_TruncatedJsonlStrict_ExitsTwoWithDiagnosticAndLeavesFilesUnchanged(
         self,

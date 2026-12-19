@@ -34,11 +34,11 @@ _AGY_SKILL_NOTE = (
     "`SKILL.md` path listed in `<skills>` (falling back to "
     "`skills/<name>/SKILL.md` only inside this repo)."
 )
-_SECONDARY_GUARD_MAP: dict[str, str] = {
-    "run_command": "shell-write-guard.sh",
-    "edit_file": "inline-edit-guard.sh",
-    "write_file": "inline-edit-guard.sh",
-    "run_workflow": "workflow-model-guard.sh",
+_SECONDARY_GUARD_MAP: dict[str, tuple[str, ...]] = {
+    "run_command": ("shell-write-guard.sh", "outbound-hygiene-guard.sh"),
+    "edit_file": ("inline-edit-guard.sh",),
+    "write_file": ("inline-edit-guard.sh",),
+    "run_workflow": ("workflow-model-guard.sh",),
 }
 
 
@@ -606,9 +606,7 @@ def _handle_pre_tool_use(
         claude_payload["agent_id"] = ctx.conv_id
 
     guard_scripts = ["bootstrap-gate-pre.sh"]
-    secondary_script = _SECONDARY_GUARD_MAP.get(tool_name_raw)
-    if secondary_script:
-        guard_scripts.append(secondary_script)
+    guard_scripts.extend(_SECONDARY_GUARD_MAP.get(tool_name_raw, ()))
 
     for script_name in guard_scripts:
         deny_reason = _check_hook_deny(ctx, script_name, claude_payload)

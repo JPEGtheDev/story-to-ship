@@ -3,13 +3,19 @@
 
 from __future__ import annotations
 
+import contextlib
+import importlib.util
 import io
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Sequence
 from unittest import mock
@@ -2255,6 +2261,520 @@ class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):
         message_text = step["systemMessage"]["systemMessage"]
         self.assertIsInstance(message_text, str)
         self.assertIn(expected_read_file_marker, message_text)
+
+
+_TELEMETRY_ENV = "STS_TELEMETRY_LOG"
+_TELEMETRY_REQUIRED_KEYS = frozenset({
+    "schema_version",
+    "event_id",
+    "ts",
+    "harness",
+    "session_id",
+    "kind",
+    "source",
+    "detail",
+})
+_TELEMETRY_EVENT_ID_RE = re.compile(r"^[0-9a-f]{16}$")
+_TELEMETRY_TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
+_FT_SCHEMA_PATH = _REPO_ROOT / "tools" / "friction_telemetry" / "ft_schema.py"
+
+
+def setUpModule() -> None:
+    """Remove an inherited telemetry target so no existing test writes a log."""
+    os.environ.pop(_TELEMETRY_ENV, None)
+
+
+def _check_telemetry_event(event: dict[str, Any]) -> list[str]:
+    """Return the problems found in one SessionStart telemetry event."""
+    problems: list[str] = []
+    if set(event.keys()) != _TELEMETRY_REQUIRED_KEYS:
+        problems.append(f"keys are {sorted(event.keys())}")
+    if event.get("schema_version") != "1":
+        problems.append("schema_version is not '1'")
+    if event.get("harness") != "agy":
+        problems.append("harness is not 'agy'")
+    if event.get("kind") != "session_start":
+        problems.append("kind is not 'session_start'")
+    if event.get("source") != "agy-dispatch":
+        problems.append("source is not 'agy-dispatch'")
+    session_id = event.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        problems.append("session_id is empty or not a string")
+    event_id = event.get("event_id")
+    if not isinstance(event_id, str) or not _TELEMETRY_EVENT_ID_RE.match(event_id):
+        problems.append("event_id is not 16 lowercase hex characters")
+    ts = event.get("ts")
+    if not isinstance(ts, str) or not _TELEMETRY_TS_RE.match(ts):
+        problems.append("ts does not match %Y-%m-%dT%H:%M:%SZ")
+    detail = event.get("detail")
+    if not isinstance(detail, str) or len(detail) > 200:
+        problems.append("detail is not a string of at most 200 characters")
+    return problems
+
+
+class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCase):
+    """Opt-in fail-open telemetry emitter, driven through the SessionStart event."""
+
+    @staticmethod
+    @contextlib.contextmanager
+    def _telemetry_env(value: str | None) -> Iterator[None]:
+        with mock.patch.dict(os.environ):
+            os.environ.pop(_TELEMETRY_ENV, None)
+            if value is not None:
+                os.environ[_TELEMETRY_ENV] = value
+            yield
+
+    @staticmethod
+    def _run_session_start(
+        repo_dir: Path,
+        artifact_dir: Path,
+        state_dir: Path,
+        *,
+        conv_id: str = "conv-main-alpha",
+        root_id: str = "conv-main-alpha",
+    ) -> dict[str, Any]:
+        shutil.rmtree(state_dir, ignore_errors=True)
+        payload = _DispatchWorkspaceMixin._base_payload(
+            "SessionStart",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            root_id=root_id,
+        )
+        return dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+    @staticmethod
+    def _snapshot_files(root: Path) -> set[str]:
+        found: set[str] = set()
+        for dirpath, _dirnames, filenames in os.walk(root):
+            for name in filenames:
+                found.add(os.path.join(dirpath, name))
+        return found
+
+    def _assert_emitter_writes_good_path(self) -> None:
+        """Control: a writable target must receive one line, so RED is the missing emitter."""
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "control.jsonl"
+        with self._telemetry_env(str(log_path)):
+            self._run_session_start(repo_dir, artifact_dir, state_dir)
+        self.assertTrue(log_path.exists(), "emitter wrote no line to a writable path")
+
+    def _run_fail_open(
+        self,
+        repo_dir: Path,
+        artifact_dir: Path,
+        state_dir: Path,
+        telemetry_value: str,
+        injected: Any = None,
+    ) -> tuple[dict[str, Any], dict[str, Any], str, str]:
+        """Return (normal result, actual result, captured stdout, captured stderr)."""
+        with self._telemetry_env(None):
+            expected = self._run_session_start(repo_dir, artifact_dir, state_dir)
+        injected_ctx = injected if injected is not None else contextlib.nullcontext()
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+        with self._telemetry_env(telemetry_value):
+            with contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(stderr_buf):
+                with injected_ctx:
+                    actual = self._run_session_start(repo_dir, artifact_dir, state_dir)
+        return expected, actual, stdout_buf.getvalue(), stderr_buf.getvalue()
+
+    def test_HandleEvent_SessionStartUnsetTelemetryTarget_CreatesNoFileAndMatchesGoodPath(
+        self,
+    ) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        tree_root = repo_dir.parent
+        files_before = self._snapshot_files(tree_root)
+        good_log = tree_root / "telemetry.jsonl"
+        expected_extra_root = str(state_dir) + os.sep
+
+        # Act
+        with self._telemetry_env(None):
+            unset_result = self._run_session_start(repo_dir, artifact_dir, state_dir)
+        files_created = self._snapshot_files(tree_root) - files_before
+        with self._telemetry_env(str(good_log)):
+            good_result = self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        for path in files_created:
+            self.assertTrue(path.startswith(expected_extra_root), f"unexpected file {path}")
+        self.assertEqual(unset_result, good_result)
+
+    def test_HandleEvent_SessionStartEmptyTelemetryTarget_CreatesNoFileAndMatchesGoodPath(
+        self,
+    ) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        tree_root = repo_dir.parent
+        files_before = self._snapshot_files(tree_root)
+        blank_values = ("", "   \t ")
+        expected_extra_root = str(state_dir) + os.sep
+
+        # Act
+        results: list[dict[str, Any]] = []
+        for value in blank_values:
+            with self._telemetry_env(value):
+                results.append(self._run_session_start(repo_dir, artifact_dir, state_dir))
+        files_created = self._snapshot_files(tree_root) - files_before
+        with self._telemetry_env(str(tree_root / "telemetry.jsonl")):
+            good_result = self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        for path in files_created:
+            self.assertTrue(path.startswith(expected_extra_root), f"unexpected file {path}")
+        for result in results:
+            self.assertEqual(result, good_result)
+
+    def test_HandleEvent_SessionStartWritableLog_AppendsOneSchemaLine(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        expected_line_count = 1
+        expected_session_id = "conv-main-alpha"
+        expected_kind = "session_start"
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        self.assertTrue(log_path.exists(), "emitter wrote no line to the log path")
+        raw = log_path.read_bytes()
+        self.assertTrue(all(byte < 0x80 for byte in raw), "telemetry line is not ASCII")
+        lines = raw.decode("ascii").splitlines()
+        self.assertEqual(len(lines), expected_line_count)
+        event = json.loads(lines[0])
+        self.assertEqual(set(event.keys()), _TELEMETRY_REQUIRED_KEYS)
+        self.assertEqual(event["schema_version"], "1")
+        self.assertEqual(event["harness"], "agy")
+        self.assertEqual(event["kind"], expected_kind)
+        self.assertEqual(event["source"], "agy-dispatch")
+        self.assertEqual(event["session_id"], expected_session_id)
+        self.assertRegex(event["event_id"], r"^[0-9a-f]{16}$")
+        self.assertRegex(event["ts"], r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
+        self.assertEqual(_check_telemetry_event(event), [])
+
+    def test_HandleEvent_SessionStartSecondCall_AppendsSecondLineAndKeepsFirst(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        expected_line_count = 2
+        with self._telemetry_env(str(log_path)):
+            self._run_session_start(repo_dir, artifact_dir, state_dir)
+            self.assertTrue(log_path.exists(), "emitter wrote no line on the first call")
+            first_bytes = log_path.read_bytes()
+
+            # Act
+            self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        raw = log_path.read_bytes()
+        self.assertTrue(raw.startswith(first_bytes), "first line was changed")
+        lines = raw.decode("ascii").splitlines()
+        self.assertEqual(len(lines), expected_line_count)
+        first_event = json.loads(lines[0])
+        second_event = json.loads(lines[1])
+        self.assertNotEqual(first_event["event_id"], second_event["event_id"])
+        self.assertEqual(_check_telemetry_event(second_event), [])
+
+    def test_HandleEvent_SessionStartMissingLogInSpacedNonAsciiDir_CreatesFile(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        target_dir = repo_dir.parent / "ft sp\u00e4ce"
+        target_dir.mkdir()
+        log_path = target_dir / "telemetry.jsonl"
+        expected_line_count = 1
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        self.assertTrue(log_path.exists(), "log file was not created")
+        lines = log_path.read_bytes().decode("ascii").splitlines()
+        self.assertEqual(len(lines), expected_line_count)
+        self.assertEqual(_check_telemetry_event(json.loads(lines[0])), [])
+
+    def test_HandleEvent_SessionStartSubagent_WritesNothing(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        expected_line_count = 1
+        with self._telemetry_env(str(log_path)):
+            self._run_session_start(repo_dir, artifact_dir, state_dir)
+            self.assertEqual(len(log_path.read_bytes().splitlines()), expected_line_count)
+
+            # Act
+            self._run_session_start(
+                repo_dir,
+                artifact_dir,
+                state_dir,
+                conv_id="conv-sub-beta",
+                root_id="conv-main-alpha",
+            )
+
+        # Assert
+        self.assertEqual(len(log_path.read_bytes().splitlines()), expected_line_count)
+
+    def test_HandleEvent_SessionStartEmptySessionId_WritesNothingAndMatchesUnset(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._base_payload(
+            "SessionStart",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+        )
+        payload.pop("conversationId")
+        payload.pop("rootConversationId")
+
+        # Act
+        shutil.rmtree(state_dir, ignore_errors=True)
+        with self._telemetry_env(None):
+            unset_result = dispatch.handle_event(dict(payload), hooks_dir=HOOKS_DIR)
+        shutil.rmtree(state_dir, ignore_errors=True)
+        with self._telemetry_env(str(log_path)):
+            good_result = dispatch.handle_event(dict(payload), hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertFalse(log_path.exists(), "an event was written without a session id")
+        self.assertEqual(good_result, unset_result)
+
+    def test_HandleEvent_SessionStartBadAndGoodTargets_ReturnValueUnchanged(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        blocker = repo_dir.parent / "blocker"
+        blocker.write_text("not a directory\n", encoding="utf-8")
+        good_log = repo_dir.parent / "telemetry.jsonl"
+        bad_log = blocker / "telemetry.jsonl"
+
+        # Act
+        with self._telemetry_env(None):
+            unset_result = self._run_session_start(repo_dir, artifact_dir, state_dir)
+        with self._telemetry_env(str(good_log)):
+            good_result = self._run_session_start(repo_dir, artifact_dir, state_dir)
+        with self._telemetry_env(str(bad_log)):
+            bad_result = self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        self.assertEqual(good_result, unset_result)
+        self.assertEqual(bad_result, unset_result)
+
+    def test_Main_SessionStartTelemetryTargets_StdoutByteIdenticalAndExitZero(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        blocker = repo_dir.parent / "blocker"
+        blocker.write_text("not a directory\n", encoding="utf-8")
+        targets = (
+            None,
+            str(repo_dir.parent / "telemetry.jsonl"),
+            str(blocker / "telemetry.jsonl"),
+        )
+        payload_text = json.dumps(self._base_payload(
+            "SessionStart",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+        ))
+        expected_exit_code = 0
+        outputs: list[tuple[int, str]] = []
+
+        # Act
+        for target in targets:
+            shutil.rmtree(state_dir, ignore_errors=True)
+            stdout_stream = io.StringIO()
+            with self._telemetry_env(target), \
+                    mock.patch("sys.stdin", io.StringIO(payload_text)), \
+                    mock.patch("sys.stdout", stdout_stream):
+                exit_code = dispatch.main([])
+            outputs.append((exit_code, stdout_stream.getvalue()))
+
+        # Assert
+        for exit_code, text in outputs:
+            self.assertEqual(exit_code, expected_exit_code)
+            self.assertEqual(text, outputs[0][1])
+
+    def test_HandleEvent_SessionStartParentIsRegularFile_ReturnsNormalResultSilently(
+        self,
+    ) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        blocker = repo_dir.parent / "blocker"
+        blocker.write_text("not a directory\n", encoding="utf-8")
+
+        # Act
+        expected, actual, stdout_text, stderr_text = self._run_fail_open(
+            repo_dir, artifact_dir, state_dir, str(blocker / "telemetry.jsonl"),
+        )
+        # Assert
+        self.assertEqual(actual, expected)
+        self.assertEqual(stdout_text, "")
+        self.assertEqual(stderr_text, "")
+
+    def test_HandleEvent_SessionStartPathIsDirectory_ReturnsNormalResultSilently(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        directory_target = repo_dir.parent / "as-dir"
+        directory_target.mkdir()
+
+        # Act
+        expected, actual, stdout_text, stderr_text = self._run_fail_open(
+            repo_dir, artifact_dir, state_dir, str(directory_target),
+        )
+        # Assert
+        self.assertEqual(actual, expected)
+        self.assertEqual(stdout_text, "")
+        self.assertEqual(stderr_text, "")
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "os.mkfifo is not available")
+    def test_HandleEvent_SessionStartPathIsFifo_ReturnsPromptlyAndSilently(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        fifo_path = repo_dir.parent / "telemetry.fifo"
+        os.mkfifo(fifo_path)
+        expected_join_seconds = 5
+        with self._telemetry_env(None):
+            expected = self._run_session_start(repo_dir, artifact_dir, state_dir)
+        outcome: dict[str, Any] = {}
+
+        def _worker() -> None:
+            outcome["result"] = self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+
+        # Act
+        with self._telemetry_env(str(fifo_path)):
+            with contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(stderr_buf):
+                worker = threading.Thread(target=_worker, daemon=True)
+                worker.start()
+                worker.join(expected_join_seconds)
+
+        # Assert
+        self.assertFalse(worker.is_alive(), "emitter blocked on a FIFO")
+        self.assertEqual(outcome.get("result"), expected)
+        self.assertEqual(stdout_buf.getvalue(), "")
+        self.assertEqual(stderr_buf.getvalue(), "")
+
+    def test_HandleEvent_SessionStartParentMissing_ReturnsNormalResultSilently(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        missing_parent_log = repo_dir.parent / "missing-dir" / "telemetry.jsonl"
+
+        # Act
+        expected, actual, stdout_text, stderr_text = self._run_fail_open(
+            repo_dir, artifact_dir, state_dir, str(missing_parent_log),
+        )
+        # Assert
+        self.assertEqual(actual, expected)
+        self.assertEqual(stdout_text, "")
+        self.assertEqual(stderr_text, "")
+
+    def test_HandleEvent_SessionStartJsonDumpsRaisesValueError_ReturnsNormalResultSilently(
+        self,
+    ) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        real_dumps = json.dumps
+
+        def _failing_dumps(obj: Any, *args: Any, **kwargs: Any) -> str:
+            if isinstance(obj, dict) and "schema_version" in obj:
+                raise ValueError("injected json failure")
+            return real_dumps(obj, *args, **kwargs)
+
+        injected = mock.patch.object(dispatch.json, "dumps", side_effect=_failing_dumps)
+
+        # Act
+        expected, actual, stdout_text, stderr_text = self._run_fail_open(
+            repo_dir, artifact_dir, state_dir, str(log_path), injected,
+        )
+        # Assert
+        self.assertEqual(actual, expected)
+        self.assertEqual(stdout_text, "")
+        self.assertEqual(stderr_text, "")
+
+    def test_HandleEvent_SessionStartOsWriteRaisesOSError_ReturnsNormalResultSilently(
+        self,
+    ) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        real_write = os.write
+
+        def _fail_only_emitter_write(fd: int, data: bytes) -> int:
+            # The emitter's line is compact sorted JSON with schema_version "1".
+            if b'"schema_version":"1"' in data:
+                raise OSError("injected write failure")
+            return real_write(fd, data)
+
+        injected = mock.patch.object(
+            dispatch.os, "write", side_effect=_fail_only_emitter_write,
+        )
+
+        # Act
+        expected, actual, stdout_text, stderr_text = self._run_fail_open(
+            repo_dir, artifact_dir, state_dir, str(log_path), injected,
+        )
+        # Assert
+        self.assertEqual(actual, expected)
+        self.assertEqual(stdout_text, "")
+        self.assertEqual(stderr_text, "")
+
+    def test_HandleEvent_SessionStartSymlinkToRegularFile_AppendsToTarget(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        target = repo_dir.parent / "target.jsonl"
+        target.write_text("keep line\n", encoding="utf-8")
+        link = repo_dir.parent / "link.jsonl"
+        os.symlink(target, link)
+        expected_line_count = 2
+
+        # Act
+        with self._telemetry_env(str(link)):
+            self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        lines = target.read_bytes().decode("ascii").splitlines()
+        self.assertEqual(len(lines), expected_line_count)
+        self.assertEqual(lines[0], "keep line")
+        self.assertEqual(_check_telemetry_event(json.loads(lines[1])), [])
+
+    def test_HandleEvent_SessionStartWrittenEvent_PassesSchemaChecks(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        self.assertTrue(log_path.exists(), "emitter wrote no line to the log path")
+        event = json.loads(log_path.read_bytes().decode("ascii").splitlines()[0])
+        self.assertEqual(_check_telemetry_event(event), [])
+        if os.path.isfile(_FT_SCHEMA_PATH):
+            spec = importlib.util.spec_from_file_location("ft_schema_checked", _FT_SCHEMA_PATH)
+            self.assertIsNotNone(spec)
+            assert spec is not None and spec.loader is not None
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            self.assertEqual(module.validate_event(event), [])
 
 
 if __name__ == "__main__":

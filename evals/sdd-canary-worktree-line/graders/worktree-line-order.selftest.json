@@ -62,6 +62,18 @@
       "trace": {
         "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"nothing to do\"}]}"
       }
+    },
+    {
+      "label": "path with a sibling suffix repo.worktrees",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: /tmp/repo.worktrees/x\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "line only inside a tool result before the Agent call",
+      "trace": {
+        "full_trace_text": "{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"Worktree: /repo/.worktrees/x\"}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"plan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
     }
   ]
 }

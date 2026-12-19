@@ -734,6 +734,30 @@ class InvalidInputTests(TreeTestCase):
                 self.assertEqual(code, 2, err)
                 self.assertIn(diagnostic, err)
 
+    def test_unreadable_case_folder_is_reported_not_skipped(self):
+        main = import_main(self)
+        root_user = hasattr(os, "geteuid") and os.geteuid() == 0
+        with self.subTest("mode 000 sibling case folder"):
+            if root_user:
+                self.skipTest("root ignores directory permissions")
+            evals = self.root / "sibling" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            add_grader(evals, "beta", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            beta = evals / "beta"
+            os.chmod(beta, 0)
+            self.addCleanup(os.chmod, beta, 0o700)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read eval dir", err)
+        with self.subTest("regular file beside a valid case"):
+            evals = self.root / "readme" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            (evals / "README").write_text("notes, not a case\n", encoding="utf-8")
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 0, err)
+
     def test_deleted_cwd_with_relative_eval_dir_exits_two(self):
         proc = self.run_from_deleted_cwd(["--eval-dir", "x"])
         self.assert_invalid(proc, "cannot read eval dir")

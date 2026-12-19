@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import tempfile
 import threading
 import time
@@ -376,6 +377,8 @@ class TestCliParserContract(unittest.TestCase):
         self.assertEqual(args.timeout, expected_timeout)
         self.assertIsNone(args.claude_model)
         self.assertIsNone(args.agy_model)
+        self.assertIsNone(args.opencode_model)
+        self.assertIsNone(args.opencode_config)
         self.assertFalse(args.keep_temp)
 
     def test_BuildParser_AllExplicitFlags_ParsesEveryOptionCorrectly(self) -> None:
@@ -413,6 +416,10 @@ class TestCliParserContract(unittest.TestCase):
             "sonnet",
             "--agy-model",
             "gemini-pro",
+            "--opencode-model",
+            "steamdeck/qwen4-35b-a3b",
+            "--opencode-config",
+            "/tmp/opencode.json",
             "--keep-temp",
         ]
         expected_cases = ["alpha*", "beta*"]
@@ -428,6 +435,8 @@ class TestCliParserContract(unittest.TestCase):
         expected_timeout = 120
         expected_claude_model = "sonnet"
         expected_agy_model = "gemini-pro"
+        expected_opencode_model = "steamdeck/qwen4-35b-a3b"
+        expected_opencode_config = "/tmp/opencode.json"
 
         # Act
         args = build_parser().parse_args(argv)
@@ -448,7 +457,39 @@ class TestCliParserContract(unittest.TestCase):
         self.assertEqual(args.timeout, expected_timeout)
         self.assertEqual(args.claude_model, expected_claude_model)
         self.assertEqual(args.agy_model, expected_agy_model)
+        self.assertEqual(args.opencode_model, expected_opencode_model)
+        self.assertEqual(args.opencode_config, expected_opencode_config)
         self.assertTrue(args.keep_temp)
+
+    def test_BuildParser_OpencodeFlags_DefaultsToNoneAndKeepsJudgeChoicesUnchanged(self) -> None:
+        # Arrange
+        parser = build_parser()
+        default_argv = ["--harness", "opencode", "--output-dir", "/tmp/out"]
+        explicit_argv = [
+            "--harness",
+            "opencode",
+            "--output-dir",
+            "/tmp/out",
+            "--opencode-model",
+            "steamdeck/qwen4-35b-a3b",
+            "--opencode-config",
+            "/tmp/custom-opencode.json",
+        ]
+        expected_model = "steamdeck/qwen4-35b-a3b"
+        expected_config = "/tmp/custom-opencode.json"
+        expected_judge_choices = ("none", "claude", "agy")
+
+        # Act
+        default_args = parser.parse_args(default_argv)
+        explicit_args = parser.parse_args(explicit_argv)
+        judge_action = next(action for action in parser._actions if action.dest == "judge")
+
+        # Assert
+        self.assertIsNone(default_args.opencode_model)
+        self.assertIsNone(default_args.opencode_config)
+        self.assertEqual(explicit_args.opencode_model, expected_model)
+        self.assertEqual(explicit_args.opencode_config, expected_config)
+        self.assertEqual(tuple(judge_action.choices or ()), expected_judge_choices)
 
     def test_BuildParser_MissingRequiredOrInvalidChoices_ExitsWithCode2(self) -> None:
         # Arrange
@@ -844,6 +885,60 @@ class TestCliCompletionAndAblation(_CliFixtureMixin, unittest.TestCase):
         self.assertEqual(report.total_runs, expected_total_runs)
         self.assertEqual(list(report.cases.keys()), expected_case_keys)
 
+    def test_Main_OpencodeModelAndConfigFlags_ForwardsOptionsAndWritesArtifacts(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        config_file = root / "opencode.json"
+        config_file.write_text('{"model":"steamdeck/qwen4-35b-a3b"}\n', encoding="utf-8")
+        self._write_case(eval_dir, "case-opencode")
+        opencode_adapter = _FakeAdapter("opencode")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_model = "steamdeck/qwen4-35b-a3b"
+        expected_config = str(config_file)
+        expected_total_runs = 1
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+            exit_code = main(
+                [
+                    "--eval-dir",
+                    str(eval_dir),
+                    "--harness",
+                    "opencode",
+                    "--opencode-model",
+                    expected_model,
+                    "--opencode-config",
+                    expected_config,
+                    "--output-dir",
+                    str(output_dir),
+                ],
+                adapter_resolver=self._make_adapter_resolver({"opencode": opencode_adapter}),
+                judge_resolver=self._make_judge_resolver(),
+                stage_fn=stage_fn,
+                repo_root=root,
+                stdout=stdout,
+                stderr=stderr,
+            )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(opencode_adapter.recorded_runs), expected_total_runs)
+        recorded_options = opencode_adapter.recorded_runs[0][3]
+        self.assertEqual(recorded_options.model, expected_model)
+        self.assertEqual(recorded_options.opencode_config, expected_config)
+        self.assertTrue((output_dir / CHECKPOINT_FILENAME).is_file())
+        self.assertTrue((output_dir / REPORT_FILENAME).is_file())
+        completed = CheckpointStore(output_dir).load_completed()
+        self.assertEqual(len(completed), expected_total_runs)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertTrue(report.meets_threshold)
+
 
 class TestCliFailFastValidation(_CliFixtureMixin, unittest.TestCase):
     """Verify fail-fast EXIT_ERROR behavior with stderr diagnostics and zero adapter runs."""
@@ -857,7 +952,7 @@ class TestCliFailFastValidation(_CliFixtureMixin, unittest.TestCase):
         stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
         expected_exit = EXIT_ERROR
         expected_runs: list[Any] = []
-        unsupported_names = ["opencode", "local"]
+        unsupported_names = ["local"]
         results: list[tuple[str, int, str]] = []
 
         # Act
@@ -1235,6 +1330,137 @@ class TestCliFailFastValidation(_CliFixtureMixin, unittest.TestCase):
         self.assertEqual(exit_code, expected_exit)
         self.assertTrue(bool(stderr.getvalue().strip()))
         self.assertEqual(adapter.recorded_runs, expected_runs)
+
+    def test_Main_InvalidExplicitOpencodeConfig_ExitsErrorAtPreflightWithZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        self._write_case(eval_dir, "case-alpha")
+        valid_env_config = root / "valid-env-opencode.json"
+        valid_env_config.write_text("{}\n", encoding="utf-8")
+        config_dir = root / "config-dir"
+        config_dir.mkdir()
+        nonexistent_config = root / "missing-opencode.json"
+        invalid_cases = [
+            ("opencode", ""),
+            ("opencode", "   "),
+            ("opencode", str(nonexistent_config)),
+            ("opencode", str(config_dir)),
+            ("claude", ""),
+            ("claude", str(nonexistent_config)),
+        ]
+        expected_exit = EXIT_ERROR
+        expected_error_token = "missing opencode config file"
+        expected_runs: list[Any] = []
+
+        # Act & Assert
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": str(valid_env_config)}):
+            for idx, (harness_name, bad_config) in enumerate(invalid_cases):
+                with self.subTest(harness=harness_name, opencode_config=bad_config):
+                    adapter = _FakeAdapter(harness_name)
+                    stage_fn, _, _ = self._make_stage_tracker(root / f"tmp-{idx}")
+                    stdout = io.StringIO()
+                    stderr = io.StringIO()
+                    exit_code = main(
+                        [
+                            "--eval-dir",
+                            str(eval_dir),
+                            "--harness",
+                            harness_name,
+                            "--opencode-config",
+                            bad_config,
+                            "--output-dir",
+                            str(root / f"out-{idx}"),
+                        ],
+                        adapter_resolver=self._make_adapter_resolver({harness_name: adapter}),
+                        judge_resolver=self._make_judge_resolver(),
+                        stage_fn=stage_fn,
+                        repo_root=root,
+                        stdout=stdout,
+                        stderr=stderr,
+                    )
+                    self.assertEqual(exit_code, expected_exit)
+                    self.assertIn(expected_error_token, stderr.getvalue())
+                    self.assertEqual(adapter.recorded_runs, expected_runs)
+
+    def test_Main_OpencodeHarnessInvalidEnvConfig_ExitsErrorAtPreflightWithZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        self._write_case(eval_dir, "case-alpha")
+        config_dir = root / "env-config-dir"
+        config_dir.mkdir()
+        nonexistent_config = root / "env-missing-opencode.json"
+        invalid_env_paths = [str(nonexistent_config), str(config_dir)]
+        expected_exit = EXIT_ERROR
+        expected_error_token = "missing opencode config file"
+        expected_runs: list[Any] = []
+
+        # Act & Assert
+        for idx, bad_env_path in enumerate(invalid_env_paths):
+            with self.subTest(env_config=bad_env_path):
+                adapter = _FakeAdapter("opencode")
+                stage_fn, _, _ = self._make_stage_tracker(root / f"tmp-{idx}")
+                stdout = io.StringIO()
+                stderr = io.StringIO()
+                with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": bad_env_path}):
+                    exit_code = main(
+                        [
+                            "--eval-dir",
+                            str(eval_dir),
+                            "--harness",
+                            "opencode",
+                            "--output-dir",
+                            str(root / f"out-{idx}"),
+                        ],
+                        adapter_resolver=self._make_adapter_resolver({"opencode": adapter}),
+                        judge_resolver=self._make_judge_resolver(),
+                        stage_fn=stage_fn,
+                        repo_root=root,
+                        stdout=stdout,
+                        stderr=stderr,
+                    )
+                self.assertEqual(exit_code, expected_exit)
+                self.assertIn(expected_error_token, stderr.getvalue())
+                self.assertEqual(adapter.recorded_runs, expected_runs)
+
+    def test_Main_NonOpencodeHarnessInvalidEnvConfig_IgnoresEnvAndSucceeds(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        claude_adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        missing_env_path = str(root / "missing-opencode.json")
+        expected_exit = EXIT_PASS
+        expected_run_count = 1
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": missing_env_path}):
+            exit_code = main(
+                [
+                    "--eval-dir",
+                    str(eval_dir),
+                    "--harness",
+                    "claude",
+                    "--output-dir",
+                    str(output_dir),
+                ],
+                adapter_resolver=self._make_adapter_resolver({"claude": claude_adapter}),
+                judge_resolver=self._make_judge_resolver(),
+                stage_fn=stage_fn,
+                repo_root=root,
+                stdout=stdout,
+                stderr=stderr,
+            )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(claude_adapter.recorded_runs), expected_run_count)
+        self.assertIsNone(claude_adapter.recorded_runs[0][3].opencode_config)
 
 
 class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):

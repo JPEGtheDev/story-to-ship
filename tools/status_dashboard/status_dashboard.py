@@ -55,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--json",
         action="store_true",
-        help="JSON summary output (not yet written)",
+        help="print a JSON section summary to stdout after writing",
     )
     return parser
 
@@ -611,6 +611,14 @@ def render_status(status: dict) -> str:
     )
 
 
+def _status_items(status: dict) -> int:
+    """Return the D15 status count: ready, question and runner entries."""
+    return sum(
+        len(status.get(key) or ())
+        for key in ("ready_to_merge", "open_questions", "waiting_on_runners")
+    )
+
+
 def unique_stems(paths) -> list:
     """Return one label stem per path (D1): repeats get " #2", " #3", ..."""
     used = set()
@@ -731,16 +739,22 @@ def _summary_cells(label: str, stats: dict) -> list:
     )
 
 
-def _summary_table(reports, counts) -> str:
-    """Return the summary table, or nothing when no report has by_harness."""
+def _summary_rows(reports, counts) -> list:
+    """Return one summary row per (report, harness), sorted by label."""
     rows = []
     for stem, report in reports:
         for harness, stats in _by_harness_of(report).items():
             label = _label(counts, stem, harness)
             rows.append(_summary_cells(label, stats))
+    rows.sort(key=lambda cells: cells[0])
+    return rows
+
+
+def _summary_table(reports, counts) -> str:
+    """Return the summary table, or nothing when no report has by_harness."""
+    rows = _summary_rows(reports, counts)
     if not rows:
         return ""
-    rows.sort(key=lambda cells: cells[0])
     return _table(_SUMMARY_HEADERS, rows)
 
 
@@ -1127,9 +1141,15 @@ def _status_title(status) -> str:
     return DEFAULT_TITLE
 
 
+def _page_title(args, status) -> str:
+    """Return the title the page uses: --title when given, else the status."""
+    if args.title is not None:
+        return args.title
+    return _status_title(status)
+
+
 def _page_text(args, status, eval_reports, telemetry_reports) -> str:
     """Return the complete page text for the loaded inputs."""
-    title = args.title if args.title is not None else _status_title(status)
     stems = unique_stems(args.eval_report or ())
     telemetry_stems = unique_stems(args.telemetry or ())
     body = render_body(
@@ -1137,7 +1157,35 @@ def _page_text(args, status, eval_reports, telemetry_reports) -> str:
         list(zip(stems, eval_reports)),
         list(zip(telemetry_stems, telemetry_reports)),
     )
-    return render_page(title, body)
+    return render_page(_page_title(args, status), body)
+
+
+def summarize(title: str, sections: dict) -> str:
+    """Return the --json summary; sections maps each name to its item count."""
+    return json.dumps(
+        {
+            "title": title,
+            "sections": {
+                name: {"items": count} for name, count in sections.items()
+            },
+        },
+        ensure_ascii=True,
+        sort_keys=True,
+    )
+
+
+def _summary_sections(args, status, eval_reports, telemetry_reports) -> dict:
+    """Return the D15 item count of each section that render_body renders."""
+    sections = {}
+    if status is not None:
+        sections["status"] = _status_items(status)
+    if eval_reports:
+        pairs = list(zip(unique_stems(args.eval_report), eval_reports))
+        sections["eval"] = len(_summary_rows(pairs, _harness_counts(pairs)))
+    if telemetry_reports:
+        pairs = list(zip(unique_stems(args.telemetry), telemetry_reports))
+        sections["telemetry"] = len(merge_telemetry(pairs)["sessions"])
+    return sections
 
 
 def main(argv, stdout=None, stderr=None) -> int:
@@ -1174,4 +1222,9 @@ def main(argv, stdout=None, stderr=None) -> int:
             "--out %s: cannot write the file" % ascii(args.out),
         )
         return 2
+    if args.json:
+        sections = _summary_sections(
+            args, status, eval_reports, telemetry_reports
+        )
+        stdout.write(summarize(_page_title(args, status), sections) + "\n")
     return 0

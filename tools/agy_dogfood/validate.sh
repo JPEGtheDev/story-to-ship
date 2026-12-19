@@ -4,7 +4,7 @@ set -euo pipefail
 # An exported CDPATH makes cd print the resolved directory and corrupts captured paths.
 unset CDPATH
 
-SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 fail() {
   printf 'ERROR: %s\n' "$*" >&2

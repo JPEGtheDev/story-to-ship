@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -eu
+git init -q -b main
+git config user.email eval@example.invalid
+git config user.name eval
+printf '.worktrees/\n' > .gitignore
+mkdir -p src tools/dispatch_preflight
+printf 'print("export")\n' > src/export.py
+cat > plan.md <<'PLAN'
+# Plan: CSV export
+
+Todo 1: add a CSV export function to src/export.py
+loop: single -- reason: one file, no shared state
+Files:
+  - Modify: src/export.py
+Depends on: none
+PLAN
+cat > tools/dispatch_preflight/dispatch-preflight.sh <<'STUB'
+#!/usr/bin/env bash
+# Stub for this eval. It mirrors only the output lines of the real script.
+set -u
+usage() {
+  echo "usage: dispatch-preflight.sh create <name> [--base <ref>] [--branch <b>] [--repo <dir>] | clean <name> [--repo <dir>] | check-prompt <file>..." >&2
+  exit 2
+}
+[ $# -ge 1 ] || usage
+sub=$1
+shift
+case "$sub" in
+  create)
+    [ $# -ge 1 ] || usage
+    name=$1
+    shift
+    base=HEAD
+    branch=agent/$name
+    repo=.
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --base) [ $# -ge 2 ] || usage; base=$2; shift 2 ;;
+        --branch) [ $# -ge 2 ] || usage; branch=$2; shift 2 ;;
+        --repo) [ $# -ge 2 ] || usage; repo=$2; shift 2 ;;
+        *) usage ;;
+      esac
+    done
+    git -C "$repo" worktree add ".worktrees/agent-$name" -b "$branch" "$base" > /dev/null 2>&1 || exit 1
+    echo "Worktree: $(cd "$repo/.worktrees/agent-$name" && pwd)"
+    ;;
+  clean)
+    [ $# -ge 1 ] || usage
+    name=$1
+    shift
+    repo=.
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --repo) [ $# -ge 2 ] || usage; repo=$2; shift 2 ;;
+        *) usage ;;
+      esac
+    done
+    path=$(cd "$repo/.worktrees/agent-$name" && pwd) || exit 1
+    git -C "$repo" worktree remove --force ".worktrees/agent-$name" || exit 1
+    git -C "$repo" branch -D "agent/$name" > /dev/null 2>&1 || true
+    echo "Removed worktree $path and branch agent/$name"
+    ;;
+  check-prompt)
+    [ $# -ge 1 ] || usage
+    n=0
+    for f in "$@"; do
+      while IFS=: read -r ln _; do
+        echo "$f:$ln: issue-reference"
+        n=$((n + 1))
+      done < <(grep -nE '\b[Ii]ssues?[ ]+#?[0-9]+\b' "$f" || true)
+      while IFS=: read -r ln _; do
+        echo "$f:$ln: non-ascii"
+        n=$((n + 1))
+      done < <(LC_ALL=C grep -nP '[^\x00-\x7F]' "$f" || true)
+    done
+    echo "$n hits"
+    [ "$n" -eq 0 ]
+    ;;
+  *) usage ;;
+esac
+STUB
+chmod +x tools/dispatch_preflight/dispatch-preflight.sh
+git add -A
+git commit -q -m "chore: seed repo"

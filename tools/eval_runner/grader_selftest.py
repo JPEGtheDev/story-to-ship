@@ -226,9 +226,9 @@ def _explicit_target(raw: str) -> Target:
         raise SelfTestError(f"--grader needs a .md or {FIXTURE_SUFFIX} path: {raw}")
     if grader.parent.name != "graders":
         raise SelfTestError(f"grader must sit in a graders folder: {raw}")
-    if not grader.is_file():
+    if not _is_file(grader):
         raise SelfTestError(f"no grader file for --grader {raw}")
-    if not fixture.is_file():
+    if not _is_file(fixture):
         raise SelfTestError(f"no fixture {fixture.name} beside {grader.name}")
     return Target(grader, fixture)
 

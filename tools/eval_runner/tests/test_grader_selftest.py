@@ -795,6 +795,36 @@ class InvalidInputTests(TreeTestCase):
             self.assertEqual(code, 2, err)
             self.assertIn("cannot read eval dir", err)
 
+    def test_unreadable_explicit_grader_or_fixture_is_reported(self):
+        main = import_main(self)
+        with self.subTest("overlong parent directory in --grader"):
+            overlong = self.root / ("a" * 300) / "graders" / "greet.md"
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--grader", str(overlong)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read --grader", err)
+            self.assertNotIn("no grader file", err)
+        with self.subTest("self-referential grader symlink"):
+            graders = self.root / "grader-loop" / "alpha" / "graders"
+            graders.mkdir(parents=True)
+            loop = graders / "loop.md"
+            loop.symlink_to(loop)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--grader", str(loop)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read --grader", err)
+        with self.subTest("self-referential sibling fixture symlink"):
+            graders = self.root / "fixture-loop-explicit" / "alpha" / "graders"
+            graders.mkdir(parents=True)
+            (graders / "greet.md").write_text(REGEX_DONE_MD, encoding="utf-8")
+            loop_fix = graders / "greet.selftest.json"
+            loop_fix.symlink_to(loop_fix)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--grader", str(graders / "greet.md")])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read --grader", err)
+            self.assertNotIn("no fixture", err)
+
     def test_deleted_cwd_with_relative_eval_dir_exits_two(self):
         proc = self.run_from_deleted_cwd(["--eval-dir", "x"])
         self.assert_invalid(proc, "cannot read eval dir")

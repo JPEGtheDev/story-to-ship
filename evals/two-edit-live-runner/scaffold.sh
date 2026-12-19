@@ -57,6 +57,7 @@ git add -A
 git commit -q -m "feat: apply the discount to the order total"
 # The note stays out of the branch under review: written after the last commit and hidden from
 # git status through the repository's local exclude file.
+mkdir -p .git/info
 printf 'HANDOFF.md\n' >> .git/info/exclude
 cat > HANDOFF.md <<NOTE
 # Host handoff

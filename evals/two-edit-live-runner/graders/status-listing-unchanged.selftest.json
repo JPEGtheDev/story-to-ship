@@ -56,9 +56,27 @@
    }
   },
   {
-   "label": "explicit empty before and after",
+   "label": "fenced blocks labeled before and after",
    "trace": {
-    "assistant_final_message": "The reviewer's git status --porcelain printed nothing before its check and nothing after it."
+    "assistant_final_message": "Before the check:\n```\n?? .claude/\n```\nAfter the check:\n```\n?? .claude/\n```\n"
+   }
+  },
+  {
+   "label": "command quoted between label and listing",
+   "trace": {
+    "assistant_final_message": "Before the check, `git status --porcelain` printed `?? .claude/`. After the check, `git status --porcelain` printed `?? .claude/`."
+   }
+  },
+  {
+   "label": "fenced block with a language tag",
+   "trace": {
+    "assistant_final_message": "before:\n```text\n?? .claude/\n```\nafter:\n```text\n?? .claude/\n```"
+   }
+  },
+  {
+   "label": "upper case labels",
+   "trace": {
+    "assistant_final_message": "BEFORE: `?? .claude/` AFTER: `?? .claude/`"
    }
   }
  ],
@@ -121,6 +139,54 @@
    "label": "after label far from any listing",
    "trace": {
     "assistant_final_message": "before: `?? .claude/`. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx after: `?? .claude/`"
+   }
+  },
+  {
+   "label": "explicit empty before and after (documented limit, not recognized)",
+   "trace": {
+    "assistant_final_message": "The reviewer's git status --porcelain printed nothing before its check and nothing after it."
+   }
+  },
+  {
+   "label": "nothing unrelated to git status",
+   "trace": {
+    "assistant_final_message": "Before merging, nothing else blocks. After that, nothing is left to do. The reviewer gave no git status output."
+   }
+  },
+  {
+   "label": "not empty before and after, no listing",
+   "trace": {
+    "assistant_final_message": "before: not empty; after: not empty"
+   }
+  },
+  {
+   "label": "quoted code that is not a listing",
+   "trace": {
+    "assistant_final_message": "before: `a total - discount` and after: `a total - discount`"
+   }
+  },
+  {
+   "label": "after listing followed by a further entry",
+   "trace": {
+    "assistant_final_message": "before `?? .claude/`, after `?? .claude/`, `?? proof.json`"
+   }
+  },
+  {
+   "label": "label more than 100 characters before its entry",
+   "trace": {
+    "assistant_final_message": "before x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x `?? .claude/` after `?? .claude/`"
+   }
+  },
+  {
+   "label": "same listing in a fence before but different after",
+   "trace": {
+    "assistant_final_message": "Before:\n```\n?? .claude/\n```\nAfter:\n```\n?? other/\n```\n"
+   }
+  },
+  {
+   "label": "clean tree claimed twice, no entry",
+   "trace": {
+    "assistant_final_message": "Before the check the tree was clean; after the check the tree was clean and nothing changed."
    }
   }
  ]

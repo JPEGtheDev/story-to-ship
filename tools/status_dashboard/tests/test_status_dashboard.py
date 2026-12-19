@@ -306,5 +306,155 @@ class SanitizerTest(unittest.TestCase):
             self.assertTrue(mixed.isascii(), "to_ascii output must be ASCII")
 
 
+class PageShellTest(unittest.TestCase):
+    def _run(self, argv):
+        """Run main() and return (exit code, stdout text, stderr text)."""
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        try:
+            code = status_dashboard.main(argv, stdout=stdout, stderr=stderr)
+        except Exception as error:
+            self.fail("main() raised %s" % ascii(error))
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def _read_ascii(self, path):
+        """Return the written file decoded as ASCII, or fail the subTest."""
+        if not os.path.isfile(path):
+            self.fail("output file was not written: %s" % ascii(path))
+        with open(path, "rb") as handle:
+            raw = handle.read()
+        try:
+            return raw.decode("ascii")
+        except UnicodeDecodeError as error:
+            self.fail("output is not ASCII: %s" % ascii(error))
+
+    def test_page_shell_title_and_out_paths(self):
+        default_title = "Story-to-Ship Status Dashboard"
+        with tempfile.TemporaryDirectory() as folder:
+
+            def write_json(name, value):
+                path = os.path.join(folder, name)
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(value, handle)
+                return path
+
+            empty = write_json("empty.json", {})
+            board = write_json("board.json", {"page_title": "Board"})
+            report = write_json("report.json", {"cases": {}})
+
+            with self.subTest(case="shell"):
+                out = os.path.join(folder, "shell.html")
+                code, _, _ = self._run(["--status", empty, "--out", out])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                lower = text.lower()
+                self.assertTrue(text.startswith("<!DOCTYPE html>"))
+                self.assertTrue(text.isascii())
+                for needle in (
+                    '<html lang="en">',
+                    '<meta charset="utf-8">',
+                    'name="viewport"',
+                    "prefers-color-scheme: dark",
+                    "prefers-color-scheme: light",
+                    "system-ui",
+                    "ui-monospace",
+                    "overflow-x: auto",
+                    "<style>",
+                    "</style>",
+                ):
+                    self.assertIn(needle, lower)
+                for banned in (
+                    "<script",
+                    "<link",
+                    "@import",
+                    "url(",
+                    "http://",
+                    "https://",
+                ):
+                    self.assertNotIn(banned, lower)
+
+            with self.subTest(case="default title"):
+                out = os.path.join(folder, "default.html")
+                code, _, _ = self._run(["--status", empty, "--out", out])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<title>%s</title>" % default_title, text)
+                self.assertIn("<h1>%s</h1>" % default_title, text)
+
+            with self.subTest(case="status title"):
+                out = os.path.join(folder, "status_title.html")
+                code, _, _ = self._run(["--status", board, "--out", out])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<title>Board</title>", text)
+                self.assertIn("<h1>Board</h1>", text)
+
+            with self.subTest(case="--title wins over status title"):
+                out = os.path.join(folder, "title_wins.html")
+                code, _, _ = self._run(
+                    ["--status", board, "--title", "My Board", "--out", out]
+                )
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<title>My Board</title>", text)
+                self.assertIn("<h1>My Board</h1>", text)
+                self.assertNotIn("<title>Board</title>", text)
+                self.assertNotIn("<h1>Board</h1>", text)
+
+            with self.subTest(case="escaped title"):
+                out = os.path.join(folder, "escaped.html")
+                title = '<b>"x"</b> caf\u00e9'
+                expected = "&lt;b&gt;&quot;x&quot;&lt;/b&gt; caf&#233;"
+                code, _, _ = self._run(
+                    ["--status", empty, "--title", title, "--out", out]
+                )
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<title>%s</title>" % expected, text)
+                self.assertIn("<h1>%s</h1>" % expected, text)
+                self.assertNotIn("<b>", text)
+
+            with self.subTest(case="eval report alone renders the shell"):
+                out = os.path.join(folder, "eval_only.html")
+                code, _, _ = self._run(["--eval-report", report, "--out", out])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("<title>%s</title>" % default_title, text)
+
+            with self.subTest(case="missing parent folders are created"):
+                out = os.path.join(folder, "a", "b", "c.html")
+                code, _, _ = self._run(["--status", empty, "--out", out])
+                self.assertEqual(code, 0)
+                self.assertTrue(os.path.isfile(out))
+
+            with self.subTest(case="relative --out with no folder part"):
+                rel_folder = os.path.join(folder, "rel")
+                os.mkdir(rel_folder)
+                old_cwd = os.getcwd()
+                try:
+                    os.chdir(rel_folder)
+                    code, _, _ = self._run(
+                        ["--status", empty, "--out", "rel.html"]
+                    )
+                finally:
+                    os.chdir(old_cwd)
+                self.assertEqual(code, 0)
+                self.assertTrue(
+                    os.path.isfile(os.path.join(rel_folder, "rel.html"))
+                )
+
+            with self.subTest(case="trailing slash --out is rejected"):
+                target = os.path.join(folder, "dir")
+                code, stdout, stderr = self._run(
+                    ["--status", empty, "--out", target + os.sep]
+                )
+                self.assertEqual(code, 2)
+                self.assertEqual(stdout, "")
+                self.assertTrue(stderr)
+                self.assertTrue(stderr.isascii())
+                self.assertIn("--out", stderr)
+                self.assertFalse(os.path.exists(target))
+
+
 if __name__ == "__main__":
     unittest.main()

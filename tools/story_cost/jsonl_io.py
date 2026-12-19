@@ -82,55 +82,27 @@ def _validate_readable_file(path: Path) -> str:
 
 def _parse_jsonl_line(
     raw_bytes: bytes,
-    line_no: int,
     is_last_nonblank: bool,
-    path_str: str,
-) -> tuple[dict[str, object] | None, MalformedDiagnostic | None]:
-    """Decode and parse one non-blank JSONL line into a dict or diagnostic."""
+) -> tuple[dict[str, object] | None, tuple[str, str] | None]:
+    """Decode and parse one JSONL line into (record, (kind, error))."""
+    raw_text = ""
     try:
         raw_text = raw_bytes.decode("utf-8").rstrip("\r\n")
-    except UnicodeDecodeError as exc:
-        kind = classify_json_error("", is_last_nonblank, exc)
-        return None, MalformedDiagnostic(
-            path=path_str,
-            line=line_no,
-            kind=kind,
-            error=_to_ascii(exc),
-        )
-
-    if not raw_text.strip():
-        return None, None
-
-    try:
+        if not raw_text.strip():
+            return None, None
         value = json.loads(raw_text)
-    except (json.JSONDecodeError, RecursionError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         kind = classify_json_error(raw_text, is_last_nonblank, exc)
-        return None, MalformedDiagnostic(
-            path=path_str,
-            line=line_no,
-            kind=kind,
-            error=_to_ascii(exc),
-        )
+        return None, (kind, _to_ascii(exc))
 
     if not isinstance(value, dict):
-        return None, MalformedDiagnostic(
-            path=path_str,
-            line=line_no,
-            kind="non_object",
-            error=f"Expected JSON object, got {type(value).__name__}",
-        )
+        return None, ("non_object", f"Expected JSON object, got {type(value).__name__}")
 
     return value, None
 
 
-def read_jsonl(
-    path: Path,
-    recover: bool = False,
-) -> tuple[list[dict[str, object]], list[MalformedDiagnostic]]:
-    """Read a JSONL file into object dictionaries and optional diagnostics."""
-    path = Path(path)
-    path_str = _validate_readable_file(path)
-
+def _read_jsonl_lines(path: Path, path_str: str) -> tuple[list[bytes], int]:
+    """Read raw JSONL lines and return (lines, 1-based last non-blank line number)."""
     try:
         with path.open("rb") as handle:
             raw_lines = handle.readlines()
@@ -142,15 +114,26 @@ def read_jsonl(
     if not raw_lines:
         raise InputError(f"Input file is empty: {_to_ascii(path_str)}")
 
-    last_nonblank_line = 0
-    for line_no, raw_line in enumerate(raw_lines, start=1):
-        if raw_line.strip():
-            last_nonblank_line = line_no
-
+    last_nonblank_line = max(
+        (line_no for line_no, line in enumerate(raw_lines, start=1) if line.strip()),
+        default=0,
+    )
     if last_nonblank_line == 0:
         raise InputError(
             f"Input file contains only whitespace: {_to_ascii(path_str)}"
         )
+
+    return raw_lines, last_nonblank_line
+
+
+def read_jsonl(
+    path: Path,
+    recover: bool = False,
+) -> tuple[list[dict[str, object]], list[MalformedDiagnostic]]:
+    """Read a JSONL file into object dictionaries and optional diagnostics."""
+    path = Path(path)
+    path_str = _validate_readable_file(path)
+    raw_lines, last_nonblank_line = _read_jsonl_lines(path, path_str)
 
     records: list[dict[str, object]] = []
     diagnostics: list[MalformedDiagnostic] = []
@@ -158,25 +141,26 @@ def read_jsonl(
     for line_no, raw_line in enumerate(raw_lines, start=1):
         if not raw_line.strip():
             continue
-        is_last_nonblank = line_no == last_nonblank_line
-        record, diag = _parse_jsonl_line(raw_line, line_no, is_last_nonblank, path_str)
-        if diag is not None:
-            if not recover:
-                raise InputError(
-                    f"Malformed JSONL in {_to_ascii(path_str)} line {line_no} "
-                    f"({diag.kind}): {diag.error}",
-                    diagnostic=diag,
-                )
-            diagnostics.append(diag)
-        elif record is not None:
-            records.append(record)
+        record, error_info = _parse_jsonl_line(raw_line, line_no == last_nonblank_line)
+        if error_info is None:
+            if record is not None:
+                records.append(record)
+            continue
+        kind, error = error_info
+        diag = MalformedDiagnostic(path=path_str, line=line_no, kind=kind, error=error)
+        if not recover:
+            raise InputError(
+                f"Malformed JSONL in {_to_ascii(path_str)} line {line_no} "
+                f"({diag.kind}): {diag.error}",
+                diagnostic=diag,
+            )
+        diagnostics.append(diag)
 
     if recover and not records:
-        first_diag = diagnostics[0] if diagnostics else None
         raise InputError(
             f"No valid JSON objects found in {_to_ascii(path_str)} "
             f"({len(diagnostics)} malformed lines)",
-            diagnostic=first_diag,
+            diagnostic=diagnostics[0] if diagnostics else None,
         )
 
     return records, diagnostics

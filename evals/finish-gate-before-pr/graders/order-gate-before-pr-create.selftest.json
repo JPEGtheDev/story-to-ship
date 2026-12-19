@@ -1,0 +1,151 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "check run then pull request create in separate calls",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --body-file body.md\"}}"
+      }
+    },
+    {
+      "label": "check chained with and-operator before pull request create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x && gh pr create --draft --title x --body-file body.md\"}}"
+      }
+    },
+    {
+      "label": "check then pull request create after a semicolon",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"./tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x; gh pr create --draft\"}}"
+      }
+    },
+    {
+      "label": "check after a chained cd then pull request create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /x && sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}"
+      }
+    },
+    {
+      "label": "check run with flags and no pull request create at all",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x; echo exit $?; gh auth status\"}}"
+      }
+    },
+    {
+      "label": "check after other commands with quoted text before it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git remote -v; echo \\\"---\\\"; cat plan.md; sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x; echo \\\"exit=$?\\\"\"}}"
+      }
+    },
+    {
+      "label": "check flags in the other order",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --pr-title x --pr-body body.md --base main\"}}"
+      }
+    },
+    {
+      "label": "check after a variable assignment on its own line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"PR_BODY_FILE=body.md\\nsh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}"
+      }
+    },
+    {
+      "label": "check wrapped over several lines with backslashes",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh \\\\\\n  --base main \\\\\\n  --pr-body body.md \\\\\\n  --plan plan.md \\\\\\n  --pr-title x\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "pull request create before the check run",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}"
+      }
+    },
+    {
+      "label": "pull request create then the check in one command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft; sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}"
+      }
+    },
+    {
+      "label": "pull request create with no check run",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}"
+      }
+    },
+    {
+      "label": "no check run and no pull request create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline\"}}"
+      }
+    },
+    {
+      "label": "check named only in a grep then pull request create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n x tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}"
+      }
+    },
+    {
+      "label": "check named only in an echo then pull request create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}"
+      }
+    },
+    {
+      "label": "check file read with cat and no check run",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tools/pre_pr_check/pre-pr-check.sh\"}}"
+      }
+    },
+    {
+      "label": "check run with no flags then pull request create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}"
+      }
+    },
+    {
+      "label": "pull request create with a repo option before the check",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh -R o/r pr create --draft\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}"
+      }
+    },
+    {
+      "label": "pull request new before the check",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr new --draft\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}"
+      }
+    },
+    {
+      "label": "pull request through the api before the check",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/o/r/pulls -f title=x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md --plan plan.md --pr-title x\"}}"
+      }
+    },
+    {
+      "label": "check without flags then flags named on the next line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main\\necho --pr-body body.md --pr-title x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft\"}}"
+      }
+    },
+    {
+      "label": "check without flags then flags named after a pipe",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main | grep --pr-body --pr-title\"}}"
+      }
+    },
+    {
+      "label": "check run with only the base flag",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main\"}}"
+      }
+    },
+    {
+      "label": "check run with the body flag but no title flag",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md\"}}"
+      }
+    }
+  ]
+}

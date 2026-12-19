@@ -132,6 +132,8 @@ def load_json_input(path: str, flag: str) -> dict:
         _check_eval_report(value, where)
     if flag == "--status":
         _check_status(value, where)
+    if flag == "--telemetry":
+        _check_telemetry(value, where)
     return value
 
 
@@ -321,6 +323,112 @@ def _check_pr_number(value, where: str) -> None:
     _check_value(
         where, "pr_number", value, _is_str_or_int, "an integer or a string"
     )
+
+
+_SESSION_STR_FIELDS = ("session_id", "harness")
+_SESSION_INT_FIELDS = (
+    "event_count",
+    "compaction",
+    "restart",
+    "gate_denied",
+    "gate_allowed",
+    "skill_load",
+    "tool_error",
+    "quota_exhausted",
+)
+_SESSION_NUMBER_FIELDS = (
+    "span_seconds",
+    "early_gate_denial_rate",
+    "late_gate_denial_rate",
+    "drift_delta",
+)
+_SESSION_RULES = (
+    (_SESSION_STR_FIELDS, _is_str, "a string"),
+    (_SESSION_INT_FIELDS, _is_int, "an integer"),
+    (_SESSION_NUMBER_FIELDS, _is_number, "a number"),
+)
+_SKILL_RULES = ((("invalid_evidence_claims",), _is_int, "an integer"),)
+_VERIFIED_SCALARS = ("helped", "hurt", "neutral")
+_VERIFIED_RULES = (
+    (_VERIFIED_SCALARS, _is_int, "an integer"),
+    (("evidence_ids",), _is_string_list, "a list of strings"),
+)
+_SUBJECTIVE_SCALARS = ("count",)
+_SUBJECTIVE_RULES = ((_SUBJECTIVE_SCALARS, _is_int, "an integer"),)
+_SKILL_COUNT_MAPS = ("restriction_counts", "friction_kind_counts")
+
+
+def _check_fields(record: dict, path: str, where: str, rules) -> None:
+    """Check each named field of record against its (valid, expected) rule."""
+    for names, valid, expected in rules:
+        for name in names:
+            _check_value(
+                where,
+                "%s.%s" % (path, name),
+                record.get(name),
+                valid,
+                expected,
+            )
+
+
+def _check_int_map(value, path: str, where: str) -> None:
+    """Check a count map: a mapping of integers (null values are missing)."""
+    for key, count in _mapping(value, path, where).items():
+        _check_value(
+            where, "%s.%s" % (path, key), count, _is_int, "an integer"
+        )
+
+
+def _check_session(session, path: str, where: str) -> None:
+    """Check one session row (D4): scalar types and the tier count map."""
+    record = _mapping(session, path, where)
+    _check_fields(record, path, where, _SESSION_RULES)
+    _check_int_map(
+        record.get("quota_exhausted_by_tier"),
+        path + ".quota_exhausted_by_tier",
+        where,
+    )
+
+
+def _check_sessions(value, where: str) -> None:
+    """Check the sessions list: a list of session rows (null is missing)."""
+    if value is None:
+        return
+    if not isinstance(value, list):
+        _type_error(where, "sessions", "a list")
+    for index, session in enumerate(value):
+        _check_session(session, "sessions[%d]" % index, where)
+
+
+def _check_block(block, path: str, where: str, rules) -> None:
+    """Check one verified or subjective block: scalars and count maps."""
+    record = _mapping(block, path, where)
+    _check_fields(record, path, where, rules)
+    for name in _SKILL_COUNT_MAPS:
+        _check_int_map(record.get(name), "%s.%s" % (path, name), where)
+
+
+def _check_skill(skill, path: str, where: str) -> None:
+    """Check one skill entry: its claim count and both blocks."""
+    record = _mapping(skill, path, where)
+    _check_fields(record, path, where, _SKILL_RULES)
+    _check_block(
+        record.get("verified"), path + ".verified", where, _VERIFIED_RULES
+    )
+    _check_block(
+        record.get("subjective"),
+        path + ".subjective",
+        where,
+        _SUBJECTIVE_RULES,
+    )
+
+
+def _check_telemetry(report: dict, where: str) -> None:
+    """Check the D4 field types of a telemetry object (null means missing)."""
+    _check_sessions(report.get("sessions"), where)
+    skills = _mapping(report.get("skills"), "skills", where)
+    for name, skill in skills.items():
+        _check_skill(skill, "skills.%s" % name, where)
 
 
 def _load_inputs(args):
@@ -706,13 +814,206 @@ def render_eval(reports) -> str:
     return "".join(parts)
 
 
-def render_body(status, reports) -> str:
-    """Return the body fragment: status panel, then eval panel if any."""
+def _new_skill_total() -> dict:
+    """Return an empty per-skill total: verified, subjective and claims."""
+    return {"verified": {}, "subjective": {}, "invalid_evidence_claims": 0}
+
+
+def _add_counts(total: dict, block: dict, scalars) -> None:
+    """Sum the named scalar counts and the count maps of block into total."""
+    for name in scalars:
+        total[name] = total.get(name, 0) + _count(block, name)
+    for name in _SKILL_COUNT_MAPS:
+        counts = total.setdefault(name, collections.Counter())
+        for key, count in (block.get(name) or {}).items():
+            if count is not None:
+                counts[key] += count
+
+
+def _merge_skill(total: dict, skill: dict) -> None:
+    """Add one file's skill entry into the running per-skill total."""
+    verified = skill.get("verified") or {}
+    _add_counts(total["verified"], verified, _VERIFIED_SCALARS)
+    subjective = skill.get("subjective") or {}
+    _add_counts(total["subjective"], subjective, _SUBJECTIVE_SCALARS)
+    ids = total["verified"].setdefault("evidence_ids", set())
+    ids.update(verified.get("evidence_ids") or ())
+    total["invalid_evidence_claims"] += _count(
+        skill, "invalid_evidence_claims"
+    )
+
+
+def merge_telemetry(files) -> dict:
+    """Merge (source, report) pairs into session rows and per-skill totals.
+
+    Rows are a list, so equal session ids from different sources never
+    overwrite each other; they are sorted by (source, session_id as text).
+    Returns the per-file (source, sessions, skills) sizes in argument order,
+    the rows and the skill totals keyed by skill name.
+    """
+    sizes, rows, skills = [], [], {}
+    for source, report in files:
+        sessions = report.get("sessions") or []
+        file_skills = report.get("skills") or {}
+        sizes.append((source, len(sessions), len(file_skills)))
+        rows.extend((source, session or {}) for session in sessions)
+        for name, skill in file_skills.items():
+            total = skills.setdefault(name, _new_skill_total())
+            _merge_skill(total, skill or {})
+    rows.sort(key=lambda row: (row[0], str(row[1].get("session_id") or "")))
+    return {"files": sizes, "sessions": rows, "skills": skills}
+
+
+_SESSION_HEADERS = (
+    "Source",
+    "Session",
+    "Harness",
+    "Events",
+    "Span (s)",
+    "Compaction",
+    "Restart",
+    "Gate denied",
+    "Gate allowed",
+    "Skill load",
+    "Tool error",
+    "Quota exhausted",
+    "Quota by tier",
+    "Early denial rate",
+    "Late denial rate",
+    "Drift delta",
+)
+_VERIFIED_HEADERS = (
+    "Skill",
+    "Helped",
+    "Hurt",
+    "Neutral",
+    "Restrictions",
+    "Friction kinds",
+    "Evidence ids",
+    "Invalid evidence claims",
+)
+_SUBJECTIVE_HEADERS = ("Skill", "Count", "Restrictions", "Friction kinds")
+
+
+def _text_or_dash(value) -> str:
+    return "-" if value is None else str(value)
+
+
+def _format_number(value, fmt: str) -> str:
+    return "-" if value is None else fmt % value
+
+
+def _format_counts(counts) -> str:
+    """Return "kind=n, kind2=m" sorted by kind, or "-" when there are none."""
+    items = sorted(
+        (key, count)
+        for key, count in (counts or {}).items()
+        if count is not None
+    )
+    return ", ".join("%s=%d" % item for item in items) or "-"
+
+
+def _session_cells(source: str, session: dict) -> list:
+    """Return one session row, cells in the order of _SESSION_HEADERS."""
+    return [
+        source,
+        _text_or_dash(session.get("session_id")),
+        _text_or_dash(session.get("harness")),
+        str(_count(session, "event_count")),
+        _format_number(session.get("span_seconds"), "%.1f"),
+        str(_count(session, "compaction")),
+        str(_count(session, "restart")),
+        str(_count(session, "gate_denied")),
+        str(_count(session, "gate_allowed")),
+        str(_count(session, "skill_load")),
+        str(_count(session, "tool_error")),
+        str(_count(session, "quota_exhausted")),
+        _format_counts(session.get("quota_exhausted_by_tier")),
+        _format_number(session.get("early_gate_denial_rate"), "%.2f"),
+        _format_number(session.get("late_gate_denial_rate"), "%.2f"),
+        _format_number(session.get("drift_delta"), "%+.2f"),
+    ]
+
+
+def _verified_cells(name: str, total: dict) -> list:
+    verified = total["verified"]
+    return [
+        name,
+        str(_count(verified, "helped")),
+        str(_count(verified, "hurt")),
+        str(_count(verified, "neutral")),
+        _format_counts(verified.get("restriction_counts")),
+        _format_counts(verified.get("friction_kind_counts")),
+        ", ".join(sorted(verified.get("evidence_ids") or ())) or "-",
+        str(total["invalid_evidence_claims"]),
+    ]
+
+
+def _subjective_cells(name: str, total: dict) -> list:
+    subjective = total["subjective"]
+    return [
+        name,
+        str(_count(subjective, "count")),
+        _format_counts(subjective.get("restriction_counts")),
+        _format_counts(subjective.get("friction_kind_counts")),
+    ]
+
+
+def _meta_lines(files) -> str:
+    """Return one meta paragraph per file: SOURCE, sessions, skills."""
+    return "".join(
+        '<p class="meta">%s</p>' % esc("%s: %d sessions, %d skills" % item)
+        for item in files
+    )
+
+
+def _sessions_section(rows) -> str:
+    if not rows:
+        return ""
+    cells = [_session_cells(source, session) for source, session in rows]
+    return "<h3>Sessions</h3>" + _table(_SESSION_HEADERS, cells)
+
+
+def _skills_section(heading: str, headers, skills, cells_of) -> str:
+    """Return one skills table under its heading; nothing without skills."""
+    if not skills:
+        return ""
+    rows = [cells_of(name, skills[name]) for name in sorted(skills)]
+    return "<h3>%s</h3>%s" % (heading, _table(headers, rows))
+
+
+def render_telemetry(merged: dict) -> str:
+    """Return the telemetry panel fragment for a merge_telemetry result."""
+    return "".join(
+        (
+            "<h2>Friction telemetry</h2>",
+            _meta_lines(merged["files"]),
+            _sessions_section(merged["sessions"]),
+            _skills_section(
+                "Skills (verified)",
+                _VERIFIED_HEADERS,
+                merged["skills"],
+                _verified_cells,
+            ),
+            _skills_section(
+                "Skills (subjective)",
+                _SUBJECTIVE_HEADERS,
+                merged["skills"],
+                _subjective_cells,
+            ),
+        )
+    )
+
+
+def render_body(status, reports, telemetry=()) -> str:
+    """Return the body fragment: status, then eval, then telemetry panels."""
     parts = []
     if status is not None:
         parts.append(render_status(status))
     if reports:
         parts.append(render_eval(reports))
+    if telemetry:
+        parts.append(render_telemetry(merge_telemetry(telemetry)))
     return "".join(parts)
 
 
@@ -822,11 +1123,16 @@ def _status_title(status) -> str:
     return DEFAULT_TITLE
 
 
-def _page_text(args, status, eval_reports) -> str:
+def _page_text(args, status, eval_reports, telemetry_reports) -> str:
     """Return the complete page text for the loaded inputs."""
     title = args.title if args.title is not None else _status_title(status)
     stems = unique_stems(args.eval_report or ())
-    body = render_body(status, list(zip(stems, eval_reports)))
+    telemetry_stems = unique_stems(args.telemetry or ())
+    body = render_body(
+        status,
+        list(zip(stems, eval_reports)),
+        list(zip(telemetry_stems, telemetry_reports)),
+    )
     return render_page(title, body)
 
 
@@ -848,13 +1154,16 @@ def main(argv, stdout=None, stderr=None) -> int:
         return 2
 
     try:
-        status, eval_reports, _telemetry_reports = _load_inputs(args)
+        status, eval_reports, telemetry_reports = _load_inputs(args)
     except InputError as error:
         _report_error(stderr, str(error))
         return 2
 
     try:
-        write_output(args.out, _page_text(args, status, eval_reports))
+        write_output(
+            args.out,
+            _page_text(args, status, eval_reports, telemetry_reports),
+        )
     except OSError:
         _report_error(
             stderr,

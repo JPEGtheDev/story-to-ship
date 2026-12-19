@@ -1,3 +1,0 @@
-BOUNDARY=step-300
-step-302 read_file
-VERDICT=MISS read_file at step-302

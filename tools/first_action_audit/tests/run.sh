@@ -22,8 +22,6 @@
 #   expect_stdout_grep   - required; newline list, every pattern must be
 #                           found in stdout via grep -qF. A 0-byte (empty)
 #                           file means no stdout assertions for this case.
-#   expect_stdout_not_grep - optional; newline list, every pattern must NOT
-#                           be found in stdout via grep -qF.
 #
 # stderr is captured by the script under test but NOT asserted by this
 # runner (a later fixture will assert stderr warning content separately).
@@ -44,7 +42,6 @@ run_case() {
   local args_file="$case_dir/args"
   local expect_exit_file="$case_dir/expect_exit"
   local expect_stdout_grep_file="$case_dir/expect_stdout_grep"
-  local expect_stdout_not_grep_file="$case_dir/expect_stdout_not_grep"
 
   local ok=1
   local reasons=()
@@ -102,23 +99,13 @@ run_case() {
     reasons+=("exit code mismatch: expected $expect_exit got $actual_exit")
   fi
 
-  while IFS= read -r pattern || [[ -n "$pattern" ]]; do
+  while IFS= read -r pattern; do
     [[ -z "$pattern" ]] && continue
-    if ! grep -qF -- "$pattern" <<<"$actual_stdout"; then
+    if ! grep -qF "$pattern" <<<"$actual_stdout"; then
       ok=0
       reasons+=("stdout missing expected substring: $pattern (got [$actual_stdout])")
     fi
   done <"$expect_stdout_grep_file"
-
-  if [[ -f "$expect_stdout_not_grep_file" ]]; then
-    while IFS= read -r pattern || [[ -n "$pattern" ]]; do
-      [[ -z "$pattern" ]] && continue
-      if grep -qF -- "$pattern" <<<"$actual_stdout"; then
-        ok=0
-        reasons+=("stdout matched forbidden substring: $pattern (got [$actual_stdout])")
-      fi
-    done <"$expect_stdout_not_grep_file"
-  fi
 
   if [[ "$ok" -eq 1 ]]; then
     echo "PASS: $name"

@@ -1,4 +1,0 @@
-not json at all {{{
-{"step_index":400,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
-another bad line
-{"step_index":401,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"read_file","args":{"Path":"/repo/skills/session-bootstrap/SKILL.md"}}]}

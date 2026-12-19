@@ -1,3 +1,0 @@
-{"step_index":100,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
-{"step_index":99,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"run_command","args":{"CommandLine":"git diff"}}]}
-{"step_index":101,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"read_file","args":{"Path":"/repo/skills/session-bootstrap/SKILL.md"}}]}

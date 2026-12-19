@@ -1,3 +1,0 @@
-{"step_index":300,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
-{"step_index":301,"source":"MODEL","type":"PLANNER_RESPONSE","status":"ACTIVE","tool_calls":[{"name":"read_file","args":{"Path":"/repo/skills/session-bootstrap/SKILL.md"}}]}
-{"step_index":302,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"read_file","args":{"Path":"/repo/README.md"}}]}

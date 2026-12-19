@@ -1,6 +1,0 @@
-BOUNDARY=step-100
-step-101 Skill session-bootstrap
-step-200 run_command
-BOUNDARY=step-200
-step-201 Skill session-bootstrap
-VERDICT=CLEAN

@@ -21,8 +21,10 @@ from tools.story_cost.schema import (
 
 MAX_HOPS: int = 10
 
+_STORY_COORDINATOR_TYPE = "story-coordinator"
+
 _VERDICT_PATTERN = re.compile(
-    r"^\s*(?:VERDICT|STATUS)\s*:\s*(REQUEST CHANGES|GAPS|REJECT|NEEDS WORK|BLOCKED)\b",
+    rf"^\s*(?:VERDICT|STATUS)\s*:\s*({'|'.join(re.escape(kind) for kind in VERDICT_KINDS)})\b",
     re.MULTILINE | re.IGNORECASE,
 )
 _FIX_KEYWORD_PATTERN = re.compile(
@@ -57,6 +59,11 @@ def _resolve_root_folder_id(transcript_path: Path, brain_dir: Path) -> str | Non
     return None
 
 
+def _is_step_int(value: object) -> bool:
+    """Return True if value is an int (excluding bool)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _in_step_range(
     step_index: object,
     start_step: int | None,
@@ -65,7 +72,7 @@ def _in_step_range(
     """Return True if step_index lies within [start_step, end_step] when bounds are active."""
     if start_step is None and end_step is None:
         return True
-    if not isinstance(step_index, int) or isinstance(step_index, bool):
+    if not _is_step_int(step_index):
         return False
     if start_step is not None and step_index < start_step:
         return False
@@ -149,25 +156,33 @@ def _extract_anchored_verdict(text: str) -> str | None:
     return None
 
 
+def _extract_send_message_verdict(tool_calls: object) -> str | None:
+    """Return the first anchored non-pass verdict in send_message tool_calls, if any."""
+    if not isinstance(tool_calls, list):
+        return None
+    for call in tool_calls:
+        if not isinstance(call, dict) or call.get("name") != "send_message":
+            continue
+        args = call.get("args")
+        if not isinstance(args, dict):
+            continue
+        message = args.get("Message")
+        if isinstance(message, str):
+            verdict = _extract_anchored_verdict(message)
+            if verdict is not None:
+                return verdict
+    return None
+
+
 def _extract_child_verdict(records: list[dict[str, object]]) -> str | None:
     """Extract the first anchored non-pass verdict from child send_message or final content."""
     final_content: str | None = None
     for record in records:
         if record.get("type") != "PLANNER_RESPONSE":
             continue
-        tool_calls = record.get("tool_calls")
-        if isinstance(tool_calls, list):
-            for call in tool_calls:
-                if not isinstance(call, dict) or call.get("name") != "send_message":
-                    continue
-                args = call.get("args")
-                if not isinstance(args, dict):
-                    continue
-                message = args.get("Message")
-                if isinstance(message, str):
-                    verdict = _extract_anchored_verdict(message)
-                    if verdict is not None:
-                        return verdict
+        verdict = _extract_send_message_verdict(record.get("tool_calls"))
+        if verdict is not None:
+            return verdict
         content = record.get("content")
         if isinstance(content, str) and content.strip():
             final_content = content
@@ -197,19 +212,10 @@ class _SubagentDispatch:
     generic_timestamp: datetime | None
 
 
-def _pair_subagent_calls(
-    records: list[dict[str, object]],
-    planner_idx: int,
-    start_step: int | None,
-    end_step: int | None,
-    is_root: bool,
-) -> list[_SubagentDispatch]:
-    """Pair invoke_subagent calls in records[planner_idx] with following GENERIC results."""
-    planner_rec = records[planner_idx]
-    tool_calls = planner_rec.get("tool_calls")
+def _extract_invoke_calls(tool_calls: object) -> list[tuple[str, str]]:
+    """Extract (TypeName, Role) pairs from invoke_subagent tool_calls."""
     if not isinstance(tool_calls, list):
         return []
-
     invokes: list[tuple[str, str]] = []
     for call in tool_calls:
         if not isinstance(call, dict) or call.get("name") != "invoke_subagent":
@@ -220,10 +226,34 @@ def _pair_subagent_calls(
         type_name = str(args.get("TypeName") or "").strip()
         role = str(args.get("Role") or "").strip()
         invokes.append((type_name, role))
+    return invokes
 
-    if not invokes:
-        return []
 
+def _is_generic_step_allowed(
+    candidate: dict[str, object],
+    start_step: int | None,
+    end_step: int | None,
+) -> bool:
+    """Return True if a GENERIC record falls within the root slice or immediate next step."""
+    gen_step = candidate.get("step_index")
+    if _in_step_range(gen_step, start_step, end_step):
+        return True
+    return (
+        end_step is not None
+        and _is_step_int(gen_step)
+        and gen_step == end_step + 1
+    )
+
+
+def _collect_paired_generics(
+    records: list[dict[str, object]],
+    planner_idx: int,
+    max_count: int,
+    start_step: int | None,
+    end_step: int | None,
+    is_root: bool,
+) -> list[tuple[str, datetime | None]]:
+    """Collect up to max_count following GENERIC child conversation IDs."""
     slicing = is_root and (start_step is not None or end_step is not None)
     paired_generics: list[tuple[str, datetime | None]] = []
     for idx in range(planner_idx + 1, len(records)):
@@ -236,27 +266,41 @@ def _pair_subagent_calls(
         conv_id = _extract_generic_conv_id(candidate)
         if conv_id is None:
             continue
-        if slicing:
-            gen_step = candidate.get("step_index")
-            allowed_next_step = (
-                end_step is not None
-                and isinstance(gen_step, int)
-                and not isinstance(gen_step, bool)
-                and gen_step == end_step + 1
-            )
-            if not (_in_step_range(gen_step, start_step, end_step) or allowed_next_step):
-                continue
+        if slicing and not _is_generic_step_allowed(candidate, start_step, end_step):
+            continue
         paired_generics.append((conv_id, _parse_timestamp(candidate.get("created_at"))))
-        if len(paired_generics) >= len(invokes):
+        if len(paired_generics) >= max_count:
             break
+    return paired_generics
 
-    dispatches: list[_SubagentDispatch] = []
+
+def _pair_subagent_calls(
+    records: list[dict[str, object]],
+    planner_idx: int,
+    start_step: int | None,
+    end_step: int | None,
+    is_root: bool,
+) -> list[_SubagentDispatch]:
+    """Pair invoke_subagent calls in records[planner_idx] with following GENERIC results."""
+    planner_rec = records[planner_idx]
+    invokes = _extract_invoke_calls(planner_rec.get("tool_calls"))
+    if not invokes:
+        return []
+
+    paired_generics = _collect_paired_generics(
+        records=records,
+        planner_idx=planner_idx,
+        max_count=len(invokes),
+        start_step=start_step,
+        end_step=end_step,
+        is_root=is_root,
+    )
     planner_step = planner_rec.get("step_index")
+    dispatches: list[_SubagentDispatch] = []
     for idx, (type_name, role) in enumerate(invokes):
-        if idx < len(paired_generics):
-            conv_id, gen_ts = paired_generics[idx]
-        else:
-            conv_id, gen_ts = None, None
+        conv_id, gen_ts = (
+            paired_generics[idx] if idx < len(paired_generics) else (None, None)
+        )
         dispatches.append(
             _SubagentDispatch(
                 type_name=type_name,
@@ -312,6 +356,71 @@ class _TranscriptUsage:
     primary_model: str = "unknown"
 
 
+def _collect_timestamps(
+    records: list[dict[str, object]],
+    indices: list[int],
+    state: _CollectionState,
+) -> None:
+    """Append parsed created_at timestamps from records[indices] to state."""
+    for idx in indices:
+        ts = _parse_timestamp(records[idx].get("created_at"))
+        if ts is not None:
+            state.timestamps.append(ts)
+
+
+def _record_agent_model_stats(
+    state: _CollectionState,
+    seen_keys: set[tuple[str, str, str]],
+    *,
+    agent_type: str,
+    model: str,
+    effort: str,
+    fresh: int,
+    cache_read: int,
+    out_tok: int,
+    is_thinking: bool,
+) -> None:
+    """Accumulate per-(agent_type, model, effort) call and token counters."""
+    key = (agent_type, model, effort)
+    stats = state.agent_model_map.get(key)
+    if stats is None:
+        stats = AgentModelStats(
+            agent_type=agent_type,
+            model=model,
+            reasoning_effort=effort,
+            dispatches=0,
+            model_calls=0,
+            fresh_input_tokens=0,
+            cache_write_tokens=0,
+            cache_read_tokens=0,
+            total_input_tokens=0,
+            output_tokens=0,
+            thinking_calls=0,
+        )
+        state.agent_model_map[key] = stats
+
+    if key not in seen_keys:
+        stats.dispatches += 1
+        seen_keys.add(key)
+    stats.model_calls += 1
+    stats.fresh_input_tokens += fresh
+    stats.cache_read_tokens += cache_read
+    stats.total_input_tokens += fresh + cache_read
+    stats.output_tokens += out_tok
+    if is_thinking:
+        stats.thinking_calls += 1
+
+
+def _select_primary_model(model_weights: dict[str, tuple[int, int]]) -> str:
+    """Return the model with the most calls (breaking ties by tokens, then name)."""
+    if not model_weights:
+        return "unknown"
+    return max(
+        model_weights.items(),
+        key=lambda item: (item[1][0], item[1][1], item[0]),
+    )[0]
+
+
 def _consume_planner_records(
     records: list[dict[str, object]],
     indices: list[int],
@@ -344,49 +453,25 @@ def _consume_planner_records(
         transcript_input += total_in
         transcript_output += out_tok
 
-        key = (agent_type, model, effort)
-        stats = state.agent_model_map.get(key)
-        if stats is None:
-            stats = AgentModelStats(
-                agent_type=agent_type,
-                model=model,
-                reasoning_effort=effort,
-                dispatches=0,
-                model_calls=0,
-                fresh_input_tokens=0,
-                cache_write_tokens=0,
-                cache_read_tokens=0,
-                total_input_tokens=0,
-                output_tokens=0,
-                thinking_calls=0,
-            )
-            state.agent_model_map[key] = stats
-
-        if key not in seen_keys:
-            stats.dispatches += 1
-            seen_keys.add(key)
-        stats.model_calls += 1
-        stats.fresh_input_tokens += fresh
-        stats.cache_read_tokens += cache_read
-        stats.total_input_tokens += total_in
-        stats.output_tokens += out_tok
-        if is_thinking:
-            stats.thinking_calls += 1
+        _record_agent_model_stats(
+            state,
+            seen_keys,
+            agent_type=agent_type,
+            model=model,
+            effort=effort,
+            fresh=fresh,
+            cache_read=cache_read,
+            out_tok=out_tok,
+            is_thinking=is_thinking,
+        )
 
         prev_calls, prev_tokens = model_weights.get(model, (0, 0))
         model_weights[model] = (prev_calls + 1, prev_tokens + total_in + out_tok)
 
-    primary_model = "unknown"
-    if model_weights:
-        primary_model = max(
-            model_weights.items(),
-            key=lambda item: (item[1][0], item[1][1], item[0]),
-        )[0]
-
     return _TranscriptUsage(
         total_input_tokens=transcript_input,
         output_tokens=transcript_output,
-        primary_model=primary_model,
+        primary_model=_select_primary_model(model_weights),
     )
 
 
@@ -433,7 +518,8 @@ def _process_dispatches(
 
             state.visited.add(dispatch.conv_id)
             state.child_dispatches += 1
-            if dispatch.type_name == "story-coordinator":
+            is_story_coordinator = dispatch.type_name == _STORY_COORDINATOR_TYPE
+            if is_story_coordinator:
                 state.has_story_coordinator = True
             is_fix = _is_fix_implementer(dispatch.type_name, dispatch.role)
             if is_fix:
@@ -452,7 +538,7 @@ def _process_dispatches(
                 child_path=child_path,
                 agent_type=dispatch.type_name or dispatch.role or "unknown",
                 is_fix=is_fix,
-                is_story_coordinator=dispatch.type_name == "story-coordinator",
+                is_story_coordinator=is_story_coordinator,
                 depth=depth + 1,
                 state=state,
             )
@@ -471,12 +557,8 @@ def _traverse_child(
     records, diags = read_jsonl(child_path, recover=state.recover)
     state.malformed_diagnostics.extend(diags)
 
-    for record in records:
-        ts = _parse_timestamp(record.get("created_at"))
-        if ts is not None:
-            state.timestamps.append(ts)
-
     all_indices = list(range(len(records)))
+    _collect_timestamps(records, all_indices, state)
     usage = _consume_planner_records(records, all_indices, agent_type, state)
 
     if is_story_coordinator:
@@ -534,6 +616,53 @@ def _count_owner_turns(
     return count
 
 
+def _build_story_metrics(
+    state: _CollectionState,
+    resolved_story_id: str,
+    runner_id: str,
+    owner_turns: int,
+) -> StoryMetrics:
+    """Assemble the final StoryMetrics record from collected state."""
+    total_input = state.fresh_input_tokens + state.cache_read_tokens
+    mode = "running-a-sprint" if state.has_story_coordinator else "direct"
+    coord_tokens = (
+        state.story_coordinator_input_tokens
+        if mode == "running-a-sprint"
+        else state.root_coordinator_input_tokens
+    )
+    by_agent_model = sorted(
+        state.agent_model_map.values(),
+        key=lambda item: (item.agent_type, item.model, item.reasoning_effort),
+    )
+
+    return StoryMetrics(
+        story_id=resolved_story_id,
+        harness="antigravity",
+        mode=mode,
+        runners=1,
+        runner_ids=[runner_id],
+        child_dispatches=state.child_dispatches,
+        model_calls=state.model_calls,
+        fresh_input_tokens=state.fresh_input_tokens,
+        cache_write_tokens=0,
+        cache_read_tokens=state.cache_read_tokens,
+        total_input_tokens=total_input,
+        output_tokens=state.output_tokens,
+        coordinator_share_pct=safe_pct(coord_tokens, total_input),
+        fix_implementer_dispatches=state.fix_implementer_dispatches,
+        not_pass_verdicts=sum(state.verdict_counts.values()),
+        verdict_counts=state.verdict_counts,
+        verdict_events=state.verdict_events,
+        rework_token_share_pct=safe_pct(state.rework_input_tokens, total_input),
+        owner_turns_mentioning_story=owner_turns,
+        wall_clock_minutes=_compute_wall_clock_minutes(state.timestamps),
+        by_agent_model=by_agent_model,
+        missing_child_transcripts=state.missing_child_transcripts,
+        malformed_lines=len(state.malformed_diagnostics),
+        malformed_diagnostics=state.malformed_diagnostics,
+    )
+
+
 def collect_antigravity(
     transcript_path: Path,
     brain_dir: Path,
@@ -583,11 +712,7 @@ def collect_antigravity(
         state.visited.add(folder_id)
     state.malformed_diagnostics.extend(root_diags)
 
-    for idx in filtered_indices:
-        ts = _parse_timestamp(root_records[idx].get("created_at"))
-        if ts is not None:
-            state.timestamps.append(ts)
-
+    _collect_timestamps(root_records, filtered_indices, state)
     root_usage = _consume_planner_records(
         root_records,
         filtered_indices,
@@ -613,43 +738,11 @@ def collect_antigravity(
         is_sliced,
     )
 
-    total_input = state.fresh_input_tokens + state.cache_read_tokens
-    mode = "running-a-sprint" if state.has_story_coordinator else "direct"
-    coord_tokens = (
-        state.story_coordinator_input_tokens
-        if mode == "running-a-sprint"
-        else state.root_coordinator_input_tokens
-    )
-    by_agent_model = sorted(
-        state.agent_model_map.values(),
-        key=lambda item: (item.agent_type, item.model, item.reasoning_effort),
-    )
-
     return [
-        StoryMetrics(
-            story_id=resolved_story_id,
-            harness="antigravity",
-            mode=mode,
-            runners=1,
-            runner_ids=[runner_id],
-            child_dispatches=state.child_dispatches,
-            model_calls=state.model_calls,
-            fresh_input_tokens=state.fresh_input_tokens,
-            cache_write_tokens=0,
-            cache_read_tokens=state.cache_read_tokens,
-            total_input_tokens=total_input,
-            output_tokens=state.output_tokens,
-            coordinator_share_pct=safe_pct(coord_tokens, total_input),
-            fix_implementer_dispatches=state.fix_implementer_dispatches,
-            not_pass_verdicts=sum(state.verdict_counts.values()),
-            verdict_counts=state.verdict_counts,
-            verdict_events=state.verdict_events,
-            rework_token_share_pct=safe_pct(state.rework_input_tokens, total_input),
-            owner_turns_mentioning_story=owner_turns,
-            wall_clock_minutes=_compute_wall_clock_minutes(state.timestamps),
-            by_agent_model=by_agent_model,
-            missing_child_transcripts=state.missing_child_transcripts,
-            malformed_lines=len(state.malformed_diagnostics),
-            malformed_diagnostics=state.malformed_diagnostics,
+        _build_story_metrics(
+            state=state,
+            resolved_story_id=resolved_story_id,
+            runner_id=runner_id,
+            owner_turns=owner_turns,
         )
     ]

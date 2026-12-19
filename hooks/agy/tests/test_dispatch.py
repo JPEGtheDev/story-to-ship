@@ -15,7 +15,7 @@ import sys
 import tempfile
 import threading
 import unittest
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, Sequence
 from unittest import mock
@@ -2892,6 +2892,481 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         event = json.loads(lines[0])
         self.assertEqual(event["detail"], expected_detail)
         self.assertEqual(len(event["detail"]), 200)
+
+
+_CALL_SITE_SCENARIOS = ("compaction", "skill_load", "gate_denied", "gate_allowed")
+
+
+def _allow_runner(
+    _cmd: Sequence[str],
+    _cwd: str,
+    _env: dict[str, str],
+    _stdin: str,
+    _timeout: float,
+) -> tuple[int, str, str]:
+    """Hook runner fake: every guard script allows."""
+    return (0, "", "")
+
+
+def _deny_runner_for(deny_script: str, reason: str) -> Callable[..., tuple[int, str, str]]:
+    """Hook runner fake: the named guard script denies, every other script allows."""
+
+    def _runner(
+        cmd: Sequence[str],
+        _cwd: str,
+        _env: dict[str, str],
+        _stdin: str,
+        _timeout: float,
+    ) -> tuple[int, str, str]:
+        if Path(cmd[1]).name != deny_script:
+            return (0, "", "")
+        body = {
+            "hookSpecificOutput": {
+                "permissionDecision": "deny",
+                "permissionDecisionReason": reason,
+            },
+        }
+        return (0, json.dumps(body), "")
+
+    return _runner
+
+
+def _read_telemetry_events(log_path: Path) -> list[dict[str, Any]]:
+    """Return the parsed lines of a telemetry log; a missing log has no events."""
+    if not log_path.exists():
+        return []
+    raw = log_path.read_bytes()
+    return [json.loads(line) for line in raw.decode("ascii").splitlines()]
+
+
+def _check_call_site_event(event: dict[str, Any], expected_kind: str) -> list[str]:
+    """Return the problems found in one call-site telemetry event."""
+    problems: list[str] = []
+    if set(event.keys()) != _TELEMETRY_REQUIRED_KEYS:
+        problems.append(f"keys are {sorted(event.keys())}")
+    if event.get("schema_version") != "1":
+        problems.append("schema_version is not '1'")
+    if event.get("harness") != "agy":
+        problems.append("harness is not 'agy'")
+    if event.get("kind") != expected_kind:
+        problems.append(f"kind is not {expected_kind!r}")
+    source = event.get("source")
+    if not isinstance(source, str) or not source:
+        problems.append("source is empty or not a string")
+    session_id = event.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        problems.append("session_id is empty or not a string")
+    event_id = event.get("event_id")
+    if not isinstance(event_id, str) or not _TELEMETRY_EVENT_ID_RE.match(event_id):
+        problems.append("event_id is not 16 lowercase hex characters")
+    ts = event.get("ts")
+    if not isinstance(ts, str) or not _TELEMETRY_TS_RE.match(ts):
+        problems.append("ts does not match %Y-%m-%dT%H:%M:%SZ")
+    detail = event.get("detail")
+    if not isinstance(detail, str) or len(detail) > 200:
+        problems.append("detail is not a string of at most 200 characters")
+    return problems
+
+
+class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
+    """Emitter call sites for compaction, skill load and gate decisions."""
+
+    _telemetry_env = staticmethod(TestTelemetryEmitterSessionStart._telemetry_env)
+    _snapshot_files = staticmethod(TestTelemetryEmitterSessionStart._snapshot_files)
+    _enter_scratch_cwd = TestTelemetryEmitterSessionStart._enter_scratch_cwd
+
+    def _scenario_payload(
+        self,
+        scenario: str,
+        repo_dir: Path,
+        artifact_dir: Path,
+        transcript_path: Path,
+        state_dir: Path,
+    ) -> dict[str, Any]:
+        """Build the event payload for one call-site scenario, arming the state it needs."""
+        shutil.rmtree(state_dir, ignore_errors=True)
+        if scenario == "compaction":
+            with self._telemetry_env(None):
+                self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+            transcript_path.write_text(
+                "\n".join([
+                    self._transcript_checkpoint_line(5320),
+                    self._transcript_skill_read_line(5321, "honesty"),
+                    self._transcript_skill_read_line(5322, "communication"),
+                ])
+                + "\n",
+                encoding="utf-8",
+            )
+            payload = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
+            payload["invocationNum"] = 0
+            payload["transcriptPath"] = str(transcript_path)
+            return payload
+        if scenario == "skill_load":
+            return self._read_skill_post_payload(
+                "honesty", cwd=repo_dir, artifact_dir=artifact_dir
+            )
+        if scenario == "gate_denied":
+            with self._telemetry_env(None):
+                self._setup_compacted_session(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                )
+            payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+            payload["toolCall"] = {
+                "name": "invoke_subagent",
+                "args": {
+                    "TypeName": "research",
+                    "Model": "flash_lite",
+                    "Role": "Explore",
+                    "Prompt": "Inspect repo",
+                },
+            }
+            return payload
+        if scenario == "gate_allowed":
+            with self._telemetry_env(None):
+                self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+            payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+            payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+            return payload
+        raise ValueError(f"unknown scenario {scenario!r}")
+
+    def test_HandleEvent_PreInvocationCompactionWithTwoReloads_AppendsOneCompactionLine(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._scenario_payload(
+            "compaction", repo_dir, artifact_dir, transcript_path, state_dir
+        )
+        expected_count = 1
+        expected_kind = "compaction"
+        expected_source = "agy-dispatch"
+        expected_step = "5320"
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        events = _read_telemetry_events(log_path)
+        self.assertEqual(len(events), expected_count)
+        self.assertEqual(events[0]["kind"], expected_kind)
+        self.assertEqual(events[0]["source"], expected_source)
+        self.assertIn(expected_step, events[0]["detail"])
+        self.assertNotIn("skill_load", [event["kind"] for event in events])
+
+    def test_HandleEvent_PreInvocationSameCheckpointAgain_AppendsNoSecondLine(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._scenario_payload(
+            "compaction", repo_dir, artifact_dir, transcript_path, state_dir
+        )
+        expected_count = 1
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+            self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
+            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
+
+    def test_HandleEvent_PreInvocationSubagent_AppendsNothingWhileMainCompactionAppendsOne(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._scenario_payload(
+            "compaction", repo_dir, artifact_dir, transcript_path, state_dir
+        )
+        subagent_payload = dict(
+            payload, conversationId="conv-sub-beta", rootConversationId="conv-main-alpha"
+        )
+        expected_count = 1
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            dispatch.handle_event(subagent_payload, hooks_dir=HOOKS_DIR)
+        self.assertEqual(_read_telemetry_events(log_path), [])
+        with self._telemetry_env(str(log_path)):
+            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
+
+    def test_HandleEvent_PostToolUseSkillRead_AppendsOneSkillLoadLineNamingSkill(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._read_skill_post_payload("honesty", cwd=repo_dir, artifact_dir=artifact_dir)
+        expected_count = 1
+        expected_kind = "skill_load"
+        expected_source = "agy-dispatch"
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        events = _read_telemetry_events(log_path)
+        self.assertEqual(len(events), expected_count)
+        self.assertEqual(events[0]["kind"], expected_kind)
+        self.assertEqual(events[0]["source"], expected_source)
+        self.assertIn("honesty", events[0]["detail"])
+
+    def test_HandleEvent_PostToolUseErrorNonSkillOrSubagent_AppendsNothing(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        main_payload = self._read_skill_post_payload(
+            "honesty", cwd=repo_dir, artifact_dir=artifact_dir
+        )
+        error_payload = self._read_skill_post_payload(
+            "communication", cwd=repo_dir, artifact_dir=artifact_dir, error="tool failed"
+        )
+        non_skill_payload = self._read_skill_post_payload(
+            "honesty", cwd=repo_dir, artifact_dir=artifact_dir
+        )
+        non_skill_payload["toolCall"]["args"]["Path"] = "/workspace/notes.md"
+        subagent_payload = self._read_skill_post_payload(
+            "communication",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id="conv-sub-beta",
+            root_id="conv-main-alpha",
+        )
+        expected_count = 1
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            dispatch.handle_event(main_payload, hooks_dir=HOOKS_DIR)
+            self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
+            for payload in (error_payload, non_skill_payload, subagent_payload):
+                dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
+
+    def test_HandleEvent_PreToolUseDeniedByGuard_AppendsOneGateDeniedLineKeepsDenyResult(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        deny_reason = "blocked by test fake"
+        runner = _deny_runner_for("bootstrap-gate-pre.sh", deny_reason)
+        expected_result = {"decision": "deny", "reason": deny_reason}
+        expected_count = 1
+        expected_kind = "gate_denied"
+        expected_source = "bootstrap-gate-pre.sh"
+        expected_detail = "denied tool run_command"
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR, runner=runner)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+        events = _read_telemetry_events(log_path)
+        self.assertEqual(len(events), expected_count)
+        self.assertEqual(events[0]["kind"], expected_kind)
+        self.assertEqual(events[0]["source"], expected_source)
+        self.assertEqual(events[0]["detail"], expected_detail)
+
+    def test_HandleEvent_PreToolUseAllowedByAllGuards_AppendsOneGateAllowedLine(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        expected_result = {"decision": "allow"}
+        expected_count = 1
+        expected_kind = "gate_allowed"
+        expected_source = "agy-dispatch"
+        expected_detail = "allowed tool run_command"
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR, runner=_allow_runner)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+        events = _read_telemetry_events(log_path)
+        self.assertEqual(len(events), expected_count)
+        self.assertEqual(events[0]["kind"], expected_kind)
+        self.assertEqual(events[0]["source"], expected_source)
+        self.assertEqual(events[0]["detail"], expected_detail)
+
+    def test_HandleEvent_PreToolUseMalformedToolCall_AppendsNothing(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        allowed_payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        allowed_payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        non_dict_payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        non_dict_payload["toolCall"] = "run_command"
+        non_string_payload = self._base_payload(
+            "PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir
+        )
+        non_string_payload["toolCall"] = {"name": 7, "args": {}}
+        expected_count = 1
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            dispatch.handle_event(allowed_payload, hooks_dir=HOOKS_DIR, runner=_allow_runner)
+            self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
+            for payload in (non_dict_payload, non_string_payload):
+                dispatch.handle_event(payload, hooks_dir=HOOKS_DIR, runner=_allow_runner)
+
+        # Assert
+        self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
+
+    def test_HandleEvent_PreToolUseAllowedSubagent_AppendsGateAllowedWithRootSessionId(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+        payload = self._base_payload(
+            "PreToolUse",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id="conv-sub-beta",
+            root_id="conv-main-alpha",
+        )
+        payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo ok"}}
+        expected_count = 1
+        expected_kind = "gate_allowed"
+        expected_source = "agy-dispatch"
+        expected_session_id = "conv-main-alpha"
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR, runner=_allow_runner)
+
+        # Assert
+        events = _read_telemetry_events(log_path)
+        self.assertEqual(len(events), expected_count)
+        self.assertEqual(events[0]["kind"], expected_kind)
+        self.assertEqual(events[0]["source"], expected_source)
+        self.assertEqual(events[0]["session_id"], expected_session_id)
+
+    def test_HandleEvent_FourEventPaths_ResultAndMainStdoutIgnoreTelemetryTarget(self) -> None:
+        # Arrange
+        expected_exit_code = 0
+        for scenario in _CALL_SITE_SCENARIOS:
+            with self.subTest(scenario=scenario):
+                repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+                good_log = repo_dir.parent / "telemetry.jsonl"
+                blocker = repo_dir.parent / "blocker.txt"
+                blocker.write_text("regular file\n", encoding="utf-8")
+                bad_log = blocker / "telemetry.jsonl"
+                targets = (("unset", None), ("good", str(good_log)), ("bad", str(bad_log)))
+                results: dict[str, Any] = {}
+                stdouts: dict[str, str] = {}
+                exit_codes: dict[str, int] = {}
+
+                # Act
+                for label, target in targets:
+                    payload = self._scenario_payload(
+                        scenario, repo_dir, artifact_dir, transcript_path, state_dir
+                    )
+                    with self._telemetry_env(target):
+                        results[label] = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+                self.assertEqual(len(_read_telemetry_events(good_log)), 1)
+                for label, target in targets:
+                    payload = self._scenario_payload(
+                        scenario, repo_dir, artifact_dir, transcript_path, state_dir
+                    )
+                    stdin_buf = io.StringIO(json.dumps(payload))
+                    stdout_buf = io.StringIO()
+                    with self._telemetry_env(target), \
+                            mock.patch.object(sys, "stdin", stdin_buf), \
+                            contextlib.redirect_stdout(stdout_buf):
+                        exit_codes[label] = dispatch.main()
+                    stdouts[label] = stdout_buf.getvalue()
+
+                # Assert
+                self.assertEqual(results["good"], results["unset"])
+                self.assertEqual(results["bad"], results["unset"])
+                self.assertEqual(stdouts["good"], stdouts["unset"])
+                self.assertEqual(stdouts["bad"], stdouts["unset"])
+                for label in ("unset", "good", "bad"):
+                    self.assertEqual(exit_codes[label], expected_exit_code)
+
+    def test_HandleEvent_FourEventPaths_EachLineIsAsciiSchemaEventAndValidates(self) -> None:
+        # Arrange
+        self.assertTrue(
+            os.path.isfile(_FT_SCHEMA_PATH),
+            f"schema module missing at {_FT_SCHEMA_PATH}",
+        )
+        spec = importlib.util.spec_from_file_location("ft_schema_call_sites", _FT_SCHEMA_PATH)
+        self.assertIsNotNone(spec)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        expected_count = 1
+        expected_source = "agy-dispatch"
+
+        for scenario in _CALL_SITE_SCENARIOS:
+            with self.subTest(scenario=scenario):
+                repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+                log_path = repo_dir.parent / "telemetry.jsonl"
+                payload = self._scenario_payload(
+                    scenario, repo_dir, artifact_dir, transcript_path, state_dir
+                )
+
+                # Act
+                with self._telemetry_env(str(log_path)):
+                    dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+                # Assert
+                self.assertTrue(log_path.exists(), "emitter wrote no line to the log path")
+                raw = log_path.read_bytes()
+                self.assertTrue(all(byte < 0x80 for byte in raw), "telemetry line is not ASCII")
+                lines = raw.decode("ascii").splitlines()
+                self.assertEqual(len(lines), expected_count)
+                event = json.loads(lines[0])
+                self.assertEqual(_check_call_site_event(event, scenario), [])
+                if scenario != "gate_denied":
+                    self.assertEqual(event["source"], expected_source)
+                self.assertEqual(module.validate_event(event), [])
+
+    def test_HandleEvent_FourEventPathsUnsetTarget_CreatesNoFileAndWritesWhenSet(self) -> None:
+        # Arrange
+        scratch_dir = self._enter_scratch_cwd()
+        for scenario in _CALL_SITE_SCENARIOS:
+            with self.subTest(scenario=scenario):
+                repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+                tree_root = repo_dir.parent
+                payload = self._scenario_payload(
+                    scenario, repo_dir, artifact_dir, transcript_path, state_dir
+                )
+                files_before = self._snapshot_files(tree_root, scratch_dir)
+                expected_extra_root = str(state_dir) + os.sep
+
+                # Act
+                with self._telemetry_env(None):
+                    dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+                files_created = self._snapshot_files(tree_root, scratch_dir) - files_before
+                good_log = tree_root / "telemetry.jsonl"
+                good_payload = self._scenario_payload(
+                    scenario, repo_dir, artifact_dir, transcript_path, state_dir
+                )
+                with self._telemetry_env(str(good_log)):
+                    dispatch.handle_event(good_payload, hooks_dir=HOOKS_DIR)
+
+                # Assert
+                for path in files_created:
+                    self.assertTrue(path.startswith(expected_extra_root), f"unexpected file {path}")
+                self.assertTrue(good_log.exists(), "emitter wrote no line to a writable target")
 
 
 if __name__ == "__main__":

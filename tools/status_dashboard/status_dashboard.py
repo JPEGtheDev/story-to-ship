@@ -55,11 +55,14 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv, stdout=None, stderr=None) -> int:
-    if stdout is None:
-        stdout = sys.stdout
-    if stderr is None:
-        stderr = sys.stderr
+NO_DATA_MESSAGE = (
+    "status-dashboard: error: no data input; give at least one of "
+    "--status, --eval-report, --telemetry\n"
+)
+
+
+def _parse_arguments(argv, stdout, stderr):
+    """Return (args, None), or (None, exit code) when parsing ends the run."""
     parser = build_parser()
     parser_stderr = io.StringIO()
     try:
@@ -67,15 +70,23 @@ def main(argv, stdout=None, stderr=None) -> int:
             with contextlib.redirect_stderr(parser_stderr):
                 args = parser.parse_args(argv)
     except SystemExit as exit_request:
+        return None, int(exit_request.code or 0)
+    finally:
         stderr.write(_ascii(parser_stderr.getvalue()))
-        return int(exit_request.code or 0)
-    stderr.write(_ascii(parser_stderr.getvalue()))
+    return args, None
+
+
+def main(argv, stdout=None, stderr=None) -> int:
+    if stdout is None:
+        stdout = sys.stdout
+    if stderr is None:
+        stderr = sys.stderr
+    args, exit_code = _parse_arguments(argv, stdout, stderr)
+    if exit_code is not None:
+        return exit_code
 
     if args.status is None and not args.eval_report and not args.telemetry:
-        stderr.write(
-            "status-dashboard: error: no data input; give at least one of "
-            "--status, --eval-report, --telemetry\n"
-        )
+        stderr.write(NO_DATA_MESSAGE)
         return 2
 
     with open(args.out, "w", encoding="ascii") as handle:

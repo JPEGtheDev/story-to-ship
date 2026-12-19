@@ -1,8 +1,9 @@
-"""Offline HTML status dashboard generator (argument parsing only)."""
+"""Offline HTML status dashboard generator: arguments and input loading."""
 
 import argparse
 import contextlib
 import io
+import json
 import sys
 
 
@@ -76,6 +77,69 @@ def _parse_arguments(argv, stdout, stderr):
     return args, None
 
 
+def _reject_constant(name):
+    raise ValueError("constant %s is not allowed" % name)
+
+
+def _has_lone_surrogate(value) -> bool:
+    """Walk the parsed value with an explicit stack (depth cannot overflow)."""
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            try:
+                item.encode("utf-8")
+            except UnicodeEncodeError:
+                return True
+        elif isinstance(item, dict):
+            for key, child in item.items():
+                pending.append(key)
+                pending.append(child)
+        elif isinstance(item, list):
+            pending.extend(item)
+    return False
+
+
+def load_json_input(path: str, flag: str) -> dict:
+    """Read one JSON object input; raise InputError naming flag and path."""
+    where = "%s %s" % (flag, ascii(path))
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read()
+    except OSError:
+        raise InputError("%s: cannot read file" % where)
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise InputError("%s: not valid UTF-8" % where)
+    try:
+        value = json.loads(text, parse_constant=_reject_constant)
+    except (ValueError, RecursionError):
+        raise InputError("%s: not valid JSON" % where)
+    if not isinstance(value, dict):
+        raise InputError("%s: top-level JSON value must be an object" % where)
+    if _has_lone_surrogate(value):
+        raise InputError("%s: contains a lone surrogate" % where)
+    if flag == "--eval-report":
+        summary = value.get("summary")
+        has_by_harness = isinstance(summary, dict) and "by_harness" in summary
+        if not has_by_harness and "cases" not in value:
+            raise InputError(
+                "%s: eval report needs summary.by_harness or cases" % where
+            )
+    return value
+
+
+def _load_inputs(args) -> None:
+    """Load every provided input in order; the first bad input raises."""
+    if args.status is not None:
+        load_json_input(args.status, "--status")
+    for path in args.eval_report or ():
+        load_json_input(path, "--eval-report")
+    for path in args.telemetry or ():
+        load_json_input(path, "--telemetry")
+
+
 def main(argv, stdout=None, stderr=None) -> int:
     if stdout is None:
         stdout = sys.stdout
@@ -87,6 +151,12 @@ def main(argv, stdout=None, stderr=None) -> int:
 
     if args.status is None and not args.eval_report and not args.telemetry:
         stderr.write(NO_DATA_MESSAGE)
+        return 2
+
+    try:
+        _load_inputs(args)
+    except InputError as error:
+        stderr.write("status-dashboard: error: %s\n" % error)
         return 2
 
     with open(args.out, "w", encoding="ascii") as handle:

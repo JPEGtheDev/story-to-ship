@@ -146,6 +146,8 @@ def _parse_line(raw: bytes, eval_dirs: tuple[str, ...]) -> _Row | str:
     if len(fields) != 6:
         return "wrong column count"
     path, category_text, area, replacement, reason, status = fields
+    if not all(32 <= ord(char) <= 126 for char in path):
+        return "path is not printable text"
     if path.startswith("/") or "\\" in path or ".." in path.split("/"):
         return "bad path"
     if path != PurePosixPath(path).as_posix():
@@ -189,7 +191,15 @@ def _empty_counts() -> dict[int, int]:
     return {category: 0 for category in CATEGORIES}
 
 
-def _collect_rows(audit_dir: Path, eval_dirs: tuple[str, ...]) -> tuple[list[str], list[_Row]]:
+def _crosses_symlink(repo_root: Path, path: str) -> bool:
+    """Return True when the row path or any folder above it below the repo root is a symbolic link."""
+    parts = path.split("/")
+    return any(os.path.islink(repo_root.joinpath(*parts[:depth])) for depth in range(1, len(parts) + 1))
+
+
+def _collect_rows(
+    repo_root: Path, audit_dir: Path, eval_dirs: tuple[str, ...]
+) -> tuple[list[str], list[_Row]]:
     """Return the bad-row and duplicate findings, and the accepted rows in file order."""
     findings: list[str] = []
     seen: dict[str, str] = {}
@@ -199,6 +209,8 @@ def _collect_rows(audit_dir: Path, eval_dirs: tuple[str, ...]) -> tuple[list[str
             where = f"{tsv.name}:{number}"
             if isinstance(parsed, str):
                 findings.append(_finding("bad-row", f"{where}: {parsed}"))
+            elif _crosses_symlink(repo_root, parsed.path):
+                findings.append(_finding("bad-row", f"{where}: path crosses a symlink"))
             elif parsed.path in seen:
                 findings.append(_finding("duplicate", f"{parsed.path} at {seen[parsed.path]} and {where}"))
             else:
@@ -246,7 +258,7 @@ def verify_audit(
     audit_dir: Path,
     eval_dirs: tuple[str, ...] = ("evals", "evals-expected-default"),
 ) -> AuditReport:
-    findings, rows = _collect_rows(audit_dir, eval_dirs)
+    findings, rows = _collect_rows(repo_root, audit_dir, eval_dirs)
     llm = _llm_corpus(repo_root, eval_dirs)
     check_findings, classified = _check_rows(repo_root, rows, llm)
     findings.extend(check_findings)

@@ -284,8 +284,13 @@ class PathRuleTests(AuditTestCase):
                 self.assertEqual(report.classified, 0)
 
     def test_non_printable_path_is_a_bad_row(self):
-        paths = ("evals/a\x00b/graders/g.md", "evals/a\x01b/graders/g.md", "evals/caf\u00e9/graders/g.md")
-        for path in paths:
+        # A path with a non-ASCII byte is rejected by the whole-row rule, which fires before the path rule.
+        cases = (
+            ("evals/a\x00b/graders/g.md", "path is not printable text"),
+            ("evals/a\x01b/graders/g.md", "path is not printable text"),
+            ("evals/caf\u00e9/graders/g.md", "non-ASCII byte"),
+        )
+        for path, reason in cases:
             with self.subTest(path=repr(path)):
                 root = self.new_root()
                 put(root, "evals/a/graders/g.md", LLM_MD)
@@ -295,7 +300,7 @@ class PathRuleTests(AuditTestCase):
                 except Exception as exc:
                     self.fail(f"verify_audit raised {type(exc).__name__}: {exc}")
                 self.assertIn(
-                    "FINDING bad-row: a.tsv:2: path is not printable text",
+                    f"FINDING bad-row: a.tsv:2: {reason}",
                     report.findings,
                 )
                 self.assertEqual(report.classified, 0)
@@ -322,6 +327,37 @@ class PathRuleTests(AuditTestCase):
         self.assertEqual(report.findings, ())
         self.assertEqual(report.graders, 1)
         self.assertEqual(report.classified, 1)
+
+    def test_row_through_symlink_is_a_bad_row(self):
+        root = self.new_root()
+        put(root, "evals/a/graders/g.md", LLM_MD)
+        put(root, "evals/a/graders/d.md", DET_MD)
+        try:
+            os.symlink("a", root / "evals" / "l", target_is_directory=True)
+            os.symlink("d.md", root / "evals" / "a" / "graders" / "sym.md")
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks cannot be created: {exc}")
+        put_tsv(
+            root,
+            "a.tsv",
+            row(path="evals/l/graders/g.md")
+            + row(path="evals/l/graders/g.md", status="converted")
+            + row(path="evals/a/graders/sym.md")
+            + row(path="evals/a/graders/g.md"),
+        )
+        report = self.audit(root)
+        for line_no in (2, 3, 4):
+            self.assertIn(
+                f"FINDING bad-row: a.tsv:{line_no}: path crosses a symlink",
+                report.findings,
+                f"row {line_no}: {report.findings}",
+            )
+        self.assertFalse(
+            [f for f in report.findings if "FINDING duplicate" in f],
+            f"rejected rows must not give duplicates: {report.findings}",
+        )
+        self.assertEqual(report.graders, 1, f"graders counted once: {report.findings}")
+        self.assertEqual(report.classified, 1, f"only the real path classifies: {report.findings}")
 
 
 class InputErrorTests(AuditTestCase):

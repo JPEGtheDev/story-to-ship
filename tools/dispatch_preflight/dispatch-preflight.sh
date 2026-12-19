@@ -609,10 +609,30 @@ check_make_scratch() {
 }
 
 # check_strip_markers PATH: write PATH to the scratch copy with the two
-# discovery marker texts removed from each line; line numbers are kept.
+# discovery marker texts removed, and each Discovery reference path
+# (skills/three-amigos/references/FORMULATION.md) replaced by "_" only when the
+# character before it is start of line, whitespace, backtick, double quote, an
+# opening bracket, parenthesis, angle bracket, comma, semicolon, colon, pipe or
+# asterisk, and the character after it is end of line, whitespace, backtick,
+# double quote, a closing bracket, parenthesis or angle bracket, comma,
+# semicolon, colon, pipe or asterisk, or a period that is itself followed by end
+# of line or one of those. The path may be preceded by an optional prefix of
+# whole segments that each end in a slash (a leading slash, a name, a dot-name
+# such as .claude or .worktrees, or "./"); no prefix segment may be ".." or
+# start with "..", so a path that continues straight from a parent-directory
+# step is not stripped. A parent step followed by one of the allowed preceding
+# characters above (for example a space, comma, colon or opening parenthesis)
+# ends the token, and the match restarts after it (accepted: only this one file
+# name is exempted). Only the path token is replaced: the prefix stays in the
+# copy, so a prefix that holds another cross-tree path still flags. Line numbers
+# are kept.
 check_strip_markers() {
-  LC_ALL=C sed -e 's/\[UNCLEAR: optional?\]//g' \
-    -e 's/\[UNPLANNED: entry-path\]//g' -- "$1" >"$CHECK_SCRATCH/scan.txt" ||
+  # shellcheck disable=SC2016 # backticks are literal characters in the sed pattern
+  LC_ALL=C sed -E -e 's/\[UNCLEAR: optional\?\]//g' \
+    -e 's/\[UNPLANNED: entry-path\]//g' \
+    -e ':a' \
+    -e 's#(^|[[:space:]`"(<,;:|*[])(/?([^][:space:]/.`"(),;:|*<>\\][^][:space:]/`"(),;:|*<>\\]*/|\.[^][:space:]/.`"(),;:|*<>\\][^][:space:]/`"(),;:|*<>\\]*/|\./)*)skills/three-amigos/references/FORMULATION\.md($|[][:space:]`"),;:|*>]|\.($|[][:space:]`"),;:|*>]))#\1\2_\4#' \
+    -e 'ta' -- "$1" >"$CHECK_SCRATCH/scan.txt" ||
     die 1 "check-prompt: cannot read $(printf '%q' "$1")"
 }
 
@@ -638,7 +658,7 @@ check_scan_all() {
   check_class "$path" unclear-marker -F -e '[UNCLEAR:'
   check_class "$path" hash-digits -E -e '#[0-9]'
   check_class "$path" issue-reference -i -E -e '(^|[^A-Za-z0-9_])issues?[[:blank:]]+#?[0-9]+([^A-Za-z0-9_]|$)'
-  check_class "$path" numbered-label -E -e '(^|[^A-Za-z0-9_])(Task|Phase|Stage)[ ]+[0-9]+([^A-Za-z0-9_]|$)'
+  check_class "$path" numbered-label -E -e '(^|[^A-Za-z0-9_])((Task|Phase)[ ]+[0-9]+|Stage[ ]+([03-9][0-9]*|[12][0-9]+))([^A-Za-z0-9_]|$)'
   check_class "$path" cross-tree-path -E -e '(\.\./\.\./skills/|skills/[^/ ]+/references/)'
   check_class "$path" non-ascii -E -e "$high"
 }

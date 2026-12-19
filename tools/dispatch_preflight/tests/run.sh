@@ -1277,7 +1277,7 @@ test_check_prompt() {
   assert_stdout_equals "issue-reference negatives: stdout" "0 hits"
   assert_stderr_empty "issue-reference negatives: stderr"
 
-  # Numbered label: Task, Phase or Stage then digits; plurals and lower case do not hit.
+  # Numbered label: Task or Phase then digits, or Stage then digits other than Stage 1 or 2; plurals and lower case do not hit.
   f="$dir/label-pos.md"
   printf '%s\n' "Task 4 begins" "Phase 2 done" "Stage 10 ok" >"$f"
   run_script check-prompt "$f"
@@ -1293,6 +1293,28 @@ test_check_prompt() {
   assert_status "numbered-label negatives: exit status" 0
   assert_stdout_equals "numbered-label negatives: stdout" "0 hits"
   assert_stderr_empty "numbered-label negatives: stderr"
+
+  # Stage 1 and Stage 2 are allowed, with any text after them or a double space before the digit.
+  f="$dir/label-stage-allowed.md"
+  printf '%s\n' "Stage 1 spec compliance review" "Stage 2 code quality review" \
+    "Stage 1." "Stage 2, then" "Stage 1.5 split" "Stage  1 two spaces" >"$f"
+  run_script check-prompt "$f"
+  assert_status "numbered-label Stage 1 and 2 allowed: exit status" 0
+  assert_stdout_equals "numbered-label Stage 1 and 2 allowed: stdout" "0 hits"
+  assert_stderr_empty "numbered-label Stage 1 and 2 allowed: stderr"
+
+  # Every other numbered label still hits, one line per input line.
+  f="$dir/label-other-pos.md"
+  printf '%s\n' "Stage 0" "Stage 3" "Stage 10" "Stage 11" "Stage 12" "Stage 21" \
+    "Stage 01" "Stage 1 and Stage 3" "Task 1" "Phase 2" >"$f"
+  run_script check-prompt "$f"
+  assert_status "numbered-label other labels: exit status" 1
+  assert_stdout_equals "numbered-label other labels: stdout" \
+    "$(printf '%s\n' "$f:1: numbered-label" "$f:2: numbered-label" \
+      "$f:3: numbered-label" "$f:4: numbered-label" "$f:5: numbered-label" \
+      "$f:6: numbered-label" "$f:7: numbered-label" "$f:8: numbered-label" \
+      "$f:9: numbered-label" "$f:10: numbered-label" "10 hits")"
+  assert_stderr_empty "numbered-label other labels: stderr"
 
   # Cross-tree path: the ../../skills/ form and the skills/<name>/references/ form.
   f="$dir/path-pos.md"
@@ -1397,6 +1419,220 @@ test_check_prompt() {
   assert_status "UNCLEAR other with flag: exit status" 1
   assert_stdout_equals "UNCLEAR other with flag: stdout" \
     "$(printf '%s\n' "$i:1: unclear-marker" "1 hits")"
+
+  # Discovery reference path: allowed under the flag bare or after a prefix
+  # of whole segments; every other cross-tree path stays flagged.
+  local disc_path="skills/three-amigos/references/FORMULATION.md"
+  local ft ft_b
+
+  ft="$dir/ft-allowed.md"
+  printf '%s\n' \
+    "Read $disc_path" \
+    "Read \`$disc_path\`, then more" \
+    "see $disc_path." \
+    "$disc_path and $disc_path" \
+    "($disc_path)" \
+    "$disc_path,$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path with flag: exit status" 0
+  assert_stdout_equals "discovery path with flag: stdout" "0 hits"
+  assert_stderr_empty "discovery path with flag: stderr"
+  run_script check-prompt "$ft"
+  assert_status "discovery path without flag: exit status" 1
+  assert_stdout_equals "discovery path without flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "$ft:4: cross-tree-path" \
+      "$ft:5: cross-tree-path" \
+      "$ft:6: cross-tree-path" \
+      "6 hits")"
+
+  ft="$dir/ft-flag-position.md"
+  ft_b="$dir/ft-flag-position-b.md"
+  printf '%s\n' "Read $disc_path" >"$ft"
+  printf '%s\n' "Read $disc_path" >"$ft_b"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path flag before file: exit status" 0
+  assert_stdout_equals "discovery path flag before file: stdout" "0 hits"
+  run_script check-prompt "$ft" --allow-discovery-markers
+  assert_status "discovery path flag after file: exit status" 0
+  assert_stdout_equals "discovery path flag after file: stdout" "0 hits"
+  run_script check-prompt "$ft" --allow-discovery-markers "$ft_b"
+  assert_status "discovery path flag between files: exit status" 0
+  assert_stdout_equals "discovery path flag between files: stdout" "0 hits"
+
+  ft="$dir/ft-still-flagged.md"
+  printf '%s\n' \
+    "skills/architecture-review/references/foo.md" \
+    "../../skills/other/SKILL.md" \
+    "$disc_path skills/foo/references/bar.md" \
+    "../../$disc_path" \
+    "${disc_path}x" \
+    "$disc_path.bak" \
+    "$disc_path/x" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "other cross-tree paths with flag: exit status" 1
+  assert_stdout_equals "other cross-tree paths with flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "$ft:4: cross-tree-path" \
+      "$ft:5: cross-tree-path" \
+      "$ft:6: cross-tree-path" \
+      "$ft:7: cross-tree-path" \
+      "7 hits")"
+
+  # A path prefix of whole segments (names, dot-names such as .claude, or ./)
+  # before the exact path is allowed under the flag.
+  # The worktree-rooted form is the one Discovery briefs write.
+  local rooted="/home/example/projects/story-to-ship/.worktrees/amigo-x/$disc_path"
+
+  ft="$dir/ft-allowed-prefix.md"
+  printf '%s\n' \
+    "$rooted" \
+    "- $rooted" \
+    "Read $rooted." \
+    "\`$rooted\`," \
+    ".claude/$disc_path" \
+    "x/$disc_path" \
+    "./$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "prefixed discovery path with flag: exit status" 0
+  assert_stdout_equals "prefixed discovery path with flag: stdout" "0 hits"
+  assert_stderr_empty "prefixed discovery path with flag: stderr"
+  run_script check-prompt "$ft"
+  assert_status "prefixed discovery path without flag: exit status" 1
+  assert_stdout_equals "prefixed discovery path without flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "$ft:4: cross-tree-path" \
+      "$ft:5: cross-tree-path" \
+      "$ft:6: cross-tree-path" \
+      "$ft:7: cross-tree-path" \
+      "7 hits")"
+
+  # A path that continues straight from a parent-directory step stays flagged.
+  ft="$dir/ft-flagged-parent.md"
+  printf '%s\n' \
+    "../../$disc_path" \
+    "/r/x/../../$disc_path" \
+    "x/../$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "parent segment prefix with flag: exit status" 1
+  assert_stdout_equals "parent segment prefix with flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "3 hits")"
+  run_script check-prompt "$ft"
+  assert_status "parent segment prefix without flag: exit status" 1
+  assert_stdout_equals "parent segment prefix without flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "3 hits")"
+
+  # A rooted path does not hide another cross-tree path on the same line,
+  # nor a prefix that itself names a cross-tree path.
+  ft="$dir/ft-flagged-rooted.md"
+  printf '%s\n' \
+    "$rooted skills/foo/references/bar.md" \
+    "/r/skills/foo/references/$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "rooted path with other cross-tree path: exit status" 1
+  assert_stdout_equals "rooted path with other cross-tree path: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "2 hits")"
+
+  # A non-ASCII directory name in the rooted path: only the non-ascii class hits.
+  ft="$dir/ft-rooted-non-ascii.md"
+  printf '/home/example/projects/story-to-ship/.worktrees/\303\251-x/%s\n' "$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "rooted non-ASCII path with flag: exit status" 1
+  assert_stdout_equals "rooted non-ASCII path with flag: stdout" \
+    "$(printf '%s\n' "$ft:1: non-ascii" "1 hits")"
+
+  ft="$dir/ft-allowed-punctuation.md"
+  printf '%s\n' \
+    "\"$disc_path.\"" \
+    "($disc_path.)" \
+    "**$disc_path.**" \
+    "[$disc_path]" \
+    "<$disc_path>" \
+    "| $disc_path |" \
+    "a: $disc_path;" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path punctuation with flag: exit status" 0
+  assert_stdout_equals "discovery path punctuation with flag: stdout" "0 hits"
+
+  ft="$dir/ft-flagged-neighbours.md"
+  printf '%s\n' \
+    "x $disc_path~" \
+    "x\\$disc_path" \
+    "+$disc_path" \
+    "$disc_path+x" \
+    "@$disc_path" \
+    "$disc_path%20" \
+    "]$disc_path" \
+    "x]$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path flagged neighbours with flag: exit status" 1
+  assert_stdout_equals "discovery path flagged neighbours with flag: stdout" \
+    "$(printf '%s\n' \
+      "$ft:1: cross-tree-path" \
+      "$ft:2: cross-tree-path" \
+      "$ft:3: cross-tree-path" \
+      "$ft:4: cross-tree-path" \
+      "$ft:5: cross-tree-path" \
+      "$ft:6: cross-tree-path" \
+      "$ft:7: cross-tree-path" \
+      "$ft:8: cross-tree-path" \
+      "8 hits")"
+
+  ft="$dir/ft-marker-and-labels.md"
+  printf '%s\n' \
+    "[UNCLEAR: optional?] $disc_path" \
+    "$disc_path and #7" \
+    "Task $disc_path 3" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path with markers and labels: exit status" 1
+  assert_stdout_equals "discovery path with markers and labels: stdout" \
+    "$(printf '%s\n' "$ft:2: hash-digits" "1 hits")"
+
+  ft="$dir/ft-stage.md"
+  printf '%s\n' \
+    "Stage 1 spec review" \
+    "Stage  1 two spaces" \
+    "Stage 2 code review" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "stage labels with flag: exit status" 0
+  assert_stdout_equals "stage labels with flag: stdout" "0 hits"
+
+  ft="$dir/ft-lines.md"
+  printf '%s\n' \
+    "Read $disc_path" \
+    "plain" \
+    "TBD-style word: use the literal word TODO here" \
+    "Read $disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path line numbers with flag: exit status" 1
+  assert_stdout_equals "discovery path line numbers with flag: stdout" \
+    "$(printf '%s\n' "$ft:3: word-token" "1 hits")"
+
+  ft="$dir/ft-crlf.md"
+  printf 'Read %s\r\n' "$disc_path" >"$ft"
+  run_script check-prompt --allow-discovery-markers "$ft"
+  assert_status "discovery path CRLF with flag: exit status" 0
+  assert_stdout_equals "discovery path CRLF with flag: stdout" "0 hits"
 
   # Flag placement: before the files and after them give the same result.
   run_script check-prompt --allow-discovery-markers "$f" "$h"

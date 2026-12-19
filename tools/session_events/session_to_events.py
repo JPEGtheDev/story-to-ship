@@ -10,6 +10,7 @@ DEFAULT_AGENT_TYPE = "general-purpose"
 DEFAULT_MODEL_LABEL = "inherit"
 TASK_NOTIFICATION_PREFIX = "<task-notification>"
 LAUNCH_ACKNOWLEDGMENT_PREFIX = "Async agent launched successfully"
+RESUME_HOOK_NAME = "SessionStart:resume"
 TOOL_USE_ID_TAG_PATTERN = re.compile(r"<tool-use-id>(.*?)</tool-use-id>", re.DOTALL)
 
 
@@ -69,6 +70,8 @@ def convert_user_list_content(blocks, ts, max_text, agent_tool_use_ids):
 
 
 def convert_user_record(record, max_text, agent_tool_use_ids):
+    if record.get("isCompactSummary"):
+        return []
     ts = record.get("timestamp")
     content = record.get("message", {}).get("content")
     if isinstance(content, str):
@@ -124,17 +127,43 @@ def convert_assistant_record(record, max_text, agent_tool_use_ids):
     return events
 
 
+def convert_system_record(record):
+    if record.get("subtype") != "compact_boundary":
+        return []
+    trigger = record.get("compactMetadata", {}).get("trigger")
+    return [
+        {
+            "ts": record.get("timestamp"),
+            "event": "session.compacted",
+            "trigger": trigger,
+        }
+    ]
+
+
+def is_resume_attachment(record):
+    if record.get("type") != "attachment":
+        return False
+    return record.get("attachment", {}).get("hookName") == RESUME_HOOK_NAME
+
+
 def convert_records(records, max_text=DEFAULT_MAX_TEXT):
     events = []
     agent_tool_use_ids = set()
+    previous_was_resume = False
     for record in records:
         record_type = record.get("type")
+        is_resume = is_resume_attachment(record)
         if record_type == "user":
             events.extend(convert_user_record(record, max_text, agent_tool_use_ids))
         elif record_type == "assistant":
             events.extend(
                 convert_assistant_record(record, max_text, agent_tool_use_ids)
             )
+        elif record_type == "system":
+            events.extend(convert_system_record(record))
+        elif is_resume and not previous_was_resume:
+            events.append({"ts": record.get("timestamp"), "event": "session.resumed"})
+        previous_was_resume = is_resume
     return events
 
 

@@ -2588,6 +2588,614 @@ class TestParseAgyStreamSubagent(_AdapterFixtureMixin, unittest.TestCase):
                     )
 
 
+class TestNormalizeOpenCodeTool(unittest.TestCase):
+    """Verify OpenCode raw tool normalization to canonical ToolInvocation."""
+
+    def test_NormalizeOpenCodeTool_SkillWithIdSkillOrName_MapsToCanonicalSkillInvocation(
+        self,
+    ) -> None:
+        # Arrange
+        scenarios: list[tuple[str, str, dict[str, object], str]] = [
+            ("id_preferred", "skill", {"id": "honesty", "skill": "other"}, "honesty"),
+            ("skill_fallback", " Skill ", {"id": "", "skill": "testing"}, "testing"),
+            ("name_fallback", "SKILL", {"name": "execution"}, "execution"),
+            ("missing_all", "skill", {}, ""),
+        ]
+        expected_tool = "Skill"
+        expected_key = "skill"
+
+        for label, raw_name, raw_input, expected_skill in scenarios:
+            with self.subTest(scenario=label):
+                expected_invocation = ToolInvocation(
+                    tool=expected_tool,
+                    input={expected_key: expected_skill},
+                )
+
+                # Act
+                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+
+                # Assert
+                self.assertEqual(actual, expected_invocation)
+
+    def test_NormalizeOpenCodeTool_ReadWithPathVariants_MapsToCanonicalReadInvocation(
+        self,
+    ) -> None:
+        # Arrange
+        scenarios: list[tuple[str, str, dict[str, object], str]] = [
+            ("path_key", "read", {"path": "a.py"}, "a.py"),
+            ("camel_case_key", " Read ", {"filePath": "b.py"}, "b.py"),
+            ("snake_case_key", "READ", {"file_path": "c.py"}, "c.py"),
+            ("missing_path", "read", {}, ""),
+        ]
+        expected_tool = "Read"
+        expected_key = "file_path"
+
+        for label, raw_name, raw_input, expected_path in scenarios:
+            with self.subTest(scenario=label):
+                expected_invocation = ToolInvocation(
+                    tool=expected_tool,
+                    input={expected_key: expected_path},
+                )
+
+                # Act
+                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+
+                # Assert
+                self.assertEqual(actual, expected_invocation)
+
+    def test_NormalizeOpenCodeTool_EditWithCamelCaseKeys_OrdersKeysAndMapsToCanonicalEdit(
+        self,
+    ) -> None:
+        # Arrange
+        raw_name = "edit"
+        raw_input = {
+            "newString": "new text",
+            "oldString": "old text",
+            "filePath": "src/app.py",
+        }
+        expected_key_order = ["file_path", "old_string", "new_string"]
+        expected_invocation = ToolInvocation(
+            tool="Edit",
+            input={
+                "file_path": "src/app.py",
+                "old_string": "old text",
+                "new_string": "new text",
+            },
+        )
+
+        # Act
+        actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+
+        # Assert
+        self.assertEqual(actual, expected_invocation)
+        self.assertEqual(list(actual.input.keys()), expected_key_order)
+
+    def test_NormalizeOpenCodeTool_EditWithSnakeCaseKeys_OrdersKeysAndMapsToCanonicalEdit(
+        self,
+    ) -> None:
+        # Arrange
+        raw_name = "Edit"
+        raw_input = {
+            "new_string": "updated",
+            "file_path": "README.md",
+            "old_string": "initial",
+        }
+        expected_key_order = ["file_path", "old_string", "new_string"]
+        expected_invocation = ToolInvocation(
+            tool="Edit",
+            input={
+                "file_path": "README.md",
+                "old_string": "initial",
+                "new_string": "updated",
+            },
+        )
+
+        # Act
+        actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+
+        # Assert
+        self.assertEqual(actual, expected_invocation)
+        self.assertEqual(list(actual.input.keys()), expected_key_order)
+
+    def test_NormalizeOpenCodeTool_WriteWithPathAndContent_MapsToCanonicalWriteInvocation(
+        self,
+    ) -> None:
+        # Arrange
+        scenarios: list[tuple[str, dict[str, object], dict[str, str]]] = [
+            (
+                "camel_case_path_and_content",
+                {"filePath": "out.txt", "content": "hello"},
+                {"file_path": "out.txt", "content": "hello"},
+            ),
+            (
+                "snake_case_path_and_none_content",
+                {"file_path": "empty.txt", "content": None},
+                {"file_path": "empty.txt", "content": ""},
+            ),
+            (
+                "path_key_and_missing_content",
+                {"path": "blank.txt"},
+                {"file_path": "blank.txt", "content": ""},
+            ),
+        ]
+        expected_tool = "Write"
+
+        for label, raw_input, expected_input in scenarios:
+            with self.subTest(scenario=label):
+                expected_invocation = ToolInvocation(
+                    tool=expected_tool,
+                    input=expected_input,
+                )
+
+                # Act
+                actual = adapters_mod._normalize_opencode_tool("write", raw_input)
+
+                # Assert
+                self.assertEqual(actual, expected_invocation)
+
+    def test_NormalizeOpenCodeTool_BashAndShellAliases_MapsToCanonicalBashInvocation(
+        self,
+    ) -> None:
+        # Arrange
+        scenarios: list[tuple[str, str, dict[str, object], str]] = [
+            ("bash_command", "bash", {"command": "pytest -q"}, "pytest -q"),
+            ("shell_command", "SHELL", {"command": "ls -la"}, "ls -la"),
+            ("none_command", "shell", {"command": None}, ""),
+            ("missing_command", "bash", {}, ""),
+        ]
+        expected_tool = "Bash"
+        expected_key = "command"
+
+        for label, raw_name, raw_input, expected_command in scenarios:
+            with self.subTest(scenario=label):
+                expected_invocation = ToolInvocation(
+                    tool=expected_tool,
+                    input={expected_key: expected_command},
+                )
+
+                # Act
+                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+
+                # Assert
+                self.assertEqual(actual, expected_invocation)
+
+    def test_NormalizeOpenCodeTool_TaskAgentSubagentWithoutOrWhitespaceModel_OmitsModelKey(
+        self,
+    ) -> None:
+        # Arrange
+        scenarios: list[tuple[str, str, dict[str, object], dict[str, str]]] = [
+            (
+                "task_omitted_model",
+                "task",
+                {
+                    "description": "Implement fix",
+                    "prompt": "Fix bug",
+                    "subagent_type": "implementer",
+                },
+                {
+                    "description": "Implement fix",
+                    "prompt": "Fix bug",
+                    "subagent_type": "implementer",
+                },
+            ),
+            (
+                "agent_empty_model",
+                "agent",
+                {
+                    "description": "Review code",
+                    "prompt": "Check diff",
+                    "subagentType": "reviewer",
+                    "model": "",
+                },
+                {
+                    "description": "Review code",
+                    "prompt": "Check diff",
+                    "subagent_type": "reviewer",
+                },
+            ),
+            (
+                "subagent_whitespace_model",
+                "subagent",
+                {
+                    "description": "Explore",
+                    "prompt": "Find callers",
+                    "agent": "research",
+                    "model": "   \t ",
+                },
+                {
+                    "description": "Explore",
+                    "prompt": "Find callers",
+                    "subagent_type": "research",
+                },
+            ),
+            (
+                "task_none_model",
+                "TASK",
+                {
+                    "description": "Run check",
+                    "prompt": "Verify",
+                    "subagent_type": "qa",
+                    "model": None,
+                },
+                {
+                    "description": "Run check",
+                    "prompt": "Verify",
+                    "subagent_type": "qa",
+                },
+            ),
+        ]
+        expected_tool = "Agent"
+        omitted_key = "model"
+
+        for label, raw_name, raw_input, expected_input in scenarios:
+            with self.subTest(scenario=label):
+                expected_invocation = ToolInvocation(
+                    tool=expected_tool,
+                    input=expected_input,
+                )
+
+                # Act
+                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+
+                # Assert
+                self.assertEqual(actual, expected_invocation)
+                self.assertNotIn(omitted_key, actual.input)
+
+    def test_NormalizeOpenCodeTool_TaskAgentSubagentWithModel_PreservesModelKey(
+        self,
+    ) -> None:
+        # Arrange
+        scenarios: list[tuple[str, str, dict[str, object], dict[str, str]]] = [
+            (
+                "task_with_model",
+                "task",
+                {
+                    "description": "Plan work",
+                    "prompt": "Write plan",
+                    "subagent_type": "planner",
+                    "model": "anthropic/claude-sonnet-4",
+                },
+                {
+                    "description": "Plan work",
+                    "prompt": "Write plan",
+                    "subagent_type": "planner",
+                    "model": "anthropic/claude-sonnet-4",
+                },
+            ),
+            (
+                "agent_with_model",
+                "agent",
+                {
+                    "description": "Review",
+                    "prompt": "Check quality",
+                    "subagentType": "reviewer",
+                    "model": "flash",
+                },
+                {
+                    "description": "Review",
+                    "prompt": "Check quality",
+                    "subagent_type": "reviewer",
+                    "model": "flash",
+                },
+            ),
+            (
+                "subagent_with_model",
+                "subagent",
+                {
+                    "description": "Research",
+                    "prompt": "Inspect files",
+                    "agent": "research",
+                    "model": "pro",
+                },
+                {
+                    "description": "Research",
+                    "prompt": "Inspect files",
+                    "subagent_type": "research",
+                    "model": "pro",
+                },
+            ),
+        ]
+        expected_tool = "Agent"
+
+        for label, raw_name, raw_input, expected_input in scenarios:
+            with self.subTest(scenario=label):
+                expected_invocation = ToolInvocation(
+                    tool=expected_tool,
+                    input=expected_input,
+                )
+
+                # Act
+                actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+
+                # Assert
+                self.assertEqual(actual, expected_invocation)
+
+    def test_NormalizeOpenCodeTool_UnknownToolName_PreservesOriginalNameAndInput(
+        self,
+    ) -> None:
+        # Arrange
+        raw_name = "CustomWebSearch"
+        raw_input = {"query": "opencode ndjson", "limit": 5}
+        expected_invocation = ToolInvocation(
+            tool="CustomWebSearch",
+            input={"query": "opencode ndjson", "limit": 5},
+        )
+
+        # Act
+        actual = adapters_mod._normalize_opencode_tool(raw_name, raw_input)
+
+        # Assert
+        self.assertEqual(actual, expected_invocation)
+        self.assertIsNot(actual.input, raw_input)
+
+
+class TestParseOpenCodeStream(unittest.TestCase):
+    """Verify OpenCode NDJSON stream parsing into canonical trace components."""
+
+    def test_ParseOpenCodeStream_ToolUseWithDictInput_RecordsInvocationAndCompactTraceLine(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = json.dumps(
+            {
+                "type": "tool_use",
+                "part": {
+                    "tool": "read",
+                    "state": {"input": {"filePath": "greet.sh"}},
+                },
+            }
+        )
+        expected_invocations = [
+            ToolInvocation(tool="Read", input={"file_path": "greet.sh"})
+        ]
+        expected_final_message = ""
+        expected_trace_text = json.dumps(
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "greet.sh"}},
+            separators=(",", ":"),
+        )
+
+        # Act
+        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
+            ndjson
+        )
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+        self.assertEqual(final_message, expected_final_message)
+        self.assertEqual(trace_text, expected_trace_text)
+
+    def test_ParseOpenCodeStream_ToolUseWithRawInputJsonFallback_ParsesJsonDict(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "part": {
+                            "tool": "bash",
+                            "state": {
+                                "input": {},
+                                "rawInput": json.dumps({"command": "echo hi"}),
+                            },
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "part": {
+                            "tool": "read",
+                            "state": {
+                                "input": {"path": "preferred.py"},
+                                "rawInput": json.dumps({"path": "ignored.py"}),
+                            },
+                        },
+                    }
+                ),
+            ]
+        )
+        expected_invocations = [
+            ToolInvocation(tool="Bash", input={"command": "echo hi"}),
+            ToolInvocation(tool="Read", input={"file_path": "preferred.py"}),
+        ]
+        expected_final_message = ""
+        expected_trace_text = "\n".join(
+            [
+                json.dumps(
+                    {"type": "tool_use", "name": "Bash", "input": {"command": "echo hi"}},
+                    separators=(",", ":"),
+                ),
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "name": "Read",
+                        "input": {"file_path": "preferred.py"},
+                    },
+                    separators=(",", ":"),
+                ),
+            ]
+        )
+
+        # Act
+        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
+            ndjson
+        )
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+        self.assertEqual(final_message, expected_final_message)
+        self.assertEqual(trace_text, expected_trace_text)
+
+    def test_ParseOpenCodeStream_ToolUseWithInvalidRawInputJson_DegradesToEmptyInput(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "part": {
+                            "tool": "read",
+                            "state": {"input": {}, "rawInput": "{not valid json"},
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "part": {
+                            "tool": "bash",
+                            "state": {"rawInput": "[1, 2, 3]"},
+                        },
+                    }
+                ),
+            ]
+        )
+        expected_invocations = [
+            ToolInvocation(tool="Read", input={"file_path": ""}),
+            ToolInvocation(tool="Bash", input={"command": ""}),
+        ]
+
+        # Act
+        invocations, _, _ = adapters_mod._parse_opencode_stream(ndjson)
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+
+    def test_ParseOpenCodeStream_ToolUseWithNonDictPartOrState_SkipsInvalidPartAndDegradesNonDictState(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                json.dumps({"type": "tool_use", "part": "not-a-dict"}),
+                json.dumps({"type": "tool_use", "part": {"tool": ""}}),
+                json.dumps({"type": "tool_use", "part": {"tool": 123}}),
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "part": {"tool": "write", "state": "not-a-dict"},
+                    }
+                ),
+            ]
+        )
+        expected_invocations = [
+            ToolInvocation(tool="Write", input={"file_path": "", "content": ""})
+        ]
+
+        # Act
+        invocations, _, _ = adapters_mod._parse_opencode_stream(ndjson)
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+
+    def test_ParseOpenCodeStream_TextEvents_PopulatesFinalMessageAndTraceText(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                json.dumps({"type": "text", "part": "not-a-dict"}),
+                json.dumps({"type": "text", "part": {"text": ""}}),
+                json.dumps({"type": "text", "part": {"text": "First line."}}),
+                json.dumps({"type": "text", "part": {"text": "Second line."}}),
+            ]
+        )
+        expected_invocations: list[ToolInvocation] = []
+        expected_final_message = "First line.\nSecond line."
+        expected_trace_text = "First line.\nSecond line."
+
+        # Act
+        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
+            ndjson
+        )
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+        self.assertEqual(final_message, expected_final_message)
+        self.assertEqual(trace_text, expected_trace_text)
+
+    def test_ParseOpenCodeStream_ErrorEvents_RecordsDictStringAndTopLevelMessages(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                json.dumps({"type": "error", "error": {"message": "dict error"}}),
+                json.dumps({"type": "error", "error": "string error"}),
+                json.dumps({"type": "error", "message": "top-level error"}),
+                json.dumps({"type": "error", "error": {}, "message": "fallback msg"}),
+                json.dumps({"type": "error", "error": {}}),
+            ]
+        )
+        expected_invocations: list[ToolInvocation] = []
+        expected_final_message = ""
+        expected_trace_text = "dict error\nstring error\ntop-level error\nfallback msg"
+
+        # Act
+        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
+            ndjson
+        )
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+        self.assertEqual(final_message, expected_final_message)
+        self.assertEqual(trace_text, expected_trace_text)
+
+    def test_ParseOpenCodeStream_MalformedNdjsonLines_SkipsBadLinesAndExtractsValidEvents(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                "{not valid json",
+                "",
+                "[1, 2, 3]",
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "part": {
+                            "tool": "skill",
+                            "state": {"input": {"name": "honesty"}},
+                        },
+                    }
+                ),
+                "plain diagnostic line",
+                json.dumps({"type": "text", "part": {"text": "Done."}}),
+            ]
+        )
+        expected_invocations = [
+            ToolInvocation(tool="Skill", input={"skill": "honesty"})
+        ]
+        expected_final_message = "Done."
+        expected_trace_text = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "name": "Skill",
+                        "input": {"skill": "honesty"},
+                    },
+                    separators=(",", ":"),
+                ),
+                "Done.",
+            ]
+        )
+
+        # Act
+        invocations, final_message, trace_text = adapters_mod._parse_opencode_stream(
+            ndjson
+        )
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+        self.assertEqual(final_message, expected_final_message)
+        self.assertEqual(trace_text, expected_trace_text)
+
+
 class TestRateLimitDetection(unittest.TestCase):
     """Verify upstream rate-limit detection on raw harness output."""
 

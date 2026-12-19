@@ -561,6 +561,184 @@ def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]
     return invocations, final_message, "\n".join(trace_lines)
 
 
+def _first_non_empty_str(raw_input: dict[str, Any], *keys: str) -> str:
+    """Return the first non-empty string value found across keys, or empty string."""
+    for key in keys:
+        val = raw_input.get(key)
+        if isinstance(val, str) and val:
+            return val
+    return ""
+
+
+def _coerce_optional_str(value: Any) -> str:
+    """Convert a non-None value to str, returning empty string for None."""
+    return str(value) if value is not None else ""
+
+
+def _extract_opencode_path(raw_input: dict[str, Any]) -> str:
+    """Extract a file path from OpenCode path/filePath/file_path variants."""
+    return _first_non_empty_str(raw_input, "path", "filePath", "file_path")
+
+
+def _normalize_opencode_skill(raw_input: dict[str, Any]) -> ToolInvocation:
+    """Normalize an OpenCode skill tool call into a Skill ToolInvocation."""
+    return ToolInvocation(
+        tool="Skill",
+        input={"skill": _first_non_empty_str(raw_input, "id", "skill", "name")},
+    )
+
+
+def _normalize_opencode_read(raw_input: dict[str, Any]) -> ToolInvocation:
+    """Normalize an OpenCode read tool call into a Read ToolInvocation."""
+    return ToolInvocation(
+        tool="Read",
+        input={"file_path": _extract_opencode_path(raw_input)},
+    )
+
+
+def _normalize_opencode_edit(raw_input: dict[str, Any]) -> ToolInvocation:
+    """Normalize an OpenCode edit tool call into an Edit ToolInvocation."""
+    normalized = _normalize_tool_input(
+        "Edit",
+        {
+            "file_path": _extract_opencode_path(raw_input),
+            "old_string": _first_non_empty_str(raw_input, "old_string", "oldString"),
+            "new_string": _first_non_empty_str(raw_input, "new_string", "newString"),
+        },
+    )
+    return ToolInvocation(tool="Edit", input=normalized)
+
+
+def _normalize_opencode_write(raw_input: dict[str, Any]) -> ToolInvocation:
+    """Normalize an OpenCode write tool call into a Write ToolInvocation."""
+    return ToolInvocation(
+        tool="Write",
+        input={
+            "file_path": _extract_opencode_path(raw_input),
+            "content": _coerce_optional_str(raw_input.get("content")),
+        },
+    )
+
+
+def _normalize_opencode_bash(raw_input: dict[str, Any]) -> ToolInvocation:
+    """Normalize an OpenCode bash or shell tool call into a Bash ToolInvocation."""
+    return ToolInvocation(
+        tool="Bash",
+        input={"command": _coerce_optional_str(raw_input.get("command"))},
+    )
+
+
+def _normalize_opencode_agent(raw_input: dict[str, Any]) -> ToolInvocation:
+    """Normalize an OpenCode task/agent/subagent call into an Agent ToolInvocation."""
+    normalized: dict[str, Any] = {
+        "description": _coerce_optional_str(raw_input.get("description")),
+        "prompt": _coerce_optional_str(raw_input.get("prompt")),
+        "subagent_type": _first_non_empty_str(
+            raw_input,
+            "subagent_type",
+            "subagentType",
+            "agent",
+        ),
+    }
+    raw_model = raw_input.get("model")
+    if raw_model is not None:
+        model_text = str(raw_model)
+        if model_text.strip():
+            normalized["model"] = model_text
+    return ToolInvocation(tool="Agent", input=normalized)
+
+
+_OPENCODE_TOOL_NORMALIZERS: MappingProxyType[
+    str, Callable[[dict[str, Any]], ToolInvocation]
+] = MappingProxyType(
+    {
+        "skill": _normalize_opencode_skill,
+        "read": _normalize_opencode_read,
+        "edit": _normalize_opencode_edit,
+        "write": _normalize_opencode_write,
+        "bash": _normalize_opencode_bash,
+        "shell": _normalize_opencode_bash,
+        "task": _normalize_opencode_agent,
+        "agent": _normalize_opencode_agent,
+        "subagent": _normalize_opencode_agent,
+    }
+)
+
+
+def _normalize_opencode_tool(raw_name: str, raw_input: dict[str, Any]) -> ToolInvocation:
+    """Normalize an OpenCode tool call into a canonical ToolInvocation."""
+    normalizer = _OPENCODE_TOOL_NORMALIZERS.get(raw_name.strip().lower())
+    if normalizer is None:
+        return ToolInvocation(tool=raw_name, input=dict(raw_input))
+    return normalizer(raw_input)
+
+
+def _extract_opencode_tool_input(state: Any) -> dict[str, Any]:
+    """Extract tool input dictionary from an OpenCode tool_use state payload."""
+    if not isinstance(state, dict):
+        return {}
+    raw_input = state.get("input")
+    if isinstance(raw_input, dict) and raw_input:
+        return dict(raw_input)
+    raw_json = state.get("rawInput")
+    if isinstance(raw_json, str) and raw_json:
+        try:
+            parsed = json.loads(raw_json)
+        except ValueError:
+            return {}
+        if isinstance(parsed, dict):
+            return parsed
+    return dict(raw_input) if isinstance(raw_input, dict) else {}
+
+
+def _record_opencode_error_line(event: dict[str, Any], trace_lines: list[str]) -> None:
+    """Append an OpenCode error event message to trace_lines if present."""
+    err = event.get("error")
+    if isinstance(err, dict):
+        msg = err.get("message")
+        if isinstance(msg, str) and msg:
+            _record_error_line(event, trace_lines)
+            return
+    if isinstance(err, str) and err:
+        trace_lines.append(err)
+        return
+    msg = event.get("message")
+    if isinstance(msg, str) and msg:
+        trace_lines.append(msg)
+
+
+def _parse_opencode_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]:
+    """Parse OpenCode run --format json NDJSON into canonical trace parts."""
+    invocations: list[ToolInvocation] = []
+    trace_lines: list[str] = []
+    assistant_texts: list[str] = []
+
+    for event in _iter_ndjson_dicts(stdout_text):
+        event_type = event.get("type")
+        if event_type == "error":
+            _record_opencode_error_line(event, trace_lines)
+            continue
+        part = event.get("part")
+        if not isinstance(part, dict):
+            continue
+        if event_type == "tool_use":
+            raw_tool = part.get("tool")
+            if not isinstance(raw_tool, str) or not raw_tool:
+                continue
+            inv = _normalize_opencode_tool(
+                raw_tool,
+                _extract_opencode_tool_input(part.get("state")),
+            )
+            _record_tool_invocations((inv,), invocations, trace_lines)
+        elif event_type == "text":
+            text = part.get("text")
+            if isinstance(text, str) and text:
+                assistant_texts.append(text)
+                trace_lines.append(text)
+
+    return invocations, "\n".join(assistant_texts), "\n".join(trace_lines)
+
+
 def _run_harness_subprocess(
     harness_name: str,
     cmd: list[str],

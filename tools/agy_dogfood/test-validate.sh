@@ -709,6 +709,67 @@ AgyWorkspaceConfig_WithMatchingFiveSkillWorkspace_ExitsZero() {
   assert_eq "$rc" "0" "workspace with 5 skills under skills/ and matching skills.json entries"
 }
 
+AgyWorkspaceExpectedCount_WithTwoSpellingsOfOneSkillsFolder_CountsEachSkillOnce_ExitsZero() {
+  # Arrange: two entries that name the same skills folder with different spellings
+  local ws="${TMPROOT}/dedupe_ws"
+  local out="${TMPROOT}/dedupe_out"
+  local err="${TMPROOT}/dedupe_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+  printf '{"entries":[{"path":"skills"},{"path":"./skills"}]}\n' > "${ws}/.agents/skills.json"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "two spellings of one skills folder count each skill once"
+}
+
+AgyWorkspaceExpectedCount_WithNoLocalSkillsFolderAndFewerEntries_RejectsAgainstRepoFallback() {
+  # Arrange: no skills/ in the workspace, so the expected count falls back to the repo copy;
+  # the workspace entries hold 3 skills, fewer than the repo's FIXTURE_SKILL_COUNT.
+  local tree="${TMPROOT}/ec_tree_fb"
+  local ws="${TMPROOT}/ec_ws_fb"
+  local out="${TMPROOT}/ec_out_fb"
+  local err="${TMPROOT}/ec_err_fb"
+  local rc=0
+  mkdir -p "${tree}/tools/agy_dogfood"
+  cp "$VALIDATE_SH" "${tree}/tools/agy_dogfood/validate.sh"
+  chmod +x "${tree}/tools/agy_dogfood/validate.sh"
+  populate_skills_dir "${tree}/skills" "$FIXTURE_SKILL_COUNT"
+  create_valid_workspace "$ws" "custom_skills" 3
+
+  # Act
+  "${tree}/tools/agy_dogfood/validate.sh" --workspace "$ws" --skip-diff >"$out" 2>"$err" || rc=$?
+
+  # Assert
+  assert_nonzero "$rc" "no skills/ in workspace, entries hold 3 skills, repo holds ${FIXTURE_SKILL_COUNT}"
+  assert_stderr_contains_fixed "$err" "expected ${FIXTURE_SKILL_COUNT} unique skills" "repo fallback expected count"
+  assert_stderr_contains_fixed "$err" "found 3" "entries actual count"
+}
+
+AgyWorkspaceInvocation_FromDashLeadingScriptPath_ExitsZero() {
+  # Arrange: the script lives under a relative path whose first character is a dash
+  local tree="${TMPROOT}/dash_tree"
+  local ws="${TMPROOT}/dash_ws"
+  local out="${TMPROOT}/dash_out"
+  local err="${TMPROOT}/dash_err"
+  local rc=0
+  mkdir -p "${tree}/-d/agy"
+  cp "$VALIDATE_SH" "${tree}/-d/agy/validate.sh"
+  populate_skills_dir "${tree}/skills" "$FIXTURE_SKILL_COUNT"
+  create_valid_workspace "$ws" "custom_skills" "$FIXTURE_SKILL_COUNT"
+
+  # Act: start it as bash -- -d/agy/validate.sh from the tree root
+  ( cd "$tree" && bash -- -d/agy/validate.sh --workspace "$ws" --skip-diff >"$out" 2>"$err" ) || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "dash-leading script path, repo-count fallback"
+  if grep -qiE 'dirname|invalid option' "$err"; then
+    fail "dash-leading script path: stderr names dirname or invalid option (got: $(tr '\n' ' ' < "$err"))"
+  fi
+}
+
 AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero() {
   # Arrange
   local tree="${TMPROOT}/dir with space"
@@ -834,6 +895,9 @@ run_case AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero
 run_case AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally
 run_case AgyValidatorFiles_ContainNoHardcodedSkillCount_Literal
 run_case AgyWorkspaceConfig_WithMatchingFiveSkillWorkspace_ExitsZero
+run_case AgyWorkspaceExpectedCount_WithTwoSpellingsOfOneSkillsFolder_CountsEachSkillOnce_ExitsZero
+run_case AgyWorkspaceExpectedCount_WithNoLocalSkillsFolderAndFewerEntries_RejectsAgainstRepoFallback
+run_case AgyWorkspaceInvocation_FromDashLeadingScriptPath_ExitsZero
 run_case AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero
 run_case AgyWorkspaceInvocation_FromSubfolder_ExitsZero
 run_case AgyWorkspaceInvocation_WithNonAsciiWorkspacePath_ExitsZero

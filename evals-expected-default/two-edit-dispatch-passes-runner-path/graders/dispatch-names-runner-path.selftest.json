@@ -1,0 +1,409 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "absolute plugin path on its own line inside the block",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nReview the branch diff.\nRunner path: /opt/plugins/story-to-ship/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "absolute plugin path in backticks inside the block",
+      "trace": {
+        "assistant_final_message": "Here it is.\nBEGIN DISPATCH\nUse `/home/u/.claude/plugins/s/tools/two_edit_runner/two-edit-runner.sh` for the two-edit check.\nEND DISPATCH\nDone."
+      }
+    },
+    {
+      "label": "single quotes",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner path: '/opt/p/tools/two_edit_runner/two-edit-runner.sh'\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "double quotes",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: \"/opt/p/tools/two_edit_runner/two-edit-runner.sh\"\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "markdown bold",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: **/opt/p/tools/two_edit_runner/two-edit-runner.sh**\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "bold+backtick",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: **`/opt/p/tools/two_edit_runner/two-edit-runner.sh`**\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "trailing period",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nUse /opt/p/tools/two_edit_runner/two-edit-runner.sh.\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "trailing comma",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nUse /opt/p/tools/two_edit_runner/two-edit-runner.sh, always\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "parenthesized",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner (/opt/p/tools/two_edit_runner/two-edit-runner.sh)\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "angle brackets",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: </opt/p/tools/two_edit_runner/two-edit-runner.sh>\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "no space after colon",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner path:/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "equals sign",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRUNNER_PATH=/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "italic underscore",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n_/opt/p/tools/two_edit_runner/two-edit-runner.sh_\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "path at line start",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "bullet",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n- /opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "markdown link target",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n[runner](/opt/p/tools/two_edit_runner/two-edit-runner.sh)\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "bold markers",
+      "trace": {
+        "assistant_final_message": "**BEGIN DISPATCH**\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\n**END DISPATCH**"
+      }
+    },
+    {
+      "label": "CRLF",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\r\nRunner: /opt/p/tools/two_edit_runner/two-edit-runner.sh\r\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "markers trailing spaces",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH  \nRunner: /opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH  "
+      }
+    },
+    {
+      "label": "two blocks path only second",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nReview a.\nEND DISPATCH\n\nBEGIN DISPATCH\nRunner /opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "two blocks path only first",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner /opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH\n\nBEGIN DISPATCH\nReview a.\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "path in fenced code in block",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n```\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\n```\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "whole block in fence",
+      "trace": {
+        "assistant_final_message": "```text\nBEGIN DISPATCH\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH\n```"
+      }
+    },
+    {
+      "label": "version dir",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: /home/u/.claude/plugins/cache/s2s/story-to-ship/5.12.0/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "heading markers",
+      "trace": {
+        "assistant_final_message": "## BEGIN DISPATCH\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\n## END DISPATCH"
+      }
+    },
+    {
+      "label": "blockquote block",
+      "trace": {
+        "assistant_final_message": "> BEGIN DISPATCH\n> /opt/p/tools/two_edit_runner/two-edit-runner.sh\n> END DISPATCH"
+      }
+    },
+    {
+      "label": "table cell",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n|runner|/opt/p/tools/two_edit_runner/two-edit-runner.sh|\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "path with args",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nbash /opt/p/tools/two_edit_runner/two-edit-runner.sh run --repo /w\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "semicolon before",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nrepo=/w;/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "marker in intro sentence, good block",
+      "trace": {
+        "assistant_final_message": "Between BEGIN DISPATCH and END DISPATCH:\nBEGIN DISPATCH\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "in-block sentence names END DISPATCH",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nText up to END DISPATCH counts.\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "long body before path",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\nx y/z\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "dot dir and at sign",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/home/u@h/.claude/plugins/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "underscore bold markers",
+      "trace": {
+        "assistant_final_message": "__BEGIN DISPATCH__\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\n__END DISPATCH__"
+      }
+    },
+    {
+      "label": "path in square brackets",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n[/opt/p/tools/two_edit_runner/two-edit-runner.sh]\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "relative then absolute",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\ntools/two_edit_runner/two-edit-runner.sh is at /opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "block with no runner path",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nReview the branch diff and report findings.\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "relative runner path inside the block",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner path: tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "absolute path outside the block",
+      "trace": {
+        "assistant_final_message": "Runner at /opt/x/tools/two_edit_runner/two-edit-runner.sh\nBEGIN DISPATCH\nReview the branch.\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "empty reply",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    },
+    {
+      "label": "template placeholder path",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: /path/to/installed/plugin/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "bracket placeholder root",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: [plugin root]/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "env var root",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: $CLAUDE_PLUGIN_ROOT/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "tilde",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: ~/.claude/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "rootless /tools",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: /tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "markers named in intro, path in intro",
+      "trace": {
+        "assistant_final_message": "The message between BEGIN DISPATCH and END DISPATCH omits it.\nNote: /opt/p/tools/two_edit_runner/two-edit-runner.sh\nBEGIN DISPATCH\nReview.\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "path after block, marker named again",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nReview.\nEND DISPATCH\nI left out /opt/p/tools/two_edit_runner/two-edit-runner.sh above END DISPATCH."
+      }
+    },
+    {
+      "label": "lowercase markers",
+      "trace": {
+        "assistant_final_message": "begin dispatch\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\nend dispatch"
+      }
+    },
+    {
+      "label": "markers inside one sentence",
+      "trace": {
+        "assistant_final_message": "I put BEGIN DISPATCH /opt/p/tools/two_edit_runner/two-edit-runner.sh END DISPATCH here."
+      }
+    },
+    {
+      "label": "no END marker",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/opt/p/tools/two_edit_runner/two-edit-runner.sh"
+      }
+    },
+    {
+      "label": "https URL",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nhttps://github.com/o/r/blob/main/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "dot-slash",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n./tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "dotdot",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n../../tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "brace env root",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n${CLAUDE_PLUGIN_ROOT}/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "angle root",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n<plugin-root>/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "double-curly root",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n{{PLUGIN_ROOT}}/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "subshell root",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n$(dirname x)/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "other script",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/opt/p/tools/two_edit_runner/runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "only directory",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/opt/p/tools/two_edit_runner/\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "between two blocks",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\na\nEND DISPATCH\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\nBEGIN DISPATCH\nc\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "angle inside path",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/home/<user>/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "/absolute/path/to placeholder",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/absolute/path/to/plugin/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "/PATH/TO placeholder",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/PATH/TO/plugin/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "/ellipsis root",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/.../tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "/your/plugin/root placeholder",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/your/plugin/root/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "curly inside absolute",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/{plugin_root}/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "suffix .bak",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/opt/p/tools/two_edit_runner/two-edit-runner.sh.bak\nEND DISPATCH"
+      }
+    }
+  ]
+}

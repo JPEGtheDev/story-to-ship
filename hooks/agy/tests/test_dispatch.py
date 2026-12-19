@@ -11,7 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 from unittest import mock
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -1945,6 +1945,123 @@ class TestDelegatedWriteAndWorkflowGuards(_DispatchWorkspaceMixin, unittest.Test
 
         # Assert
         self.assertEqual(result, expected_result)
+
+    def test_HandleEvent_PreToolUseRunCommandCleanGitCommit_AllowsCall(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["toolCall"] = {
+            "name": "run_command",
+            "args": {"CommandLine": 'git commit -m "Add clean message"'},
+        }
+        expected_result = {"decision": "allow"}
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+
+    def test_HandleEvent_PreToolUseRunCommandNonAsciiCommitMessage_DeniesWithNonAsciiReason(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        non_ascii_word = b"caf\xc3\xa9".decode("utf-8")
+        payload["toolCall"] = {
+            "name": "run_command",
+            "args": {"CommandLine": f'git commit -m "Add {non_ascii_word} note"'},
+        }
+        expected_decision = "deny"
+        expected_class = "non-ASCII"
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result["decision"], expected_decision)
+        self.assertIn(expected_class, result["reason"])
+
+    def test_HandleEvent_PreToolUseRunCommandShellWriteAndNonAsciiCommit_ReturnsShellWriteReason(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        non_ascii_word = b"caf\xc3\xa9".decode("utf-8")
+        payload["toolCall"] = {
+            "name": "run_command",
+            "args": {
+                "CommandLine": (
+                    f'echo x > tracked.py && git commit -m "Add {non_ascii_word} note"'
+                ),
+            },
+        }
+        expected_decision = "deny"
+        expected_guard = "shell-write-guard"
+        unexpected_guard = "non-ASCII"
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result["decision"], expected_decision)
+        self.assertIn(expected_guard, result["reason"])
+        self.assertNotIn(unexpected_guard, result["reason"])
+
+    def test_HandleEvent_PreToolUseEditWriteAndWorkflowCalls_RunOnlyTheirOneSecondaryGuard(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        cases = [
+            (
+                "edit_file",
+                {"Path": "notes.md", "Target": "initial line", "Replacement": "changed line"},
+                "inline-edit-guard.sh",
+            ),
+            (
+                "write_file",
+                {"Path": "notes.md", "Content": "appended\n", "Append": True},
+                "inline-edit-guard.sh",
+            ),
+            (
+                "run_workflow",
+                {"Script": 'agent("task", model: "flash")'},
+                "workflow-model-guard.sh",
+            ),
+        ]
+        expected_result = {"decision": "allow"}
+
+        for tool_name, args, expected_script in cases:
+            with self.subTest(tool=tool_name):
+                payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+                payload["toolCall"] = {"name": tool_name, "args": args}
+                called_scripts: list[str] = []
+
+                def recording_runner(
+                    cmd: Sequence[str],
+                    _cwd: str,
+                    _env: dict[str, str],
+                    _stdin: str,
+                    _timeout: float,
+                ) -> tuple[int, str, str]:
+                    called_scripts.append(Path(cmd[1]).name)
+                    return (0, "", "")
+
+                # Act
+                result = dispatch.handle_event(
+                    payload, hooks_dir=HOOKS_DIR, runner=recording_runner
+                )
+
+                # Assert
+                self.assertEqual(result, expected_result)
+                self.assertEqual(called_scripts, ["bootstrap-gate-pre.sh", expected_script])
 
 
 class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):

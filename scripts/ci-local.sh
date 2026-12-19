@@ -79,6 +79,9 @@ tests|Run running-a-sprint script tests
 tests|Run Antigravity hook dispatcher unit tests
 tests|Run eval runner unit tests
 tests|Run Antigravity dogfood script tests
+tests|Run dispatch-preflight tests
+tests|Run pre-PR check tests
+tests|Run two-edit runner tests
 guard|Run validate workflow guard
 guard|Run validate workflow guard tests
 # END STEPS

@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: two-edit-dispatch-passes-runner-path
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: not pinned (plugin eval default)
+  claude_code_version: 2.1.352
+  with_skill: 5/5 (dispatcher sentence present)
+  without_skill: 5/5 (dispatcher sentence removed from the two-stage-review skill)
+  source: 5 runs per side on 2026-12-19, raw run files kept outside the repository

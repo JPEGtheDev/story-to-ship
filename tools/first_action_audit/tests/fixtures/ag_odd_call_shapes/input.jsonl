@@ -1,0 +1,6 @@
+123
+null
+[1]
+{"__malformed":true}
+{"step_index":100,"source":"SYSTEM","type":"CHECKPOINT","status":"DONE"}
+{"step_index":101,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[7,null,{"name":"read_file","args":null},{"name":"read_file","args":{"Path":5}},{"name":"read_file","args":{"Path":null}},{"name":"read_file","args":{"Path":"/repo/skills/session-bootstrap/SKILL.md"}}]}

@@ -758,6 +758,43 @@ class InvalidInputTests(TreeTestCase):
                 code, err = run_main_captured(main, ["--eval-dir", str(evals)])
             self.assertEqual(code, 0, err)
 
+    def test_unreadable_graders_folder_or_entry_is_reported_not_skipped(self):
+        main = import_main(self)
+        root_user = hasattr(os, "geteuid") and os.geteuid() == 0
+        with self.subTest("graders folder mode 0o400, entries cannot be stat-ed"):
+            if root_user:
+                self.skipTest("root ignores file permissions")
+            evals = self.root / "unstatable" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            graders = evals / "alpha" / "graders"
+            os.chmod(graders, 0o400)
+            self.addCleanup(os.chmod, graders, 0o700)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read eval dir", err)
+        with self.subTest("self-referential fixture symlink beside a valid pair"):
+            evals = self.root / "fixture-loop" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            loop = evals / "alpha" / "graders" / "loop.selftest.json"
+            loop.symlink_to(loop)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read eval dir", err)
+        with self.subTest("graders folder mode 000"):
+            if root_user:
+                self.skipTest("root ignores directory permissions")
+            evals = self.root / "graders-000" / "evals"
+            add_grader(evals, "alpha", "greet", REGEX_DONE_MD, GOOD_FIXTURE)
+            graders = evals / "alpha" / "graders"
+            os.chmod(graders, 0)
+            self.addCleanup(os.chmod, graders, 0o700)
+            with emulate_python314_path_checks():
+                code, err = run_main_captured(main, ["--eval-dir", str(evals)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("cannot read eval dir", err)
+
     def test_deleted_cwd_with_relative_eval_dir_exits_two(self):
         proc = self.run_from_deleted_cwd(["--eval-dir", "x"])
         self.assert_invalid(proc, "cannot read eval dir")

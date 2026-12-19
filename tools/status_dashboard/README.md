@@ -139,10 +139,9 @@ count is 0.
     python3 -B -m unittest discover -s tools/status_dashboard/tests -p 'test_*.py'
     sh tools/status_dashboard/tests/run.sh
 
-The second command runs the same suite. The suite has been run on Python 3.13
-only. Python 3.12 and 3.14 are targets in CI but have not been run for this
-tool yet. Both scripts, `status-dashboard.sh` and `tests/run.sh`, pass
-`shellcheck`.
+The second command runs the same suite. The suite was run on Python 3.12,
+3.13 and 3.14 and passes on each. Both scripts, `status-dashboard.sh` and `tests/run.sh`,
+pass `shellcheck`.
 
 ## Follow-up
 

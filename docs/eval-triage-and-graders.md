@@ -1,6 +1,6 @@
 ---
 title: "Eval Triage and Grader Self-Tests"
-description: "How to triage a rule into one of three buckets before authoring an eval case, and how to self-test deterministic graders with fixtures."
+description: "How to triage a rule into one of three buckets before authoring an eval case, how to self-test deterministic graders with fixtures, and how to audit the LLM-judged graders."
 domain: testing
 subdomain: evals
 tags: [testing, evals, graders, triage, selftest]
@@ -75,7 +75,8 @@ both), exit status 0, no tool calls, empty message and trace text.
 Every grader whose front matter has `type: llm`, under `evals/` and
 `evals-expected-default/`, has one row in the tab-separated values (TSV)
 files under `tools/eval_runner/audit-data/`. The audit reports every
-mismatch between those rows and the grader files as a finding.
+mismatch between those rows and the grader files as a finding. An unreadable
+audit row or file is reported as a finding of kind `unreadable`.
 
 ```bash
 tools/eval_runner/grader-audit.sh [--repo-root DIR] [--audit-dir DIR] [--summary]
@@ -89,11 +90,15 @@ semantic. Status is `llm` (still judged) or `converted`.
 The last output line is `graders: N; classified: C; category 1: a; category 2:
 b; category 3: c; unclassified: u`. `--summary` replaces the findings with a
 per-skill-area table whose savings columns count 3 judge calls saved per
-grader per run, for category 1 and category 2.
+grader per run, for category 1 and category 2. `--summary` still exits 1 when
+there are findings.
 
 Exit codes: 0 no findings, 1 findings, 2 bad usage or unreadable input.
 
 ## Limits
+
+The limits below apply to the self-test only, not to the audit. For the
+conversion plan, see [eval-grader-roadmap.md](eval-grader-roadmap.md).
 
 - Only deterministic graders run (regex, tool used, tool order); an LLM
   grader exits 2.

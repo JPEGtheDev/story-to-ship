@@ -134,6 +134,58 @@ def build_windows($boundaries; $cands):
           | { boundary: $boundaries[$i].label,
               candidates: [ $cands_with_widx[] | select(.widx == $i) | {ts, tools} ] } ]
     end;
+def is_done_agy($src; $typ):
+  (type == "object")
+  and (.step_index | is_int_step)
+  and .source == $src
+  and .type == $typ
+  and .status == "DONE";
+def parse_agy($bad):
+  . as $all
+  | ( [ $all[]
+        | select(is_done_agy("SYSTEM"; "CHECKPOINT"))
+        | (.step_index | floor) as $step
+        | {key: $step, label: (.created_at | agy_label($step))}
+      ] | sort_by(.key) ) as $boundaries
+  | ( [ $all[]
+        | select(
+            is_done_agy("MODEL"; "PLANNER_RESPONSE")
+            and (.tool_calls | type == "array")
+            and (.tool_calls | length > 0)
+          )
+        | (.step_index | floor) as $step
+        | [ .tool_calls[] | select(type == "object") | normalize_agy_tool ] as $tools
+        | select(($tools | length) > 0)
+        | {
+            key: $step,
+            ts: (.created_at | agy_label($step)),
+            tools: $tools
+          }
+      ] | sort_by(.key) ) as $all_cands
+  | {bad: $bad, windows: build_windows($boundaries; $all_cands)};
+def parse_claude($bad):
+  . as $all
+  | ( [ $all[] | select((type=="object") and .type=="system" and .subtype=="compact_boundary")
+        | .timestamp | select(type=="string") | {key: ., label: .} ] ) as $boundaries
+  | (reduce $all[] as $line (
+      {cands: [], bad: $bad};
+      if ($line|type)=="object" and ($line.type=="assistant") and ($line.isSidechain != true)
+         and (($line.message.content // []) | any(.type=="tool_use")) then
+        if ($line.timestamp|type) != "string" then
+          .bad += 1
+        else
+          .cands += [{
+            key: $line.timestamp,
+            ts: $line.timestamp,
+            tools: [ $line.message.content[] | select(.type=="tool_use")
+                     | {name: .name, skill: (.input.skill // "")} ]
+          }]
+        end
+      else
+        .
+      end
+    )) as $r
+  | {bad: $r.bad, windows: build_windows($boundaries; $r.cands)};
 
 (reduce inputs as $line (
   {parsed: [], bad: 0};
@@ -146,59 +198,9 @@ def build_windows($boundaries; $cands):
 )) as $p1
 | ($p1.parsed) as $all
 | if ($all | any(is_agy_entry)) then
-    ( [ $all[]
-        | select(
-            (type == "object")
-            and (.step_index | is_int_step)
-            and .source == "SYSTEM"
-            and .type == "CHECKPOINT"
-            and .status == "DONE"
-          )
-        | (.step_index | floor) as $step
-        | {key: $step, label: (.created_at | agy_label($step))}
-      ] | sort_by(.key) ) as $boundaries
-    | ( [ $all[]
-          | select(
-              (type == "object")
-              and (.step_index | is_int_step)
-              and .source == "MODEL"
-              and .type == "PLANNER_RESPONSE"
-              and .status == "DONE"
-              and (.tool_calls | type == "array")
-              and (.tool_calls | length > 0)
-            )
-          | (.step_index | floor) as $step
-          | [ .tool_calls[] | select(type == "object") | normalize_agy_tool ] as $tools
-          | select(($tools | length) > 0)
-          | {
-              key: $step,
-              ts: (.created_at | agy_label($step)),
-              tools: $tools
-            }
-        ] | sort_by(.key) ) as $all_cands
-    | {bad: $p1.bad, windows: build_windows($boundaries; $all_cands)}
+    $all | parse_agy($p1.bad)
   else
-    ( [ $all[] | select((type=="object") and .type=="system" and .subtype=="compact_boundary")
-        | .timestamp | select(type=="string") | {key: ., label: .} ] ) as $boundaries
-    | (reduce $all[] as $line (
-        {cands: [], bad: $p1.bad};
-        if ($line|type)=="object" and ($line.type=="assistant") and ($line.isSidechain != true)
-           and (($line.message.content // []) | any(.type=="tool_use")) then
-          if ($line.timestamp|type) != "string" then
-            .bad += 1
-          else
-            .cands += [{
-              key: $line.timestamp,
-              ts: $line.timestamp,
-              tools: [ $line.message.content[] | select(.type=="tool_use")
-                       | {name: .name, skill: (.input.skill // "")} ]
-            }]
-          end
-        else
-          .
-        end
-      )) as $r
-    | {bad: $r.bad, windows: build_windows($boundaries; $r.cands)}
+    $all | parse_claude($p1.bad)
   end
 '
 

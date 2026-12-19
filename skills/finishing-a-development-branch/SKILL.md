@@ -71,7 +71,7 @@ Before writing the PR, answer:
    Before opening or updating any PR, the tool run in Step 4 is that sweep. Without the tool, and for a dispatch prompt file (not on the branch diff), run the manual sweep in [PRE_PR_SWEEP_FALLBACK.md](references/PRE_PR_SWEEP_FALLBACK.md).
    Draft the PR body to a file, set `PR_BODY_FILE` to its path, and pass it with `gh pr create --draft --body-file "$PR_BODY_FILE"` (Step 4); the sweep covers it, and `Closes #N` is expected there.
    Also read every changed file for repo-internal jargon and unexpanded acronyms on first use -- neither has a reliable grep pattern.
-   A real hit (any defect class the sweep names) is fixed before the PR goes up, no exceptions. Only a detector false positive may be adjudicated in the PR body, named hit by hit; the fallback states the rule for bare doc-file names. A hit found after the PR is opened is a gate failure, not an adjudication candidate.
+   A real hit (any defect class the sweep names, fixtures too) is fixed before the PR goes up, no exceptions. Only a detector false positive may be adjudicated in the PR body, named hit by hit; the fallback states the rule for bare doc-file names. A hit found after the PR is opened is a gate failure, not an adjudication candidate.
 
 6. **Does any changed file ship to an execution context other than this authoring repo -- a plugin install, a package, a published doc?**
    If so, re-read that file from the consumer's seat before the PR opens: does every path, deictic phrase ("this repo", "here"), and invocation instruction still resolve where the reader actually sits? Cross-file consistency reviews do not check reader context -- this is a structural blind spot, so treat it as a standing audit dimension, not a per-incident fix.

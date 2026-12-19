@@ -1675,6 +1675,261 @@ class NonDictShapeTests(unittest.TestCase):
         self.assertEqual(expected_events, events)
 
 
+RATE_LIMIT_NOTICE_TEXT = "Made-up limit notice."
+ORDINARY_RATE_TEXT = "Made-up note that mentions error 429 and rate_limit."
+
+
+def build_api_error_record(ts, text=RATE_LIMIT_NOTICE_TEXT):
+    return {
+        "type": "assistant",
+        "timestamp": ts,
+        "isApiErrorMessage": True,
+        "error": "rate_limit",
+        "apiErrorStatus": 429,
+        "message": {
+            "model": "<synthetic>",
+            "content": [{"type": "text", "text": text}],
+        },
+    }
+
+
+def build_ordinary_assistant_record(ts, text):
+    return {
+        "type": "assistant",
+        "timestamp": ts,
+        "message": {
+            "model": "claude-fable-5-1",
+            "content": [{"type": "text", "text": text}],
+        },
+    }
+
+
+def expected_api_message_event(ts, text=RATE_LIMIT_NOTICE_TEXT):
+    return {
+        "ts": ts,
+        "event": "assistant.message",
+        "model": "<synthetic>",
+        "text": text,
+    }
+
+
+def expected_quota_event(ts, status=429):
+    return {"ts": ts, "event": "quota.exhausted", "status": status}
+
+
+def expected_control_events(non_quota_ts):
+    # The control record keeps each negative test RED on the current code: a
+    # correct converter emits exactly one quota.exhausted, for the control only.
+    return [
+        expected_api_message_event(non_quota_ts),
+        expected_api_message_event("qn2"),
+        expected_quota_event("qn2"),
+    ]
+
+
+def find_quota_events(events):
+    return [event for event in events if event.get("event") == "quota.exhausted"]
+
+
+class QuotaExhaustedTests(unittest.TestCase):
+    def test_ConvertRecords_RateLimitApiError_EmitsQuotaAfterAssistantMessage(self):
+        # Arrange
+        records = [build_api_error_record("qx1")]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_events = [
+            expected_api_message_event("qx1"),
+            expected_quota_event("qx1"),
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_ApiErrorWithoutStatus_EmitsQuotaWithNullStatus(self):
+        # Arrange
+        record = build_api_error_record("qx2")
+        del record["apiErrorStatus"]
+
+        # Act
+        events = convert_or_fail(self, [record])
+
+        # Assert
+        expected_events = [
+            expected_api_message_event("qx2"),
+            expected_quota_event("qx2", status=None),
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_ApiErrorWithoutTimestamp_EmitsQuotaWithNullTs(self):
+        # Arrange
+        record = build_api_error_record("unused")
+        del record["timestamp"]
+
+        # Act
+        events = convert_or_fail(self, [record])
+
+        # Assert
+        expected_events = [
+            expected_api_message_event(None),
+            expected_quota_event(None),
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_OrdinaryTextMentioningRateLimit_EmitsOneQuota(self):
+        # Arrange
+        records = [
+            build_ordinary_assistant_record("qx4", ORDINARY_RATE_TEXT),
+            build_api_error_record("qx5"),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_events = [
+            {
+                "ts": "qx4",
+                "event": "assistant.message",
+                "model": "claude-fable-5-1",
+                "text": ORDINARY_RATE_TEXT,
+            },
+            expected_api_message_event("qx5"),
+            expected_quota_event("qx5"),
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_ApiErrorServerError_EmitsNoQuota(self):
+        # Arrange
+        record = build_api_error_record("qn1")
+        record["error"] = "server_error"
+        records = [record, build_api_error_record("qn2")]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual(expected_control_events("qn1"), events)
+
+    def test_ConvertRecords_ApiErrorAuthenticationFailed_EmitsNoQuota(self):
+        # Arrange
+        record = build_api_error_record("qn1")
+        record["error"] = "authentication_failed"
+        records = [record, build_api_error_record("qn2")]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual(expected_control_events("qn1"), events)
+
+    def test_ConvertRecords_ApiErrorWithoutErrorKey_EmitsNoQuota(self):
+        # Arrange
+        record = build_api_error_record("qn1")
+        del record["error"]
+        records = [record, build_api_error_record("qn2")]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual(expected_control_events("qn1"), events)
+
+    def test_ConvertRecords_IsApiErrorMessageStringTrue_EmitsNoQuota(self):
+        # Arrange
+        record = build_api_error_record("qn1")
+        record["isApiErrorMessage"] = "true"
+        records = [record, build_api_error_record("qn2")]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual(expected_control_events("qn1"), events)
+
+    def test_ConvertRecords_IsApiErrorMessageNumberOne_EmitsNoQuota(self):
+        # Arrange
+        record = build_api_error_record("qn1")
+        record["isApiErrorMessage"] = 1
+        records = [record, build_api_error_record("qn2")]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        self.assertEqual(expected_control_events("qn1"), events)
+
+    def test_ConvertRecords_TwoRateLimitRecords_EmitsQuotasInTranscriptOrder(self):
+        # Arrange
+        records = [
+            build_api_error_record("qo1"),
+            build_ordinary_assistant_record("qo2", "Made-up ordinary text."),
+            build_api_error_record("qo3"),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_quota_events = [
+            expected_quota_event("qo1"),
+            expected_quota_event("qo3"),
+        ]
+        self.assertEqual(expected_quota_events, find_quota_events(events))
+
+    def test_ConvertRecords_SidechainRateLimitRecord_EmitsQuotaExhausted(self):
+        # Arrange
+        record = build_api_error_record("qs1")
+        record["isSidechain"] = True
+
+        # Act
+        events = convert_or_fail(self, [record])
+
+        # Assert
+        expected_events = [
+            expected_api_message_event("qs1"),
+            expected_quota_event("qs1"),
+        ]
+        self.assertEqual(expected_events, events)
+
+    def test_ConvertRecords_QuotaEvent_HasOnlyTsEventAndStatusKeys(self):
+        # Arrange
+        marker_text = "Made-up MARKER_X limit notice."
+        records = [build_api_error_record("qk1", text=marker_text)]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        quota_events = find_quota_events(events)
+        self.assertEqual(1, len(quota_events))
+        quota_event = quota_events[0]
+        self.assertEqual({"ts", "event", "status"}, set(quota_event.keys()))
+        self.assertNotIn("MARKER_X", json.dumps(quota_event))
+
+    def test_ConvertRecords_RateLimitStringMessageContent_EmitsQuotaWithoutCrash(self):
+        # Arrange
+        record = build_api_error_record("qc1")
+        record["message"]["content"] = "Made-up string content."
+
+        # Act
+        events = convert_or_fail(self, [record])
+
+        # Assert
+        self.assertEqual([expected_quota_event("qc1")], events)
+
+    def test_ConvertRecords_RateLimitWithoutMessageKey_EmitsQuotaWithoutCrash(self):
+        # Arrange
+        record = build_api_error_record("qm1")
+        del record["message"]
+
+        # Act
+        events = convert_or_fail(self, [record])
+
+        # Assert
+        self.assertEqual([expected_quota_event("qm1")], events)
+
+
 class ReadRecordsTests(unittest.TestCase):
     def test_ReadRecords_MalformedLine_RaisesValueErrorNamingLineNumber(self):
         # Arrange

@@ -7,6 +7,7 @@ import errno
 import html
 import io
 import json
+import math
 import os
 import secrets
 import stat
@@ -33,7 +34,11 @@ def build_parser() -> argparse.ArgumentParser:
         description="Write an offline HTML status dashboard.",
     )
     parser.add_argument(
-        "--out", required=True, metavar="PATH", help="HTML file to write"
+        "--out",
+        required=True,
+        action=_SingleValueAction,
+        metavar="PATH",
+        help="HTML file to write (one value)",
     )
     parser.add_argument(
         "--status",
@@ -53,7 +58,12 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="telemetry JSON file (repeatable)",
     )
-    parser.add_argument("--title", metavar="TEXT", help="page title")
+    parser.add_argument(
+        "--title",
+        action=_SingleValueAction,
+        metavar="TEXT",
+        help="page title (one value)",
+    )
     parser.add_argument(
         "--json",
         action="store_true",
@@ -67,9 +77,25 @@ def _stderr_ascii(text: str) -> str:
     return text.encode("ascii", "backslashreplace").decode("ascii")
 
 
+def _escape_text(text: str) -> str:
+    """Return text as printable ASCII: other characters become escapes."""
+    pieces = []
+    for char in text:
+        code = ord(char)
+        if 32 <= code < 127:
+            pieces.append(char)
+        elif code < 256:
+            pieces.append("\\x%02x" % code)
+        elif code < 65536:
+            pieces.append("\\u%04x" % code)
+        else:
+            pieces.append("\\U%08x" % code)
+    return "".join(pieces)
+
+
 def _report_error(stderr, message: str) -> None:
     """Write one error line in the tool's standard prefix form."""
-    stderr.write("status-dashboard: error: %s\n" % message)
+    stderr.write("status-dashboard: error: %s\n" % _escape_text(message))
 
 
 def _parse_arguments(argv, stdout, stderr):
@@ -110,6 +136,33 @@ def _has_lone_surrogate(value) -> bool:
     return False
 
 
+def _is_usable_number(value) -> bool:
+    """Return True for a number that is finite and converts to a float."""
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
+def _check_numbers(value, where: str) -> None:
+    """Reject any number that is not finite or does not fit a float.
+
+    Walks the parsed value with an explicit stack and names the field path
+    of the first offender found.
+    """
+    pending = [("", value)]
+    while pending:
+        path, item = pending.pop()
+        if isinstance(item, dict):
+            for key, child in item.items():
+                pending.append((path + "." + key if path else key, child))
+        elif isinstance(item, list):
+            for index, child in enumerate(item):
+                pending.append(("%s[%d]" % (path, index), child))
+        elif _is_number(item) and not _is_usable_number(item):
+            _type_error(where, path, "a finite number")
+
+
 def load_json_input(path: str, flag: str) -> dict:
     """Read one JSON object input; raise InputError naming flag and path."""
     where = "%s %s" % (flag, ascii(path))
@@ -130,6 +183,7 @@ def load_json_input(path: str, flag: str) -> dict:
         raise InputError("%s: top-level JSON value must be an object" % where)
     if _has_lone_surrogate(value):
         raise InputError("%s: contains a lone surrogate" % where)
+    _check_numbers(value, where)
     if flag == "--eval-report":
         _check_eval_report(value, where)
     if flag == "--status":
@@ -279,7 +333,73 @@ _STATUS_LIST_FIELDS = (
 
 
 def _type_error(where: str, field: str, expected: str) -> None:
-    raise InputError("%s: field %s must be %s" % (where, field, expected))
+    raise InputError(
+        "%s: field %s must be %s" % (where, _escape_text(field), expected)
+    )
+
+
+_READY_STR_FIELDS = (
+    "pr_url",
+    "summary",
+    "repo",
+    "story",
+    "verification",
+    "harness",
+)
+_QUESTION_STR_FIELDS = (
+    "story",
+    "topic",
+    "question",
+    "recommendation",
+    "status",
+    "harness",
+    "class",
+    "why_not_settled",
+    "context_text",
+    "context_url",
+    "context_link_label",
+)
+
+
+def _check_str_fields(record: dict, path: str, names, where: str) -> None:
+    """Require each named field of record to be a string (null is missing)."""
+    for name in names:
+        _check_value(
+            where,
+            "%s.%s" % (path, name),
+            record.get(name),
+            _is_str,
+            "a string",
+        )
+
+
+def _check_ready_item(item: dict, path: str, where: str) -> None:
+    _check_str_fields(item, path, _READY_STR_FIELDS, where)
+    _check_pr_number(item.get("pr_number"), path + ".pr_number", where)
+
+
+def _check_question(item: dict, path: str, where: str) -> None:
+    _check_str_fields(item, path, _QUESTION_STR_FIELDS, where)
+    _check_value(
+        where,
+        path + ".id",
+        item.get("id"),
+        _is_str_or_int,
+        "an integer or a string",
+    )
+    _check_options(item.get("options"), path + ".options", where)
+
+
+def _check_runner(entry, path: str, where: str) -> None:
+    if isinstance(entry, dict):
+        _check_str_fields(entry, path, ("text", "harness"), where)
+
+
+_STATUS_ENTRY_CHECKS = (
+    ("ready_to_merge", _check_ready_item),
+    ("open_questions", _check_question),
+    ("waiting_on_runners", _check_runner),
+)
 
 
 def _check_status(status: dict, where: str) -> None:
@@ -288,10 +408,9 @@ def _check_status(status: dict, where: str) -> None:
         _check_value(where, field, status.get(field), _is_str, "a string")
     for field in _STATUS_LIST_FIELDS:
         _check_status_list(status.get(field), field, where)
-    for question in status.get("open_questions") or ():
-        _check_options(question.get("options"), where)
-    for item in status.get("ready_to_merge") or ():
-        _check_pr_number(item.get("pr_number"), where)
+    for field, check in _STATUS_ENTRY_CHECKS:
+        for index, entry in enumerate(status.get(field) or ()):
+            check(entry, "%s[%d]" % (field, index), where)
 
 
 def _check_status_list(value, field: str, where: str) -> None:
@@ -309,22 +428,20 @@ def _check_status_list(value, field: str, where: str) -> None:
             _type_error(where, field, expected)
 
 
-def _check_options(options, where: str) -> None:
+def _check_options(options, field: str, where: str) -> None:
     """Require options to be a string or a list of strings."""
     _check_value(
         where,
-        "options",
+        field,
         options,
         _is_str_or_string_list,
         "a list of strings or a string",
     )
 
 
-def _check_pr_number(value, where: str) -> None:
+def _check_pr_number(value, field: str, where: str) -> None:
     """Require pr_number to be an integer or a string (bool is rejected)."""
-    _check_value(
-        where, "pr_number", value, _is_str_or_int, "an integer or a string"
-    )
+    _check_value(where, field, value, _is_str_or_int, "an integer or a string")
 
 
 _SESSION_STR_FIELDS = ("session_id", "harness")
@@ -463,7 +580,7 @@ def _is_same_file(out_info, path: str) -> bool:
 def check_out_target(out: str, inputs) -> None:
     """Raise InputError when out is not a regular file or is an input.
 
-    Only stat is used, so a FIFO or device at out is never opened. A path
+    Only stat is used, so a named pipe or device at out is never opened. A path
     that does not exist yet is accepted; the write step reports its errors.
     """
     try:
@@ -637,7 +754,7 @@ def _waiting_section(entries) -> str:
 
 def render_status(status: dict) -> str:
     """Return the HTML body fragment for the status panel (all escaped)."""
-    return "".join(
+    text = "".join(
         (
             _meta(status.get("as_of")),
             _section("Working", _line(esc(status.get("working")))),
@@ -647,6 +764,9 @@ def render_status(status: dict) -> str:
             _waiting_section(status.get("waiting_on_runners") or ()),
         )
     )
+    if not text:
+        return "<h2>Status</h2>" + _meta_paragraph("No status items.")
+    return text
 
 
 def _status_items(status: dict) -> int:
@@ -725,7 +845,7 @@ def _count_or_zero(stats: dict, key: str) -> int:
 
 
 def _format_rate(rate) -> str:
-    return "UNSCORED" if rate is None else "%.0f%%" % (rate * 100)
+    return "UNSCORED" if rate is None else "%.0f%%" % (float(rate) * 100)
 
 
 def _format_score(score) -> str:
@@ -1097,7 +1217,6 @@ _PAGE_STYLE = """\
   --muted: #5a6577;
   --line: #dde2ea;
   --accent: #1f6f8b;
-  --rec: #e9f3f6;
   --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
@@ -1108,7 +1227,7 @@ _PAGE_STYLE = """\
   :root {
     color-scheme: dark;
     --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa5b6;
-    --line: #2c3442; --accent: #6fbfd8; --rec: #183039;
+    --line: #2c3442; --accent: #6fbfd8;
   }
 }
 body {
@@ -1137,7 +1256,8 @@ h2 { font-size: 1.1rem; font-weight: 600; margin: 12px 0 0; }
   border-radius: 8px;
   padding: 12px 14px;
 }
-.card p { margin: 4px 0; }
+.card p { margin: 4px 0; overflow-wrap: anywhere; }
+.card li { overflow-wrap: anywhere; }
 table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 th, td {
   border-bottom: 1px solid var(--line);
@@ -1240,6 +1360,46 @@ def summarize(title: str, sections: dict) -> str:
     )
 
 
+def _point_stdout_at_devnull(stdout) -> None:
+    """Send the stdout descriptor to the null device; no later flush fails."""
+    try:
+        target = stdout.fileno()
+    except (AttributeError, OSError, ValueError):
+        return
+    try:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        try:
+            os.dup2(devnull, target)
+        finally:
+            if devnull != target:
+                os.close(devnull)
+    except OSError:
+        pass
+
+
+def _write_summary(stdout, stderr, text: str) -> int:
+    """Write the --json summary line; return the exit code.
+
+    A reader that went away is not an error (exit 0, quietly). Any other
+    write failure, or a closed stdout, is reported and exits 2. The HTML
+    file is already written by then and stays.
+    """
+    if stdout is None:
+        _report_error(stderr, "--json: standard output is closed")
+        return 2
+    try:
+        stdout.write(text + "\n")
+        stdout.flush()
+    except BrokenPipeError:
+        _point_stdout_at_devnull(stdout)
+        return 0
+    except (OSError, ValueError):
+        _point_stdout_at_devnull(stdout)
+        _report_error(stderr, "--json: cannot write the summary to stdout")
+        return 2
+    return 0
+
+
 def main(argv, stdout=None, stderr=None) -> int:
     if stdout is None:
         stdout = sys.stdout
@@ -1282,11 +1442,7 @@ def main(argv, stdout=None, stderr=None) -> int:
         )
         return 2
     if args.json:
-        try:
-            stdout.write(summarize(title, sections) + "\n")
-            stdout.flush()
-        except BrokenPipeError:
-            return 0
+        return _write_summary(stdout, stderr, summarize(title, sections))
     return 0
 
 

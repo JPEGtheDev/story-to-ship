@@ -1763,7 +1763,7 @@ class OutTargetTest(_RenderTestCase):
                 self.assertTrue(os.path.isdir(out))
                 self.assertEqual(os.listdir(out), [])
 
-            with self.subTest(case="--out is a FIFO"):
+            with self.subTest(case="--out is a named pipe"):
                 case, status, _ = make_case("fifo")
                 out = os.path.join(case, "pipe.html")
                 os.mkfifo(out)
@@ -1789,7 +1789,7 @@ class OutTargetTest(_RenderTestCase):
                         capture_output=True,
                     )
                 except subprocess.TimeoutExpired:
-                    self.fail("run with a FIFO --out did not finish")
+                    self.fail("run with a named pipe --out did not finish")
                 self.assertEqual(proc.returncode, 2)
                 self.assertTrue(proc.stderr.isascii())
                 self.assertIn(b"--out", proc.stderr)
@@ -2222,6 +2222,259 @@ class WrapperScriptTest(unittest.TestCase):
                 self.assertEqual(
                     result.returncode, 0, ascii(result.stdout[-300:])
                 )
+
+
+_CHILD_CODE = (
+    "import os, sys; sys.path.insert(0, %s); import status_dashboard; "
+    "%%s sys.exit(status_dashboard.main(sys.argv[1:]))"
+    % (ascii(MODULE_FOLDER),)
+)
+
+
+class RobustnessTest(_RenderTestCase):
+    """Bad numbers, bad keys, bad field types and stdout failures."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+        self.out = os.path.join(self.folder, "page.html")
+
+    def _input(self, name, raw):
+        path = os.path.join(self.folder, name)
+        with open(path, "wb") as handle:
+            handle.write(raw)
+        return path
+
+    def _child(self, argv, prefix="", **kwargs):
+        return subprocess.run(
+            [sys.executable, "-B", "-c", _CHILD_CODE % prefix] + list(argv),
+            timeout=60,
+            check=False,
+            **kwargs,
+        )
+
+    def _assert_plain_error(self, stderr, *mentions):
+        self.assertTrue(stderr.isascii(), ascii(stderr))
+        controls = [
+            char
+            for char in stderr
+            if (ord(char) < 32 and char != "\n") or ord(char) == 127
+        ]
+        self.assertEqual(controls, [], ascii(stderr))
+        for text in mentions:
+            self.assertIn(text, stderr)
+
+    def test_non_ascii_and_control_keys_are_escaped_in_errors(self):
+        keys = {
+            "accented": "\\u00e9",
+            "escape sequence": "\\u001b[31m",
+            "astral": "\\ud83d\\ude00",
+            "newline": "x\\ny",
+        }
+        for label, key in keys.items():
+            with self.subTest(case=label):
+                raw = ('{"cases": {"%s": 5}}' % key).encode("ascii")
+                path = self._input("bad-key.json", raw)
+                code, _, err = self._run(
+                    ["--eval-report", path, "--out", self.out]
+                )
+                self.assertEqual(code, 2)
+                self._assert_plain_error(err, "bad-key.json", "cases.")
+                self.assertNotIn("\x1b", err)
+                self.assertEqual(err.count("\n"), 1)
+
+    def test_unusable_numbers_exit_2_naming_the_field(self):
+        big = "1" + "0" * 400
+        cases = (
+            (
+                "huge pass_rate",
+                "--eval-report",
+                '{"summary": {"by_harness": {"h": {"pass_rate": %s}}}}' % big,
+                "summary.by_harness.h.pass_rate",
+            ),
+            (
+                "huge span_seconds",
+                "--telemetry",
+                '{"sessions": [{"span_seconds": %s}]}' % big,
+                "sessions[0].span_seconds",
+            ),
+            (
+                "huge threshold",
+                "--eval-report",
+                '{"cases": {}, "threshold": %s}' % big,
+                "threshold",
+            ),
+            (
+                "overflowing exponent",
+                "--eval-report",
+                '{"cases": {}, "threshold": 1e999}',
+                "threshold",
+            ),
+            (
+                "negative overflowing exponent",
+                "--telemetry",
+                '{"sessions": [{"drift_delta": -1e999}]}',
+                "sessions[0].drift_delta",
+            ),
+            (
+                "unrelated field",
+                "--telemetry",
+                '{"extra": [1, {"deep": 1e999}]}',
+                "extra[1].deep",
+            ),
+        )
+        for label, flag, text, field in cases:
+            with self.subTest(case=label):
+                path = self._input("numbers-case.json", text.encode("ascii"))
+                code, _, err = self._run([flag, path, "--out", self.out])
+                self.assertEqual(code, 2)
+                self._assert_plain_error(err, "numbers-case.json", field)
+                self.assertFalse(os.path.exists(self.out))
+        with self.subTest(case="subprocess shows no traceback"):
+            text = '{"cases": {}, "threshold": %s}' % big
+            path = self._input("numbers-case.json", text.encode("ascii"))
+            result = self._child(
+                ["--eval-report", path, "--out", self.out],
+                capture_output=True,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertNotIn(b"Traceback", result.stderr)
+
+    def test_json_to_a_closed_pipe_exits_0_quietly(self):
+        path = self._input("pipe-case.json", b'{"cases": {}}')
+        child = subprocess.Popen(
+            [
+                sys.executable,
+                "-B",
+                "-c",
+                _CHILD_CODE % "sys.stdin.read();",
+                "--eval-report",
+                path,
+                "--out",
+                self.out,
+                "--json",
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        child.stdout.close()
+        child.stdin.close()
+        err = child.stderr.read()
+        child.stderr.close()
+        self.assertEqual(child.wait(timeout=60), 0)
+        self.assertEqual(err, b"")
+        self.assertTrue(os.path.isfile(self.out))
+
+    def test_json_to_a_full_device_exits_2_with_a_diagnostic(self):
+        if not os.path.exists("/dev/full"):
+            self.skipTest("/dev/full is not available")
+        path = self._input("full-case.json", b'{"cases": {}}')
+        with open("/dev/full", "wb") as full:
+            result = self._child(
+                ["--eval-report", path, "--out", self.out, "--json"],
+                stdout=full,
+                stderr=subprocess.PIPE,
+            )
+        self.assertEqual(result.returncode, 2)
+        err = result.stderr.decode("ascii")
+        self._assert_plain_error(err, "--json")
+        self.assertNotIn("Traceback", err)
+        self.assertNotIn("Exception ignored", err)
+        self.assertTrue(os.path.isfile(self.out))
+
+    def test_json_with_a_closed_stdout_exits_2_with_a_diagnostic(self):
+        path = self._input("closed-case.json", b'{"cases": {}}')
+        result = self._child(
+            ["--eval-report", path, "--out", self.out, "--json"],
+            prefix="os.close(1);",
+            stderr=subprocess.PIPE,
+        )
+        self.assertEqual(result.returncode, 2)
+        err = result.stderr.decode("ascii")
+        self._assert_plain_error(err, "--json")
+        self.assertNotIn("Traceback", err)
+        self.assertTrue(os.path.isfile(self.out))
+
+    def test_status_text_fields_must_be_strings(self):
+        cases = (
+            ("ready summary", {"ready_to_merge": [{"summary": 123}]},
+             "ready_to_merge[0].summary"),
+            ("ready story", {"ready_to_merge": [{"story": ["x"]}]},
+             "ready_to_merge[0].story"),
+            ("ready pr_url", {"ready_to_merge": [{"pr_url": {"a": 1}}]},
+             "ready_to_merge[0].pr_url"),
+            ("ready second item", {"ready_to_merge": [{}, {"repo": 5}]},
+             "ready_to_merge[1].repo"),
+            ("question topic", {"open_questions": [{"topic": 1}]},
+             "open_questions[0].topic"),
+            ("question class", {"open_questions": [{"class": []}]},
+             "open_questions[0].class"),
+            ("question id", {"open_questions": [{"id": ["Q"]}]},
+             "open_questions[0].id"),
+            ("question context_url", {"open_questions": [{"context_url": 3}]},
+             "open_questions[0].context_url"),
+            ("runner text", {"waiting_on_runners": [{"text": 4}]},
+             "waiting_on_runners[0].text"),
+            ("options", {"open_questions": [{"options": 7}]},
+             "open_questions[0].options"),
+            ("pr_number", {"ready_to_merge": [{"pr_number": True}]},
+             "ready_to_merge[0].pr_number"),
+        )
+        for label, status, field in cases:
+            with self.subTest(case=label):
+                path = self._input(
+                    "wrong-types.json", json.dumps(status).encode("ascii")
+                )
+                code, _, err = self._run(
+                    ["--status", path, "--out", self.out]
+                )
+                self.assertEqual(code, 2)
+                self._assert_plain_error(err, "wrong-types.json", field)
+                self.assertFalse(os.path.exists(self.out))
+        with self.subTest(case="id as an integer is accepted"):
+            path = self._input(
+                "good-ids.json", b'{"open_questions": [{"id": 4}]}'
+            )
+            code, _, _ = self._run(["--status", path, "--out", self.out])
+            self.assertEqual(code, 0)
+
+    def test_empty_status_file_renders_a_status_panel(self):
+        path = self._input("blank-board.json", b"{}")
+        code, out, err = self._run(
+            ["--status", path, "--out", self.out, "--json"]
+        )
+        self.assertEqual((code, err), (0, ""))
+        page = self._read_ascii(self.out)
+        self.assertIn("<h2>Status</h2>", page)
+        self.assertIn("No status items.", page)
+        self.assertEqual(
+            json.loads(out)["sections"], {"status": {"items": 0}}
+        )
+
+    def test_repeated_out_and_title_exit_2(self):
+        path = self._input("board.json", b"{}")
+        other = os.path.join(self.folder, "other.html")
+        cases = (
+            ("--out", ["--out", self.out, "--out", other]),
+            ("--title", ["--out", self.out, "--title", "a", "--title", "b"]),
+        )
+        for flag, extra in cases:
+            with self.subTest(case=flag):
+                code, _, err = self._run(["--status", path] + extra)
+                self.assertEqual(code, 2)
+                self._assert_plain_error(err, flag)
+                self.assertFalse(os.path.exists(self.out))
+                self.assertFalse(os.path.exists(other))
+
+    def test_page_style_wraps_long_card_text_and_has_no_unused_variable(self):
+        path = self._input("board.json", b"{}")
+        code, _, _ = self._run(["--status", path, "--out", self.out])
+        self.assertEqual(code, 0)
+        page = self._read_ascii(self.out)
+        self.assertIn("overflow-wrap: anywhere", page)
+        self.assertNotIn("--rec", page)
 
 
 if __name__ == "__main__":

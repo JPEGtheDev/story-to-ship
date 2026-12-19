@@ -46,7 +46,9 @@ Status Dashboard".
   `--help` cannot write to a full device (`--help >/dev/full`), or a flag is
   unknown, missing a value or missing (`--out` is required).
 
-A closed stderr or stdout does not change the exit status of a valid run.
+Without `--json`, a closed stderr or stdout does not change the exit status
+of a valid run. An error run exits 2 even when stderr cannot be written (closed
+or a full device); the message is lost, the status is not.
 
 Diagnostics are plain ASCII on stderr; a non-ASCII character in a file name
 or a key is shown as an escape. Each has a line that starts with
@@ -57,7 +59,9 @@ with `--json`. If only the `--json` write fails, the page stays written.
 
 ## Inputs
 
-Every input is one JSON object. Files are read as strict UTF-8 with no byte
+Every input is one JSON object and must be a regular file; a named pipe, a
+device or a folder exits 2 (a symbolic link to a regular file is fine). Files
+are read as strict UTF-8 with no byte
 order mark. A lone surrogate is rejected. So is any number that is not
 finite (NaN, Infinity, `1e999`) or is too large for a float; each exits 2.
 
@@ -71,7 +75,10 @@ One object. Every field is optional: `page_title`, `as_of`, `working` and
 `context_text`, `context_url`, `context_link_label`) and `waiting_on_runners`
 (list of strings, or objects with `text` and `harness`).
 
-A wrong type exits 2 for these fields only. Strings (`null` counts as
+A wrong type exits 2 for these fields only, and so does a `null` where an
+object is needed (a list item, or an entry such as a case, a harness or a
+`summary.by_harness` row in an eval report); the message names the field path.
+`null` is accepted only for the optional fields these sections list. Strings (`null` counts as
 missing): `page_title`, `as_of`, `working`, `needs_you`; in each
 `ready_to_merge` item all fields except `pr_number`; in each `open_questions`
 item all except `id` and `options`; in each `waiting_on_runners` object
@@ -150,10 +157,13 @@ line "No status items.".
   mode the umask allows for a new file, not the old file's mode.
 - An `--out` symlink to a regular file updates the target and keeps the link.
   A dangling one creates its target; a symlink loop exits 2.
-- An `--out` that exists and is not a regular file (a folder, a device, a
-  named pipe) exits 2.
+- These `--out` forms exit 2: a trailing slash (`new/`), a final `.` or `..`
+  component (`newd/.`, `sub/..`), a missing folder followed by `..`, a symlink
+  loop, and any path that exists and is not a regular file (a folder, a
+  device, a named pipe).
 - `--out` may not be one of the input files; this is compared by file
-  identity, so a symlink or another path to an input is also refused.
+  identity on the real path that would be written, so a symlink or another
+  path to an input is also refused.
 - The write is atomic: the page goes to a temporary file in the target's
   folder, which then replaces the target. No temporary file is left after
   success or after any error the tool handles. Being killed by a signal in

@@ -13,6 +13,11 @@ LAUNCH_ACKNOWLEDGMENT_PREFIX = "Async agent launched successfully"
 RESUME_HOOK_NAME = "SessionStart:resume"
 TOOL_USE_ID_TAG_PATTERN = re.compile(r"<tool-use-id>(.*?)</tool-use-id>", re.DOTALL)
 TOOL_ERROR_EVENT = "tool.error"
+QUOTA_EXHAUSTED_EVENT = "quota.exhausted"
+RATE_LIMIT_ERROR_KIND = "rate_limit"
+API_ERROR_FLAG_KEY = "isApiErrorMessage"
+API_ERROR_KIND_KEY = "error"
+API_ERROR_STATUS_KEY = "apiErrorStatus"
 REJECT_DECISION = "reject"
 HOOK_DENIAL_PATTERN = re.compile(r"PreToolUse:[^ ]+ hook error:")
 DENIAL_TEXT_PREFIXES = (
@@ -159,7 +164,22 @@ def convert_tool_use_block(block, ts, agent_tool_use_ids):
     return None
 
 
-def convert_assistant_record(record, state):
+def is_rate_limit_api_error(record):
+    return (
+        record.get(API_ERROR_FLAG_KEY) is True
+        and record.get(API_ERROR_KIND_KEY) == RATE_LIMIT_ERROR_KIND
+    )
+
+
+def convert_quota_exhausted(record):
+    return {
+        "ts": record.get("timestamp"),
+        "event": QUOTA_EXHAUSTED_EVENT,
+        "status": record.get(API_ERROR_STATUS_KEY),
+    }
+
+
+def convert_assistant_content(record, state):
     ts = record.get("timestamp")
     model = record.get("message", {}).get("model")
     content = record.get("message", {}).get("content")
@@ -184,6 +204,13 @@ def convert_assistant_record(record, state):
             event = convert_tool_use_block(block, ts, state.agent_tool_use_ids)
             if event is not None:
                 events.append(event)
+    return events
+
+
+def convert_assistant_record(record, state):
+    events = convert_assistant_content(record, state)
+    if is_rate_limit_api_error(record):
+        events.append(convert_quota_exhausted(record))
     return events
 
 

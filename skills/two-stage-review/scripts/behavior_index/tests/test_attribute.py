@@ -6,6 +6,7 @@ needed. The mini app fixture supplies the end-to-end inputs.
 """
 
 import contextlib
+import errno
 import importlib.util
 import io
 import json
@@ -238,14 +239,23 @@ class AttributeMiniAppTests(_AttributeCase):
 
 
 def _is_running(pid):
-    """True when the process exists and is not a zombie waiting to be reaped."""
+    """True when the process exists and is not dead or a zombie waiting to be reaped."""
     try:
         stat = Path("/proc/%d/stat" % pid).read_text(encoding="utf-8")
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):
         return False
     except OSError:
         return True
-    return stat.rsplit(")", 1)[1].split()[0] != "Z"
+    return stat.rsplit(")", 1)[1].split()[0] not in ("Z", "X", "x")
+
+
+def _wait_until_stopped(pid, attempts=50, interval=0.1):
+    """Poll until pid is no longer running, returning True on stop without rechecking."""
+    for _ in range(attempts):
+        if not _is_running(pid):
+            return True
+        time.sleep(interval)
+    return False
 
 
 def _stop_process(pid):
@@ -254,6 +264,120 @@ def _stop_process(pid):
         os.kill(pid, signal.SIGKILL)
     except ProcessLookupError:
         pass
+
+
+class IsRunningTests(unittest.TestCase):
+    """_is_running: handles /proc/<pid>/stat states and procfs reap races."""
+
+    def test_IsRunning_ProcessLookupErrorDuringProcRead_ReportsProcessStopped(self):
+        # Arrange
+        pid = 12345
+        expected_running = False
+        error = ProcessLookupError(errno.ESRCH, "No such process")
+
+        # Act
+        with mock.patch.object(Path, "read_text", side_effect=error):
+            actual_running = _is_running(pid)
+
+        # Assert
+        self.assertIs(actual_running, expected_running)
+
+    def test_IsRunning_DeadOrZombieProcState_ReportsProcessStopped(self):
+        # Arrange
+        pid = 123
+        expected_running = False
+        stat_lines = (
+            "123 (sleep) Z 1 123 123 0 -1 4194304 0 0 0 0 0 0 0 0 20 0 1 0 1 0 0",
+            "123 (sleep (1)) X 1 123 123 0 -1 4194304 0 0 0 0 0 0 0 0 20 0 1 0 1 0 0",
+            "123 (sleep (1)) x 1 123 123 0 -1 4194304 0 0 0 0 0 0 0 0 20 0 1 0 1 0 0",
+        )
+        for stat_line in stat_lines:
+            with self.subTest(stat_line=stat_line):
+                # Act
+                with mock.patch.object(Path, "read_text", return_value=stat_line):
+                    actual_running = _is_running(pid)
+
+                # Assert
+                self.assertIs(actual_running, expected_running)
+
+    def test_IsRunning_FileNotFoundError_ReportsProcessStopped(self):
+        # Arrange
+        pid = 12345
+        expected_running = False
+
+        # Act
+        with mock.patch.object(Path, "read_text", side_effect=FileNotFoundError):
+            actual_running = _is_running(pid)
+
+        # Assert
+        self.assertIs(actual_running, expected_running)
+
+    def test_IsRunning_RunningStateAndNonMissingOsError_ReportsProcessRunning(self):
+        # Arrange
+        pid = 123
+        expected_running = True
+        outcomes = (
+            "123 (sleep) S 1 123 123 0 -1 4194304 0 0 0 0 0 0 0 0 20 0 1 0 1 0 0",
+            "123 (sleep (1)) R 1 123 123 0 -1 4194304 0 0 0 0 0 0 0 0 20 0 1 0 1 0 0",
+            PermissionError(errno.EACCES, "Permission denied"),
+        )
+        for outcome in outcomes:
+            with self.subTest(outcome=outcome):
+                patch_kwargs = (
+                    {"side_effect": outcome}
+                    if isinstance(outcome, BaseException)
+                    else {"return_value": outcome}
+                )
+
+                # Act
+                with mock.patch.object(Path, "read_text", **patch_kwargs):
+                    actual_running = _is_running(pid)
+
+                # Assert
+                self.assertIs(actual_running, expected_running)
+
+
+class WaitUntilStoppedTests(unittest.TestCase):
+    """_wait_until_stopped: stops polling immediately once _is_running returns False."""
+
+    def test_WaitUntilStopped_ProcReapRaceAfterZombie_StopsWithoutRechecking(self):
+        # Arrange
+        pid = 12345
+        expected_stopped = True
+        expected_call_count = 1
+        poll_sequence = [False, True]
+
+        # Act
+        with mock.patch(f"{__name__}._is_running", side_effect=poll_sequence) as is_running_mock, mock.patch.object(
+            time, "sleep"
+        ) as sleep_mock:
+            actual_stopped = _wait_until_stopped(pid, attempts=2, interval=0.1)
+
+        # Assert
+        self.assertIs(actual_stopped, expected_stopped)
+        self.assertEqual(is_running_mock.call_count, expected_call_count)
+        is_running_mock.assert_called_once_with(pid)
+        sleep_mock.assert_not_called()
+
+    def test_WaitUntilStopped_ProcessStaysRunning_ReportsStillRunningAfterAttempts(self):
+        # Arrange
+        pid = 12345
+        interval = 0.1
+        expected_stopped = False
+        expected_is_running_calls = [mock.call(pid), mock.call(pid)]
+        expected_sleep_calls = [mock.call(interval), mock.call(interval)]
+        poll_sequence = [True, True]
+
+        # Act
+        with mock.patch(f"{__name__}._is_running", side_effect=poll_sequence) as is_running_mock, mock.patch.object(
+            time, "sleep"
+        ) as sleep_mock:
+            actual_stopped = _wait_until_stopped(pid, attempts=2, interval=interval)
+
+        # Assert
+        self.assertIs(actual_stopped, expected_stopped)
+        self.assertEqual(is_running_mock.mock_calls, expected_is_running_calls)
+        self.assertEqual(sleep_mock.mock_calls, expected_sleep_calls)
 
 
 class RunFeatureTests(unittest.TestCase):
@@ -367,11 +491,7 @@ class RunFeatureTests(unittest.TestCase):
         self.assertFalse(run.passed)
         pid = int(self._read_in_cwd("child.pid"))
         self.addCleanup(_stop_process, pid)
-        for _ in range(50):
-            if not _is_running(pid):
-                break
-            time.sleep(0.1)
-        self.assertFalse(_is_running(pid), "the command's child is still running after the timeout")
+        self.assertTrue(_wait_until_stopped(pid), "the command's child is still running after the timeout")
 
     def test_timeout_returns_promptly_when_the_group_is_killed(self):
         setting = Setting("sleep 30 & echo $! > child.pid; wait")
@@ -382,11 +502,7 @@ class RunFeatureTests(unittest.TestCase):
         self.addCleanup(_stop_process, pid)
         self.assertFalse(run.passed)
         self.assertLess(elapsed, 10, "the timeout waited for the command's child to exit on its own")
-        for _ in range(50):
-            if not _is_running(pid):
-                break
-            time.sleep(0.1)
-        self.assertFalse(_is_running(pid), "the command's child is still running after the timeout")
+        self.assertTrue(_wait_until_stopped(pid), "the command's child is still running after the timeout")
 
     def test_timeout_returns_promptly_when_a_child_leaves_the_process_group(self):
         setting = Setting("setsid sleep 8 & echo $! > child.pid; wait")

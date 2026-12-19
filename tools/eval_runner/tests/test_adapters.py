@@ -3196,6 +3196,459 @@ class TestParseOpenCodeStream(unittest.TestCase):
         self.assertEqual(trace_text, expected_trace_text)
 
 
+class TestOpenCodeEnvAndGitExclude(_AdapterFixtureMixin, unittest.TestCase):
+    """Verify generalized git-exclude, OpenCode XDG env, and config path resolution."""
+
+    def test_ExcludePathsFromGit_NewGitRepoAndEntries_WritesUniqueNonEmptyLines(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        workspace_dir = root / "workspace"
+        (workspace_dir / ".git").mkdir(parents=True)
+        entries = ("", "   ", ".opencode/", "opencode.json", ".opencode/")
+        expected_exclude_text = ".opencode/\nopencode.json\n"
+
+        # Act
+        adapters_mod._exclude_paths_from_git(workspace_dir, entries)
+        actual_text = (workspace_dir / ".git" / "info" / "exclude").read_text(
+            encoding="utf-8"
+        )
+
+        # Assert
+        self.assertEqual(actual_text, expected_exclude_text)
+
+    def test_ExcludePathsFromGit_ExistingContentWithoutTrailingNewline_PreservesAndDeduplicates(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        workspace_dir = root / "workspace"
+        info_dir = workspace_dir / ".git" / "info"
+        info_dir.mkdir(parents=True)
+        exclude_path = info_dir / "exclude"
+        exclude_path.write_text("*.tmp\n.opencode/", encoding="utf-8")
+        expected_exclude_text = "*.tmp\n.opencode/\nopencode.json\n"
+
+        # Act
+        adapters_mod._exclude_paths_from_git(
+            workspace_dir, (".opencode/", "opencode.json")
+        )
+        adapters_mod._exclude_paths_from_git(workspace_dir, ("opencode.json",))
+        actual_text = exclude_path.read_text(encoding="utf-8")
+
+        # Assert
+        self.assertEqual(actual_text, expected_exclude_text)
+
+    def test_ExcludePathsFromGit_MissingOrNonDirGit_NoOpWithoutCreatingFiles(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        no_git_workspace = root / "no-git"
+        no_git_workspace.mkdir()
+        file_git_workspace = root / "file-git"
+        file_git_workspace.mkdir()
+        (file_git_workspace / ".git").write_text("gitdir: ../elsewhere\n", encoding="utf-8")
+        expected_no_git_exists = False
+        expected_file_git_is_file = True
+
+        # Act
+        adapters_mod._exclude_paths_from_git(no_git_workspace, (".opencode/",))
+        adapters_mod._exclude_paths_from_git(file_git_workspace, (".opencode/",))
+
+        # Assert
+        self.assertEqual((no_git_workspace / ".git").exists(), expected_no_git_exists)
+        self.assertEqual(
+            (file_git_workspace / ".git").is_file(), expected_file_git_is_file
+        )
+
+    def test_ExcludeAgentsFromGit_GitRepo_ExcludesAgentsDirWithoutDuplicates(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        workspace_dir = root / "workspace"
+        (workspace_dir / ".git").mkdir(parents=True)
+        expected_exclude_text = ".agents/\n"
+
+        # Act
+        adapters_mod._exclude_agents_from_git(workspace_dir)
+        adapters_mod._exclude_agents_from_git(workspace_dir)
+        actual_text = (workspace_dir / ".git" / "info" / "exclude").read_text(
+            encoding="utf-8"
+        )
+
+        # Assert
+        self.assertEqual(actual_text, expected_exclude_text)
+
+    def test_OpencodeStripEnvVars_ModuleConstant_ContainsExpectedKeys(self) -> None:
+        # Arrange
+        expected_vars = (
+            "OPENCODE_CONFIG",
+            "OPENCODE_CONFIG_DIR",
+            "OPENCODE_CONFIG_CONTENT",
+        )
+
+        # Act
+        actual_vars = adapters_mod._OPENCODE_STRIP_ENV_VARS
+
+        # Assert
+        self.assertEqual(actual_vars, expected_vars)
+
+    def test_BuildOpenCodeXdgEnv_HomeDir_CreatesDirsAndReturnsAllFiveKeys(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        home_dir = root / "home"
+        expected_xdg_root = home_dir / ".xdg"
+        expected_env = {
+            "XDG_CONFIG_HOME": str(expected_xdg_root / "config"),
+            "XDG_DATA_HOME": str(expected_xdg_root / "data"),
+            "XDG_STATE_HOME": str(expected_xdg_root / "state"),
+            "XDG_CACHE_HOME": str(expected_xdg_root / "cache"),
+            "STS_STATE_DIR": str(expected_xdg_root / "sts-state"),
+        }
+
+        # Act
+        actual_env = adapters_mod._build_opencode_xdg_env(home_dir)
+
+        # Assert
+        self.assertEqual(actual_env, expected_env)
+        for key, dir_str in actual_env.items():
+            with self.subTest(key=key):
+                self.assertTrue(Path(dir_str).is_dir())
+
+    def test_ResolveOpenCodeConfigPath_ValidExplicitFile_ReturnsPath(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        config_file = root / "opencode.json"
+        config_file.write_text('{"model": "test"}\n', encoding="utf-8")
+        expected_path = config_file
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+            actual = adapters_mod._resolve_opencode_config_path(f" {config_file} ")
+
+        # Assert
+        self.assertEqual(actual, expected_path)
+
+    def test_ResolveOpenCodeConfigPath_EmptyOrWhitespaceExplicitPath_RaisesWithoutEnvFallback(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        env_config = root / "env-opencode.json"
+        env_config.write_text("{}\n", encoding="utf-8")
+        expected_error_fragment = "empty path"
+
+        # Act & Assert
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": str(env_config)}):
+            for raw_value in ("", "   "):
+                with self.subTest(raw_value=raw_value):
+                    with self.assertRaises(AdapterError) as ctx:
+                        adapters_mod._resolve_opencode_config_path(raw_value)
+                    self.assertIn(expected_error_fragment, str(ctx.exception))
+
+    def test_ResolveOpenCodeConfigPath_MissingOrDirectoryExplicitPath_RaisesAdapterError(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        missing_file = root / "missing.json"
+        directory_path = root / "dir-not-file"
+        directory_path.mkdir()
+
+        # Act & Assert
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+            for candidate in (missing_file, directory_path):
+                with self.subTest(candidate=str(candidate)):
+                    with self.assertRaises(AdapterError) as ctx:
+                        adapters_mod._resolve_opencode_config_path(str(candidate))
+                    self.assertIn(str(candidate), str(ctx.exception))
+
+    def test_ResolveOpenCodeConfigPath_NoneWithUnsetOrBlankEnv_ReturnsNone(self) -> None:
+        # Arrange
+        expected_result = None
+
+        # Act & Assert
+        for env_overrides in ({}, {"EVAL_OPENCODE_CONFIG": "   "}):
+            with self.subTest(env_overrides=env_overrides):
+                env = dict(os.environ)
+                env.pop("EVAL_OPENCODE_CONFIG", None)
+                env.update(env_overrides)
+                with mock.patch.dict(os.environ, env, clear=True):
+                    actual = adapters_mod._resolve_opencode_config_path(None)
+                self.assertEqual(actual, expected_result)
+
+    def test_ResolveOpenCodeConfigPath_NoneWithValidEnvFallback_ReturnsPath(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        env_config = root / "env-opencode.json"
+        env_config.write_text('{"provider": "test"}\n', encoding="utf-8")
+        expected_path = env_config
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": f" {env_config} "}):
+            actual = adapters_mod._resolve_opencode_config_path(None)
+
+        # Assert
+        self.assertEqual(actual, expected_path)
+
+    def test_ResolveOpenCodeConfigPath_NoneWithMissingOrDirectoryEnvFallback_RaisesAdapterError(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        missing_file = root / "missing-env.json"
+        directory_path = root / "dir-env"
+        directory_path.mkdir()
+
+        # Act & Assert
+        for candidate in (missing_file, directory_path):
+            with self.subTest(candidate=str(candidate)):
+                with mock.patch.dict(
+                    os.environ, {"EVAL_OPENCODE_CONFIG": str(candidate)}
+                ):
+                    with self.assertRaises(AdapterError) as ctx:
+                        adapters_mod._resolve_opencode_config_path(None)
+                    self.assertIn(str(candidate), str(ctx.exception))
+
+
+class TestStageOpenCodeWorkspace(_AdapterFixtureMixin, unittest.TestCase):
+    """Verify _stage_opencode_workspace plugin and config staging across arms."""
+
+    def _make_opencode_repo(self, root: Path, *, with_plugin: bool = True) -> Path:
+        repo_root = self._make_repo_root(root)
+        if with_plugin:
+            plugin_dir = repo_root / "opencode"
+            plugin_dir.mkdir(parents=True, exist_ok=True)
+            (plugin_dir / "plugin.ts").write_text(
+                "export default async () => ({})\n", encoding="utf-8"
+            )
+        return repo_root
+
+    def test_StageOpenCodeWorkspace_InvalidArm_RaisesAdapterError(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root)
+        workspace_dir = root / "workspace"
+        workspace_dir.mkdir()
+        invalid_arm = "baseline"
+
+        # Act & Assert
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+            with self.assertRaises(AdapterError):
+                adapters_mod._stage_opencode_workspace(
+                    workspace_dir, repo_root, invalid_arm
+                )
+
+    def test_StageOpenCodeWorkspace_WithArmValidPlugin_WritesWrapperAndExcludesOpencodeDir(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root, with_plugin=True)
+        workspace_dir = root / "workspace"
+        (workspace_dir / ".git").mkdir(parents=True)
+        plugin_src = repo_root / "opencode" / "plugin.ts"
+        expected_wrapper = (
+            f"import plugin from {json.dumps(str(plugin_src.resolve()))}\n\n"
+            "export default plugin\n"
+        )
+        expected_exclude_line = ".opencode/"
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+            adapters_mod._stage_opencode_workspace(workspace_dir, repo_root, "with")
+
+        plugin_dst = workspace_dir / ".opencode" / "plugins" / "story-to-ship.ts"
+        exclude_lines = (
+            (workspace_dir / ".git" / "info" / "exclude")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        )
+
+        # Assert
+        self.assertEqual(plugin_dst.read_text(encoding="utf-8"), expected_wrapper)
+        self.assertIn(expected_exclude_line, exclude_lines)
+
+    def test_StageOpenCodeWorkspace_WithArmMissingPluginEntry_RaisesAdapterError(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root, with_plugin=False)
+        workspace_dir = root / "workspace"
+        workspace_dir.mkdir()
+        expected_missing_path = str(repo_root / "opencode" / "plugin.ts")
+
+        # Act & Assert
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+            with self.assertRaises(AdapterError) as ctx:
+                adapters_mod._stage_opencode_workspace(workspace_dir, repo_root, "with")
+        self.assertIn(expected_missing_path, str(ctx.exception))
+
+    def test_StageOpenCodeWorkspace_WithoutArm_RemovesPreExistingPluginFileAndSymlink(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root, with_plugin=True)
+        workspace_file = root / "ws-file"
+        plugin_file = workspace_file / ".opencode" / "plugins" / "story-to-ship.ts"
+        plugin_file.parent.mkdir(parents=True)
+        plugin_file.write_text("export default {}\n", encoding="utf-8")
+
+        workspace_symlink = root / "ws-symlink"
+        plugin_symlink = workspace_symlink / ".opencode" / "plugins" / "story-to-ship.ts"
+        plugin_symlink.parent.mkdir(parents=True)
+        plugin_symlink.symlink_to(root / "dangling-target.ts")
+        expected_exists = False
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+            adapters_mod._stage_opencode_workspace(workspace_file, repo_root, "without")
+            adapters_mod._stage_opencode_workspace(
+                workspace_symlink, repo_root, "without"
+            )
+
+        # Assert
+        self.assertEqual(plugin_file.exists(), expected_exists)
+        self.assertEqual(plugin_symlink.exists(), expected_exists)
+        self.assertEqual(plugin_symlink.is_symlink(), expected_exists)
+
+    def test_StageOpenCodeWorkspace_ValidOpencodeConfig_CopiesAndExcludesAcrossBothArms(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root, with_plugin=True)
+        config_src = root / "shared-opencode.json"
+        expected_config_text = '{"model": "opencode/test-model"}\n'
+        config_src.write_text(expected_config_text, encoding="utf-8")
+        expected_exclude_by_arm = {
+            "with": [".opencode/", "opencode.json"],
+            "without": ["opencode.json"],
+        }
+
+        # Act & Assert
+        for arm, expected_exclude_lines in expected_exclude_by_arm.items():
+            with self.subTest(arm=arm):
+                workspace_dir = root / f"ws-{arm}"
+                (workspace_dir / ".git").mkdir(parents=True)
+                with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+                    adapters_mod._stage_opencode_workspace(
+                        workspace_dir,
+                        repo_root,
+                        arm,
+                        opencode_config=str(config_src),
+                    )
+                staged_config = workspace_dir / "opencode.json"
+                exclude_lines = (
+                    (workspace_dir / ".git" / "info" / "exclude")
+                    .read_text(encoding="utf-8")
+                    .splitlines()
+                )
+                self.assertEqual(
+                    staged_config.read_text(encoding="utf-8"), expected_config_text
+                )
+                self.assertEqual(exclude_lines, expected_exclude_lines)
+
+    def test_StageOpenCodeWorkspace_PreExistingWorkspaceConfig_UpdatesWithoutGitExclude(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root, with_plugin=True)
+        workspace_dir = root / "workspace"
+        (workspace_dir / ".git").mkdir(parents=True)
+        workspace_config = workspace_dir / "opencode.json"
+        workspace_config.write_text('{"old": true}\n', encoding="utf-8")
+        config_src = root / "new-opencode.json"
+        expected_config_text = '{"new": true}\n'
+        config_src.write_text(expected_config_text, encoding="utf-8")
+        expected_exclude_exists = False
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+            adapters_mod._stage_opencode_workspace(
+                workspace_dir,
+                repo_root,
+                "without",
+                opencode_config=str(config_src),
+            )
+
+        # Assert
+        self.assertEqual(
+            workspace_config.read_text(encoding="utf-8"), expected_config_text
+        )
+        self.assertEqual(
+            (workspace_dir / ".git" / "info" / "exclude").exists(),
+            expected_exclude_exists,
+        )
+
+    def test_StageOpenCodeWorkspace_ConfigSourceEqualsWorkspaceDest_AvoidsSameFileError(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root, with_plugin=True)
+        workspace_dir = root / "workspace"
+        (workspace_dir / ".git").mkdir(parents=True)
+        workspace_config = workspace_dir / "opencode.json"
+        expected_config_text = '{"in_place": true}\n'
+        workspace_config.write_text(expected_config_text, encoding="utf-8")
+        expected_exclude_exists = False
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": ""}):
+            adapters_mod._stage_opencode_workspace(
+                workspace_dir,
+                repo_root,
+                "without",
+                opencode_config=str(workspace_config),
+            )
+
+        # Assert
+        self.assertEqual(
+            workspace_config.read_text(encoding="utf-8"), expected_config_text
+        )
+        self.assertEqual(
+            (workspace_dir / ".git" / "info" / "exclude").exists(),
+            expected_exclude_exists,
+        )
+
+    def test_StageOpenCodeWorkspace_EnvFallbackConfig_StagesConfigWhenExplicitIsNone(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        repo_root = self._make_opencode_repo(root, with_plugin=True)
+        workspace_dir = root / "workspace"
+        (workspace_dir / ".git").mkdir(parents=True)
+        env_config = root / "env-opencode.json"
+        expected_config_text = '{"from_env": true}\n'
+        env_config.write_text(expected_config_text, encoding="utf-8")
+        expected_exclude_lines = [".opencode/", "opencode.json"]
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_OPENCODE_CONFIG": str(env_config)}):
+            adapters_mod._stage_opencode_workspace(workspace_dir, repo_root, "with")
+
+        actual_config_text = (workspace_dir / "opencode.json").read_text(
+            encoding="utf-8"
+        )
+        actual_exclude_lines = (
+            (workspace_dir / ".git" / "info" / "exclude")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        )
+
+        # Assert
+        self.assertEqual(actual_config_text, expected_config_text)
+        self.assertEqual(actual_exclude_lines, expected_exclude_lines)
+
+
 class TestRateLimitDetection(unittest.TestCase):
     """Verify upstream rate-limit detection on raw harness output."""
 

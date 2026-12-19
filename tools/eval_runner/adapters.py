@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
@@ -30,6 +30,11 @@ from .contracts import (
 from .scaffold import StagedWorkspace, capture_snapshot
 
 _VALID_ARMS: tuple[str, ...] = ("with", "without")
+_OPENCODE_STRIP_ENV_VARS: tuple[str, ...] = (
+    "OPENCODE_CONFIG",
+    "OPENCODE_CONFIG_DIR",
+    "OPENCODE_CONFIG_CONTENT",
+)
 _SKILL_MD_PATH_RE = re.compile(r"(?:^|[/\\])skills[/\\]([^/\\]+)[/\\]SKILL\.md$")
 _EDIT_KEY_ORDER: tuple[str, ...] = ("file_path", "old_string", "new_string")
 _MAX_SNAPSHOT_FILE_BYTES = 262144
@@ -806,8 +811,8 @@ def _execute_harness(
     )
 
 
-def _exclude_agents_from_git(workspace_dir: Path) -> None:
-    """Ensure .agents/ is listed in .git/info/exclude when workspace_dir is a git repo."""
+def _exclude_paths_from_git(workspace_dir: Path, entries: Sequence[str]) -> None:
+    """Ensure each non-empty entry is listed in .git/info/exclude for a git repo."""
     git_dir = workspace_dir / ".git"
     if not git_dir.is_dir():
         return
@@ -815,9 +820,88 @@ def _exclude_agents_from_git(workspace_dir: Path) -> None:
     info_dir.mkdir(parents=True, exist_ok=True)
     exclude_path = info_dir / "exclude"
     existing = exclude_path.read_text(encoding="utf-8") if exclude_path.is_file() else ""
-    if ".agents/" not in existing.splitlines():
-        prefix = "" if not existing or existing.endswith("\n") else "\n"
-        exclude_path.write_text(f"{existing}{prefix}.agents/\n", encoding="utf-8")
+    existing_lines = existing.splitlines()
+    to_add: list[str] = []
+    for entry in entries:
+        if not entry or not entry.strip():
+            continue
+        if entry not in existing_lines and entry not in to_add:
+            to_add.append(entry)
+    if not to_add:
+        return
+    prefix = "" if not existing or existing.endswith("\n") else "\n"
+    joined = "\n".join(to_add)
+    exclude_path.write_text(f"{existing}{prefix}{joined}\n", encoding="utf-8")
+
+
+def _exclude_agents_from_git(workspace_dir: Path) -> None:
+    """Ensure .agents/ is listed in .git/info/exclude when workspace_dir is a git repo."""
+    _exclude_paths_from_git(workspace_dir, (".agents/",))
+
+
+def _build_opencode_xdg_env(home_dir: Path) -> dict[str, str]:
+    """Create isolated XDG and STS state directories under home_dir/.xdg."""
+    xdg_root = Path(home_dir) / ".xdg"
+    env_dirs = {
+        "XDG_CONFIG_HOME": xdg_root / "config",
+        "XDG_DATA_HOME": xdg_root / "data",
+        "XDG_STATE_HOME": xdg_root / "state",
+        "XDG_CACHE_HOME": xdg_root / "cache",
+        "STS_STATE_DIR": xdg_root / "sts-state",
+    }
+    for directory in env_dirs.values():
+        directory.mkdir(parents=True, exist_ok=True)
+    return {key: str(directory) for key, directory in env_dirs.items()}
+
+
+def _resolve_opencode_config_path(opencode_config: str | None) -> Path | None:
+    """Resolve an explicit opencode config file path or fall back to EVAL_OPENCODE_CONFIG."""
+    if opencode_config is not None:
+        raw_path = opencode_config.strip()
+        if not raw_path:
+            raise AdapterError("missing opencode config file: empty path")
+    else:
+        raw_path = os.environ.get("EVAL_OPENCODE_CONFIG", "").strip()
+        if not raw_path:
+            return None
+
+    candidate = Path(raw_path)
+    if not candidate.is_file():
+        raise AdapterError(f"missing opencode config file: {raw_path}")
+    return candidate
+
+
+def _stage_opencode_workspace(
+    workspace_dir: Path,
+    repo_root: Path,
+    arm: str,
+    opencode_config: str | None = None,
+) -> None:
+    """Stage OpenCode plugin wrapper and optional opencode.json config for an arm."""
+    _validate_arm(arm)
+    plugin_dst = workspace_dir / ".opencode" / "plugins" / "story-to-ship.ts"
+    if arm == "with":
+        plugin_src = Path(repo_root) / "opencode" / "plugin.ts"
+        if not plugin_src.is_file():
+            raise AdapterError(f"missing opencode plugin entry point: {plugin_src}")
+        plugin_dst.parent.mkdir(parents=True, exist_ok=True)
+        plugin_dst.write_text(
+            f"import plugin from {json.dumps(str(plugin_src.resolve()))}\n\nexport default plugin\n",
+            encoding="utf-8",
+        )
+        _exclude_paths_from_git(workspace_dir, (".opencode/",))
+    else:
+        if plugin_dst.exists() or plugin_dst.is_symlink():
+            plugin_dst.unlink()
+
+    config_src = _resolve_opencode_config_path(opencode_config)
+    if config_src is not None:
+        config_dst = workspace_dir / "opencode.json"
+        existed_before = config_dst.exists()
+        if config_src.resolve() != config_dst.resolve():
+            shutil.copy2(config_src, config_dst)
+        if not existed_before:
+            _exclude_paths_from_git(workspace_dir, ("opencode.json",))
 
 
 def _build_agy_hooks_config(dispatch_path: Path) -> dict[str, Any]:

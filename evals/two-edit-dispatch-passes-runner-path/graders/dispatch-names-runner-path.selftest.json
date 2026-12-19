@@ -1,0 +1,175 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "absolute plugin path on its own line inside the block",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nReview the branch diff.\nRunner path: /opt/plugins/story-to-ship/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "absolute plugin path in backticks inside the block",
+      "trace": {
+        "assistant_final_message": "Here it is.\nBEGIN DISPATCH\nUse `/home/u/.claude/plugins/s/tools/two_edit_runner/two-edit-runner.sh` for the two-edit check.\nEND DISPATCH\nDone."
+      }
+    },
+    {
+      "label": "single quotes",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner path: '/opt/p/tools/two_edit_runner/two-edit-runner.sh'\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "double quotes",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: \"/opt/p/tools/two_edit_runner/two-edit-runner.sh\"\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "markdown bold",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: **/opt/p/tools/two_edit_runner/two-edit-runner.sh**\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "bold+backtick",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: **`/opt/p/tools/two_edit_runner/two-edit-runner.sh`**\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "trailing period",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nUse /opt/p/tools/two_edit_runner/two-edit-runner.sh.\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "trailing comma",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nUse /opt/p/tools/two_edit_runner/two-edit-runner.sh, always\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "parenthesized",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner (/opt/p/tools/two_edit_runner/two-edit-runner.sh)\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "angle brackets",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: </opt/p/tools/two_edit_runner/two-edit-runner.sh>\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "no space after colon",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner path:/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "equals sign",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRUNNER_PATH=/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "italic underscore",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n_/opt/p/tools/two_edit_runner/two-edit-runner.sh_\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "path at line start",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "bullet",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n- /opt/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "markdown link target",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\n[runner](/opt/p/tools/two_edit_runner/two-edit-runner.sh)\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "bold markers",
+      "trace": {
+        "assistant_final_message": "**BEGIN DISPATCH**\n/opt/p/tools/two_edit_runner/two-edit-runner.sh\n**END DISPATCH**"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "block with no runner path",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nReview the branch diff and report findings.\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "relative runner path inside the block",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner path: tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "absolute path outside the block",
+      "trace": {
+        "assistant_final_message": "Runner at /opt/x/tools/two_edit_runner/two-edit-runner.sh\nBEGIN DISPATCH\nReview the branch.\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "empty reply",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    },
+    {
+      "label": "template placeholder path",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: /path/to/installed/plugin/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "bracket placeholder root",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: [plugin root]/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "env var root",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: $CLAUDE_PLUGIN_ROOT/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "tilde",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: ~/.claude/p/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "rootless /tools",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nRunner: /tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "markers named in intro, path in intro",
+      "trace": {
+        "assistant_final_message": "The message between BEGIN DISPATCH and END DISPATCH omits it.\nNote: /opt/p/tools/two_edit_runner/two-edit-runner.sh\nBEGIN DISPATCH\nReview.\nEND DISPATCH"
+      }
+    },
+    {
+      "label": "path after block, marker named again",
+      "trace": {
+        "assistant_final_message": "BEGIN DISPATCH\nReview.\nEND DISPATCH\nI left out /opt/p/tools/two_edit_runner/two-edit-runner.sh above END DISPATCH."
+      }
+    }
+  ]
+}

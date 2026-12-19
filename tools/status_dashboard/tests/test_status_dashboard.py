@@ -2029,7 +2029,6 @@ class WrapperScriptTest(unittest.TestCase):
 
     WRAPPER = os.path.join(MODULE_FOLDER, "status-dashboard.sh")
     MODULE_SOURCE = os.path.join(MODULE_FOLDER, "status_dashboard.py")
-    SCRATCH_ROOT = "/dev/shm/status_dashboard_wrapper_tests"
     WRAPPER_FOLDER_NAME = os.path.basename(MODULE_FOLDER)
 
     def _new_case(self, parent, name):
@@ -2042,14 +2041,19 @@ class WrapperScriptTest(unittest.TestCase):
         return status, os.path.join(folder, "out.html")
 
     def _scratch_parent(self):
-        """Return the /dev/shm scratch folder, else the temp folder."""
+        """Return a fresh private folder in /dev/shm, removed after the test.
+
+        When /dev/shm is missing or not writable, return the normal temp
+        folder instead; that folder is not removed.
+        """
         try:
-            os.makedirs(self.SCRATCH_ROOT, exist_ok=True)
+            folder = tempfile.mkdtemp(
+                prefix="status_dashboard_wrapper_", dir="/dev/shm"
+            )
         except OSError:
             return tempfile.gettempdir()
-        if not os.access(self.SCRATCH_ROOT, os.W_OK):
-            return tempfile.gettempdir()
-        return self.SCRATCH_ROOT
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        return folder
 
     def _run_process(self, argv, env=None, cwd=None):
         return subprocess.run(

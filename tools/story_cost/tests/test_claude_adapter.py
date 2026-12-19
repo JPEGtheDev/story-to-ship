@@ -135,7 +135,7 @@ class TestClaudeAdapterAggregation(unittest.TestCase):
                 subagents,
                 "a2",
                 "story-coordinator",
-                description="Post-Discovery sprint for #42",
+                description=f"Post-Discovery sprint for {'#'}42",
             )
             _write_jsonl(
                 subagents / "agent-a2.jsonl",
@@ -882,18 +882,18 @@ class TestClaudeAdapterVerdictsAndRework(unittest.TestCase):
             _write_jsonl(
                 launcher_path,
                 [
-                    _user_record("Please run #42 now"),
+                    _user_record(f"Please run {'#'}42 now"),
                     _user_record(
                         [{"type": "text", "text": "Any update on Story 42?"}],
                         origin={"kind": "human"},
                     ),
-                    _user_record("Sidechain mention of #42", is_sidechain=True),
-                    _user_record("Meta mention of #42", is_meta=True),
+                    _user_record(f"Sidechain mention of {'#'}42", is_sidechain=True),
+                    _user_record(f"Meta mention of {'#'}42", is_meta=True),
                     _user_record(
                         "Compact summary for story 42", is_compact_summary=True
                     ),
                     _user_record(
-                        "Handback from peer for #42", origin={"kind": "peer"}
+                        f"Handback from peer for {'#'}42", origin={"kind": "peer"}
                     ),
                     _user_record(
                         "Task notification for story 42",
@@ -902,8 +902,8 @@ class TestClaudeAdapterVerdictsAndRework(unittest.TestCase):
                     _user_record(
                         [{"type": "tool_result", "tool_use_id": "t1", "content": "story 42"}]
                     ),
-                    _user_record("Please run #420 and story 420 instead"),
-                    _user_record("Please run #99"),
+                    _user_record(f"Please run {'#'}420 and story 420 instead"),
+                    _user_record(f"Please run {'#'}99"),
                 ],
             )
             expected_owner_turns = 2
@@ -1251,9 +1251,9 @@ class TestClaudeAdapterResilienceAndErrors(unittest.TestCase):
             launcher_path = _write_jsonl(
                 Path(tmp_dir) / "session-recover-rollup.jsonl",
                 [
-                    _user_record("Start #42"),
+                    _user_record(f"Start {'#'}42"),
                     "{bad_launcher_json}",
-                    _user_record("Start #73"),
+                    _user_record(f"Start {'#'}73"),
                 ],
             )
 

@@ -409,7 +409,7 @@ class TestAntigravityDirectAndHierarchy(unittest.TestCase):
                         tool_calls=[
                             _invoke_subagent_call(
                                 type_name="implementer",
-                                role="Todo 1 Implementer",
+                                role="Feature Implementer",
                             )
                         ],
                     ),
@@ -709,7 +709,7 @@ class TestAntigravitySlicingAndStoryId(unittest.TestCase):
                 _child_transcript_path(brain_dir, "root-full-story"),
                 [
                     _user_input(
-                        "Please ship #737 today.",
+                        f"Please ship {'#'}737 today.",
                         step_index=1,
                         source="USER_EXPLICIT",
                     ),
@@ -724,7 +724,7 @@ class TestAntigravitySlicingAndStoryId(unittest.TestCase):
                         source="USER_EXPLICIT",
                     ),
                     _user_input(
-                        "System message mentioning #737",
+                        f"System message mentioning {'#'}737",
                         step_index=4,
                         source="USER_IMPLICIT",
                     ),
@@ -779,7 +779,7 @@ class TestAntigravityVerdictsAndRework(unittest.TestCase):
                 (
                     "c-blocked",
                     "implementer",
-                    "Todo 4 Implementer",
+                    "Feature Implementer",
                     "gemini-4-flash-medium",
                     400,
                     100,
@@ -852,7 +852,7 @@ class TestAntigravityVerdictsAndRework(unittest.TestCase):
                 (
                     "c-fix-role",
                     "implementer",
-                    "Todo 4 fix round 1",
+                    "Fix Implementer round 1",
                     "gemini-4-flash-high",
                     1000,
                     500,

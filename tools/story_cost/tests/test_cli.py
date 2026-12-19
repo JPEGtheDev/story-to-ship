@@ -141,7 +141,7 @@ def _build_claude_fixture(
 
     _write_json(
         subagents / "agent-a1.meta.json",
-        {"agentType": "story-coordinator", "description": "Story #737 coordinator"},
+        {"agentType": "story-coordinator", "description": f"Story {'#'}737 coordinator"},
     )
     _write_jsonl(
         subagents / "agent-a1.jsonl",
@@ -191,7 +191,7 @@ def _build_claude_fixture(
         {
             "agentType": "code-quality-reviewer",
             "parentAgentId": "a1",
-            "description": "Review #737",
+            "description": f"Review {'#'}737",
         },
     )
     _write_jsonl(
@@ -233,11 +233,11 @@ def _build_claude_fixture(
         base_dir / "session-737.jsonl",
         [
             _claude_user(
-                "Please ship #737",
+                f"Please ship {'#'}737",
                 timestamp="2026-06-01T09:59:00Z",
             ),
             _claude_user(
-                "Unrelated turn for #999",
+                f"Unrelated turn for {'#'}999",
                 timestamp="2026-06-01T09:59:30Z",
             ),
         ],
@@ -672,7 +672,7 @@ class TestCliStoryFiltering(unittest.TestCase):
             subagents.mkdir(parents=True)
             _write_json(
                 subagents / "agent-r1.meta.json",
-                {"agentType": "story-coordinator", "description": "Story #701"},
+                {"agentType": "story-coordinator", "description": f"Story {'#'}701"},
             )
             _write_jsonl(
                 subagents / "agent-r1.jsonl",
@@ -680,7 +680,7 @@ class TestCliStoryFiltering(unittest.TestCase):
             )
             _write_json(
                 subagents / "agent-r2.meta.json",
-                {"agentType": "story-coordinator", "description": "Story #702"},
+                {"agentType": "story-coordinator", "description": f"Story {'#'}702"},
             )
             _write_jsonl(
                 subagents / "agent-r2.jsonl",

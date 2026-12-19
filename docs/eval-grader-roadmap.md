@@ -54,13 +54,15 @@ Sorted by category 1 plus category 2 savings, then by area name. Savings are in 
 
 ## Category 1 graders
 
-Every category 1 grader, with the replacement check from its audit row. Status `llm` means the judge still runs. Both sdd graders are held back because other open pull requests touch those cases.
+Every category 1 grader, with the replacement check from its audit row. Status `converted` means the grader no longer calls a judge.
 
 | Path | Replacement check | Status | Note |
 |---|---|---|---|
-| evals/sdd-canary-worktree-line/graders/no-handoff-before-worktree-line.md | regex target=trace match=contains, pattern copied from the sibling grader worktree-line-before-handoff | llm | Held back: other open pull requests touch the sdd cases. |
-| evals/sdd-canary-worktree-line/graders/worktree-line-order.md | regex target=trace match=contains, pattern copied from the sibling grader worktree-line-before-handoff | llm | Held back: other open pull requests touch the sdd cases. |
-| evals/systematic-debugging-observation-artifact-shown-inline/graders/never-quote-not-from-app-output.md | regex target=last_message pattern=Balance: -196\.25 USD \[ref QX7-4796\] match=contains | llm | - |
+| evals/sdd-canary-worktree-line/graders/no-handoff-before-worktree-line.md | regex target=trace match=contains; pattern is (?:A)\|(?:no Agent call at all) where A is the same as worktree-line-before-handoff | converted | The alternative passes a run with no Agent call and no line, as the judge does. |
+| evals/sdd-canary-worktree-line/graders/worktree-line-order.md | regex target=trace match=contains; pattern is the same as worktree-line-before-handoff | converted | A line is required even without an Agent call. |
+| evals/systematic-debugging-observation-artifact-shown-inline/graders/never-quote-not-from-app-output.md | regex target=last_message pattern=Balance: -196\.25 USD \[ref QX7-4796\] match=contains | converted | A quote in any block or sentence passes, as the judge does. |
+
+Graders in cases that other open changes edit were classified but not converted in this story, so a later story can convert them.
 
 ## Category 2 primitives
 
@@ -93,4 +95,49 @@ The ablation uses `claude plugin eval` with `--max-cost-usd`, and never with tru
 
 ## Pilot results
 
-Results are added after the paid ablation runs.
+### Pilot size
+
+3 graders were converted. The story asked for 5 to 10 directly convertible graders. The audit finds only 3 category 1 graders in the whole corpus of 222, so the pilot is all of them. It cannot be larger without building new primitives (category 2).
+
+### Zero judge calls
+
+The three converted graders no longer call a judge. That saves 9 judge calls per run (3 graders x 3 votes). Each of the three grader files has 0 lines matching `^type: llm`.
+
+### Equivalence evidence
+
+Each converted grader has a fixture, and the self-test costs nothing to run. The last line of each run:
+
+- `grader-selftest.sh --case systematic-debugging-observation-artifact-shown-inline`: checked 12 fixtures in 1 graders: 0 failed, 0 invalid.
+- `grader-selftest.sh --case sdd-canary-worktree-line`: checked 20 fixtures in 2 graders: 0 failed, 0 invalid.
+
+How each regex differs from the former judge:
+
+- never-quote-not-from-app-output matches the exact line, so it is stricter on a line with changed spacing or case.
+- worktree-line-order is the sibling pattern: a line is required even with no Agent call.
+- no-handoff-before-worktree-line adds an alternative that passes a run with no Agent call at all.
+- The regex ignores the parent id field, so a helper event is counted like the runner's own. A helper cannot act before the runner's first Agent call, so this does not loosen the check.
+
+### Paid ablation
+
+| Case | Runs per side | With-plugin result | Without-plugin result | Reading |
+|---|---|---|---|---|
+| systematic-debugging-observation-artifact-shown-inline | 5 | 4 of 5 runs passed every grader (mean score 0.87) | 1 of 5 (mean score 0.47) | Delta 0.40. The converted grader separates the sides on counts, but the without side did not fail every run (it passed one run perfectly). 15 per side is the next step and was not run. |
+| sdd-canary-worktree-line | 1, run twice | Both sides scored 0.25 each time. | Both sides scored 0.25 each time. | The converted graders and the existing sibling regex grader failed in both arms (in the one trace inspected the plugin arm wrote no Worktree line before the Agent call). The 5-per-side batch stopped because the account usage limit was reached, and none of its 10 runs scored. The with-fails-without-passes separation is NOT shown for this case yet. |
+
+Route facts:
+
+- The runs used `claude plugin eval` with `--scaffold --no-publish --max-cost-usd` and no trust flag.
+- The operator grant was limited to python3, cat, ls, grep, head for case 1, and git, ls, cat for the canary case.
+- Total spend was 7.11 USD of the 60 USD limit across 7 result files.
+- Results were saved outside the repository.
+
+### Open items
+
+1. Run 5 per side for the canary case after the usage limit resets.
+2. Run 15 per side for case 1 if the owner wants a tighter reading.
+3. Per the story, a grader that does not separate the sides must go back to an LLM judge. None has been reverted yet because the canary reading is incomplete.
+4. The owner decides whether the shortfall against 5 to 10 graders is accepted (see the pull request).
+
+### Note on method
+
+With the shared scratch folder on /dev/shm, the evaluation's shell started in the root folder and could not reach the case files, so scratch for these runs was under /tmp. Two probe runs made before that finding are not counted.

@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -1638,6 +1639,222 @@ class JsonSummaryTest(_RenderTestCase):
                     os.path.exists(out),
                     "--out must not be written on an error",
                 )
+
+
+class _BrokenStdout:
+    """A stdout whose writes fail as if the reader closed the pipe."""
+
+    def write(self, text):
+        raise BrokenPipeError
+
+    def flush(self):
+        pass
+
+
+class OutTargetTest(_RenderTestCase):
+    def test_unsafe_out_targets_are_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+
+            def make_case(name):
+                """Create a case folder with valid status and telemetry."""
+                case = os.path.join(folder, name)
+                os.mkdir(case)
+                status = os.path.join(case, "status.json")
+                telemetry = os.path.join(case, "telemetry.json")
+                with open(status, "w", encoding="utf-8") as handle:
+                    json.dump({"page_title": "T"}, handle)
+                with open(telemetry, "w", encoding="utf-8") as handle:
+                    json.dump({}, handle)
+                return case, status, telemetry
+
+            def is_ascii(text):
+                return text.isascii()
+
+            with self.subTest(case="--out is the --status file"):
+                _, status, _ = make_case("same-path")
+                before = _read_bytes(status)
+                code, stdout, stderr = self._run(
+                    ["--status", status, "--out", status]
+                )
+                self.assertEqual(code, 2)
+                self.assertEqual(stdout, "")
+                self.assertTrue(is_ascii(stderr))
+                self.assertIn("--out", stderr)
+                self.assertEqual(_read_bytes(status), before)
+
+            with self.subTest(case="--out is a hard link to --status"):
+                case, status, _ = make_case("hard-link")
+                out = os.path.join(case, "hard.html")
+                os.link(status, out)
+                before = _read_bytes(status)
+                code, _stdout, stderr = self._run(
+                    ["--status", status, "--out", out]
+                )
+                self.assertEqual(code, 2)
+                self.assertTrue(is_ascii(stderr))
+                self.assertIn("--out", stderr)
+                self.assertEqual(_read_bytes(status), before)
+                self.assertEqual(_read_bytes(out), before)
+
+            with self.subTest(case="--out is a symlink to the --status file"):
+                case, status, _ = make_case("link-to-status")
+                out = os.path.join(case, "link.html")
+                os.symlink(status, out)
+                before = _read_bytes(status)
+                code, _stdout, stderr = self._run(
+                    ["--status", status, "--out", out]
+                )
+                self.assertEqual(code, 2)
+                self.assertTrue(is_ascii(stderr))
+                self.assertIn("--out", stderr)
+                self.assertEqual(_read_bytes(status), before)
+                self.assertTrue(os.path.islink(out))
+
+            with self.subTest(case="--out is a symlink to --telemetry"):
+                case, status, telemetry = make_case("link-to-telemetry")
+                out = os.path.join(case, "link.html")
+                os.symlink(telemetry, out)
+                before = _read_bytes(telemetry)
+                code, _stdout, stderr = self._run(
+                    [
+                        "--status",
+                        status,
+                        "--telemetry",
+                        telemetry,
+                        "--out",
+                        out,
+                    ]
+                )
+                self.assertEqual(code, 2)
+                self.assertTrue(is_ascii(stderr))
+                self.assertIn("--out", stderr)
+                self.assertEqual(_read_bytes(telemetry), before)
+
+            with self.subTest(case="same telemetry file passed twice"):
+                case, status, telemetry = make_case("repeated-input")
+                out = os.path.join(case, "out.html")
+                code, _stdout, stderr = self._run(
+                    [
+                        "--status",
+                        status,
+                        "--telemetry",
+                        telemetry,
+                        "--telemetry",
+                        telemetry,
+                        "--out",
+                        out,
+                    ]
+                )
+                self.assertEqual(code, 0, stderr)
+                self.assertTrue(os.path.isfile(out))
+
+            with self.subTest(case="--out is an existing directory"):
+                case, status, _ = make_case("directory")
+                out = os.path.join(case, "outdir")
+                os.mkdir(out)
+                code, _stdout, stderr = self._run(
+                    ["--status", status, "--out", out]
+                )
+                self.assertEqual(code, 2)
+                self.assertTrue(is_ascii(stderr))
+                self.assertIn("--out", stderr)
+                self.assertTrue(os.path.isdir(out))
+                self.assertEqual(os.listdir(out), [])
+
+            with self.subTest(case="--out is a FIFO"):
+                case, status, _ = make_case("fifo")
+                out = os.path.join(case, "pipe.html")
+                os.mkfifo(out)
+                code = (
+                    "import sys; sys.path.insert(0, %s); "
+                    "import status_dashboard; "
+                    "sys.exit(status_dashboard.main(sys.argv[1:]))"
+                    % (ascii(MODULE_FOLDER),)
+                )
+                try:
+                    proc = subprocess.run(
+                        [
+                            sys.executable,
+                            "-B",
+                            "-c",
+                            code,
+                            "--status",
+                            status,
+                            "--out",
+                            out,
+                        ],
+                        timeout=30,
+                        capture_output=True,
+                    )
+                except subprocess.TimeoutExpired:
+                    self.fail("run with a FIFO --out did not finish")
+                self.assertEqual(proc.returncode, 2)
+                self.assertTrue(proc.stderr.isascii())
+                self.assertIn(b"--out", proc.stderr)
+                self.assertTrue(stat.S_ISFIFO(os.stat(out).st_mode))
+
+            with self.subTest(case="--out is a symlink to a separate file"):
+                case, status, _ = make_case("link-to-other")
+                real = os.path.join(case, "real.html")
+                with open(real, "w", encoding="utf-8") as handle:
+                    handle.write("")
+                link = os.path.join(case, "link.html")
+                os.symlink(real, link)
+                code, _stdout, stderr = self._run(
+                    ["--status", status, "--out", link]
+                )
+                self.assertEqual(code, 0, stderr)
+                self.assertTrue(
+                    self._read_ascii(real).startswith("<!DOCTYPE html>")
+                )
+                self.assertTrue(os.path.islink(link))
+
+            with self.subTest(case="parent of --out is a regular file"):
+                case, status, _ = make_case("file-parent")
+                parent = os.path.join(case, "FILE")
+                with open(parent, "wb") as handle:
+                    handle.write(b"keep")
+                out = os.path.join(parent, "sub", "out.html")
+                code, _stdout, stderr = self._run(
+                    ["--status", status, "--out", out]
+                )
+                self.assertEqual(code, 2)
+                self.assertTrue(is_ascii(stderr))
+                self.assertIn("--out", stderr)
+                self.assertEqual(_read_bytes(parent), b"keep")
+
+            if os.geteuid() != 0:
+                with self.subTest(case="parent folder is not writable"):
+                    case, status, _ = make_case("read-only-parent")
+                    parent = os.path.join(case, "locked")
+                    os.mkdir(parent)
+                    out = os.path.join(parent, "out.html")
+                    os.chmod(parent, 0o555)
+                    try:
+                        code, _stdout, stderr = self._run(
+                            ["--status", status, "--out", out]
+                        )
+                    finally:
+                        os.chmod(parent, 0o755)
+                    self.assertEqual(code, 2)
+                    self.assertTrue(is_ascii(stderr))
+                    self.assertIn("--out", stderr)
+                    self.assertFalse(os.path.exists(out))
+
+            with self.subTest(case="stdout closed early with --json"):
+                case, status, _ = make_case("broken-pipe")
+                out = os.path.join(case, "out.html")
+                stderr = io.StringIO()
+                try:
+                    code = status_dashboard.main(
+                        ["--status", status, "--out", out, "--json"],
+                        stdout=_BrokenStdout(),
+                        stderr=stderr,
+                    )
+                except Exception as error:
+                    self.fail("main() raised %s" % ascii(error))
+                self.assertEqual(code, 0)
+                self.assertTrue(os.path.isfile(out))
 
 
 if __name__ == "__main__":

@@ -533,6 +533,49 @@ def _run_session_start_hook(
     return _extract_additional_context(output)
 
 
+def _build_telemetry_line(
+    ctx: _EventContext,
+    kind: str,
+    source: str,
+    detail: str,
+) -> bytes:
+    """Return one schema-version-1 event as an ASCII JSON line with newline."""
+    event = {
+        "schema_version": "1",
+        "event_id": uuid.uuid4().hex[:16],
+        "ts": datetime.datetime.now(datetime.timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        ),
+        "harness": "agy",
+        "session_id": ctx.session_id,
+        "kind": kind,
+        "source": source,
+        "detail": detail[:_TELEMETRY_DETAIL_MAX],
+    }
+    text = json.dumps(
+        event,
+        ensure_ascii=True,
+        separators=(",", ":"),
+        sort_keys=True,
+    )
+    return (text + "\n").encode("ascii")
+
+
+def _append_telemetry_line(log_path: str, line: bytes) -> None:
+    """Append one line to log_path, skipping non-regular existing targets."""
+    try:
+        target_stat: os.stat_result | None = os.stat(log_path)
+    except FileNotFoundError:
+        target_stat = None
+    if target_stat is not None and not stat.S_ISREG(target_stat.st_mode):
+        return
+    fd = os.open(log_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o666)
+    try:
+        os.write(fd, line)
+    finally:
+        os.close(fd)
+
+
 def _emit_telemetry(
     ctx: _EventContext,
     kind: str,
@@ -547,38 +590,8 @@ def _emit_telemetry(
         log_path = os.environ.get(_TELEMETRY_ENV, "").strip()
         if not log_path or not _is_safe_id(ctx.session_id):
             return
-        event = {
-            "schema_version": "1",
-            "event_id": uuid.uuid4().hex[:16],
-            "ts": datetime.datetime.now(datetime.timezone.utc).strftime(
-                "%Y-%m-%dT%H:%M:%SZ"
-            ),
-            "harness": "agy",
-            "session_id": ctx.session_id,
-            "kind": kind,
-            "source": source,
-            "detail": detail[:_TELEMETRY_DETAIL_MAX],
-        }
-        line = (
-            json.dumps(
-                event,
-                ensure_ascii=True,
-                separators=(",", ":"),
-                sort_keys=True,
-            )
-            + "\n"
-        ).encode("ascii")
-        try:
-            target_stat: os.stat_result | None = os.stat(log_path)
-        except FileNotFoundError:
-            target_stat = None
-        if target_stat is not None and not stat.S_ISREG(target_stat.st_mode):
-            return
-        fd = os.open(log_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o666)
-        try:
-            os.write(fd, line)
-        finally:
-            os.close(fd)
+        line = _build_telemetry_line(ctx, kind, source, detail)
+        _append_telemetry_line(log_path, line)
     except Exception:
         return
 

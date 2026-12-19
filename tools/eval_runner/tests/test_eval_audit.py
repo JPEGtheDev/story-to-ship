@@ -183,6 +183,7 @@ class FindingKindTests(AuditTestCase):
 class BadRowTests(AuditTestCase):
     """Each row-format problem is one bad-row finding at the row's line number."""
 
+    # "CRLF line ending" means carriage return plus line feed (CRLF); "leading BOM" means a byte order mark (BOM).
     BAD_ROWS = {
         "wrong column count": (
             "evals/a/graders/g.md\t1\ttesting\tscripted check\t-\n", "wrong column count"),
@@ -278,6 +279,23 @@ class PathRuleTests(AuditTestCase):
                 report = self.audit(root)
                 self.assertIn(
                     "FINDING bad-row: a.tsv:2: skill_area is not printable text",
+                    report.findings,
+                )
+                self.assertEqual(report.classified, 0)
+
+    def test_non_printable_path_is_a_bad_row(self):
+        paths = ("evals/a\x00b/graders/g.md", "evals/a\x01b/graders/g.md", "evals/caf\u00e9/graders/g.md")
+        for path in paths:
+            with self.subTest(path=repr(path)):
+                root = self.new_root()
+                put(root, "evals/a/graders/g.md", LLM_MD)
+                put_tsv(root, "a.tsv", row(path=path))
+                try:
+                    report = self.audit(root)
+                except Exception as exc:
+                    self.fail(f"verify_audit raised {type(exc).__name__}: {exc}")
+                self.assertIn(
+                    "FINDING bad-row: a.tsv:2: path is not printable text",
                     report.findings,
                 )
                 self.assertEqual(report.classified, 0)

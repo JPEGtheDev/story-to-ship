@@ -172,6 +172,14 @@ def _is_string_list(value) -> bool:
     )
 
 
+def _is_str_or_string_list(value) -> bool:
+    return _is_str(value) or _is_string_list(value)
+
+
+def _is_str_or_int(value) -> bool:
+    return _is_str(value) or _is_int(value)
+
+
 def _check_value(where, field, value, valid, expected) -> None:
     """Raise InputError unless value is null (missing) or valid."""
     if value is not None and not valid(value):
@@ -273,9 +281,7 @@ def _type_error(where: str, field: str, expected: str) -> None:
 def _check_status(status: dict, where: str) -> None:
     """Check the field types of a status object (D4); raise InputError."""
     for field in _STATUS_TEXT_FIELDS:
-        value = status.get(field)
-        if value is not None and not isinstance(value, str):
-            _type_error(where, field, "a string")
+        _check_value(where, field, status.get(field), _is_str, "a string")
     for field in _STATUS_LIST_FIELDS:
         _check_status_list(status.get(field), field, where)
     for question in status.get("open_questions") or ():
@@ -301,20 +307,20 @@ def _check_status_list(value, field: str, where: str) -> None:
 
 def _check_options(options, where: str) -> None:
     """Require options to be a string or a list of strings."""
-    if options is None or isinstance(options, str):
-        return
-    if not isinstance(options, list) or not all(
-        isinstance(option, str) for option in options
-    ):
-        _type_error(where, "options", "a list of strings or a string")
+    _check_value(
+        where,
+        "options",
+        options,
+        _is_str_or_string_list,
+        "a list of strings or a string",
+    )
 
 
 def _check_pr_number(value, where: str) -> None:
     """Require pr_number to be an integer or a string (bool is rejected)."""
-    if value is None or isinstance(value, str):
-        return
-    if isinstance(value, bool) or not isinstance(value, int):
-        _type_error(where, "pr_number", "an integer or a string")
+    _check_value(
+        where, "pr_number", value, _is_str_or_int, "an integer or a string"
+    )
 
 
 def _load_inputs(args):
@@ -512,10 +518,20 @@ def unique_stems(paths) -> list:
     return stems
 
 
+def _by_harness_of(report: dict) -> dict:
+    """Return a report's summary.by_harness mapping; absent means empty."""
+    return (report.get("summary") or {}).get("by_harness") or {}
+
+
+def _cases_of(report: dict) -> dict:
+    """Return a report's cases mapping; absent means empty."""
+    return report.get("cases") or {}
+
+
 def _report_harnesses(report: dict) -> set:
     """Return the harness names a report mentions in its summary or cases."""
-    names = set((report.get("summary") or {}).get("by_harness") or {})
-    for harnesses in (report.get("cases") or {}).values():
+    names = set(_by_harness_of(report))
+    for harnesses in _cases_of(report).values():
         names.update(harnesses)
     return names
 
@@ -535,22 +551,17 @@ def _label(counts, stem: str, harness: str) -> str:
     return harness
 
 
-def _cell(text) -> str:
-    return "<td>%s</td>" % esc(text)
-
-
-def _row(cells) -> str:
-    return "<tr>%s</tr>" % "".join(_cell(cell) for cell in cells)
-
-
-def _header(names) -> str:
-    return "<tr>%s</tr>" % "".join("<th>%s</th>" % esc(n) for n in names)
+def _row(cells, tag: str = "td") -> str:
+    """Return one table row; every cell is escaped and uses tag."""
+    return "<tr>%s</tr>" % "".join(
+        "<%s>%s</%s>" % (tag, esc(cell), tag) for cell in cells
+    )
 
 
 def _table(headers, rows) -> str:
     body = "".join(_row(cells) for cells in rows)
     return '<div class="table-wrap"><table>%s%s</table></div>' % (
-        _header(headers),
+        _row(headers, "th"),
         body,
     )
 
@@ -599,37 +610,30 @@ _SUMMARY_HEADERS = (
 )
 
 
+def _summary_cells(label: str, stats: dict) -> list:
+    """Return one summary row: the label, the counts, then the rates."""
+    return (
+        [label]
+        + [str(_count(stats, key)) for key in _EVAL_COUNT_FIELDS]
+        + [
+            _format_rate(stats.get("pass_rate")),
+            _format_score(stats.get("mean_score")),
+            _format_delta(stats.get("ablation_delta")),
+        ]
+    )
+
+
 def _summary_table(reports, counts) -> str:
     """Return the summary table, or nothing when no report has by_harness."""
     rows = []
     for stem, report in reports:
-        by_harness = (report.get("summary") or {}).get("by_harness") or {}
-        for harness, stats in by_harness.items():
+        for harness, stats in _by_harness_of(report).items():
             label = _label(counts, stem, harness)
-            rows.append(
-                (
-                    label,
-                    [label]
-                    + [
-                        str(_count(stats, key))
-                        for key in (
-                            "runs",
-                            "scored_runs",
-                            "unscored_runs",
-                            "passed_runs",
-                        )
-                    ]
-                    + [
-                        _format_rate(stats.get("pass_rate")),
-                        _format_score(stats.get("mean_score")),
-                        _format_delta(stats.get("ablation_delta")),
-                    ],
-                )
-            )
+            rows.append(_summary_cells(label, stats))
     if not rows:
         return ""
-    rows.sort(key=lambda pair: pair[0])
-    return _table(_SUMMARY_HEADERS, [cells for _label_text, cells in rows])
+    rows.sort(key=lambda cells: cells[0])
+    return _table(_SUMMARY_HEADERS, rows)
 
 
 _ARM_ORDER = ("with", "without")
@@ -639,7 +643,7 @@ def _arm_names(reports) -> list:
     """Return arm names: "with" and "without" first, then the rest sorted."""
     names = set()
     for _stem, report in reports:
-        for harnesses in (report.get("cases") or {}).values():
+        for harnesses in _cases_of(report).values():
             for entry in harnesses.values():
                 names.update(arm for arm in entry if arm != "ablation_delta")
     preferred = [arm for arm in _ARM_ORDER if arm in names]
@@ -660,11 +664,6 @@ def _case_rows(reports, counts, arms) -> list:
                 cells.append(_format_delta(entry.get("ablation_delta")))
                 rows.append(cells)
     return rows
-
-
-def _cases_of(report: dict) -> dict:
-    """Return a report's cases mapping; absent means empty."""
-    return report.get("cases") or {}
 
 
 def _cases_table(reports, counts) -> str:
@@ -823,6 +822,14 @@ def _status_title(status) -> str:
     return DEFAULT_TITLE
 
 
+def _page_text(args, status, eval_reports) -> str:
+    """Return the complete page text for the loaded inputs."""
+    title = args.title if args.title is not None else _status_title(status)
+    stems = unique_stems(args.eval_report or ())
+    body = render_body(status, list(zip(stems, eval_reports)))
+    return render_page(title, body)
+
+
 def main(argv, stdout=None, stderr=None) -> int:
     if stdout is None:
         stdout = sys.stdout
@@ -846,11 +853,8 @@ def main(argv, stdout=None, stderr=None) -> int:
         _report_error(stderr, str(error))
         return 2
 
-    title = args.title if args.title is not None else _status_title(status)
-    stems = unique_stems(args.eval_report or ())
-    body = render_body(status, list(zip(stems, eval_reports)))
     try:
-        write_output(args.out, render_page(title, body))
+        write_output(args.out, _page_text(args, status, eval_reports))
     except OSError:
         _report_error(
             stderr,

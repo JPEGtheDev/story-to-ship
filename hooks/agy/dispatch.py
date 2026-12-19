@@ -571,7 +571,7 @@ def _append_telemetry_line(log_path: str, line: bytes) -> None:
         return
     fd = os.open(
         log_path,
-        os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NONBLOCK,
+        os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NONBLOCK", 0),
         0o666,
     )
     try:

@@ -2691,6 +2691,66 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         self.assertEqual(stdout_buf.getvalue(), "")
         self.assertEqual(stderr_buf.getvalue(), "")
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "os.mkfifo is not available")
+    def test_HandleEvent_SessionStartFifoStatFails_ReturnsPromptlyAndSilently(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        fifo_path = repo_dir.parent / "telemetry.fifo"
+        os.mkfifo(fifo_path)
+        expected_join_seconds = 5
+        real_stat = os.stat
+
+        def _stat_hiding_fifo(path: Any, *args: Any, **kwargs: Any) -> os.stat_result:
+            if os.fspath(path) == str(fifo_path):
+                raise FileNotFoundError(path)
+            return real_stat(path, *args, **kwargs)
+
+        with self._telemetry_env(None):
+            expected = self._run_session_start(repo_dir, artifact_dir, state_dir)
+        outcome: dict[str, Any] = {}
+
+        def _worker() -> None:
+            outcome["result"] = self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+
+        # Act
+        with self._telemetry_env(str(fifo_path)):
+            with mock.patch.object(dispatch.os, "stat", side_effect=_stat_hiding_fifo):
+                with contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(stderr_buf):
+                    worker = threading.Thread(target=_worker, daemon=True)
+                    worker.start()
+                    worker.join(expected_join_seconds)
+
+        # Assert
+        self.assertFalse(worker.is_alive(), "emitter blocked on a FIFO")
+        self.assertEqual(outcome.get("result"), expected)
+        self.assertEqual(stdout_buf.getvalue(), "")
+        self.assertEqual(stderr_buf.getvalue(), "")
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "os.mkfifo is not available")
+    def test_HandleEvent_SessionStartFifoHasReader_WritesNoBytes(self) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        fifo_path = repo_dir.parent / "telemetry.fifo"
+        os.mkfifo(fifo_path)
+        reader_fd = os.open(fifo_path, os.O_RDONLY | os.O_NONBLOCK)
+        self.addCleanup(os.close, reader_fd)
+
+        # Act
+        with self._telemetry_env(str(fifo_path)):
+            self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        try:
+            received = os.read(reader_fd, 4096)
+        except BlockingIOError:
+            received = b""
+        self.assertEqual(received, b"")
+
     def test_HandleEvent_SessionStartParentMissing_ReturnsNormalResultSilently(self) -> None:
         # Arrange
         self._assert_emitter_writes_good_path()

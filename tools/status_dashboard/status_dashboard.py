@@ -1288,3 +1288,7 @@ def main(argv, stdout=None, stderr=None) -> int:
         except BrokenPipeError:
             return 0
     return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

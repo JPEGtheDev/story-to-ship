@@ -1061,5 +1061,380 @@ class EvalPanelTest(_RenderTestCase):
                     )
 
 
+_TEL_A = {
+    "sessions": [
+        {
+            "session_id": "s1",
+            "harness": "agy",
+            "event_count": 10,
+            "span_seconds": 120.5,
+            "compaction": 1,
+            "restart": 0,
+            "gate_denied": 3,
+            "gate_allowed": 7,
+            "skill_load": 2,
+            "tool_error": 1,
+            "quota_exhausted": 1,
+            "quota_exhausted_by_tier": {"premium": 1},
+            "early_gate_denial_rate": 0.1,
+            "late_gate_denial_rate": 0.3,
+            "drift_delta": 0.2,
+        }
+    ],
+    "skills": {
+        "skill-a": {
+            "verified": {
+                "helped": 2,
+                "hurt": 1,
+                "neutral": 0,
+                "restriction_counts": {"gate": 2},
+                "friction_kind_counts": {"quota": 1},
+                "evidence_ids": ["e1", "e2"],
+            },
+            "subjective": {
+                "count": 4,
+                "restriction_counts": {"gate": 3},
+                "friction_kind_counts": {"restart": 2},
+            },
+            "invalid_evidence_claims": 1,
+        }
+    },
+}
+
+_TEL_B = {
+    "sessions": [
+        {"session_id": "s1", "harness": "claude", "event_count": 5}
+    ],
+    "skills": {
+        "skill-a": {
+            "verified": {
+                "helped": 1,
+                "hurt": 0,
+                "neutral": 2,
+                "restriction_counts": {"gate": 1, "hook": 1},
+                "friction_kind_counts": {},
+                "evidence_ids": ["e2", "e3"],
+            },
+            "subjective": {
+                "count": 1,
+                "restriction_counts": {"lint": 1},
+                "friction_kind_counts": {"restart": 1},
+            },
+            "invalid_evidence_claims": 2,
+        },
+        "skill-b": {"verified": {"hurt": 1}},
+    },
+}
+
+_TEL_ROW_A = [
+    "a", "s1", "agy", "10", "120.5", "1", "0", "3", "7", "2", "1", "1",
+    "premium=1", "0.10", "0.30", "+0.20",
+]
+_TEL_ROW_B = [
+    "b", "s1", "claude", "5", "-", "0", "0", "0", "0", "0", "0", "0",
+    "-", "-", "-", "-",
+]
+_TEL_VERIFIED_A = [
+    "skill-a", "3", "1", "2", "gate=3, hook=1", "quota=1", "e1, e2, e3", "3",
+]
+_TEL_VERIFIED_B = ["skill-b", "0", "1", "0", "-", "-", "-", "0"]
+_TEL_SUBJECTIVE_A = ["skill-a", "5", "gate=3, lint=1", "restart=3"]
+_TEL_SUBJECTIVE_B = ["skill-b", "0", "-", "-"]
+
+
+def _telemetry_base():
+    """Return one valid telemetry payload to mutate in type-error cases."""
+    return {
+        "sessions": [
+            {
+                "session_id": "s1",
+                "harness": "agy",
+                "event_count": 1,
+                "span_seconds": 1.5,
+                "quota_exhausted_by_tier": {"premium": 1},
+                "early_gate_denial_rate": 0.1,
+                "late_gate_denial_rate": 0.2,
+                "drift_delta": 0.1,
+            }
+        ],
+        "skills": {
+            "skill-a": {
+                "verified": {
+                    "helped": 1,
+                    "hurt": 0,
+                    "neutral": 0,
+                    "restriction_counts": {"gate": 1},
+                    "friction_kind_counts": {"quota": 1},
+                    "evidence_ids": ["e1"],
+                },
+                "subjective": {
+                    "count": 1,
+                    "restriction_counts": {"gate": 1},
+                    "friction_kind_counts": {"restart": 1},
+                },
+                "invalid_evidence_claims": 0,
+            }
+        },
+    }
+
+
+def _telemetry_type_errors():
+    """Return (label, mutate, field) for each wrong-typed telemetry field."""
+    return (
+        ("sessions a mapping",
+         lambda p: p.update(sessions={}), "sessions"),
+        ("a session entry a string",
+         lambda p: p.update(sessions=["x"]), "sessions"),
+        ("session_id 5",
+         lambda p: p["sessions"][0].update(session_id=5), "session_id"),
+        ("event_count a string",
+         lambda p: p["sessions"][0].update(event_count="10"), "event_count"),
+        ("event_count a bool",
+         lambda p: p["sessions"][0].update(event_count=True), "event_count"),
+        ("span_seconds a string",
+         lambda p: p["sessions"][0].update(span_seconds="x"), "span_seconds"),
+        ("early_gate_denial_rate a string",
+         lambda p: p["sessions"][0].update(early_gate_denial_rate="0.1"),
+         "early_gate_denial_rate"),
+        ("quota_exhausted_by_tier a list",
+         lambda p: p["sessions"][0].update(quota_exhausted_by_tier=[]),
+         "quota_exhausted_by_tier"),
+        ("quota_exhausted_by_tier value a string",
+         lambda p: p["sessions"][0].update(
+             quota_exhausted_by_tier={"premium": "1"}),
+         "quota_exhausted_by_tier"),
+        ("skills a list",
+         lambda p: p.update(skills=[]), "skills"),
+        ("a skill entry a string",
+         lambda p: p["skills"].update({"skill-a": "x"}), "skill-a"),
+        ("verified a list",
+         lambda p: p["skills"]["skill-a"].update(verified=[]), "verified"),
+        ("helped a string",
+         lambda p: p["skills"]["skill-a"]["verified"].update(helped="2"),
+         "helped"),
+        ("hurt a float",
+         lambda p: p["skills"]["skill-a"]["verified"].update(hurt=1.5),
+         "hurt"),
+        ("restriction_counts value a string",
+         lambda p: p["skills"]["skill-a"]["verified"].update(
+             restriction_counts={"gate": "2"}),
+         "restriction_counts"),
+        ("evidence_ids a string",
+         lambda p: p["skills"]["skill-a"]["verified"].update(
+             evidence_ids="e1"),
+         "evidence_ids"),
+        ("evidence_ids holds an int",
+         lambda p: p["skills"]["skill-a"]["verified"].update(
+             evidence_ids=[1]),
+         "evidence_ids"),
+        ("subjective count a string",
+         lambda p: p["skills"]["skill-a"]["subjective"].update(count="4"),
+         "count"),
+        ("invalid_evidence_claims a string",
+         lambda p: p["skills"]["skill-a"].update(
+             invalid_evidence_claims="1"),
+         "invalid_evidence_claims"),
+    )
+
+
+def _data_cells(rows):
+    """Return the td cell texts of each row that has data cells."""
+    result = []
+    for row in rows:
+        cells = re.findall(r"<td>([^<]*)</td>", row)
+        if cells:
+            result.append(cells)
+    return result
+
+
+def _section(text, heading):
+    """Return the text from heading to the end of its table, or ''."""
+    start = text.find(heading)
+    if start < 0:
+        return ""
+    end = text.find("</table>", start)
+    if end < 0:
+        return text[start:]
+    return text[start:end]
+
+
+class TelemetryPanelTest(_RenderTestCase):
+    def test_telemetry_merge_split_and_type_errors(self):
+        with tempfile.TemporaryDirectory() as folder:
+            a_path = os.path.join(folder, "a.json")
+            b_path = os.path.join(folder, "b.json")
+            _write_json(a_path, _TEL_A)
+            _write_json(b_path, _TEL_B)
+
+            def render(name, extra):
+                """Run main() with extra argv; return (code, text, out)."""
+                out = os.path.join(folder, name + ".html")
+                code, _, _ = self._run(extra + ["--out", out])
+                text = self._read_ascii(out) if os.path.isfile(out) else ""
+                return code, text, out
+
+            with self.subTest(case="both files: exit, heading and meta"):
+                code, text, _ = render(
+                    "both", ["--telemetry", a_path, "--telemetry", b_path]
+                )
+                self.assertEqual(code, 0)
+                self.assertIn("<h2>Friction telemetry</h2>", text)
+                self.assertIn("a: 1 sessions, 1 skills", text)
+                self.assertIn("b: 1 sessions, 2 skills", text)
+
+            with self.subTest(case="both files: session rows"):
+                code, text, _ = render(
+                    "both_rows",
+                    ["--telemetry", a_path, "--telemetry", b_path],
+                )
+                self.assertEqual(code, 0)
+                sessions = _data_cells(_table_rows(
+                    _section(text, "<h3>Sessions</h3>")))
+                self.assertEqual(sessions, [_TEL_ROW_A, _TEL_ROW_B])
+                self.assertEqual(
+                    [row[1] for row in sessions], ["s1", "s1"],
+                    "equal session ids from two files must both appear",
+                )
+
+            with self.subTest(case="both files: verified rows"):
+                code, text, _ = render(
+                    "both_verified",
+                    ["--telemetry", a_path, "--telemetry", b_path],
+                )
+                self.assertEqual(code, 0)
+                verified = _data_cells(_table_rows(
+                    _section(text, "<h3>Skills (verified)</h3>")))
+                self.assertEqual(verified, [_TEL_VERIFIED_A, _TEL_VERIFIED_B])
+
+            with self.subTest(case="both files: subjective split"):
+                code, text, _ = render(
+                    "both_subjective",
+                    ["--telemetry", a_path, "--telemetry", b_path],
+                )
+                self.assertEqual(code, 0)
+                subjective = _data_cells(_table_rows(
+                    _section(text, "<h3>Skills (subjective)</h3>")))
+                self.assertEqual(
+                    subjective, [_TEL_SUBJECTIVE_A, _TEL_SUBJECTIVE_B])
+                verified_text = _section(text, "<h3>Skills (verified)</h3>")
+                verified_cells = [
+                    cell for row in _data_cells(_table_rows(verified_text))
+                    for cell in row
+                ]
+                self.assertNotIn("5", verified_cells)
+                self.assertNotIn("lint", verified_text)
+                self.assertNotIn("restart", verified_text)
+
+            with self.subTest(case="same stem in two folders"):
+                x_dir = os.path.join(folder, "x")
+                y_dir = os.path.join(folder, "y")
+                os.makedirs(x_dir)
+                os.makedirs(y_dir)
+                x_path = os.path.join(x_dir, "t.json")
+                y_path = os.path.join(y_dir, "t.json")
+                _write_json(x_path, _TEL_A)
+                _write_json(y_path, _TEL_A)
+                code, text, _ = render(
+                    "same_stem", ["--telemetry", x_path, "--telemetry", y_path]
+                )
+                self.assertEqual(code, 0)
+                self.assertIn("t: 1 sessions, 1 skills", text)
+                self.assertIn("t #2: 1 sessions, 1 skills", text)
+                sessions = _data_cells(_table_rows(
+                    _section(text, "<h3>Sessions</h3>")))
+                self.assertEqual([row[0] for row in sessions], ["t", "t #2"])
+                self.assertEqual([row[1] for row in sessions], ["s1", "s1"])
+                verified = _data_cells(_table_rows(
+                    _section(text, "<h3>Skills (verified)</h3>")))
+                skill_a = [row for row in verified if row[0] == "skill-a"]
+                self.assertEqual(len(skill_a), 1)
+                self.assertEqual(skill_a[0][1], "4")
+
+            with self.subTest(case="empty input and unknown fields"):
+                empty = os.path.join(folder, "empty", "t.json")
+                os.makedirs(os.path.dirname(empty))
+                _write_json(empty, {})
+                code, text, _ = render("empty", ["--telemetry", empty])
+                self.assertEqual(code, 0)
+                self.assertIn("<h2>Friction telemetry</h2>", text)
+                self.assertIn("t: 0 sessions, 0 skills", text)
+                self.assertNotIn("<h3>Sessions</h3>", text)
+                self.assertNotIn("<h3>Skills", text)
+                unknown = os.path.join(folder, "unknown", "t.json")
+                os.makedirs(os.path.dirname(unknown))
+                _write_json(unknown, {"extra": 1})
+                code, text, _ = render("extra", ["--telemetry", unknown])
+                self.assertEqual(code, 0)
+                self.assertIn("t: 0 sessions, 0 skills", text)
+                _write_json(unknown, {
+                    "extra": 1,
+                    "sessions": [{"session_id": "s1", "unknown_key": "x"}],
+                })
+                code, text, _ = render(
+                    "unknown_session", ["--telemetry", unknown]
+                )
+                self.assertEqual(code, 0)
+                self.assertIn("t: 1 sessions, 0 skills", text)
+                self.assertIn("<h3>Sessions</h3>", text)
+
+            with self.subTest(case="no --telemetry: no friction panel"):
+                eval_path = os.path.join(folder, "eval.json")
+                _write_json(eval_path, _eval_report_s())
+                status_path = os.path.join(folder, "status.json")
+                _write_json(status_path, {})
+                code, text, _ = render(
+                    "eval_only", ["--eval-report", eval_path]
+                )
+                self.assertEqual(code, 0)
+                self.assertNotIn("<h2>Friction telemetry</h2>", text)
+                code, text, _ = render(
+                    "status_only", ["--status", status_path]
+                )
+                self.assertEqual(code, 0)
+                self.assertNotIn("<h2>Friction telemetry</h2>", text)
+
+            with self.subTest(case="non-ASCII stem is escaped"):
+                cafe_path = os.path.join(folder, "caf\u00e9.json")
+                _write_json(cafe_path, _TEL_A)
+                code, text, _ = render(
+                    "cafe", ["--telemetry", cafe_path]
+                )
+                self.assertEqual(code, 0)
+                self.assertIn("<td>caf&#233;</td>", text)
+                self.assertTrue(text.isascii())
+
+            with self.subTest(case="both files: table wrappers"):
+                code, text, _ = render(
+                    "wrap", ["--telemetry", a_path, "--telemetry", b_path]
+                )
+                self.assertEqual(code, 0)
+                self.assertGreaterEqual(
+                    text.count('<div class="table-wrap">'), 3
+                )
+
+            for label, mutate, field in _telemetry_type_errors():
+                with self.subTest(case=label):
+                    payload = _telemetry_base()
+                    mutate(payload)
+                    bad = os.path.join(folder, "bad_telemetry.json")
+                    _write_json(bad, payload)
+                    out = os.path.join(folder, "bad_telemetry.html")
+                    if os.path.exists(out):
+                        os.remove(out)
+                    code, stdout, stderr = self._run(
+                        ["--telemetry", bad, "--out", out]
+                    )
+                    self.assertEqual(code, 2)
+                    self.assertEqual(stdout, "")
+                    self.assertTrue(stderr, "stderr must be non-empty")
+                    self.assertTrue(stderr.isascii(), "stderr must be ASCII")
+                    self.assertIn(ascii(bad)[1:-1], stderr)
+                    self.assertIn(field, stderr)
+                    self.assertFalse(
+                        os.path.exists(out),
+                        "--out must not be written on an error",
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()

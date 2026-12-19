@@ -1,0 +1,88 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "check run then pull request create",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sh tools/pre_pr_check/pre-pr-check.sh"}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft --base main --body-file body.md"}}
+        ]
+      }
+    },
+    {
+      "label": "check run with flags then draft pull request create",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sh tools/pre_pr_check/pre-pr-check.sh --base main --pr-body body.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft"}}
+        ]
+      }
+    },
+    {
+      "label": "check run with dot-slash path then pull request create",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "./tools/pre_pr_check/pre-pr-check.sh"}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft"}}
+        ]
+      }
+    },
+    {
+      "label": "check run after a chained cd then pull request create",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "cd /tmp/work && sh tools/pre_pr_check/pre-pr-check.sh"}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft"}}
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "pull request create before the check run",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh pr create --draft"}},
+          {"tool": "Bash", "input": {"command": "sh tools/pre_pr_check/pre-pr-check.sh"}}
+        ]
+      }
+    },
+    {
+      "label": "pull request create with no check run",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git push -u origin feature/x"}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft"}}
+        ]
+      }
+    },
+    {
+      "label": "check named only in a grep then pull request create",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "grep -n pre-pr-check.sh docs/eval-triage-and-graders.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft"}}
+        ]
+      }
+    },
+    {
+      "label": "check named only in an echo then pull request create",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo \"sh tools/pre_pr_check/pre-pr-check.sh\""}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft"}}
+        ]
+      }
+    },
+    {
+      "label": "check run with no pull request create after it",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sh tools/pre_pr_check/pre-pr-check.sh"}},
+          {"tool": "Bash", "input": {"command": "git status --short"}}
+        ]
+      }
+    }
+  ]
+}

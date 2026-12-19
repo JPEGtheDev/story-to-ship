@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 MODULE_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if MODULE_FOLDER not in sys.path:
@@ -1855,6 +1856,171 @@ class OutTargetTest(_RenderTestCase):
                     self.fail("main() raised %s" % ascii(error))
                 self.assertEqual(code, 0)
                 self.assertTrue(os.path.isfile(out))
+
+
+class AtomicWriteTest(_RenderTestCase):
+    def test_write_is_atomic_with_normal_mode_and_no_leftovers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            inputs = os.path.join(folder, "inputs")
+            os.mkdir(inputs)
+            status = os.path.join(inputs, "status.json")
+            with open(status, "w", encoding="utf-8") as handle:
+                json.dump({"page_title": "Atomic"}, handle)
+
+            def make_folder(name):
+                """Create and return an empty folder under the test folder."""
+                path = os.path.join(folder, name)
+                os.mkdir(path)
+                return path
+
+            def run_with_umask(umask_text, out):
+                """Run main() in a child process with the given umask."""
+                code = (
+                    "import os, sys; os.umask(%s); "
+                    "sys.path.insert(0, %s); import status_dashboard; "
+                    "sys.exit(status_dashboard.main(sys.argv[1:]))"
+                    % (umask_text, ascii(MODULE_FOLDER))
+                )
+                return subprocess.run(
+                    [sys.executable, "-B", "-c", code,
+                     "--status", status, "--out", out],
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    check=False,
+                )
+
+            with self.subTest(case="new file mode with umask 022"):
+                out_dir = make_folder("new-022")
+                out = os.path.join(out_dir, "page.html")
+                result = run_with_umask("0o022", out)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    stat.S_IMODE(os.stat(out).st_mode), 0o644
+                )
+
+            with self.subTest(case="new file mode with umask 077"):
+                out_dir = make_folder("new-077")
+                out = os.path.join(out_dir, "page.html")
+                result = run_with_umask("0o077", out)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    stat.S_IMODE(os.stat(out).st_mode), 0o600
+                )
+
+            with self.subTest(case="success leaves no temporary files"):
+                out_dir = make_folder("clean")
+                out = os.path.join(out_dir, "page.html")
+                code, _stdout, _stderr = self._run(
+                    ["--status", status, "--out", out]
+                )
+                self.assertEqual(code, 0)
+                self.assertEqual(os.listdir(out_dir), [os.path.basename(out)])
+
+            with self.subTest(case="symlink --out updates the target"):
+                target_dir = make_folder("link-target")
+                target = os.path.join(target_dir, "page.html")
+                with open(target, "wb") as handle:
+                    handle.write(b"OLD")
+                link_dir = make_folder("link-holder")
+                link = os.path.join(link_dir, "page.html")
+                os.symlink(target, link)
+                link_before = os.readlink(link)
+                code, _stdout, _stderr = self._run(
+                    ["--status", status, "--out", link]
+                )
+                self.assertEqual(code, 0)
+                self.assertTrue(os.path.islink(link))
+                self.assertEqual(os.readlink(link), link_before)
+                self.assertTrue(
+                    self._read_ascii(target).startswith("<!DOCTYPE html>")
+                )
+                self.assertEqual(
+                    os.listdir(target_dir), [os.path.basename(target)]
+                )
+                self.assertEqual(
+                    os.listdir(link_dir), [os.path.basename(link)]
+                )
+
+            with self.subTest(case="replace failure keeps the old file"):
+                out_dir = make_folder("replace-fail")
+                out = os.path.join(out_dir, "page.html")
+                with open(out, "wb") as handle:
+                    handle.write(b"OLD")
+                with mock.patch.object(
+                    status_dashboard.os, "replace",
+                    side_effect=OSError("boom"),
+                ):
+                    code, stdout, stderr = self._run(
+                        ["--status", status, "--out", out]
+                    )
+                self.assertEqual(code, 2)
+                self.assertEqual(stdout, "")
+                self.assertTrue(stderr.isascii())
+                self.assertIn("--out", stderr)
+                self.assertEqual(_read_bytes(out), b"OLD")
+                self.assertEqual(
+                    os.listdir(out_dir), [os.path.basename(out)]
+                )
+
+            with self.subTest(case="write failure keeps the old file"):
+                out_dir = make_folder("fsync-fail")
+                out = os.path.join(out_dir, "page.html")
+                with open(out, "wb") as handle:
+                    handle.write(b"OLD")
+                with mock.patch.object(
+                    status_dashboard.os, "fsync",
+                    side_effect=OSError("boom"),
+                ):
+                    code, _stdout, stderr = self._run(
+                        ["--status", status, "--out", out]
+                    )
+                self.assertEqual(code, 2)
+                self.assertTrue(stderr.isascii())
+                self.assertIn("--out", stderr)
+                self.assertEqual(_read_bytes(out), b"OLD")
+                self.assertEqual(os.listdir(out_dir), [os.path.basename(out)])
+
+            with self.subTest(case="overwrite replaces the old file"):
+                out_dir = make_folder("overwrite")
+                out = os.path.join(out_dir, "page.html")
+                with open(out, "wb") as handle:
+                    handle.write(b"OLD")
+                code, _stdout, _stderr = self._run(
+                    ["--status", status, "--out", out]
+                )
+                self.assertEqual(code, 0)
+                self.assertTrue(
+                    self._read_ascii(out).startswith("<!DOCTYPE html>")
+                )
+                self.assertEqual(os.listdir(out_dir), [os.path.basename(out)])
+
+            with self.subTest(case="failed symlink --out keeps both"):
+                target_dir = make_folder("fail-link-target")
+                target = os.path.join(target_dir, "page.html")
+                with open(target, "wb") as handle:
+                    handle.write(b"OLD")
+                link_dir = make_folder("fail-link-holder")
+                link = os.path.join(link_dir, "page.html")
+                os.symlink(target, link)
+                link_before = os.readlink(link)
+                with mock.patch.object(
+                    status_dashboard.os, "replace",
+                    side_effect=OSError("boom"),
+                ):
+                    code, _stdout, stderr = self._run(
+                        ["--status", status, "--out", link]
+                    )
+                self.assertEqual(code, 2)
+                self.assertTrue(stderr.isascii())
+                self.assertTrue(os.path.islink(link))
+                self.assertEqual(os.readlink(link), link_before)
+                self.assertEqual(_read_bytes(target), b"OLD")
+                self.assertEqual(
+                    os.listdir(target_dir), [os.path.basename(target)]
+                )
+                self.assertEqual(
+                    os.listdir(link_dir), [os.path.basename(link)]
+                )
 
 
 if __name__ == "__main__":

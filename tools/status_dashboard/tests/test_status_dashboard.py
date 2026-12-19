@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -454,6 +455,229 @@ class PageShellTest(unittest.TestCase):
                 self.assertTrue(stderr.isascii())
                 self.assertIn("--out", stderr)
                 self.assertFalse(os.path.exists(target))
+
+
+class StatusCardsTest(unittest.TestCase):
+    def _run(self, argv):
+        """Run main() and return (exit code, stdout text, stderr text)."""
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        try:
+            code = status_dashboard.main(argv, stdout=stdout, stderr=stderr)
+        except Exception as error:
+            self.fail("main() raised %s" % ascii(error))
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def _read_ascii(self, path):
+        """Return the written file decoded as ASCII, or fail the subTest."""
+        if not os.path.isfile(path):
+            self.fail("output file was not written: %s" % ascii(path))
+        with open(path, "rb") as handle:
+            raw = handle.read()
+        try:
+            return raw.decode("ascii")
+        except UnicodeDecodeError as error:
+            self.fail("output is not ASCII: %s" % ascii(error))
+
+    def test_status_cards_escaping_and_field_errors(self):
+        card_headings = (
+            "Ready to merge",
+            "Open questions",
+            "Waiting on runners",
+            "Working",
+            "Needs you",
+        )
+        fixture_a = {
+            "page_title": "Board",
+            "as_of": "2026-12-19",
+            "working": "Working text",
+            "needs_you": "Needs text",
+            "ready_to_merge": [
+                {
+                    "pr_number": 1,
+                    "pr_url": "JavaScript:alert(1)",
+                    "repo": "repo-a",
+                    "story": "story-a",
+                    "summary": "<script>alert(1)</script>",
+                    "verification": "verify-a",
+                    "harness": "claude",
+                },
+                {
+                    "pr_number": "2",
+                    "pr_url": " https://github.com/example/repo/pull/1 ",
+                    "summary": "plain summary",
+                },
+            ],
+            "open_questions": [
+                {
+                    "id": "Q1",
+                    "story": "story-q",
+                    "topic": "topic-q",
+                    "question": "Question text?",
+                    "options": ["Opt A", "Opt B"],
+                    "recommendation": "Rec text",
+                    "status": "open",
+                    "harness": "agy",
+                    "class": "preference",
+                    "why_not_settled": "why text",
+                    "context_text": "ctx text",
+                    "context_url": "data:text/html,<svg>",
+                    "context_link_label": "ctx label",
+                },
+                {
+                    "id": "Q2",
+                    "question": "Second?",
+                    "options": "single option string",
+                    "context_url": "#q1",
+                },
+            ],
+            "waiting_on_runners": [
+                "runner one",
+                {"text": "runner two", "harness": "opencode"},
+            ],
+        }
+        link_url = "https://github.com/example/repo/pull/1"
+
+        with tempfile.TemporaryDirectory() as folder:
+
+            def write_json(name, value):
+                path = os.path.join(folder, name)
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(value, handle)
+                return path
+
+            status_a = write_json("status_a.json", fixture_a)
+            report = write_json("report.json", {"cases": {}})
+            empty = write_json("empty.json", {})
+
+            with self.subTest(case="fixture A escaping and links"):
+                out = os.path.join(folder, "fixture_a.html")
+                code, _, _ = self._run(["--status", status_a, "--out", out])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", text)
+                self.assertIn("JavaScript:alert(1)", text)
+                self.assertIn("data:text/html,&lt;svg&gt;", text)
+                self.assertNotIn("<script", text.lower())
+                hrefs = re.findall(r'href="([^"]*)"', text)
+                for href in hrefs:
+                    self.assertTrue(
+                        href.startswith(("https://", "http://", "#")),
+                        "unsafe href value: %s" % ascii(href),
+                    )
+                self.assertIn(link_url, hrefs)
+                self.assertIn("#q1", hrefs)
+                anchor = re.search(
+                    r'<a [^>]*href="%s"[^>]*>' % re.escape(link_url), text
+                )
+                self.assertIsNotNone(anchor, "valid PR link must be an <a>")
+                self.assertIn('rel="noopener noreferrer"', anchor.group(0))
+
+            with self.subTest(case="fixture A headings and values"):
+                out = os.path.join(folder, "fixture_a_values.html")
+                code, _, _ = self._run(["--status", status_a, "--out", out])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                for heading in card_headings:
+                    self.assertIn("<h2>%s</h2>" % heading, text)
+                for needle in (
+                    "2026-12-19",
+                    "Working text",
+                    "Needs text",
+                    "repo-a",
+                    "story-a",
+                    "verify-a",
+                    "claude",
+                    "Q1",
+                    "topic-q",
+                    "Question text?",
+                    "Opt A",
+                    "Opt B",
+                    "Rec text",
+                    "agy",
+                    "preference",
+                    "why text",
+                    "ctx text",
+                    "ctx label",
+                    "single option string",
+                    "runner one",
+                    "runner two",
+                    "opencode",
+                ):
+                    self.assertIn(needle, text)
+
+            with self.subTest(case="eval report alone has no card headings"):
+                out = os.path.join(folder, "eval_only.html")
+                code, _, _ = self._run(["--eval-report", report, "--out", out])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                for heading in card_headings:
+                    self.assertNotIn("<h2>%s</h2>" % heading, text)
+
+            with self.subTest(case="empty status object"):
+                out = os.path.join(folder, "empty_status.html")
+                code, _, _ = self._run(["--status", empty, "--out", out])
+                self.assertEqual(code, 0)
+                text = self._read_ascii(out)
+                for heading in (
+                    "Ready to merge",
+                    "Open questions",
+                    "Waiting on runners",
+                ):
+                    self.assertNotIn("<h2>%s</h2>" % heading, text)
+
+            with self.subTest(case="entries with no id or question"):
+                sparse = write_json(
+                    "sparse.json",
+                    {
+                        "ready_to_merge": [{}],
+                        "open_questions": [{}],
+                        "waiting_on_runners": [],
+                    },
+                )
+                out = os.path.join(folder, "sparse.html")
+                code, _, _ = self._run(["--status", sparse, "--out", out])
+                self.assertEqual(code, 0)
+                self._read_ascii(out)
+
+            wrong_type_cases = (
+                ("ready_to_merge is a string", {"ready_to_merge": "x"},
+                 "ready_to_merge"),
+                ("ready_to_merge entry is a number", {"ready_to_merge": [1]},
+                 "ready_to_merge"),
+                ("open_questions is a mapping", {"open_questions": {"a": 1}},
+                 "open_questions"),
+                ("open_questions entry is a string", {"open_questions": ["x"]},
+                 "open_questions"),
+                ("waiting_on_runners is a string",
+                 {"waiting_on_runners": "x"}, "waiting_on_runners"),
+                ("waiting_on_runners entry is a number",
+                 {"waiting_on_runners": [5]}, "waiting_on_runners"),
+                ("as_of is a number", {"as_of": 5}, "as_of"),
+                ("working is a list", {"working": ["x"]}, "working"),
+                ("options entry is a number",
+                 {"open_questions": [{"id": "Q1", "options": [1]}]},
+                 "options"),
+            )
+            for label, payload, field in wrong_type_cases:
+                with self.subTest(case=label):
+                    bad = write_json("bad_%s.json" % field, payload)
+                    out = os.path.join(folder, "bad_out.html")
+                    if os.path.exists(out):
+                        os.remove(out)
+                    code, stdout, stderr = self._run(
+                        ["--status", bad, "--out", out]
+                    )
+                    self.assertEqual(code, 2)
+                    self.assertEqual(stdout, "")
+                    self.assertTrue(stderr, "stderr must be non-empty")
+                    self.assertTrue(stderr.isascii(), "stderr must be ASCII")
+                    self.assertIn(ascii(bad)[1:-1], stderr)
+                    self.assertIn(field, stderr)
+                    self.assertFalse(
+                        os.path.exists(out),
+                        "--out must not be written on an error",
+                    )
 
 
 if __name__ == "__main__":

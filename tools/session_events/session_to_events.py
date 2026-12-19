@@ -138,12 +138,14 @@ def convert_user_record(record, state):
 
 def convert_tool_use_block(block, ts, agent_tool_use_ids):
     name = block.get("name")
+    input_ = block.get("input")
+    if not isinstance(input_, dict):
+        input_ = {}
     if name == "Skill":
-        skill_name = block.get("input", {}).get("skill")
+        skill_name = input_.get("skill")
         return {"ts": ts, "event": "skill.invoked", "skill": skill_name}
     if name == "Agent":
         tool_use_id = block.get("id")
-        input_ = block.get("input", {})
         agent_type = input_.get("subagent_type") or DEFAULT_AGENT_TYPE
         model_label = input_.get("model") or DEFAULT_MODEL_LABEL
         agent_tool_use_ids.add(tool_use_id)
@@ -165,6 +167,8 @@ def convert_assistant_record(record, state):
         return []
     events = []
     for block in content:
+        if not isinstance(block, dict):
+            continue
         block_type = block.get("type")
         if block_type == "text":
             events.append(

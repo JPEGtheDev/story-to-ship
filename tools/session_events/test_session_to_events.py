@@ -1598,6 +1598,83 @@ class ToolErrorTests(unittest.TestCase):
         self.assertEqual(expected_events, events)
 
 
+class NonDictShapeTests(unittest.TestCase):
+    def test_ConvertRecords_NonDictAssistantContentEntry_SkipsEntryWithoutCrash(self):
+        # Arrange
+        records = [
+            {
+                "type": "assistant",
+                "timestamp": "ts1",
+                "message": {
+                    "model": "claude-fable-5-1",
+                    "content": [
+                        "made-up plain string entry",
+                        {"type": "text", "text": "Kept."},
+                    ],
+                },
+            }
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {
+            "ts": "ts1",
+            "event": "assistant.message",
+            "model": "claude-fable-5-1",
+            "text": "Kept.",
+        }
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_SkillToolUseWithNonDictInput_EmitsSkillNullWithoutCrash(self):
+        # Arrange
+        records = [
+            build_tool_use_record("ts1", "toolu_K1", "Skill", tool_input="made-up input"),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_event = {"ts": "ts1", "event": "skill.invoked", "skill": None}
+        self.assertEqual([expected_event], events)
+
+    def test_ConvertRecords_AgentToolUseWithNonDictInput_UsesDefaultsAndTracksId(self):
+        # Arrange
+        records = [
+            build_tool_use_record("ts1", "toolu_G1", "Agent", tool_input=["made-up input"]),
+            build_tool_result_record("ts2", "toolu_G1", "Made-up failure.", is_error=True),
+        ]
+
+        # Act
+        events = convert_or_fail(self, records)
+
+        # Assert
+        expected_events = [
+            {
+                "ts": "ts1",
+                "event": "subagent.started",
+                "tool_use_id": "toolu_G1",
+                "agent_type": "general-purpose",
+                "model": "inherit",
+            },
+            {
+                "ts": "ts2",
+                "event": "tool.error",
+                "tool_use_id": "toolu_G1",
+                "tool": "Agent",
+            },
+            {
+                "ts": "ts2",
+                "event": "subagent.completed",
+                "tool_use_id": "toolu_G1",
+                "text": "Made-up failure.",
+            },
+        ]
+        self.assertEqual(expected_events, events)
+
+
 class ReadRecordsTests(unittest.TestCase):
     def test_ReadRecords_MalformedLine_RaisesValueErrorNamingLineNumber(self):
         # Arrange

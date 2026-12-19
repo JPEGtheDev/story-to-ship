@@ -19,6 +19,7 @@ HEADER = b"path\tcategory\tskill_area\treplacement\treason\tstatus"
 BOM = b"\xef\xbb\xbf"
 CATEGORIES = (1, 2, 3)
 PLACEHOLDERS = ("", "-")
+STATUSES = ("llm", "converted")
 
 
 class AuditInputError(Exception):
@@ -142,7 +143,7 @@ def _parse_line(raw: bytes) -> _Row | str:
         return "bad path"
     if category_text not in ("1", "2", "3"):
         return "unknown category"
-    if status not in ("llm", "converted"):
+    if status not in STATUSES:
         return "unknown status"
     category = int(category_text)
     if status == "converted" and category != 1:
@@ -170,11 +171,13 @@ def _read_rows(tsv: Path) -> list[tuple[int, _Row | str]]:
     return [(number, _parse_line(raw)) for number, raw in enumerate(lines[1:], start=2)]
 
 
-def verify_audit(
-    repo_root: Path,
-    audit_dir: Path,
-    eval_dirs: tuple[str, ...] = ("evals", "evals-expected-default"),
-) -> AuditReport:
+def _empty_counts() -> dict[int, int]:
+    """Return a category counter with every category at zero."""
+    return {category: 0 for category in CATEGORIES}
+
+
+def _collect_rows(audit_dir: Path) -> tuple[list[str], list[_Row]]:
+    """Return the bad-row and duplicate findings, and the accepted rows in file order."""
     findings: list[str] = []
     seen: dict[str, str] = {}
     rows: list[_Row] = []
@@ -188,8 +191,12 @@ def verify_audit(
             else:
                 seen[parsed.path] = where
                 rows.append(parsed)
+    return findings, rows
 
-    llm = _llm_corpus(repo_root, eval_dirs)
+
+def _check_rows(repo_root: Path, rows: list[_Row], llm: set[str]) -> tuple[list[str], list[_Row]]:
+    """Return the findings for rows that disagree with their files, and the rows that classify a grader."""
+    findings: list[str] = []
     classified: list[_Row] = []
     for row in rows:
         target = repo_root / row.path
@@ -204,18 +211,35 @@ def verify_audit(
             findings.append(_finding("still-llm", row.path))
         if row.path in llm or (row.status == "converted" and not is_llm):
             classified.append(row)
+    return findings, classified
+
+
+def _tally(classified: list[_Row]) -> tuple[dict[int, int], dict[str, dict[int, int]]]:
+    """Return the per-category and per-area counts of the classified rows."""
+    by_category = _empty_counts()
+    by_area: dict[str, dict[int, int]] = {}
+    for row in classified:
+        by_category[row.category] += 1
+        by_area.setdefault(row.area, _empty_counts())[row.category] += 1
+    return by_category, by_area
+
+
+def verify_audit(
+    repo_root: Path,
+    audit_dir: Path,
+    eval_dirs: tuple[str, ...] = ("evals", "evals-expected-default"),
+) -> AuditReport:
+    findings, rows = _collect_rows(audit_dir)
+    llm = _llm_corpus(repo_root, eval_dirs)
+    check_findings, classified = _check_rows(repo_root, rows, llm)
+    findings.extend(check_findings)
 
     converted = {row.path for row in classified if row.path not in llm}
     graders = len(llm) + len(converted)
     referenced = {row.path for row in rows}
-    for path in sorted(llm - referenced):
-        findings.append(_finding("unclassified", path))
+    findings.extend(_finding("unclassified", path) for path in sorted(llm - referenced))
 
-    by_category = {category: 0 for category in CATEGORIES}
-    by_area: dict[str, dict[int, int]] = {}
-    for row in classified:
-        by_category[row.category] += 1
-        by_area.setdefault(row.area, {category: 0 for category in CATEGORIES})[row.category] += 1
+    by_category, by_area = _tally(classified)
     return AuditReport(
         findings=tuple(findings),
         graders=graders,

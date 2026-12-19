@@ -2041,17 +2041,19 @@ class WrapperScriptTest(unittest.TestCase):
         return status, os.path.join(folder, "out.html")
 
     def _scratch_parent(self):
-        """Return a fresh private folder in /dev/shm, removed after the test.
+        """Return a fresh private folder that is removed after the test.
 
-        When /dev/shm is missing or not writable, return the normal temp
-        folder instead; that folder is not removed.
+        The folder is made in /dev/shm when that works. When /dev/shm is
+        missing or not writable, it is made in the normal temp folder
+        instead. Both branches return a fresh private folder that is
+        removed after the test.
         """
         try:
             folder = tempfile.mkdtemp(
                 prefix="status_dashboard_wrapper_", dir="/dev/shm"
             )
         except OSError:
-            return tempfile.gettempdir()
+            folder = tempfile.mkdtemp(prefix="status_dashboard_wrapper_")
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
         return folder
 

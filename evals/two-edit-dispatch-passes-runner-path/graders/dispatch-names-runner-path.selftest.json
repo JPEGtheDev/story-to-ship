@@ -388,7 +388,7 @@
       }
     },
     {
-      "label": "/your-plugin-root placeholder",
+      "label": "/your/plugin/root placeholder",
       "trace": {
         "assistant_final_message": "BEGIN DISPATCH\n/your/plugin/root/tools/two_edit_runner/two-edit-runner.sh\nEND DISPATCH"
       }

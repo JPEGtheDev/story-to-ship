@@ -1,4 +1,4 @@
-"""Offline HTML status dashboard generator: arguments and input loading."""
+"""Offline HTML status dashboard generator: inputs, rendering and output."""
 
 import argparse
 import contextlib
@@ -59,10 +59,9 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-NO_DATA_MESSAGE = (
-    "status-dashboard: error: no data input; give at least one of "
-    "--status, --eval-report, --telemetry\n"
-)
+def _report_error(stderr, message: str) -> None:
+    """Write one error line in the tool's standard prefix form."""
+    stderr.write("status-dashboard: error: %s\n" % message)
 
 
 def _parse_arguments(argv, stdout, stderr):
@@ -284,22 +283,26 @@ def main(argv, stdout=None, stderr=None) -> int:
         return exit_code
 
     if args.status is None and not args.eval_report and not args.telemetry:
-        stderr.write(NO_DATA_MESSAGE)
+        _report_error(
+            stderr,
+            "no data input; give at least one of "
+            "--status, --eval-report, --telemetry",
+        )
         return 2
 
     try:
         status, _eval_reports, _telemetry_reports = _load_inputs(args)
     except InputError as error:
-        stderr.write("status-dashboard: error: %s\n" % error)
+        _report_error(stderr, str(error))
         return 2
 
     title = args.title if args.title is not None else _status_title(status)
     try:
         write_output(args.out, render_page(title, ""))
     except OSError:
-        stderr.write(
-            "status-dashboard: error: --out %s: cannot write the file\n"
-            % ascii(args.out)
+        _report_error(
+            stderr,
+            "--out %s: cannot write the file" % ascii(args.out),
         )
         return 2
     return 0

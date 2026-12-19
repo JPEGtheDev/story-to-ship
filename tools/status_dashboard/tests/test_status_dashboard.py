@@ -4,8 +4,10 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 MODULE_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1434,6 +1436,208 @@ class TelemetryPanelTest(_RenderTestCase):
                         os.path.exists(out),
                         "--out must not be written on an error",
                     )
+
+
+def _status_board():
+    """Return the status fixture for --json cases: 2, 2 and 1 items."""
+    return {
+        "page_title": "Status page",
+        "as_of": "2026-12-19",
+        "working": "Working text",
+        "needs_you": "Needs text",
+        "ready_to_merge": [
+            {"pr_number": 1, "summary": "first"},
+            {"pr_number": 2, "summary": "second"},
+        ],
+        "open_questions": [
+            {
+                "id": "Q1",
+                "question": "Question one?",
+                "options": ["Opt A", "Opt B"],
+            },
+            {
+                "id": "Q2",
+                "question": "Question two?",
+                "options": "single option",
+            },
+        ],
+        "waiting_on_runners": ["runner one"],
+    }
+
+
+def _run_main_in_subprocess(argv, hash_seed, lc_all):
+    """Run main() in a fresh interpreter with explicit env; return result."""
+    code = (
+        "import sys; sys.path.insert(0, %s); import status_dashboard; "
+        "sys.exit(status_dashboard.main(sys.argv[1:]))"
+        % (ascii(MODULE_FOLDER),)
+    )
+    env = dict(os.environ)
+    env["PYTHONHASHSEED"] = str(hash_seed)
+    env["LC_ALL"] = lc_all
+    return subprocess.run(
+        [sys.executable, "-B", "-c", code] + list(argv),
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        check=False,
+    )
+
+
+def _read_bytes(path):
+    with open(path, "rb") as handle:
+        return handle.read()
+
+
+class JsonSummaryTest(_RenderTestCase):
+    def test_json_summary_and_determinism(self):
+        board_json = (
+            '{"sections": {"eval": {"items": 2}, "status": {"items": 5}, '
+            '"telemetry": {"items": 1}}, "title": "Board"}\n'
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            status_path = os.path.join(folder, "status.json")
+            eval_path = os.path.join(folder, "eval.json")
+            tel_path = os.path.join(folder, "telemetry.json")
+            _write_json(status_path, _status_board())
+            _write_json(eval_path, _eval_report_s())
+            _write_json(tel_path, _TEL_A)
+            board_argv = [
+                "--status", status_path,
+                "--eval-report", eval_path,
+                "--telemetry", tel_path,
+                "--title", "Board",
+                "--json",
+            ]
+
+            with self.subTest(case="status, eval and telemetry with --title"):
+                out = os.path.join(folder, "board.html")
+                code, stdout, stderr = self._run(board_argv + ["--out", out])
+                self.assertEqual(code, 0)
+                self.assertEqual(stdout, board_json)
+                self.assertEqual(stderr, "")
+                self._read_ascii(out)
+
+            with self.subTest(case="eval report alone"):
+                out = os.path.join(folder, "eval_only.html")
+                code, stdout, stderr = self._run(
+                    ["--eval-report", eval_path, "--out", out, "--json"]
+                )
+                self.assertEqual(code, 0)
+                self.assertEqual(
+                    stdout,
+                    '{"sections": {"eval": {"items": 2}}, '
+                    '"title": "Story-to-Ship Status Dashboard"}\n',
+                )
+                self._read_ascii(out)
+
+            with self.subTest(case="empty status object renders 0 items"):
+                empty_path = os.path.join(folder, "empty_status.json")
+                _write_json(empty_path, {})
+                out = os.path.join(folder, "empty_status.html")
+                code, stdout, stderr = self._run(
+                    ["--status", empty_path, "--out", out, "--json"]
+                )
+                self.assertEqual(code, 0)
+                self.assertEqual(
+                    stdout,
+                    '{"sections": {"status": {"items": 0}}, '
+                    '"title": "Story-to-Ship Status Dashboard"}\n',
+                )
+                self._read_ascii(out)
+
+            with self.subTest(case="non-ASCII title and summary"):
+                uni_path = os.path.join(folder, "unicode_status.json")
+                _write_json(
+                    uni_path,
+                    {
+                        "page_title": "T\u00e9",
+                        "ready_to_merge": [{"summary": "caf\u00e9"}],
+                    },
+                )
+                out = os.path.join(folder, "unicode.html")
+                code, stdout, stderr = self._run(
+                    ["--status", uni_path, "--out", out, "--json"]
+                )
+                self.assertEqual(code, 0)
+                self.assertTrue(stdout.isascii(), "stdout must be ASCII")
+                self.assertIn("\\u00e9", stdout)
+                self.assertEqual(
+                    stdout,
+                    '{"sections": {"status": {"items": 1}}, '
+                    '"title": "T\\u00e9"}\n',
+                )
+                html = self._read_ascii(out)
+                self.assertIn("caf&#233;", html)
+                self.assertIn("<title>T&#233;</title>", html)
+
+            with self.subTest(case="no --json prints nothing"):
+                out = os.path.join(folder, "plain.html")
+                code, stdout, stderr = self._run(
+                    board_argv[:-1] + ["--out", out]
+                )
+                self.assertEqual(code, 0)
+                self.assertEqual(stdout, "")
+                self._read_ascii(out)
+
+            with self.subTest(case="in-process runs are byte-identical"):
+                htmls = []
+                stdouts = []
+                for name in ("first", "second"):
+                    sub = os.path.join(folder, name)
+                    os.mkdir(sub)
+                    out = os.path.join(sub, "page.html")
+                    code, stdout, stderr = self._run(
+                        board_argv + ["--out", out]
+                    )
+                    self.assertEqual(code, 0)
+                    htmls.append(_read_bytes(out))
+                    stdouts.append(stdout)
+                self.assertEqual(htmls[0], htmls[1])
+                self.assertEqual(stdouts[0], stdouts[1])
+                self.assertEqual(stdouts[0], board_json)
+
+            with self.subTest(case="subprocess runs are byte-identical"):
+                runs = ((1, "C"), (2, "C.UTF-8"))
+                htmls = []
+                stdouts = []
+                for index, (seed, lc_all) in enumerate(runs):
+                    out = os.path.join(folder, "sub-%d.html" % index)
+                    proc = _run_main_in_subprocess(
+                        board_argv + ["--out", out], seed, lc_all
+                    )
+                    self.assertEqual(proc.returncode, 0)
+                    self.assertEqual(proc.stderr, b"")
+                    htmls.append(_read_bytes(out))
+                    stdouts.append(proc.stdout)
+                time.sleep(1.1)
+                out = os.path.join(folder, "sub-2.html")
+                proc = _run_main_in_subprocess(
+                    board_argv + ["--out", out], 1, "C"
+                )
+                self.assertEqual(proc.returncode, 0)
+                self.assertEqual(proc.stderr, b"")
+                htmls.append(_read_bytes(out))
+                stdouts.append(proc.stdout)
+                self.assertEqual(htmls[0], htmls[1])
+                self.assertEqual(htmls[0], htmls[2])
+                self.assertEqual(stdouts[0], stdouts[1])
+                self.assertEqual(stdouts[0], stdouts[2])
+                self.assertEqual(stdouts[0], board_json.encode("ascii"))
+
+            with self.subTest(case="error invocation prints nothing"):
+                missing = os.path.join(folder, "missing.json")
+                out = os.path.join(folder, "error.html")
+                code, stdout, stderr = self._run(
+                    ["--status", missing, "--out", out, "--json"]
+                )
+                self.assertEqual(code, 2)
+                self.assertEqual(stdout, "")
+                self.assertTrue(stderr, "stderr must be non-empty")
+                self.assertFalse(
+                    os.path.exists(out),
+                    "--out must not be written on an error",
+                )
 
 
 if __name__ == "__main__":

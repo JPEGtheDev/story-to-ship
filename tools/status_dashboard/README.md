@@ -146,5 +146,5 @@ tool yet. Both scripts, `status-dashboard.sh` and `tests/run.sh`, pass
 
 ## Follow-up
 
-CI does not run this suite yet, because the story forbids editing the CI
-workflow file. Wiring it in is a separate change.
+CI does not run this suite yet, because this change leaves the CI workflow
+file (`.github/workflows/validate.yml`) untouched. Wiring it in is a separate change.

@@ -620,11 +620,12 @@ check_make_scratch() {
 # whole segments that each end in a slash (a leading slash, a name, a dot-name
 # such as .claude or .worktrees, or "./"); no prefix segment may be ".." or
 # start with "..", so a path that continues straight from a parent-directory
-# step is not stripped. A parent step followed by a space, comma, colon or
-# opening parenthesis ends the token, and the match restarts after it (accepted:
-# only this one file name is exempted). Only the path token is replaced: the
-# prefix stays in the copy, so a prefix that holds another cross-tree path still
-# flags. Line numbers are kept.
+# step is not stripped. A parent step followed by one of the allowed preceding
+# characters above (for example a space, comma, colon or opening parenthesis)
+# ends the token, and the match restarts after it (accepted: only this one file
+# name is exempted). Only the path token is replaced: the prefix stays in the
+# copy, so a prefix that holds another cross-tree path still flags. Line numbers
+# are kept.
 check_strip_markers() {
   # shellcheck disable=SC2016 # backticks are literal characters in the sed pattern
   LC_ALL=C sed -E -e 's/\[UNCLEAR: optional\?\]//g' \

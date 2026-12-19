@@ -1516,7 +1516,7 @@ test_check_prompt() {
       "$ft:7: cross-tree-path" \
       "7 hits")"
 
-  # A parent-directory segment before the path is never stripped.
+  # A path that continues straight from a parent-directory step stays flagged.
   ft="$dir/ft-flagged-parent.md"
   printf '%s\n' \
     "../../$disc_path" \

@@ -117,21 +117,32 @@ tool-execution-start events, are out of scope for this converter.
   debug log is on, as a JSON line per entry; turn it on with the
   environment variable `STS_OPENCODE_DEBUG=1` or the plugin option
   `debugLogPath`): records a compaction of a main session as a
-  `session_start` line with source compact. A compaction of a subagent
-  session logs only `compaction_skipped_subagent`, and a repeat compaction
-  within the dedup window (2000 ms by default, option `compactionDedupMs`)
-  logs only `compaction_deduped`, so counting `session_start` lines with
-  source compact undercounts compactions. A failed tool is a
+  `session_start` line with source compact, when the plugin receives a
+  compaction signal. The plugin handles the events `session.compacted`,
+  `session.compaction.completed` and `session.compaction.succeeded`, and
+  registers the session hook `compacted`. A search of the installed
+  OpenCode host 2.5.1 binary found none of those three event names (0
+  matches each); that host names its event `session.compaction.ended`,
+  which the plugin does not handle, and its own hook calls were not seen
+  to use `compacted`. So on host 2.5.1 no compaction line is expected, and
+  zero lines there does not mean zero compactions (a static read of the
+  binary, not a live run). A compaction of a subagent session logs only
+  `compaction_skipped_subagent`. A second compaction signal for the same
+  session inside the dedup window (2000 ms by default, option
+  `compactionDedupMs`) logs only `compaction_deduped`; it may be the same
+  compaction reported twice, so do not add those lines to a compaction
+  count. A failed tool is a
   `tool_error` line with fields `sessionID` and `tool` (also for subagent
   sessions), written when a tool call ends with status error. A call denied
   by this plugin's hooks is logged as `tool_denied` only; a call blocked by
   OpenCode's own permission rules also ends with status error, so it is
-  logged as `tool_error`, and those host denials count as tool errors. It cannot record a usage limit or a
-  session resume: the host events the plugin receives were checked in the
-  installed OpenCode host 2.5.1 by reading its code, and no resume event
-  exists there; the retry and error events seen there have an unverified
-  payload shape, so neither is logged. The `tool_denied` and host permission
-  denial behavior was read from host 2.5.1 and not observed in a live run.
+  logged as `tool_error`, and those host denials count as tool errors.
+  The debug log cannot record a usage limit or a session resume: the host
+  events the plugin receives were checked in the installed OpenCode host
+  2.5.1 by reading its code, and no resume event exists there; the retry
+  and error events seen there have an unverified payload shape, so neither
+  is logged. The `tool_denied` and host permission denial behavior was
+  read from host 2.5.1 and not observed in a live run.
 - The OpenCode log is a separate file from the events file this converter
   writes, and this converter does not read it.
 

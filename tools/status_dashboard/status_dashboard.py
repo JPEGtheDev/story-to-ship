@@ -785,6 +785,11 @@ def _cases_table(reports, counts) -> str:
     )
 
 
+def _meta_paragraph(text: str) -> str:
+    """Return text, escaped, as a meta paragraph for eval and telemetry."""
+    return '<p class="meta">%s</p>' % esc(text)
+
+
 def _meta_line(stem: str, report: dict) -> str:
     """Return the meta paragraph for one report; absent fields are skipped."""
     parts = []
@@ -801,7 +806,7 @@ def _meta_line(stem: str, report: dict) -> str:
         skipped = ", ".join(report["skipped_cases"]) or "none"
         parts.append("skipped cases %s" % skipped)
     text = stem + (": " + "; ".join(parts) if parts else "")
-    return '<p class="meta">%s</p>' % esc(text)
+    return _meta_paragraph(text)
 
 
 def render_eval(reports) -> str:
@@ -962,8 +967,7 @@ def _subjective_cells(name: str, total: dict) -> list:
 def _meta_lines(files) -> str:
     """Return one meta paragraph per file: SOURCE, sessions, skills."""
     return "".join(
-        '<p class="meta">%s</p>' % esc("%s: %d sessions, %d skills" % item)
-        for item in files
+        _meta_paragraph("%s: %d sessions, %d skills" % item) for item in files
     )
 
 

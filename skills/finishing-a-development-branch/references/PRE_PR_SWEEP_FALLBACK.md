@@ -43,7 +43,7 @@ List the PR body sentences that say the owner approved, confirmed, or chose some
 
 ## Plan-promise check
 
-List what the plan file promises for the PR body, then count each promised item in the body:
+List what the plan file promises for the PR body, run from the worktree root, then count each promised item in the body:
 
 `grep -nEi 'PR[ -]body|pull request body|PR description' plan.md`
 `grep -cF -- "<phrase>" "$PR_BODY_FILE"`

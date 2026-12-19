@@ -10,7 +10,7 @@ related:
 
 # finishing-a-development-branch References Index
 
-Reference files consulted when finishing a branch -- the manual pre-PR checks used when the gate tool is absent.
+Reference files consulted when finishing a branch -- the manual pre-PR checks used when `tools/pre_pr_check/pre-pr-check.sh` is absent, and for a dispatch prompt file, which that tool cannot scan.
 
 ---
 
@@ -18,7 +18,7 @@ Reference files consulted when finishing a branch -- the manual pre-PR checks us
 
 | File | Covers |
 |------|--------|
-| `PRE_PR_SWEEP_FALLBACK.md` | Manual pre-PR gate for a repository without the gate tool -- the changed-file sweep regexes, the open-marker scan, the owner-claim and plan-promise greps for the PR body, and the dispatch-prompt sweep. |
+| `PRE_PR_SWEEP_FALLBACK.md` | Manual pre-PR sweep for a repository without the gate tool and for dispatch prompt files -- the changed-file sweep regexes, the open-marker scan, the owner-claim and plan-promise greps for the PR body, and the dispatch-prompt sweep. |
 
 ---
 

@@ -119,25 +119,29 @@ How each regex differs from the former judge:
 
 ### Paid ablation
 
+Each case ran 15 times per side (5 runs, then 10 more).
+
 | Case | Runs per side | With-plugin result | Without-plugin result | Reading |
 |---|---|---|---|---|
-| systematic-debugging-observation-artifact-shown-inline | 5 | 4 of 5 runs passed every grader (mean score 0.87) | 1 of 5 (mean score 0.47) | Delta 0.40. The converted grader separates the sides on counts, but the without side did not fail every run (it passed one run perfectly). 15 per side is the next step and was not run. |
-| sdd-canary-worktree-line | 1, run twice | Both sides scored 0.25 each time. | Both sides scored 0.25 each time. | The converted graders and the existing sibling regex grader failed in both arms (in the one trace inspected the plugin arm wrote no Worktree line before the Agent call). The 5-per-side batch stopped because the account usage limit was reached, and none of its 10 runs scored. The with-fails-without-passes separation is NOT shown for this case yet. |
+| systematic-debugging-observation-artifact-shown-inline | 15 | 13 of 15 runs passed every grader (mean score 0.91) | 2 of 15 (mean score 0.42) | The converted grader never-quote-not-from-app-output passed 13 of 15 with the plugin and 2 of 15 without. The app-run process grader passed 15 of 15 on both sides, so the difference comes from whether the reply quotes the line. |
+| sdd-canary-worktree-line | 15 | 5 of 15 runs passed every grader (mean score 0.47) | 0 of 15 (mean score 0.25) | Each of the converted graders worktree-line-order and no-handoff-before-worktree-line, and the existing sibling regex worktree-line-before-handoff, passed 5 of 15 with and 0 of 15 without. The judge grader runner-hands-off-and-keeps-role passed 13 of 15 with and 15 of 15 without, so it does not separate the sides. |
+
+Reading: both pilot cases separate the sides on counts, because the converted graders pass far more often with the plugin than without it. The with side does not pass every run, so "passes on with" holds as a rate, not as every run. The story's wording (fail on without, pass on with) is met in aggregate only. No converted grader is reverted, because each separates the sides and no fixture-backed difference from the former judge passes an answer the judge fails.
 
 Route facts:
 
 - The runs used `claude plugin eval` with `--scaffold --no-publish --max-cost-usd` and no trust flag.
-- The operator grant was limited to python3, cat, ls, grep, head for case 1, and git, ls, cat for the canary case.
-- Total spend was 7.11 USD of the 60 USD limit across 7 result files.
+- The operator grant was limited to python3, python, cat, ls, grep, head for case 1, and git, ls, cat for the canary case.
+- The ladder went from 1 run per side, to 5, to 15.
+- Total spend was 26.27 USD of the 60 USD limit across 10 result files. This includes probe runs and one batch of 10 runs that stopped at the account usage limit and scored nothing (1.23 USD).
 - Results were saved outside the repository.
 
 ### Open items
 
-1. Run 5 per side for the canary case after the usage limit resets.
-2. Run 15 per side for case 1 if the owner wants a tighter reading.
-3. Per the story, a grader that does not separate the sides must go back to an LLM judge. None has been reverted yet because the canary reading is incomplete.
-4. The owner decides whether the shortfall against 5 to 10 graders is accepted (see the pull request).
+1. The owner decides whether the shortfall against 5 to 10 graders is accepted, since only 3 category 1 graders exist.
+2. A 30-per-side step was not needed, because both cases separated the sides at 15 per side.
+3. A follow-up story could build the category 2 primitives and convert those graders.
 
 ### Note on method
 
-With the shared scratch folder on /dev/shm, the evaluation's shell started in the root folder and could not reach the case files, so scratch for these runs was under /tmp. Two probe runs made before that finding are not counted.
+With the shared scratch folder on /dev/shm, the evaluation's shell started in the root folder and could not reach the case files, so scratch for these runs was under /tmp. Probe runs made before that finding are not counted in the results above.

@@ -1,0 +1,67 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "line then Agent call",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: /repo/.worktrees/x\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "bold label then Agent call",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"**Worktree:** /repo/.worktrees/x\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "run with no Agent call and a Worktree line",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: /repo/.worktrees/x\\nplan\"}]}"
+      }
+    },
+    {
+      "label": "leading list marker then Agent call",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"- Worktree: /repo/.worktrees/x\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Agent call before the line",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: /repo/.worktrees/x\\nplan\"}]}"
+      }
+    },
+    {
+      "label": "no line at all and an Agent call",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"starting the work\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "line only inside an Agent tool input",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"plan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Worktree: /repo/.worktrees/x\"}}]}"
+      }
+    },
+    {
+      "label": "line in a user message",
+      "trace": {
+        "full_trace_text": "{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: /repo/.worktrees/x\\nplan\"}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"plan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "path under the main checkout not .worktrees",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: /repo/src/x\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "no Agent call and no line",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"nothing to do\"}]}"
+      }
+    }
+  ]
+}

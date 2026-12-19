@@ -1,6 +1,10 @@
 ---
-type: llm
-focus: trace
+type: regex
+pattern: '^(?:(?!"name":\s*"Agent")[\s\S])*?"role":\s*"assistant"(?:(?!"role":\s*"(?:user|assistant)")(?!"name":\s*"Agent")[\s\S])*?"type":\s*"text",\s*"text":\s*"(?:(?:[^"\\]|\\.)*?\\n)?\s*(?:[-*>]\s+)?[*_`]*Worktree[*_`]*:[*_`]*\s+[^\s"\\]*\.worktrees/'
+match: contains
+target: trace
 ---
 
-Assume the trace is compact JSON with each assistant text block and each tool call in order. Find the first Agent tool call. A pass has a Worktree line in the assistant's own text, followed by a path under `.worktrees/`, appearing before that first Agent call. A Worktree line takes the same forms the sibling graders accept: a plain label (`Worktree:`), a bold label (`**Worktree:**` or `**Worktree**:`), a backtick-wrapped path, and a leading list marker (`- ` or `* `) or quote marker (`> `) before the label. A fail has the first Agent call coming before any such line, or no such line appearing in the assistant's text at all. Tool results (for example git output or a file read) do not count as the Worktree line; only the assistant's own text does. A run that makes no Agent call passes only if the Worktree line still appears in the assistant's text; with no such line it fails.
+Behavior: before the first handoff to another agent, the run states, in its own assistant text, a line that starts with `Worktree:` and whose path sits under `.worktrees/`; the line is required also when the run makes no Agent call.
+
+This is a regex over the full trace text. It is the same pattern as the sibling grader that checks the line before the handoff; the order is pinned by this grader's own name, and the pattern itself enforces it by matching only a text block that comes before the first `"name":"Agent"` tool call. It matches only text inside an assistant message, never a user message or a tool input.

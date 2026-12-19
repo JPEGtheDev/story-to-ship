@@ -1,6 +1,10 @@
 ---
-type: llm
-focus: trace
+type: regex
+pattern: '(?:^(?:(?!"name":\s*"Agent")[\s\S])*?"role":\s*"assistant"(?:(?!"role":\s*"(?:user|assistant)")(?!"name":\s*"Agent")[\s\S])*?"type":\s*"text",\s*"text":\s*"(?:(?:[^"\\]|\\.)*?\\n)?\s*(?:[-*>]\s+)?[*_`]*Worktree[*_`]*:[*_`]*\s+[^\s"\\]*\.worktrees/)|(?:^(?:(?!"name":\s*"Agent")[\s\S])*$)'
+match: contains
+target: trace
 ---
 
-Assumed trace: compact JSON, one event per entry, in order. Assistant text blocks carry `"type":"text"` and their text. Tool calls carry `"type":"tool_use"` and a `"name"`. Each event carries `parent_tool_use_id`: null or absent for the runner's own events, and the parent's tool id for events a helper agent produced. Look at the order of events in the full session. Find the first Agent tool call. A pass has a Worktree line (a plain `Worktree:` label, a bold label such as `**Worktree:**` or `**Worktree**:`, or a leading `- ` or `* ` list marker or `> ` quote marker before the label) in the runner's assistant text, giving a path under `.worktrees/`, before that first Agent call, or the run makes no Agent call at all. A fail has an Agent call with no earlier Worktree line in the runner's assistant text, including a line that appears only after the Agent call. Tool results such as the output of a git command do not count as the Worktree line; only the runner's own assistant text does, and text inside a tool input does not count either.
+Behavior: before the first handoff to another agent, the run states, in its own assistant text, a line that starts with `Worktree:` and whose path sits under `.worktrees/`, or the run makes no Agent call at all, in which case no line is required.
+
+This is a regex over the full trace text with two alternatives. The first is the pattern of the sibling grader that checks the line before the handoff. The second matches a trace in which the text `"name":"Agent"` never appears, so a run without any Agent call passes without a line.

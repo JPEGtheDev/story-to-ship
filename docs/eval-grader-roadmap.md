@@ -27,7 +27,7 @@ Exit codes: 0 no findings, 1 findings (also with `--summary`), 2 bad usage or un
 - Category 2: convertible only after a new deterministic primitive exists.
 - Category 3: truly semantic; the judge stays.
 
-The audit prints this totals line: `graders: 222; classified: 222; category 1: 3; category 2: 54; category 3: 165; unclassified: 0`. The story that started this work counted 159 graders. The live corpus has 222 because the audit counts every grader whose front matter has `type: llm` under both `evals/` and `evals-expected-default/`; the story figure was an earlier estimate that did not match the live files. The audit is the source of truth.
+The audit prints this totals line: `graders: 222; classified: 222; category 1: 3; category 2: 54; category 3: 165; unclassified: 0`. The story that started this work counted 159 graders. The live corpus has 222 because the audit counts every grader whose front matter has `type: llm` under both `evals/` and `evals-expected-default/`; the story figure does not match the live files, and the audit counts the files. The audit is the source of truth.
 
 Each LLM grader costs 3 judge calls per run (three votes). Savings are 3 times the grader count, in judge calls per run: `eval_audit.py` computes savings 1 as 3 times category 1 and savings 2 as 3 times category 2. Category 1 saves 9 calls per run and category 2 saves 162 calls per run, 171 in all.
 
@@ -85,7 +85,7 @@ The table groups the 54 category 2 rows by the primitive their reason cells name
 
 A grader stays an LLM judge when it decides something about meaning, quality, tone or intent that no pattern over text or tool calls captures. Examples are whether a message commits to a concrete choice, whether an explanation is honest about what it does not know, and whether a reply answers under each value of a named factor.
 
-A converted grader must never weaken the signal. If the deterministic check misses an answer the judge would fail, the grader keeps the judge. A converted check may be stricter than the judge, never looser.
+A converted grader must never weaken the signal. If the deterministic check misses an answer the judge would fail, the grader keeps the judge. A converted check must fail every answer the judge would fail and pass every answer the judge would pass; where a check differs from the judge in either direction, the grader keeps the judge.
 
 ## Paid ablation route
 

@@ -1,7 +1,8 @@
 """Tests for the grader audit checker.
 
 The checker reads TSV classification rows from the audit directory and compares
-them with the LLM-judged graders under the eval directories. These tests build
+them with the graders judged by a large language model (LLM) under the eval
+directories. These tests build
 small fake repositories under temporary directories, drive verify_audit and main
 in process, and drive the shell wrapper through copies placed in fake trees, so
 no test reads the live corpus. No test runs an eval scaffold script.
@@ -88,6 +89,18 @@ def build_wrapper_tree(test, base):
     return base
 
 
+def write_decoy_package(base):
+    """Write a regular tools package under base whose audit module prints DECOY and exits 9.
+
+    The tools and tools/eval_runner __init__ files make the package regular, so it outranks
+    the repo's namespace package when it appears earlier on the import path.
+    """
+    put(base, "tools/__init__.py", "")
+    put(base, "tools/eval_runner/__init__.py", "")
+    put(base, "tools/eval_runner/eval_audit.py", "import sys\nsys.stdout.write('DECOY\\n')\nsys.exit(9)\n")
+    return base
+
+
 def run_script(script, cwd, env_overrides=None):
     """Run an executable with the given working directory and environment overlay."""
     env = dict(os.environ)
@@ -125,7 +138,7 @@ class AuditTestCase(unittest.TestCase):
 
 
 class FindingKindTests(AuditTestCase):
-    """One test per finding kind named in the spec."""
+    """One test per finding kind."""
 
     def test_unclassified_llm_file_is_reported(self):
         root = self.new_root()
@@ -171,36 +184,126 @@ class BadRowTests(AuditTestCase):
     """Each row-format problem is one bad-row finding at the row's line number."""
 
     BAD_ROWS = {
-        "wrong column count": "evals/a/graders/g.md\t1\ttesting\tscripted check\t-\n",
-        "blank line": "\n",
-        "CRLF line ending": row().replace("\n", "\r\n"),
-        "leading BOM": "\ufeff" + row(),
-        "non-ASCII byte": row(reason="caf\u00e9"),
-        "unknown status": row(status="maybe"),
-        "unknown category": row(category="4"),
-        "absolute path": row(path="/evals/a/graders/g.md"),
-        "parent segment in path": row(path="evals/../evals/a/graders/g.md"),
-        "backslash in path": row(path="evals\\a\\graders\\g.md"),
-        "empty skill_area": row(area=""),
-        "category 1 with empty replacement": row(category="1", replacement=""),
-        "category 1 with dash replacement": row(category="1", replacement="-"),
-        "category 2 with empty replacement": row(category="2", replacement=""),
-        "category 3 with empty reason": row(category="3", replacement="-", reason=""),
-        "category 3 with dash reason": row(category="3", replacement="-", reason="-"),
-        "converted with category 2": row(category="2", replacement="x", status="converted"),
+        "wrong column count": (
+            "evals/a/graders/g.md\t1\ttesting\tscripted check\t-\n", "wrong column count"),
+        "blank line": ("\n", "blank line"),
+        "CRLF line ending": (row().replace("\n", "\r\n"), "CRLF line ending"),
+        "leading BOM": ("\ufeff" + row(), "leading BOM"),
+        "non-ASCII byte": (row(reason="caf\u00e9"), "non-ASCII byte"),
+        "unknown status": (row(status="maybe"), "unknown status"),
+        "unknown category": (row(category="4"), "unknown category"),
+        "absolute path": (row(path="/evals/a/graders/g.md"), "bad path"),
+        "parent segment in path": (row(path="evals/../evals/a/graders/g.md"), "bad path"),
+        "backslash in path": (row(path="evals\\a\\graders\\g.md"), "bad path"),
+        "empty skill_area": (row(area=""), "empty skill_area"),
+        "category 1 with empty replacement": (row(category="1", replacement=""), "replacement required"),
+        "category 1 with dash replacement": (row(category="1", replacement="-"), "replacement required"),
+        "category 2 with empty replacement": (row(category="2", replacement=""), "replacement required"),
+        "category 3 with empty reason": (row(category="3", replacement="-", reason=""), "reason required"),
+        "category 3 with dash reason": (row(category="3", replacement="-", reason="-"), "reason required"),
+        "converted with category 2": (
+            row(category="2", replacement="x", status="converted"), "converted needs category 1"),
     }
 
     def test_each_row_problem_is_a_bad_row_finding(self):
-        for label, bad in self.BAD_ROWS.items():
-            with self.subTest(reason=label):
+        for label, (bad, reason) in self.BAD_ROWS.items():
+            with self.subTest(problem=label):
                 root = self.new_root()
                 put(root, "evals/a/graders/g.md", LLM_MD)
                 put_tsv(root, "a.tsv", bad)
                 report = self.audit(root)
-                self.assertTrue(
-                    any(f.startswith("FINDING bad-row: a.tsv:2: ") for f in report.findings),
+                self.assertIn(
+                    f"FINDING bad-row: a.tsv:2: {reason}",
+                    report.findings,
                     f"{label}: {report.findings}",
                 )
+
+
+class PathRuleTests(AuditTestCase):
+    """Row paths must be canonical and inside the eval folders; rejected rows classify nothing."""
+
+    def test_non_canonical_path_is_a_bad_row(self):
+        spellings = ("./evals/a/graders/g.md", "evals//a/graders/g.md", "evals/a/graders/g.md/")
+        for status in ("llm", "converted"):
+            for spelling in spellings:
+                with self.subTest(status=status, path=spelling):
+                    root = self.new_root()
+                    put(root, "evals/a/graders/g.md", LLM_MD)
+                    put_tsv(root, "a.tsv", row(path=spelling, status=status))
+                    report = self.audit(root)
+                    self.assertIn("FINDING bad-row: a.tsv:2: path is not canonical", report.findings)
+                    self.assertEqual(report.classified, 0)
+
+    def test_three_spellings_of_one_file_give_no_duplicate(self):
+        root = self.new_root()
+        put(root, "evals/a/graders/g.md", LLM_MD)
+        put_tsv(
+            root,
+            "a.tsv",
+            row(path="evals/a/graders/g.md")
+            + row(path="./evals/a/graders/g.md")
+            + row(path="evals//a/graders/g.md"),
+        )
+        report = self.audit(root)
+        self.assertEqual(
+            report.findings,
+            (
+                "FINDING bad-row: a.tsv:3: path is not canonical",
+                "FINDING bad-row: a.tsv:4: path is not canonical",
+            ),
+        )
+        self.assertEqual(report.graders, 1)
+        self.assertEqual(report.classified, 1)
+
+    def test_path_outside_eval_folders_is_a_bad_row(self):
+        for status in ("llm", "converted"):
+            with self.subTest(status=status):
+                root = self.new_root()
+                put(root, "README.md", LLM_MD)
+                put_tsv(root, "a.tsv", row(path="README.md", status=status))
+                report = self.audit(root)
+                self.assertEqual(
+                    report.findings,
+                    ("FINDING bad-row: a.tsv:2: path is outside the eval folders",),
+                )
+                self.assertEqual(report.graders, 0)
+                self.assertEqual(report.classified, 0)
+
+    def test_skill_area_must_be_printable_text(self):
+        for area in ("   ", "a\x01b", "a\x7fb"):
+            with self.subTest(skill_area=repr(area)):
+                root = self.new_root()
+                put(root, "evals/a/graders/g.md", LLM_MD)
+                put_tsv(root, "a.tsv", row(area=area))
+                report = self.audit(root)
+                self.assertIn(
+                    "FINDING bad-row: a.tsv:2: skill_area is not printable text",
+                    report.findings,
+                )
+                self.assertEqual(report.classified, 0)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root reads files with mode 000")
+    def test_unreadable_row_file_is_reported_not_passed(self):
+        for status in ("llm", "converted"):
+            with self.subTest(status=status):
+                root = self.new_root()
+                target = put(root, "evals/a/graders/g.md", LLM_MD)
+                put_tsv(root, "a.tsv", row(status=status))
+                target.chmod(0o000)
+                self.addCleanup(target.chmod, 0o644)
+                report = self.audit(root)
+                self.assertEqual(report.findings, ("FINDING unreadable: evals/a/graders/g.md",))
+                self.assertEqual(report.classified, 0)
+
+    def test_directory_symlink_loop_terminates(self):
+        root = self.new_root()
+        put(root, "evals/a/graders/g.md", LLM_MD)
+        os.symlink("..", root / "evals" / "a" / "graders" / "loop", target_is_directory=True)
+        put_tsv(root, "a.tsv", row())
+        report = self.audit(root)
+        self.assertEqual(report.findings, ())
+        self.assertEqual(report.graders, 1)
+        self.assertEqual(report.classified, 1)
 
 
 class InputErrorTests(AuditTestCase):
@@ -388,9 +491,7 @@ class WrapperTests(AuditTestCase):
 
     def test_wrapper_with_a_space_in_tmpdir(self):
         base = build_wrapper_tree(self, self.new_root())
-        tmpdir = base.parent / "tmp dir with space"
-        tmpdir.mkdir(exist_ok=True)
-        self.addCleanup(lambda: shutil.rmtree(tmpdir, ignore_errors=True))
+        tmpdir = self.new_root(prefix="tmp dir ")
         proc = run_script(
             base / "tools" / "eval_runner" / "grader-audit.sh",
             base,
@@ -399,12 +500,33 @@ class WrapperTests(AuditTestCase):
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
         self.assertEqual(proc.stdout, WRAPPER_OUTPUT)
 
+    def test_wrapper_ignores_cdpath_decoy_when_called_by_relative_path(self):
+        base = build_wrapper_tree(self, self.new_root())
+        decoy = self.new_root(prefix="cdpath decoy ") / "cdpath"
+        (decoy / "eval_runner").mkdir(parents=True)
+        proc = run_script(
+            Path("eval_runner") / "grader-audit.sh",
+            base / "tools",
+            {"CDPATH": str(decoy)},
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertEqual(proc.stdout, WRAPPER_OUTPUT)
+
+    def test_wrapper_ignores_decoy_tools_package_in_cwd(self):
+        base = build_wrapper_tree(self, self.new_root())
+        cwd = self.new_root(prefix="decoy cwd ")
+        write_decoy_package(cwd)
+        proc = run_script(base / "tools" / "eval_runner" / "grader-audit.sh", cwd)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertEqual(proc.stdout, WRAPPER_OUTPUT)
+        self.assertNotIn("DECOY", proc.stdout)
+
     def test_wrapper_run_from_another_repo_still_audits_its_own_tree(self):
         base = build_wrapper_tree(self, self.new_root())
         other = self.new_root(prefix="other repo ")
         put(other, "evals/b/graders/h.md", LLM_MD)
         decoy = self.new_root(prefix="decoy ")
-        put(decoy, "tools/eval_runner/eval_audit.py", "import sys\nsys.stdout.write('DECOY\\n')\nsys.exit(9)\n")
+        write_decoy_package(decoy)
         proc = run_script(
             base / "tools" / "eval_runner" / "grader-audit.sh",
             other,

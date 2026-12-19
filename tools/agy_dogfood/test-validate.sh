@@ -709,6 +709,22 @@ AgyWorkspaceConfig_WithMatchingFiveSkillWorkspace_ExitsZero() {
   assert_eq "$rc" "0" "workspace with 5 skills under skills/ and matching skills.json entries"
 }
 
+AgyWorkspaceExpectedCount_WithTwoSpellingsOfOneSkillsFolder_CountsEachSkillOnce_ExitsZero() {
+  # Arrange: two entries that name the same skills folder with different spellings
+  local ws="${TMPROOT}/dedupe_ws"
+  local out="${TMPROOT}/dedupe_out"
+  local err="${TMPROOT}/dedupe_err"
+  local rc=0
+  create_valid_workspace "$ws" "skills" "$FIXTURE_SKILL_COUNT"
+  printf '{"entries":[{"path":"skills"},{"path":"./skills"}]}\n' > "${ws}/.agents/skills.json"
+
+  # Act
+  run_validate "$out" "$err" --workspace "$ws" --skip-diff || rc=$?
+
+  # Assert
+  assert_eq "$rc" "0" "two spellings of one skills folder count each skill once"
+}
+
 AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero() {
   # Arrange
   local tree="${TMPROOT}/dir with space"
@@ -834,6 +850,7 @@ run_case AgyWorkspaceDiff_WithInheritedGitEnvVars_ExitsZero
 run_case AgyWorkspaceValidation_WithExportedCdpath_ResolvesScriptAndWorkspaceNormally
 run_case AgyValidatorFiles_ContainNoHardcodedSkillCount_Literal
 run_case AgyWorkspaceConfig_WithMatchingFiveSkillWorkspace_ExitsZero
+run_case AgyWorkspaceExpectedCount_WithTwoSpellingsOfOneSkillsFolder_CountsEachSkillOnce_ExitsZero
 run_case AgyWorkspaceInvocation_WithSpacesInPaths_ExitsZero
 run_case AgyWorkspaceInvocation_FromSubfolder_ExitsZero
 run_case AgyWorkspaceInvocation_WithNonAsciiWorkspacePath_ExitsZero

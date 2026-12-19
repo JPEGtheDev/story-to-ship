@@ -20,11 +20,11 @@ Usage text, as printed by `--help`:
 
     options:
       -h, --help          show this help message and exit
-      --out PATH          HTML file to write
+      --out PATH          HTML file to write (one value)
       --status PATH       status JSON file (one value)
       --eval-report PATH  eval report JSON file (repeatable)
       --telemetry PATH    telemetry JSON file (repeatable)
-      --title TEXT        page title
+      --title TEXT        page title (one value)
       --json              print a JSON section summary to stdout after writing
 
 At least one of `--status`, `--eval-report` and `--telemetry` is required.
@@ -35,19 +35,26 @@ Status Dashboard".
 ## Exit codes
 
 - 0: the page was written, or `--help` was requested (help goes to stdout).
+  A closed pipe on `--json` also exits 0, quietly; the page is written.
 - 2: no data input was given, an input file is unreadable or malformed, an
-  input has a field of the wrong type, `--out` cannot be used or written, or
-  a flag is unknown, missing a value or missing (`--out` is required).
+  input has a checked field of the wrong type (see Inputs), a number in an
+  input is not finite or too large for a float, `--out` cannot be used or
+  written, `--out` or `--title` is given more than once, `--json` output
+  cannot be written (stdout closed, disk full), or a flag is unknown, missing
+  a value or missing (`--out` is required).
 
-Diagnostics are plain ASCII on stderr. Each has a line that starts with
+Diagnostics are plain ASCII on stderr; a non-ASCII character in a file name
+or a key is shown as an escape. Each has a line that starts with
 `status-dashboard: error:` and names the flag and the file or field at fault;
 an error in the flags themselves is preceded by the usage lines.
-On exit 2 nothing is printed to stdout, even with `--json`.
+On an exit 2 from bad flags or bad input, nothing is printed to stdout, even
+with `--json`. If only the `--json` write fails, the page stays written.
 
 ## Inputs
 
 Every input is one JSON object. Files are read as strict UTF-8 with no byte
-order mark. A lone surrogate, NaN and Infinity are rejected.
+order mark. A lone surrogate is rejected. So is any number that is not
+finite (NaN, Infinity, `1e999`) or is too large for a float; each exits 2.
 
 ### --status
 
@@ -58,6 +65,14 @@ One object. Every field is optional: `page_title`, `as_of`, `working` and
 `options`, `recommendation`, `status`, `harness`, `class`, `why_not_settled`,
 `context_text`, `context_url`, `context_link_label`) and `waiting_on_runners`
 (list of strings, or objects with `text` and `harness`).
+
+A wrong type exits 2 for these fields only. Strings (`null` counts as
+missing): `page_title`, `as_of`, `working`, `needs_you`; in each
+`ready_to_merge` item all fields except `pr_number`; in each `open_questions`
+item all except `id` and `options`; in each `waiting_on_runners` object
+`text` and `harness`. Integer or string: `pr_number` and `id`. List of
+strings or one string: `options`. The three lists must hold objects
+(`waiting_on_runners` may also hold strings).
 
 ### --eval-report (repeatable)
 
@@ -114,7 +129,8 @@ Items are counted per section: status counts `ready_to_merge`,
 `open_questions` and `waiting_on_runners` entries together; eval counts the
 rows of the summary table; telemetry counts the session rows. A section
 appears for every input kind given, and renders its panel, even when its
-count is 0.
+count is 0. An empty status object (`{}`) renders a Status panel with the
+line "No status items.".
 
 ## Output guarantees
 
@@ -125,25 +141,30 @@ count is 0.
   other value is shown as escaped text.
 - The same inputs produce the same bytes. Nothing depends on the clock.
 - A new `--out` file gets the normal file mode (the umask applies). Missing
-  parent folders are created.
+  parent folders are created. Replacing an existing `--out` file gives it the
+  mode the umask allows for a new file, not the old file's mode.
 - An `--out` symlink to a regular file updates the target and keeps the link.
 - An `--out` that exists and is not a regular file (a folder, a device, a
-  FIFO) exits 2.
+  named pipe) exits 2.
 - `--out` may not be one of the input files; this is compared by file
   identity, so a symlink or another path to an input is also refused.
 - The write is atomic: the page goes to a temporary file in the target's
-  folder, which then replaces the target. No temporary file is left behind.
+  folder, which then replaces the target. No temporary file is left after
+  success or after any error the tool handles. Being killed by a signal in
+  the middle of a write can leave a `.status-dashboard-*.tmp` file next to
+  the output.
 
 ## Tests
 
     python3 -B -m unittest discover -s tools/status_dashboard/tests -p 'test_*.py'
     sh tools/status_dashboard/tests/run.sh
 
-The second command runs the same suite. The suite was run on Python 3.12,
-3.13 and 3.14 and passes on each. Both scripts, `status-dashboard.sh` and `tests/run.sh`,
-pass `shellcheck`.
+The second command runs the same suite. The suite has 34 tests. It was run
+on Python 3.12, 3.13 and 3.14 and passes on each. Both scripts,
+`status-dashboard.sh` and `tests/run.sh`, pass `shellcheck`.
 
 ## Follow-up
 
-CI does not run this suite yet, because this change leaves the CI workflow
-file (`.github/workflows/validate.yml`) untouched. Wiring it in is a separate change.
+CI does not run this suite yet: the CI workflow file
+(`.github/workflows/validate.yml`) does not call it. Adding it is a separate
+change.

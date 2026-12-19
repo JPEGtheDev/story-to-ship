@@ -121,13 +121,18 @@ def load_json_input(path: str, flag: str) -> dict:
     if _has_lone_surrogate(value):
         raise InputError("%s: contains a lone surrogate" % where)
     if flag == "--eval-report":
-        summary = value.get("summary")
-        has_by_harness = isinstance(summary, dict) and "by_harness" in summary
-        if not has_by_harness and "cases" not in value:
-            raise InputError(
-                "%s: eval report needs summary.by_harness or cases" % where
-            )
+        _check_eval_report(value, where)
     return value
+
+
+def _check_eval_report(value: dict, where: str) -> None:
+    """Require summary.by_harness or cases in an eval report object."""
+    summary = value.get("summary")
+    has_by_harness = isinstance(summary, dict) and "by_harness" in summary
+    if not has_by_harness and "cases" not in value:
+        raise InputError(
+            "%s: eval report needs summary.by_harness or cases" % where
+        )
 
 
 def _load_inputs(args) -> None:

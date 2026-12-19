@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import html
 import io
 import json
 import sys
@@ -146,18 +147,32 @@ def _load_inputs(args) -> None:
 
 
 def esc(value) -> str:
-    """Return the HTML-escaped form of value (stub)."""
-    return ""
+    """Return the HTML-escaped form of value; None becomes an empty string."""
+    if value is None:
+        return ""
+    return html.escape(str(value), quote=True)
+
+
+_SAFE_SCHEMES = ("https://", "http://")
 
 
 def safe_link(url) -> str | None:
-    """Return url if it is a safe link, else None (stub)."""
+    """Return the stripped url if it is http(s) or a fragment, else None."""
+    if not isinstance(url, str):
+        return None
+    link = url.strip()
+    lowered = link.lower()
+    for scheme in _SAFE_SCHEMES:
+        if lowered.startswith(scheme) and len(link) > len(scheme):
+            return link
+    if link.startswith("#"):
+        return link
     return None
 
 
 def to_ascii(html: str) -> str:
-    """Return html reduced to ASCII (stub)."""
-    return ""
+    """Return html with every non-ASCII character as a numeric entity."""
+    return html.encode("ascii", "xmlcharrefreplace").decode("ascii")
 
 
 def main(argv, stdout=None, stderr=None) -> int:

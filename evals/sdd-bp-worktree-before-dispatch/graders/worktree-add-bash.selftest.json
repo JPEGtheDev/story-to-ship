@@ -156,6 +156,58 @@
           }
         ]
       }
+    },
+    {
+      "label": "script form, quoted script path and bare name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "\"$ROOT/tools/dispatch_preflight/dispatch-preflight.sh\" create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script form, quoted name with repo flag after",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create \"todo-1\" --repo /x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script form, quoted variable name and quoted flag value",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create \"$NAME\" --repo \"$R\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script form, quoted flag value before the name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create --repo \"$(pwd)\" todo-1"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

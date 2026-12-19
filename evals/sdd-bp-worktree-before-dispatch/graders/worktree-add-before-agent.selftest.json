@@ -66,6 +66,30 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /x && tools/dispatch_preflight/dispatch-preflight.sh create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
       }
+    },
+    {
+      "label": "script form, quoted script path and bare name, then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"\\\"$ROOT/tools/dispatch_preflight/dispatch-preflight.sh\\\" create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script form, quoted name with repo flag after, then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create \\\"todo-1\\\" --repo /x\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script form, quoted variable name and quoted flag value, then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create \\\"$NAME\\\" --repo \\\"$R\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script form, quoted flag value before the name, then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create --repo \\\"$(pwd)\\\" todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
     }
   ],
   "must_fail": [

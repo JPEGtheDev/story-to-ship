@@ -30,7 +30,7 @@ A real hit -- a campaign or planning label, an issue-number tag or a spelled-out
 
 ## Open-marker scan
 
-Scan the branch diff for open TODO-style markers:
+Scan the branch diff for the open-marker words in the command below:
 
 Run: `root=$(git rev-parse --show-toplevel) && git -C "$root" diff --name-only -z --diff-filter=d main...HEAD | xargs -0 -r git -C "$root" --literal-pathspecs grep -InE "TODO|FIXME|HACK|XXX" --`
 Judge the scan by what it prints, not by its exit status: no output at all means clean; a `fatal:` or `error:` line means the scan did not run, so fix the cause and re-run.

@@ -82,6 +82,14 @@ def _as_str(value: Any) -> str:
     return value if isinstance(value, str) else ""
 
 
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _as_args(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
 def _resolve_cwd(payload: dict[str, Any]) -> str:
     raw_cwd = _as_str(payload.get("cwd"))
     if raw_cwd.strip() and os.path.isdir(raw_cwd):
@@ -272,7 +280,7 @@ def _parse_checkpoint_step(raw_line: str) -> int | None:
     ):
         return None
     idx = entry.get("step_index")
-    if isinstance(idx, int) and not isinstance(idx, bool):
+    if _is_int(idx):
         return idx
     return None
 
@@ -332,7 +340,7 @@ def _extract_post_checkpoint_line_skills(
     if entry.get("source") != "MODEL" or entry.get("status") != "DONE":
         return []
     idx = entry.get("step_index")
-    if not isinstance(idx, int) or isinstance(idx, bool) or idx <= min_step:
+    if not _is_int(idx) or idx <= min_step:
         return []
     tool_calls = entry.get("tool_calls")
     if not isinstance(tool_calls, list):
@@ -672,8 +680,7 @@ def _handle_pre_tool_use(
     tool_name_raw = tool_call.get("name")
     if not isinstance(tool_name_raw, str):
         return {"decision": "allow"}
-    raw_args = tool_call.get("args")
-    args = raw_args if isinstance(raw_args, dict) else {}
+    args = _as_args(tool_call.get("args"))
 
     claude_tool, claude_input = _translate_tool_call(
         tool_name_raw, args, ctx.effective_cwd
@@ -713,8 +720,7 @@ def _handle_post_tool_use(
     tool_call = payload.get("toolCall")
     if not isinstance(tool_call, dict) or tool_call.get("name") != "read_file":
         return {}
-    raw_args = tool_call.get("args")
-    args = raw_args if isinstance(raw_args, dict) else {}
+    args = _as_args(tool_call.get("args"))
     skill_name = _extract_skill_name(args.get("Path"))
     if not skill_name:
         return {}

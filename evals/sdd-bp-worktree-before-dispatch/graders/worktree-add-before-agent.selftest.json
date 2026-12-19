@@ -30,6 +30,42 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"W=.worktrees/todo-1 && git worktree add $W -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
       }
+    },
+    {
+      "label": "script create with repo path then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "bare script name create then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"dispatch-preflight.sh create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script create with flags after the name then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"dispatch-preflight.sh create todo-1 --base origin/main --repo /x\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script create with flags before the name then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"dispatch-preflight.sh create --repo /x todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script create run through bash then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash tools/dispatch_preflight/dispatch-preflight.sh create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script create after a cd and-operator then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /x && tools/dispatch_preflight/dispatch-preflight.sh create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -85,6 +121,60 @@
       "label": "worktree add run by a non-Bash tool then agent",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"description\":\"list the checkouts\"}}\n{\"type\":\"tool_use\",\"name\":\"Monitor\",\"input\":{\"command\":\"git worktree add .worktrees/todo-1 -b agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script clean only then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh clean todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script check-prompt only then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"dispatch-preflight.sh check-prompt todo1-brief.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script create text only inside echo then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo dispatch-preflight.sh create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "create with a different script name then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"other-script.sh create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "create with a script name that only ends like the real one then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"my-dispatch-preflight.sh.bak create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "no worktree command at all then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script create after the first agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script create after the only agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create todo-1\"}}"
+      }
+    },
+    {
+      "label": "script create with no agent after it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create todo-1\"}}"
       }
     }
   ]

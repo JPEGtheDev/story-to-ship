@@ -64,8 +64,9 @@ jobs:
           shellcheck tools/pre_pr_check/pre-pr-check.sh
           shellcheck tools/pre_pr_check/tests/run.sh
           shellcheck tools/two_edit_runner/two-edit-runner.sh
-          shellcheck tools/eval_runner/grader-audit.sh
           shellcheck tools/two_edit_runner/tests/run.sh
+          shellcheck tools/eval_runner/grader-selftest.sh
+          shellcheck tools/eval_runner/grader-audit.sh
           echo "[+] All shell scripts pass shellcheck"
 
       # Cap raised from 470 to 495 to fit the communication skill into the

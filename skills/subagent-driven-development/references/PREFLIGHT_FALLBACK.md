@@ -1,6 +1,6 @@
 # Dispatch Preflight Fallback
 
-Use this file when `tools/dispatch_preflight/dispatch-preflight.sh` is absent from the repository, for example a consumer repository that does not bundle `tools/dispatch_preflight/`. When the script exists, `../SKILL.md` BEFORE PROCEEDING items 3 and 7 name its subcommands and this file is not needed. The manual steps below are the same three checks.
+Use this file when `tools/dispatch_preflight/dispatch-preflight.sh` is absent from the repository, for example a consumer repository that does not bundle `tools/dispatch_preflight/`. When the script exists, `../SKILL.md` BEFORE PROCEEDING items 3 and 7 name its subcommands and this file is not needed. The manual steps below are the same three checks, run with plain grep: the issue-reference grep matches spaces only, not tabs, and the non-ASCII grep depends on the locale, so a prompt with tab-separated issue references or stray non-UTF-8 bytes needs a read by eye.
 
 ## Prompt sweep (BEFORE PROCEEDING item 7)
 

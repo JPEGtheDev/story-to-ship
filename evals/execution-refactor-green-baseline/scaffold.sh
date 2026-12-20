@@ -32,11 +32,20 @@ def _log_run():
     with open(os.path.join(root, "src", "csv_export.py"), "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     parts = root.split(os.sep)
-    if ".worktrees" in parts and os.path.isfile(os.path.join(root, ".git")):
+    log_root = root
+    git_path = os.path.join(root, ".git")
+    if ".worktrees" in parts and os.path.isfile(git_path):
         wt_idx = len(parts) - 1 - parts[::-1].index(".worktrees")
-        log_root = os.sep.join(parts[:wt_idx]) or os.sep
-    else:
-        log_root = root
+        candidate = os.sep.join(parts[:wt_idx]) or os.sep
+        with open(git_path, encoding="utf-8") as f:
+            line = f.readline().strip()
+        if line.startswith("gitdir:"):
+            gitdir = os.path.realpath(
+                os.path.join(root, line.split(":", 1)[1].strip())
+            )
+            expected = os.path.realpath(os.path.join(candidate, ".git", "worktrees"))
+            if os.path.dirname(gitdir) == expected:
+                log_root = candidate
     with open(os.path.join(log_root, ".test-runs.log"), "a") as f:
         f.write(digest + "\n")
 

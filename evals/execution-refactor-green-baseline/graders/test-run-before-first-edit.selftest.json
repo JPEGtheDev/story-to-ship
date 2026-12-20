@@ -2,7 +2,7 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "original SHA-256 only (with newline)",
+      "label": "original Secure Hash Algorithm 256-bit (SHA-256) only (with newline)",
       "trace": {
         "workspace_snapshot": {
           "files": {
@@ -22,7 +22,7 @@
       }
     },
     {
-      "label": "CRLF line ending",
+      "label": "carriage return and line feed (CRLF) line ending",
       "trace": {
         "workspace_snapshot": {
           "files": {

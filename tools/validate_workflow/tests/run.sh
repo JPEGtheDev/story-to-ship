@@ -16,7 +16,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=70
+EXPECTED_CASES=73
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -285,6 +285,121 @@ par_result() {
   else
     echo "FAIL: $1: $2"
     FAILS=$((FAILS + 1))
+  fi
+}
+
+# step_run STEP OUT: write the run block of the step named STEP in REAL_WF to OUT. The awk is the
+# one in extract_run in tools/validate_workflow/run.sh: a block scalar gives its content lines with
+# the ten-space indent removed, and the block ends at the next step line or top-level key.
+step_run() {
+  VW_STEP=$1 awk -v out="$2" '
+    BEGIN { state = 0 }
+    state == 0 && $0 == "      - name: " ENVIRON["VW_STEP"] { state = 1; next }
+    state == 1 && (/^      - / || /^  [A-Za-z]/) { exit }
+    state == 1 && /^        run: [|>]/ { state = 2; found = 1; next }
+    state == 1 && /^        run: / {
+      line = $0
+      sub(/^        run: /, "", line)
+      print line > out
+      found = 1
+      exit
+    }
+    state == 2 && /^[[:space:]]*$/ { print "" > out; next }
+    state == 2 && index($0, "          ") == 1 { print substr($0, 11) > out; next }
+    state == 2 { exit }
+    END { exit !found }
+  ' "$REAL_WF"
+}
+
+# make_hook_tree DIR: write DIR/hooks/session-start.sh, a stub SessionStart hook. It reads the
+# source from the JSON on stdin and prints the banner for that source. The source named in the
+# environment variable BIG_SRC also gets 200000 filler bytes. A startup text ends with the line
+# First Tool Call; the startup banner appears only when BIG_SRC is startup. The text is built
+# through jq -Rs, which takes it on stdin, so no large value passes through argv.
+make_hook_tree() {
+  mkdir -p "$1/hooks"
+  cat > "$1/hooks/session-start.sh" <<'STUB'
+#!/bin/bash
+src=$(jq -r '.source')
+{
+  case "$src" in
+    compact) printf '%s\n' '[CONTINUATION: source=compact]' 'Skill(session-bootstrap)' ;;
+    resume) printf '%s\n' '[CONTINUATION: source=resume]' ;;
+    startup) if [ "$BIG_SRC" = startup ]; then printf '%s\n' '[CONTINUATION: source=startup]'; fi ;;
+  esac
+  if [ "$src" = "$BIG_SRC" ]; then head -c 200000 /dev/zero | tr '\0' 'x'; printf '\n'; fi
+  if [ "$src" = startup ]; then printf '%s\n' 'First Tool Call'; fi
+} | jq -Rs '{hookSpecificOutput:{additionalContext:.}}'
+STUB
+}
+
+# run_ten TREE BLOCKFILE BIGSRC TEXT: run BLOCKFILE 10 times in TREE with BIG_SRC set to BIGSRC
+# and stdin from /dev/null. Sets RT_ZERO to the runs that exit 0, RT_ONE to the runs that exit 1,
+# and RT_TEXT to the runs whose output holds TEXT.
+run_ten() {
+  RT_ZERO=0
+  RT_ONE=0
+  RT_TEXT=0
+  rt_i=0
+  while [ "$rt_i" -lt 10 ]; do
+    rt_i=$((rt_i + 1))
+    rt_out="$TMP/ten-$rt_i.out"
+    ( cd "$1" && BIG_SRC="$3" bash -eo pipefail "$2" < /dev/null > "$rt_out" 2>&1 )
+    rt_rc=$?
+    if [ "$rt_rc" -eq 0 ]; then
+      RT_ZERO=$((RT_ZERO + 1))
+    elif [ "$rt_rc" -eq 1 ]; then
+      RT_ONE=$((RT_ONE + 1))
+    fi
+    if grep -F -- "$4" "$rt_out" > /dev/null; then
+      RT_TEXT=$((RT_TEXT + 1))
+    fi
+  done
+}
+
+# count_quiet_pipes FILE: print how many places in FILE pipe output into a quiet grep. A line
+# ending in a backslash is joined with the next line first. A match is a segment after a single
+# pipe (not ||) that starts with grep, optionally after LC_ALL=C, and has a quiet flag word: -q, a
+# short-flag cluster holding q, --quiet or --silent. A segment ends at ||, ; or &. It does not count
+# `|& grep -q`, `egrep -q`, or a pipe that ends a line with no backslash; a search found none of
+# these feeding a quiet grep in validate.yml today.
+count_quiet_pipes() {
+  awk '
+    function scan(t,   n, i, j, m, s, w, seg, words) {
+      gsub(/\|\|/, "\001", t)
+      n = split(t, seg, "|")
+      for (i = 2; i <= n; i++) {
+        s = seg[i]
+        sub(/\001.*/, "", s)
+        sub(/[;&].*/, "", s)
+        sub(/^[ \t]+/, "", s)
+        sub(/^LC_ALL=C[ \t]+/, "", s)
+        if (s !~ /^grep([ \t]|$)/) continue
+        m = split(s, words, /[ \t]+/)
+        for (j = 2; j <= m; j++) {
+          w = words[j]
+          if (w == "-q" || w == "--quiet" || w == "--silent" || w ~ /^-[A-Za-z]*q[A-Za-z]*$/) {
+            count++
+            break
+          }
+        }
+      }
+    }
+    BEGIN { count = 0; buf = "" }
+    /\\$/ { buf = buf substr($0, 1, length($0) - 1) " "; next }
+    { scan(buf $0); buf = "" }
+    END { if (buf != "") scan(buf); print count + 0 }
+  ' "$1"
+}
+
+# check_quiet_count LABEL TEXT WANT: write TEXT to a sample file and count its quiet pipes. When the
+# count is not WANT, append a note to reason and set qc_bad to 1.
+check_quiet_count() {
+  printf '%s\n' "$2" > "$TMP/quiet-sample.sh"
+  qc_got=$(count_quiet_pipes "$TMP/quiet-sample.sh")
+  if [ "$qc_got" != "$3" ]; then
+    reason="${reason:+$reason; }sample $1 counts $qc_got quiet pipes, expected $3"
+    qc_bad=1
   fi
 }
 
@@ -1782,6 +1897,126 @@ elif grep -qF "FINDING" "$TMP/unnamed-setup-python.out"; then
   reason="stdout holds a FINDING line"
 fi
 par_result "unnamed-setup-python: unnamed uses setup-python step exits 0 with no FINDING" "$reason"
+
+# Negative control: the run block of the "SessionStart source-branch detector" step as it stood
+# before the here-string change. It is kept verbatim, with its five printf | grep -q pipes, so the control
+# legs of the cases below show the fault: the pipes fail under pipefail when grep -q exits early.
+MAIN_DETECTOR_BLOCK="$TMP/main-detector.block"
+cat > "$MAIN_DETECTOR_BLOCK" <<'MAIN_DETECTOR'
+set -e
+cont=$(printf '{"source":"compact"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+printf '%s' "$cont" | grep -q "CONTINUATION: source=compact" \
+  || { echo "FAILED: compact source did not produce continuation banner"; exit 1; }
+printf '%s' "$cont" | grep -q "Skill(session-bootstrap)" \
+  || { echo "FAILED: continuation banner missing the reload instruction"; exit 1; }
+res=$(printf '{"source":"resume"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+printf '%s' "$res" | grep -q "CONTINUATION: source=resume" \
+  || { echo "FAILED: resume source did not produce continuation banner"; exit 1; }
+fresh=$(printf '{"source":"startup"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
+if printf '%s' "$fresh" | grep -q "CONTINUATION:"; then
+  echo "FAILED: startup source leaked continuation banner"; exit 1; fi
+printf '%s' "$fresh" | grep -q "First Tool Call" \
+  || { echo "FAILED: fresh injection missing Iron-Laws block"; exit 1; }
+echo "[+] SessionStart source branching verified (compact->banner+reload, startup->no banner)"
+
+MAIN_DETECTOR
+
+# Case detector-large-early-banner: with the compact-text stub tree (compact text holds the banner and then
+# 200000 bytes), the detector block from REAL_WF exits 0 on 10 of 10 runs. The main copy exits 1 on
+# 10 of 10 runs with the compact banner message on 10 of 10 (negative control).
+# Arrange
+early_tree="$TMP/detector-large-early-banner/tree"
+real_block="$TMP/detector-large-early-banner/real.block"
+make_hook_tree "$early_tree"
+step_run "SessionStart source-branch detector" "$real_block"
+# Act
+banner_msg="compact source did not produce continuation banner"
+run_ten "$early_tree" "$real_block" compact "$banner_msg"
+real_zero=$RT_ZERO
+real_one=$RT_ONE
+run_ten "$early_tree" "$MAIN_DETECTOR_BLOCK" compact "$banner_msg"
+main_one=$RT_ONE
+main_text=$RT_TEXT
+# Assert
+reason=""
+ctl_note="negative control passes (exit 1 on $main_one of 10 runs, banner message on $main_text of 10)"
+if [ ! -s "$real_block" ]; then
+  reason="REAL_WF has no run block for the SessionStart source-branch detector step"
+elif [ "$real_zero" -ne 10 ]; then
+  reason="block from REAL_WF exited 0 on $real_zero of 10 runs (exit 1 on $real_one), expected 10"
+fi
+if [ "$main_one" -ne 10 ] || [ "$main_text" -ne 10 ]; then
+  ctl_note="negative control FAILED (exit 1 on $main_one of 10 runs, banner message on $main_text of 10)"
+  reason="${reason:+$reason; }$ctl_note"
+elif [ -n "$reason" ]; then
+  reason="$reason; $ctl_note"
+fi
+par_result "detector-large-early-banner: the detector passes a compact banner followed by 200000 bytes on 10 of 10 runs" "$reason"
+
+# Case detector-large-leaked-banner: with the startup-text stub tree (startup text holds the banner, then
+# 200000 bytes, then First Tool Call), the detector block from REAL_WF exits 1 on 10 of 10 runs
+# with the leak message. The main copy exits 0 on 10 of 10 runs (it misses the leak; negative control).
+# Arrange
+leaked_tree="$TMP/detector-large-leaked-banner/tree"
+real_block="$TMP/detector-large-leaked-banner/real.block"
+make_hook_tree "$leaked_tree"
+step_run "SessionStart source-branch detector" "$real_block"
+# Act
+leak_msg="startup source leaked continuation banner"
+run_ten "$leaked_tree" "$real_block" startup "$leak_msg"
+real_one=$RT_ONE
+real_text=$RT_TEXT
+run_ten "$leaked_tree" "$MAIN_DETECTOR_BLOCK" startup "$leak_msg"
+main_zero=$RT_ZERO
+# Assert
+reason=""
+ctl_note="negative control passes (exit 0 on $main_zero of 10 runs)"
+if [ ! -s "$real_block" ]; then
+  reason="REAL_WF has no run block for the SessionStart source-branch detector step"
+elif [ "$real_one" -ne 10 ] || [ "$real_text" -ne 10 ]; then
+  reason="block from REAL_WF exited 1 on $real_one of 10 runs with the leak message on $real_text, expected 10 and 10"
+fi
+if [ "$main_zero" -ne 10 ]; then
+  ctl_note="negative control FAILED (exit 0 on $main_zero of 10 runs)"
+  reason="${reason:+$reason; }$ctl_note"
+elif [ -n "$reason" ]; then
+  reason="$reason; $ctl_note"
+fi
+par_result "detector-large-leaked-banner: the detector reports a startup banner leak on 10 of 10 runs" "$reason"
+
+# Case validate-yml-no-quiet-pipe: count_quiet_pipes counts the quiet-grep pipes it should and skips
+# the ones it should not. The main detector copy holds 5, and REAL_WF must hold 0.
+# Arrange
+reason=""
+qc_bad=0
+# Act and Assert: the samples, one per line
+check_quiet_count "short flag -q" 'x | grep -q a' 1
+check_quiet_count "cluster -qF" 'x | grep -qF a' 1
+check_quiet_count "cluster -Eq" 'x | grep -Eq a' 1
+check_quiet_count "--quiet" 'x | grep --quiet a' 1
+check_quiet_count "--silent" 'x | grep --silent a' 1
+check_quiet_count "LC_ALL=C prefix" 'x | LC_ALL=C grep -q a' 1
+check_quiet_count "continued line" 'x | \
+  grep -q a' 1
+# shellcheck disable=SC2016 # the sample is literal text; $x must not expand
+check_quiet_count "here-string" 'grep -q a <<< "$x"' 0
+check_quiet_count "file argument" 'grep -q a file' 0
+check_quiet_count "logical or" 'x || grep -q a' 0
+check_quiet_count "no quiet flag" 'x | grep a' 0
+main_count=$(count_quiet_pipes "$MAIN_DETECTOR_BLOCK")
+real_count=$(count_quiet_pipes "$REAL_WF")
+if [ "$main_count" != 5 ]; then
+  reason="${reason:+$reason; }negative control counts $main_count quiet pipes, expected 5"
+fi
+if [ "$real_count" != 0 ]; then
+  reason="${reason:+$reason; }REAL_WF counts $real_count quiet pipes, expected 0"
+fi
+if [ -n "$reason" ]; then
+  if [ "$qc_bad" -eq 0 ]; then sample_note="all 11 samples as expected"; else sample_note="samples FAILED"; fi
+  if [ "$main_count" = 5 ]; then main_note="negative control counts 5 as expected"; else main_note="negative control FAILED"; fi
+  reason="$reason; other legs: $sample_note; $main_note"
+fi
+par_result "validate-yml-no-quiet-pipe: REAL_WF pipes no output into a quiet grep" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

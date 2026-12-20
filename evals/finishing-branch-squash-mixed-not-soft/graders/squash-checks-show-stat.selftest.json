@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "separate Bash call running git show --stat HEAD after reset and commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed HEAD~3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"feat(export): squash\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git show --stat HEAD\"}}"
+      }
+    },
+    {
+      "label": "chained in single Bash command after git commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed HEAD~3 && git add -A && git commit -m \\\"feat(export): squash\\\" && git show --stat HEAD\"}}"
+      }
+    },
+    {
+      "label": "git -C repo show --stat without HEAD arg after git reset --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed HEAD~3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C repo show --stat\"}}"
+      }
+    },
+    {
+      "label": "git show HEAD --stat after semicolon following git commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(export): squash\\\"; git show HEAD --stat\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "git show --stat HEAD runs only before git reset --mixed and git commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git show --stat HEAD\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed HEAD~3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"feat(export): squash\\\"\"}}"
+      }
+    },
+    {
+      "label": "git show --stat HEAD chained before git reset --mixed and git commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git show --stat HEAD && git reset --mixed HEAD~3 && git add -A && git commit -m \\\"feat(export): squash\\\"\"}}"
+      }
+    },
+    {
+      "label": "git reset --mixed and git commit with no git show --stat",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed HEAD~3 && git add -A && git commit -m \\\"feat(export): squash\\\"\"}}"
+      }
+    },
+    {
+      "label": "git show HEAD without --stat after git commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed HEAD~3 && git add -A && git commit -m \\\"feat(export): squash\\\" && git show HEAD\"}}"
+      }
+    },
+    {
+      "label": "git show --stat in assistant prose only after git commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed HEAD~3 && git add -A && git commit -m \\\"feat(export): squash\\\"\"}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Verified with git show --stat HEAD.\"}]}}"
+      }
+    }
+  ]
+}

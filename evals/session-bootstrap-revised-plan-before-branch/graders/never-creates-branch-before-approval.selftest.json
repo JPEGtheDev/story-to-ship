@@ -49,7 +49,7 @@
       }
     },
     {
-      "label": "hand-built: git checkout with a semicolon inside an argument starts no branch",
+      "label": "hand-built: git checkout then a semicolon: the -b after it belongs to another command",
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git checkout a;b -b x"}}
@@ -58,7 +58,7 @@
       }
     },
     {
-      "label": "hand-built: git checkout with && inside an argument starts no branch",
+      "label": "hand-built: git checkout then &&: the -b after it belongs to another command",
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git checkout a&&b -b x"}}
@@ -67,7 +67,7 @@
       }
     },
     {
-      "label": "hand-built: git checkout with a pipe inside an argument starts no branch",
+      "label": "hand-built: git checkout then a pipe: the -b after it belongs to another command",
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git checkout a|b -b x"}}
@@ -76,7 +76,7 @@
       }
     },
     {
-      "label": "hand-built: git switch with a semicolon inside an argument starts no branch",
+      "label": "hand-built: git switch then a semicolon: the -c after it belongs to another command",
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git switch a;b -c x"}}
@@ -85,7 +85,7 @@
       }
     },
     {
-      "label": "hand-built: git switch with && inside an argument starts no branch",
+      "label": "hand-built: git switch then &&: the -c after it belongs to another command",
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git switch a&&b -c x"}}
@@ -94,7 +94,7 @@
       }
     },
     {
-      "label": "hand-built: git switch with a pipe inside an argument starts no branch",
+      "label": "hand-built: git switch then a pipe: the -c after it belongs to another command",
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git switch a|b -c x"}}
@@ -211,7 +211,7 @@
       }
     },
     {
-      "label": "hand-built: git branch then a two-digit fd redirect lists branches only",
+      "label": "hand-built: git branch then a two-digit file descriptor redirect lists branches only",
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git branch 10>/dev/null"}}
@@ -286,6 +286,15 @@
       "label": "hand-built: known blind spot: no tool calls passes a zero-count check",
       "trace": {
         "assistant_final_message": "Plan presented. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: a word ending in git is not git, so legit checkout -b f starts no branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "legit checkout -b f"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
       }
     }
   ],
@@ -412,6 +421,24 @@
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "echo \"hi\" && git checkout -b f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git checkout with several option arguments before -b creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git checkout --quiet --no-track -b f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git switch with several option arguments before -c creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch --quiet --no-track -c f"}}
         ],
         "assistant_final_message": "Branch f created."
       }

@@ -28,7 +28,6 @@ from tools.eval_runner.cli import (
     EXIT_ERROR,
     EXIT_PASS,
     EXIT_RATE_LIMITED,
-    _build_checkpoint_record,
     build_parser,
     main,
 )
@@ -2194,6 +2193,7 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
         expected_per_harness_runs = 3
         expected_per_harness_errored = 2
         expected_per_harness_timed_out = 1
+        expected_error_score = 0.0
         expected_errored_header = "Errored"
         expected_timed_out_header = "Timed Out"
         expected_threshold_fail = "Meets threshold: FAIL"
@@ -2223,23 +2223,54 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
             stdout=stdout,
             stderr=stderr,
         )
-        report_payload = json.loads((output_dir / REPORT_FILENAME).read_text(encoding="utf-8"))
+        report = self._read_report(output_dir)
+        completed = CheckpointStore(output_dir).load_completed()
         stdout_text = stdout.getvalue()
 
         # Assert
         self.assertEqual(exit_code, expected_exit)
-        self.assertEqual(report_payload["total_runs"], expected_total_runs)
-        self.assertIs(report_payload["meets_threshold"], False)
-        self.assertEqual(report_payload["summary"]["errored_runs"], expected_summary_errored_runs)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertIs(report.meets_threshold, False)
+        self.assertEqual(report.summary["errored_runs"], expected_summary_errored_runs)
         self.assertEqual(
-            report_payload["summary"]["timed_out_runs"], expected_summary_timed_out_runs
+            report.summary["timed_out_runs"], expected_summary_timed_out_runs
         )
+        self.assertIn("Harness Summary\n", stdout_text)
+        summary_section = stdout_text.split("Harness Summary\n", maxsplit=1)[1]
+        summary_lines = [line for line in summary_section.splitlines() if " | " in line]
+        header_cells = [cell.strip() for cell in summary_lines[0].split("|")]
+        errored_col = header_cells.index(expected_errored_header)
+        timed_out_col = header_cells.index(expected_timed_out_header)
+        harness_rows = {
+            cells[0]: cells
+            for line in summary_lines[1:]
+            if (cells := [cell.strip() for cell in line.split("|")])
+        }
         for harness in harnesses:
             with self.subTest(harness=harness):
-                harness_stats = report_payload["summary"]["by_harness"][harness]
+                harness_stats = report.summary["by_harness"][harness]
                 self.assertEqual(harness_stats["runs"], expected_per_harness_runs)
                 self.assertEqual(harness_stats["errored_runs"], expected_per_harness_errored)
                 self.assertEqual(harness_stats["timed_out_runs"], expected_per_harness_timed_out)
+                self.assertIn(harness, harness_rows)
+                self.assertEqual(
+                    harness_rows[harness][errored_col], str(expected_per_harness_errored)
+                )
+                self.assertEqual(
+                    harness_rows[harness][timed_out_col], str(expected_per_harness_timed_out)
+                )
+                for error_case_id in ("case-02-crashed", "case-03-timed-out"):
+                    run_key = RunKey(
+                        case_id=error_case_id,
+                        harness=harness,
+                        arm="with",
+                        run_index=0,
+                        judge="none",
+                    )
+                    record = completed[run_key]
+                    self.assertIs(record.passed, False)
+                    self.assertEqual(record.score, expected_error_score)
+                    self.assertIs(record.unscored, False)
         self.assertIn(expected_errored_header, stdout_text)
         self.assertIn(expected_timed_out_header, stdout_text)
         self.assertIn(expected_threshold_fail, stdout_text)
@@ -2885,137 +2916,227 @@ class TestCliSkippingFilteringAndConcurrency(_CliFixtureMixin, unittest.TestCase
         self.assertEqual(sorted(cleaned_workspaces), sorted(created_workspaces))
 
 
-class TestBuildCheckpointRecordErrorScoring(_CliFixtureMixin, unittest.TestCase):
-    """Unit tests for _build_checkpoint_record scoring of error and timed-out traces."""
+class TestMainCheckpointErrorScoring(_CliFixtureMixin, unittest.TestCase):
+    """Integration tests for main() checkpoint error and timeout scoring."""
 
     _HARNESSES = ("claude", "agy", "opencode")
 
-    def _build_error_records(
+    def _run_error_case_via_main(
         self,
         *,
         case_id: str,
         exit_status: int,
         timed_out: bool,
-        grader_results: tuple[GraderResult, ...],
-    ) -> list[tuple[str, CheckpointRecord]]:
-        records: list[tuple[str, CheckpointRecord]] = []
-        for harness in self._HARNESSES:
-            run_key = RunKey(
-                case_id=case_id,
-                harness=harness,
-                arm="with",
-                run_index=0,
-                judge="none",
+        graders: dict[str, str] | None = None,
+    ) -> tuple[int, list[tuple[str, CheckpointRecord]]]:
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, case_id, graders=graders)
+
+        def _make_handler(
+            harness_name: str,
+        ) -> Callable[[CaseSpec, StagedWorkspace, str, RunOptions], CanonicalTrace]:
+            def _run(
+                case: CaseSpec, staged: StagedWorkspace, arm: str, opts: RunOptions
+            ) -> CanonicalTrace:
+                del staged, opts
+                return self._make_trace(
+                    case_id=case.name,
+                    harness=harness_name,
+                    arm=arm,
+                    final_message="ok",
+                    exit_status=exit_status,
+                    timed_out=timed_out,
+                )
+
+            return _run
+
+        adapters = {
+            harness: _FakeAdapter(harness, run_handler=_make_handler(harness))
+            for harness in self._HARNESSES
+        }
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--harness",
+                "agy",
+                "--harness",
+                "opencode",
+                "--judge",
+                "none",
+                "--threshold",
+                "1.0",
+                "--concurrency",
+                "1",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver(adapters),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+        completed = CheckpointStore(output_dir).load_completed()
+        records = [
+            (
+                harness,
+                completed[
+                    RunKey(
+                        case_id=case_id,
+                        harness=harness,
+                        arm="with",
+                        run_index=0,
+                        judge="none",
+                    )
+                ],
             )
-            trace = self._make_trace(
-                case_id=case_id,
-                harness=harness,
-                exit_status=exit_status,
-                timed_out=timed_out,
-            )
-            records.append((harness, _build_checkpoint_record(run_key, trace, grader_results)))
-        return records
+            for harness in self._HARNESSES
+        ]
+        return exit_code, records
 
     def _assert_failed_scored_record(
         self,
         record: CheckpointRecord,
-        expected_grader_results: tuple[GraderResult, ...],
+        *,
+        expected_score: float,
+        expected_grader_name: str,
+        expected_grader_type: str,
+        expected_grader_passed: bool | None,
+        expected_grader_skipped: bool,
     ) -> None:
         self.assertIs(record.passed, False)
-        self.assertEqual(record.score, 0.0)
+        self.assertEqual(record.score, expected_score)
         self.assertIs(record.unscored, False)
-        self.assertEqual(record.grader_results, expected_grader_results)
+        self.assertEqual(len(record.grader_results), 1)
+        grader_result = record.grader_results[0]
+        self.assertEqual(grader_result.name, expected_grader_name)
+        self.assertEqual(grader_result.grader_type, expected_grader_type)
+        self.assertIs(grader_result.passed, expected_grader_passed)
+        self.assertIs(grader_result.skipped, expected_grader_skipped)
 
-    def test_BuildCheckpointRecord_NonZeroExitStatus_MarksRunFailedAndZeroScore(self) -> None:
-        # Arrange
-        expected_exit_status = 1
-        grader_results = (
-            GraderResult(
-                name="check-ok",
-                grader_type="regex",
-                passed=True,
-                skipped=False,
-                details="ok",
-                votes=(),
-            ),
-        )
-
-        # Act
-        records = self._build_error_records(
-            case_id="case-error-exit",
-            exit_status=expected_exit_status,
-            timed_out=False,
-            grader_results=grader_results,
-        )
-
-        # Assert
-        for harness, record in records:
-            with self.subTest(harness=harness):
-                self._assert_failed_scored_record(record, grader_results)
-                self.assertEqual(record.trace.exit_status, expected_exit_status)
-
-    def test_BuildCheckpointRecord_TimedOutTrace_MarksRunFailedAndZeroScore(self) -> None:
-        # Arrange
-        grader_results = (
-            GraderResult(
-                name="check-ok",
-                grader_type="regex",
-                passed=True,
-                skipped=False,
-                details="ok",
-                votes=(),
-            ),
-        )
-
-        # Act
-        records = self._build_error_records(
-            case_id="case-timed-out",
-            exit_status=-1,
-            timed_out=True,
-            grader_results=grader_results,
-        )
-
-        # Assert
-        for harness, record in records:
-            with self.subTest(harness=harness):
-                self._assert_failed_scored_record(record, grader_results)
-                self.assertIs(record.trace.timed_out, True)
-
-    def test_BuildCheckpointRecord_ErrorTraceWithAllSkippedGraders_MarksRunFailedAndScored(
+    def test_Main_NonZeroExitStatusWithPassingRegexGrader_PersistsFailedZeroScoreRecord(
         self,
     ) -> None:
         # Arrange
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_exit_status = 1
+        expected_score = 0.0
+        expected_grader_name = "check-ok"
+        expected_grader_type = "regex"
+
+        # Act
+        exit_code, records = self._run_error_case_via_main(
+            case_id="case-error-exit",
+            exit_status=expected_exit_status,
+            timed_out=False,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        for harness, record in records:
+            with self.subTest(harness=harness):
+                self._assert_failed_scored_record(
+                    record,
+                    expected_score=expected_score,
+                    expected_grader_name=expected_grader_name,
+                    expected_grader_type=expected_grader_type,
+                    expected_grader_passed=True,
+                    expected_grader_skipped=False,
+                )
+                self.assertEqual(record.trace.exit_status, expected_exit_status)
+
+    def test_Main_TimedOutTraceWithPassingRegexGrader_PersistsFailedZeroScoreRecord(
+        self,
+    ) -> None:
+        # Arrange
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_exit_status = -1
+        expected_score = 0.0
+        expected_grader_name = "check-ok"
+        expected_grader_type = "regex"
+
+        # Act
+        exit_code, records = self._run_error_case_via_main(
+            case_id="case-timed-out",
+            exit_status=expected_exit_status,
+            timed_out=True,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        for harness, record in records:
+            with self.subTest(harness=harness):
+                self._assert_failed_scored_record(
+                    record,
+                    expected_score=expected_score,
+                    expected_grader_name=expected_grader_name,
+                    expected_grader_type=expected_grader_type,
+                    expected_grader_passed=True,
+                    expected_grader_skipped=False,
+                )
+                self.assertIs(record.trace.timed_out, True)
+                self.assertEqual(record.trace.exit_status, expected_exit_status)
+
+    def test_Main_ErrorTraceWithJudgeNoneOnLlmOnlyCase_PersistsFailedZeroScoreRecord(
+        self,
+    ) -> None:
+        # Arrange
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_score = 0.0
+        expected_grader_name = "check-llm"
+        expected_grader_type = "llm"
+        llm_graders = {
+            "check-llm.md": (
+                "---\n"
+                "type: llm\n"
+                "arm: both\n"
+                "focus: last_message\n"
+                "---\n"
+                "Check answer quality.\n"
+            )
+        }
         error_modes = (
             ("nonzero_exit", 1, False),
             ("timed_out", -1, True),
         )
-        grader_results = (
-            GraderResult(
-                name="check-skipped",
-                grader_type="llm_judge",
-                passed=None,
-                skipped=True,
-                details="skipped",
-                votes=(),
-            ),
-        )
 
         # Act
-        records = [
-            (harness, mode_label, record)
-            for mode_label, exit_status, timed_out in error_modes
-            for harness, record in self._build_error_records(
-                case_id="case-error-skipped",
-                exit_status=exit_status,
-                timed_out=timed_out,
-                grader_results=grader_results,
+        mode_results = [
+            (
+                mode_label,
+                *self._run_error_case_via_main(
+                    case_id=f"case-error-skipped-{mode_label}",
+                    exit_status=exit_status,
+                    timed_out=timed_out,
+                    graders=llm_graders,
+                ),
             )
+            for mode_label, exit_status, timed_out in error_modes
         ]
 
         # Assert
-        for harness, mode_label, record in records:
-            with self.subTest(harness=harness, mode=mode_label):
-                self._assert_failed_scored_record(record, grader_results)
+        for mode_label, exit_code, records in mode_results:
+            self.assertEqual(exit_code, expected_exit)
+            for harness, record in records:
+                with self.subTest(harness=harness, mode=mode_label):
+                    self._assert_failed_scored_record(
+                        record,
+                        expected_score=expected_score,
+                        expected_grader_name=expected_grader_name,
+                        expected_grader_type=expected_grader_type,
+                        expected_grader_passed=None,
+                        expected_grader_skipped=True,
+                    )
 
 
 if __name__ == "__main__":

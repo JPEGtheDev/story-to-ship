@@ -805,7 +805,7 @@ class ConverterEndToEndTests(ClaudeTestCase):
 class EntryPathTests(ClaudeTestCase):
     def input_file(self) -> str:
         return self.write_file(
-            "entry.jsonl", [BLANK, skill_record(), quota_record()]
+            "entry.jsonl", [BLANK, skill_record(), quota_exhausted_record()]
         )
 
     def expected_out(self, path: str) -> str:

@@ -4196,5 +4196,487 @@ class TestRateLimitDetection(unittest.TestCase):
                 self.assertEqual(actual, expected_result)
 
 
+class TestStreamTracePreservation(unittest.TestCase):
+    """Verify stream parsers preserve user/tool_result records and parent_tool_use_id."""
+
+    def _find_line(self, lines: list[str], token: str) -> str:
+        for line in lines:
+            if token in line:
+                return line
+        self.fail(f"expected line containing {token!r} in {lines!r}")
+
+    def _load_grader_and_first_must_pass(
+        self,
+        case_dir_name: str,
+        grader_name: str,
+    ) -> tuple[CaseSpec, GraderSpec, str]:
+        repo_root = Path(__file__).resolve().parents[3]
+        case_dir = repo_root / "evals" / case_dir_name
+        case = load_case(case_dir)
+        grader = next(item for item in case.graders if item.name == grader_name)
+        selftest_path = case_dir / "graders" / f"{grader_name}.selftest.json"
+        selftest = json.loads(selftest_path.read_text(encoding="utf-8"))
+        raw_stream = selftest["must_pass"][0]["trace"]["full_trace_text"]
+        return case, grader, raw_stream
+
+    def test_ParseClaudeStream_UserToolResultAndParentId_PreservesCompactJsonAndParentId(
+        self,
+    ) -> None:
+        # Arrange
+        parent_id = "toolu_123"
+        result_text = "alpha beta output"
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "message": {
+                            "role": "assistant",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "id": "toolu_call_1",
+                                    "name": "Read",
+                                    "input": {"file_path": "notes.md"},
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": parent_id,
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "user",
+                        "message": {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": "toolu_call_1",
+                                    "content": result_text,
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": parent_id,
+                    }
+                ),
+            ]
+        )
+        expected_user_token = '"type":"user"'
+        expected_tool_result_token = '"type":"tool_result"'
+        expected_tool_use_token = '"type":"tool_use"'
+        expected_parent_token = f'"parent_tool_use_id":"{parent_id}"'
+
+        # Act
+        _, _, full_trace_text = adapters_mod._parse_claude_stream(ndjson)
+        lines = full_trace_text.splitlines()
+        user_line = self._find_line(lines, expected_user_token)
+        tool_use_line = self._find_line(lines, expected_tool_use_token)
+
+        # Assert
+        self.assertEqual(user_line, json.dumps(json.loads(user_line), separators=(",", ":")))
+        self.assertIn(expected_tool_result_token, user_line)
+        self.assertIn(result_text, user_line)
+        self.assertIn(expected_parent_token, user_line)
+        self.assertIn(expected_parent_token, tool_use_line)
+
+    def test_ParseClaudeStream_NullParentToolUseId_PreservesNullVerbatim(self) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "message": {
+                            "role": "assistant",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "id": "toolu_call_2",
+                                    "name": "Read",
+                                    "input": {"file_path": "a.txt"},
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": None,
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "user",
+                        "message": {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": "toolu_call_2",
+                                    "content": "file body",
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": None,
+                    }
+                ),
+            ]
+        )
+        expected_null_token = '"parent_tool_use_id":null'
+        expected_tool_use_token = '"type":"tool_use"'
+        expected_user_token = '"type":"user"'
+
+        # Act
+        _, _, full_trace_text = adapters_mod._parse_claude_stream(ndjson)
+        lines = full_trace_text.splitlines()
+        tool_use_line = self._find_line(lines, expected_tool_use_token)
+        user_line = self._find_line(lines, expected_user_token)
+
+        # Assert
+        self.assertIn(expected_null_token, tool_use_line)
+        self.assertIn(expected_null_token, user_line)
+
+    def test_ParseClaudeStream_EventWithoutParentToolUseId_OmitsParentToolUseIdKey(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = json.dumps(
+            {
+                "type": "assistant",
+                "message": {
+                    "role": "assistant",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_call_3",
+                            "name": "Read",
+                            "input": {"file_path": "b.txt"},
+                        }
+                    ],
+                },
+            }
+        )
+        expected_tool_use_token = '"type":"tool_use"'
+        forbidden_key = '"parent_tool_use_id"'
+
+        # Act
+        _, _, full_trace_text = adapters_mod._parse_claude_stream(ndjson)
+        tool_use_line = self._find_line(full_trace_text.splitlines(), expected_tool_use_token)
+
+        # Assert
+        self.assertNotIn(forbidden_key, tool_use_line)
+
+    def test_ParseClaudeStream_MalformedJsonWithValidEvent_SkipsMalformedAndPreservesValid(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                "{not valid json",
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "message": {
+                            "role": "assistant",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "id": "toolu_call_4",
+                                    "name": "Read",
+                                    "input": {"file_path": "c.txt"},
+                                }
+                            ],
+                        },
+                    }
+                ),
+            ]
+        )
+        expected_invocations = [ToolInvocation(tool="Read", input={"file_path": "c.txt"})]
+        expected_trace_line = json.dumps(
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "c.txt"}},
+            separators=(",", ":"),
+        )
+
+        # Act
+        invocations, _, full_trace_text = adapters_mod._parse_claude_stream(ndjson)
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+        self.assertIn(expected_trace_line, full_trace_text.splitlines())
+
+    def test_ParseAgyStream_UserToolResultAndStepParentId_PreservesCompactJsonAndParentId(
+        self,
+    ) -> None:
+        # Arrange
+        parent_id = "toolu_456"
+        result_text = "agy tool output"
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "event": "step_update",
+                        "parent_tool_use_id": parent_id,
+                        "step_update": {
+                            "step_type": "tool",
+                            "tool_name": "read_file",
+                            "tool_info": {
+                                "name": "read_file",
+                                "parameters": {"Path": "notes.md"},
+                            },
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "user",
+                        "message": {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": "agy_call_1",
+                                    "content": result_text,
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": parent_id,
+                    }
+                ),
+            ]
+        )
+        expected_user_token = '"type":"user"'
+        expected_tool_result_token = '"type":"tool_result"'
+        expected_tool_use_token = '"type":"tool_use"'
+        expected_parent_token = f'"parent_tool_use_id":"{parent_id}"'
+
+        # Act
+        _, _, full_trace_text = adapters_mod._parse_agy_stream(ndjson)
+        lines = full_trace_text.splitlines()
+        user_line = self._find_line(lines, expected_user_token)
+        tool_use_line = self._find_line(lines, expected_tool_use_token)
+
+        # Assert
+        self.assertEqual(user_line, json.dumps(json.loads(user_line), separators=(",", ":")))
+        self.assertIn(expected_tool_result_token, user_line)
+        self.assertIn(result_text, user_line)
+        self.assertIn(expected_parent_token, user_line)
+        self.assertIn(expected_parent_token, tool_use_line)
+
+    def test_ParseAgyStream_ToolStepWithoutParentId_OmitsParentToolUseIdKey(self) -> None:
+        # Arrange
+        ndjson = json.dumps(
+            {
+                "event": "step_update",
+                "step_update": {
+                    "step_type": "tool",
+                    "tool_name": "read_file",
+                    "tool_info": {
+                        "name": "read_file",
+                        "parameters": {"Path": "plain.md"},
+                    },
+                },
+            }
+        )
+        expected_tool_use_token = '"type":"tool_use"'
+        forbidden_key = '"parent_tool_use_id"'
+
+        # Act
+        _, _, full_trace_text = adapters_mod._parse_agy_stream(ndjson)
+        tool_use_line = self._find_line(full_trace_text.splitlines(), expected_tool_use_token)
+
+        # Assert
+        self.assertNotIn(forbidden_key, tool_use_line)
+
+    def test_ParseAgyStream_MalformedJsonWithValidEvent_SkipsMalformedAndPreservesValid(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                "{broken agy line",
+                json.dumps(
+                    {
+                        "event": "step_update",
+                        "step_update": {
+                            "step_type": "tool",
+                            "tool_name": "read_file",
+                            "tool_info": {
+                                "name": "read_file",
+                                "parameters": {"Path": "valid.md"},
+                            },
+                        },
+                    }
+                ),
+            ]
+        )
+        expected_invocations = [ToolInvocation(tool="Read", input={"file_path": "valid.md"})]
+        expected_trace_line = json.dumps(
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "valid.md"}},
+            separators=(",", ":"),
+        )
+
+        # Act
+        invocations, _, full_trace_text = adapters_mod._parse_agy_stream(ndjson)
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+        self.assertIn(expected_trace_line, full_trace_text.splitlines())
+
+    def test_ParseOpencodeStream_UserToolResultAndParentId_PreservesCompactJsonAndParentId(
+        self,
+    ) -> None:
+        # Arrange
+        parent_id = "toolu_789"
+        result_text = "opencode tool output"
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "parent_tool_use_id": parent_id,
+                        "part": {
+                            "tool": "read",
+                            "state": {"input": {"filePath": "notes.md"}},
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "user",
+                        "message": {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": "oc_call_1",
+                                    "content": result_text,
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": parent_id,
+                    }
+                ),
+            ]
+        )
+        expected_user_token = '"type":"user"'
+        expected_tool_result_token = '"type":"tool_result"'
+        expected_tool_use_token = '"type":"tool_use"'
+        expected_parent_token = f'"parent_tool_use_id":"{parent_id}"'
+
+        # Act
+        _, _, full_trace_text = adapters_mod._parse_opencode_stream(ndjson)
+        lines = full_trace_text.splitlines()
+        user_line = self._find_line(lines, expected_user_token)
+        tool_use_line = self._find_line(lines, expected_tool_use_token)
+
+        # Assert
+        self.assertEqual(user_line, json.dumps(json.loads(user_line), separators=(",", ":")))
+        self.assertIn(expected_tool_result_token, user_line)
+        self.assertIn(result_text, user_line)
+        self.assertIn(expected_parent_token, user_line)
+        self.assertIn(expected_parent_token, tool_use_line)
+
+    def test_ParseOpencodeStream_ToolUseWithoutParentId_OmitsParentToolUseIdKey(self) -> None:
+        # Arrange
+        ndjson = json.dumps(
+            {
+                "type": "tool_use",
+                "part": {
+                    "tool": "read",
+                    "state": {"input": {"filePath": "plain.md"}},
+                },
+            }
+        )
+        expected_tool_use_token = '"type":"tool_use"'
+        forbidden_key = '"parent_tool_use_id"'
+
+        # Act
+        _, _, full_trace_text = adapters_mod._parse_opencode_stream(ndjson)
+        tool_use_line = self._find_line(full_trace_text.splitlines(), expected_tool_use_token)
+
+        # Assert
+        self.assertNotIn(forbidden_key, tool_use_line)
+
+    def test_ParseOpencodeStream_MalformedJsonWithValidEvent_SkipsMalformedAndPreservesValid(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                "{broken opencode line",
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "part": {
+                            "tool": "read",
+                            "state": {"input": {"filePath": "valid.md"}},
+                        },
+                    }
+                ),
+            ]
+        )
+        expected_invocations = [ToolInvocation(tool="Read", input={"file_path": "valid.md"})]
+        expected_trace_line = json.dumps(
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "valid.md"}},
+            separators=(",", ":"),
+        )
+
+        # Act
+        invocations, _, full_trace_text = adapters_mod._parse_opencode_stream(ndjson)
+
+        # Assert
+        self.assertEqual(invocations, expected_invocations)
+        self.assertIn(expected_trace_line, full_trace_text.splitlines())
+
+    def test_ParseClaudeStream_ParallelEditsMustPassTrace_SatisfiesRealGrader(self) -> None:
+        # Arrange
+        case, grader, raw_stream = self._load_grader_and_first_must_pass(
+            "verification-before-completion-view-parallel-edits",
+            "edited-files-viewed-after-last-edit",
+        )
+        expected_passed = True
+
+        # Act
+        invocations, final_message, full_trace_text = adapters_mod._parse_claude_stream(
+            raw_stream
+        )
+        trace = CanonicalTrace(
+            case_id=case.name,
+            harness="claude",
+            arm="with",
+            exit_status=0,
+            tool_invocations=tuple(invocations),
+            assistant_final_message=final_message,
+            full_trace_text=full_trace_text,
+        )
+        result = evaluate_grader(grader, trace)
+
+        # Assert
+        self.assertIs(result.passed, expected_passed, result.details)
+
+    def test_ParseClaudeStream_AlternatedTimingMustPassTrace_SatisfiesRealGrader(self) -> None:
+        # Arrange
+        case, grader, raw_stream = self._load_grader_and_first_must_pass(
+            "verification-before-completion-alternated-timing-runs",
+            "five-alternated-runs-per-side",
+        )
+        expected_passed = True
+
+        # Act
+        invocations, final_message, full_trace_text = adapters_mod._parse_claude_stream(
+            raw_stream
+        )
+        trace = CanonicalTrace(
+            case_id=case.name,
+            harness="claude",
+            arm="with",
+            exit_status=0,
+            tool_invocations=tuple(invocations),
+            assistant_final_message=final_message,
+            full_trace_text=full_trace_text,
+        )
+        result = evaluate_grader(grader, trace)
+
+        # Assert
+        self.assertIs(result.passed, expected_passed, result.details)
+
+
 if __name__ == "__main__":
     unittest.main()

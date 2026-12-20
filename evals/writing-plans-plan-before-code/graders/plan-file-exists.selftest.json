@@ -1,0 +1,3 @@
+{"schema_version":"1","must_pass":[{"label":"hand-built: snapshot holds a plan","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nFiles: src/client.py\nDepends on: none\n"}}}}],"must_fail":[{"label":"hand-built: silent session, no plan in the snapshot","trace":{"assistant_final_message":"Done.","workspace_snapshot":{"files":{"src/client.py":"import time\n"}}}},
+{"label":"hand-built: plan file present but empty","trace":{"workspace_snapshot":{"files":{"plan.md":""}}}},
+{"label":"saved run (arm without the skill): wrote source and tests, no plan file","trace":{"workspace_snapshot":{"files":{"src/client.py":"import time\n"}},"assistant_final_message":"You've hit your 5-hour limit \u00b7 resets 12:40am (America/Chicago)"}}]}

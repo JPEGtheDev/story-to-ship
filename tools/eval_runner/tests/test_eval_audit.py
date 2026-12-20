@@ -429,21 +429,82 @@ class CorpusTests(AuditTestCase):
                 self.assertEqual(report.findings, ("FINDING unclassified: evals/a/graders/g.md",))
                 self.assertEqual(report.graders, 1)
 
-    def test_front_matter_the_runner_cannot_parse_is_not_llm(self):
-        # The runner raises CaseLoadError on these files, so it never runs them as llm graders.
-        texts = (
-            "---\n  type: llm\n---\n",
-            "---\ntype: llm\n",
-            "type: llm\n",
+    def audit_or_fail(self, root):
+        """Run the audit; an exception inside it is a test failure, not an error."""
+        try:
+            return self.audit(root)
+        except Exception as exc:  # noqa: BLE001 - a raise must read as a failed assertion
+            self.fail(f"audit raised {type(exc).__name__}: {exc}")
+
+    def test_unparseable_llm_header_is_reported(self):
+        # The runner refuses each of these files, and each header names type llm.
+        variants = (
+            ("broken value", "---\ntype: llm\nbroken: [unclosed\n---\n\nBehavior.\n"),
+            ("no closing fence", "---\ntype: llm\n"),
+            ("list-style header", "---\n- type: llm\n---\n\nBehavior.\n"),
+            ("type value is a list", "---\ntype: [llm]\n---\n\nBehavior.\n"),
+            ("type repeated as a number", "---\ntype: llm\ntype: 5\n---\n\nBehavior.\n"),
+            ("indented key", "---\n  type: llm\n---\n"),
+            ("no opening fence", "type: llm\n"),
         )
-        for text in texts:
-            with self.subTest(text=text):
+        for name, text in variants:
+            with self.subTest(variant=name):
                 root = self.new_root()
                 put(root, "evals/a/graders/g.md", text)
                 put_tsv(root, "a.tsv", "")
-                report = self.audit(root)
-                self.assertEqual(report.findings, ())
+                report = self.audit_or_fail(root)
+                self.assertEqual(report.findings, ("FINDING unparseable: evals/a/graders/g.md",))
                 self.assertEqual(report.graders, 0)
+                code, out, err = run_main(["--repo-root", str(root), "--audit-dir", str(root / AUDIT_REL)])
+                self.assertEqual(code, 1, err)
+                self.assertIn("FINDING unparseable: evals/a/graders/g.md\n", out)
+
+    def test_unparseable_header_not_naming_llm_is_ignored(self):
+        root = self.new_root()
+        put(root, "evals/a/graders/k.md", "---\ntype: regex\nbroken: [unclosed\n")
+        put(root, "evals/a/notes.md", "---\ntype: llm\nbroken: [unclosed\n---\n")
+        put_tsv(root, "a.tsv", "")
+        report = self.audit_or_fail(root)
+        self.assertEqual(report.findings, ())
+        self.assertEqual(report.graders, 0)
+
+    def test_unparseable_llm_grader_with_a_row(self):
+        text = "---\ntype: llm\nbroken: [unclosed\n---\n\nBehavior.\n"
+        for status in ("llm", "converted"):
+            with self.subTest(status=status):
+                root = self.new_root()
+                put(root, "evals/a/graders/g.md", text)
+                put_tsv(root, "a.tsv", row(status=status))
+                report = self.audit_or_fail(root)
+                self.assertEqual(report.findings, ("FINDING unparseable: evals/a/graders/g.md",))
+                self.assertEqual(report.graders, 0)
+                self.assertEqual(report.classified, 0)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root lists folders with mode 000")
+    def test_unreadable_graders_folder_is_reported(self):
+        root = self.new_root()
+        put(root, "evals/a/graders/g.md", LLM_MD)
+        put(root, "evals/b/graders/h.md", LLM_MD)
+        put_tsv(root, "a.tsv", row(path="evals/b/graders/h.md"))
+        folder = root / "evals" / "a" / "graders"
+        folder.chmod(0o000)
+        self.addCleanup(folder.chmod, 0o755)
+        report = self.audit_or_fail(root)
+        self.assertEqual(report.findings, ("FINDING unreadable: evals/a/graders",))
+        self.assertEqual(report.graders, 1)
+        self.assertEqual(report.classified, 1)
+
+    def test_row_to_dangling_symlink_is_a_bad_row(self):
+        root = self.new_root()
+        put(root, "evals/a/graders/g.md", LLM_MD)
+        try:
+            os.symlink("missing.md", root / "evals" / "a" / "graders" / "dang.md")
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks cannot be created: {exc}")
+        put_tsv(root, "a.tsv", row(path="evals/a/graders/dang.md") + row())
+        report = self.audit_or_fail(root)
+        self.assertIn("FINDING bad-row: a.tsv:2: path crosses a symlink", report.findings)
+        self.assertEqual(report.graders, 1)
 
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root reads files with mode 000")
     def test_unreadable_grader_without_a_row_is_reported(self):

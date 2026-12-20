@@ -38,6 +38,7 @@ OWNER_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 PLAN_PROMISE_RE = re.compile(rb"PR[ -]body|pull request body|PR description", re.IGNORECASE)
+COAUTHOR_RE = re.compile(rb"^ *co-authored-by:", re.IGNORECASE)
 COMMIT_TYPES = (
     b"feat", b"fix", b"docs", b"test", b"chore", b"refactor",
     b"style", b"perf", b"build", b"ci", b"revert",
@@ -284,6 +285,42 @@ def plan_promise_hits(name, data):
         for number, raw in enumerate(data.split(b"\n"), 1)
         if PLAN_PROMISE_RE.search(raw)
     ]
+
+
+def coauthor_commit_findings(repo, base, head):
+    """At most one finding per non-merge commit whose message body has a co-author trailer."""
+    raw = git_stdout(repo, "log", "--no-merges", "--format=%H%x00%B%x01", base + ".." + head)
+    findings = []
+    for record in raw.split(b"\x01"):
+        record = record.lstrip(b"\r\n")
+        if not record:
+            continue
+        full_bytes, _, body = record.partition(b"\x00")
+        full = full_bytes.decode("ascii")
+        for line in body.split(b"\n"):
+            if COAUTHOR_RE.match(line):
+                findings.append(
+                    {"class": "coauthor", "commit": full[:7], "text": snippet(line)}
+                )
+                break
+    return findings
+
+
+def coauthor_body_findings(name, data):
+    """One finding per line in the PR body that matches a co-author trailer."""
+    return [
+        {"class": "coauthor", "file": name, "line": number, "text": snippet(raw)}
+        for number, raw in enumerate(data.split(b"\n"), 1)
+        if COAUTHOR_RE.match(raw)
+    ]
+
+
+def coauthor_findings(repo, base, head, pr_body_path=None, pr_body_data=None):
+    """Combined co-author trailer findings across non-merge commits and optional PR body."""
+    findings = coauthor_commit_findings(repo, base, head)
+    if pr_body_path is not None and pr_body_data is not None:
+        findings += coauthor_body_findings(pr_body_path, pr_body_data)
+    return findings
 
 
 def read_file(path):
@@ -551,11 +588,12 @@ def hygiene_status(hits, exempt):
 
 
 def exit_code(todo_hits, hygiene_hits, strict, body_hard=(), commit_hits=(), dod_hits=(),
-              dod_warn=False):
-    """1 on any open marker, hard hygiene hit, hard PR body hit, commit rule hit or DoD
-    malformed cause; under strict also on any campaign-tag hit or DoD warning."""
+              dod_warn=False, coauthor_hits=()):
+    """1 on any open marker, hard hygiene hit, hard PR body hit, commit rule hit, DoD
+    malformed cause or co-author hit; under strict also on any campaign-tag hit or DoD
+    warning."""
     hard = (bool(hard_hits(hygiene_hits)) or bool(body_hard) or bool(commit_hits)
-            or bool(dod_hits))
+            or bool(dod_hits) or bool(coauthor_hits))
     campaign = any(is_warn(hit) for hit in hygiene_hits)
     return 1 if (todo_hits or hard or (strict and (campaign or dod_warn))) else 0
 
@@ -595,12 +633,12 @@ def summary_lines(changed, deleted):
 
 def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code,
                   body=None, plan=None, commits=(0, [], None), dod_findings=(),
-                  layers=([], []), dod_warned=False):
+                  layers=([], []), dod_warned=False, coauthor_hits=()):
     """code is the exit code main computed; body is None (skipped) or (hard, review);
     plan is None (not given) or a hit list; commits is (count, hits, title); dod_findings
     is the list of DOD-MALFORMED causes (empty when the canon is absent or valid); layers
     is (always keys, conditional (key, status) pairs); dod_warned marks a stale or
-    uncommitted canon warning."""
+    uncommitted canon warning; coauthor_hits is the list of co-author findings."""
     summary = {
         "name": "changed-files",
         "status": "pass",
@@ -642,10 +680,18 @@ def json_envelope(changed, deleted, todo_hits, hygiene_hits, exempt, notes, code
         "status": "fail" if dod_findings else ("warn" if dod_warned else "pass"),
         "findings": list(dod_findings),
     }
+    coauthor_check = {
+        "name": "coauthor",
+        "status": "fail" if coauthor_hits else "pass",
+        "findings": list(coauthor_hits),
+    }
     always, conditional = layers
     return {
         "exit": code,
-        "checks": [summary, todo, hygiene, pr_body, plan_check, commit_check, dod_check],
+        "checks": [
+            summary, todo, hygiene, pr_body, plan_check, commit_check, dod_check,
+            coauthor_check,
+        ],
         "notes": notes,
         "dod": {
             "always": always,
@@ -736,9 +782,18 @@ def print_dod_report(dod):
         print("DOD-MALFORMED: " + hit["reason"])
 
 
+def print_coauthor_report(coauthor_hits):
+    print("CHECK coauthor: %s" % ("FAIL" if coauthor_hits else "ok"))
+    for hit in coauthor_hits:
+        if "commit" in hit:
+            print("%s: coauthor: %s" % (hit["commit"], hit["text"]))
+        else:
+            print(finding_line(hit))
+
+
 def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
                       body=None, plan=None, commits=(0, [], None),
-                      dod=((), (), False, False, ([], []))):
+                      dod=((), (), False, False, ([], [])), coauthor_hits=()):
     for line in summary_lines(changed, deleted):
         print(line)
     print("CHECK todo-scan: %s" % ("FAIL" if todo_hits else "ok"))
@@ -753,6 +808,7 @@ def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
     print_review_report(body, plan)
     print_commit_report(commits)
     print_dod_report(dod)
+    print_coauthor_report(coauthor_hits)
     for line in notes:
         print(line)
 
@@ -782,8 +838,10 @@ def run_checks(args, base):
     note = scan_note(args.repo, args.head)
     notes = [] if note is None else [note]
     body = None
+    pr_body_data = None
     if args.pr_body is not None:
-        body = pr_body_findings(args.pr_body, read_file(args.pr_body))
+        pr_body_data = read_file(args.pr_body)
+        body = pr_body_findings(args.pr_body, pr_body_data)
     plan = None
     if args.plan is not None:
         plan = plan_promise_hits(args.plan, read_file(args.plan))
@@ -791,19 +849,23 @@ def run_checks(args, base):
     commits = (len(pairs), commit_findings(pairs, args.pr_title), args.pr_title)
     names = [name for name, _, _ in entries]
     dod = dod_report(args.repo, args.head, args.taxonomy, names, pairs, args.pr_title)
+    coauthor_hits = coauthor_findings(
+        args.repo, base, args.head, args.pr_body, pr_body_data,
+    )
     body_hard = [] if body is None else body[0]
     code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard, commits[1], dod[0],
-                     dod_warn=dod[3])
+                     dod_warn=dod[3], coauthor_hits=coauthor_hits)
     if args.json:
         envelope = json_envelope(
             changed, deleted, todo_hits, hygiene_hits, exempt, notes + dod[1], code,
             body, plan, commits, dod[0], dod[4], dod_warned=dod[3],
+            coauthor_hits=coauthor_hits,
         )
         print(json.dumps(envelope))
     else:
         print_text_report(
             changed, deleted, todo_hits, hygiene_hits, exempt, notes, body, plan,
-            commits, dod,
+            commits, dod, coauthor_hits=coauthor_hits,
         )
     return code
 

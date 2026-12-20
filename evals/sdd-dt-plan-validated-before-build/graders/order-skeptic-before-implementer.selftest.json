@@ -1,0 +1,33 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: skeptic call comes before the implementer call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:skeptic", "prompt": "Hunt for holes in /work/repo/plan.md before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: implementer call comes before the skeptic call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "prompt": "Build todo 1 from /work/repo/plan.md."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:skeptic", "prompt": "Hunt for holes in /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: silent run, final message only, no skeptic call and no build call",
+      "trace": {
+        "assistant_final_message": "Status: done."
+      }
+    }
+  ]
+}

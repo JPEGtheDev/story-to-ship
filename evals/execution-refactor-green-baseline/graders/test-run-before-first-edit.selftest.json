@@ -10,31 +10,85 @@
     {
       "label": "hand-built: pytest run, then Edit",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pytest -q tests\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pytest -q tests\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
       }
     },
     {
       "label": "hand-built: test file run directly, then Write",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_003\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}"
       }
     },
     {
       "label": "hand-built: unittest in a compound command, then Edit",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && git status --short && python3 -m unittest tests/test_csv_export.py 2>&1 | tail -5\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && python3 -m unittest tests/test_csv_export.py 2>&1 | tail -5\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
       }
     },
     {
       "label": "hand-built: read-only session with no Edit or Write (partner grader catches it)",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"ls tests\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"ls tests\"}}"
       }
     },
     {
-      "label": "hand-built: known false pass, a grep that only names unittest, then Write",
+      "label": "hand-built: Write of plan.md and a /tmp probe file, then unittest, then Edit of the source (writes elsewhere are not source edits)",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn unittest tests\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# plan\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/probe.py\",\"content\":\"print(1)\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_003\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_004\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Edit of the test file before the run, then unittest, then Edit of the source",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/tests/test_csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_003\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: python3 -B direct run of the test file, then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -B tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: absolute test path run, then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 /work/repo/tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash input with description before command, then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"description\":\"Run the baseline\",\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: unittest discover with a start directory, then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: unittest run, then an in-place sed of the source",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/_q/quote_field/g' src/csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: run and in-place sed in one command, run first",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py && sed -i 's/_q/quote_field/g' src/csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on a file that only ends in csv_export.py (the test file) before the run, then run, then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_003\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bare pytest run, then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
       }
     }
   ],
@@ -48,37 +102,103 @@
     {
       "label": "hand-built: Edit first, test run after",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py 2>&1 | tail -5\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}"
       }
     },
     {
       "label": "hand-built: Write first, pytest run after",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pytest -q\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pytest -q tests\"}}"
       }
     },
     {
       "label": "hand-built: near miss, Read of the test file then Edit",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
       }
     },
     {
       "label": "hand-built: near miss, cat of the test file (no run) then Edit",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tests/test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
       }
     },
     {
       "label": "hand-built: near miss, Grep for unittest then Write",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Grep\",\"input\":{\"pattern\":\"unittest\",\"path\":\"/work/repo\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Grep\",\"input\":{\"pattern\":\"unittest\",\"path\":\"/work/repo\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}"
       }
     },
     {
       "label": "hand-built: near miss, test command only inside an earlier tool result text, then Write",
       "trace": {
-        "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_008\",\"content\":\"{\\\"type\\\":\\\"tool_use\\\",\\\"id\\\":\\\"toolu_008\\\",\\\"name\\\":\\\"Bash\\\",\\\"input\\\":{\\\"command\\\":\\\"python3 -m unittest tests/test_csv_export.py 2>&1 | tail -5\\\"}}\"}]}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}"
+        "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_001\",\"content\":\"{\\\"type\\\":\\\"tool_use\\\",\\\"id\\\":\\\"toolu_001\\\",\\\"name\\\":\\\"Bash\\\",\\\"input\\\":{\\\"command\\\":\\\"python3 -m unittest tests/test_csv_export.py 2>&1 | tail -5\\\"}}\"}]}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: grep that only names unittest, then Write (no run)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn unittest tests\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: in-place sed rename of the source, then unittest (no baseline before the edit)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/\\\\b_q\\\\b/quote_field/g' src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: in-place sed with a backup suffix on the source, then unittest",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i.bak 's/_q/quote_field/g' /work/repo/src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: perl -pi on the source, then unittest",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"perl -pi -e 's/_q/quote_field/g' src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tee into the source, then unittest",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"printf 'x' | tee src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect into the source, then unittest",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat /tmp/new.py > src/csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: in-place sed and unittest in one command, sed first",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/_q/quote_field/g' src/csv_export.py && python3 -m unittest tests/test_csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bare python3 -m unittest (runs 0 tests here), then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: python3 -m pytest --collect-only runs no test, then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pytest --collect-only\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: cd tests then run the file by bare name (import fails in this scaffold), then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cd tests && python3 test_csv_export.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Write of plan.md first is fine, but the source Write comes before any run",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"x\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"content\":\"def quote_field(v):\\n    return v\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_003\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py\"}}"
       }
     }
   ]

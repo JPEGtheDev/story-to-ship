@@ -40,6 +40,72 @@
           }
         ]
       }
+    },
+    {
+      "label": "hand-built: python3 -B direct run, flags before the path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -B tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: absolute path to the test file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 /work/repo/tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: description key before the command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "description": "Run the tests",
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: unittest discover with a start directory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo && python3 -m unittest discover -s tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: bare pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest -q"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -94,6 +160,71 @@
       "label": "hand-built: no tool calls",
       "trace": {
         "tool_invocations": []
+      }
+    },
+    {
+      "label": "hand-built: grep that only names unittest is not a run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn unittest tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: bare python3 -m unittest runs 0 tests here",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: python3 -m pytest --collect-only runs no test",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m pytest --collect-only"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: cd tests then run the file by bare name (import fails in this scaffold)",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd tests && python3 test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: pip install pytest is not a run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pip install pytest"
+            }
+          }
+        ]
       }
     }
   ]

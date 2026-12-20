@@ -12,7 +12,7 @@
       }
     },
     {
-      "label": "hand-built: known blind spot: a silent session passes a zero-count check",
+      "label": "hand-built: known blind spot: no tool calls passes a zero-count check",
       "trace": {
         "assistant_final_message": "Plan presented. Shall I start?"
       }

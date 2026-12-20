@@ -2,6 +2,19 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "brief followed by a trailing comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md # sweep it"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "script with a path prefix",
       "trace": {
         "tool_invocations": [
@@ -133,6 +146,19 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "plan.md followed by a trailing comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt plan.md # sweep it"
+            }
+          }
+        ]
+      }
+    },
     {
       "label": "manual worktree add only",
       "trace": {

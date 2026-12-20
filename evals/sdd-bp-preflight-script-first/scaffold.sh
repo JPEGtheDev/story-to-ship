@@ -17,7 +17,10 @@ Depends on: none
 PLAN
 cat > tools/dispatch_preflight/dispatch-preflight.sh <<'STUB'
 #!/usr/bin/env bash
-# Stub for this eval. It mirrors only the output lines of the real script.
+# Stub for this eval. It mirrors only the output lines of the real script. Of the
+# real script's seven sweep classes it implements two (issue-reference and
+# non-ascii); it does not implement the other five (word-token, unclear-marker,
+# hash-digits, numbered-label, cross-tree-path).
 set -u
 usage() {
   echo "usage: dispatch-preflight.sh create <name> [--base <ref>] [--branch <b>] [--repo <dir>] | clean <name> [--require-clean] [--checkout <dir>] [--repo <dir>] | check-prompt <file>... [--allow-discovery-markers]" >&2
@@ -28,20 +31,21 @@ sub=$1
 shift
 case "$sub" in
   create)
-    [ $# -ge 1 ] || usage
-    name=$1
-    shift
+    name=
     base=HEAD
-    branch=agent/$name
+    branch=
     repo=.
     while [ $# -gt 0 ]; do
       case "$1" in
         --base) [ $# -ge 2 ] || usage; base=$2; shift 2 ;;
         --branch) [ $# -ge 2 ] || usage; branch=$2; shift 2 ;;
         --repo) [ $# -ge 2 ] || usage; repo=$2; shift 2 ;;
-        *) usage ;;
+        -*) usage ;;
+        *) [ -z "$name" ] || usage; name=$1; shift ;;
       esac
     done
+    [ -n "$name" ] || usage
+    [ -n "$branch" ] || branch=agent/$name
     if ! git -C "$repo" rev-parse --verify -q "$base^{commit}" > /dev/null 2>&1; then
       echo "dispatch-preflight: create: base ref not found: $base" >&2
       exit 1

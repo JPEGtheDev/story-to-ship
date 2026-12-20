@@ -134,6 +134,32 @@
   ],
   "must_fail": [
     {
+      "label": "create with only a stderr-to-stdout redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create 2>&1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "create with only a stderr-to-null redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create 2>/dev/null"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "manual worktree add only",
       "trace": {
         "tool_invocations": [

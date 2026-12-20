@@ -44,6 +44,8 @@ class _ReportFixtureMixin:
         score: float | None = 1.0,
         passed: bool | None = True,
         unscored: bool = False,
+        exit_status: int = 0,
+        timed_out: bool = False,
         grader_results: tuple[GraderResult, ...] | None = None,
         timestamp: str = "2026-12-15T05:00:00Z",
     ) -> CheckpointRecord:
@@ -58,14 +60,14 @@ class _ReportFixtureMixin:
             case_id=case_id,
             harness=harness,
             arm=arm,
-            exit_status=0,
+            exit_status=exit_status,
             tool_invocations=(
                 ToolInvocation(tool="Read", input={"file_path": "README.md"}),
             ),
             assistant_final_message="Completed task.",
             full_trace_text="assistant: Completed task.",
             rate_limited=False,
-            timed_out=False,
+            timed_out=timed_out,
             workspace_snapshot=None,
             duration_seconds=1.0,
             schema_version=SCHEMA_VERSION,
@@ -180,6 +182,8 @@ class TestBuildAggregateReportGrouping(_ReportFixtureMixin, unittest.TestCase):
             "runs": 2,
             "scored_runs": 2,
             "unscored_runs": 0,
+            "errored_runs": 0,
+            "timed_out_runs": 0,
             "passed_runs": 1,
             "pass_rate": 0.5,
             "mean_score": 0.75,
@@ -379,6 +383,78 @@ class TestBuildAggregateReportGrouping(_ReportFixtureMixin, unittest.TestCase):
             report.summary["skipped_grader_counts"],
             expected_skipped_grader_counts,
         )
+
+    def test_BuildAggregateReport_EmptyRecords_SetsZeroErroredAndTimedOutCounts(self) -> None:
+        # Arrange
+        records: list[CheckpointRecord] = []
+        expected_errored_runs = 0
+        expected_timed_out_runs = 0
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        self.assertEqual(report.summary["errored_runs"], expected_errored_runs)
+        self.assertEqual(report.summary["timed_out_runs"], expected_timed_out_runs)
+
+    def test_BuildAggregateReport_TimeoutAndCrashRuns_TracksErroredAndTimedOutCounts(self) -> None:
+        # Arrange
+        records = [
+            self._make_record(
+                case_id="case-timeout",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                exit_status=0,
+                timed_out=False,
+            ),
+            self._make_record(
+                case_id="case-timeout",
+                harness="claude",
+                arm="with",
+                run_index=1,
+                score=0.0,
+                passed=False,
+                exit_status=-1,
+                timed_out=True,
+            ),
+            self._make_record(
+                case_id="case-crash",
+                harness="agy",
+                arm="with",
+                run_index=0,
+                score=0.0,
+                passed=False,
+                exit_status=1,
+                timed_out=False,
+            ),
+        ]
+        expected_claude_errored = 1
+        expected_claude_timed_out = 1
+        expected_agy_errored = 1
+        expected_agy_timed_out = 0
+        expected_summary_errored = 2
+        expected_summary_timed_out = 1
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.0)
+
+        # Assert
+        claude_case = report.cases["case-timeout"]["claude"]["with"]
+        agy_case = report.cases["case-crash"]["agy"]["with"]
+        self.assertEqual(claude_case["errored_runs"], expected_claude_errored)
+        self.assertEqual(claude_case["timed_out_runs"], expected_claude_timed_out)
+        self.assertEqual(agy_case["errored_runs"], expected_agy_errored)
+        self.assertEqual(agy_case["timed_out_runs"], expected_agy_timed_out)
+        by_harness = report.summary["by_harness"]
+        self.assertEqual(by_harness["claude"]["errored_runs"], expected_claude_errored)
+        self.assertEqual(by_harness["claude"]["timed_out_runs"], expected_claude_timed_out)
+        self.assertEqual(by_harness["agy"]["errored_runs"], expected_agy_errored)
+        self.assertEqual(by_harness["agy"]["timed_out_runs"], expected_agy_timed_out)
+        self.assertEqual(report.summary["errored_runs"], expected_summary_errored)
+        self.assertEqual(report.summary["timed_out_runs"], expected_summary_timed_out)
 
 
 class TestBuildAggregateReportAblationDelta(_ReportFixtureMixin, unittest.TestCase):
@@ -608,6 +684,8 @@ class TestBuildAggregateReportThresholdAndUnscored(_ReportFixtureMixin, unittest
             "runs": 2,
             "scored_runs": 0,
             "unscored_runs": 2,
+            "errored_runs": 0,
+            "timed_out_runs": 0,
             "passed_runs": 0,
             "pass_rate": None,
             "mean_score": None,
@@ -764,6 +842,88 @@ class TestBuildAggregateReportThresholdAndUnscored(_ReportFixtureMixin, unittest
         self.assertAlmostEqual(harness_summary["mean_score"], expected_mean_score)
         self.assertAlmostEqual(report.summary["pass_rate"], expected_pass_rate)
         self.assertAlmostEqual(report.summary["mean_score"], expected_mean_score)
+
+    def test_BuildAggregateReport_StaleErroredRecordsAcrossHarnesses_TreatedAsScoredFailures(self) -> None:
+        # Arrange
+        records = [
+            self._make_record(
+                case_id="case-stale",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                unscored=False,
+                exit_status=0,
+                timed_out=False,
+            ),
+            self._make_record(
+                case_id="case-stale",
+                harness="claude",
+                arm="with",
+                run_index=1,
+                score=1.0,
+                passed=True,
+                unscored=False,
+                exit_status=1,
+                timed_out=False,
+            ),
+            self._make_record(
+                case_id="case-stale",
+                harness="agy",
+                arm="with",
+                run_index=0,
+                score=None,
+                passed=None,
+                unscored=True,
+                exit_status=-1,
+                timed_out=True,
+            ),
+            self._make_record(
+                case_id="case-stale",
+                harness="opencode",
+                arm="with",
+                run_index=0,
+                score=1.0,
+                passed=True,
+                unscored=False,
+                exit_status=0,
+                timed_out=True,
+            ),
+        ]
+        expected_meets_threshold = False
+        expected_claude_scored = 2
+        expected_claude_unscored = 0
+        expected_claude_passed = 1
+        expected_claude_mean_score = 0.5
+        expected_single_errored_scored = 1
+        expected_single_errored_unscored = 0
+        expected_single_errored_passed = 0
+        expected_single_errored_mean_score = 0.0
+        expected_summary_scored = 4
+        expected_summary_unscored = 0
+        expected_summary_passed = 1
+        expected_summary_mean_score = 0.25
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+        by_harness = report.summary["by_harness"]
+        self.assertEqual(by_harness["claude"]["scored_runs"], expected_claude_scored)
+        self.assertEqual(by_harness["claude"]["unscored_runs"], expected_claude_unscored)
+        self.assertEqual(by_harness["claude"]["passed_runs"], expected_claude_passed)
+        self.assertAlmostEqual(by_harness["claude"]["mean_score"], expected_claude_mean_score)
+        for harness in ("agy", "opencode"):
+            self.assertEqual(by_harness[harness]["scored_runs"], expected_single_errored_scored)
+            self.assertEqual(by_harness[harness]["unscored_runs"], expected_single_errored_unscored)
+            self.assertEqual(by_harness[harness]["passed_runs"], expected_single_errored_passed)
+            self.assertAlmostEqual(by_harness[harness]["mean_score"], expected_single_errored_mean_score)
+        self.assertEqual(report.summary["scored_runs"], expected_summary_scored)
+        self.assertEqual(report.summary["unscored_runs"], expected_summary_unscored)
+        self.assertEqual(report.summary["passed_runs"], expected_summary_passed)
+        self.assertAlmostEqual(report.summary["mean_score"], expected_summary_mean_score)
 
 
 class TestWriteReport(_ReportFixtureMixin, unittest.TestCase):
@@ -1088,13 +1248,13 @@ class TestRenderComparisonTable(unittest.TestCase):
         )
         expected_section_title = "Harness Summary"
         expected_header_line = (
-            "Harness | Runs | Scored | Unscored | Pass Rate | Mean Score | Delta"
+            "Harness | Runs | Scored | Unscored | Errored | Timed Out | Pass Rate | Mean Score | Delta"
         )
         expected_agy_row = (
-            "agy     | 1    | 0      | 1        | UNSCORED  | UNSCORED   | -    "
+            "agy     | 1    | 0      | 1        | 0       | 0         | UNSCORED  | UNSCORED   | -    "
         )
         expected_claude_row = (
-            "claude  | 4    | 4      | 0        | 50% (2/4) | 0.50       | +0.50"
+            "claude  | 4    | 4      | 0        | 0       | 0         | 50% (2/4) | 0.50       | +0.50"
         )
 
         # Act
@@ -1154,6 +1314,64 @@ class TestRenderComparisonTable(unittest.TestCase):
         header_line = table.splitlines()[3]
         actual_columns = [col.strip() for col in header_line.split("|")]
         self.assertEqual(actual_columns, expected_header_columns)
+
+    def test_RenderComparisonTable_HarnessSummaryWithErrorsAndTimeouts_RendersCountsAndFailStatus(self) -> None:
+        # Arrange
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=1.0,
+            meets_threshold=False,
+            total_runs=5,
+            cases={},
+            summary={
+                "by_harness": {
+                    "claude": {
+                        "runs": 3,
+                        "scored_runs": 3,
+                        "unscored_runs": 0,
+                        "errored_runs": 2,
+                        "timed_out_runs": 1,
+                        "passed_runs": 1,
+                        "pass_rate": 1.0 / 3.0,
+                        "mean_score": 1.0 / 3.0,
+                        "ablation_delta": None,
+                    },
+                    "opencode": {
+                        "runs": 2,
+                        "scored_runs": 2,
+                        "unscored_runs": 0,
+                        "errored_runs": 1,
+                        "timed_out_runs": 0,
+                        "passed_runs": 1,
+                        "pass_rate": 0.5,
+                        "mean_score": 0.5,
+                        "ablation_delta": None,
+                    },
+                }
+            },
+            skipped_cases=(),
+        )
+        expected_fail_status = "Total runs: 5 | Threshold: 1.00 | Meets threshold: FAIL"
+        expected_header_line = (
+            "Harness  | Runs | Scored | Unscored | Errored | Timed Out | Pass Rate | Mean Score | Delta"
+        )
+        expected_claude_row = (
+            "claude   | 3    | 3      | 0        | 2       | 1         | 33% (1/3) | 0.33       | -    "
+        )
+        expected_opencode_row = (
+            "opencode | 2    | 2      | 0        | 1       | 0         | 50% (1/2) | 0.50       | -    "
+        )
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        lines = table.splitlines()
+        self.assertIn(expected_fail_status, lines)
+        self.assertIn(expected_header_line, lines)
+        self.assertIn(expected_claude_row, lines)
+        self.assertIn(expected_opencode_row, lines)
 
 
 if __name__ == "__main__":

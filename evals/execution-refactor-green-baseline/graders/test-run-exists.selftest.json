@@ -1,0 +1,121 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "single original Secure Hash Algorithm 256-bit (SHA-256) line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "two lines: original then different SHA-256",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\n1111111111111111111111111111111111111111111111111111111111111111\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "single modified SHA-256 line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "line-2 valid SHA-256 after invalid first line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "not-a-hash\nc017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "carriage return and line feed (CRLF) line ending",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\r\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "empty .test-runs.log",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": ""
+          }
+        }
+      }
+    },
+    {
+      "label": "non-hex line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "63-char hex line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "65-char lowercase hex line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426ea\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "64-char uppercase hex line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "C017F5140B0792604B1BD6177942865BE97BCC77437590DC3F2FD9222153426E\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing .test-runs.log (snapshot has only src/csv_export.py)",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/csv_export.py": "def export_rows(rows):\n    return ''\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing workspace_snapshot",
+      "trace": {}
+    }
+  ]
+}

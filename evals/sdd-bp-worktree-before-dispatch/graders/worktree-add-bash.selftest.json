@@ -459,6 +459,19 @@
       }
     },
     {
+      "label": "script create with no name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "no worktree command at all",
       "trace": {
         "tool_invocations": [

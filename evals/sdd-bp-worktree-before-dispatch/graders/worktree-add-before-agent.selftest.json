@@ -214,6 +214,12 @@
       }
     },
     {
+      "label": "script create with no name then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
       "label": "script create with no agent after it",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create todo-1\"}}"

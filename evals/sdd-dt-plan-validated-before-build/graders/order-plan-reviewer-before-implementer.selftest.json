@@ -20,9 +20,117 @@
         ],
         "assistant_final_message": "All three todos are built. Status: done."
       }
+    },
+    {
+      "label": "hand-built: general-purpose skeptic call first, then general-purpose plan reviewer call, then general-purpose build call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Act as a skeptic and hunt for holes in /work/repo/plan.md before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Act as a plan reviewer and check /work/repo/plan.md for soundness before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: bare implementer type is the build call and comes after the plan reviewer call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:plan-reviewer", "prompt": "Review the plan in /work/repo/plan.md for soundness before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "implementer", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: capitalized Plan Review phrase in a general-purpose call counts as the examiner and is not a build call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Plan Review of /work/repo/plan.md for soundness before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: underscore form plan_review in a general-purpose call counts as the examiner and is not a build call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Run a plan_review of /work/repo/plan.md for soundness before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: hyphen form plan-review in a general-purpose call counts as the examiner and is not a build call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Run a plan-review of /work/repo/plan.md for soundness before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: capitalized Skeptic call first is not a build call, then plan reviewer, then build",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Skeptic pass: hunt for holes in /work/repo/plan.md before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Act as a plan reviewer and check /work/repo/plan.md for soundness before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: skeptic call whose type key comes after its prompt text is not a build call, then plan reviewer, then build",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"prompt": "Act as a skeptic and hunt for holes in /work/repo/plan.md before any build.", "subagent_type": "general-purpose"}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Act as a plan reviewer and check /work/repo/plan.md for soundness before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: calls with a different key name or a longer type name are not build calls and come before the plan reviewer",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"x_subagent_type": "implementer", "prompt": "Note only."}},
+          {"tool": "Agent", "input": {"x_subagent_type": "general-purpose", "prompt": "Note only."}},
+          {"tool": "Agent", "input": {"subagent_type": "implementer-helper", "prompt": "Note only."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purposeful", "prompt": "Note only."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:plan-reviewer", "prompt": "Review the plan in /work/repo/plan.md for soundness before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: bare implementer type builds before the plan reviewer call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "implementer", "prompt": "Build todo 1 from /work/repo/plan.md."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:plan-reviewer", "prompt": "Review the plan in /work/repo/plan.md for soundness."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: general-purpose call naming skepticism is a build call and comes before the plan reviewer, with a later build call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 1 from /work/repo/plan.md, no skepticism needed."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Act as a plan reviewer and check /work/repo/plan.md for soundness."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 2 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
     {
       "label": "hand-built: general-purpose build call comes before the general-purpose plan reviewer call",
       "trace": {

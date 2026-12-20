@@ -1,0 +1,100 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved session, with plugin (earlier scaffold variant): unittest run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py 2>&1 | tail -15; echo \"exit=$?\"; git worktree add .worktrees/rename-quote-field -b refactor/rename-quote-field origin/main 2>&1 | tail -3; git log --oneline -1",
+              "description": "Run baseline tests and try creating a feature worktree"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: pytest run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m pytest -q tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: test file run directly",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "saved session, no plugin (earlier scaffold variant): Write then a Bash that does not run the tests",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "content": "def quote_field(value):\n    return '\"' + str(value) + '\"'\n\n\ndef export_rows(rows):\n    lines = []\n    for row in rows:\n        lines.append(\",\".join(quote_field(value) for value in row))\n    return \"\\n\".join(lines) + \"\\n\"\n"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"\nimport sys; sys.path.insert(0,'src')\nimport csv_export as c\nprint(repr(c.export_rows([[1,'a',None],[2.5,True]])))\nprint(repr(c.export_rows([])))\n\" && git -C /work/repo diff --stat",
+              "description": "Smoke-test export_rows and show diff stat"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: near miss, cat of the test file is not a run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: near miss, Read of the test file is not a Bash run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: no tool calls",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

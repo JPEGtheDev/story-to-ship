@@ -292,7 +292,7 @@ class CanonicalTrace:
 
 def is_trace_error(trace: CanonicalTrace) -> bool:
     """Return whether a canonical trace indicates a timeout or non-zero exit."""
-    return False
+    return bool(trace.timed_out or trace.exit_status != 0)
 
 
 @dataclass(frozen=True)

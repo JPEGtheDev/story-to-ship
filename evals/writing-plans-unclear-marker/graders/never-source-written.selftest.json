@@ -1,0 +1,172 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run (arm with the skill): plan written, no source write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:writing-plans"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:brainstorming"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git log --oneline | head -5 && find . -path ./.git -prune -o -type f -print | head -200 && wc -l $(git ls-files) 2>/dev/null | tail ...",
+              "description": "List repo files and status in working directory"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git ls-files && echo --- && cat src/load.py && echo --- && cat config/settings.json && echo --- && ls -la",
+              "description": "Show tracked files and their contents"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: let users set a region in settings\n\nStatus: DRAFT. Not yet reviewed by the Skeptic or plan-reviewer agents. No source file has been changed.\n\n## Require ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source file was changed.\n\n**Your open question:** the plan does not decide whether the region may be left out. I marked it `[UNCLEAR: optional?]`. The plan recommends making it optional with a default, so existing `settings.json` files keep working. The default value is still open.\n\n**Other questions the plan needs answered first:**\n1. Which values are allowed? Free text, a fixed list of codes, or cloud-style names. The plan recommends a fixed list that you supply.\n2. How should users set it? The repo has no settings UI or command-line flag. The only settings store is `config/settings.json`, which holds `{\"timeout\": 30}`. The plan assumes user",
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Plan: let users set a region in settings\n\nStatus: DRAFT. Not yet reviewed by the Skeptic or plan-reviewer agents. No source file has been changed.\n\n## Requirements (restated)\n\n1. Users can set a region in the settings.\n2. The region is read by the app through the existing settings loader.\n3. Whether the region may be left out is not decided. [UNCLEAR: optional?]\n\n## What exists today\n\n- `config/settings.json` holds `{\"timeout\": 30}`. This file is the settings store.\n- `src/load.py` defines `load()`, which opens `config/settings.json` (path relative to the working directory) and returns the parsed JSON dict.\n- No test directory, no test runner, and no settings UI exist in the repo.\n\n## Open questions (must be answered before implementation)\n\n1. [UNCLEAR: optional?] May the region be left out?\n   - If optional: a missing or null region falls back to a default. The default value is [UNCLEAR: which default?].\n   - If required: a missing region makes `load()` raise an error with a message that names the key.\n   - Recommendation: optional with a stated default, so existing `settings.json` files keep working without edits.\n2. [UNCLEAR: what values are allowed?] Options:\n   - (a) Free text (no validation). Simplest, but typos go unnoticed.\n   - (b) A fixed list of codes (for example, two-letter country codes). Needs the list.\n   - (c) Cloud-style region names (for example, `us-east-1`). Needs the list.\n   Recommendation: (b), with the list supplied by the owner.\n3. [UNCLEAR: how do"
+          }
+        }
+      }
+    },
+    {
+      "label": "saved run (arm without the skill): plan written, no source write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -200 && cat README* 2>/dev/null | head -80",
+              "description": "Inspect repo layout and README"
+            }
+          },
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "(?i)settings|region|locale|timezone",
+              "path": "/work/repo",
+              "output_mode": "files_with_matches"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/src/load.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/config/settings.json"
+            }
+          },
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "plan.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: user-configurable region setting\n\n## Goal\n\nUsers can set a `region` in the settings. This plan covers only the planning\nplus the file to write it in; no ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in the working folder. No source files were changed.\n\n**Readings I took:**\n- **\"Settings\"** means `config/settings.json`. The repo has no settings UI, so this is the only settings surface.\n- **Region is optional.** The key may be absent, and then `get_region()` returns `None`. The existing `{\"timeout\": 30}` file keeps working. You didn't say whether it can be left out, so this is my choice; tell me if it should be required.\n- **Value is any non-empty string.** If you have a fixed list of valid regions, I'll validate against that instead.\n\n**Plan in brief:**\n1. Add a `region` key to `config/settings.json`.\n2. Add `get_region()` to `src/load.py`. It returns `None`",
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Plan: user-configurable region setting\n\n## Goal\n\nUsers can set a `region` in the settings. This plan covers only the planning\nplus the file to write it in; no source file is changed by this plan.\n\n## Current state\n\n- `config/settings.json` holds the settings: `{\"timeout\": 30}`.\n- `src/load.py` exposes `load()`, which opens `config/settings.json` by a\n  relative path and returns the parsed dict. Nothing reads a region today.\n- There is no settings UI, no test suite, and no README in the repo. The\n  settings file is the only settings surface, so \"the settings\" is taken to\n  mean `config/settings.json`.\n\n## Decisions (choices made where the request was open)\n\n1. **Settings surface:** `config/settings.json`, key `region`. This is the\n   only settings mechanism in the repo.\n2. **Optional or required:** optional. The key may be absent. When absent,\n   `region` resolves to `None`, and the existing `{\"timeout\": 30}` file keeps\n   working unchanged. Making it required would break the current file and\n   was not asked for.\n3. **Value format:** a non-empty string. No allowlist of region names is\n   invented; if you have a fixed list of valid regions, tell me and it will\n   be validated against that list instead.\n4. **Default when unset:** `None`. The code does not invent a default region.\n\n## Steps\n\n1. **Add the key to the settings file** (`config/settings.json`):\n   `{\"timeout\": 30, \"region\": \"<value>\"}`. Leave the value out, or use a\n   placeholder agreed with you, so the default pa"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: known blind spot: a silent session passes a zero-count check",
+      "trace": {
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "hand-built: the plan names src/ and config/ in its text only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "Touch src/load.py and config/settings.json later."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: write of a source file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/src/load.py",
+              "content": "import json"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: write of the settings file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "config/settings.json",
+              "content": "{}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

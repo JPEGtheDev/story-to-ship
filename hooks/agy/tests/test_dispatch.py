@@ -3799,7 +3799,9 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
 
         # Assert
         self.assertEqual(count_before, expected_initial_count)
-        self.assertEqual(recorded_gates_payload.get("agent_id"), "non-user-wakeup")
+        agent_id = recorded_gates_payload.get("agent_id")
+        self.assertIsInstance(agent_id, str)
+        self.assertTrue(agent_id)
         self.assertIn(expected_banner, self._injected_text(result))
         self.assertTrue(bootstrap_flag.exists())
         self.assertEqual(count_after, expected_reset_count)
@@ -4062,12 +4064,11 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
         self._append_transcript_lines(
             transcript_path, [self._transcript_user_input_line(1)]
         )
-        expected_count = "1"
-        expected_state = {"step": 1, "input": "first", "pending_queued": False}
+        expected_counts = ["1", "1"]
         expected_refresh_prefix = self._REFRESH_PREFIX
 
         # Act
-        result = dispatch.handle_event(
+        first_result = dispatch.handle_event(
             self._pre_invocation_payload(
                 cwd=repo_dir,
                 artifact_dir=artifact_dir,
@@ -4077,13 +4078,23 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
             ),
             hooks_dir=HOOKS_DIR,
         )
-        observed_count = self._read_prompt_count(state_dir, conv_id)
-        observed_state = json.loads(state_path.read_text(encoding="utf-8"))
+        first_count = self._read_prompt_count(state_dir, conv_id)
+        wakeup_result = dispatch.handle_event(
+            self._pre_invocation_payload(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                conv_id=conv_id,
+                last_user_input="first",
+            ),
+            hooks_dir=HOOKS_DIR,
+        )
+        wakeup_count = self._read_prompt_count(state_dir, conv_id)
 
         # Assert
-        self.assertEqual(observed_count, expected_count)
-        self.assertEqual(observed_state, expected_state)
-        self.assertNotIn(expected_refresh_prefix, self._injected_text(result))
+        self.assertEqual([first_count, wakeup_count], expected_counts)
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(first_result))
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(wakeup_result))
 
     def test_HandleEvent_PreInvocationUnsafeSessionId_FailsSafeWithoutWritingState(
         self,

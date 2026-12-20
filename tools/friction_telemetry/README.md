@@ -12,9 +12,8 @@ records; the tool adds nothing to them, and it never reads credentials.
 - Python 3, written for 3.12 to 3.14. It was run locally on 3.13 and
   3.14; 3.12 was not run.
 - No third-party packages.
-- `shellcheck` is needed only by the two shellcheck tests, which skip
-  themselves when it is not installed. The other wrapper tests run
-  without it.
+- `shellcheck` is optional: the tests that need it skip themselves when
+  it is not installed. The other wrapper tests run without it.
 
 ## Entry paths
 
@@ -115,8 +114,8 @@ $ cat ev.jsonl
 
 `--out` overwrites an existing file; a missing file is created. Without
 `--out` the events go to stdout. `--out` must not name the same file as
-`--input`: `ingest` exits 2 with a one-line diagnostic and writes
-nothing.
+`--input` (a symlink or a hard link to it counts): `ingest` exits 2 with
+a one-line diagnostic and writes nothing.
 
 A line of the input that is not valid UTF-8, not valid JSON, or not a
 JSON object is skipped with a warning. A blank line is skipped without
@@ -184,7 +183,9 @@ $ echo $?
 ```
 
 Both input files must hold valid records. The first bad line stops the
-command with exit code 2 (see the next section).
+command with exit code 2 (see the next section). Text output escapes
+non-ASCII and control characters in ids and names, so a log cannot forge
+a line.
 
 ## summarize
 
@@ -232,9 +233,11 @@ than two events. `summarize` always exits 0 when its input is valid.
 - A directory is rejected, not skipped: `ingest` on a directory exits 2
   with `cannot read file`, and `ingest --out` or `claim --out` on a
   directory exits 2 with `cannot write file`. Other paths, such as a
-  pipe or `/dev/null`, are read or written normally.
+  pipe or `/dev/null`, are read normally, and `ingest --out` writes to
+  them normally. `claim --out` needs a seekable file: on a pipe it
+  exits 2 with `cannot write file`, while `/dev/null` works.
 - `ingest` exits 2 and writes nothing when `--out` names the same file
-  as `--input`.
+  as `--input` (a symlink or a hard link to it counts).
 - A symlink is followed for every input and output path.
 
 ## Source coverage and its limits
@@ -324,8 +327,9 @@ default and fails open: it never prints, never raises and never changes
 what the hook returns. The kinds it logs and its rules are in the
 section "Friction telemetry in hooks/agy/dispatch.py" of
 `hooks/README.md`. That emitter skips the write when the path is not a
-regular file (a directory or a named pipe), where the commands above
-reject only a directory.
+regular file (a directory or a named pipe). The commands above reject
+a directory, and `claim --out` also exits 2 on a pipe because it needs
+a seekable file.
 
 ## Tests
 
@@ -336,6 +340,5 @@ python3 -B -m unittest discover -s tools/friction_telemetry/tests -p 'test_*.py'
 
 `run.sh` passes extra arguments to unittest. The tests are hermetic:
 they work in temporary directories that they remove afterward. The
-two shellcheck tests need `shellcheck` and skip themselves without it;
-the other wrapper tests run. CI does
-not run this suite yet.
+tests that need `shellcheck` skip themselves without it; the other
+wrapper tests run. CI does not run this suite yet.

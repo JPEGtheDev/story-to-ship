@@ -2406,13 +2406,47 @@ class TestCliSkippingFilteringAndConcurrency(_CliFixtureMixin, unittest.TestCase
 class TestBuildCheckpointRecordErrorScoring(_CliFixtureMixin, unittest.TestCase):
     """Unit tests for _build_checkpoint_record scoring of error and timed-out traces."""
 
+    _HARNESSES = ("claude", "agy", "opencode")
+
+    def _build_error_records(
+        self,
+        *,
+        case_id: str,
+        exit_status: int,
+        timed_out: bool,
+        grader_results: tuple[GraderResult, ...],
+    ) -> list[tuple[str, CheckpointRecord]]:
+        records: list[tuple[str, CheckpointRecord]] = []
+        for harness in self._HARNESSES:
+            run_key = RunKey(
+                case_id=case_id,
+                harness=harness,
+                arm="with",
+                run_index=0,
+                judge="none",
+            )
+            trace = self._make_trace(
+                case_id=case_id,
+                harness=harness,
+                exit_status=exit_status,
+                timed_out=timed_out,
+            )
+            records.append((harness, _build_checkpoint_record(run_key, trace, grader_results)))
+        return records
+
+    def _assert_failed_scored_record(
+        self,
+        record: CheckpointRecord,
+        expected_grader_results: tuple[GraderResult, ...],
+    ) -> None:
+        self.assertIs(record.passed, False)
+        self.assertEqual(record.score, 0.0)
+        self.assertIs(record.unscored, False)
+        self.assertEqual(record.grader_results, expected_grader_results)
+
     def test_BuildCheckpointRecord_NonZeroExitStatus_MarksRunFailedAndZeroScore(self) -> None:
         # Arrange
-        harnesses = ("claude", "agy", "opencode")
         expected_exit_status = 1
-        expected_passed = False
-        expected_score = 0.0
-        expected_unscored = False
         grader_results = (
             GraderResult(
                 name="check-ok",
@@ -2423,49 +2457,23 @@ class TestBuildCheckpointRecordErrorScoring(_CliFixtureMixin, unittest.TestCase)
                 votes=(),
             ),
         )
-        inputs = [
-            (
-                harness,
-                RunKey(
-                    case_id="case-error-exit",
-                    harness=harness,
-                    arm="with",
-                    run_index=0,
-                    judge="none",
-                ),
-                self._make_trace(
-                    case_id="case-error-exit",
-                    harness=harness,
-                    exit_status=expected_exit_status,
-                    timed_out=False,
-                ),
-            )
-            for harness in harnesses
-        ]
 
         # Act
-        records = [
-            (harness, _build_checkpoint_record(run_key, trace, grader_results))
-            for harness, run_key, trace in inputs
-        ]
+        records = self._build_error_records(
+            case_id="case-error-exit",
+            exit_status=expected_exit_status,
+            timed_out=False,
+            grader_results=grader_results,
+        )
 
         # Assert
         for harness, record in records:
             with self.subTest(harness=harness):
-                self.assertIs(record.passed, expected_passed)
-                self.assertEqual(record.score, expected_score)
-                self.assertIs(record.unscored, expected_unscored)
-                self.assertEqual(record.grader_results, grader_results)
+                self._assert_failed_scored_record(record, grader_results)
                 self.assertEqual(record.trace.exit_status, expected_exit_status)
 
     def test_BuildCheckpointRecord_TimedOutTrace_MarksRunFailedAndZeroScore(self) -> None:
         # Arrange
-        harnesses = ("claude", "agy", "opencode")
-        expected_exit_status = -1
-        expected_timed_out = True
-        expected_passed = False
-        expected_score = 0.0
-        expected_unscored = False
         grader_results = (
             GraderResult(
                 name="check-ok",
@@ -2476,53 +2484,29 @@ class TestBuildCheckpointRecordErrorScoring(_CliFixtureMixin, unittest.TestCase)
                 votes=(),
             ),
         )
-        inputs = [
-            (
-                harness,
-                RunKey(
-                    case_id="case-timed-out",
-                    harness=harness,
-                    arm="with",
-                    run_index=0,
-                    judge="none",
-                ),
-                self._make_trace(
-                    case_id="case-timed-out",
-                    harness=harness,
-                    exit_status=expected_exit_status,
-                    timed_out=expected_timed_out,
-                ),
-            )
-            for harness in harnesses
-        ]
 
         # Act
-        records = [
-            (harness, _build_checkpoint_record(run_key, trace, grader_results))
-            for harness, run_key, trace in inputs
-        ]
+        records = self._build_error_records(
+            case_id="case-timed-out",
+            exit_status=-1,
+            timed_out=True,
+            grader_results=grader_results,
+        )
 
         # Assert
         for harness, record in records:
             with self.subTest(harness=harness):
-                self.assertIs(record.passed, expected_passed)
-                self.assertEqual(record.score, expected_score)
-                self.assertIs(record.unscored, expected_unscored)
-                self.assertEqual(record.grader_results, grader_results)
-                self.assertIs(record.trace.timed_out, expected_timed_out)
+                self._assert_failed_scored_record(record, grader_results)
+                self.assertIs(record.trace.timed_out, True)
 
     def test_BuildCheckpointRecord_ErrorTraceWithAllSkippedGraders_MarksRunFailedAndScored(
         self,
     ) -> None:
         # Arrange
-        harnesses = ("claude", "agy", "opencode")
         error_modes = (
             ("nonzero_exit", 1, False),
             ("timed_out", -1, True),
         )
-        expected_passed = False
-        expected_score = 0.0
-        expected_unscored = False
         grader_results = (
             GraderResult(
                 name="check-skipped",
@@ -2533,41 +2517,23 @@ class TestBuildCheckpointRecordErrorScoring(_CliFixtureMixin, unittest.TestCase)
                 votes=(),
             ),
         )
-        inputs = [
-            (
-                harness,
-                mode_label,
-                RunKey(
-                    case_id="case-error-skipped",
-                    harness=harness,
-                    arm="with",
-                    run_index=0,
-                    judge="none",
-                ),
-                self._make_trace(
-                    case_id="case-error-skipped",
-                    harness=harness,
-                    exit_status=exit_status,
-                    timed_out=timed_out,
-                ),
-            )
-            for harness in harnesses
-            for mode_label, exit_status, timed_out in error_modes
-        ]
 
         # Act
         records = [
-            (harness, mode_label, _build_checkpoint_record(run_key, trace, grader_results))
-            for harness, mode_label, run_key, trace in inputs
+            (harness, mode_label, record)
+            for mode_label, exit_status, timed_out in error_modes
+            for harness, record in self._build_error_records(
+                case_id="case-error-skipped",
+                exit_status=exit_status,
+                timed_out=timed_out,
+                grader_results=grader_results,
+            )
         ]
 
         # Assert
         for harness, mode_label, record in records:
             with self.subTest(harness=harness, mode=mode_label):
-                self.assertIs(record.passed, expected_passed)
-                self.assertEqual(record.score, expected_score)
-                self.assertIs(record.unscored, expected_unscored)
-                self.assertEqual(record.grader_results, grader_results)
+                self._assert_failed_scored_record(record, grader_results)
 
 
 if __name__ == "__main__":

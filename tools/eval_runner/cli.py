@@ -400,27 +400,30 @@ def _plan_invocation_runs(
     return skipped_cases, planned
 
 
+def _score_grader_results(
+    trace: CanonicalTrace,
+    grader_results: tuple[GraderResult, ...],
+) -> tuple[float | None, bool | None, bool]:
+    """Return (score, passed, unscored) for a trace and its grader results."""
+    if is_trace_error(trace):
+        return 0.0, False, False
+    scored_results = [result for result in grader_results if not result.skipped]
+    if not scored_results:
+        return None, None, True
+    score = sum(1 for result in scored_results if result.passed is True) / len(
+        scored_results
+    )
+    passed = all(result.passed is True for result in scored_results)
+    return score, passed, False
+
+
 def _build_checkpoint_record(
     run_key: RunKey,
     trace: CanonicalTrace,
     grader_results: tuple[GraderResult, ...],
 ) -> CheckpointRecord:
     """Score non-skipped grader results (failing trace errors) into a CheckpointRecord."""
-    scored_results = [result for result in grader_results if not result.skipped]
-    if is_trace_error(trace):
-        unscored = False
-        score: float | None = 0.0
-        passed: bool | None = False
-    elif not scored_results:
-        unscored = True
-        score = None
-        passed = None
-    else:
-        unscored = False
-        score = sum(1 for result in scored_results if result.passed is True) / len(
-            scored_results
-        )
-        passed = all(result.passed is True for result in scored_results)
+    score, passed, unscored = _score_grader_results(trace, grader_results)
     return CheckpointRecord(
         run_key=run_key,
         trace=trace,

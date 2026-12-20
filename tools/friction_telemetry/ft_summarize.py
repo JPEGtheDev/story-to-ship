@@ -11,6 +11,7 @@ import json
 
 from ft_schema import (
     FRICTION_KINDS,
+    POLARITIES,
     RESTRICTIONS,
     error_text,
     parse_ts,
@@ -35,7 +36,6 @@ COUNT_KINDS = (
     "quota_exhausted",
 )
 UNKNOWN_TIER = "unknown"
-POLARITY_KEYS = ("helped", "hurt", "neutral")
 
 
 def add_parser(subparsers) -> argparse.ArgumentParser:
@@ -132,7 +132,7 @@ def _sessions(events: list[dict]) -> list[dict]:
 def _new_skill() -> dict:
     return {
         "verified": {
-            "polarity": _zero(POLARITY_KEYS),
+            "polarity": _zero(POLARITIES),
             "restriction_counts": _zero(RESTRICTIONS),
             "friction_kind_counts": _zero(FRICTION_KINDS),
             "evidence": set(),

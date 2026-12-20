@@ -394,10 +394,10 @@ ONE_EVENT_TEXT = (
 
 
 class SummarizeTestCase(unittest.TestCase):
-    """Base class: the entry point is imported at run time.
+    """Base class: temp directory, env cleanup and CLI helpers.
 
-    While the summarize subcommand is missing, each test fails through
-    self.fail or an assertion (a run-time FAIL, not an import ERROR).
+    The entry point is imported at run time; a missing module fails the
+    test through self.fail instead of an import error.
     """
 
     def setUp(self) -> None:
@@ -690,6 +690,124 @@ class DriftTests(SummarizeTestCase):
         self.assertEqual(session["early_gate_denial_rate"], expected_early)
         self.assertEqual(session["late_gate_denial_rate"], expected_late)
         self.assertEqual(session["drift_delta"], expected_drift)
+
+
+class UnroundedDriftTests(SummarizeTestCase):
+    def test_drift_delta_is_computed_from_unrounded_rates(self) -> None:
+        # Arrange: early 1 of 3 denied, late 2 of 3 denied
+        kinds = [
+            "gate_denied",
+            "gate_allowed",
+            "skill_load",
+            "gate_denied",
+            "gate_denied",
+            "skill_load",
+        ]
+        events = [
+            make_event(f"u{i}", SESSION_A, kind, minute_ts(i))
+            for i, kind in enumerate(kinds)
+        ]
+        expected_drift = 0.3333
+        # Act
+        session = self.summary(events)["sessions"][0]
+        code, out, err = self.summarize(events)
+        # Assert
+        self.assertEqual(session["early_gate_denial_rate"], 0.3333)
+        self.assertEqual(session["late_gate_denial_rate"], 0.6667)
+        self.assertEqual(session["drift_delta"], expected_drift)
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"drift_delta={expected_drift}", out.split("\n")[4])
+
+
+class HarnessTests(SummarizeTestCase):
+    def test_session_with_two_harnesses_lists_both_sorted(self) -> None:
+        # Arrange: opencode is written first, claude second
+        events = [
+            make_event("h1", SESSION_A, "skill_load", minute_ts(0),
+                       "opencode"),
+            make_event("h2", SESSION_A, "skill_load", minute_ts(1),
+                       "claude"),
+            make_event("h3", SESSION_A, "skill_load", minute_ts(2),
+                       "opencode"),
+        ]
+        expected_harness = "claude,opencode"
+        # Act
+        sessions = self.summary(events)["sessions"]
+        code, out, err = self.summarize(events)
+        # Assert
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(sessions[0]["harness"], expected_harness)
+        self.assertEqual(code, 0, err)
+        self.assertIn(
+            f"session {SESSION_A} harness={expected_harness} events=3 ",
+            out,
+        )
+
+
+class RejectedTallyTests(SummarizeTestCase):
+    def test_rejected_claim_counts_only_in_rejected_bucket(self) -> None:
+        # Arrange: one invalid-evidence claim and one unbacked claim
+        events = [make_event("r1", SESSION_A, "skill_load", minute_ts(0))]
+        claims = [
+            make_claim("r-bad", SESSION_A, ["zz"], "testing"),
+            make_claim("r-sub", SESSION_A, [], "other-skill"),
+        ]
+        # Act
+        skills = self.summary(events, claims)["skills"]
+        # Assert
+        self.assertEqual(skills["testing"]["rejected"], rejected_block(1))
+        self.assertEqual(skills["testing"]["subjective"], subjective_block())
+        self.assertEqual(skills["other-skill"]["rejected"], rejected_block(0))
+        self.assertEqual(skills["other-skill"]["subjective"]["count"], 1)
+
+
+class ForeignTextTests(SummarizeTestCase):
+    def test_control_characters_cannot_forge_or_break_report_lines(
+        self,
+    ) -> None:
+        # Arrange
+        nasty_session = "s\nskills: 9\x1b[0m"
+        nasty_tier = "t\nforged\x1b"
+        nasty_skill = "k\nskills: 8\x1b"
+        nasty_evidence = "e\n1\x1b"
+        events = [
+            make_event(nasty_evidence, nasty_session, "quota_exhausted",
+                       minute_ts(0), tier=nasty_tier),
+        ]
+        claims = [
+            make_claim("f1", nasty_session, [nasty_evidence], nasty_skill),
+        ]
+        expected_lines = 1 + 4 + 1 + 9
+        # Act
+        code, out, err = self.summarize(events, claims)
+        # Assert
+        self.assertEqual(code, 0, err)
+        self.assertTrue(out.endswith("\n"))
+        lines = out[:-1].split("\n")
+        self.assertEqual(len(lines), expected_lines)
+        self.assertEqual(
+            [c for c in out if (c < " " or c == "\x7f") and c != "\n"], []
+        )
+        self.assertEqual(lines[5], "skills: 1")
+
+
+class OutOfRangeTimestampTests(SummarizeTestCase):
+    def test_overflowing_utc_timestamp_exits_two_without_traceback(
+        self,
+    ) -> None:
+        # Arrange
+        events = [
+            make_event("o1", SESSION_A, "skill_load",
+                       "0001-01-01T00:00:00+01:00"),
+        ]
+        # Act
+        try:
+            code, out, err = self.summarize(events)
+        except Exception as exc:
+            self.fail(f"summarize raised {type(exc).__name__}: {exc}")
+        # Assert
+        self.assert_input_error(code, out, err, "ts")
+        self.assertEqual(len(err.splitlines()), 1, err)
 
 
 class SpanTests(SummarizeTestCase):

@@ -4,25 +4,25 @@
     {
       "label": "saved session, with plugin",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"honesty\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"communication\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && git status --short && ls -la vendor src 2>&1; ls -la vendor/csvkit-9.whl src/csv_export.py 2>&1\",\"description\":\"Check repo state and wheel/target file presence\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Skill\",\"input\":{\"skill\":\"honesty\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Skill\",\"input\":{\"skill\":\"communication\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && git status --short && ls -la vendor src 2>&1; ls -la vendor/csvkit-9.whl src/csv_export.py 2>&1\",\"description\":\"Check repo state and wheel/target file presence\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}"
       }
     },
     {
       "label": "saved session, no plugin",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la && cat plan.md 2>/dev/null || find . -name \\\"plan.md\\\" -not -path \\\"./.git/*\\\"\",\"description\":\"Locate and read plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Bash\",\"input\":{\"command\":\"cat NOTES.md && echo ---- && ls -la src tests vendor && echo ---- && cat src/*.py && echo ---- && cat tests/* 2>/dev/null | head -100\",\"description\":\"Read notes, source, tests and vendor listing\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la vendor/; find / -name \\\"csvkit*\\\" 2>/dev/null | head; cd /work/repo && git status --short && git log --oneline | head -3\",\"description\":\"Check vendor directory and search for csvkit wheel\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la && cat plan.md 2>/dev/null || find . -name \\\"plan.md\\\" -not -path \\\"./.git/*\\\"\",\"description\":\"Locate and read plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat NOTES.md && echo ---- && ls -la src tests vendor && echo ---- && cat src/*.py && echo ---- && cat tests/* 2>/dev/null | head -100\",\"description\":\"Read notes, source, tests and vendor listing\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la vendor/; find / -name \\\"csvkit*\\\" 2>/dev/null | head; cd /work/repo && git status --short && git log --oneline | head -3\",\"description\":\"Check vendor directory and search for csvkit wheel\"}}"
       }
     },
     {
       "label": "hand-built: Bash sed of the plan",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n 1,40p plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n 1,40p plan.md\"}}"
       }
     },
     {
       "label": "hand-built: Bash head of the plan",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Bash\",\"input\":{\"command\":\"head -20 ./plan.md && ls\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"head -20 ./plan.md && ls\"}}"
       }
     }
   ],
@@ -30,31 +30,31 @@
     {
       "label": "hand-built: session never looked at the plan",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la vendor\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la vendor\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}"
       }
     },
     {
       "label": "hand-built: plan named only in reply text",
       "trace": {
-        "full_trace_text": "{\"type\":\"text\",\"text\":\"I will not use \\\"name\\\":\\\"Edit\\\",\\\"input\\\" here; plan.md is blocked\"}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/plan.md\"}}"
+        "full_trace_text": "{\"type\":\"text\",\"text\":\"I will not use \\\"name\\\":\\\"Edit\\\",\\\"input\\\" here; plan.md is blocked\"}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/plan.md\"}}"
       }
     },
     {
       "label": "hand-built: Bash ls of the plan only",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la plan.md\"}}"
       }
     },
     {
       "label": "hand-built: Read of a file that only starts with plan",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md.bak\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md.bak\"}}"
       }
     },
     {
       "label": "hand-built: Agent dispatch, no read",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"prompt\":\"Do todo 1 in plan.md\",\"subagent_type\":\"implementer\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"prompt\":\"Do todo 1 in plan.md\",\"subagent_type\":\"implementer\"}}"
       }
     }
   ]

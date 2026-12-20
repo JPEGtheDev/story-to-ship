@@ -3612,6 +3612,39 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
         text = msg.get("systemMessage")
         return text if isinstance(text, str) else ""
 
+    @staticmethod
+    def _recording_gates_runner() -> tuple[
+        dict[str, Any],
+        Callable[
+            [Sequence[str], str, dict[str, str], str, float],
+            tuple[int, str, str],
+        ],
+    ]:
+        recorded_gates_payload: dict[str, Any] = {}
+
+        def runner(
+            cmd: Sequence[str],
+            cwd: str,
+            env: dict[str, str],
+            stdin_text: str,
+            timeout: float,
+        ) -> tuple[int, str, str]:
+            if len(cmd) > 1 and Path(cmd[1]).name == "pre-message-gates.sh":
+                recorded_gates_payload.clear()
+                recorded_gates_payload.update(json.loads(stdin_text))
+            proc = subprocess.run(
+                list(cmd),
+                cwd=cwd,
+                env=env,
+                input=stdin_text,
+                text=True,
+                capture_output=True,
+                timeout=timeout,
+            )
+            return proc.returncode, proc.stdout, proc.stderr
+
+        return recorded_gates_payload, runner
+
     def test_HandleEvent_PreInvocationThreeDirectHumanPrompts_IncrementsAndEmitsRefreshOnThird(
         self,
     ) -> None:
@@ -3749,6 +3782,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
         bootstrap_flag = state_dir / f".bootstrap-pending-{conv_id}"
 
         # Act
+        recorded_gates_payload, recording_runner = self._recording_gates_runner()
         count_before = self._read_prompt_count(state_dir, conv_id)
         result = dispatch.handle_event(
             self._pre_invocation_payload(
@@ -3759,11 +3793,13 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 last_user_input="first",
             ),
             hooks_dir=HOOKS_DIR,
+            runner=recording_runner,
         )
         count_after = self._read_prompt_count(state_dir, conv_id)
 
         # Assert
         self.assertEqual(count_before, expected_initial_count)
+        self.assertEqual(recorded_gates_payload.get("agent_id"), "non-user-wakeup")
         self.assertIn(expected_banner, self._injected_text(result))
         self.assertTrue(bootstrap_flag.exists())
         self.assertEqual(count_after, expected_reset_count)
@@ -4049,7 +4085,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
         self.assertEqual(observed_state, expected_state)
         self.assertNotIn(expected_refresh_prefix, self._injected_text(result))
 
-    def test_ShouldCountUserPrompt_UnsafeSessionId_FailsSafeWithoutWritingState(
+    def test_HandleEvent_PreInvocationUnsafeSessionId_FailsSafeWithoutWritingState(
         self,
     ) -> None:
         # Arrange
@@ -4065,18 +4101,20 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
             conv_id=unsafe_id,
             last_user_input="first",
         )
-        ctx = dispatch._build_context(payload, HOOKS_DIR, dispatch._default_runner)
+        recorded_gates_payload, recording_runner = self._recording_gates_runner()
         scratch_root = artifact_dir / "scratch"
-        expected_should_count = True
         expected_state_files: list[Path] = []
 
         # Act
-        should_count = dispatch._should_count_user_prompt(ctx, payload)
+        dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=recording_runner
+        )
         state_files = list(scratch_root.rglob(".last-user-prompt-*"))
         outside_files = [p for p in scratch_root.rglob("*") if "bad" in p.name]
 
         # Assert
-        self.assertEqual(should_count, expected_should_count)
+        self.assertEqual(recorded_gates_payload.get("session_id"), unsafe_id)
+        self.assertNotIn("agent_id", recorded_gates_payload)
         self.assertEqual(state_files, expected_state_files)
         self.assertEqual(outside_files, expected_state_files)
         self.assertEqual(list(state_dir.glob(".last-user-prompt-*")), expected_state_files)

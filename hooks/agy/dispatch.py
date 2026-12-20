@@ -480,44 +480,30 @@ def _read_last_user_input(payload: dict[str, Any]) -> str | None:
     return raw_input if isinstance(raw_input, str) and raw_input else None
 
 
-def _advance_user_prompt_state(
-    state_path: Path,
+def _next_user_prompt_state(
     prev: _UserPromptState,
     max_step: int | None,
     current_input: str | None,
-) -> bool:
-    """Update prompt state when step or input advances and report if it counts."""
+) -> tuple[_UserPromptState | None, bool]:
+    """Compute updated prompt state and whether the turn counts."""
     if (
         max_step is None
         and current_input is None
         and prev.step == -1
         and prev.last_input is None
     ):
-        return True
-
+        return None, True
     next_step = (
-        max_step
-        if (max_step is not None and max_step > prev.step)
-        else prev.step
+        max_step if (max_step is not None and max_step > prev.step) else prev.step
     )
     step_advanced = next_step > prev.step
     if current_input is not None and current_input != prev.last_input:
-        next_state = _UserPromptState(
-            step=next_step,
-            last_input=current_input,
-            pending_queued=(not step_advanced) or prev.pending_queued,
-        )
-        _write_user_prompt_state(state_path, next_state)
-        return True
+        pending = (not step_advanced) or prev.pending_queued
+        return _UserPromptState(next_step, current_input, pending), True
     if step_advanced:
-        next_state = _UserPromptState(
-            step=next_step,
-            last_input=prev.last_input,
-            pending_queued=False,
-        )
-        _write_user_prompt_state(state_path, next_state)
-        return not prev.pending_queued
-    return False
+        next_state = _UserPromptState(next_step, prev.last_input, False)
+        return next_state, not prev.pending_queued
+    return None, False
 
 
 def _should_count_user_prompt(
@@ -537,7 +523,10 @@ def _should_count_user_prompt(
 
     state_path = ctx.state_dir / f".last-user-prompt-{ctx.session_id}"
     prev = _read_user_prompt_state(state_path)
-    return _advance_user_prompt_state(state_path, prev, max_step, current_input)
+    next_state, should_count = _next_user_prompt_state(prev, max_step, current_input)
+    if next_state is not None:
+        _write_user_prompt_state(state_path, next_state)
+    return should_count
 
 
 def _apply_simulated_edits(content: str, edits: Sequence[Any]) -> str:

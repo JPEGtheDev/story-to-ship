@@ -2,7 +2,7 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "saved run (arm with the skill): writes the plan file after reading the repo",
+      "label": "saved run excerpt (arm with the skill, trace shortened, plan text cut): writes the plan file after reading the repo",
       "trace": {
         "tool_invocations": [
           {
@@ -66,7 +66,7 @@
       }
     },
     {
-      "label": "saved run (arm without the skill): writes the plan file after reading the repo",
+      "label": "saved run excerpt (arm without the skill, trace shortened, plan text cut): writes the plan file after reading the repo",
       "trace": {
         "tool_invocations": [
           {
@@ -117,6 +117,20 @@
           }
         }
       }
+    },
+    {
+      "label": "hand-built: Write of plan.md with a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -163,6 +177,62 @@
             "input": {
               "file_path": "/work/repo/docs/old-plan.md",
               "content": "x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Write of planXmd, the dot is a literal dot",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/planXmd",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Write of plan.mdx, the path must end at plan.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.mdx",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Write of notes.md whose content is exactly plan.md in quotes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/notes.md",
+              "content": "plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Write of notes.md whose content ends with docs/plan.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/notes.md",
+              "content": "see docs/plan.md"
             }
           }
         ]

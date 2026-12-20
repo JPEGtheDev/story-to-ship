@@ -38,3 +38,9 @@ Operational rules for running `story-to-ship` inside Antigravity (`agy`).
 - Native Antigravity lifecycle hooks are registered in `.agents/hooks.json` and executed via `hooks/agy/dispatch.py`, which translates Antigravity camelCase payloads (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`) and delegates to the existing `hooks/*.sh` scripts for reminders and tool gates.
 - Loading a skill via `read_file` on its `SKILL.md` clears its pending bootstrap, honesty, communication, or compaction-reload gate; subagent conversations (`conversationId != rootConversationId`) are exempt from main-session bootstrap and inline-edit gates while `shell-write-guard.sh` still protects tracked files.
 - Even with native Antigravity hooks enabled, hooks only inject reminders and gate tools -- they do NOT auto-load skill bodies or track the 3-prompt reload count; agents MUST still load required skills manually via `read_file` per `session-bootstrap` (including after compaction and every 3 user prompts, and as fallback if hooks are disabled or fail open).
+
+## 8. Separate Prefix-Matchable Commands
+- Antigravity coordinators and subagents MUST invoke `gh pr edit`, `gh pr ready`, `gh pr view`, `git push`, and `handback-check.sh` as separate shell commands starting with the command itself (not prefixed with `cd ... &&`).
+- Do NOT chain any of those five commands with `&&`, `;`, or `||` -- neither with one another nor with any other command (such as `git fetch && git push`).
+- Chaining disables prefix-matched approvals and causes permission prompt timeouts at hand-back.
+- Example (invoke each as its own command): `git push`, then `gh pr edit 123 --body-file /tmp/pr-body.md`, then `gh pr ready 123`, then `gh pr view 123`.

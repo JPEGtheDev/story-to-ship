@@ -436,7 +436,7 @@ class CorpusTests(AuditTestCase):
         except Exception as exc:  # noqa: BLE001 - a raise must read as a failed assertion
             self.fail(f"audit raised {type(exc).__name__}: {exc}")
 
-    def test_unparseable_llm_header_is_reported(self):
+    def test_unreadable_header_is_reported(self):
         # The runner's own header parser refuses each of these files or finds no text type in it.
         variants = (
             ("broken value", "---\ntype: llm\nbroken: [unclosed\n---\n\nBehavior.\n"),
@@ -447,7 +447,6 @@ class CorpusTests(AuditTestCase):
             ("indented key", "---\n  type: llm\n---\n"),
             ("no opening fence", "type: llm\n"),
             ("tab-indented type line", "---\n\ttype: llm\n---\n"),
-            ("missing opening fence", "type: regex\n\nBehavior.\n"),
             ("unclosed fence", "---\ntype: regex\n\nBehavior.\n"),
             ("missing type", "---\nname: x\n---\n"),
             ("type is a number", "---\ntype: 5\n---\n"),
@@ -464,6 +463,80 @@ class CorpusTests(AuditTestCase):
                 code, out, err = run_main(["--repo-root", str(root), "--audit-dir", str(root / AUDIT_REL)])
                 self.assertEqual(code, 1, err)
                 self.assertIn("FINDING unparseable: evals/a/graders/g.md\n", out)
+
+    def test_invalid_utf8_in_a_grader_is_unparseable(self):
+        # The runner reads a grader strictly as UTF-8, so one invalid byte anywhere makes it unreadable.
+        variants = (
+            ("regex body", b"---\ntype: regex\n---\n\nBody " + b"\xff"),
+            ("llm body", LLM_MD.encode("utf-8") + b"\xff"),
+            ("llm header", b"---\ntype: llm" + b"\xff" + b"\n---\n\nBehavior.\n"),
+            ("lone byte", b"\xff"),
+        )
+        for name, data in variants:
+            with self.subTest(variant=name):
+                root = self.new_root()
+                path = root / "evals/a/graders/g.md"
+                path.parent.mkdir(parents=True)
+                path.write_bytes(data)
+                put_tsv(root, "a.tsv", "")
+                report = self.audit_or_fail(root)
+                self.assertEqual(report.findings, ("FINDING unparseable: evals/a/graders/g.md",))
+                self.assertEqual(report.graders, 0)
+                code, out, err = run_main(["--repo-root", str(root), "--audit-dir", str(root / AUDIT_REL)])
+                self.assertEqual(code, 1, err)
+                self.assertIn("FINDING unparseable: evals/a/graders/g.md\n", out)
+
+    def test_invalid_utf8_grader_with_a_row(self):
+        data = LLM_MD.encode("utf-8") + b"\xff"
+        for status in ("llm", "converted"):
+            with self.subTest(status=status):
+                root = self.new_root()
+                path = root / "evals/a/graders/g.md"
+                path.parent.mkdir(parents=True)
+                path.write_bytes(data)
+                put_tsv(root, "a.tsv", row(status=status))
+                report = self.audit_or_fail(root)
+                self.assertEqual(report.findings, ("FINDING unparseable: evals/a/graders/g.md",))
+                self.assertEqual(report.graders, 0)
+                self.assertEqual(report.classified, 0)
+
+    def test_invalid_utf8_outside_the_rule_is_ignored(self):
+        # Boundary guard: may already pass.
+        root = self.new_root()
+        for rel in ("evals/a/notes.md", "evals/a/graders/g.selftest.json"):
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"text \xff text")
+        put_tsv(root, "a.tsv", "")
+        report = self.audit_or_fail(root)
+        self.assertEqual(report.findings, ())
+        code, out, err = run_main(["--repo-root", str(root), "--audit-dir", str(root / AUDIT_REL)])
+        self.assertEqual(code, 0, err)
+
+    def test_valid_non_ascii_grader_stays_clean(self):
+        # Boundary guard: may already pass.
+        accent = "\u00e9".encode("utf-8")
+        regex_data = b"---\ntype: regex\n---\n\nBody " + accent + b"\n"
+        llm_data = LLM_MD.encode("utf-8") + accent + b"\n"
+        root = self.new_root()
+        path = root / "evals/a/graders/k.md"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(regex_data)
+        put_tsv(root, "a.tsv", "")
+        report = self.audit_or_fail(root)
+        self.assertEqual(report.findings, ())
+        self.assertEqual(report.graders, 0)
+        path.unlink()
+        path = root / "evals/a/graders/g.md"
+        path.write_bytes(llm_data)
+        report = self.audit_or_fail(root)
+        self.assertEqual(report.findings, ("FINDING unclassified: evals/a/graders/g.md",))
+        self.assertEqual(report.graders, 1)
+        put_tsv(root, "a.tsv", row())
+        report = self.audit_or_fail(root)
+        self.assertEqual(report.findings, ())
+        self.assertEqual(report.graders, 1)
+        self.assertEqual(report.classified, 1)
 
     def test_deterministic_grader_with_a_broken_header_is_reported(self):
         variants = (

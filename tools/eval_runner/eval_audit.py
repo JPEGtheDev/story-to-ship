@@ -87,12 +87,13 @@ def _classify(path: Path, rel: str) -> str:
 
     The parser is the runner's own. A .md file under a graders folder whose header the runner cannot
     read, or whose header has no text value for type, is "unparseable" whatever kind of grader it is.
+    An invalid UTF-8 byte anywhere in the file counts, as the runner reads strict UTF-8.
     Raises OSError when the file is unreadable.
     """
-    text = path.read_bytes().decode("utf-8", errors="replace")
     try:
+        text = path.read_bytes().decode("utf-8")
         metadata, _body = _split_frontmatter(text, path)
-    except CaseLoadError:
+    except (CaseLoadError, UnicodeDecodeError):
         metadata = {}
     kind = metadata.get("type")
     if isinstance(kind, str):

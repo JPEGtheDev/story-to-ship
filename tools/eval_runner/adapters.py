@@ -176,6 +176,27 @@ def _extract_parent_tool_use_id(*containers: Mapping[str, Any]) -> Any:
     return _UNSET
 
 
+def _parse_json_dict_line(line: str) -> dict[str, Any] | None:
+    """Parse a JSON object line, returning None for non-JSON or non-dict lines."""
+    if not line.startswith("{"):
+        return None
+    try:
+        parsed = json.loads(line)
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _extract_trace_line_parent_tool_use_id(line: str) -> Any:
+    """Return parent_tool_use_id from a serialized JSON trace line, or _UNSET."""
+    if '"parent_tool_use_id"' not in line:
+        return _UNSET
+    parsed = _parse_json_dict_line(line)
+    if parsed is not None and "parent_tool_use_id" in parsed:
+        return parsed["parent_tool_use_id"]
+    return _UNSET
+
+
 def _iter_ndjson_dicts(stdout_text: str) -> Iterator[dict[str, Any]]:
     """Yield parsed JSON dict events from NDJSON stdout, skipping malformed lines."""
     for raw_line in stdout_text.splitlines():
@@ -442,11 +463,21 @@ def _update_agy_step_entry(
 ) -> None:
     """Update previously recorded invocations and trace lines in place."""
     overlap = min(len(normalized), len(inv_indices))
+    fallback_parent_id = (
+        _extract_trace_line_parent_tool_use_id(trace_lines[trace_indices[0]])
+        if parent_tool_use_id is _UNSET and trace_indices
+        else _UNSET
+    )
     for i in range(overlap):
         inv = normalized[i]
         invocations[inv_indices[i]] = inv
+        effective_parent_id = (
+            _extract_trace_line_parent_tool_use_id(trace_lines[trace_indices[i]])
+            if parent_tool_use_id is _UNSET
+            else parent_tool_use_id
+        )
         trace_lines[trace_indices[i]] = _format_tool_use_line(
-            inv, parent_tool_use_id=parent_tool_use_id
+            inv, parent_tool_use_id=effective_parent_id
         )
 
     if len(normalized) <= len(inv_indices):
@@ -457,13 +488,16 @@ def _update_agy_step_entry(
     trace_insert_at = trace_indices[-1] + 1
     _shift_seen_step_indices(seen_steps, inv_insert_at, trace_insert_at, len(extra))
 
+    extra_parent_id = (
+        fallback_parent_id if parent_tool_use_id is _UNSET else parent_tool_use_id
+    )
     for offset, inv in enumerate(extra):
         inv_pos = inv_insert_at + offset
         trace_pos = trace_insert_at + offset
         invocations.insert(inv_pos, inv)
         trace_lines.insert(
             trace_pos,
-            _format_tool_use_line(inv, parent_tool_use_id=parent_tool_use_id),
+            _format_tool_use_line(inv, parent_tool_use_id=extra_parent_id),
         )
         inv_indices.append(inv_pos)
         trace_indices.append(trace_pos)
@@ -1148,14 +1182,11 @@ def _match_agy_tool_use_line(
     """Return (matched, parent_tool_use_id_or_UNSET) for a formatted tool_use line."""
     if line == old_line:
         return True, _UNSET
-    if '"parent_tool_use_id"' not in line or not line.startswith("{"):
+    if '"parent_tool_use_id"' not in line:
         return False, _UNSET
-    try:
-        parsed = json.loads(line)
-    except ValueError:
-        return False, _UNSET
+    parsed = _parse_json_dict_line(line)
     if (
-        isinstance(parsed, dict)
+        parsed is not None
         and "parent_tool_use_id" in parsed
         and parsed.get("type") == "tool_use"
         and parsed.get("name") == invocation.tool

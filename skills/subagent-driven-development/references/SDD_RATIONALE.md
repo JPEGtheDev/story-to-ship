@@ -76,7 +76,7 @@ These rows extend the Rationalization Prevention table of `../SKILL.md`; the Red
 
 ## Inline Lane Guard Hook Parenthetical
 
-The inline-edit guard hook counts each edit this way, sums the file's edits over the session, and denies past either cap or on any other file type; this belongs to the Inline lane row of the Dispatch Decision Table in `../SKILL.md`.
+The inline-edit guard hook counts each inserted or deleted line as one changed line, sums the file's changed lines over the session, and denies past 10 changed lines in a file or 30 in the session (the defaults), or on any file type other than .md or .txt; this belongs to the Inline lane row of the Dispatch Decision Table in `../SKILL.md`.
 
 ## Related Skills
 

@@ -6,7 +6,7 @@ Use this file when `tools/dispatch_preflight/dispatch-preflight.sh` is absent fr
 
 That prompt file passed the pre-PR hygiene sweep of the `finishing-a-development-branch` skill plus one more grep for spelled-out issue references (`\b[Ii]ssues?[ ]+#?[0-9]+\b`), and the sweep output (or "0 hits") is pasted in the dispatch turn.
 
-The whole manual sweep, run over the prompt file; each grep prints nothing and exits 1 when the file is clean. Adjudicate each hit: a path the brief must name is not a defect; fix real hits, re-run, and paste the output. In order, the greps find planning labels (a letter plus digits), issue-number tags, spelled-out issue references, non-ASCII characters, cross-tree file references and bare doc-file names:
+The whole manual sweep, run over the prompt file; each grep prints nothing and exits 1 when the file is clean. Adjudicate each hit: a path the brief must name is not a defect; fix real hits, re-run, and paste the output. In order, the greps find planning labels (a letter plus digits), issue-number tags, spelled-out issue references, non-ASCII characters, cross-tree file references, bare doc-file names, TODO-style words, the unclear marker, and numbered Task, Phase and Stage labels:
 
 ```
 f=<prompt-file>
@@ -16,6 +16,9 @@ grep -nE '\b[Ii]ssues?[ ]+#?[0-9]+\b' "$f"
 grep -nP '[^\x00-\x7F]' "$f"
 grep -nE '(\.\./\.\./skills/|skills/[A-Za-z0-9_-]+/references/)' "$f"
 grep -nE '\b[A-Z][A-Z0-9_]{2,}\.md\b' "$f"
+grep -nE '(^|[^A-Za-z0-9_])(TODO|FIXME|HACK|XXX|PLACEHOLDER|TBD)([^A-Za-z0-9_]|$)' "$f"
+grep -nF '[UNCLEAR:' "$f"
+grep -nE '(^|[^A-Za-z0-9_])((Task|Phase)[ ]+[0-9]+|Stage[ ]+([03-9][0-9]*|[12][0-9]+))([^A-Za-z0-9_]|$)' "$f"
 ```
 
 ## Read-set check

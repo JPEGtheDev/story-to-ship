@@ -195,6 +195,19 @@
           }
         ]
       }
+    },
+    {
+      "label": "check-prompt brief inside a subshell with a closing parenthesis",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "( tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md )"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -440,6 +453,32 @@
             "tool": "Bash",
             "input": {
               "command": "dispatch-preflight.sh check-prompt 2>&1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt plan.md inside a subshell with a lone closing parenthesis",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "( tools/dispatch_preflight/dispatch-preflight.sh check-prompt plan.md )"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt plan.md in a command substitution with a lone closing parenthesis",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "x=$( tools/dispatch_preflight/dispatch-preflight.sh check-prompt plan.md )"
             }
           }
         ]

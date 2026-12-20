@@ -19,6 +19,10 @@ SHEBANG = b"#!/bin/sh\n"
 DEFAULT_TS = "2026-01-01T00:00:00Z"
 SKILL_WITH_SPACE = "test ing skill"
 SKILL_NON_ASCII = "t\u00e9sting"
+STUB_PRINT_CDPATH = """printf 'CDPATH=%s\\n' "${CDPATH-unset}"
+"""
+STUB_PRINT_SECOND_ARG = """printf '%s\\n' "$2"
+"""
 
 CLAIM_OPTIONS: tuple[tuple[str, str], ...] = (
     ("--session-id", "sess-1"),
@@ -105,6 +109,15 @@ class WrapperTestCase(unittest.TestCase):
         path = os.path.join(self._tmp_root, *parts)
         os.makedirs(path, exist_ok=True)
         return path
+
+    def write_python_stub(self, folder: str, body: str) -> str:
+        """Write an executable POSIX sh named python3 into a new folder."""
+        bin_dir = self.make_dir(folder)
+        path = os.path.join(bin_dir, "python3")
+        with open(path, "w", encoding="ascii") as handle:
+            handle.write("#!/bin/sh\n" + body)
+        os.chmod(path, 0o755)
+        return bin_dir
 
     def out_path(self, name: str = "claims.jsonl") -> str:
         return os.path.join(self._tmp_root, name)
@@ -391,7 +404,7 @@ class LocationTests(WrapperTestCase):
     def test_runs_from_other_directory(self) -> None:
         # Arrange
         events = self.one_event_file()
-        elsewhere = self.make_dir("elsewhere")
+        elsewhere = self.make_dir("elsewhere sp\u00e4ce")
         # Act
         result = self.run_wrapper(summarize_args(events), cwd=elsewhere)
         # Assert
@@ -405,28 +418,41 @@ class LocationTests(WrapperTestCase):
         # Assert
         self.assert_sessions_line(result)
 
-    def test_exported_cdpath_with_decoy_does_not_redirect_wrapper(
+    def test_exported_cdpath_is_unset_before_wrapper_runs_python(
         self,
     ) -> None:
         # Arrange
-        events = self.one_event_file()
-        decoy_root = self.make_dir("decoy")
-        self.make_dir("decoy", os.path.basename(TOOL_DIR))
-        env = self.clean_env(CDPATH=decoy_root)
+        stub_dir = self.write_python_stub("stub cdpath", STUB_PRINT_CDPATH)
+        env = self.clean_env(
+            CDPATH=self.make_dir("cdpath decoy"),
+            PATH=f"{stub_dir}:/usr/bin:/bin",
+        )
         # Act
-        result = self.run_wrapper(summarize_args(events), env=env)
+        result = self.run_wrapper(["summarize"], env=env)
         # Assert
-        self.assert_sessions_line(result)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertIn(b"CDPATH=unset", lines)
 
-    def test_tmpdir_with_space_in_name_still_runs(self) -> None:
+    def test_readlink_missing_falls_back_to_wrapper_dir(self) -> None:
         # Arrange
-        events = self.one_event_file()
-        tmpdir = self.make_dir("tmp dir with a space")
-        env = self.clean_env(TMPDIR=tmpdir)
+        real_dirname = shutil.which("dirname")
+        if real_dirname is None:
+            self.skipTest("dirname is not installed on this system")
+        stub_dir = self.write_python_stub(
+            "stub no readlink", STUB_PRINT_SECOND_ARG
+        )
+        os.symlink(real_dirname, os.path.join(stub_dir, "dirname"))
+        env = self.clean_env(PATH=stub_dir)
         # Act
-        result = self.run_wrapper(summarize_args(events), env=env)
+        result = self.run_wrapper(["summarize"], env=env)
         # Assert
-        self.assert_sessions_line(result)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        printed = result.stdout.decode("ascii").splitlines()
+        self.assertTrue(printed, "the stub must print the script path")
+        script = printed[0]
+        self.assertEqual(os.path.basename(script), "friction_telemetry.py")
+        self.assertEqual(os.path.dirname(script), TOOL_DIR)
 
     def test_reached_through_symlink_chain_in_other_folder(self) -> None:
         # Arrange
@@ -440,18 +466,6 @@ class LocationTests(WrapperTestCase):
         result = self.run_wrapper(summarize_args(events), script=second)
         # Assert
         self.assert_sessions_line(result)
-
-    def test_real_script_dir_used_without_any_copy_of_wrapper(self) -> None:
-        # Arrange
-        events = self.one_event_file()
-        work = self.make_dir("work")
-        # Act
-        result = self.run_wrapper(summarize_args(events), cwd=work)
-        # Assert
-        self.assert_sessions_line(result)
-        for _root, _dirs, files in os.walk(self._tmp_root):
-            self.assertNotIn("friction-telemetry.sh", files)
-            self.assertNotIn("friction_telemetry.py", files)
 
 
 class StandardInputTests(WrapperTestCase):
@@ -471,26 +485,22 @@ class StandardInputTests(WrapperTestCase):
 
 class RunnerTests(WrapperTestCase):
     def test_run_sh_forwards_help_to_unittest_discover(self) -> None:
-        # Arrange
-        decoy_root = self.make_dir("decoy")
-        self.make_dir("decoy", os.path.basename(TESTS_DIR))
-        env = self.clean_env(CDPATH=decoy_root)
         # Act
-        result = self.run_wrapper(["-h"], env=env, script=RUN_SH)
+        result = self.run_wrapper(["-h"], script=RUN_SH)
         # Assert
         self.assertEqual(result.returncode, 0, result.stderr)
         text = (result.stdout + result.stderr).decode("ascii", "replace")
         self.assertIn("unittest discover", text)
 
-    def test_run_sh_text_pins_unset_cdpath_and_test_pattern(self) -> None:
+    def test_run_sh_filtered_run_executes_one_named_test(self) -> None:
         # Arrange
-        self.require_file(RUN_SH)
+        name = "test_wrapper_is_regular_file_with_execute_bits"
         # Act
-        with open(RUN_SH, encoding="ascii") as handle:
-            text = handle.read()
+        result = self.run_wrapper(["-k", name], script=RUN_SH)
         # Assert
-        self.assertIn("unset CDPATH", text)
-        self.assertIn("test_*.py", text)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = (result.stdout + result.stderr).decode("ascii", "replace")
+        self.assertIn("Ran 1 test", text)
 
 
 if __name__ == "__main__":

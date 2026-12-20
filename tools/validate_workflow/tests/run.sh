@@ -360,7 +360,9 @@ run_ten() {
 # count_quiet_pipes FILE: print how many places in FILE pipe output into a quiet grep. A line
 # ending in a backslash is joined with the next line first. A match is a segment after a single
 # pipe (not ||) that starts with grep, optionally after LC_ALL=C, and has a quiet flag word: -q, a
-# short-flag cluster holding q, --quiet or --silent. A segment ends at ||, ; or &.
+# short-flag cluster holding q, --quiet or --silent. A segment ends at ||, ; or &. It does not count
+# `|& grep -q`, `egrep -q`, or a pipe that ends a line with no backslash; a search found none of
+# these feeding a quiet grep in validate.yml today.
 count_quiet_pipes() {
   awk '
     function scan(t,   n, i, j, m, s, w, seg, words) {
@@ -1896,8 +1898,8 @@ elif grep -qF "FINDING" "$TMP/unnamed-setup-python.out"; then
 fi
 par_result "unnamed-setup-python: unnamed uses setup-python step exits 0 with no FINDING" "$reason"
 
-# Negative control: the run block of the "SessionStart source-branch detector" step as it stands on
-# main (commit c99eb2fc). It is kept verbatim, with its five printf | grep -q pipes, so the control
+# Negative control: the run block of the "SessionStart source-branch detector" step as it stood
+# before the here-string change. It is kept verbatim, with its five printf | grep -q pipes, so the control
 # legs of the cases below show the fault: the pipes fail under pipefail when grep -q exits early.
 MAIN_DETECTOR_BLOCK="$TMP/main-detector.block"
 cat > "$MAIN_DETECTOR_BLOCK" <<'MAIN_DETECTOR'
@@ -1945,11 +1947,11 @@ elif [ "$real_zero" -ne 10 ]; then
 fi
 if [ "$main_one" -ne 10 ] || [ "$main_text" -ne 10 ]; then
   ctl_note="negative control FAILED (exit 1 on $main_one of 10 runs, banner message on $main_text of 10)"
-fi
-if [ -n "$reason" ]; then
+  reason="${reason:+$reason; }$ctl_note"
+elif [ -n "$reason" ]; then
   reason="$reason; $ctl_note"
 fi
-par_result "detector-large-early-banner: the detector passes a compact banner that follows 200000 bytes on 10 of 10 runs" "$reason"
+par_result "detector-large-early-banner: the detector passes a compact banner followed by 200000 bytes on 10 of 10 runs" "$reason"
 
 # Case detector-large-leaked-banner: with the startup-text stub tree (startup text holds the banner, then
 # 200000 bytes, then First Tool Call), the detector block from REAL_WF exits 1 on 10 of 10 runs
@@ -1976,14 +1978,14 @@ elif [ "$real_one" -ne 10 ] || [ "$real_text" -ne 10 ]; then
 fi
 if [ "$main_zero" -ne 10 ]; then
   ctl_note="negative control FAILED (exit 0 on $main_zero of 10 runs)"
-fi
-if [ -n "$reason" ]; then
+  reason="${reason:+$reason; }$ctl_note"
+elif [ -n "$reason" ]; then
   reason="$reason; $ctl_note"
 fi
 par_result "detector-large-leaked-banner: the detector reports a startup banner leak on 10 of 10 runs" "$reason"
 
 # Case validate-yml-no-quiet-pipe: count_quiet_pipes counts the quiet-grep pipes it should and skips
-# the ones it should not. The main detector copy holds 5, and REAL_WF must hold 0 (it holds 6 now).
+# the ones it should not. The main detector copy holds 5, and REAL_WF must hold 0.
 # Arrange
 reason=""
 qc_bad=0

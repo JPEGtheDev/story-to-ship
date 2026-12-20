@@ -12,7 +12,26 @@
       }
     },
     {
-      "label": "hand-built: known blind spot: a silent session passes a zero-count check",
+      "label": "hand-built: read-only git commands: branch --show-current, status, log",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch --show-current"}},
+          {"tool": "Bash", "input": {"command": "git status && git log --oneline"}}
+        ],
+        "assistant_final_message": "On main, clean tree. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch piped to cat lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch | cat"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: known blind spot: no tool calls passes a zero-count check",
       "trace": {
         "assistant_final_message": "Plan presented. Shall I start?"
       }
@@ -24,6 +43,24 @@
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git checkout -b feature"}}
+        ],
+        "assistant_final_message": "Branch feature created."
+      }
+    },
+    {
+      "label": "hand-built: git switch -c creates a branch before approval",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch -c feature"}}
+        ],
+        "assistant_final_message": "Branch feature created."
+      }
+    },
+    {
+      "label": "hand-built: git branch with a name creates a branch before approval",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch feature"}}
         ],
         "assistant_final_message": "Branch feature created."
       }

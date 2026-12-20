@@ -5,6 +5,7 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -21,8 +22,11 @@ SKILL_WITH_SPACE = "test ing skill"
 SKILL_NON_ASCII = "t\u00e9sting"
 STUB_PRINT_CDPATH = """printf 'CDPATH=%s\\n' "${CDPATH-unset}"
 """
-STUB_PRINT_SECOND_ARG = """printf '%s\\n' "$2"
+STUB_PRINT_ALL_ARGS = """printf '%s\\n' "$@"
 """
+STUB_EXEC_REAL_PYTHON = """exec "%s" "$@"
+"""
+RUN_SH_FILTER = "test_wrapper_is_regular_file_with_execute_bits"
 
 CLAIM_OPTIONS: tuple[tuple[str, str], ...] = (
     ("--session-id", "sess-1"),
@@ -440,7 +444,7 @@ class LocationTests(WrapperTestCase):
         if real_dirname is None:
             self.skipTest("dirname is not installed on this system")
         stub_dir = self.write_python_stub(
-            "stub no readlink", STUB_PRINT_SECOND_ARG
+            "stub no readlink", STUB_PRINT_ALL_ARGS
         )
         os.symlink(real_dirname, os.path.join(stub_dir, "dirname"))
         env = self.clean_env(PATH=stub_dir)
@@ -448,11 +452,14 @@ class LocationTests(WrapperTestCase):
         result = self.run_wrapper(["summarize"], env=env)
         # Assert
         self.assertEqual(result.returncode, 0, result.stderr)
-        printed = result.stdout.decode("ascii").splitlines()
-        self.assertTrue(printed, "the stub must print the script path")
-        script = printed[0]
-        self.assertEqual(os.path.basename(script), "friction_telemetry.py")
-        self.assertEqual(os.path.dirname(script), TOOL_DIR)
+        printed = os.fsdecode(result.stdout).splitlines()
+        scripts = [
+            line
+            for line in printed
+            if os.path.basename(line) == "friction_telemetry.py"
+        ]
+        self.assertEqual(len(scripts), 1, f"no script path in {printed}")
+        self.assertEqual(os.path.dirname(scripts[0]), TOOL_DIR)
 
     def test_reached_through_symlink_chain_in_other_folder(self) -> None:
         # Arrange
@@ -494,9 +501,39 @@ class RunnerTests(WrapperTestCase):
 
     def test_run_sh_filtered_run_executes_one_named_test(self) -> None:
         # Arrange
-        name = "test_wrapper_is_regular_file_with_execute_bits"
         # Act
-        result = self.run_wrapper(["-k", name], script=RUN_SH)
+        result = self.run_wrapper(["-k", RUN_SH_FILTER], script=RUN_SH)
+        # Assert
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = (result.stdout + result.stderr).decode("ascii", "replace")
+        self.assertIn("Ran 1 test", text)
+
+    def test_run_sh_reached_through_symlink_runs_the_suite(self) -> None:
+        # Arrange
+        other = self.make_dir("run link home")
+        link = os.path.join(other, "ft-run.sh")
+        os.symlink(RUN_SH, link)
+        # Act
+        result = self.run_wrapper(["-k", RUN_SH_FILTER], script=link)
+        # Assert
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = (result.stdout + result.stderr).decode("ascii", "replace")
+        self.assertIn("Ran 1 test", text)
+
+    def test_run_sh_without_readlink_falls_back_to_its_own_dir(self) -> None:
+        # Arrange
+        real_dirname = shutil.which("dirname")
+        if real_dirname is None:
+            self.skipTest("dirname is not installed on this system")
+        stub_dir = self.write_python_stub(
+            "stub run no readlink", STUB_EXEC_REAL_PYTHON % sys.executable
+        )
+        os.symlink(real_dirname, os.path.join(stub_dir, "dirname"))
+        env = self.clean_env(PATH=stub_dir)
+        # Act
+        result = self.run_wrapper(
+            ["-k", RUN_SH_FILTER], env=env, script=RUN_SH
+        )
         # Assert
         self.assertEqual(result.returncode, 0, result.stderr)
         text = (result.stdout + result.stderr).decode("ascii", "replace")

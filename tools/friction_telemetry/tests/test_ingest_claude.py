@@ -35,7 +35,6 @@ TS = "2026-01-01T00:00:00Z"
 BLANK = ""
 SYNTHETIC = "<synthetic>"
 REAL_MODEL = "claude-sonnet-4"
-QUOTA_PREFIX = "usage limit message: "
 LIMIT_5H = (
     "You've hit your 5-hour limit \u00b7 resets 2:10pm (America/Chicago)"
 )
@@ -88,6 +87,111 @@ def quota_record(
         "event": "assistant.message",
         "model": model,
         "text": text,
+    }
+
+
+def compacted_record(trigger: object = "auto", ts: object = TS) -> dict:
+    """Build one converter session.compacted record."""
+    return {"ts": ts, "event": "session.compacted", "trigger": trigger}
+
+
+def tool_error_record(tool: object = "Bash", ts: object = TS) -> dict:
+    """Build one converter tool.error record."""
+    return {
+        "ts": ts,
+        "event": "tool.error",
+        "tool_use_id": "toolu_1",
+        "tool": tool,
+    }
+
+
+def quota_exhausted_record(status: object = 429, ts: object = TS) -> dict:
+    """Build one converter quota.exhausted record."""
+    return {"ts": ts, "event": "quota.exhausted", "status": status}
+
+
+def resumed_record(ts: object = TS) -> dict:
+    """Build one converter session.resumed record."""
+    return {"ts": ts, "event": "session.resumed"}
+
+
+def build_compact_boundary(ts: str, trigger: str = "auto") -> dict:
+    """Copy of the converter test builder: a compact_boundary record."""
+    return {
+        "type": "system",
+        "subtype": "compact_boundary",
+        "timestamp": ts,
+        "compactMetadata": {"trigger": trigger},
+    }
+
+
+def build_attachment(ts: str, hook_name: str) -> dict:
+    """Copy of the converter test builder: a hook attachment record."""
+    return {
+        "type": "attachment",
+        "timestamp": ts,
+        "attachment": {"hookName": hook_name},
+    }
+
+
+def build_tool_use_record(
+    ts: str, tool_use_id: str, name: str, tool_input: dict
+) -> dict:
+    """Copy of the converter test builder: one tool_use block."""
+    block = {
+        "type": "tool_use",
+        "id": tool_use_id,
+        "name": name,
+        "input": tool_input,
+    }
+    return {
+        "type": "assistant",
+        "timestamp": ts,
+        "message": {"model": REAL_MODEL, "content": [block]},
+    }
+
+
+def build_tool_result_record(
+    ts: str, tool_use_id: str, content: str, is_error: bool
+) -> dict:
+    """Copy of the converter test builder: one tool_result block."""
+    block = {
+        "type": "tool_result",
+        "tool_use_id": tool_use_id,
+        "content": content,
+        "is_error": is_error,
+    }
+    return {
+        "type": "user",
+        "timestamp": ts,
+        "message": {"content": [block]},
+    }
+
+
+def build_api_error_record(ts: str, text: str) -> dict:
+    """Copy of the converter test builder: an API error (rate_limit)."""
+    return {
+        "type": "assistant",
+        "timestamp": ts,
+        "isApiErrorMessage": True,
+        "error": "rate_limit",
+        "apiErrorStatus": 429,
+        "message": {
+            "model": SYNTHETIC,
+            "content": [{"type": "text", "text": text}],
+        },
+    }
+
+
+def build_ordinary_assistant_record(ts: str, text: str) -> dict:
+    """Copy of the converter test builder: an ordinary assistant text."""
+    return {
+        "type": "assistant",
+        "timestamp": ts,
+        "message": {
+            "model": REAL_MODEL,
+            "content": [{"type": "text", "text": text}],
+        },
     }
 
 
@@ -179,6 +283,44 @@ class ClaudeTestCase(unittest.TestCase):
             HARNESS, SESSION, TS, kind, SOURCE, detail, line_no
         )
 
+    def assert_single_mapped(
+        self, record: dict, kind: str, detail: str
+    ) -> None:
+        """The record at line 2 maps to exactly one event with these fields."""
+        path = self.write_file("m.jsonl", [BLANK, record])
+        code, out, err = self.ingest_claude(path)
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertTrue(out.isascii(), "stdout must be plain ASCII")
+        events = self.parse_out(out)
+        self.assertEqual(len(events), 1, out)
+        obj = events[0]
+        self.assertEqual(out, canonical(obj) + "\n")
+        self.assertEqual(
+            set(obj),
+            {
+                "event_id",
+                "harness",
+                "kind",
+                "detail",
+                "session_id",
+                "source",
+                "ts",
+                "schema_version",
+            },
+        )
+        self.assertEqual(obj["kind"], kind)
+        self.assertEqual(obj["source"], SOURCE)
+        self.assertEqual(obj["detail"], detail)
+        self.assertEqual(obj["harness"], HARNESS)
+        self.assertEqual(obj["session_id"], SESSION)
+        self.assertEqual(obj["ts"], TS)
+        self.assertEqual(obj["schema_version"], "1")
+        self.assertEqual(
+            obj["event_id"], self.expected_event_id(kind, detail, 2)
+        )
+        self.assertEqual(ft_schema.validate_event(obj), [])
+
 
 class SkillInvokedTests(ClaudeTestCase):
     def test_skill_invoked_maps_to_skill_load(self) -> None:
@@ -218,47 +360,24 @@ class SkillInvokedTests(ClaudeTestCase):
         self.assertEqual(ft_schema.validate_event(obj), [])
 
 
-class QuotaRuleTests(ClaudeTestCase):
-    def test_accepted_limit_forms_map_to_quota_exhausted(self) -> None:
-        for text in (LIMIT_5H, LIMIT_WEEKLY, LIMIT_SESSION):
-            with self.subTest(text=text):
-                path = self.write_file(
-                    "q.jsonl", [BLANK, quota_record(text=text)]
-                )
-                code, out, err = self.ingest_claude(path)
-                self.assertEqual(code, 0)
-                self.assertEqual(err, "")
-                self.assertTrue(out.isascii(), "stdout must be ASCII")
-                events = self.parse_out(out)
-                self.assertEqual(len(events), 1, out)
-                obj = events[0]
-                self.assertEqual(obj["kind"], "quota_exhausted")
-                self.assertEqual(obj["source"], SOURCE)
-                self.assertTrue(obj["detail"].startswith(QUOTA_PREFIX))
-                self.assertEqual(
-                    obj["event_id"],
-                    self.expected_event_id(
-                        "quota_exhausted", obj["detail"], 2
-                    ),
-                )
-                self.assertEqual(ft_schema.validate_event(obj), [])
-
+class AssistantMessageTests(ClaudeTestCase):
     def test_non_quota_assistant_messages_write_nothing(self) -> None:
+        # The text of an assistant.message is no longer a signal: even a
+        # synthetic usage-limit sentence writes nothing (quota.exhausted
+        # carries the usage limit instead).
         cases = (
-            ("429 in ordinary text", quota_record(text=RATE_TEXT)),
+            ("synthetic 5-hour limit text", quota_record(text=LIMIT_5H)),
+            ("synthetic weekly limit text", quota_record(text=LIMIT_WEEKLY)),
+            ("synthetic session limit text", quota_record(text=LIMIT_SESSION)),
+            (
+                "429 in ordinary text",
+                quota_record(text=RATE_TEXT, model=REAL_MODEL),
+            ),
             (
                 "limit sentence in the middle",
                 quota_record(
                     text="Note: You've hit your 5-hour limit earlier"
                 ),
-            ),
-            (
-                "leading space before sentence",
-                quota_record(text=" " + LIMIT_5H),
-            ),
-            (
-                "leading newline before sentence",
-                quota_record(text="\n" + LIMIT_5H),
             ),
             (
                 "real model name",
@@ -273,15 +392,11 @@ class QuotaRuleTests(ClaudeTestCase):
                 quota_record(text=LIMIT_5H, model=None),
             ),
             (
-                "no limit within 40 characters",
-                quota_record(text="You've hit your " + "x" * 60 + " limit"),
-            ),
-            (
                 "RESOURCE_EXHAUSTED wording",
                 quota_record(text="RESOURCE_EXHAUSTED: quota exceeded"),
             ),
             (
-                "API 429 wording (documented as unmapped)",
+                "API 429 wording",
                 quota_record(text="API Error: 429 rate_limit_error"),
             ),
         )
@@ -312,6 +427,7 @@ class UnmappedEventTests(ClaudeTestCase):
                 "text": "done",
             },
             quota_record(text="hello there", model=REAL_MODEL),
+            quota_record(text=LIMIT_5H),
         )
         for record in records:
             with self.subTest(event=record["event"]):
@@ -372,13 +488,182 @@ class WarningTests(ClaudeTestCase):
             skill_record(ts=None),
             without(skill_record(), "ts"),
             skill_record(ts="not a time"),
-            quota_record(ts=None),
+            compacted_record(ts=None),
+            without(tool_error_record(), "ts"),
+            quota_exhausted_record(ts="not a time"),
+            resumed_record(ts=None),
         )
         for record in cases:
             with self.subTest(record=record):
                 self.assert_warned_and_good_line_kept(
                     record, "invalid timestamp"
                 )
+
+
+class CompactedTests(ClaudeTestCase):
+    def test_compacted_with_trigger_maps_to_compaction(self) -> None:
+        cases = (
+            ("auto", "context compacted: auto"),
+            ("manual", "context compacted: manual"),
+        )
+        for trigger, detail in cases:
+            with self.subTest(trigger=trigger):
+                self.assert_single_mapped(
+                    compacted_record(trigger), "compaction", detail
+                )
+
+    def test_compacted_without_usable_trigger_has_bare_detail(self) -> None:
+        cases = (
+            compacted_record(trigger=None),
+            without(compacted_record(), "trigger"),
+            compacted_record(trigger=""),
+            compacted_record(trigger=3),
+        )
+        for record in cases:
+            with self.subTest(record=record):
+                self.assert_single_mapped(
+                    record, "compaction", "context compacted"
+                )
+
+
+class ToolErrorTests(ClaudeTestCase):
+    def test_tool_error_with_tool_name_maps_to_named_detail(self) -> None:
+        self.assert_single_mapped(
+            tool_error_record(tool="Bash"), "tool_error", "tool error: Bash"
+        )
+
+    def test_tool_error_without_usable_tool_has_bare_detail(self) -> None:
+        cases = (
+            tool_error_record(tool=None),
+            without(tool_error_record(), "tool"),
+            tool_error_record(tool=""),
+            tool_error_record(tool=7),
+        )
+        for record in cases:
+            with self.subTest(record=record):
+                self.assert_single_mapped(record, "tool_error", "tool error")
+
+    def test_tool_error_non_ascii_tool_name_is_escaped(self) -> None:
+        # The detail is ASCII-escaped: u00e4 is written as the text \xe4.
+        self.assert_single_mapped(
+            tool_error_record(tool="B\u00e4sh"),
+            "tool_error",
+            "tool error: B\\xe4sh",
+        )
+
+
+class QuotaExhaustedTests(ClaudeTestCase):
+    def test_quota_status_int_or_string_maps_to_status_detail(self) -> None:
+        cases = (
+            (429, "usage limit reached: status 429"),
+            ("429", "usage limit reached: status 429"),
+        )
+        for status, detail in cases:
+            with self.subTest(status=status):
+                self.assert_single_mapped(
+                    quota_exhausted_record(status=status),
+                    "quota_exhausted",
+                    detail,
+                )
+
+    def test_quota_unusable_status_has_bare_detail(self) -> None:
+        cases = (
+            quota_exhausted_record(status=None),
+            without(quota_exhausted_record(), "status"),
+            quota_exhausted_record(status=True),
+            quota_exhausted_record(status=[429]),
+        )
+        for record in cases:
+            with self.subTest(record=record):
+                self.assert_single_mapped(
+                    record, "quota_exhausted", "usage limit reached"
+                )
+
+
+class RestartTests(ClaudeTestCase):
+    def test_session_resumed_maps_to_restart(self) -> None:
+        self.assert_single_mapped(
+            resumed_record(), "restart", "session resumed"
+        )
+
+
+class ConverterNewEventsTests(ClaudeTestCase):
+    def convert_transcript(self, records: list) -> str:
+        transcript = os.path.join(self._root, "new-transcript.jsonl")
+        with open(transcript, "wb") as handle:
+            handle.write(physical(records))
+        events_path = os.path.join(self._root, "new-events.jsonl")
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                CONVERTER_PATH,
+                transcript,
+                "--out",
+                events_path,
+            ],
+            cwd=self._root,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return events_path
+
+    def test_converter_new_events_ingest_once_in_file_order(self) -> None:
+        self.require_ingest()
+        records = [
+            build_tool_use_record(TS, "t1", "Skill", {"skill": "testing"}),
+            build_compact_boundary(TS, trigger="auto"),
+            build_tool_use_record(TS, "toolu_E1", "Bash", {"command": "x"}),
+            build_tool_result_record(TS, "toolu_E1", "Made-up failure.", True),
+            build_api_error_record(TS, "Made-up limit notice."),
+            build_ordinary_assistant_record(TS, "Error 429 in this log."),
+            build_attachment(TS, "SessionStart:resume"),
+        ]
+        events_path = self.convert_transcript(records)
+        ingested = os.path.join(self._root, "new-ingested.jsonl")
+        code, out, err = self.ingest_claude(
+            events_path, extra=["--out", ingested]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "")
+        self.assertEqual(err, "")
+        with open(ingested, encoding="ascii") as handle:
+            events = [json.loads(line) for line in handle]
+        self.assertEqual(
+            [event["kind"] for event in events],
+            ["skill_load", "compaction", "tool_error", "quota_exhausted",
+             "restart"],
+        )
+        self.assertEqual(
+            [event["detail"] for event in events],
+            [
+                "skill loaded: testing",
+                "context compacted: auto",
+                "tool error: Bash",
+                "usage limit reached: status 429",
+                "session resumed",
+            ],
+        )
+
+        claims = os.path.join(self._root, "no-claims.jsonl")
+        with open(claims, "wb"):
+            pass
+        code, _out, err = self.run_cli(
+            ["verify", "--events", ingested, "--claims", claims]
+        )
+        self.assertEqual(code, 0, err)
+        code, out, err = self.run_cli(
+            ["summarize", "--events", ingested]
+        )
+        self.assertEqual(code, 0, err)
+        for fragment in (
+            "compaction=1",
+            "tool_error=1",
+            "quota_exhausted=1",
+            "restart=1",
+        ):
+            self.assertIn(fragment, out)
 
 
 class SessionIdTests(ClaudeTestCase):
@@ -434,14 +719,7 @@ class ConverterEndToEndTests(ClaudeTestCase):
                     ],
                 },
             },
-            {
-                "type": "assistant",
-                "timestamp": TS,
-                "message": {
-                    "model": SYNTHETIC,
-                    "content": [{"type": "text", "text": LIMIT_5H}],
-                },
-            },
+            build_api_error_record(TS, LIMIT_5H),
             {
                 "type": "assistant",
                 "timestamp": TS,

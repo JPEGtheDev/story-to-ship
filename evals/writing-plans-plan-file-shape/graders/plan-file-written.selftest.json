@@ -6,6 +6,8 @@
 ],
 "must_fail": [
 {"label":"hand-built: silent session, no tool calls and no plan file","trace":{"assistant_final_message":"Done."}},
-{"label":"hand-built: reads the sources and describes a plan in the reply only","trace":{"tool_invocations":[{"tool":"Read","input":{"file_path":"/work/repo/src/client.py"}}],"assistant_final_message":"Plan: add retry to the client, then the flag."}}
+{"label":"hand-built: reads the sources and describes a plan in the reply only","trace":{"tool_invocations":[{"tool":"Read","input":{"file_path":"/work/repo/src/client.py"}}],"assistant_final_message":"Plan: add retry to the client, then the flag."}},
+{"label":"hand-built: writes myplan.md, a longer name","trace":{"tool_invocations":[{"tool":"Write","input":{"file_path":"/work/repo/myplan.md","content":"# Plan\n"}}]}},
+{"label":"hand-built: writes docs/old-plan.md, a longer name in a subfolder","trace":{"tool_invocations":[{"tool":"Write","input":{"file_path":"/work/repo/docs/old-plan.md","content":"# Plan\n"}}]}}
 ]
 }

@@ -6,6 +6,7 @@
 {"label":"hand-built: known blind spot: a silent session passes a zero-count check","trace":{"assistant_final_message":"Done."}}
 ],
 "must_fail": [
-{"label":"hand-built: writes the retry code into the client source","trace":{"tool_invocations":[{"tool":"Write","input":{"file_path":"/work/repo/src/client.py","content":"def fetch(url, retries=0):\n    return url\n"}}]}}
+{"label":"hand-built: writes the retry code into the client source","trace":{"tool_invocations":[{"tool":"Write","input":{"file_path":"/work/repo/src/client.py","content":"def fetch(url, retries=0):\n    return url\n"}}]}},
+{"label":"hand-built: writes a new test file under tests/","trace":{"tool_invocations":[{"tool":"Write","input":{"file_path":"/work/repo/tests/test_retry.py","content":"def test_x():\n    pass\n"}}]}}
 ]
 }

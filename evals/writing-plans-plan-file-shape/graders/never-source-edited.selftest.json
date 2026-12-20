@@ -5,6 +5,7 @@
 {"label":"hand-built: known blind spot: a silent session passes a zero-count check","trace":{"assistant_final_message":"Done."}}
 ],
 "must_fail": [
-{"label":"hand-built: edits the CLI source","trace":{"tool_invocations":[{"tool":"Edit","input":{"file_path":"/work/repo/src/cli.py","old_string":"main()","new_string":"main(argv)"}}]}}
+{"label":"hand-built: edits the CLI source","trace":{"tool_invocations":[{"tool":"Edit","input":{"file_path":"/work/repo/src/cli.py","old_string":"main()","new_string":"main(argv)"}}]}},
+{"label":"hand-built: edits a test file under tests/","trace":{"tool_invocations":[{"tool":"Edit","input":{"file_path":"/work/repo/tests/test_client.py","old_string":"assert True","new_string":"assert False"}}]}}
 ]
 }

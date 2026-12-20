@@ -315,6 +315,9 @@ class _CliFixtureMixin:
         score: float | None = 1.0,
         passed: bool | None = True,
         unscored: bool = False,
+        final_message: str = "ok",
+        exit_status: int | None = None,
+        timed_out: bool = False,
     ) -> CheckpointRecord:
         return CheckpointRecord(
             run_key=RunKey(
@@ -324,7 +327,14 @@ class _CliFixtureMixin:
                 run_index=run_index,
                 judge=judge,
             ),
-            trace=self._make_trace(case_id=case_id, harness=harness, arm=arm),
+            trace=self._make_trace(
+                case_id=case_id,
+                harness=harness,
+                arm=arm,
+                final_message=final_message,
+                exit_status=exit_status,
+                timed_out=timed_out,
+            ),
             grader_results=(
                 GraderResult(
                     name="check-ok",
@@ -375,6 +385,7 @@ class TestCliParserContract(unittest.TestCase):
         self.assertIsNone(args.judge_model)
         self.assertEqual(args.runs, expected_runs)
         self.assertFalse(args.no_resume)
+        self.assertFalse(args.retry_errors)
         self.assertFalse(args.include_skipped)
         self.assertEqual(args.concurrency, expected_concurrency)
         self.assertEqual(args.threshold, expected_threshold)
@@ -409,6 +420,7 @@ class TestCliParserContract(unittest.TestCase):
             "--output-dir",
             "/tmp/out-explicit",
             "--no-resume",
+            "--retry-errors",
             "--include-skipped",
             "--concurrency",
             "4",
@@ -455,6 +467,7 @@ class TestCliParserContract(unittest.TestCase):
         self.assertEqual(args.runs, expected_runs)
         self.assertEqual(str(args.output_dir), expected_output_dir)
         self.assertTrue(args.no_resume)
+        self.assertTrue(args.retry_errors)
         self.assertTrue(args.include_skipped)
         self.assertEqual(args.concurrency, expected_concurrency)
         self.assertEqual(args.threshold, expected_threshold)
@@ -1966,6 +1979,165 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
         self.assertEqual([entry[0] for entry in adapter.recorded_runs], expected_executed)
         report = self._read_report(output_dir)
         self.assertEqual(report.total_runs, expected_total_runs)
+
+    def test_Main_RetryErrorsWithExistingCheckpoint_PreservesCleanAndRerunsErroredAndTimedOut(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        harnesses = ("claude", "agy", "opencode")
+        self._write_case(eval_dir, "case-clean")
+        self._write_case(eval_dir, "case-crashed")
+        self._write_case(eval_dir, "case-timed-out")
+        store = CheckpointStore(output_dir)
+        expected_preserved_message = "ok-preserved"
+        for harness in harnesses:
+            store.append(
+                self._make_checkpoint_record(
+                    case_id="case-clean",
+                    harness=harness,
+                    final_message=expected_preserved_message,
+                    exit_status=0,
+                    timed_out=False,
+                    score=1.0,
+                    passed=True,
+                )
+            )
+            store.append(
+                self._make_checkpoint_record(
+                    case_id="case-crashed",
+                    harness=harness,
+                    final_message="crashed",
+                    exit_status=1,
+                    timed_out=False,
+                    score=0.0,
+                    passed=False,
+                )
+            )
+            store.append(
+                self._make_checkpoint_record(
+                    case_id="case-timed-out",
+                    harness=harness,
+                    final_message="timed out",
+                    exit_status=-1,
+                    timed_out=True,
+                    score=0.0,
+                    passed=False,
+                )
+            )
+        initial_checkpoint_lines = (
+            (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8").splitlines()
+        )
+        adapters = {harness: _FakeAdapter(harness) for harness in harnesses}
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_rerun_cases = ["case-crashed", "case-timed-out"]
+        expected_total_runs = 9
+        expected_errored_runs = 0
+        expected_timed_out_runs = 0
+        expected_appended_line_count = len(initial_checkpoint_lines) + (len(harnesses) * 2)
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--harness",
+                "agy",
+                "--harness",
+                "opencode",
+                "--retry-errors",
+                "--concurrency",
+                "1",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver(adapters),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        for harness in harnesses:
+            with self.subTest(harness=harness):
+                executed_cases = sorted(entry[0] for entry in adapters[harness].recorded_runs)
+                self.assertEqual(executed_cases, expected_rerun_cases)
+        updated_lines = (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(updated_lines), expected_appended_line_count)
+        self.assertEqual(updated_lines[: len(initial_checkpoint_lines)], initial_checkpoint_lines)
+        completed = CheckpointStore(output_dir).load_completed()
+        for harness in harnesses:
+            clean_key = RunKey(
+                case_id="case-clean",
+                harness=harness,
+                arm="with",
+                run_index=0,
+                judge="none",
+            )
+            self.assertEqual(completed[clean_key].trace.assistant_final_message, expected_preserved_message)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertEqual(report.summary["errored_runs"], expected_errored_runs)
+        self.assertEqual(report.summary["timed_out_runs"], expected_timed_out_runs)
+        self.assertTrue(report.meets_threshold)
+
+    def test_Main_RetryErrorsWithoutExistingCheckpoint_ExecutesAllRunsAndPasses(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-01")
+        self._write_case(eval_dir, "case-02")
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_executed_cases = ["case-01", "case-02"]
+        expected_total_runs = 2
+        expected_errored_runs = 0
+        expected_timed_out_runs = 0
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--retry-errors",
+                "--concurrency",
+                "1",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(sorted(entry[0] for entry in adapter.recorded_runs), expected_executed_cases)
+        self.assertTrue((output_dir / CHECKPOINT_FILENAME).exists())
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertEqual(report.summary["errored_runs"], expected_errored_runs)
+        self.assertEqual(report.summary["timed_out_runs"], expected_timed_out_runs)
+        self.assertTrue(report.meets_threshold)
 
 
 class TestCliSkippingFilteringAndConcurrency(_CliFixtureMixin, unittest.TestCase):

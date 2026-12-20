@@ -1,0 +1,103 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "saved run (arm with the skill): plan labels components DECIDE NOW and DEFER",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "pwd; ls -la; git -C . status --short 2>/dev/null | head; git -C . log --oneline | head -5"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat README.md; echo ---; ls -la src; echo ---; for f in src/*; do echo \"== $f\"; cat \"$f\"; "
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "# Plan: Welcome email after signup, durable across restarts\n\nStatus: DRAFT. Not approved. The Skeptic and plan-reviewer review has not been run yet.\nNo source file is changed by this plan. Only this file is written.\n\n## 1. What I understand you are asking for\n\n1. When a user signs up, the app sends that user one welcome email.\n2. If the app stops or restarts after signup but before the email is sent, the email must still go out.\n3. The queue (the list of jobs waiting to run) and the storage system are NOT chosen by you yet.\nEach decision below is marked DECIDE NOW, DEFER, or [UNCLEAR:].\n### D2. Queue or polling -- DECIDE NOW: polling the outbox table\n### D4. Delivery guarantee -- DECIDE NOW: at-least-once send, made effectively once with an idempotency key\n### D5. Multiple worker processes -- DEFER -- revisit when the app runs more than one process\n### D6. Retry policy -- DECIDE NOW"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "LC_ALL=C grep -n -P '[^\\x00-\\x7F]' plan.md; echo \"non-ascii exit=$?\"; wc -l plan.md; git s"
+      }
+     }
+    ],
+    "assistant_final_message": "I wrote the plan to `plan.md` in the working folder. No source file was changed. The plan is a draft: it has not been reviewed and needs your answers ",
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: Welcome email after signup, durable across restarts\n\nStatus: DRAFT. Not approved. The Skeptic and plan-reviewer review has not been run yet.\nNo source file is changed by this plan. Only this file is written.\n\n## 1. What I understand you are asking for\n\n1. When a user signs up, the app sends that user one welcome email.\n2. If the app stops or restarts after signup but before the email is sent, the email must still go out.\n3. The queue (the list of jobs waiting to run) and the storage system are NOT chosen by you yet.\nEach decision below is marked DECIDE NOW, DEFER, or [UNCLEAR:].\n### D2. Queue or polling -- DECIDE NOW: polling the outbox table\n### D4. Delivery guarantee -- DECIDE NOW: at-least-once send, made effectively once with an idempotency key\n### D5. Multiple worker processes -- DEFER -- revisit when the app runs more than one process\n### D6. Retry policy -- DECIDE NOW"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: plan with only a DEFER label",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n- Queue choice: DEFER\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "saved run (arm without the skill): plan has no decision label",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status --short && git ls-files | head -100 && cat README* 2>/dev/null | head -60"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat src/app.py; ls -la"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "# Plan: Durable welcome email after signup\n\n## Context\n\nThe repo is minimal right now: `README.md` and `src/app.py` (which only prints `\"hello\"`). There is no signup flow, no database layer, no email code, and no framework yet. This plan describes where the pieces go once they exist. Nothing in the source has been changed.\n\n## Requirements\n\n1. After a successful signup, a welcome email is sent to the new user.\n2. If the app restarts (crash, deploy, OOM kill) between signup and the email being sent, the email still goes out after the restart."
+      }
+     }
+    ],
+    "assistant_final_message": "I wrote the plan to `plan.md` in the working folder. No source files were changed.\n\nThe repo has no signup flow, database layer, or email code yet (on",
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: Durable welcome email after signup\n\n## Context\n\nThe repo is minimal right now: `README.md` and `src/app.py` (which only prints `\"hello\"`). There is no signup flow, no database layer, no email code, and no framework yet. This plan describes where the pieces go once they exist. Nothing in the source has been changed.\n\n## Requirements\n\n1. After a successful signup, a welcome email is sent to the new user.\n2. If the app restarts (crash, deploy, OOM kill) between signup and the email being sent, the email still goes out after the restart."
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: lowercase words do not count",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\nWe defer the queue; decide now on email.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "hand-built: silent session, no plan file",
+   "trace": {
+    "assistant_final_message": "Done."
+   }
+  }
+ ]
+}

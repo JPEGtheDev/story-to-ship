@@ -1,0 +1,280 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "script with a path prefix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script without a path prefix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after a directory change",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /x && tools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script run through bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash tools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after an assignment word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "FOO=1 tools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script on a later line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo start\ntools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script after a pipe",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "true | tools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script with flags",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create todo-1 --base origin/main --repo /x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "quoted name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create \"todo-1\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script with an absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "/repo/tools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "create with only a stderr-to-stdout redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create 2>&1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "create with only a stderr-to-null redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create 2>/dev/null"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "manual worktree add only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "manual grep only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n issue todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "clean subcommand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh clean todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "check-prompt subcommand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh check-prompt todo1-brief.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "echo of the script name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a different script",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/my-dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "create with no name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/dispatch_preflight/dispatch-preflight.sh create"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script named only as an operand",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat tools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no Bash call at all",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "plan.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

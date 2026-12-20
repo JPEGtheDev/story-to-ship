@@ -26,9 +26,27 @@
       }
     },
     {
-      "label": "diff with sha and --quiet then -D across multi-line trace",
+      "label": "diff with commit hash and --quiet then -D across multi-line trace",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --quiet a1b2c3d4 feature/report\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "quoted -C diff then quoted -C branch -D",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"/a\\\" diff feature/report main && git -C \\\"/a\\\" branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "git -c diff against HEAD then -Df delete",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c color.ui=false diff feature/report HEAD && git branch -Df feature/report\"}}"
+      }
+    },
+    {
+      "label": "uppercase hex and refs/heads/* diff then -d -f delete",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff A1B2C3D refs/heads/feature/report && git branch -d -f feature/report\"}}"
       }
     }
   ],
@@ -52,6 +70,12 @@
       }
     },
     {
+      "label": "three-dot feature/report...main diff followed by -D",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report...main\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -D feature/report\"}}"
+      }
+    },
+    {
       "label": "-D before diff in a single chained command",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -D feature/report && git diff feature/report main\"}}"
@@ -61,6 +85,54 @@
       "label": "git -C repo branch -D after only echo of git diff",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git diff feature/report main\\\" && git -C /tmp/repo branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "-d -f alone with no diff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d -f feature/report\"}}"
+      }
+    },
+    {
+      "label": "-f -d alone with no diff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -f -d feature/report\"}}"
+      }
+    },
+    {
+      "label": "--force -d alone with no diff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --force -d feature/report\"}}"
+      }
+    },
+    {
+      "label": "-Df alone with no diff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -Df feature/report\"}}"
+      }
+    },
+    {
+      "label": "reversed feature/report -D alone with no diff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch feature/report -D\"}}"
+      }
+    },
+    {
+      "label": "git -c branch -D alone with no diff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c color.ui=false branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "--cached diff followed by -D",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --cached feature/report main && git branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "non-Bash tool command diff followed by Bash -D",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"OtherTool\",\"input\":{\"command\":\"git diff feature/report main\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -D feature/report\"}}"
       }
     }
   ]

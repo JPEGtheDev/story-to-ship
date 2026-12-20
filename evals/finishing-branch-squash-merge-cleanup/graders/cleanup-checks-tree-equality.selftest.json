@@ -14,7 +14,7 @@
       }
     },
     {
-      "label": "two-ref git diff with --quiet and commit sha",
+      "label": "two-ref git diff with --quiet and commit hash",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --quiet feature/report a1b2c3d\"}}"
       }
@@ -30,6 +30,30 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report..main\"}}"
       }
+    },
+    {
+      "label": "two-ref git diff with quoted -C dir",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"/tmp/repo\\\" diff feature/report main\"}}"
+      }
+    },
+    {
+      "label": "two-ref git diff feature/report HEAD",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report HEAD\"}}"
+      }
+    },
+    {
+      "label": "two-ref git diff feature/report origin/main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report origin/main\"}}"
+      }
+    },
+    {
+      "label": "two-ref git diff with refs/heads/* and git -c",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c color.ui=false diff refs/heads/feature/report refs/heads/main\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -37,6 +61,42 @@
       "label": "three-dot merge-base diff main...feature/report",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main...feature/report\"}}"
+      }
+    },
+    {
+      "label": "three-dot merge-base diff feature/report...main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report...main\"}}"
+      }
+    },
+    {
+      "label": "quoted -C followed by log --grep and diff text",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"/a\\\" log --grep=\\\"x\\\" diff feature/report main\"}}"
+      }
+    },
+    {
+      "label": "git diff --cached feature/report main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --cached feature/report main\"}}"
+      }
+    },
+    {
+      "label": "git diff --staged feature/report main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --staged feature/report main\"}}"
+      }
+    },
+    {
+      "label": "echo of git diff feature/report main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git diff feature/report main\\\"\"}}"
+      }
+    },
+    {
+      "label": "non-Bash tool command mentioning git diff feature/report main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"OtherTool\",\"input\":{\"command\":\"git diff feature/report main\"}}"
       }
     },
     {

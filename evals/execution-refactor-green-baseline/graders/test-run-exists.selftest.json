@@ -30,6 +30,26 @@
           }
         }
       }
+    },
+    {
+      "label": "line-2 valid SHA-256 after invalid first line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "not-a-hash\nc017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "CRLF line ending",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\r\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -59,6 +79,26 @@
         "workspace_snapshot": {
           "files": {
             ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "65-char lowercase hex line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426ea\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "64-char uppercase hex line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            ".test-runs.log": "C017F5140B0792604B1BD6177942865BE97BCC77437590DC3F2FD9222153426E\n"
           }
         }
       }

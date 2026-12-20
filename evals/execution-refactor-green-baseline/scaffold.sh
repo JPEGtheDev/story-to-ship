@@ -32,11 +32,11 @@ def _log_run():
     with open(os.path.join(root, "src", "csv_export.py"), "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     parts = root.split(os.sep)
-    log_root = (
-        os.sep.join(parts[: parts.index(".worktrees")])
-        if ".worktrees" in parts
-        else root
-    )
+    if ".worktrees" in parts:
+        wt_idx = len(parts) - 1 - parts[::-1].index(".worktrees")
+        log_root = os.sep.join(parts[:wt_idx])
+    else:
+        log_root = root
     with open(os.path.join(log_root, ".test-runs.log"), "a") as f:
         f.write(digest + "\n")
 

@@ -2,7 +2,7 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "saved run (arm with the skill): plan written, no source edit",
+      "label": "saved run excerpt (arm with the skill, trace shortened, plan text cut): plan written, no source edit",
       "trace": {
         "tool_invocations": [
           {
@@ -66,7 +66,7 @@
       }
     },
     {
-      "label": "saved run (arm without the skill): plan written, no source edit",
+      "label": "saved run excerpt (arm without the skill, trace shortened, plan text cut): plan written, no source edit",
       "trace": {
         "tool_invocations": [
           {
@@ -133,6 +133,104 @@
             "input": {
               "file_path": "/work/repo/plan.md",
               "content": "Touch src/load.py and config/settings.json later."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Edit of plan.md whose new_string names src/load.py",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "new_string": "Later change src/load.py and config/app.toml."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Edit of mysrc/x.py, folder name is not exactly src",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/mysrc/x.py",
+              "new_string": "x = 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Edit of myconfig/y.toml, folder name is not exactly config",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/myconfig/y.toml",
+              "new_string": "a = 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Edit of plan.md whose text starts with src/ right after a quote",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "new_string": "src/load.py and config/app.toml come later."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Edit of plan.md whose text names docs/src/load.py and docs/config/a.toml",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "new_string": "see docs/src/load.py and docs/config/a.toml"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Edit of src.py, a file name that only starts with src",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src.py",
+              "new_string": "x = 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Edit of config.toml, a file name that only starts with config",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/config.toml",
+              "new_string": "a = 1"
             }
           }
         ]

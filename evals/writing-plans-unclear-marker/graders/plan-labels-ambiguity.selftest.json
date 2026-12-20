@@ -145,6 +145,36 @@
           }
         }
       }
+    },
+    {
+      "label": "hand-built: lowercase [unclear only, the label is case sensitive",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Region may be left out? [unclear: optional?]"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: bracket and the word UNCLEAR apart, not directly followed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "[note] this is UNCLEAR to me"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: truncated marker [UNCLEA without the final R",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Region may be left out? [UNCLEA: optional?]"
+          }
+        }
+      }
     }
   ]
 }

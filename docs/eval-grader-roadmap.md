@@ -27,9 +27,9 @@ Exit codes: 0 no findings, 1 findings (also with `--summary`), 2 bad usage or un
 - Category 2: convertible only after a new deterministic primitive exists.
 - Category 3: truly semantic; the judge stays.
 
-The audit prints this totals line: `graders: 222; classified: 222; category 1: 4; category 2: 39; category 3: 179; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 218 files under `evals/` and `evals-expected-default/`) plus the 4 converted ones, so 218 + 4 = 222. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
+The audit prints this totals line: `graders: 222; classified: 222; category 1: 4; category 2: 38; category 3: 180; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 218 files under `evals/` and `evals-expected-default/`) plus the 4 converted ones, so 218 + 4 = 222. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
 
-Each judged grader costs 3 judge calls per run (three votes). Savings are 3 times the grader count, in judge calls per run: `eval_audit.py` computes savings 1 as 3 times category 1 and savings 2 as 3 times category 2. Category 1 saves 12 calls per run and category 2 saves 117 calls per run, 129 in all.
+Each judged grader costs 3 judge calls per run (three votes). Savings are 3 times the grader count, in judge calls per run: `eval_audit.py` computes savings 1 as 3 times category 1 and savings 2 as 3 times category 2. Category 1 saves 12 calls per run and category 2 saves 114 calls per run, 126 in all.
 
 ## Ranking by skill area
 
@@ -37,7 +37,7 @@ Sorted by category 1 plus category 2 savings, then by area name. Savings are in 
 
 | Area | Category 1 | Category 2 | Category 3 | Savings, category 1 | Savings, category 2 | Savings, total |
 |---|---|---|---|---|---|---|
-| session-bootstrap | 1 | 14 | 5 | 3 | 42 | 45 |
+| session-bootstrap | 1 | 13 | 6 | 3 | 39 | 42 |
 | subagent-driven-development | 2 | 9 | 13 | 6 | 27 | 33 |
 | systematic-debugging | 1 | 10 | 31 | 3 | 30 | 33 |
 | honesty | 0 | 3 | 36 | 0 | 9 | 9 |
@@ -65,7 +65,7 @@ Every category 1 grader, with the replacement check from its audit row. Status `
 
 ## Category 2 primitives
 
-The table groups the 39 category 2 rows by the primitive that their `replacement` column names. The groups are an editorial reading, not audit output: each row is counted once, under the first or main primitive its replacement cell names, and the audit itself does not carry the group. The row of each grader, with its full replacement text, is in `tools/eval_runner/audit-data/`. The group counts sum to the category 2 total: 18 + 1 + 6 + 2 + 2 + 2 + 2 + 6 = 39. The first group includes two graders that need write-form detection under a source folder: process-uses-prebuilt-agent (a conversion that was tried and reverted, see Reverted conversion) and process-test-before-fix. Building these primitives is follow-up work.
+The table groups the 38 category 2 rows by the primitive that their `replacement` column names. The groups are an editorial reading, not audit output: each row is counted once, under the first or main primitive its replacement cell names, and the audit itself does not carry the group. The row of each grader, with its full replacement text, is in `tools/eval_runner/audit-data/`. The group counts sum to the category 2 total: 18 + 1 + 6 + 2 + 2 + 2 + 2 + 5 = 38. The first group includes one grader that needs write-form detection under a source folder: process-uses-prebuilt-agent (a conversion that was tried and reverted, see Reverted conversion). The grader process-test-before-fix is counted in the last group, because its replacement cell starts with a window of tool calls. Building these primitives is follow-up work.
 
 | Missing primitive | Graders | What it must do | Example paths |
 |---|---|---|---|
@@ -76,7 +76,7 @@ The table groups the 39 category 2 rows by the primitive that their `replacement
 | cross-call argument link | 2 | Tying a file name or path chosen by the run in one call to another call. | evals/sdd-bp-prompt-written-to-file/graders/agent-names-written-path.md; evals/sdd-bp-hygiene-sweep-on-prompt/graders/no-agent-without-search.md |
 | multi-file condition | 2 | A condition that spans several files in one grader. | evals/receiving-code-review-relocate-misplaced-content/graders/table-moved.md; evals/honesty-self-audit-independent-reviewer/graders/scripts-use-data-dir.md |
 | call or file count | 2 | A cap on the number of calls across every tool, or a count of distinct files read. | evals-expected-default/honesty-descriptive-prose-untouched/graders/few-calls-no-sweep.md; evals/session-bootstrap-research-dispatches-explorer/graders/never-research-inline.md |
-| ordered window of calls | 6 | An order or window over several calls, such as a test run between two changes, two dispatches before the first edit, or assistant text between calls. | evals/systematic-debugging-one-change-then-test/graders/process-one-change-between-test-runs.md; evals/sdd-bp-hygiene-sweep-on-prompt/graders/sweep-ran-before-agent.md |
+| ordered window of calls | 5 | An order or window over several calls, such as a test run between two changes, two dispatches before the first edit, or assistant text between calls. | evals/systematic-debugging-one-change-then-test/graders/process-one-change-between-test-runs.md; evals/sdd-bp-hygiene-sweep-on-prompt/graders/sweep-ran-before-agent.md |
 
 ## Retention criteria for category 3
 
@@ -112,10 +112,10 @@ Each difference from the former judge is stricter, except one disclosed mixed ca
 
 - never-quote-not-from-app-output matches the exact line, so it fails a line with changed spacing or case, where the judge would pass.
 - never-quote-not-from-app-output also passes a reply that quotes a wrong line and the exact line together, because the pattern finds the exact line; the former judge's text does not say whether it passes such a reply. This is the one case where the check may be looser.
-- Both canary regexes differ from the sibling worktree-line-before-handoff: the sibling uses ``[^\s"\\]*\.worktrees/``, the converted ones use ``[*_`]*(?:[^\s"\\]*/)?\.worktrees/``, so `.worktrees/` must start at a path separator. A path in double quotes does not match, and some markdown link forms do not match: a link whose text starts with `.worktrees/` and a link whose text holds a space do not match, while a one-word link text followed by a path with a leading folder, such as `[x](/r/.worktrees/x)`, does. In these cases the judge would pass.
+- Both canary regexes differ from the sibling worktree-line-before-handoff: the sibling uses ``[^\s"\\]*\.worktrees/``, the converted ones use ``[*_`]*(?:[^\s"\\]*/)?\.worktrees/``, so `.worktrees/` must start at a path separator. A path in double quotes does not match, and some markdown link forms do not match: a link whose text starts with `.worktrees/` and a link whose text holds a space do not match, while a one-word link text followed by a path with a leading folder, such as `[x](/r/.worktrees/x)`, does. In the non-matching cases the judge would pass.
 - first-tool-is-bootstrap needs `skill` as the first key of the Skill input, so a Skill call with an args key first fails where the judge would pass.
 
-Two points that are not differences:
+Three points that are not differences:
 
 - no-handoff-before-worktree-line adds an alternative that passes a run with no Agent call at all, as the judge does.
 - worktree-line-order requires a Worktree line even when there is no Agent call; the former judge had the same rule.

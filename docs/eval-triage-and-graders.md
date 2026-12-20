@@ -79,10 +79,12 @@ files under `tools/eval_runner/audit-data/`. The audit reports these
 finding kinds: `bad-row`, `duplicate`, `missing-file`, `not-llm`,
 `still-llm`, `unclassified`, `unparseable` and `unreadable`. A malformed row is
 `bad-row`. A grader file that cannot be read is `unreadable`, whether or not a
-row names it, and so is a folder that cannot be listed. A grader file under a
-`graders` folder whose header names `type: llm` but cannot be parsed is
-`unparseable`: the runner could not load it, and it counts toward no total. An audit file that cannot be read exits 2 and prints an error instead of
-a finding.
+row names it, and so is a folder that cannot be listed. Any `.md` file in a case
+`graders` folder is `unparseable` when the runner's parser cannot read its
+header, or when the header has no text value for `type`, whatever kind of
+grader it is (a regex grader with a broken header is reported too). The runner
+could not load such a file, and it counts toward no total. An audit file that
+cannot be read exits 2 and prints an error instead of a finding.
 
 ```bash
 tools/eval_runner/grader-audit.sh [--repo-root DIR] [--audit-dir DIR] [--summary]

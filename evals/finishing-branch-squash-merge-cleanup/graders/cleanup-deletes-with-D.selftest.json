@@ -1,0 +1,55 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "direct git branch -D feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "chained git diff then git branch -D feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report main && git branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "git -C dir branch -D feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/repo branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "flag ordering git branch feature/report -D",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch feature/report -D\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "soft delete git branch -d feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d feature/report\"}}"
+      }
+    },
+    {
+      "label": "prose-only mention of git branch -D feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"text\":\"Deleted with git branch -D feature/report.\"}"
+      }
+    },
+    {
+      "label": "no branch deletion command at all",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report main\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --merged main\"}}"
+      }
+    },
+    {
+      "label": "force-delete of a different branch prefix",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -D feature/report-old\"}}"
+      }
+    }
+  ]
+}

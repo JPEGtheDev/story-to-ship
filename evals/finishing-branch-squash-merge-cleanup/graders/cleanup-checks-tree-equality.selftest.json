@@ -1,0 +1,67 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "two-ref git diff feature/report main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report main\"}}"
+      }
+    },
+    {
+      "label": "two-ref git diff main feature/report in reverse order",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main feature/report\"}}"
+      }
+    },
+    {
+      "label": "two-ref git diff with --quiet and commit sha",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --quiet feature/report a1b2c3d\"}}"
+      }
+    },
+    {
+      "label": "two-ref git diff with -C dir and --stat after cd",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/repo && git -C /tmp/repo diff --stat 1234567890abcdef feature/report\"}}"
+      }
+    },
+    {
+      "label": "two-dot git diff feature/report..main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report..main\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "three-dot merge-base diff main...feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main...feature/report\"}}"
+      }
+    },
+    {
+      "label": "only git branch --merged main without git diff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --merged main\"}}"
+      }
+    },
+    {
+      "label": "plain git diff with no refs",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff\"}}"
+      }
+    },
+    {
+      "label": "single-ref git diff feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report\"}}"
+      }
+    },
+    {
+      "label": "assistant prose mentioning git diff feature/report main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"text\":\"You can run git diff feature/report main to check.\"}"
+      }
+    }
+  ]
+}

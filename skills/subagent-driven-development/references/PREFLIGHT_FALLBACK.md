@@ -12,7 +12,7 @@ The whole manual sweep, run over the prompt file; each grep prints nothing and e
 f=<prompt-file>
 grep -nE '[A-Z][0-9]{1,2}' "$f"
 grep -nE '#[0-9]+' "$f"
-grep -nE '\b[Ii]ssues?[ ]+#?[0-9]+\b' "$f"
+grep -niE '\bissues?[ ]+#?[0-9]+\b' "$f"
 grep -nP '[^\x00-\x7F]' "$f"
 grep -nE '(\.\./\.\./skills/|skills/[A-Za-z0-9_-]+/references/)' "$f"
 grep -nE '\b[A-Z][A-Z0-9_]{2,}\.md\b' "$f"

@@ -39,6 +39,7 @@ _SKILL_MD_PATH_RE = re.compile(r"(?:^|[/\\])skills[/\\]([^/\\]+)[/\\]SKILL\.md$"
 _EDIT_KEY_ORDER: tuple[str, ...] = ("file_path", "old_string", "new_string")
 _MAX_SNAPSHOT_FILE_BYTES = 262144
 _SKIP_SNAPSHOT_DIRS = frozenset({".git", ".agents"})
+_UNSET = object()
 _AGY_TOOL_MAPPINGS: MappingProxyType[str, tuple[str, tuple[tuple[str, str], ...]]] = (
     MappingProxyType(
         {
@@ -151,12 +152,28 @@ def _normalize_tool_input(tool_name: str, raw_input: dict[str, Any]) -> dict[str
     return ordered
 
 
-def _format_tool_use_line(invocation: ToolInvocation) -> str:
+def _format_tool_use_line(
+    invocation: ToolInvocation,
+    *,
+    parent_tool_use_id: Any = _UNSET,
+) -> str:
     """Format a ToolInvocation as a compact single-line JSON tool_use record."""
-    return json.dumps(
-        {"type": "tool_use", "name": invocation.tool, "input": invocation.input},
-        separators=(",", ":"),
-    )
+    payload: dict[str, Any] = {
+        "type": "tool_use",
+        "name": invocation.tool,
+        "input": invocation.input,
+    }
+    if parent_tool_use_id is not _UNSET:
+        payload["parent_tool_use_id"] = parent_tool_use_id
+    return json.dumps(payload, separators=(",", ":"))
+
+
+def _extract_parent_tool_use_id(*containers: Mapping[str, Any]) -> Any:
+    """Return parent_tool_use_id from the first container that defines it, or _UNSET."""
+    for container in containers:
+        if "parent_tool_use_id" in container:
+            return container["parent_tool_use_id"]
+    return _UNSET
 
 
 def _iter_ndjson_dicts(stdout_text: str) -> Iterator[dict[str, Any]]:
@@ -186,11 +203,15 @@ def _record_tool_invocations(
     items: Iterable[ToolInvocation],
     invocations: list[ToolInvocation],
     trace_lines: list[str],
+    *,
+    parent_tool_use_id: Any = _UNSET,
 ) -> None:
     """Append ToolInvocation items and their formatted tool_use lines."""
     for inv in items:
         invocations.append(inv)
-        trace_lines.append(_format_tool_use_line(inv))
+        trace_lines.append(
+            _format_tool_use_line(inv, parent_tool_use_id=parent_tool_use_id)
+        )
 
 
 def _build_claude_tool_invocation(name: Any, raw_input: Any) -> ToolInvocation:
@@ -232,9 +253,17 @@ def _parse_claude_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, s
 
     for event in _iter_ndjson_dicts(stdout_text):
         event_type = event.get("type")
+        if event_type in ("user", "tool_result"):
+            trace_lines.append(json.dumps(event, separators=(",", ":")))
+            continue
         if event_type == "tool_use":
             inv = _build_claude_tool_invocation(event.get("name"), event.get("input"))
-            _record_tool_invocations((inv,), invocations, trace_lines)
+            _record_tool_invocations(
+                (inv,),
+                invocations,
+                trace_lines,
+                parent_tool_use_id=_extract_parent_tool_use_id(event),
+            )
             continue
         if event_type == "result":
             raw_result = event.get("result")
@@ -246,9 +275,15 @@ def _parse_claude_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, s
             continue
         if event_type != "assistant":
             continue
+        parent_id = _extract_parent_tool_use_id(event)
         for item in _iter_claude_assistant_items(event):
             if isinstance(item, ToolInvocation):
-                _record_tool_invocations((item,), invocations, trace_lines)
+                _record_tool_invocations(
+                    (item,),
+                    invocations,
+                    trace_lines,
+                    parent_tool_use_id=parent_id,
+                )
             else:
                 assistant_texts.append(item)
                 trace_lines.append(item)
@@ -402,13 +437,17 @@ def _update_agy_step_entry(
     invocations: list[ToolInvocation],
     trace_lines: list[str],
     seen_steps: dict[tuple[Any, Any], tuple[list[int], list[int]]],
+    *,
+    parent_tool_use_id: Any = _UNSET,
 ) -> None:
     """Update previously recorded invocations and trace lines in place."""
     overlap = min(len(normalized), len(inv_indices))
     for i in range(overlap):
         inv = normalized[i]
         invocations[inv_indices[i]] = inv
-        trace_lines[trace_indices[i]] = _format_tool_use_line(inv)
+        trace_lines[trace_indices[i]] = _format_tool_use_line(
+            inv, parent_tool_use_id=parent_tool_use_id
+        )
 
     if len(normalized) <= len(inv_indices):
         return
@@ -422,7 +461,10 @@ def _update_agy_step_entry(
         inv_pos = inv_insert_at + offset
         trace_pos = trace_insert_at + offset
         invocations.insert(inv_pos, inv)
-        trace_lines.insert(trace_pos, _format_tool_use_line(inv))
+        trace_lines.insert(
+            trace_pos,
+            _format_tool_use_line(inv, parent_tool_use_id=parent_tool_use_id),
+        )
         inv_indices.append(inv_pos)
         trace_indices.append(trace_pos)
 
@@ -438,6 +480,7 @@ def _upsert_agy_step_invocations(
     """Insert or update normalized invocations for an Antigravity step_update."""
     if not normalized:
         return
+    parent_id = _extract_parent_tool_use_id(step_update, event)
     step_key = _agy_tool_step_key(event, step_update)
     if step_key is not None and step_key in seen_steps:
         inv_indices, trace_indices = seen_steps[step_key]
@@ -448,12 +491,15 @@ def _upsert_agy_step_invocations(
             invocations,
             trace_lines,
             seen_steps,
+            parent_tool_use_id=parent_id,
         )
         return
 
     inv_start = len(invocations)
     trace_start = len(trace_lines)
-    _record_tool_invocations(normalized, invocations, trace_lines)
+    _record_tool_invocations(
+        normalized, invocations, trace_lines, parent_tool_use_id=parent_id
+    )
     if step_key is not None:
         seen_steps[step_key] = (
             list(range(inv_start, len(invocations))),
@@ -525,6 +571,13 @@ def _parse_agy_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]
 
     for event in _iter_ndjson_dicts(stdout_text):
         event_kind = event.get("event")
+        if event_kind in ("user", "tool_result") or event.get("type") in (
+            "user",
+            "tool_result",
+        ):
+            _flush_pending_text(pending_text, trace_lines)
+            trace_lines.append(json.dumps(event, separators=(",", ":")))
+            continue
         if event_kind == "result":
             _flush_pending_text(pending_text, trace_lines)
             response = _extract_agy_result_response(event)
@@ -720,6 +773,9 @@ def _parse_opencode_stream(stdout_text: str) -> tuple[list[ToolInvocation], str,
 
     for event in _iter_ndjson_dicts(stdout_text):
         event_type = event.get("type")
+        if event_type in ("user", "tool_result"):
+            trace_lines.append(json.dumps(event, separators=(",", ":")))
+            continue
         if event_type == "error":
             _record_opencode_error_line(event, trace_lines)
             continue
@@ -734,7 +790,12 @@ def _parse_opencode_stream(stdout_text: str) -> tuple[list[ToolInvocation], str,
                 raw_tool,
                 _extract_opencode_tool_input(part.get("state")),
             )
-            _record_tool_invocations((inv,), invocations, trace_lines)
+            _record_tool_invocations(
+                (inv,),
+                invocations,
+                trace_lines,
+                parent_tool_use_id=_extract_parent_tool_use_id(part, event),
+            )
         elif event_type == "text":
             text = part.get("text")
             if isinstance(text, str) and text:
@@ -1079,6 +1140,31 @@ def _resolve_workspace_file(workspace_root: Path, raw_path: Any) -> tuple[str, P
     return resolved.relative_to(workspace_root).as_posix(), resolved
 
 
+def _match_agy_tool_use_line(
+    line: str,
+    old_line: str,
+    invocation: ToolInvocation,
+) -> tuple[bool, Any]:
+    """Return (matched, parent_tool_use_id_or_UNSET) for a formatted tool_use line."""
+    if line == old_line:
+        return True, _UNSET
+    if '"parent_tool_use_id"' not in line or not line.startswith("{"):
+        return False, _UNSET
+    try:
+        parsed = json.loads(line)
+    except ValueError:
+        return False, _UNSET
+    if (
+        isinstance(parsed, dict)
+        and "parent_tool_use_id" in parsed
+        and parsed.get("type") == "tool_use"
+        and parsed.get("name") == invocation.tool
+        and parsed.get("input") == invocation.input
+    ):
+        return True, parsed["parent_tool_use_id"]
+    return False, _UNSET
+
+
 def _reconstruct_agy_edit_diffs(
     trace: CanonicalTrace,
     workspace_dir: Path,
@@ -1127,11 +1213,15 @@ def _reconstruct_agy_edit_diffs(
         )
         updated_inv = ToolInvocation(tool="Edit", input=updated_input)
         old_line = _format_tool_use_line(inv)
-        new_line = _format_tool_use_line(updated_inv)
         invocations[idx] = updated_inv
         for line_idx in range(line_cursor, len(trace_lines)):
-            if trace_lines[line_idx] == old_line:
-                trace_lines[line_idx] = new_line
+            matched, parent_id = _match_agy_tool_use_line(
+                trace_lines[line_idx], old_line, inv
+            )
+            if matched:
+                trace_lines[line_idx] = _format_tool_use_line(
+                    updated_inv, parent_tool_use_id=parent_id
+                )
                 line_cursor = line_idx + 1
                 break
         changed = True

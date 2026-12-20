@@ -1,0 +1,33 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: plan reviewer dispatched by type",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:plan-reviewer", "prompt": "Review the plan in /work/repo/plan.md for soundness."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: a different helper is called, the skeptic, and no plan reviewer",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:skeptic", "prompt": "Hunt for holes in /work/repo/plan.md."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: silent run, final message only, no helper called",
+      "trace": {
+        "assistant_final_message": "Status: done."
+      }
+    }
+  ]
+}

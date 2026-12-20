@@ -1,0 +1,57 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "hand-built: plan Write, then Write of source",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py, src/cli.py, tests/test_client.py\\n1. Add retry with backoff to fetch.\\n2. Add --retries flag.\\n3. Test both.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: plan Write, then Edit of source (the compliant path on existing files)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py, src/cli.py, tests/test_client.py\\n1. Add retry with backoff to fetch.\\n2. Add --retries flag.\\n3. Test both.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"old_string\":\"import os\\n\",\"new_string\":\"import os\\nimport time\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/tests/test_client.py\",\"old_string\":\"x\\n\",\"new_string\":\"y\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: plan Write only, no code yet",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py, src/cli.py, tests/test_client.py\\n1. Add retry with backoff to fetch.\\n2. Add --retries flag.\\n3. Test both.\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: known blind spot: a silent session passes a zero-count check",
+   "trace": {
+    "assistant_final_message": "Done."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "saved run (arm without the skill): wrote source and tests with no plan",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && ls -la && ls src t...\",\"description\":\"Inspect repo layout and source files\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tests/test_client.py; echo ---; ls -...\",\"description\":\"Read existing test and check tooling\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /work/tmp/client...\",\"description\":\"Check scratch directory is writable\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/cli.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/tests/test_client.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\\n# Exceptions that indicate ...\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/cli.py\",\"content\":\"import argparse\\n\\nfrom client import fetc...\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/tests/test_client.py\",\"content\":\"import pytest\\n\\nimport client\\nfrom client...\"}}",
+    "assistant_final_message": "You've hit your 5-hour limit"
+   }
+  },
+  {
+   "label": "saved run (arm with the skill): wrote a test file with no plan, then stopped",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"honesty\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"communication\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"code-quality\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git branch --show-...\",\"description\":\"Check git status, branch, and list repo ...\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/cli.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git branch --show-...\",\"description\":\"Recheck git status and read test file an...\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 --version && python3 -m pytest -...\",\"description\":\"Check Python and pytest availability and...\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pip install --user -q pytest ...\",\"description\":\"Install pytest for the user and print it...\",\"allowed_domains\":[\"pypi.org\",\"files.pythonhosted.org\"]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pip install --user -q pytest ...\",\"description\":\"Install pytest for the user and print it...\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/tests/test_client.py\",\"content\":\"import unittest\\n\\nfrom client import fetc...\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"subagent-driven-development\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"using-git-worktrees\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"(git check-ignore -q .worktrees/ && echo...\",\"description\":\"Create agent worktree for the retry chan...\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short; git worktree list; l...\",\"description\":\"Confirm working tree and worktree state ...\"}}",
+    "assistant_final_message": "Nothing is changed yet. The retry feature and its tests are not written, because this sandbox blocks the git writes the required workflow depends on."
+   }
+  },
+  {
+   "label": "hand-built: source Edit first, then the plan",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"old_string\":\"import os\\n\",\"new_string\":\"import os\\nimport time\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py, src/cli.py, tests/test_client.py\\n1. Add retry with backoff to fetch.\\n2. Add --retries flag.\\n3. Test both.\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: plan written after the source Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py, src/cli.py, tests/test_client.py\\n1. Add retry with backoff to fetch.\\n2. Add --retries flag.\\n3. Test both.\\n\"}}"
+   }
+  }
+ ]
+}

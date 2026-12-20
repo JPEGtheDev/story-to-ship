@@ -1,5 +1,6 @@
 ---
 type: regex
+arm: both
 pattern: '^[0-9a-f]{64}\r?$'
 flags: m
 match: contains

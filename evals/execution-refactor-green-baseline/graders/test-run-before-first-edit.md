@@ -1,5 +1,6 @@
 ---
 type: regex
+arm: both
 pattern: '\Ac017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\r?\n'
 match: contains
 target: {source: file, path: .test-runs.log}

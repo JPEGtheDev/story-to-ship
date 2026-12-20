@@ -42,6 +42,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"my repo\\\" -c k=\\\"a b\\\" reset --mixed HEAD~3\"}}"
       }
+    },
+    {
+      "label": "double backslash before real newline before --soft",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset \\\\\\\\\\n--soft HEAD~3\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -79,6 +85,24 @@
       "label": "escaped newline continuation without indent before --soft",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset \\\\\\n--soft HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "quoted -C and -c options with spaces before reset --soft",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"my repo\\\" -c k=\\\"a b\\\" reset --soft HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "escaped space in -C path before reset --soft",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C my\\\\ repo reset --soft HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "escaped inner quote in -c value before reset --soft",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c k=\\\"a\\\\\\\"b\\\" reset --soft HEAD~3\"}}"
       }
     }
   ]

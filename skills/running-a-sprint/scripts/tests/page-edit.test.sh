@@ -128,11 +128,11 @@ insert_above() {
 BASE=$TEST_TMP/base.html
 sed -e 's/{{NUMBER}}/@N@/g' -e 's/{{[A-Z_]*}}/filled/g' "$TEMPLATE" > "$BASE" || exit 2
 
-# The shape build_page relies on: the card runs lines 66-72 and the context block lines 84-87 of the template.
-sed -n '66p;72p;84p;87p' "$BASE" > "$TEST_TMP/shape.txt" || exit 2
+# The shape build_page relies on: the card runs lines 66-76 and the context block lines 89-92 of the template.
+sed -n '66p;76p;89p;92p' "$BASE" > "$TEST_TMP/shape.txt" || exit 2
 write_lines "$TEST_TMP/shape-want.txt" '    <article class="q" id="q@N@">' '    </article>' \
   '    <div class="ctx" id="c-q@N@">' '    </div>'
-assert_file_eq "template shape: lines 66, 72, 84 and 87 are the card and context edges" \
+assert_file_eq "template shape: lines 66, 76, 89 and 92 are the card and context edges" \
   "$TEST_TMP/shape-want.txt" "$TEST_TMP/shape.txt"
 
 # build_page <out> [id...]: the template with one card block and one context block per id, in the order given.
@@ -141,10 +141,10 @@ build_page() {
   shift
   {
     sed -n '1,65p' "$BASE"
-    for _bp_id in "$@"; do sed -n '66,72p' "$BASE" | sed "s/@N@/$_bp_id/g"; done
-    sed -n '73,83p' "$BASE"
-    for _bp_id in "$@"; do sed -n '84,87p' "$BASE" | sed "s/@N@/$_bp_id/g"; done
-    sed -n '88,89p' "$BASE"
+    for _bp_id in "$@"; do sed -n '66,76p' "$BASE" | sed "s/@N@/$_bp_id/g"; done
+    sed -n '77,88p' "$BASE"
+    for _bp_id in "$@"; do sed -n '89,92p' "$BASE" | sed "s/@N@/$_bp_id/g"; done
+    sed -n '93,94p' "$BASE"
   } > "$_bp_out" || exit 2
 }
 

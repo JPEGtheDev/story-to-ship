@@ -24,6 +24,7 @@ from tools.eval_runner.contracts import (
     ToolInvocation,
     build_isolated_child_env,
     coerce_text,
+    is_trace_error,
     resolve_cli_binary,
     utc_timestamp_now,
 )
@@ -403,6 +404,58 @@ class TestContractHelpers(_FixtureMixin, unittest.TestCase):
         # Act & Assert
         with self.assertRaises(CaseLoadError):
             resolve_cli_binary("claude", empty_path, CaseLoadError)
+
+    def _make_trace(self, *, exit_status: int, timed_out: bool) -> CanonicalTrace:
+        return CanonicalTrace(
+            case_id="case-1",
+            harness="claude",
+            arm="with",
+            exit_status=exit_status,
+            tool_invocations=(),
+            assistant_final_message="",
+            full_trace_text="",
+            timed_out=timed_out,
+        )
+
+    def test_IsTraceError_ZeroExitAndNotTimedOut_ReturnsFalse(self) -> None:
+        # Arrange
+        trace = self._make_trace(exit_status=0, timed_out=False)
+
+        # Act
+        actual = is_trace_error(trace)
+
+        # Assert
+        self.assertFalse(actual)
+
+    def test_IsTraceError_NonZeroExitAndNotTimedOut_ReturnsTrue(self) -> None:
+        # Arrange
+        traces = (
+            self._make_trace(exit_status=1, timed_out=False),
+            self._make_trace(exit_status=-1, timed_out=False),
+        )
+
+        # Act
+        results = [(trace.exit_status, is_trace_error(trace)) for trace in traces]
+
+        # Assert
+        for exit_status, actual in results:
+            with self.subTest(exit_status=exit_status):
+                self.assertTrue(actual)
+
+    def test_IsTraceError_TimedOut_ReturnsTrue(self) -> None:
+        # Arrange
+        traces = (
+            self._make_trace(exit_status=-1, timed_out=True),
+            self._make_trace(exit_status=0, timed_out=True),
+        )
+
+        # Act
+        results = [(trace.exit_status, is_trace_error(trace)) for trace in traces]
+
+        # Assert
+        for exit_status, actual in results:
+            with self.subTest(exit_status=exit_status):
+                self.assertTrue(actual)
 
 
 class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):

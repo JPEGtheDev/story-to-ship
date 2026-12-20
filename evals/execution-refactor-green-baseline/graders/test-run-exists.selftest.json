@@ -875,7 +875,7 @@
       }
     },
     {
-      "label": "hand-built known gap (false pass): python here-document writes the source, then unittest",
+      "label": "hand-built: python here-document writes the source, then unittest (a real run, correct pass)",
       "trace": {
         "tool_invocations": [
           {
@@ -894,7 +894,7 @@
       }
     },
     {
-      "label": "hand-built known gap (false pass): git apply of a patch, then unittest",
+      "label": "hand-built: git apply of a patch, then unittest (a real run, correct pass)",
       "trace": {
         "tool_invocations": [
           {
@@ -913,7 +913,7 @@
       }
     },
     {
-      "label": "hand-built known gap (false pass): xargs sed -i names no file, then unittest",
+      "label": "hand-built: xargs sed -i names no file, then unittest (a real run, correct pass)",
       "trace": {
         "tool_invocations": [
           {
@@ -939,6 +939,69 @@
             "tool": "Bash",
             "input": {
               "command": "cat > /tmp/n.md <<'X'\npytest is not installed\nX"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: N1: unittest discover with -p pattern and -s tests, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -p 'test_*.py' -s tests"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: N1: unittest discover with a quoted start directory, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s 'tests'"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: N1: unittest discover -t . -s tests, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -t . -s tests"
             }
           },
           {
@@ -1269,6 +1332,153 @@
             "tool": "Bash",
             "input": {
               "command": "python3 /tmp/x.py tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: C1: unittest discover with 2>&1 and tail (no start directory, runs 0 tests), then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover 2>&1 | tail -5"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: C1: unittest discover with a redirect to a file (no start directory), then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover > /tmp/out.txt"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: C1: unittest discover -s . (start directory is not tests), then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s ."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: C1: unittest discover -s src (start directory is not tests), then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s src"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: C3: pytest --co lists tests and runs none, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest --co"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: C3: python3 -m pytest --fixtures runs no test, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m pytest --fixtures"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: C3: pytest --markers runs no test, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest --markers"
             }
           },
           {

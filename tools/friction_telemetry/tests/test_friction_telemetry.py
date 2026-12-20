@@ -253,6 +253,59 @@ class ValidateEventTests(FrictionTelemetryTestCase):
             any(p.startswith("schema_version:") for p in problems), problems
         )
 
+    def assert_event_field_rejected(self, field: str, value: object) -> None:
+        # Arrange
+        schema = self.schema()
+        event = valid_event()
+        event[field] = value
+        # Act
+        problems = schema.validate_event(event)
+        # Assert
+        self.assertEqual(problems, [f"{field}: bad value {value!r}"])
+
+    def test_validate_event_bad_harness_names_harness_field(self) -> None:
+        self.assert_event_field_rejected("harness", "vim")
+
+    def test_validate_event_non_string_detail_names_detail_field(self) -> None:
+        self.assert_event_field_rejected("detail", 5)
+
+    def test_validate_event_non_string_model_tier_names_field(self) -> None:
+        self.assert_event_field_rejected("model_tier", 3)
+
+    def test_validate_event_json_non_finite_tokens_name_duration_field(
+        self,
+    ) -> None:
+        for token in ("Infinity", "-Infinity", "NaN"):
+            with self.subTest(token=token):
+                # Arrange
+                schema = self.schema()
+                event = valid_event()
+                event["duration_ms"] = json.loads(token)
+                # Act
+                problems = schema.validate_event(event)
+                # Assert
+                self.assertEqual(
+                    problems,
+                    [f"duration_ms: bad value {event['duration_ms']!r}"],
+                )
+
+    def test_validate_event_non_finite_floats_name_duration_field(
+        self,
+    ) -> None:
+        for value in (float("inf"), float("-inf"), float("nan")):
+            with self.subTest(value=value):
+                self.assert_event_field_rejected("duration_ms", value)
+
+    def test_validate_event_huge_integer_duration_is_valid(self) -> None:
+        # Arrange
+        schema = self.schema()
+        event = valid_event()
+        event["duration_ms"] = 10**400
+        # Act
+        problems = schema.validate_event(event)
+        # Assert
+        self.assertEqual(problems, [])
+
     def test_validate_event_non_dict_reports_not_an_object(self) -> None:
         # Arrange
         schema = self.schema()
@@ -356,24 +409,106 @@ class ValidateClaimTests(FrictionTelemetryTestCase):
         self.assertTrue(any(p.startswith("summary:") for p in problems), problems)
 
 
-class ParseTsTests(FrictionTelemetryTestCase):
-    def test_parse_ts_zulu_and_fraction_and_offset_give_utc_instants(self) -> None:
+    def test_validate_claim_array_is_not_an_object(self) -> None:
         # Arrange
         schema = self.schema()
-        zulu = "2026-12-17T18:00:00Z"
-        fraction = "2026-12-17T18:00:00.123Z"
-        offset = "2026-12-17T19:00:00+01:00"
-        expected_zulu = datetime(2026, 12, 17, 18, 0, 0, tzinfo=timezone.utc)
-        expected_fraction = expected_zulu + timedelta(milliseconds=123)
         # Act
-        parsed_zulu = schema.parse_ts(zulu)
-        parsed_fraction = schema.parse_ts(fraction)
-        parsed_offset = schema.parse_ts(offset)
+        problems = schema.validate_claim([valid_claim()])
         # Assert
-        self.assertEqual(parsed_zulu, expected_zulu)
-        self.assertEqual(parsed_fraction, expected_fraction)
-        self.assertEqual(parsed_offset, expected_zulu)
-        self.assertEqual(parsed_offset.utcoffset(), timedelta(0))
+        self.assertEqual(problems, ["claim is not an object"])
+
+    def test_validate_claim_non_string_suggested_change_names_field(
+        self,
+    ) -> None:
+        # Arrange
+        schema = self.schema()
+        claim = valid_claim()
+        claim["suggested_change"] = 7
+        # Act
+        problems = schema.validate_claim(claim)
+        # Assert
+        self.assertEqual(problems, ["suggested_change: bad value 7"])
+
+    def test_validate_claim_string_and_empty_suggested_change_are_valid(
+        self,
+    ) -> None:
+        for change in ("Drop the gate.", ""):
+            with self.subTest(change=change):
+                # Arrange
+                schema = self.schema()
+                claim = valid_claim()
+                claim["suggested_change"] = change
+                # Act
+                problems = schema.validate_claim(claim)
+                # Assert
+                self.assertEqual(problems, [])
+
+
+class ParseTsTests(FrictionTelemetryTestCase):
+    def test_parse_ts_zulu_gives_utc_instant(self) -> None:
+        # Arrange
+        schema = self.schema()
+        expected = datetime(2026, 12, 17, 18, 0, 0, tzinfo=timezone.utc)
+        # Act
+        parsed = schema.parse_ts("2026-12-17T18:00:00Z")
+        # Assert
+        self.assertEqual(parsed, expected)
+
+    def test_parse_ts_fraction_gives_microsecond_precision(self) -> None:
+        # Arrange
+        schema = self.schema()
+        expected = datetime(
+            2026, 12, 17, 18, 0, 0, 123000, tzinfo=timezone.utc
+        )
+        # Act
+        parsed = schema.parse_ts("2026-12-17T18:00:00.123Z")
+        # Assert
+        self.assertEqual(parsed, expected)
+
+    def test_parse_ts_positive_offset_gives_utc_instant(self) -> None:
+        # Arrange
+        schema = self.schema()
+        expected = datetime(2026, 12, 17, 18, 0, 0, tzinfo=timezone.utc)
+        # Act
+        parsed = schema.parse_ts("2026-12-17T19:00:00+01:00")
+        # Assert
+        self.assertEqual(parsed, expected)
+        self.assertEqual(parsed.utcoffset(), timedelta(0))
+
+    def test_parse_ts_negative_offset_gives_utc_instant(self) -> None:
+        # Arrange
+        schema = self.schema()
+        expected = datetime(2026, 1, 1, 5, 0, 0, tzinfo=timezone.utc)
+        # Act
+        parsed = schema.parse_ts("2026-01-01T00:00:00-05:00")
+        # Assert
+        self.assertEqual(parsed, expected)
+
+    def test_parse_ts_offset_out_of_range_raises_value_error(self) -> None:
+        # Arrange
+        schema = self.schema()
+        # Act and Assert
+        with self.assertRaises(ValueError) as ctx:
+            schema.parse_ts("2026-12-17T18:00:00+24:00")
+        self.assertEqual(
+            str(ctx.exception), "timestamp zone offset out of range"
+        )
+
+    def test_parse_ts_overflow_below_year_one_raises_value_error(self) -> None:
+        # Arrange
+        schema = self.schema()
+        # Act and Assert
+        with self.assertRaises(ValueError):
+            schema.parse_ts("0001-01-01T00:00:00+01:00")
+
+    def test_parse_ts_overflow_above_year_9999_raises_value_error(
+        self,
+    ) -> None:
+        # Arrange
+        schema = self.schema()
+        # Act and Assert
+        with self.assertRaises(ValueError):
+            schema.parse_ts("9999-12-31T23:59:59-01:00")
 
     def test_parse_ts_without_zone_raises_value_error(self) -> None:
         # Arrange
@@ -517,6 +652,46 @@ class ReadJsonlTests(FrictionTelemetryTestCase):
             str(ctx.exception).startswith(f"{path}:2:"), str(ctx.exception)
         )
 
+    def test_read_jsonl_invalid_utf8_raises_input_error_naming_line(
+        self,
+    ) -> None:
+        # Arrange
+        schema = self.schema()
+        path = self.write_bytes("utf8.jsonl", b'{"a":1}\n{"b":"\xff"}\n')
+        # Act and Assert
+        with self.assertRaises(schema.InputError) as ctx:
+            schema.read_jsonl(path, self.accept_all)
+        self.assertEqual(str(ctx.exception), f"{path}:2: not valid UTF-8")
+
+    def test_read_jsonl_error_on_third_line_names_line_three(self) -> None:
+        # Arrange
+        schema = self.schema()
+        path = self.write_bytes("third.jsonl", b'{"a":1}\n{"b":2}\n{"c":\n')
+        # Act and Assert
+        with self.assertRaises(schema.InputError) as ctx:
+            schema.read_jsonl(path, self.accept_all)
+        self.assertEqual(str(ctx.exception), f"{path}:3: malformed JSON")
+
+    def test_read_jsonl_deeply_nested_array_is_malformed_json(self) -> None:
+        # Arrange
+        schema = self.schema()
+        path = self.write_bytes("deep-array.jsonl", b"[" * 100000 + b"\n")
+        # Act and Assert
+        with self.assertRaises(schema.InputError) as ctx:
+            schema.read_jsonl(path, self.accept_all)
+        self.assertEqual(str(ctx.exception), f"{path}:1: malformed JSON")
+
+    def test_read_jsonl_deeply_nested_object_is_malformed_json(self) -> None:
+        # Arrange
+        schema = self.schema()
+        path = self.write_bytes(
+            "deep-object.jsonl", b'{"a":' * 100000 + b"\n"
+        )
+        # Act and Assert
+        with self.assertRaises(schema.InputError) as ctx:
+            schema.read_jsonl(path, self.accept_all)
+        self.assertEqual(str(ctx.exception), f"{path}:1: malformed JSON")
+
     def test_read_jsonl_missing_file_raises_cannot_read_file(self) -> None:
         # Arrange
         schema = self.schema()
@@ -546,6 +721,27 @@ class ReadJsonlTests(FrictionTelemetryTestCase):
         rows = schema.read_jsonl(path, self.accept_all)
         # Assert
         self.assertEqual(rows, [(1, {"a": 1})])
+
+
+class ErrorTextTests(FrictionTelemetryTestCase):
+    def test_error_text_escapes_control_characters(self) -> None:
+        # Arrange
+        schema = self.schema()
+        message = "a\nb\rc\x1bd\x7fe\tf\x00g"
+        # Act
+        text = schema.error_text(message)
+        # Assert
+        self.assertEqual(text, "a\\nb\\rc\\x1bd\\x7fe\\tf\\x00g")
+        for char in text:
+            self.assertTrue(32 <= ord(char) < 127, repr(char))
+
+    def test_error_text_escapes_non_ascii_and_keeps_plain_text(self) -> None:
+        # Arrange
+        schema = self.schema()
+        # Act
+        text = schema.error_text("sp\u00e4ce ok-1")
+        # Assert
+        self.assertEqual(text, "sp\\xe4ce ok-1")
 
 
 if __name__ == "__main__":

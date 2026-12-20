@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import math
 import re
 from collections.abc import Callable
 
@@ -42,6 +43,8 @@ _TS_PATTERN = re.compile(
     r"(?:\.(?P<frac>[0-9]{1,9}))?"
     r"(?P<zone>Z|[+-][0-9]{2}:[0-9]{2})"
 )
+_CONTROL_PATTERN = re.compile(r"[\x00-\x1f\x7f]")
+_CONTROL_NAMES = {"\n": "\\n", "\r": "\\r", "\t": "\\t"}
 
 
 class InputError(Exception):
@@ -81,7 +84,10 @@ def parse_ts(text: object) -> datetime.datetime:
         )
     except ValueError as exc:
         raise ValueError(f"timestamp out of range: {exc}") from None
-    return local.astimezone(datetime.timezone.utc)
+    try:
+        return local.astimezone(datetime.timezone.utc)
+    except OverflowError:
+        raise ValueError("timestamp out of range in UTC") from None
 
 
 def make_event_id(
@@ -120,6 +126,7 @@ def _is_number(value: object) -> bool:
     return (
         isinstance(value, (int, float))
         and not isinstance(value, bool)
+        and (isinstance(value, int) or math.isfinite(value))
         and value >= 0
     )
 
@@ -222,7 +229,7 @@ def read_jsonl(
             continue
         try:
             obj = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):
             raise InputError(f"{path}:{line_no}: malformed JSON") from None
         if not isinstance(obj, dict):
             raise InputError(f"{path}:{line_no}: not a JSON object")
@@ -234,5 +241,13 @@ def read_jsonl(
 
 
 def error_text(message: str) -> str:
-    """Return the message with non-ASCII characters escaped for stderr."""
-    return str(message).encode("ascii", "backslashreplace").decode("ascii")
+    """Return the message with non-ASCII and control characters escaped."""
+    ascii_text = str(message).encode("ascii", "backslashreplace").decode(
+        "ascii"
+    )
+    return _CONTROL_PATTERN.sub(_escape_control, ascii_text)
+
+
+def _escape_control(match: re.Match[str]) -> str:
+    char = match.group(0)
+    return _CONTROL_NAMES.get(char) or f"\\x{ord(char):02x}"

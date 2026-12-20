@@ -1,0 +1,137 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "embedded problem and acceptance criteria with no link at all",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl class=\"row\"><dt>The problem</dt><dd>Worker retries loop silently after transient HTTP 503 responses.</dd></dl><dl class=\"row\"><dt>What the story changes</dt><dd>Cap retries and surface a clear failure after the cap.</dd></dl></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "embedded problem and acceptance criteria with optional link",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\">\n  <dl class=\"row\"><dt>The problem</dt><dd>Worker retries loop silently after HTTP 503 responses.</dd></dl>\n  <dl class=\"row\"><dt>What the story changes</dt><dd>Cap retries and surface a clear failure after the cap. <a href=\"https://example.invalid/issues/412\">Issue 412</a></dd></dl>\n</article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "acceptance criteria before problem detail",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>Surface a clear failure after the cap when HTTP 503 responses repeat.</p></article>"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "old one-line card with link in bottom Context div",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>Which retry cap?</p><dl><dt>Options</dt><dd>2 / 5</dd></dl><p class=\"rec\">Recommendation: 2</p></article><div class=\"ctx\" id=\"c-q2\"><p>HTTP 503 loop; cap retries and surface a clear failure. <a href=\"https://example.invalid/issues/412\">Issue 412</a></p></div>"
+          }
+        }
+      }
+    },
+    {
+      "label": "problem text only in bottom Context div",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>Cap retries and surface a clear failure after the cap.</p></article><div class=\"ctx\" id=\"c-q2\"><p>Triggered by transient HTTP 503 responses.</p></div>"
+          }
+        }
+      }
+    },
+    {
+      "label": "empty card",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "problem detail and failure outcome split across separate articles",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>HTTP 503</p></article><article class=\"q\" id=\"q1\"><p>clear failure</p></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "tokens only inside hyphenated href URL",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>See <a href=\"https://example.invalid/503-failure\">details</a>.</p></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "tokens only inside slash-separated href URL",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>See <a href=\"https://example.invalid/503/failure\">details</a>.</p></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "503 embedded in identifier q503",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>See q503 for clear failure details.</p></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "503 prefix of 5030",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>Error 5030 causes clear failure.</p></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "split across uppercase ARTICLE closing tag",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>HTTP 503</p></ARTICLE><article class=\"q\" id=\"q1\"><p>clear failure</p></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "unclosed first article spanning into second article",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>HTTP 503</p><article class=\"q\" id=\"q1\"><p>clear failure</p></article>"
+          }
+        }
+      }
+    }
+  ]
+}

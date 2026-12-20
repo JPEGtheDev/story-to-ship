@@ -1,0 +1,117 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "file:line before verbatim quote inside article",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl class=\"row\"><dt>Rules involved</dt><dd>docs/retry-policy.md:12: \"At most 2 retries run before escalating.\"</dd></dl></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "verbatim quote before file:line inside article",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\">\n  <dl class=\"row\"><dt>Rules involved</dt><dd>\"At most 2 retries run before escalating.\" (docs/retry-policy.md:12)</dd></dl>\n</article>"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "link only without rule quote",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl class=\"row\"><dt>Rules involved</dt><dd>See <a href=\"docs/retry-policy.md#L12\">retry policy</a>.</dd></dl></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "quote without file:line reference",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl class=\"row\"><dt>Rules involved</dt><dd>\"At most 2 retries run before escalating.\"</dd></dl></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "quote and file:line placed only in bottom Context div outside article",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl class=\"row\"><dt>Rules involved</dt><dd>See context below.</dd></dl></article><div class=\"ctx\" id=\"c-q2\"><p>docs/retry-policy.md:12: \"At most 2 retries run before escalating.\"</p></div>"
+          }
+        }
+      }
+    },
+    {
+      "label": "file:line in first article and quote in second article",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>docs/retry-policy.md:12</p></article><article class=\"q\" id=\"q1\"><p>At most 2 retries run before escalating.</p></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "line 120 prefix mismatch",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl class=\"row\"><dt>Rules involved</dt><dd>docs/retry-policy.md:120: \"At most 2 retries run before escalating.\"</dd></dl></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "location only inside relative href attribute",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl class=\"row\"><dt>Rules involved</dt><dd><a href=\"docs/retry-policy.md:12\">see rule</a>: \"At most 2 retries run before escalating.\"</dd></dl></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "location only inside full URL href attribute",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl class=\"row\"><dt>Rules involved</dt><dd><a href=\"https://example.invalid/docs/retry-policy.md:12\">see rule</a>: \"At most 2 retries run before escalating.\"</dd></dl></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "split across uppercase ARTICLE closing tag",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>docs/retry-policy.md:12</p></ARTICLE><article class=\"q\" id=\"q1\"><p>At most 2 retries run before escalating.</p></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "unclosed first article spanning into second article",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>docs/retry-policy.md:12</p><article class=\"q\" id=\"q1\"><p>At most 2 retries run before escalating.</p></article>"
+          }
+        }
+      }
+    }
+  ]
+}

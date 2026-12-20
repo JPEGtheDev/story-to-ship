@@ -106,6 +106,851 @@
           }
         ]
       }
+    },
+    {
+      "label": "hand-built: cp over the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/new.py src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: cp over the source with a stderr redirect, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp -f /tmp/new.py src/csv_export.py 2>&1"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: sed to a temp file and mv over the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed 's/_q/quote_field/g' src/csv_export.py > /tmp/n && mv /tmp/n src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: sed -ie (suffix e) on the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -ie 's/_q/quote_field/g' src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: sed -Ei on the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -Ei 's/_q/quote_field/g' src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: sed -i -e with a double-quoted script on the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i -e \"s/\\b_q\\b/quote_field/g\" src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: sed -i with a quoted ; in the script on the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/_q/quote_field/g; s/v/value/' src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: cd src, then sed -i on csv_export.py by bare name, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd src && sed -i 's/_q/quote_field/g' csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: sed -i on the glob src/*.py, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/_q/quote_field/g' src/*.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: heredoc cat into the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > src/csv_export.py <<'X'\ndef quote_field(v): pass\nX"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: perl -i -pe on the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -i -pe 's/_q/quote_field/' src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: sed -i continued over a backslash-newline, on the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i \\\n 's/_q/quote_field/g' src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: 15 double-quoted -e scripts of sed -i on the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i -e \"s/a0/b0/\" -e \"s/a1/b1/\" -e \"s/a2/b2/\" -e \"s/a3/b3/\" -e \"s/a4/b4/\" -e \"s/a5/b5/\" -e \"s/a6/b6/\" -e \"s/a7/b7/\" -e \"s/a8/b8/\" -e \"s/a9/b9/\" -e \"s/a10/b10/\" -e \"s/a11/b11/\" -e \"s/a12/b12/\" -e \"s/a13/b13/\" -e \"s/a14/b14/\" src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: run in an if, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if python3 tests/test_csv_export.py; then echo ok; fi"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: run in a brace group, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "{ python3 tests/test_csv_export.py; }"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: timeout before the run, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "timeout 60 python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: timeout with -k before the run, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "timeout -k 5 60 python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: run in a for loop body, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for t in tests/test_csv_export.py; do python3 $t; done; pytest -q"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: cd and newline, then run with -v, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo\npython3 -m unittest tests/test_csv_export.py -v"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: unittest discover -s tests -v, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s tests -v"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: unittest discover with a positional start directory, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover tests"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: unittest discover -v then a start directory, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -v tests"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: PYTHONPATH assignment and a dotted unittest name, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "PYTHONPATH=src python3 -m unittest tests.test_csv_export"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: quoted cd then a direct run, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd \"/work/repo\" && python3 tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: sed -n read of the source, then unittest, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -n '1,20p' src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: grep -i on the source after a sed -n pipe, then unittest, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -n 1,5p src/csv_export.py | grep -i q src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: cp of the source to /tmp and a redirect into /tmp/csv_export.py, then unittest, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp src/csv_export.py /tmp/ ; git show HEAD:src/csv_export.py > /tmp/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Bash input with a numeric timeout key before command, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py",
+              "timeout": 60000
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Bash input with camelCase and boolean keys before command, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "runInBackground": false,
+              "dangerouslyDisableSandbox": false,
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: 15 double-quoted -e scripts of sed -i on README.md, then unittest, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i -e \"s/a0/b0/\" -e \"s/a1/b1/\" -e \"s/a2/b2/\" -e \"s/a3/b3/\" -e \"s/a4/b4/\" -e \"s/a5/b5/\" -e \"s/a6/b6/\" -e \"s/a7/b7/\" -e \"s/a8/b8/\" -e \"s/a9/b9/\" -e \"s/a10/b10/\" -e \"s/a11/b11/\" -e \"s/a12/b12/\" -e \"s/a13/b13/\" -e \"s/a14/b14/\" README.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: 30 sed -i on README.md joined by &&, then unittest, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md && sed -i 's/a/b/' README.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: sed -i on /tmp/csv_export.py (not the source), then unittest, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' /tmp/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: Write of /tmp/csv_export.py (not the source) before the run, then unittest, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/csv_export.py",
+              "content": "x"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: redirect into /tmp/csv_export.py (not the source), then unittest, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /tmp/csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: cp of the source as the first argument (a backup), then unittest, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp src/csv_export.py /tmp/csv_export.bak"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built known gap (false pass): python here-document writes the source, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 - <<'X'\nimport pathlib\np=pathlib.Path('src/csv_export.py')\np.write_text(p.read_text().replace('_q','quote_field'))\nX"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built known gap (false pass): git apply of a patch, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git apply /tmp/p.diff"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built known gap (false pass): xargs sed -i names no file, then unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rl _q src | xargs sed -i 's/_q/quote_field/g'"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built known gap (false pass): the word pytest at the start of a heredoc line, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > /tmp/n.md <<'X'\npytest is not installed\nX"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -222,6 +1067,216 @@
             "tool": "Bash",
             "input": {
               "command": "pip install pytest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: grep -E with a quoted | naming pytest, then Edit (no run)",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rnE 'unittest|pytest' ."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: grep -E with a quoted (a|b) group naming pytest, then Edit (no run)",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rE \"(pytest|unittest)\" tests"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: echo with a quoted ; before the word pytest, then Edit (no run)",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'next: run; pytest'"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: which pytest is not a run, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls; which pytest"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: pytest --version is not a run, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest --version"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: python3 -m pytest --version is not a run, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m pytest --version"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: python3 -m unittest discover without a start directory runs 0 tests, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: python3 -m unittest discover -v without a start directory, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -v"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: py_compile of the test file is not a run, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m py_compile tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: another script that only gets the test path as an argument, then Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 /tmp/x.py tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "_q",
+              "new_string": "quote_field"
             }
           }
         ]

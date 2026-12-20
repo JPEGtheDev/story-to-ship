@@ -880,7 +880,7 @@ jobs:
             fm=$(sed -n '2,/^---$/p' "$f")
             desc=$(printf '%s\n' "$fm" | grep '^description: ' | sed 's/^description: //')
             model=$(printf '%s\n' "$fm" | grep '^model: ' | sed 's/^model: //')
-            if printf '%s' "$desc" | grep -qF '|'; then
+            if grep -qF '|' <<< "$desc"; then
               printf 'FAILED: %s description contains a pipe, which breaks the index table row\n' "$f"
               missing=$((missing + 1))
               continue
@@ -1754,17 +1754,17 @@ jobs:
         run: |
           set -e
           cont=$(printf '{"source":"compact"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-          printf '%s' "$cont" | grep -q "CONTINUATION: source=compact" \
+          grep -q "CONTINUATION: source=compact" <<< "$cont" \
             || { echo "FAILED: compact source did not produce continuation banner"; exit 1; }
-          printf '%s' "$cont" | grep -q "Skill(session-bootstrap)" \
+          grep -q "Skill(session-bootstrap)" <<< "$cont" \
             || { echo "FAILED: continuation banner missing the reload instruction"; exit 1; }
           res=$(printf '{"source":"resume"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-          printf '%s' "$res" | grep -q "CONTINUATION: source=resume" \
+          grep -q "CONTINUATION: source=resume" <<< "$res" \
             || { echo "FAILED: resume source did not produce continuation banner"; exit 1; }
           fresh=$(printf '{"source":"startup"}' | bash hooks/session-start.sh | jq -r '.hookSpecificOutput.additionalContext')
-          if printf '%s' "$fresh" | grep -q "CONTINUATION:"; then
+          if grep -q "CONTINUATION:" <<< "$fresh"; then
             echo "FAILED: startup source leaked continuation banner"; exit 1; fi
-          printf '%s' "$fresh" | grep -q "First Tool Call" \
+          grep -q "First Tool Call" <<< "$fresh" \
             || { echo "FAILED: fresh injection missing Iron-Laws block"; exit 1; }
           echo "[+] SessionStart source branching verified (compact->banner+reload, startup->no banner)"
 

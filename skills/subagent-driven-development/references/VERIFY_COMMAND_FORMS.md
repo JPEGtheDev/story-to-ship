@@ -16,4 +16,4 @@ The forms of verification command that cannot fail, and which of them a script c
 - A number in a prompt that was not measured: measure it with `wc` or the named command and paste the output before writing it.
 - Re-running a long command to fix a grep: dump its output to a file once and grep the file.
 - Reading a lint gate's output as a list of falsehoods: lint output is a list of rule violations; adjudicate each by class.
-- A fixed-string grep on a phrase that wraps across lines: see the Red Flags row "The check is a one-line grep" in `../SKILL.md`.
+- A fixed-string grep on a phrase that wraps across lines: see the Rationalization row "The check is a one-line grep" in `SDD_RATIONALE.md`.

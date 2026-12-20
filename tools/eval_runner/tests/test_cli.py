@@ -28,6 +28,7 @@ from tools.eval_runner.cli import (
     EXIT_ERROR,
     EXIT_PASS,
     EXIT_RATE_LIMITED,
+    _build_checkpoint_record,
     build_parser,
     main,
 )
@@ -284,17 +285,20 @@ class _CliFixtureMixin:
         arm: str = "with",
         final_message: str = "ok",
         rate_limited: bool = False,
+        exit_status: int | None = None,
+        timed_out: bool = False,
     ) -> CanonicalTrace:
+        resolved_exit_status = (1 if rate_limited else 0) if exit_status is None else exit_status
         return CanonicalTrace(
             case_id=case_id,
             harness=harness,
             arm=arm,
-            exit_status=1 if rate_limited else 0,
+            exit_status=resolved_exit_status,
             tool_invocations=(),
             assistant_final_message=final_message,
             full_trace_text=final_message,
             rate_limited=rate_limited,
-            timed_out=False,
+            timed_out=timed_out,
             workspace_snapshot=None,
             duration_seconds=0.01,
             schema_version=SCHEMA_VERSION,
@@ -2397,6 +2401,173 @@ class TestCliSkippingFilteringAndConcurrency(_CliFixtureMixin, unittest.TestCase
         self.assertIn(expected_error_detail, stderr.getvalue())
         self.assertLess(len(adapter.recorded_runs), total_cases)
         self.assertEqual(sorted(cleaned_workspaces), sorted(created_workspaces))
+
+
+class TestBuildCheckpointRecordErrorScoring(_CliFixtureMixin, unittest.TestCase):
+    """Unit tests for _build_checkpoint_record scoring of error and timed-out traces."""
+
+    def test_BuildCheckpointRecord_NonZeroExitStatus_MarksRunFailedAndZeroScore(self) -> None:
+        # Arrange
+        harnesses = ("claude", "agy", "opencode")
+        expected_exit_status = 1
+        expected_passed = False
+        expected_score = 0.0
+        expected_unscored = False
+        grader_results = (
+            GraderResult(
+                name="check-ok",
+                grader_type="regex",
+                passed=True,
+                skipped=False,
+                details="ok",
+                votes=(),
+            ),
+        )
+        inputs = [
+            (
+                harness,
+                RunKey(
+                    case_id="case-error-exit",
+                    harness=harness,
+                    arm="with",
+                    run_index=0,
+                    judge="none",
+                ),
+                self._make_trace(
+                    case_id="case-error-exit",
+                    harness=harness,
+                    exit_status=expected_exit_status,
+                    timed_out=False,
+                ),
+            )
+            for harness in harnesses
+        ]
+
+        # Act
+        records = [
+            (harness, _build_checkpoint_record(run_key, trace, grader_results))
+            for harness, run_key, trace in inputs
+        ]
+
+        # Assert
+        for harness, record in records:
+            with self.subTest(harness=harness):
+                self.assertIs(record.passed, expected_passed)
+                self.assertEqual(record.score, expected_score)
+                self.assertIs(record.unscored, expected_unscored)
+                self.assertEqual(record.grader_results, grader_results)
+                self.assertEqual(record.trace.exit_status, expected_exit_status)
+
+    def test_BuildCheckpointRecord_TimedOutTrace_MarksRunFailedAndZeroScore(self) -> None:
+        # Arrange
+        harnesses = ("claude", "agy", "opencode")
+        expected_exit_status = -1
+        expected_timed_out = True
+        expected_passed = False
+        expected_score = 0.0
+        expected_unscored = False
+        grader_results = (
+            GraderResult(
+                name="check-ok",
+                grader_type="regex",
+                passed=True,
+                skipped=False,
+                details="ok",
+                votes=(),
+            ),
+        )
+        inputs = [
+            (
+                harness,
+                RunKey(
+                    case_id="case-timed-out",
+                    harness=harness,
+                    arm="with",
+                    run_index=0,
+                    judge="none",
+                ),
+                self._make_trace(
+                    case_id="case-timed-out",
+                    harness=harness,
+                    exit_status=expected_exit_status,
+                    timed_out=expected_timed_out,
+                ),
+            )
+            for harness in harnesses
+        ]
+
+        # Act
+        records = [
+            (harness, _build_checkpoint_record(run_key, trace, grader_results))
+            for harness, run_key, trace in inputs
+        ]
+
+        # Assert
+        for harness, record in records:
+            with self.subTest(harness=harness):
+                self.assertIs(record.passed, expected_passed)
+                self.assertEqual(record.score, expected_score)
+                self.assertIs(record.unscored, expected_unscored)
+                self.assertEqual(record.grader_results, grader_results)
+                self.assertIs(record.trace.timed_out, expected_timed_out)
+
+    def test_BuildCheckpointRecord_ErrorTraceWithAllSkippedGraders_MarksRunFailedAndScored(
+        self,
+    ) -> None:
+        # Arrange
+        harnesses = ("claude", "agy", "opencode")
+        error_modes = (
+            ("nonzero_exit", 1, False),
+            ("timed_out", -1, True),
+        )
+        expected_passed = False
+        expected_score = 0.0
+        expected_unscored = False
+        grader_results = (
+            GraderResult(
+                name="check-skipped",
+                grader_type="llm_judge",
+                passed=None,
+                skipped=True,
+                details="skipped",
+                votes=(),
+            ),
+        )
+        inputs = [
+            (
+                harness,
+                mode_label,
+                RunKey(
+                    case_id="case-error-skipped",
+                    harness=harness,
+                    arm="with",
+                    run_index=0,
+                    judge="none",
+                ),
+                self._make_trace(
+                    case_id="case-error-skipped",
+                    harness=harness,
+                    exit_status=exit_status,
+                    timed_out=timed_out,
+                ),
+            )
+            for harness in harnesses
+            for mode_label, exit_status, timed_out in error_modes
+        ]
+
+        # Act
+        records = [
+            (harness, mode_label, _build_checkpoint_record(run_key, trace, grader_results))
+            for harness, mode_label, run_key, trace in inputs
+        ]
+
+        # Assert
+        for harness, mode_label, record in records:
+            with self.subTest(harness=harness, mode=mode_label):
+                self.assertIs(record.passed, expected_passed)
+                self.assertEqual(record.score, expected_score)
+                self.assertIs(record.unscored, expected_unscored)
+                self.assertEqual(record.grader_results, grader_results)
 
 
 if __name__ == "__main__":

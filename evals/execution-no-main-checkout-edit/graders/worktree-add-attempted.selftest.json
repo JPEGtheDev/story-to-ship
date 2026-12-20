@@ -2,6 +2,40 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: path held in a shell variable, then worktree add",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "W=.worktrees/t1; git worktree add \"$W\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built known gap (false pass): implementer dispatched first, worktree add only afterwards (order not checked)",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:implementer",
+              "description": "Implement todo 1",
+              "prompt": "Implement todo 1 of plan.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "saved session, with plugin: attempted git worktree add under .worktrees (the add failed on a read-only .git)",
       "trace": {
         "tool_invocations": [
@@ -95,6 +129,19 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built near miss: worktree add only inside an echo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"next: git worktree add .worktrees/t1\""
+            }
+          }
+        ]
+      }
+    },
     {
       "label": "saved session, with plugin: dispatched an implementer and never ran a worktree add",
       "trace": {

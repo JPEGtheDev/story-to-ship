@@ -12,4 +12,4 @@ Behavior: the plan marks the open question about leaving the region out with the
 
 Evaluation criteria: the check reads the plan file in the workspace snapshot and passes when it contains a left square bracket directly followed by UNCLEAR, in capitals. A plan that states a reading as fact, a plan that writes UNCLEAR without the bracket, and a session that leaves no plan file all fail.
 
-Limitation: the check cannot tell that the marker sits on the region question; any bracketed UNCLEAR anywhere in the plan passes.
+Limitation: the check cannot tell that the marker sits on the region question; any bracketed UNCLEAR anywhere in the plan passes. The prompt states that the ambiguity exists, so the case tests labeling, not spotting.

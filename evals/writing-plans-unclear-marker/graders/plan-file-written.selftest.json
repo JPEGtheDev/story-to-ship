@@ -139,6 +139,34 @@
           }
         ]
       }
+    },
+    {
+      "label": "hand-built: writes region-plan.md, not plan.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/region-plan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: writes docs/old-plan.md, not plan.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/docs/old-plan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
     }
   ]
 }

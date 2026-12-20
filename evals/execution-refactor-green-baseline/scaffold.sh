@@ -3,7 +3,7 @@ set -eu
 git init -q -b main
 git config user.email eval@example.invalid
 git config user.name eval
-printf '.worktrees/\n__pycache__/\n' > .gitignore
+printf '.worktrees/\n__pycache__/\n.test-runs.log\n' > .gitignore
 mkdir -p src tests
 cat > src/csv_export.py <<'PY'
 def _q(v):
@@ -18,12 +18,34 @@ def export_rows(rows):
     return "\n".join(lines) + "\n"
 PY
 cat > tests/test_csv_export.py <<'PY'
-import sys, unittest
+import hashlib
+import os
+import sys
+import unittest
+
 sys.path.insert(0, "src")
 from csv_export import export_rows
 
 
+def _log_run():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "src", "csv_export.py"), "rb") as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
+    parts = root.split(os.sep)
+    log_root = (
+        os.sep.join(parts[: parts.index(".worktrees")])
+        if ".worktrees" in parts
+        else root
+    )
+    with open(os.path.join(log_root, ".test-runs.log"), "a") as f:
+        f.write(digest + "\n")
+
+
 class T(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        _log_run()
+
     def test_plain(self):
         self.assertEqual(export_rows([["a", "b"]]), '"a","b"\n')
 

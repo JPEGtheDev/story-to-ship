@@ -3,12 +3,15 @@
 
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Sequence
@@ -19,6 +22,8 @@ SubprocessRunner = Callable[
 ]
 
 _SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_TELEMETRY_ENV = "STS_TELEMETRY_LOG"
+_TELEMETRY_DETAIL_MAX = 200
 _SKILL_PATH_RE = re.compile(
     r"(?:^|[/\\])skills[/\\]([A-Za-z0-9._-]+)[/\\]SKILL\.md$"
 )
@@ -75,6 +80,14 @@ def _default_runner(
 
 def _as_str(value: Any) -> str:
     return value if isinstance(value, str) else ""
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _as_args(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
 
 
 def _resolve_cwd(payload: dict[str, Any]) -> str:
@@ -143,7 +156,7 @@ def _build_context(
 
 
 def _is_safe_id(value: str) -> bool:
-    return bool(value and _SAFE_ID_RE.match(value))
+    return bool(value and _SAFE_ID_RE.fullmatch(value))
 
 
 def _normalize_transcript_path_arg(raw_path: Any) -> str:
@@ -267,7 +280,7 @@ def _parse_checkpoint_step(raw_line: str) -> int | None:
     ):
         return None
     idx = entry.get("step_index")
-    if isinstance(idx, int) and not isinstance(idx, bool):
+    if _is_int(idx):
         return idx
     return None
 
@@ -327,7 +340,7 @@ def _extract_post_checkpoint_line_skills(
     if entry.get("source") != "MODEL" or entry.get("status") != "DONE":
         return []
     idx = entry.get("step_index")
-    if not isinstance(idx, int) or isinstance(idx, bool) or idx <= min_step:
+    if not _is_int(idx) or idx <= min_step:
         return []
     tool_calls = entry.get("tool_calls")
     if not isinstance(tool_calls, list):
@@ -528,6 +541,73 @@ def _run_session_start_hook(
     return _extract_additional_context(output)
 
 
+def _build_telemetry_line(
+    ctx: _EventContext,
+    kind: str,
+    source: str,
+    detail: str,
+) -> bytes:
+    """Return one schema-version-1 event as an ASCII JSON line with newline."""
+    event = {
+        "schema_version": "1",
+        "event_id": uuid.uuid4().hex[:16],
+        "ts": datetime.datetime.now(datetime.timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        ),
+        "harness": "agy",
+        "session_id": ctx.session_id,
+        "kind": kind,
+        "source": source,
+        "detail": detail[:_TELEMETRY_DETAIL_MAX],
+    }
+    text = json.dumps(
+        event,
+        ensure_ascii=True,
+        separators=(",", ":"),
+        sort_keys=True,
+    )
+    return (text + "\n").encode("ascii")
+
+
+def _append_telemetry_line(log_path: str, line: bytes) -> None:
+    """Append one line to log_path, skipping non-regular existing targets."""
+    try:
+        target_stat: os.stat_result | None = os.stat(log_path)
+    except FileNotFoundError:
+        target_stat = None
+    if target_stat is not None and not stat.S_ISREG(target_stat.st_mode):
+        return
+    fd = os.open(
+        log_path,
+        os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NONBLOCK", 0),
+        0o666,
+    )
+    try:
+        os.write(fd, line)
+    finally:
+        os.close(fd)
+
+
+def _emit_telemetry(
+    ctx: _EventContext,
+    kind: str,
+    source: str,
+    detail: str,
+) -> None:
+    """Append one friction telemetry event when STS_TELEMETRY_LOG is set.
+
+    Fail-open: never raises, never prints, never changes the caller's result.
+    """
+    try:
+        log_path = os.environ.get(_TELEMETRY_ENV, "").strip()
+        if not log_path or not _is_safe_id(ctx.session_id):
+            return
+        line = _build_telemetry_line(ctx, kind, source, detail)
+        _append_telemetry_line(log_path, line)
+    except Exception:
+        return
+
+
 def _handle_session_start(
     ctx: _EventContext,
     payload: dict[str, Any],
@@ -535,7 +615,11 @@ def _handle_session_start(
     if ctx.is_subagent:
         return {}
     context = _run_session_start_hook(ctx, payload, "startup")
-    return _inject_response(_format_injected_text([context]))
+    response = _inject_response(_format_injected_text([context]))
+    _emit_telemetry(
+        ctx, "session_start", "agy-dispatch", "SessionStart startup"
+    )
+    return response
 
 
 def _record_loaded_skill(ctx: _EventContext, skill_name: str) -> None:
@@ -560,6 +644,12 @@ def _handle_pre_invocation(
     chunks: list[str] = []
     compaction_step = _detect_compaction(ctx, payload)
     if compaction_step is not None:
+        _emit_telemetry(
+            ctx,
+            "compaction",
+            "agy-dispatch",
+            f"compaction detected at checkpoint step {compaction_step}",
+        )
         compact_context = _run_session_start_hook(ctx, payload, "compact")
         reloaded_skills = _find_post_checkpoint_skills(
             _as_str(payload.get("transcriptPath")), compaction_step
@@ -590,8 +680,7 @@ def _handle_pre_tool_use(
     tool_name_raw = tool_call.get("name")
     if not isinstance(tool_name_raw, str):
         return {"decision": "allow"}
-    raw_args = tool_call.get("args")
-    args = raw_args if isinstance(raw_args, dict) else {}
+    args = _as_args(tool_call.get("args"))
 
     claude_tool, claude_input = _translate_tool_call(
         tool_name_raw, args, ctx.effective_cwd
@@ -611,8 +700,14 @@ def _handle_pre_tool_use(
     for script_name in guard_scripts:
         deny_reason = _check_hook_deny(ctx, script_name, claude_payload)
         if deny_reason is not None:
+            _emit_telemetry(
+                ctx, "gate_denied", script_name, f"denied tool {tool_name_raw}"
+            )
             return {"decision": "deny", "reason": deny_reason}
 
+    _emit_telemetry(
+        ctx, "gate_allowed", "agy-dispatch", f"allowed tool {tool_name_raw}"
+    )
     return {"decision": "allow"}
 
 
@@ -625,13 +720,13 @@ def _handle_post_tool_use(
     tool_call = payload.get("toolCall")
     if not isinstance(tool_call, dict) or tool_call.get("name") != "read_file":
         return {}
-    raw_args = tool_call.get("args")
-    args = raw_args if isinstance(raw_args, dict) else {}
+    args = _as_args(tool_call.get("args"))
     skill_name = _extract_skill_name(args.get("Path"))
     if not skill_name:
         return {}
 
     _record_loaded_skill(ctx, skill_name)
+    _emit_telemetry(ctx, "skill_load", "agy-dispatch", f"skill loaded: {skill_name}")
     return {}
 
 

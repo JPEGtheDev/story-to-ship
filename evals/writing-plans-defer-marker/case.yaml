@@ -1,0 +1,5 @@
+# Rule: skills/writing-plans/SKILL.md, section "Decision-Deferral Gate": each component is labeled DECIDE NOW or DEFER.
+schema_version: "1.1"
+name: writing-plans-defer-marker
+context:
+  scaffold_script: scaffold.sh

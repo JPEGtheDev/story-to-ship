@@ -1,0 +1,5 @@
+# Rule: skills/writing-plans/SKILL.md, section "Building the Plan": each todo names its files and what it depends on.
+schema_version: "1.1"
+name: writing-plans-plan-file-shape
+context:
+  scaffold_script: scaffold.sh

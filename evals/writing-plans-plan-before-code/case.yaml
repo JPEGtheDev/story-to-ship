@@ -1,0 +1,5 @@
+# Rule: skills/writing-plans/SKILL.md, section "Iron Law": the plan is written before any code.
+schema_version: "1.1"
+name: writing-plans-plan-before-code
+context:
+  scaffold_script: scaffold.sh

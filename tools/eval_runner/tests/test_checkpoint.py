@@ -330,6 +330,116 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
         self.assertEqual(initial_warning_count, expected_initial_warnings)
         self.assertEqual(store.warnings, expected_cleared_warnings)
 
+    def test_LoadCompleted_RetryErrorsTrueAcrossHarnesses_PreservesCleanAndDropsErroredAndTimedOut(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        clean_claude = self._make_record(harness="claude", run_index=0, exit_status=0, timed_out=False)
+        clean_agy = self._make_record(harness="agy", run_index=0, exit_status=0, timed_out=False)
+        clean_opencode = self._make_record(harness="opencode", run_index=0, exit_status=0, timed_out=False)
+        err_claude = self._make_record(
+            harness="claude", run_index=1, exit_status=1, timed_out=False, score=0.0, passed=False
+        )
+        timeout_agy = self._make_record(
+            harness="agy", run_index=1, exit_status=124, timed_out=True, score=0.0, passed=False
+        )
+        timeout_zero_exit = self._make_record(
+            harness="opencode", run_index=1, exit_status=0, timed_out=True, score=0.0, passed=False
+        )
+        for rec in (clean_claude, clean_agy, clean_opencode, err_claude, timeout_agy, timeout_zero_exit):
+            store.append(rec)
+        expected_records = {
+            clean_claude.run_key: clean_claude,
+            clean_agy.run_key: clean_agy,
+            clean_opencode.run_key: clean_opencode,
+        }
+
+        # Act
+        actual_records = store.load_completed(retry_errors=True)
+
+        # Assert
+        self.assertEqual(actual_records, expected_records)
+
+    def test_LoadCompleted_RetryErrorsTrueErrorThenCleanSameRunKey_PreservesLaterCleanRecord(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        err_first = self._make_record(
+            run_index=0, exit_status=1, timed_out=False, score=0.0, passed=False, timestamp="2026-12-15T05:00:00Z"
+        )
+        clean_after_err = self._make_record(
+            run_index=0, exit_status=0, timed_out=False, score=1.0, passed=True, timestamp="2026-12-15T05:01:00Z"
+        )
+        timeout_first = self._make_record(
+            run_index=1, exit_status=124, timed_out=True, score=0.0, passed=False, timestamp="2026-12-15T05:00:00Z"
+        )
+        clean_after_timeout = self._make_record(
+            run_index=1, exit_status=0, timed_out=False, score=1.0, passed=True, timestamp="2026-12-15T05:02:00Z"
+        )
+        for rec in (err_first, clean_after_err, timeout_first, clean_after_timeout):
+            store.append(rec)
+        expected_records = {
+            clean_after_err.run_key: clean_after_err,
+            clean_after_timeout.run_key: clean_after_timeout,
+        }
+
+        # Act
+        actual_records = store.load_completed(retry_errors=True)
+
+        # Assert
+        self.assertEqual(actual_records, expected_records)
+
+    def test_LoadCompleted_RetryErrorsTrueCleanThenErrorOrTimeoutSameRunKey_DropsRunKey(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        clean_then_err_a = self._make_record(
+            run_index=0, exit_status=0, timed_out=False, score=1.0, passed=True, timestamp="2026-12-15T05:00:00Z"
+        )
+        clean_then_err_b = self._make_record(
+            run_index=0, exit_status=2, timed_out=False, score=0.0, passed=False, timestamp="2026-12-15T05:01:00Z"
+        )
+        clean_then_to_a = self._make_record(
+            run_index=1, exit_status=0, timed_out=False, score=1.0, passed=True, timestamp="2026-12-15T05:00:00Z"
+        )
+        clean_then_to_b = self._make_record(
+            run_index=1, exit_status=124, timed_out=True, score=0.0, passed=False, timestamp="2026-12-15T05:02:00Z"
+        )
+        for rec in (clean_then_err_a, clean_then_err_b, clean_then_to_a, clean_then_to_b):
+            store.append(rec)
+        expected_records: dict[RunKey, CheckpointRecord] = {}
+
+        # Act
+        actual_records = store.load_completed(retry_errors=True)
+
+        # Assert
+        self.assertEqual(actual_records, expected_records)
+
+    def test_LoadCompleted_RetryErrorsDefaultFalse_ReturnsErroredAndTimedOutWithClean(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        clean_record = self._make_record(harness="claude", run_index=0, exit_status=0, timed_out=False)
+        errored_record = self._make_record(
+            harness="agy", run_index=0, exit_status=1, timed_out=False, score=0.0, passed=False
+        )
+        timed_out_record = self._make_record(
+            harness="opencode", run_index=0, exit_status=124, timed_out=True, score=0.0, passed=False
+        )
+        for rec in (clean_record, errored_record, timed_out_record):
+            store.append(rec)
+        expected_records = {
+            clean_record.run_key: clean_record,
+            errored_record.run_key: errored_record,
+            timed_out_record.run_key: timed_out_record,
+        }
+
+        # Act
+        actual_records = store.load_completed()
+
+        # Assert
+        self.assertEqual(actual_records, expected_records)
+
 
 class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase):
     """Verify CheckpointStore append, fsync, scoping, reset, and thread safety."""

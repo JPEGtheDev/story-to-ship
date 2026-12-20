@@ -8,7 +8,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .contracts import SCHEMA_VERSION, AggregateReport, CheckpointRecord, utc_timestamp_now
+from .contracts import (
+    SCHEMA_VERSION,
+    AggregateReport,
+    CheckpointRecord,
+    is_trace_error,
+    utc_timestamp_now,
+)
 
 REPORT_FILENAME = "aggregate-report.json"
 
@@ -18,6 +24,8 @@ _HARNESS_SUMMARY_HEADERS = (
     "Runs",
     "Scored",
     "Unscored",
+    "Errored",
+    "Timed Out",
     "Pass Rate",
     "Mean Score",
     "Delta",
@@ -26,7 +34,21 @@ _HARNESS_SUMMARY_HEADERS = (
 
 def _is_unscored(record: CheckpointRecord) -> bool:
     """Return True when a checkpoint record has no scored grader results."""
+    if is_trace_error(record.trace):
+        return False
     return bool(record.unscored or record.score is None)
+
+
+def _effective_passed(record: CheckpointRecord) -> bool:
+    """Return True only when a record passed and its trace did not error."""
+    return not is_trace_error(record.trace) and record.passed is True
+
+
+def _effective_score(record: CheckpointRecord) -> float:
+    """Return 0.0 when a trace errored or score is missing, else the numeric score."""
+    if is_trace_error(record.trace) or record.score is None:
+        return 0.0
+    return float(record.score)
 
 
 def _count_skipped_graders(group_records: Sequence[CheckpointRecord]) -> dict[str, int]:
@@ -48,11 +70,12 @@ def _aggregate_group(group_records: Sequence[CheckpointRecord]) -> dict[str, Any
     runs = len(group_records)
     scored = [record for record in group_records if not _is_unscored(record)]
     scored_runs = len(scored)
-    passed_runs = sum(1 for record in scored if record.passed is True)
+    errored_runs = sum(1 for record in group_records if is_trace_error(record.trace))
+    timed_out_runs = sum(1 for record in group_records if record.trace.timed_out)
+    passed_runs = sum(1 for record in scored if _effective_passed(record))
     pass_rate = (passed_runs / scored_runs) if scored_runs > 0 else None
     mean_score = (
-        sum(float(record.score) for record in scored if record.score is not None)
-        / scored_runs
+        sum(_effective_score(record) for record in scored) / scored_runs
         if scored_runs > 0
         else None
     )
@@ -61,6 +84,8 @@ def _aggregate_group(group_records: Sequence[CheckpointRecord]) -> dict[str, Any
         "runs": runs,
         "scored_runs": scored_runs,
         "unscored_runs": runs - scored_runs,
+        "errored_runs": errored_runs,
+        "timed_out_runs": timed_out_runs,
         "passed_runs": passed_runs,
         "pass_rate": pass_rate,
         "mean_score": mean_score,
@@ -133,7 +158,7 @@ def _evaluate_threshold(records: Sequence[CheckpointRecord], threshold: float) -
     scored_records = [record for record in target_records if not _is_unscored(record)]
     if not scored_records:
         return True
-    passed_count = sum(1 for record in scored_records if record.passed is True)
+    passed_count = sum(1 for record in scored_records if _effective_passed(record))
     return (passed_count / len(scored_records)) >= threshold
 
 
@@ -172,6 +197,8 @@ def build_aggregate_report(
         "total_runs": len(records),
         "scored_runs": overall_stats["scored_runs"],
         "unscored_runs": overall_stats["unscored_runs"],
+        "errored_runs": overall_stats["errored_runs"],
+        "timed_out_runs": overall_stats["timed_out_runs"],
         "passed_runs": overall_stats["passed_runs"],
         "pass_rate": overall_stats["pass_rate"],
         "mean_score": overall_stats["mean_score"],
@@ -331,6 +358,8 @@ def _format_harness_summary_row(harness: str, stats: dict[str, Any]) -> list[str
         str(int(stats.get("runs", 0))),
         str(scored_runs),
         str(int(stats.get("unscored_runs", 0))),
+        str(int(stats.get("errored_runs") or 0)),
+        str(int(stats.get("timed_out_runs") or 0)),
         pass_rate_str,
         mean_score_str,
         _format_delta(stats.get("ablation_delta")),

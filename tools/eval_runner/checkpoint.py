@@ -8,7 +8,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-from .contracts import CheckpointRecord, RunKey
+from .contracts import CheckpointRecord, RunKey, is_trace_error
 
 CHECKPOINT_FILENAME = "checkpoint.jsonl"
 _LINE_PARSE_ERRORS = (
@@ -42,14 +42,27 @@ class CheckpointStore:
         self.warnings: list[str] = []
         self._lock = threading.Lock()
 
-    def load_completed(self) -> dict[RunKey, CheckpointRecord]:
-        """Load completed checkpoint records keyed by RunKey."""
+    def load_completed(
+        self, *, retry_errors: bool = False
+    ) -> dict[RunKey, CheckpointRecord]:
+        """Load completed checkpoint records keyed by RunKey.
+
+        Last-record-wins decoding runs first; when ``retry_errors=True``,
+        entries matching ``is_trace_error`` are filtered out afterward.
+        """
         with self._lock:
             self.warnings.clear()
             non_empty_lines = self._read_non_empty_lines()
             if not non_empty_lines:
                 return {}
-            return self._decode_records(non_empty_lines)
+            completed = self._decode_records(non_empty_lines)
+            if retry_errors:
+                return {
+                    run_key: record
+                    for run_key, record in completed.items()
+                    if not is_trace_error(record.trace)
+                }
+            return completed
 
     def _read_non_empty_lines(self) -> list[tuple[int, str]]:
         """Read non-empty stripped lines paired with 1-based line numbers."""

@@ -32,6 +32,7 @@ from .contracts import (
     GraderResult,
     RateLimitError,
     RunKey,
+    is_trace_error,
     utc_timestamp_now,
 )
 from .graders import evaluate_all
@@ -150,6 +151,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-resume",
         action="store_true",
         help="Discard any existing checkpoint and re-run all planned runs.",
+    )
+    parser.add_argument(
+        "--retry-errors",
+        action="store_true",
+        help="Re-run errored or timed-out checkpoint entries while preserving clean runs.",
     )
     parser.add_argument(
         "--include-skipped",
@@ -349,13 +355,14 @@ def _initialize_checkpoint(
     *,
     no_resume: bool,
     err_stream: TextIO,
+    retry_errors: bool = False,
 ) -> tuple[CheckpointStore, dict[RunKey, CheckpointRecord]]:
     """Initialize checkpoint storage and load or reset prior completed records."""
     store = CheckpointStore(output_dir)
     if no_resume:
         store.reset()
         return store, {}
-    completed = store.load_completed()
+    completed = store.load_completed(retry_errors=retry_errors)
     for warning in store.warnings:
         _write_line(err_stream, f"Warning: {warning}")
     return store, completed
@@ -399,23 +406,30 @@ def _plan_invocation_runs(
     return skipped_cases, planned
 
 
+def _score_grader_results(
+    trace: CanonicalTrace,
+    grader_results: tuple[GraderResult, ...],
+) -> tuple[float | None, bool | None, bool]:
+    """Return (score, passed, unscored) for a trace and its grader results."""
+    if is_trace_error(trace):
+        return 0.0, False, False
+    scored_results = [result for result in grader_results if not result.skipped]
+    if not scored_results:
+        return None, None, True
+    score = sum(1 for result in scored_results if result.passed is True) / len(
+        scored_results
+    )
+    passed = all(result.passed is True for result in scored_results)
+    return score, passed, False
+
+
 def _build_checkpoint_record(
     run_key: RunKey,
     trace: CanonicalTrace,
     grader_results: tuple[GraderResult, ...],
 ) -> CheckpointRecord:
-    """Score non-skipped grader results and assemble a CheckpointRecord."""
-    scored_results = [result for result in grader_results if not result.skipped]
-    if not scored_results:
-        unscored = True
-        score: float | None = None
-        passed: bool | None = None
-    else:
-        unscored = False
-        score = sum(1 for result in scored_results if result.passed is True) / len(
-            scored_results
-        )
-        passed = all(result.passed is True for result in scored_results)
+    """Score non-skipped grader results (failing trace errors) into a CheckpointRecord."""
+    score, passed, unscored = _score_grader_results(trace, grader_results)
     return CheckpointRecord(
         run_key=run_key,
         trace=trace,
@@ -607,6 +621,7 @@ def main(
             resources.output_dir,
             no_resume=args.no_resume,
             err_stream=err_stream,
+            retry_errors=args.retry_errors,
         )
     except (AdapterError, JudgeError, CaseLoadError, CheckpointError, ValueError, OSError) as exc:
         _write_line(err_stream, f"Error: {exc}")

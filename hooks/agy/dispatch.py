@@ -398,6 +398,132 @@ def _detect_compaction(ctx: _EventContext, payload: dict[str, Any]) -> int | Non
     return None
 
 
+def _parse_user_prompt_step(raw_line: str) -> int | None:
+    """Return step_index from a USER_EXPLICIT USER_INPUT transcript line."""
+    entry = _parse_transcript_entry(raw_line)
+    if entry is None:
+        return None
+    if entry.get("source") != "USER_EXPLICIT" or entry.get("type") != "USER_INPUT":
+        return None
+    idx = entry.get("step_index")
+    return idx if _is_int(idx) else None
+
+
+def _find_max_user_prompt_step(transcript_path: str) -> tuple[bool, int | None]:
+    """Scan transcript_path and return (readable, max USER_INPUT step_index)."""
+    if not transcript_path:
+        return False, None
+    max_step: int | None = None
+    try:
+        with open(
+            transcript_path, "r", encoding="utf-8", errors="replace"
+        ) as handle:
+            for raw_line in handle:
+                step = _parse_user_prompt_step(raw_line)
+                if step is not None:
+                    max_step = step if max_step is None else max(max_step, step)
+    except OSError:
+        return False, None
+    return True, max_step
+
+
+def _read_user_prompt_state(state_path: Path) -> tuple[int, str | None, bool]:
+    """Read persisted prompt-tracking state, defaulting on missing/invalid data."""
+    try:
+        raw = state_path.read_text(encoding="utf-8", errors="replace")
+        data = json.loads(raw)
+    except (OSError, ValueError):
+        return -1, None, False
+    if not isinstance(data, dict):
+        return -1, None, False
+    step = data.get("step")
+    last_input = data.get("input")
+    pending_queued = data.get("pending_queued")
+    if not _is_int(step):
+        return -1, None, False
+    if last_input is not None and not isinstance(last_input, str):
+        return -1, None, False
+    if not isinstance(pending_queued, bool):
+        return -1, None, False
+    return step, last_input, pending_queued
+
+
+def _write_user_prompt_state(
+    state_path: Path,
+    step_index: int,
+    last_input: str | None,
+    pending_queued: bool,
+) -> None:
+    """Atomically persist prompt-tracking state, failing open on OSError."""
+    tmp_path: str | None = None
+    payload = json.dumps(
+        {
+            "step": step_index,
+            "input": last_input,
+            "pending_queued": pending_queued,
+        }
+    )
+    try:
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(
+            prefix=".last-user-prompt-tmp-",
+            dir=str(state_path.parent),
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(f"{payload}\n")
+        os.replace(tmp_path, state_path)
+    except OSError:
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
+def _should_count_user_prompt(
+    ctx: _EventContext,
+    payload: dict[str, Any],
+) -> bool:
+    """Return True when this PreInvocation turn represents a new user prompt."""
+    if not _is_safe_id(ctx.session_id):
+        return True
+    transcript_readable, max_step = _find_max_user_prompt_step(
+        _as_str(payload.get("transcriptPath"))
+    )
+    raw_input = payload.get("lastUserInput")
+    has_input = isinstance(raw_input, str) and bool(raw_input)
+    current_input = raw_input if has_input else None
+    if not transcript_readable and not has_input:
+        return True
+
+    state_path = ctx.state_dir / f".last-user-prompt-{ctx.session_id}"
+    last_step, last_input, pending_queued = _read_user_prompt_state(state_path)
+    if (
+        max_step is None
+        and not has_input
+        and last_step == -1
+        and last_input is None
+    ):
+        return True
+
+    step_advanced = max_step is not None and max_step > last_step
+    if has_input and current_input != last_input:
+        new_step = (
+            max_step
+            if (max_step is not None and max_step > last_step)
+            else last_step
+        )
+        new_pending = (not step_advanced) or pending_queued
+        _write_user_prompt_state(
+            state_path, new_step, current_input, new_pending
+        )
+        return True
+    if max_step is not None and max_step > last_step:
+        _write_user_prompt_state(state_path, max_step, last_input, False)
+        return not pending_queued
+    return False
+
+
 def _apply_simulated_edits(content: str, edits: Sequence[Any]) -> str:
     """Apply multi-hunk edit_file replacements sequentially in memory."""
     simulated = content
@@ -659,12 +785,21 @@ def _handle_pre_invocation(
         if not _MANDATORY_BASE_SKILLS.issubset(reloaded_skills):
             chunks.append(compact_context)
 
+    count_prompt = _should_count_user_prompt(ctx, payload)
     gate_payload = {
         "session_id": ctx.session_id,
         "cwd": ctx.effective_cwd,
     }
-    for script_name in ("pre-message-gates.sh", "pre-message.sh"):
-        output = _invoke_hook_json(ctx, script_name, gate_payload)
+    gates_input = (
+        gate_payload
+        if count_prompt
+        else dict(gate_payload, agent_id="non-user-wakeup")
+    )
+    for script_name, script_payload in (
+        ("pre-message-gates.sh", gates_input),
+        ("pre-message.sh", gate_payload),
+    ):
+        output = _invoke_hook_json(ctx, script_name, script_payload)
         chunks.append(_extract_additional_context(output))
 
     return _inject_response(_format_injected_text(chunks))

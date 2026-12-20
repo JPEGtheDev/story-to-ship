@@ -1925,16 +1925,16 @@ MAIN_DETECTOR
 # 200000 bytes), the detector block from REAL_WF exits 0 on 10 of 10 runs. The main copy exits 1 on
 # 10 of 10 runs with the compact banner message on 10 of 10 (negative control).
 # Arrange
-ac1_tree="$TMP/detector-large-early-banner/tree"
+early_tree="$TMP/detector-large-early-banner/tree"
 real_block="$TMP/detector-large-early-banner/real.block"
-make_hook_tree "$ac1_tree"
+make_hook_tree "$early_tree"
 step_run "SessionStart source-branch detector" "$real_block"
 # Act
 banner_msg="compact source did not produce continuation banner"
-run_ten "$ac1_tree" "$real_block" compact "$banner_msg"
+run_ten "$early_tree" "$real_block" compact "$banner_msg"
 real_zero=$RT_ZERO
 real_one=$RT_ONE
-run_ten "$ac1_tree" "$MAIN_DETECTOR_BLOCK" compact "$banner_msg"
+run_ten "$early_tree" "$MAIN_DETECTOR_BLOCK" compact "$banner_msg"
 main_one=$RT_ONE
 main_text=$RT_TEXT
 # Assert
@@ -1957,16 +1957,16 @@ par_result "detector-large-early-banner: the detector passes a compact banner fo
 # 200000 bytes, then First Tool Call), the detector block from REAL_WF exits 1 on 10 of 10 runs
 # with the leak message. The main copy exits 0 on 10 of 10 runs (it misses the leak; negative control).
 # Arrange
-ac2_tree="$TMP/detector-large-leaked-banner/tree"
+leaked_tree="$TMP/detector-large-leaked-banner/tree"
 real_block="$TMP/detector-large-leaked-banner/real.block"
-make_hook_tree "$ac2_tree"
+make_hook_tree "$leaked_tree"
 step_run "SessionStart source-branch detector" "$real_block"
 # Act
 leak_msg="startup source leaked continuation banner"
-run_ten "$ac2_tree" "$real_block" startup "$leak_msg"
+run_ten "$leaked_tree" "$real_block" startup "$leak_msg"
 real_one=$RT_ONE
 real_text=$RT_TEXT
-run_ten "$ac2_tree" "$MAIN_DETECTOR_BLOCK" startup "$leak_msg"
+run_ten "$leaked_tree" "$MAIN_DETECTOR_BLOCK" startup "$leak_msg"
 main_zero=$RT_ZERO
 # Assert
 reason=""

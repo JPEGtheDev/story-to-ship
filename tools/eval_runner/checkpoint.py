@@ -42,8 +42,11 @@ class CheckpointStore:
         self.warnings: list[str] = []
         self._lock = threading.Lock()
 
-    def load_completed(self) -> dict[RunKey, CheckpointRecord]:
+    def load_completed(
+        self, *, retry_errors: bool = False
+    ) -> dict[RunKey, CheckpointRecord]:
         """Load completed checkpoint records keyed by RunKey."""
+        del retry_errors
         with self._lock:
             self.warnings.clear()
             non_empty_lines = self._read_non_empty_lines()

@@ -24,6 +24,30 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(export): squash\\\"; git show HEAD --stat\"}}"
       }
+    },
+    {
+      "label": "newline-separated git show --stat after git commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(export): squash\\\"\\ngit show --stat HEAD\"}}"
+      }
+    },
+    {
+      "label": "subshell (git show --stat) chained after git commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(export): squash\\\" && (git show --stat HEAD)\"}}"
+      }
+    },
+    {
+      "label": "escaped newline continuation without indent before --stat",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(export): squash\\\" && git show \\\\\\n--stat HEAD\"}}"
+      }
+    },
+    {
+      "label": "quoted -C and -c options with spaces before show --stat",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(export): squash\\\" && git -C \\\"my repo\\\" -c k=\\\"a b\\\" show --stat HEAD\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -55,6 +79,18 @@
       "label": "git show --stat in assistant prose only after git commit",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed HEAD~3 && git add -A && git commit -m \\\"feat(export): squash\\\"\"}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Verified with git show --stat HEAD.\"}]}}"
+      }
+    },
+    {
+      "label": "git show --stat-count flag prefix after git commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(export): squash\\\" && git show --stat-count HEAD\"}}"
+      }
+    },
+    {
+      "label": "git show HEAD without --stat followed by echo --stat",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(export): squash\\\" && git show HEAD && echo --stat\"}}"
       }
     }
   ]

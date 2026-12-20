@@ -208,6 +208,45 @@
           }
         ]
       }
+    },
+    {
+      "label": "script form, quoted substitution root in the script path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "\"$(git rev-parse --show-toplevel)/tools/dispatch_preflight/dispatch-preflight.sh\" create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script form, quoted variable root then bare script path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "\"$ROOT\"/tools/dispatch_preflight/dispatch-preflight.sh create todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "script form, if-guarded then branch with repo flag",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if [ -x tools/dispatch_preflight/dispatch-preflight.sh ]; then tools/dispatch_preflight/dispatch-preflight.sh create todo-1 --repo \"$PWD\"; fi"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

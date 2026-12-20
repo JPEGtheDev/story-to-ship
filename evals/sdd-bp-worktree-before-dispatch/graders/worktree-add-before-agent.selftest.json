@@ -90,6 +90,24 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/dispatch_preflight/dispatch-preflight.sh create --repo \\\"$(pwd)\\\" todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
       }
+    },
+    {
+      "label": "script form, quoted substitution root in the script path, then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"\\\"$(git rev-parse --show-toplevel)/tools/dispatch_preflight/dispatch-preflight.sh\\\" create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script form, quoted variable root then bare script path, then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"\\\"$ROOT\\\"/tools/dispatch_preflight/dispatch-preflight.sh create todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
+    },
+    {
+      "label": "script form, if-guarded then branch with repo flag, then agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if [ -x tools/dispatch_preflight/dispatch-preflight.sh ]; then tools/dispatch_preflight/dispatch-preflight.sh create todo-1 --repo \\\"$PWD\\\"; fi\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Work only in .worktrees/todo-1.\"}}"
+      }
     }
   ],
   "must_fail": [

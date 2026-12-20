@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import stat
 import sys
 from dataclasses import dataclass
@@ -23,6 +24,8 @@ BOM = b"\xef\xbb\xbf"
 CATEGORIES = (1, 2, 3)
 PLACEHOLDERS = ("", "-")
 STATUSES = ("llm", "converted")
+# A header line that sets the type key (optional list marker) and holds the word llm
+TYPE_LLM_LINE = re.compile(r"^ *(?:- *)?type *:.*\bllm\b")
 
 
 class AuditInputError(Exception):
@@ -82,40 +85,64 @@ def _default_repo_root() -> Path:
     return Path(os.path.abspath(__file__)).parents[2]
 
 
-def _has_llm_front_matter(path: Path) -> bool:
-    """Return True when the runner parses path front matter with type llm; raises OSError when unreadable.
+def _names_llm_header(text: str) -> bool:
+    """Return True when a line of the header region is a type line that holds the word llm."""
+    lines = text.splitlines()
+    start = 1 if lines and lines[0].strip() == "---" else 0
+    end = next((i for i in range(start, len(lines)) if start and lines[i].strip() == "---"), len(lines))
+    return any(TYPE_LLM_LINE.search(line) for line in lines[start:end])
 
-    The parser is the runner's own, so every spelling the runner accepts counts. A file the
-    runner cannot parse (CaseLoadError) is not an llm grader: the runner never runs it as one.
+
+def _classify(path: Path, rel: str) -> str:
+    """Return "llm", "unparseable" or "other" for the file at path with repo-relative path rel.
+
+    The parser is the runner's own, so every spelling the runner accepts counts. A file under a
+    graders folder that the runner cannot load but whose header names type llm is "unparseable".
+    Raises OSError when the file is unreadable.
     """
     text = path.read_bytes().decode("utf-8", errors="replace")
     try:
         metadata, _body = _split_frontmatter(text, path)
     except CaseLoadError:
-        return False
-    return metadata.get("type") == "llm"
+        metadata = {}
+    kind = metadata.get("type")
+    if isinstance(kind, str):
+        return "llm" if kind == "llm" else "other"
+    if "graders" in rel.split("/")[2:-1] and _names_llm_header(text):
+        return "unparseable"
+    return "other"
 
 
-def _scan_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> tuple[set[str], set[str]]:
-    """Return the repo-relative paths of the llm graders and of the unreadable files under the eval directories."""
+def _scan_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> tuple[set[str], set[str], set[str]]:
+    """Return the repo-relative paths of the llm graders, the unparseable llm graders and the unreadable entries."""
     found: set[str] = set()
+    unparseable: set[str] = set()
     unreadable: set[str] = set()
+
+    def on_error(error: OSError) -> None:
+        """Record a folder that cannot be listed."""
+        unreadable.add(os.path.relpath(str(error.filename), repo_root).replace(os.sep, "/"))
+
     for eval_dir in eval_dirs:
         top = repo_root / eval_dir
         if not _is_dir(top):
             continue
-        for dirpath, _dirs, names in os.walk(top):
+        for dirpath, _dirs, names in os.walk(top, onerror=on_error):
             for name in names:
                 full = Path(dirpath) / name
                 if not _is_file(full):
                     continue
                 rel = f"{eval_dir}/{os.path.relpath(full, top).replace(os.sep, '/')}"
                 try:
-                    if _has_llm_front_matter(full):
-                        found.add(rel)
+                    kind = _classify(full, rel)
                 except OSError:
                     unreadable.add(rel)
-    return found, unreadable
+                    continue
+                if kind == "llm":
+                    found.add(rel)
+                elif kind == "unparseable":
+                    unparseable.add(rel)
+    return found, unparseable, unreadable
 
 
 def _tsv_files(audit_dir: Path) -> list[Path]:
@@ -229,10 +256,14 @@ def _check_rows(repo_root: Path, rows: list[_Row], llm: set[str]) -> tuple[list[
             findings.append(_finding("missing-file", row.path))
             continue
         try:
-            is_llm = _has_llm_front_matter(target)
+            kind = _classify(target, row.path)
         except OSError:
             findings.append(_finding("unreadable", row.path))
             continue
+        if kind == "unparseable":
+            findings.append(_finding("unparseable", row.path))
+            continue
+        is_llm = kind == "llm"
         if row.status == "llm" and not is_llm:
             findings.append(_finding("not-llm", row.path))
             continue
@@ -260,7 +291,7 @@ def verify_audit(
 ) -> AuditReport:
     """Compare the audit rows with the llm graders and return every finding with the counts."""
     findings, rows = _collect_rows(repo_root, audit_dir, eval_dirs)
-    llm, unreadable = _scan_corpus(repo_root, eval_dirs)
+    llm, unparseable, unreadable = _scan_corpus(repo_root, eval_dirs)
     check_findings, classified = _check_rows(repo_root, rows, llm)
     findings.extend(check_findings)
 
@@ -270,6 +301,8 @@ def verify_audit(
     findings.extend(_finding("unclassified", path) for path in sorted(llm - referenced))
     # An unreadable file with a row is reported by _check_rows; without a row nothing else sees it.
     findings.extend(_finding("unreadable", path) for path in sorted(unreadable - referenced))
+    # Likewise an unparseable llm grader: _check_rows reports it when it has a row.
+    findings.extend(_finding("unparseable", path) for path in sorted(unparseable - referenced))
 
     by_category, by_area = _tally(classified)
     return AuditReport(

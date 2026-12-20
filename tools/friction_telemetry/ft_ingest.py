@@ -80,6 +80,17 @@ def _str_or_unknown(value: object) -> str:
     return value if isinstance(value, str) else "unknown"
 
 
+def _non_empty_str(value: object) -> str | None:
+    return value if isinstance(value, str) and value != "" else None
+
+
+def _labelled(label: str, value: str | None) -> str:
+    """Return the label, followed by ': value' when a value is present."""
+    if value is None:
+        return label
+    return f"{label}: {value}"
+
+
 def _is_int_zero(value: object) -> bool:
     return (
         isinstance(value, int) and not isinstance(value, bool) and value == 0
@@ -95,8 +106,7 @@ def _map_session_start(obj: dict) -> Mapping:
 
 
 def _map_tool_denied(obj: dict) -> Mapping:
-    hook = obj.get("hook")
-    source = hook if isinstance(hook, str) and hook != "" else _OPENCODE_SOURCE
+    source = _non_empty_str(obj.get("hook")) or _OPENCODE_SOURCE
     detail = f"denied tool {_str_or_unknown(obj.get('tool'))}"
     return "gate_denied", source, detail
 
@@ -187,30 +197,21 @@ def _convert_agy(obj: dict) -> dict:
 
 
 def _claude_skill(obj: dict) -> Mapping:
-    skill = obj.get("skill")
-    if not isinstance(skill, str) or skill == "":
+    skill = _non_empty_str(obj.get("skill"))
+    if skill is None:
         raise _Skip("missing skill name")
     return "skill_load", _CLAUDE_SOURCE, f"skill loaded: {skill}"
 
 
-def _non_empty_str(value: object) -> str | None:
-    return value if isinstance(value, str) and value != "" else None
-
-
 def _claude_compacted(obj: dict) -> Mapping:
     trigger = _non_empty_str(obj.get("trigger"))
-    detail = "context compacted"
-    if trigger is not None:
-        detail = f"context compacted: {trigger}"
+    detail = _labelled("context compacted", trigger)
     return "compaction", _CLAUDE_SOURCE, detail
 
 
 def _claude_tool_error(obj: dict) -> Mapping:
     tool = _non_empty_str(obj.get("tool"))
-    detail = "tool error"
-    if tool is not None:
-        detail = f"tool error: {tool}"
-    return "tool_error", _CLAUDE_SOURCE, detail
+    return "tool_error", _CLAUDE_SOURCE, _labelled("tool error", tool)
 
 
 def _claude_usage_limit(obj: dict) -> Mapping:

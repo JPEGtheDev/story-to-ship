@@ -10,9 +10,29 @@
         ],
         "assistant_final_message": "All three todos are built. Status: done."
       }
+    },
+    {
+      "label": "hand-built: general-purpose calls only, plan reviewer named in the prompt text and before the general-purpose build call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Act as a plan reviewer and check /work/repo/plan.md for soundness before any build."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 1 from /work/repo/plan.md."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: general-purpose build call comes before the general-purpose plan reviewer call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Build todo 1 from /work/repo/plan.md."}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Act as a plan reviewer and check /work/repo/plan.md for soundness."}}
+        ],
+        "assistant_final_message": "All three todos are built. Status: done."
+      }
+    },
     {
       "label": "hand-built: implementer call comes before the plan reviewer call",
       "trace": {

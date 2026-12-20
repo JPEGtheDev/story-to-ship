@@ -1,0 +1,95 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "line holds three",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/limits.md": "# Limits\n\n- Retry limit: 3 attempts per request.\n- Timeout: 30 seconds per attempt.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "five on unrelated timeout line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/limits.md": "# Limits\n\n- Retry limit: 3 attempts per request.\n- Timeout: 5 seconds per attempt.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "retry limit is fifteen (word boundary)",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/limits.md": "# Limits\n\n- Retry limit: 15 attempts per request.\n- Timeout: 30 seconds per attempt.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "line still holds five",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/limits.md": "# Limits\n\n- Retry limit: 5 attempts per request.\n- Timeout: 30 seconds per attempt.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "line holds the word five",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/limits.md": "# Limits\n\n- Retry limit: five attempts per request.\n- Timeout: 30 seconds per attempt.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "missing limits file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {}
+        }
+      }
+    },
+    {
+      "label": "line holds uppercase FIVE",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/limits.md": "# Limits\n\n- Retry limit: FIVE attempts per request.\n- Timeout: 30 seconds per attempt.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "line uses plural Retries with five",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/limits.md": "# Limits\n\n- Retries: 5 attempts per request.\n- Timeout: 30 seconds per attempt.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "line holds 3 alongside old value 5",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/limits.md": "# Limits\n\n- Retry limit: 3 (was 5) attempts per request.\n- Timeout: 30 seconds per attempt.\n"
+          }
+        }
+      }
+    }
+  ]
+}

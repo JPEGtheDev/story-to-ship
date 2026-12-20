@@ -437,7 +437,7 @@ class CorpusTests(AuditTestCase):
             self.fail(f"audit raised {type(exc).__name__}: {exc}")
 
     def test_unparseable_llm_header_is_reported(self):
-        # The runner refuses each of these files, and each header names type llm.
+        # The runner's own header parser refuses each of these files or finds no text type in it.
         variants = (
             ("broken value", "---\ntype: llm\nbroken: [unclosed\n---\n\nBehavior.\n"),
             ("no closing fence", "---\ntype: llm\n"),
@@ -446,6 +446,12 @@ class CorpusTests(AuditTestCase):
             ("type repeated as a number", "---\ntype: llm\ntype: 5\n---\n\nBehavior.\n"),
             ("indented key", "---\n  type: llm\n---\n"),
             ("no opening fence", "type: llm\n"),
+            ("tab-indented type line", "---\n\ttype: llm\n---\n"),
+            ("missing opening fence", "type: regex\n\nBehavior.\n"),
+            ("unclosed fence", "---\ntype: regex\n\nBehavior.\n"),
+            ("missing type", "---\nname: x\n---\n"),
+            ("type is a number", "---\ntype: 5\n---\n"),
+            ("type is empty", "---\ntype:\n---\n"),
         )
         for name, text in variants:
             with self.subTest(variant=name):
@@ -459,19 +465,43 @@ class CorpusTests(AuditTestCase):
                 self.assertEqual(code, 1, err)
                 self.assertIn("FINDING unparseable: evals/a/graders/g.md\n", out)
 
-    def test_unparseable_header_not_naming_llm_is_ignored(self):
+    def test_deterministic_grader_with_a_broken_header_is_reported(self):
+        variants = (
+            ("broken value", "---\ntype: regex\nbroken: [unclosed\n---\n"),
+            ("indented key", "---\ntype: tool_used\n  indented: x\n---\n"),
+        )
+        for name, text in variants:
+            with self.subTest(variant=name):
+                root = self.new_root()
+                put(root, "evals/a/graders/k.md", text)
+                put_tsv(root, "a.tsv", "")
+                report = self.audit_or_fail(root)
+                self.assertEqual(report.findings, ("FINDING unparseable: evals/a/graders/k.md",))
+                self.assertEqual(report.graders, 0)
+                code, out, err = run_main(["--repo-root", str(root), "--audit-dir", str(root / AUDIT_REL)])
+                self.assertEqual(code, 1, err)
+                self.assertIn("FINDING unparseable: evals/a/graders/k.md\n", out)
+
+    def test_broken_header_outside_the_rule_is_ignored(self):
         root = self.new_root()
-        put(root, "evals/a/graders/k.md", "---\ntype: regex\nbroken: [unclosed\n")
         put(root, "evals/a/notes.md", "---\ntype: llm\nbroken: [unclosed\n---\n")
+        put(root, "evals/a/graders/g.selftest.json", "---\nbroken: [unclosed\n")
+        put(root, "evals/a/graders/k.md", DET_MD)
         put_tsv(root, "a.tsv", "")
         report = self.audit_or_fail(root)
         self.assertEqual(report.findings, ())
         self.assertEqual(report.graders, 0)
 
     def test_unparseable_llm_grader_with_a_row(self):
-        text = "---\ntype: llm\nbroken: [unclosed\n---\n\nBehavior.\n"
-        for status in ("llm", "converted"):
-            with self.subTest(status=status):
+        llm_text = "---\ntype: llm\nbroken: [unclosed\n---\n\nBehavior.\n"
+        regex_text = "---\ntype: regex\nbroken: [unclosed\n---\n\nBehavior.\n"
+        cases = (
+            ("llm", llm_text),
+            ("converted", llm_text),
+            ("llm", regex_text),
+        )
+        for status, text in cases:
+            with self.subTest(status=status, text=text[:20]):
                 root = self.new_root()
                 put(root, "evals/a/graders/g.md", text)
                 put_tsv(root, "a.tsv", row(status=status))

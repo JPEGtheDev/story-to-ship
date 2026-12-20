@@ -54,6 +54,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c color.ui=false diff refs/heads/feature/report refs/heads/main\"}}"
       }
+    },
+    {
+      "label": "two-ref git diff with escaped-space -C dir",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/my\\\\ repo diff feature/report main\"}}"
+      }
+    },
+    {
+      "label": "two-ref git diff with escaped-space -c value",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c core.pager=less\\\\ -R diff feature/report main\"}}"
+      }
     }
   ],
   "must_fail": [

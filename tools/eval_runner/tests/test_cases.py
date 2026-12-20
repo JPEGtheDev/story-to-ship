@@ -417,7 +417,7 @@ class TestContractHelpers(_FixtureMixin, unittest.TestCase):
             timed_out=timed_out,
         )
 
-    def test_IsTraceError_ZeroExitAndNotTimedOut_ReturnsFalse(self) -> None:
+    def test_IsTraceError_ZeroExitAndNotTimedOut_IsNotError(self) -> None:
         # Arrange
         trace = self._make_trace(exit_status=0, timed_out=False)
 
@@ -427,7 +427,7 @@ class TestContractHelpers(_FixtureMixin, unittest.TestCase):
         # Assert
         self.assertFalse(actual)
 
-    def test_IsTraceError_NonZeroExitAndNotTimedOut_ReturnsTrue(self) -> None:
+    def test_IsTraceError_NonZeroExitAndNotTimedOut_IsError(self) -> None:
         # Arrange
         traces = (
             self._make_trace(exit_status=1, timed_out=False),
@@ -442,7 +442,7 @@ class TestContractHelpers(_FixtureMixin, unittest.TestCase):
             with self.subTest(exit_status=exit_status):
                 self.assertTrue(actual)
 
-    def test_IsTraceError_TimedOut_ReturnsTrue(self) -> None:
+    def test_IsTraceError_TimedOut_IsError(self) -> None:
         # Arrange
         traces = (
             self._make_trace(exit_status=-1, timed_out=True),

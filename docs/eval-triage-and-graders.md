@@ -1,11 +1,12 @@
 ---
 title: "Eval Triage and Grader Self-Tests"
-description: "How to triage a rule into one of three buckets before authoring an eval case, and how to self-test deterministic graders with fixtures."
+description: "How to triage a rule into one of three buckets before authoring an eval case, how to self-test deterministic graders with fixtures, and how to audit the LLM-judged graders."
 domain: testing
 subdomain: evals
 tags: [testing, evals, graders, triage, selftest]
 related:
   - "INDEX.md"
+  - "eval-grader-roadmap.md"
 ---
 
 # Eval Triage and Grader Self-Tests
@@ -70,7 +71,43 @@ cannot be written.
 Defaults: case folder name, harness `selftest`, the grader's arm (`with` for
 both), exit status 0, no tool calls, empty message and trace text.
 
+## Auditing the LLM-judged graders
+
+Every grader whose front matter has `type: llm`, under `evals/` and
+`evals-expected-default/`, has one row in the tab-separated values (TSV)
+files under `tools/eval_runner/audit-data/`. The audit reports these
+finding kinds: `bad-row`, `duplicate`, `missing-file`, `not-llm`,
+`still-llm`, `unclassified`, `unparseable` and `unreadable`. A malformed row is
+`bad-row`. A grader file that cannot be read is `unreadable`, whether or not a
+row names it, and so is a folder that cannot be listed. Any `.md` file in a case
+`graders` folder is `unparseable` when the runner's parser cannot read its
+header, or when the header has no text value for `type`, whatever kind of
+grader it is (a regex grader with a broken header is reported too). The runner
+could not load such a file, and it counts toward no total. An audit file that
+cannot be read exits 2 and prints an error instead of a finding.
+
+```bash
+tools/eval_runner/grader-audit.sh [--repo-root DIR] [--audit-dir DIR] [--summary]
+```
+
+A row has six columns: `path`, `category`, `skill_area`, `replacement`,
+`reason`, `status`. Category 1 converts directly to a regex, `tool_used` or
+`tool_order` grader. Category 2 needs a new primitive. Category 3 is truly
+semantic. Status is `llm` (still judged) or `converted`. A converted grader
+keeps its row, with status `converted`.
+
+The last output line is `graders: N; classified: C; category 1: a; category 2:
+b; category 3: c; unclassified: u`. `--summary` replaces the findings with a
+per-skill-area table. Its savings columns show the judge calls per run that
+conversion saves: 3 per grader, for category 1 and category 2, including
+graders already converted. `--summary` still exits 1 when there are findings.
+
+Exit codes: 0 no findings, 1 findings, 2 bad usage or unreadable input.
+
 ## Limits
+
+The limits below apply to the self-test only, not to the audit. For the
+conversion plan, see [eval-grader-roadmap.md](eval-grader-roadmap.md).
 
 - Only deterministic graders run (regex, tool used, tool order); an LLM
   grader exits 2.
@@ -82,3 +119,5 @@ both), exit status 0, no tool calls, empty message and trace text.
 ## Related
 
 - [INDEX.md](INDEX.md) -- top-level index of the docs tree.
+- [eval-grader-roadmap.md](eval-grader-roadmap.md) -- plan for converting
+  LLM-judged graders to deterministic checks.

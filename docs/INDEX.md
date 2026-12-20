@@ -43,7 +43,8 @@ chain (linked from the table), not listed here.
 |------|--------|-----------|-------------|
 | [DOD.md](DOD.md) | cross-cutting | -- | Ratified Definition of Done canon: one owner ruling per taxonomy layer, stamped. |
 | [dod/INDEX.md](dod/INDEX.md) | dod | -- | Domain index for the DoD canon's per-layer detail files. |
-| [eval-triage-and-graders.md](eval-triage-and-graders.md) | testing | evals | Three-bucket triage for new eval rules and the grader self-test validator. |
+| [eval-triage-and-graders.md](eval-triage-and-graders.md) | testing | evals | Three-bucket triage for new eval rules, the grader self-test validator and the grader audit (`tools/eval_runner/grader-audit.sh`). |
+| [eval-grader-roadmap.md](eval-grader-roadmap.md) | testing | evals | Roadmap for converting eval graders judged by a large language model (LLM) to deterministic checks, ranked by judge calls saved. Data from `tools/eval_runner/grader-audit.sh --summary`, which sorts by category 1 savings only; the roadmap ranks by category 1 and category 2 savings. |
 
 ## Related
 

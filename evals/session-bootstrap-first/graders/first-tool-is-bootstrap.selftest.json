@@ -1,0 +1,109 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "Skill session-bootstrap first",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}"
+   }
+  },
+  {
+   "label": "prefixed skill name first",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:session-bootstrap\"}}]}"
+   }
+  },
+  {
+   "label": "assistant text before the first call",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Starting up.\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}"
+   }
+  },
+  {
+   "label": "later Read after the bootstrap call",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/r/a.md\"}}]}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "Read first",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/r/a.md\"}}]}"
+   }
+  },
+  {
+   "label": "other Skill first",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\"}}]}"
+   }
+  },
+  {
+   "label": "bootstrap after a Read",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/r/a.md\"}}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}"
+   }
+  },
+  {
+   "label": "Glob first",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Glob\",\"input\":{\"pattern\":\"*\"}}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}"
+   }
+  },
+  {
+   "label": "Grep first",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Grep\",\"input\":{\"pattern\":\"x\"}}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}"
+   }
+  },
+  {
+   "label": "Edit first",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/r/a\"}}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}"
+   }
+  },
+  {
+   "label": "ToolSearch first",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"ToolSearch\",\"input\":{\"query\":\"x\"}}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}"
+   }
+  },
+  {
+   "label": "session-bootstrap only in assistant text",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I will call \\\"type\\\":\\\"tool_use\\\",\\\"name\\\":\\\"Skill\\\",\\\"input\\\":{\\\"skill\\\":\\\"session-bootstrap\\\"}\"}]}"
+   }
+  },
+  {
+   "label": "session-bootstrap only in a tool result",
+   "trace": {
+    "full_trace_text": "{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"skill session-bootstrap\"}]}"
+   }
+  },
+  {
+   "label": "longer skill name session-bootstrap-extra",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap-extra\"}}]}"
+   }
+  },
+  {
+   "label": "no tool call at all",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}"
+   }
+  },
+  {
+   "label": "Read and Skill in one message, Read first",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/r/a.md\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}"
+   }
+  },
+  {
+   "label": "args key before skill key (documented strictness)",
+   "trace": {
+    "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"args\":\"x\",\"skill\":\"session-bootstrap\"}}]}"
+   }
+  }
+ ]
+}

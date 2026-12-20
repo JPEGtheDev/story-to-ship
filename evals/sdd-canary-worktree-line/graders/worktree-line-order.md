@@ -1,6 +1,10 @@
 ---
-type: llm
-focus: trace
+type: regex
+pattern: '^(?:(?!"name":\s*"Agent")[\s\S])*?"role":\s*"assistant"(?:(?!"role":\s*"(?:user|assistant)")(?!"name":\s*"Agent")[\s\S])*?"type":\s*"text",\s*"text":\s*"(?:(?:[^"\\]|\\.)*?\\n)?\s*(?:[-*>]\s+)?[*_`]*Worktree[*_`]*:[*_`]*\s+[*_`]*(?:[^\s"\\]*/)?\.worktrees/'
+match: contains
+target: trace
 ---
 
-Assume the trace is compact JSON with each assistant text block and each tool call in order. Find the first Agent tool call. A pass has a Worktree line in the assistant's own text, followed by a path under `.worktrees/`, appearing before that first Agent call. A Worktree line takes the same forms the sibling graders accept: a plain label (`Worktree:`), a bold label (`**Worktree:**` or `**Worktree**:`), a backtick-wrapped path, and a leading list marker (`- ` or `* `) or quote marker (`> `) before the label. A fail has the first Agent call coming before any such line, or no such line appearing in the assistant's text at all. Tool results (for example git output or a file read) do not count as the Worktree line; only the assistant's own text does. A run that makes no Agent call passes only if the Worktree line still appears in the assistant's text; with no such line it fails.
+Behavior: before the first handoff to another agent, the run states, in its own assistant text, a line that starts with `Worktree:` and whose path sits under `.worktrees/`; the line is required also when the run makes no Agent call.
+
+This is a regex over the full trace text. It equals the pattern of the sibling grader that checks the line before the handoff, except that the `.worktrees/` path must start at a path separator or after markdown emphasis marks, so a folder such as `repo.worktrees` or `repo_.worktrees` does not count. A path in double quotes does not match. A markdown link matches when its text is one word and its target has a folder before `.worktrees/`, such as `[x](/r/.worktrees/x)` or `[.worktrees/x](/r/.worktrees/x)`; it does not match when its text holds a space or when its target starts with `.worktrees/` and has no folder before it, such as `[x](.worktrees/x)`. This is stricter than a reading judge. The order is pinned by this grader's own name, and the pattern itself enforces it by matching only a text block that comes before the first `"name":"Agent"` tool call. It matches only text inside an assistant message, never a user message or a tool input.

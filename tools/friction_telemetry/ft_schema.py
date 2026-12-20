@@ -109,7 +109,11 @@ def make_event_id(
 
 
 def _problem(field: str, value: object) -> str:
-    return f"{field}: bad value {value!r}"
+    try:
+        shown = repr(value)
+    except RecursionError:
+        shown = f"<{type(value).__name__}>"
+    return f"{field}: bad value {shown}"
 
 
 def _is_nonempty_str(value: object) -> bool:

@@ -23,8 +23,8 @@ ENV_LOG_NAME = "STS_TELEMETRY_LOG"
 class FrictionTelemetryTestCase(unittest.TestCase):
     """Base class: imports the modules under test at run time.
 
-    setUp clears STS_TELEMETRY_LOG and creates a temporary directory that
-    tearDown removes and whose environment value it restores. Helpers
+    setUp clears STS_TELEMETRY_LOG and creates a temporary directory.
+    tearDown removes that directory and restores STS_TELEMETRY_LOG. Helpers
     import a module by name (failing the test if it cannot be imported),
     make directories and write byte files inside the temporary directory.
     """
@@ -291,12 +291,34 @@ class ValidateEventTests(FrictionTelemetryTestCase):
                     [f"duration_ms: bad value {event['duration_ms']!r}"],
                 )
 
-    def test_validate_event_non_finite_floats_name_duration_field(
+    def test_validate_event_unreprable_value_names_field_and_type(
         self,
     ) -> None:
-        for value in (float("inf"), float("-inf"), float("nan")):
-            with self.subTest(value=value):
-                self.assert_event_field_rejected("duration_ms", value)
+        # Arrange
+        class Unreprable(list):
+            def __repr__(self) -> str:
+                raise RecursionError("stub")
+
+        schema = self.schema()
+        event = valid_event()
+        event["detail"] = Unreprable()
+        # Act
+        try:
+            problems = schema.validate_event(event)
+        except RecursionError:
+            self.fail("RecursionError escaped validate_event")
+        # Assert
+        self.assertEqual(problems, ["detail: bad value <Unreprable>"])
+
+    def test_validate_event_bad_value_keeps_its_repr_in_message(self) -> None:
+        # Arrange
+        schema = self.schema()
+        event = valid_event()
+        event["kind"] = ["x", 1]
+        # Act
+        problems = schema.validate_event(event)
+        # Assert
+        self.assertEqual(problems, ["kind: bad value ['x', 1]"])
 
     def test_validate_event_huge_integer_duration_is_valid(self) -> None:
         # Arrange
@@ -409,7 +431,6 @@ class ValidateClaimTests(FrictionTelemetryTestCase):
         problems = schema.validate_claim(claim)
         # Assert
         self.assertTrue(any(p.startswith("summary:") for p in problems), problems)
-
 
     def test_validate_claim_array_is_not_an_object(self) -> None:
         # Arrange

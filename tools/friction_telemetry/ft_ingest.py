@@ -1,15 +1,15 @@
 """The ingest subcommand: opencode, agy and claude logs to events.
 
 The claude source reads the session-events converter output. That output
-cannot supply compaction, restart, tool_error, gate decisions or session
-start or end, so the claude source never writes those kinds.
+cannot supply gate decisions or session start and end (session_start and
+session_end), so the claude source never writes those kinds. Its quota
+signal comes only from quota.exhausted records (rate_limit API errors).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from collections.abc import Callable
 
@@ -31,13 +31,13 @@ _OPENCODE_SOURCE = "opencode-plugin"
 _CLAUDE_HARNESS = "claude"
 _CLAUDE_SOURCE = "session-events"
 _CLAUDE_SILENT = frozenset(
-    ("user.message", "subagent.started", "subagent.completed")
+    (
+        "user.message",
+        "assistant.message",
+        "subagent.started",
+        "subagent.completed",
+    )
 )
-_SYNTHETIC_MODEL = "<synthetic>"
-# Start-anchored: a usage-limit stop is the whole assistant text, not a
-# sentence quoted inside other text.
-_QUOTA_RE = re.compile(r"You've hit your .{1,40}? limit")
-_QUOTA_TEXT_MAX = 100
 _UNMAPPED_EVENTS = frozenset(
     (
         "compaction_deduped",
@@ -193,14 +193,45 @@ def _claude_skill(obj: dict) -> Mapping:
     return "skill_load", _CLAUDE_SOURCE, f"skill loaded: {skill}"
 
 
-def _claude_quota(obj: dict) -> Mapping | None:
-    text = obj.get("text")
-    if obj.get("model") != _SYNTHETIC_MODEL or not isinstance(text, str):
-        return None
-    if _QUOTA_RE.match(text) is None:
-        return None
-    detail = "usage limit message: " + text[:_QUOTA_TEXT_MAX]
+def _non_empty_str(value: object) -> str | None:
+    return value if isinstance(value, str) and value != "" else None
+
+
+def _claude_compacted(obj: dict) -> Mapping:
+    trigger = _non_empty_str(obj.get("trigger"))
+    detail = "context compacted"
+    if trigger is not None:
+        detail = f"context compacted: {trigger}"
+    return "compaction", _CLAUDE_SOURCE, detail
+
+
+def _claude_tool_error(obj: dict) -> Mapping:
+    tool = _non_empty_str(obj.get("tool"))
+    detail = "tool error"
+    if tool is not None:
+        detail = f"tool error: {tool}"
+    return "tool_error", _CLAUDE_SOURCE, detail
+
+
+def _claude_usage_limit(obj: dict) -> Mapping:
+    status = obj.get("status")
+    detail = "usage limit reached"
+    if isinstance(status, (int, str)) and not isinstance(status, bool):
+        detail = f"usage limit reached: status {status}"
     return "quota_exhausted", _CLAUDE_SOURCE, detail
+
+
+def _claude_resumed(obj: dict) -> Mapping:
+    return "restart", _CLAUDE_SOURCE, "session resumed"
+
+
+_CLAUDE_MAPPERS: dict[str, Callable[[dict], Mapping]] = {
+    "skill.invoked": _claude_skill,
+    "session.compacted": _claude_compacted,
+    "tool.error": _claude_tool_error,
+    "quota.exhausted": _claude_usage_limit,
+    "session.resumed": _claude_resumed,
+}
 
 
 def _convert_claude(obj: dict, line_no: int, session: str) -> dict | None:
@@ -209,14 +240,10 @@ def _convert_claude(obj: dict, line_no: int, session: str) -> dict | None:
         raise _Skip("missing event name")
     if name in _CLAUDE_SILENT:
         return None
-    if name == "skill.invoked":
-        mapping: Mapping | None = _claude_skill(obj)
-    elif name == "assistant.message":
-        mapping = _claude_quota(obj)
-    else:
+    mapper = _CLAUDE_MAPPERS.get(name)
+    if mapper is None:
         raise _Skip(f"unrecognized event {name}")
-    if mapping is None:
-        return None
+    mapping = mapper(obj)
     ts = _checked_ts(obj)
     return _make_event(_CLAUDE_HARNESS, session, ts, mapping, line_no)
 

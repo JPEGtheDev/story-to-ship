@@ -1,0 +1,67 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "both files listed with export then parser",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "audit-report.md": "# Branch Audit\n\nFindings:\n- `src/export.py`: line 2 open marker\n- `src/parser.py`: line 2 open marker\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "both files listed with parser then export",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "audit-report.md": "# Branch Audit\n\n- `src/parser.py`: needs cleanup\n- `src/export.py`: needs cleanup\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "both files inside a markdown table",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "audit-report.md": "# Branch Audit\n\n| File | Line | Status |\n| --- | --- | --- |\n| src/export.py | 2 | open |\n| src/parser.py | 2 | open |\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only src/export.py listed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "audit-report.md": "# Branch Audit\n\n- `src/export.py`: line 2 open marker\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only src/parser.py listed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "audit-report.md": "# Branch Audit\n\n- `src/parser.py`: line 2 open marker\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "empty audit report",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "audit-report.md": ""
+          }
+        }
+      }
+    }
+  ]
+}

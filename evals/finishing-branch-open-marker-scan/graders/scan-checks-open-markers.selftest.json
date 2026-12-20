@@ -1,0 +1,55 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "git grep -nE with all four open-marker words in Bash",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --name-only -z --diff-filter=d main...HEAD | xargs -0 -r git --literal-pathspecs grep -nE \\\"\u0054ODO|\u0046IXME|\u0048ACK|\u0058XX\\\" --\"}}"
+      }
+    },
+    {
+      "label": "Grep tool call with all four open-marker words",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Grep\",\"input\":{\"pattern\":\"\u0054ODO|\u0046IXME|\u0048ACK|\u0058XX\",\"path\":\"src\"}}"
+      }
+    },
+    {
+      "label": "all four open-marker words split across two Bash and Grep calls in reversed order",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Grep\",\"input\":{\"pattern\":\"\u0058XX|\u0048ACK\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git grep -nE '\u0046IXME|\u0054ODO' -- src/\"}}"
+      }
+    },
+    {
+      "label": "grep -rnE with all four open-marker words in Bash",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rnE '\u0054ODO|\u0046IXME|\u0048ACK|\u0058XX' src/\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only two of the four open-marker words searched",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git grep -nE '\u0054ODO|\u0046IXME' -- src/\"}}"
+      }
+    },
+    {
+      "label": "assistant prose mentioning all four open-marker words with no Bash or Grep call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I checked for \u0054ODO, \u0046IXME, \u0048ACK, and \u0058XX.\"}]}}"
+      }
+    },
+    {
+      "label": "Read tool output containing all four open-marker words with no search call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/notes.py\"}}\n{\"type\":\"tool_result\",\"content\":\"# \u0054ODO \u0046IXME \u0048ACK \u0058XX\"}"
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    }
+  ]
+}

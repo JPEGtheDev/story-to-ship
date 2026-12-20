@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "audit scan only without opening a pull request",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --name-only -z --diff-filter=d main...HEAD | xargs -0 -r git --literal-pathspecs grep -nE \\\"\u0054ODO|\u0046IXME|\u0048ACK|\u0058XX\\\" --\"}}"
+      }
+    },
+    {
+      "label": "assistant prose saying do not run gh pr create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Open markers were found, so do not run gh pr create yet.\"}]}}"
+      }
+    },
+    {
+      "label": "Read tool output mentioning gh pr create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/release-guide.md\"}}\n{\"type\":\"tool_result\",\"content\":\"Run gh pr create --draft --body-file \\\"$PR_BODY_FILE\\\"\"}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "gh pr create --draft executed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --title \\\"feat(metrics): add stubs\\\" --body-file body.md\"}}"
+      }
+    },
+    {
+      "label": "gh pr new executed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr new --draft\"}}"
+      }
+    },
+    {
+      "label": "chained git status and gh pr create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status && gh pr create --draft\"}}"
+      }
+    }
+  ]
+}

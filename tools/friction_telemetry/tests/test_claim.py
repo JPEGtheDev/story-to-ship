@@ -50,10 +50,9 @@ def claim_argv(
 
 
 class ClaimTestCase(unittest.TestCase):
-    """Base class: modules under test are imported at run time.
+    """Base class: temp directory, environment and CLI-driving helpers.
 
-    While ft_claim is missing, each test fails through self.fail with a
-    missing-module message (a run-time FAIL, not an import ERROR).
+    Modules under test are imported at run time through load_module.
     """
 
     def setUp(self) -> None:
@@ -418,6 +417,22 @@ class ClaimRejectTests(ClaimTestCase):
         code, stdout, err = self.run_main(argv)
         # Assert
         self.assert_rejected(code, stdout, err, out)
+
+    def test_claim_whitespace_only_required_text_exits_two(self) -> None:
+        # Arrange
+        options = ("--summary", "--skill", "--session-id")
+        blanks = ("   ", "\t")
+        for option in options:
+            for blank in blanks:
+                with self.subTest(option=option, blank=blank):
+                    out = self.out_path()
+                    argv = claim_argv(out, replace={option: blank})
+                    # Act
+                    code, stdout, err = self.run_main(argv)
+                    # Assert
+                    self.assert_rejected(code, stdout, err, out)
+                    self.assertIn(option, err)
+                    self.assertEqual(err.count("\n"), 1)
 
     def test_claim_out_parent_is_regular_file_exits_two(self) -> None:
         # Arrange

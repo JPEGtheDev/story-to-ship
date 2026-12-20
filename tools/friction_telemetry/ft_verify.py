@@ -6,7 +6,6 @@ import argparse
 import json
 
 from ft_schema import (
-    InputError,
     error_text,
     read_jsonl,
     validate_claim,

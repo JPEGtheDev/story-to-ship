@@ -74,7 +74,7 @@ def jsonl_bytes(objects: list[dict]) -> bytes:
     return "".join(line + "\n" for line in lines).encode("ascii")
 
 
-def six_events() -> list[dict]:
+def three_events() -> list[dict]:
     return [
         make_event("e1", SESSION_A, "skill_load"),
         make_event("e2", SESSION_B, "gate_denied"),
@@ -94,11 +94,9 @@ def six_claims() -> list[dict]:
 
 
 class VerifyTestCase(unittest.TestCase):
-    """Base class: modules under test are imported at run time.
+    """Base class: temp directory, environment and CLI-driving helpers.
 
-    While ft_verify is missing, each test fails through self.fail with a
-    missing-module or missing-name message (a run-time FAIL, not an
-    import ERROR).
+    Modules under test are imported at run time through load_module.
     """
 
     def setUp(self) -> None:
@@ -184,7 +182,7 @@ class ClassifyClaimsTests(VerifyTestCase):
         # Arrange
         classify = self.classify_fn()
         # Act
-        result = classify(six_events(), six_claims())
+        result = classify(three_events(), six_claims())
         # Assert
         got = [
             (claim["claim_id"], status, bad)
@@ -232,7 +230,7 @@ class ClassifyClaimsTests(VerifyTestCase):
 class VerifyRunTests(VerifyTestCase):
     def test_default_mode_exits_one_when_any_claim_is_invalid(self) -> None:
         # Arrange / Act
-        code, _out, err = self.run_case(six_events(), six_claims())
+        code, _out, err = self.run_case(three_events(), six_claims())
         # Assert
         self.assertEqual(code, 1)
         self.assertEqual(err, "")
@@ -244,7 +242,7 @@ class VerifyRunTests(VerifyTestCase):
             make_claim("c2", SESSION_A, []),
         ]
         # Act
-        code, _out, _err = self.run_case(six_events(), claims)
+        code, _out, _err = self.run_case(three_events(), claims)
         # Assert
         self.assertEqual(code, 0)
 
@@ -258,7 +256,7 @@ class VerifyRunTests(VerifyTestCase):
         ]
         # Act
         code, _out, _err = self.run_case(
-            six_events(), claims, extra=["--require-backed"]
+            three_events(), claims, extra=["--require-backed"]
         )
         # Assert
         self.assertEqual(code, 1)
@@ -271,7 +269,7 @@ class VerifyRunTests(VerifyTestCase):
         ]
         # Act
         code, _out, _err = self.run_case(
-            six_events(), claims, extra=["--require-backed"]
+            three_events(), claims, extra=["--require-backed"]
         )
         # Assert
         self.assertEqual(code, 0)
@@ -279,7 +277,7 @@ class VerifyRunTests(VerifyTestCase):
     def test_require_backed_with_invalid_claim_exits_one(self) -> None:
         # Act
         code, _out, _err = self.run_case(
-            six_events(), six_claims(), extra=["--require-backed"]
+            three_events(), six_claims(), extra=["--require-backed"]
         )
         # Assert
         self.assertEqual(code, 1)
@@ -301,6 +299,42 @@ class VerifyRunTests(VerifyTestCase):
             "c1 VERIFIED sess-A testing\n"
             "c2 INVALID_EVIDENCE sess-A testing bad_evidence_ids=zz\n"
             "verified=1 unbacked_subjective=0 invalid_evidence=1\n",
+        )
+
+    def test_text_output_escapes_non_ascii_and_newline_in_skill(self) -> None:
+        # Arrange
+        events = [make_event("e1", SESSION_A, "skill_load")]
+        claims = [
+            make_claim("c1", SESSION_A, ["e1"], skill=SKILL_NON_ASCII),
+            make_claim("c2", SESSION_A, ["e1"], skill="x\nstatus: ok"),
+        ]
+        expected_line_count = 3
+        # Act
+        code, out, err = self.run_case(events, claims)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertTrue(out.isascii(), "text output must be plain ASCII")
+        lines = out.splitlines()
+        self.assertEqual(len(lines), expected_line_count)
+        self.assertIn("t\\xe9sting", lines[0])
+        self.assertIn("x\\nstatus: ok", lines[1])
+
+    def test_repeated_bad_evidence_id_is_reported_once(self) -> None:
+        # Arrange
+        events = [make_event("e1", SESSION_A, "skill_load")]
+        claims = [make_claim("c1", SESSION_A, ["zz", "zz"])]
+        # Act
+        code, out, _err = self.run_case(events, claims)
+        json_code, json_out, _json_err = self.run_case(
+            events, claims, extra=["--json"]
+        )
+        # Assert
+        self.assertEqual(code, 1)
+        self.assertEqual(json_code, 1)
+        self.assertIn(" bad_evidence_ids=zz\n", out)
+        self.assertEqual(
+            json.loads(json_out)["claims"][0]["bad_evidence_ids"], ["zz"]
         )
 
     def test_json_output_is_one_documented_object(self) -> None:
@@ -362,7 +396,7 @@ class VerifyRunTests(VerifyTestCase):
 
     def test_empty_claims_file_exits_zero_with_zero_counts(self) -> None:
         # Act
-        code, out, _err = self.run_case(six_events(), [])
+        code, out, _err = self.run_case(three_events(), [])
         # Assert
         self.assertEqual(code, 0)
         self.assertEqual(
@@ -385,7 +419,7 @@ class VerifyRejectionTests(VerifyTestCase):
 
     def test_missing_claims_file_exits_two(self) -> None:
         # Arrange
-        events_path = self.write_jsonl("events.jsonl", six_events())
+        events_path = self.write_jsonl("events.jsonl", three_events())
         missing = os.path.join(self._tmp_root, "no-such-claims.jsonl")
         # Act
         code, out, err = self.run_verify(
@@ -397,7 +431,7 @@ class VerifyRejectionTests(VerifyTestCase):
 
     def test_missing_required_argument_exits_two(self) -> None:
         # Arrange
-        events_path = self.write_jsonl("events.jsonl", six_events())
+        events_path = self.write_jsonl("events.jsonl", three_events())
         # Act
         code, out, err = self.run_verify(["--events", events_path])
         # Assert
@@ -406,7 +440,7 @@ class VerifyRejectionTests(VerifyTestCase):
 
     def test_malformed_claims_line_exits_two(self) -> None:
         # Arrange
-        events_path = self.write_jsonl("events.jsonl", six_events())
+        events_path = self.write_jsonl("events.jsonl", three_events())
         claims_path = self.write_bytes(
             "claims.jsonl", jsonl_bytes([six_claims()[0]]) + b"{not json\n"
         )
@@ -423,7 +457,7 @@ class VerifyRejectionTests(VerifyTestCase):
         bad_event = make_event("e9", SESSION_A, "skill_load")
         bad_event["kind"] = "not_a_kind"
         events_path = self.write_jsonl(
-            "events.jsonl", [six_events()[0], bad_event]
+            "events.jsonl", [three_events()[0], bad_event]
         )
         claims_path = self.write_jsonl("claims.jsonl", six_claims())
         # Act
@@ -434,9 +468,26 @@ class VerifyRejectionTests(VerifyTestCase):
         self.assert_rejected(code, out, err)
         self.assertIn(escaped(events_path) + ":2", err)
 
+    def test_deeply_nested_events_line_is_reported_as_malformed(self) -> None:
+        # Arrange
+        events_path = self.write_bytes("events.jsonl", b"[" * 100000 + b"\n")
+        claims_path = self.write_jsonl("claims.jsonl", six_claims())
+        # Act
+        try:
+            code, out, err = self.run_verify(
+                ["--events", events_path, "--claims", claims_path]
+            )
+        except RecursionError:
+            self.fail("RecursionError escaped instead of exit code 2")
+        # Assert
+        self.assert_rejected(code, out, err)
+        self.assertIn(escaped(events_path) + ":1", err)
+        self.assertIn("malformed JSON", err)
+        self.assertEqual(err.count("\n"), 1)
+
     def test_malformed_claims_line_beats_invalid_evidence_exit(self) -> None:
         # Arrange: an invalid-evidence claim precedes a malformed line
-        events_path = self.write_jsonl("events.jsonl", six_events())
+        events_path = self.write_jsonl("events.jsonl", three_events())
         claims_path = self.write_bytes(
             "claims.jsonl",
             jsonl_bytes([make_claim("c3", SESSION_A, ["zz"])])

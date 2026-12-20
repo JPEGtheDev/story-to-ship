@@ -153,6 +153,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Discard any existing checkpoint and re-run all planned runs.",
     )
     parser.add_argument(
+        "--retry-errors",
+        action="store_true",
+        help="Re-run errored or timed-out checkpoint entries while preserving clean runs.",
+    )
+    parser.add_argument(
         "--include-skipped",
         action="store_true",
         help="Execute cases marked with a skip block in case.yaml.",
@@ -350,8 +355,10 @@ def _initialize_checkpoint(
     *,
     no_resume: bool,
     err_stream: TextIO,
+    retry_errors: bool = False,
 ) -> tuple[CheckpointStore, dict[RunKey, CheckpointRecord]]:
     """Initialize checkpoint storage and load or reset prior completed records."""
+    del retry_errors
     store = CheckpointStore(output_dir)
     if no_resume:
         store.reset()

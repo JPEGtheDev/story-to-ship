@@ -118,8 +118,8 @@ class WrapperTestCase(unittest.TestCase):
         """Write an executable POSIX sh named python3 into a new folder."""
         bin_dir = self.make_dir(folder)
         path = os.path.join(bin_dir, "python3")
-        with open(path, "w", encoding="ascii") as handle:
-            handle.write("#!/bin/sh\n" + body)
+        with open(path, "wb") as handle:
+            handle.write(os.fsencode("#!/bin/sh\n" + body))
         os.chmod(path, 0o755)
         return bin_dir
 
@@ -500,7 +500,6 @@ class RunnerTests(WrapperTestCase):
         self.assertIn("unittest discover", text)
 
     def test_run_sh_filtered_run_executes_one_named_test(self) -> None:
-        # Arrange
         # Act
         result = self.run_wrapper(["-k", RUN_SH_FILTER], script=RUN_SH)
         # Assert

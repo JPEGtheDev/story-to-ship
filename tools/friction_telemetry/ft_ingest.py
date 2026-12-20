@@ -73,7 +73,11 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
 
 def canonical(obj: dict) -> str:
     return json.dumps(
-        obj, ensure_ascii=True, separators=(",", ":"), sort_keys=True
+        obj,
+        ensure_ascii=True,
+        separators=(",", ":"),
+        sort_keys=True,
+        allow_nan=False,
     )
 
 
@@ -354,5 +358,7 @@ def run(args: argparse.Namespace) -> int:
             _warn(args.input, line_no, str(exc))
         except RecursionError:
             _warn(args.input, line_no, "line is nested too deeply to write")
+        except ValueError:
+            _warn(args.input, line_no, "line holds a number too large to write")
     _emit("".join(texts), args.out)
     return 0

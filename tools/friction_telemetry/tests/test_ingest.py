@@ -106,10 +106,10 @@ class IngestTestCase(unittest.TestCase):
 
     setUp clears STS_TELEMETRY_LOG and creates a temporary directory.
     tearDown removes that directory and restores the saved value of
-    STS_TELEMETRY_LOG. Helpers
-    import a module by name (failing the test if it cannot be imported),
-    load the agy dispatch script as a module, and write byte or item
-    files inside the temporary directory.
+    STS_TELEMETRY_LOG. Helpers import a module by name (failing the
+    test if it cannot be imported), load the agy dispatch script as a
+    module, and write byte or item files inside the temporary
+    directory.
     """
 
     def setUp(self) -> None:
@@ -891,19 +891,17 @@ class InputHardeningTests(IngestTestCase):
         last = agy_record(detail="last")
         path = self.write_file("ser.jsonl", [first, deep, last])
         ingest = self.load_module("ft_ingest")
-        real_canonical = ingest.canonical
+        real_dumps = json.dumps
 
-        def canonical_failing_on_marker(obj: dict) -> str:
+        def dumps_failing_on_marker(obj, *args, **kwargs) -> str:
             # Interpreter limits differ per version; force the failure
             # that a deep field causes in the C encoder of 3.12 and 3.13.
-            if obj.get("detail") == marker:
+            if isinstance(obj, dict) and obj.get("detail") == marker:
                 raise RecursionError("maximum recursion depth exceeded")
-            return real_canonical(obj)
+            return real_dumps(obj, *args, **kwargs)
 
         # Act
-        with mock.patch.object(
-            ingest, "canonical", canonical_failing_on_marker
-        ):
+        with mock.patch.object(ingest.json, "dumps", dumps_failing_on_marker):
             code, out, err = self.ingest_agy(path)
         # Assert
         self.assertEqual(code, 0)
@@ -945,6 +943,28 @@ class InputHardeningTests(IngestTestCase):
                     f"{PROG_PREFIX}warning: {escaped(path)}:1: "
                     "malformed JSON\n",
                 )
+
+    def test_overflowing_number_is_skipped_and_others_written(self) -> None:
+        # Arrange
+        bad = canonical(agy_record(detail="bad", extra=0)).replace(
+            '"extra":0', '"extra":1e999'
+        )
+        self.assertIn("1e999", bad)
+        first = canonical(agy_record(detail="first"))
+        last = canonical(agy_record(detail="last"))
+        data = "\n".join([first, bad, last]).encode("ascii") + b"\n"
+        path = self.write_bytes("big.jsonl", data)
+        # Act
+        code, out, err = self.ingest_agy(path)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            err,
+            f"{PROG_PREFIX}warning: {escaped(path)}:2: "
+            "line holds a number too large to write\n",
+        )
+        details = [obj["detail"] for obj in self.parse_out(out)]
+        self.assertEqual(details, ["first", "last"])
 
 
 class OutEqualsInputTests(IngestTestCase):

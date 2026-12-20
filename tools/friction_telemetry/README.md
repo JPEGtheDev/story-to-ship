@@ -183,7 +183,7 @@ $ echo $?
 ```
 
 Both input files must hold valid records. The first bad line stops the
-command with exit code 2 (see the next section). Text output escapes
+command with exit code 2 (see "Input rules"). Text output escapes
 non-ASCII and control characters in ids and names, so a log cannot forge
 a line.
 

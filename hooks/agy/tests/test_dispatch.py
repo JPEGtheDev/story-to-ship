@@ -961,6 +961,36 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         self.assertEqual(result, expected_result)
         self.assertFalse(checkpoint_file.exists())
 
+    def test_HandleEvent_PreInvocationSessionIdWithTrailingNewline_WritesNoCheckpointFile(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "abc\n"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        transcript_path.write_text(
+            self._transcript_checkpoint_line(5000) + "\n", encoding="utf-8",
+        )
+        pre_inv = self._base_payload(
+            "PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, root_id=conv_id
+        )
+        pre_inv["invocationNum"] = 0
+        pre_inv["transcriptPath"] = str(transcript_path)
+        checkpoint_file = state_dir / f".last-checkpoint-{conv_id}"
+        expected_result: dict[str, Any] = {}
+
+        # Act
+        result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+        self.assertFalse(
+            checkpoint_file.exists(),
+            "a checkpoint file was written for a session id ending in a newline",
+        )
+
     def test_HandleEvent_PreInvocationNormalCompactionThenLateCompaction_ArmsThenReconciles(
         self,
     ) -> None:
@@ -2582,6 +2612,51 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         self.assertFalse(log_path.exists(), "an event was written without a session id")
         self.assertEqual(good_result, unset_result)
 
+    def _assert_unsafe_session_id_writes_nothing(self, conv_id: str) -> None:
+        """Shared body: an unsafe session id logs nothing and leaves the hook result unchanged."""
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.jsonl"
+
+        # Act
+        with self._telemetry_env(None):
+            unset_result = self._run_session_start(
+                repo_dir, artifact_dir, state_dir, conv_id=conv_id, root_id=conv_id,
+            )
+        with self._telemetry_env(str(log_path)):
+            set_result = self._run_session_start(
+                repo_dir, artifact_dir, state_dir, conv_id=conv_id, root_id=conv_id,
+            )
+
+        # Assert
+        self.assertFalse(log_path.exists(), f"an event was written for session id {conv_id!r}")
+        self.assertEqual(set_result, unset_result)
+
+    def test_HandleEvent_SessionStartSlashInSessionId_WritesNothingAndMatchesUnset(self) -> None:
+        # Arrange
+        conv_id = "a/b"
+
+        # Act & Assert
+        self._assert_unsafe_session_id_writes_nothing(conv_id)
+
+    def test_HandleEvent_SessionStartParentPathInSessionId_WritesNothingAndMatchesUnset(
+        self,
+    ) -> None:
+        # Arrange
+        conv_id = "../../escape"
+
+        # Act & Assert
+        self._assert_unsafe_session_id_writes_nothing(conv_id)
+
+    def test_HandleEvent_SessionStartTrailingNewlineInSessionId_WritesNothingAndMatchesUnset(
+        self,
+    ) -> None:
+        # Arrange
+        conv_id = "abc\n"
+
+        # Act & Assert
+        self._assert_unsafe_session_id_writes_nothing(conv_id)
+
     def test_HandleEvent_SessionStartBadAndGoodTargets_ReturnValueUnchanged(self) -> None:
         # Arrange
         self._assert_emitter_writes_good_path()
@@ -2785,9 +2860,11 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         log_path = repo_dir.parent / "telemetry.jsonl"
         real_dumps = json.dumps
+        reached: list[str] = []
 
         def _failing_dumps(obj: Any, *args: Any, **kwargs: Any) -> str:
             if isinstance(obj, dict) and "schema_version" in obj:
+                reached.append("schema_version")
                 raise ValueError("injected json failure")
             return real_dumps(obj, *args, **kwargs)
 
@@ -2798,6 +2875,7 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
             repo_dir, artifact_dir, state_dir, str(log_path), injected,
         )
         # Assert
+        self.assertTrue(reached, "the emitter never reached the injected json failure")
         self.assertEqual(actual, expected)
         self.assertEqual(stdout_text, "")
         self.assertEqual(stderr_text, "")
@@ -2810,10 +2888,12 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         log_path = repo_dir.parent / "telemetry.jsonl"
         real_write = os.write
+        reached: list[bytes] = []
 
         def _fail_only_emitter_write(fd: int, data: bytes) -> int:
             # The emitter's line is compact sorted JSON with schema_version "1".
             if b'"schema_version":"1"' in data:
+                reached.append(data)
                 raise OSError("injected write failure")
             return real_write(fd, data)
 
@@ -2826,6 +2906,7 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
             repo_dir, artifact_dir, state_dir, str(log_path), injected,
         )
         # Assert
+        self.assertTrue(reached, "the emitter never reached the injected write failure")
         self.assertEqual(actual, expected)
         self.assertEqual(stdout_text, "")
         self.assertEqual(stderr_text, "")

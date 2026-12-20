@@ -156,7 +156,7 @@ def _build_context(
 
 
 def _is_safe_id(value: str) -> bool:
-    return bool(value and _SAFE_ID_RE.match(value))
+    return bool(value and _SAFE_ID_RE.fullmatch(value))
 
 
 def _normalize_transcript_path_arg(raw_path: Any) -> str:

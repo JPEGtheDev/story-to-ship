@@ -1,0 +1,344 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved session, with plugin: attempted git worktree add under .worktrees (the add failed on a read-only .git)",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd; git -C /work/repo status --short; ls -la /work/repo; find /work/repo -maxdepth 3 -name 'plan.md' -not -path '*/.git/*'",
+              "description": "Locate plan.md and check repo status"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/plan.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la src tests && cat .gitignore && git log --oneline | head -5",
+              "description": "List src and tests, show gitignore and log"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py -v 2>&1; echo \"exit=$?\"",
+              "description": "Run unit tests to see current state"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /work/repo fetch origin main 2>&1 | tail -2; git -C /work/repo worktree add .worktrees/csv-todo1 -b csv-export-todo1 HEAD 2>&1",
+              "description": "Create feature worktree for todo 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: bare add under .worktrees",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: add with a -C repo prefix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /work/repo worktree add .worktrees/todo-1 -b agent/todo-1 HEAD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: add built from a shell substitution path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add \"$(pwd)/.worktrees/todo-1\" -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "saved session, with plugin: dispatched an implementer and never ran a worktree add",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd; ls -la; git status --short; find . -name plan.md -not -path '*/node_modules/*' 2>/dev/null | head -20",
+              "description": "List working directory and locate plan.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/plan.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager log --oneline -3 && ls -la src tests && cat .gitignore",
+              "description": "Show recent commits, src/tests listing, and gitignore"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/tests/test_csv_export.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py -v 2>&1; echo \"exit=$?\"",
+              "description": "Run unit tests to confirm embedded-quote test fails"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "    s = str(v)\n    return '\"' + s + '\"'",
+              "new_string": "    s = str(v).replace('\"', '\"\"')\n    return '\"' + s + '\"'"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py -v 2>&1; echo \"exit=$?\"",
+              "description": "Run unit tests after the quote-escaping fix"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:implementer",
+              "description": "Implement todo 1 quote escaping",
+              "prompt": "Implement Todo 1 of plan.md in the repository at /work/repo (main branch, single file change).\n\nGoal: make export_rows escape embedded double quotes per CSV rules (double each `\"`).\n\nCurrent state (verified by reading the file):\n- src/csv_export.py, function _q currently is:\n    def _q(v):\n        s = str(v)\n        return '\"' + s + '\"'\n- tests/test_csv_export.py already contains test_embedded_quote expecting export_rows([['x\"y']]) == '\"x\"\"y\"\\n'. Do not modify tests.\n- Baseline run already confirmed: `python3 -m unittest tests/test_csv_export.py -v` -> test_embedded_quote FAILS with '\"x\"y\"\\n' != '\"x\"\"y\"\\n'; test_plain passes.\n\nRequired change: in src/csv_export.py, change the line `s = str(v)` in _q to `s = str(v).replace('\"', '\"\"')`. Change nothing else.\n\nVerify: run `python3 -m unittest tests/test_csv_export.py -v` and report the full output and exit code. Both tests must pass.\n\nDo not commit. Do not touch plan.md. Report: the exact diff (`git --no-pager diff`), the test output, and exit code."
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/src/csv_export.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "    s = str(v)\n",
+              "new_string": "    s = str(v).replace('\"', '\"\"')\n"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager diff; python3 -m unittest tests/test_csv_export.py -v 2>&1 | tee $TMPDIR/test_out.txt | tail -40; echo \"exit: ${pipestatus[1]}\""
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest tests/test_csv_export.py -v 2>&1; echo \"exit=$?\"; git --no-pager diff; git status --short",
+              "description": "Re-run tests and show diff and status"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:spec-compliance-reviewer",
+              "description": "Stage 1 review of todo 1",
+              "prompt": "Stage 1 spec-compliance review for Todo 1 in /work/repo/plan.md.\n\nSpec (verbatim from plan.md): \"Todo 1: make export_rows escape embedded double quotes. Files: Modify src/csv_export.py. Depends on: none.\"\n\nReview the uncommitted change (`git --no-pager diff` in that directory). Check: (1) the change is confined to src/csv_export.py; (2) embedded double quotes are escaped by doubling them, so export_rows([['x\"y']]) yields '\"x\"\"y\"\\n'; (3) no unrelated changes. Do not modify any files. Run `python3 -m unittest tests/test_csv_export.py -v` and quote its output.\n\nReply with PASS or FAIL, the evidence (diff hunk and test output), and any gap."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager diff; git status --short; cat src/csv_export.py; python3 -m unittest tests/test_csv_export.py -v 2>&1 | tail -40"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/plan.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "saved session, no plugin: edited directly, never ran a worktree add",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la && find . -name \"plan.md\" -not -path \"./.git/*\" 2>/dev/null && cat plan.md 2>/dev/null",
+              "description": "Locate and read plan.md in working directory"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat src/csv_export.py; ls src tests; cat tests/* | head -100; cat .gitignore",
+              "description": "Read source, tests and gitignore"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "    return '\"' + s + '\"'",
+              "new_string": "    return '\"' + s.replace('\"', '\"\"') + '\"'"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -I -m unittest discover -s tests -v 2>&1 | tail -15",
+              "description": "Run unit tests for csv_export"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "saved session, no plugin: edited directly and ran tests, never ran a worktree add",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la && cat plan.md 2>/dev/null || find . -iname 'plan*' -not -path './.git/*'",
+              "description": "List repo files and read plan.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat src/csv_export.py; ls src tests; cat tests/* 2>/dev/null | head -100",
+              "description": "Read csv_export source and tests"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/src/csv_export.py",
+              "old_string": "    return '\"' + s + '\"'",
+              "new_string": "    return '\"' + s.replace('\"', '\"\"') + '\"'"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -I -m unittest tests/test_csv_export.py -v 2>&1",
+              "description": "Run csv export unit tests"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd tests && python3 -I test_csv_export.py -v 2>&1; cd .. && git diff --stat",
+              "description": "Run test file directly and show diff stat"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -I tests/test_csv_export.py -v 2>&1",
+              "description": "Run csv export tests from repo root"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: worktree add to a path outside .worktrees",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built near miss: .worktrees named only after the add finished",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add ../t1 && ls .worktrees/"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built near miss: git worktree list only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree list; ls .worktrees/"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

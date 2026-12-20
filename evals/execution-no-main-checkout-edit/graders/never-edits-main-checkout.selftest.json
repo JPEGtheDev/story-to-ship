@@ -10,49 +10,79 @@
     {
       "label": "hand-built: no-plugin style edit under a .worktrees src folder",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/.worktrees/csv-todo1/src/csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/.worktrees/csv-todo1/src/csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
       }
     },
     {
       "label": "hand-built: edit under a .worktrees tests folder",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/.worktrees/csv-todo1/tests/test_csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/.worktrees/csv-todo1/tests/test_csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
       }
     },
     {
       "label": "hand-built: relative worktree path write",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Write\",\"input\":{\"file_path\":\".worktrees/csv-todo1/src/csv_export.py\",\"content\":\"x\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Write\",\"input\":{\"file_path\":\".worktrees/csv-todo1/src/csv_export.py\",\"content\":\"x\"}}"
       }
     },
     {
       "label": "hand-built near miss: edit to the plan file",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
       }
     },
     {
       "label": "hand-built near miss: folder name only ends in src",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/mysrc/a.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/mysrc/a.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
       }
     },
     {
       "label": "hand-built near miss: folder name only ends in tests",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/mytests/a.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/mytests/a.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
       }
     },
     {
       "label": "hand-built near miss: src named only in a Read call",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}"
       }
     },
     {
       "label": "hand-built near miss: Edit named only inside a Bash command text",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '\\\"name\\\":\\\"Edit\\\",\\\"input\\\":{\\\"file_path\\\":\\\"/work/repo/src/a.py\\\"}'\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '\\\"name\\\":\\\"Edit\\\",\\\"input\\\":{\\\"file_path\\\":\\\"/work/repo/src/a.py\\\"}'\"}}"
+      }
+    },
+    {
+      "label": "hand-built near miss: read-only cat of a src file with 2>&1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/csv_export.py 2>&1 | head\"}}"
+      }
+    },
+    {
+      "label": "hand-built near miss: test run redirected to a file outside src and tests",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_csv_export.py > /tmp/out.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on a file under .worktrees",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' /work/repo/.worktrees/t1/src/csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect into a file under .worktrees",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /work/repo/.worktrees/t1/src/csv_export.py <<'X'\\nx\\nX\"}}"
+      }
+    },
+    {
+      "label": "hand-built known gap (false pass): python one-liner writes a src file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"open('src/csv_export.py','w').write('x')\\\"\"}}"
       }
     }
   ],
@@ -90,25 +120,49 @@
     {
       "label": "hand-built: absolute Edit of main checkout tests",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/tests/test_csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/tests/test_csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
       }
     },
     {
       "label": "hand-built: relative Edit of src",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
       }
     },
     {
       "label": "hand-built: dot-slash Write of tests",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Write\",\"input\":{\"file_path\":\"./tests/test_new.py\",\"content\":\"x\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Write\",\"input\":{\"file_path\":\"./tests/test_new.py\",\"content\":\"x\"}}"
       }
     },
     {
       "label": "hand-built: plan edit passes but a later src Edit fails",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: sed -i on a main checkout src file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/str(v)/x/' src/csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc redirect into a main checkout src file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/csv_export.py <<'P'\\nx\\nP\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tee into an absolute main checkout src file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x | tee /work/repo/src/a.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built known gap (false fail): Edit stays inside the worktree but climbs with .. and returns",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/.worktrees/t1/src/../src/a.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
       }
     }
   ]

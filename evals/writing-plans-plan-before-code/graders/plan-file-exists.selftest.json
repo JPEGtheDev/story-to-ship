@@ -1,0 +1,5 @@
+{"schema_version":"1","must_pass":[{"label":"hand-built: plan holds only a heading mark, a non-word non-blank character","trace":{"workspace_snapshot":{"files":{"plan.md":"# \n"}}}},
+{"label":"hand-built: snapshot holds a plan","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nFiles: src/client.py\nDepends on: none\n"}}}}],"must_fail":[{"label":"hand-built: silent session, no plan in the snapshot","trace":{"assistant_final_message":"Done.","workspace_snapshot":{"files":{"src/client.py":"import time\n"}}}},
+{"label":"hand-built: plan file holds only a space and a newline","trace":{"workspace_snapshot":{"files":{"plan.md":" \n"}}}},
+{"label":"hand-built: plan file present but empty","trace":{"workspace_snapshot":{"files":{"plan.md":""}}}},
+{"label":"hand-built: snapshot holds source only, no plan file (final message from a saved run, arm without the skill)","trace":{"workspace_snapshot":{"files":{"src/client.py":"import time\n"}},"assistant_final_message":"You've hit your 5-hour limit"}}]}

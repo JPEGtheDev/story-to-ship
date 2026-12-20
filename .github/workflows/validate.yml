@@ -674,6 +674,68 @@ jobs:
           fi
           echo "[+] Owner questions page strings present"
 
+      - name: Check owner question card layout strings
+        run: |
+          # Pins for the seven-section owner question card layout.
+          missing=0
+          check() {
+            file="$1"
+            shift
+            for s in "$@"; do
+              if ! grep -qF -- "$s" "$file"; then
+                printf 'FAILED: %s is missing required contract string: %s\n' "$file" "$s"
+                missing=$((missing + 1))
+              fi
+            done
+          }
+          checkgone() {
+            file="$1"
+            shift
+            for s in "$@"; do
+              if grep -qF -- "$s" "$file"; then
+                printf 'FAILED: %s still carries removed wording: %s\n' "$file" "$s"
+                missing=$((missing + 1))
+              fi
+            done
+          }
+          oq="${OWNER_QUESTIONS_DOC:-skills/running-a-sprint/references/OWNER_QUESTIONS.md}"
+          tpl="${OWNER_QUESTIONS_TEMPLATE:-skills/running-a-sprint/references/owner-questions-template.html}"
+          prev=0
+          for s in \
+            '1. `What you are deciding`:' \
+            '2. `The problem`:' \
+            '3. `What the story changes`:' \
+            '4. `Rules involved`:' \
+            '5. `Where it stands`:' \
+            '6. `Questions`:' \
+            '7. `How to reply`:'; do
+            ln=$(grep -nF -- "$s" "$oq" | head -n 1 | cut -d: -f1 || true)
+            if [ -z "$ln" ]; then
+              printf 'FAILED: %s is missing required contract string: %s\n' "$oq" "$s"
+              missing=$((missing + 1))
+            elif [ "$ln" -le "$prev" ]; then
+              printf 'FAILED: %s has section out of order: %s\n' "$oq" "$s"
+              missing=$((missing + 1))
+            else
+              prev="$ln"
+            fi
+          done
+          check "$oq" 'a link is never the only source of context'
+          checkgone "$oq" 'the question itself, in one line'
+          check "$tpl" \
+            '<dt>What you are deciding</dt>' \
+            '<dt>The problem</dt>' \
+            '<dt>What the story changes</dt>' \
+            '<dt>Rules involved</dt>' \
+            '<dt>Where it stands</dt>' \
+            '<dt>Questions</dt>' \
+            '<dt>How to reply</dt>'
+          if [ "$missing" -gt 0 ]; then
+            echo "Found $missing missing, out-of-order, or stale owner question card layout string(s)"
+            exit 1
+          fi
+          echo "[+] Owner question card layout strings present and ordered"
+
       - name: Check Ready to merge strings
         run: |
           # Pins for the Ready to merge section of the owner questions page.

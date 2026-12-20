@@ -3548,7 +3548,7 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
 
 
 class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
-    """Tests for Story #753 wakeup exclusion from the 3-prompt skill-refresh counter."""
+    """Tests for wakeup exclusion from the 3-prompt skill-refresh counter."""
 
     _REFRESH_PREFIX = "[SKILL-REFRESH:"
     _REFRESH_THREE_LINE = (

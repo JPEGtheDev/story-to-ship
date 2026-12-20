@@ -425,7 +425,8 @@ class ClaimRejectTests(ClaimTestCase):
         for option in options:
             for blank in blanks:
                 with self.subTest(option=option, blank=blank):
-                    out = self.out_path()
+                    name = f"{option.lstrip('-')}-{ord(blank[0])}.jsonl"
+                    out = self.out_path(name)
                     argv = claim_argv(out, replace={option: blank})
                     # Act
                     code, stdout, err = self.run_main(argv)

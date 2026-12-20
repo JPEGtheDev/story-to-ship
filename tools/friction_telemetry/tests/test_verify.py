@@ -301,24 +301,82 @@ class VerifyRunTests(VerifyTestCase):
             "verified=1 unbacked_subjective=0 invalid_evidence=1\n",
         )
 
-    def test_text_output_escapes_non_ascii_and_newline_in_skill(self) -> None:
+    def test_text_output_escapes_non_ascii_in_skill(self) -> None:
         # Arrange
         events = [make_event("e1", SESSION_A, "skill_load")]
-        claims = [
-            make_claim("c1", SESSION_A, ["e1"], skill=SKILL_NON_ASCII),
-            make_claim("c2", SESSION_A, ["e1"], skill="x\nstatus: ok"),
-        ]
-        expected_line_count = 3
+        claims = [make_claim("c1", SESSION_A, ["e1"], skill=SKILL_NON_ASCII)]
+        expected_out = (
+            "c1 VERIFIED sess-A t\\xe9sting\n"
+            "verified=1 unbacked_subjective=0 invalid_evidence=0\n"
+        )
         # Act
         code, out, err = self.run_case(events, claims)
         # Assert
         self.assertEqual(code, 0)
         self.assertEqual(err, "")
-        self.assertTrue(out.isascii(), "text output must be plain ASCII")
-        lines = out.splitlines()
-        self.assertEqual(len(lines), expected_line_count)
-        self.assertIn("t\\xe9sting", lines[0])
-        self.assertIn("x\\nstatus: ok", lines[1])
+        self.assertEqual(out, expected_out)
+
+    def test_text_output_escapes_newline_in_skill(self) -> None:
+        # Arrange
+        events = [make_event("e1", SESSION_A, "skill_load")]
+        claims = [make_claim("c1", SESSION_A, ["e1"], skill="x\nstatus: ok")]
+        expected_out = (
+            "c1 VERIFIED sess-A x\\nstatus: ok\n"
+            "verified=1 unbacked_subjective=0 invalid_evidence=0\n"
+        )
+        # Act
+        code, out, err = self.run_case(events, claims)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(out, expected_out)
+
+    def test_text_output_escapes_session_id_text(self) -> None:
+        # Arrange
+        session = "s\u00e9\nforged"
+        events = [make_event("e1", session, "skill_load")]
+        claims = [make_claim("c1", session, ["e1"])]
+        expected_out = (
+            "c1 VERIFIED s\\xe9\\nforged testing\n"
+            "verified=1 unbacked_subjective=0 invalid_evidence=0\n"
+        )
+        # Act
+        code, out, err = self.run_case(events, claims)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(out, expected_out)
+
+    def test_text_output_escapes_claim_id_text(self) -> None:
+        # Arrange
+        events = [make_event("e1", SESSION_A, "skill_load")]
+        claims = [make_claim("c\u00e9\nforged", SESSION_A, ["e1"])]
+        expected_out = (
+            "c\\xe9\\nforged VERIFIED sess-A testing\n"
+            "verified=1 unbacked_subjective=0 invalid_evidence=0\n"
+        )
+        # Act
+        code, out, err = self.run_case(events, claims)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(out, expected_out)
+
+    def test_text_output_escapes_bad_evidence_id_text(self) -> None:
+        # Arrange
+        events = [make_event("e1", SESSION_A, "skill_load")]
+        claims = [make_claim("c1", SESSION_A, ["z\u00e9\nforged"])]
+        expected_out = (
+            "c1 INVALID_EVIDENCE sess-A testing "
+            "bad_evidence_ids=z\\xe9\\nforged\n"
+            "verified=0 unbacked_subjective=0 invalid_evidence=1\n"
+        )
+        # Act
+        code, out, err = self.run_case(events, claims)
+        # Assert
+        self.assertEqual(code, 1)
+        self.assertEqual(err, "")
+        self.assertEqual(out, expected_out)
 
     def test_repeated_bad_evidence_id_is_reported_once(self) -> None:
         # Arrange

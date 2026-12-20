@@ -806,7 +806,7 @@ class OutOfRangeTimestampTests(SummarizeTestCase):
         except Exception as exc:
             self.fail(f"summarize raised {type(exc).__name__}: {exc}")
         # Assert
-        self.assert_input_error(code, out, err, "ts")
+        self.assert_input_error(code, out, err, "ts: bad value")
         self.assertEqual(len(err.splitlines()), 1, err)
 
 

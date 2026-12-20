@@ -66,9 +66,9 @@ has none either.
 
 Event id rule: the first 16 hex characters of the SHA-256 of the JSON
 array `[harness, session_id, ts, kind, source, detail, line]`, written
-without spaces and with ASCII escapes. For the opencode
-and claude sources, `line` is the 1-based physical line number of the
-record in the input file. The `detail` that goes into the hash is
+without spaces and with ASCII escapes. For the opencode and claude
+sources, `line` is the 1-based physical line number of the record in
+the input file. The `detail` that goes into the hash is
 already ASCII-escaped and cut to 200 characters. Events from the agy
 source keep the `event_id` they arrived with; `ingest` does not compute
 a new one.

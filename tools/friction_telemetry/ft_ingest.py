@@ -1,4 +1,4 @@
-"""The ingest subcommand: opencode, agy and claude logs to events.
+"""The ingest subcommand (stdlib only): three sources of logs to events.
 
 The claude source reads the session-events converter output. That output
 cannot supply gate decisions or session start and end (session_start and
@@ -217,7 +217,8 @@ def _claude_tool_error(obj: dict) -> Mapping:
 def _claude_usage_limit(obj: dict) -> Mapping:
     status = obj.get("status")
     detail = "usage limit reached"
-    if isinstance(status, (int, str)) and not isinstance(status, bool):
+    usable_int = isinstance(status, int) and not isinstance(status, bool)
+    if usable_int or (isinstance(status, str) and status):
         detail = f"usage limit reached: status {status}"
     return "quota_exhausted", _CLAUDE_SOURCE, detail
 

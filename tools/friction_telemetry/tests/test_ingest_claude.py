@@ -572,6 +572,7 @@ class QuotaExhaustedTests(ClaudeTestCase):
             without(quota_exhausted_record(), "status"),
             quota_exhausted_record(status=True),
             quota_exhausted_record(status=[429]),
+            quota_exhausted_record(status=""),
         )
         for record in cases:
             with self.subTest(record=record):

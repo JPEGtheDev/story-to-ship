@@ -44,6 +44,13 @@ def _effective_passed(record: CheckpointRecord) -> bool:
     return not is_trace_error(record.trace) and record.passed is True
 
 
+def _effective_score(record: CheckpointRecord) -> float:
+    """Return 0.0 when a trace errored or score is missing, else the numeric score."""
+    if is_trace_error(record.trace) or record.score is None:
+        return 0.0
+    return float(record.score)
+
+
 def _count_skipped_graders(group_records: Sequence[CheckpointRecord]) -> dict[str, int]:
     """Return sorted per-grader skipped counts across all records in a group."""
     raw_counts: dict[str, int] = defaultdict(int)
@@ -68,11 +75,7 @@ def _aggregate_group(group_records: Sequence[CheckpointRecord]) -> dict[str, Any
     passed_runs = sum(1 for record in scored if _effective_passed(record))
     pass_rate = (passed_runs / scored_runs) if scored_runs > 0 else None
     mean_score = (
-        sum(
-            0.0 if (is_trace_error(record.trace) or record.score is None) else float(record.score)
-            for record in scored
-        )
-        / scored_runs
+        sum(_effective_score(record) for record in scored) / scored_runs
         if scored_runs > 0
         else None
     )

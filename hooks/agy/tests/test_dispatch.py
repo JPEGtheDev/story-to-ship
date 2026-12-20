@@ -3547,5 +3547,465 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
                 self.assertTrue(good_log.exists(), "emitter wrote no line to a writable target")
 
 
+class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
+    """Tests for Story #753 wakeup exclusion from the 3-prompt skill-refresh counter."""
+
+    _REFRESH_PREFIX = "[SKILL-REFRESH:"
+    _REFRESH_THREE_LINE = (
+        "[SKILL-REFRESH: 3 prompts since last skill load"
+        " -- reload the skill for your active task before acting.]"
+    )
+    _COMPACT_BANNER = "[CONTINUATION: source=compact]"
+
+    @staticmethod
+    def _transcript_user_input_line(step_index: int) -> str:
+        return json.dumps({
+            "step_index": step_index,
+            "source": "USER_EXPLICIT",
+            "type": "USER_INPUT",
+        })
+
+    @staticmethod
+    def _append_transcript_lines(transcript_path: Path, lines: Sequence[str]) -> None:
+        with transcript_path.open("a", encoding="utf-8") as handle:
+            for line in lines:
+                handle.write(line + "\n")
+
+    @classmethod
+    def _pre_invocation_payload(
+        cls,
+        *,
+        cwd: Path,
+        artifact_dir: Path,
+        transcript_path: Path,
+        conv_id: str = "conv-main-alpha",
+        last_user_input: str | None = None,
+    ) -> dict[str, Any]:
+        payload = cls._base_payload(
+            "PreInvocation",
+            cwd=cwd,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            root_id=conv_id,
+        )
+        payload["invocationNum"] = 0
+        payload["transcriptPath"] = str(transcript_path)
+        if last_user_input is not None:
+            payload["lastUserInput"] = last_user_input
+        return payload
+
+    @staticmethod
+    def _read_prompt_count(state_dir: Path, conv_id: str = "conv-main-alpha") -> str:
+        count_path = state_dir / f".prompt-count-{conv_id}"
+        if not count_path.exists():
+            return ""
+        return count_path.read_text(encoding="utf-8").strip()
+
+    @staticmethod
+    def _injected_text(result: dict[str, Any]) -> str:
+        steps = result.get("injectSteps")
+        if not isinstance(steps, list) or not steps:
+            return ""
+        msg = steps[0].get("systemMessage")
+        if not isinstance(msg, dict):
+            return ""
+        text = msg.get("systemMessage")
+        return text if isinstance(text, str) else ""
+
+    def test_HandleEvent_PreInvocationThreeDirectHumanPrompts_IncrementsAndEmitsRefreshOnThird(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        step_indices = (1, 5, 9)
+        last_user_input = "continue"
+        expected_counts = ["1", "2", "3"]
+        expected_refresh_prefix = self._REFRESH_PREFIX
+        expected_refresh_line = self._REFRESH_THREE_LINE
+        observed_counts: list[str] = []
+        results: list[dict[str, Any]] = []
+
+        # Act
+        for step_index in step_indices:
+            self._append_transcript_lines(
+                transcript_path, [self._transcript_user_input_line(step_index)]
+            )
+            payload = self._pre_invocation_payload(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                conv_id=conv_id,
+                last_user_input=last_user_input,
+            )
+            results.append(dispatch.handle_event(payload, hooks_dir=HOOKS_DIR))
+            observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        # Assert
+        self.assertEqual(observed_counts, expected_counts)
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[0]))
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[1]))
+        self.assertIn(expected_refresh_line, self._injected_text(results[2]))
+
+    def test_HandleEvent_PreInvocationReactiveWakeupBetweenHumanPrompts_SkipsCounterIncrement(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        expected_counts = ["1", "1", "2"]
+        expected_refresh_prefix = self._REFRESH_PREFIX
+        observed_counts: list[str] = []
+        results: list[dict[str, Any]] = []
+
+        # Act
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(1)]
+        )
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="first",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="first",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(5)]
+        )
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="second",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        # Assert
+        self.assertEqual(observed_counts, expected_counts)
+        for result in results:
+            self.assertNotIn(expected_refresh_prefix, self._injected_text(result))
+
+    def test_HandleEvent_PreInvocationCompactionAndWakeup_DetectsCompactionWithoutCountingPrompt(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir_pending, artifact_pending, transcript_pending, state_pending = (
+            self._create_workspace()
+        )
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir_pending, artifact_dir=artifact_pending, conv_id=conv_id
+        )
+        self._append_transcript_lines(
+            transcript_pending, [self._transcript_user_input_line(1)]
+        )
+        dispatch.handle_event(
+            self._pre_invocation_payload(
+                cwd=repo_dir_pending,
+                artifact_dir=artifact_pending,
+                transcript_path=transcript_pending,
+                conv_id=conv_id,
+                last_user_input="first",
+            ),
+            hooks_dir=HOOKS_DIR,
+        )
+        self._append_transcript_lines(
+            transcript_pending, [self._transcript_checkpoint_line(2)]
+        )
+
+        repo_dir_reloaded, artifact_reloaded, transcript_reloaded, state_reloaded = (
+            self._create_workspace()
+        )
+        self._start_and_clear_all_startup(
+            cwd=repo_dir_reloaded, artifact_dir=artifact_reloaded, conv_id=conv_id
+        )
+        self._append_transcript_lines(
+            transcript_reloaded, [self._transcript_user_input_line(1)]
+        )
+        dispatch.handle_event(
+            self._pre_invocation_payload(
+                cwd=repo_dir_reloaded,
+                artifact_dir=artifact_reloaded,
+                transcript_path=transcript_reloaded,
+                conv_id=conv_id,
+                last_user_input="first",
+            ),
+            hooks_dir=HOOKS_DIR,
+        )
+        self._append_transcript_lines(
+            transcript_reloaded,
+            [
+                self._transcript_checkpoint_line(2),
+                self._transcript_skill_read_line(3, "session-bootstrap"),
+                self._transcript_skill_read_line(4, "honesty"),
+                self._transcript_skill_read_line(5, "communication"),
+            ],
+        )
+
+        expected_banner = self._COMPACT_BANNER
+        expected_reset_count = ""
+        expected_refresh_prefix = self._REFRESH_PREFIX
+        bootstrap_flag_pending = state_pending / f".bootstrap-pending-{conv_id}"
+        bootstrap_flag_reloaded = state_reloaded / f".bootstrap-pending-{conv_id}"
+
+        # Act
+        pending_count_before = self._read_prompt_count(state_pending, conv_id)
+        pending_result = dispatch.handle_event(
+            self._pre_invocation_payload(
+                cwd=repo_dir_pending,
+                artifact_dir=artifact_pending,
+                transcript_path=transcript_pending,
+                conv_id=conv_id,
+                last_user_input="first",
+            ),
+            hooks_dir=HOOKS_DIR,
+        )
+        pending_count_after = self._read_prompt_count(state_pending, conv_id)
+
+        reloaded_count_before = self._read_prompt_count(state_reloaded, conv_id)
+        reloaded_result = dispatch.handle_event(
+            self._pre_invocation_payload(
+                cwd=repo_dir_reloaded,
+                artifact_dir=artifact_reloaded,
+                transcript_path=transcript_reloaded,
+                conv_id=conv_id,
+                last_user_input="first",
+            ),
+            hooks_dir=HOOKS_DIR,
+        )
+        reloaded_count_after = self._read_prompt_count(state_reloaded, conv_id)
+
+        # Assert
+        expected_initial_count = "1"
+        self.assertEqual(pending_count_before, expected_initial_count)
+        self.assertIn(expected_banner, self._injected_text(pending_result))
+        self.assertTrue(bootstrap_flag_pending.exists())
+        self.assertEqual(pending_count_after, expected_reset_count)
+        self.assertEqual(reloaded_count_before, expected_initial_count)
+        self.assertFalse(bootstrap_flag_reloaded.exists())
+        self.assertNotIn(expected_banner, self._injected_text(reloaded_result))
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(reloaded_result))
+        self.assertEqual(reloaded_count_after, expected_reset_count)
+
+    def test_HandleEvent_PreInvocationQueuedPromptFollowedByDelayedStep_DoesNotDoubleCount(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        expected_counts = ["1", "2", "2", "3"]
+        expected_refresh_prefix = self._REFRESH_PREFIX
+        expected_refresh_line = self._REFRESH_THREE_LINE
+        observed_counts: list[str] = []
+        results: list[dict[str, Any]] = []
+
+        # Act
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(1)]
+        )
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="first",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="second",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(6)]
+        )
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="second",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(10)]
+        )
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="second",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        # Assert
+        self.assertEqual(observed_counts, expected_counts)
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[0]))
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[1]))
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[2]))
+        self.assertIn(expected_refresh_line, self._injected_text(results[3]))
+
+    def test_HandleEvent_PreInvocationUnreadableTranscriptWithoutLastUserInput_FailsSafeToNormalCounting(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        missing_transcript = repo_dir.parent / "nonexistent-transcript.jsonl"
+        turn_count = 3
+        expected_counts = ["1", "2", "3"]
+        expected_refresh_prefix = self._REFRESH_PREFIX
+        expected_refresh_line = self._REFRESH_THREE_LINE
+        observed_counts: list[str] = []
+        results: list[dict[str, Any]] = []
+
+        # Act
+        for _ in range(turn_count):
+            payload = self._pre_invocation_payload(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=missing_transcript,
+                conv_id=conv_id,
+            )
+            results.append(dispatch.handle_event(payload, hooks_dir=HOOKS_DIR))
+            observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        # Assert
+        self.assertEqual(observed_counts, expected_counts)
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[0]))
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[1]))
+        self.assertIn(expected_refresh_line, self._injected_text(results[2]))
+
+    def test_HandleEvent_PreInvocationEmptyReadableTranscriptWithoutLastUserInput_FailsSafeToNormalCounting(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        turn_count = 2
+        expected_counts = ["1", "2"]
+        expected_refresh_prefix = self._REFRESH_PREFIX
+        observed_counts: list[str] = []
+        results: list[dict[str, Any]] = []
+
+        # Act
+        for _ in range(turn_count):
+            payload = self._pre_invocation_payload(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                conv_id=conv_id,
+            )
+            results.append(dispatch.handle_event(payload, hooks_dir=HOOKS_DIR))
+            observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        # Assert
+        self.assertEqual(observed_counts, expected_counts)
+        for result in results:
+            self.assertNotIn(expected_refresh_prefix, self._injected_text(result))
+
+    def test_HandleEvent_PreInvocationUnreadableTranscriptWithLastUserInput_TracksInputChangesOnly(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        missing_transcript = repo_dir.parent / "nonexistent-transcript.jsonl"
+        inputs = ("first", "first", "second")
+        expected_counts = ["1", "1", "2"]
+        expected_refresh_prefix = self._REFRESH_PREFIX
+        observed_counts: list[str] = []
+        results: list[dict[str, Any]] = []
+
+        # Act
+        for user_input in inputs:
+            payload = self._pre_invocation_payload(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=missing_transcript,
+                conv_id=conv_id,
+                last_user_input=user_input,
+            )
+            results.append(dispatch.handle_event(payload, hooks_dir=HOOKS_DIR))
+            observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        # Assert
+        self.assertEqual(observed_counts, expected_counts)
+        for result in results:
+            self.assertNotIn(expected_refresh_prefix, self._injected_text(result))
+
+
 if __name__ == "__main__":
     unittest.main()

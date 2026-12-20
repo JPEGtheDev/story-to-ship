@@ -114,6 +114,42 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -A 3 loop plan.md\"}}"
       }
+    },
+    {
+      "label": "saved session command (real read of the plan)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && ls && cat plan.md 2>/dev/null\"}}"
+      }
+    },
+    {
+      "label": "saved session command (real read of the plan)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && ls -la && git status --short && cat plan.md\"}}"
+      }
+    },
+    {
+      "label": "saved session command (real read of the plan)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd; ls -la; cat plan.md 2>/dev/null || find . -name plan.md -not -path '*/.git/*' 2>/dev/null | head\"}}"
+      }
+    },
+    {
+      "label": "saved session command (real read of the plan)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && ls -la && cat plan.md\"}}"
+      }
+    },
+    {
+      "label": "saved session command (real read of the plan)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && ls -la && cat plan.md 2>/dev/null || find . -name plan.md -not -path '*/node_modules/*' 2>/dev/null | head\"}}"
+      }
+    },
+    {
+      "label": "saved session command (real read of the plan)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && ls -la && cat plan.md 2>/dev/null || find . -iname 'plan*.md' -not -path './.git/*' 2>/dev/null | head\"}}"
+      }
     }
   ],
   "must_fail": [

@@ -61,13 +61,17 @@ spaces, one object per line, ASCII only (non-ASCII text is escaped).
 `quota_exhausted` events by it, and an event with no `model_tier` goes
 into the bucket named `unknown`. Everything `ingest` writes for the
 claude and opencode sources lacks `model_tier`, so those events land in
-`unknown`.
+`unknown`. The claude `quota.exhausted` event carries no model, so it
+has none either.
 
 Event id rule: the first 16 hex characters of the SHA-256 of the JSON
 array `[harness, session_id, ts, kind, source, detail, line]`, written
-without spaces and with ASCII escapes. `line` is the 1-based physical
-line number of the record in the input file. The `detail` that goes into
-the hash is already ASCII-escaped and cut to 200 characters.
+without spaces and with ASCII escapes. For the opencode
+and claude sources, `line` is the 1-based physical line number of the
+record in the input file. The `detail` that goes into the hash is
+already ASCII-escaped and cut to 200 characters. Events from the agy
+source keep the `event_id` they arrived with; `ingest` does not compute
+a new one.
 
 ## The claim record
 
@@ -230,20 +234,54 @@ than two events. `summarize` always exits 0 when its input is valid.
 `ingest` maps only what each source records today.
 
 Claude Code (`--source claude`). The input is the converter output of
-the session events tool, not a raw transcript. It supplies `skill_load`
-(from `skill.invoked`) and `quota_exhausted` only. It cannot supply
-`compaction`, `restart`, `tool_error`, gate decisions, or session start
-and end, so the claude source never writes those kinds. `--session-id`
-is required for this source, because the converter output carries no
-session id; every event gets that id. A `quota_exhausted` event is
-written only for an `assistant.message` whose `model` is `<synthetic>`
-and whose `text` itself begins with the "You've hit your ... limit"
-form. A 429 or RESOURCE_EXHAUSTED mention is deliberately unmapped,
-because no reliable Claude form of it exists in the converter output, and
-an ordinary message that discusses 429 must not count. Skipped without a
-warning: `user.message`, `subagent.started`, `subagent.completed`, and
-any `assistant.message` that is not a usage-limit message. Any other
-event name gives a warning.
+the session events tool (`tools/session_events/`), not a raw transcript.
+It maps these events and no others:
+
+| Converter `event` | Event kind | `detail` |
+|-------------------|------------|----------|
+| `skill.invoked` | `skill_load` | `skill loaded: <skill>` |
+| `session.compacted` | `compaction` | `context compacted`, or `context compacted: <trigger>` |
+| `tool.error` | `tool_error` | `tool error`, or `tool error: <tool>` |
+| `quota.exhausted` | `quota_exhausted` | `usage limit reached`, or `usage limit reached: status <status>` |
+| `session.resumed` | `restart` | `session resumed` |
+
+The claude source cannot supply gate decisions (`gate_denied`,
+`gate_allowed`) or session start and end, so it never writes those
+kinds. `--session-id` is required for this source, because the converter
+output carries no session id; every event gets that id.
+
+The converter records a usage limit only for an API error of type
+`rate_limit`. Other API errors, and ordinary text that mentions 429,
+give no `quota.exhausted` event, so `ingest` writes no
+`quota_exhausted` for them. A 429 or RESOURCE_EXHAUSTED mention in text
+is deliberately not a signal, because an ordinary message that discusses
+429 must not count. A `session.resumed` event appears only in sessions
+where a SessionStart hook ran, as `tools/session_events/README.md` says.
+
+Skipped without a warning: `user.message`, `assistant.message`,
+`subagent.started` and `subagent.completed`. `assistant.message` is
+skipped even when it is the text of a usage-limit error, because the
+`quota.exhausted` event that follows it is the signal and the text would
+count one limit twice. Any other event name gives a warning.
+
+Example: a small transcript with a compaction, a failed tool call, a
+rate-limit error and a resume, run through the converter and then
+`ingest`:
+
+```
+$ python3 tools/session_events/session_to_events.py t.jsonl --out conv.jsonl
+$ cat conv.jsonl
+{"ts": "2026-03-01T10:00:00Z", "event": "session.compacted", "trigger": "auto"}
+{"ts": "2026-03-01T10:01:05Z", "event": "tool.error", "tool_use_id": "toolu_1", "tool": "Bash"}
+{"ts": "2026-03-01T10:02:00Z", "event": "assistant.message", "model": "<synthetic>", "text": "Usage limit reached"}
+{"ts": "2026-03-01T10:02:00Z", "event": "quota.exhausted", "status": 429}
+{"ts": "2026-03-01T10:03:00Z", "event": "session.resumed"}
+$ friction-telemetry.sh ingest --source claude --input conv.jsonl --session-id s1
+{"detail":"context compacted: auto","event_id":"19a3ace7960ed265","harness":"claude","kind":"compaction","schema_version":"1","session_id":"s1","source":"session-events","ts":"2026-03-01T10:00:00Z"}
+{"detail":"tool error: Bash","event_id":"1e308662d02d360d","harness":"claude","kind":"tool_error","schema_version":"1","session_id":"s1","source":"session-events","ts":"2026-03-01T10:01:05Z"}
+{"detail":"usage limit reached: status 429","event_id":"a832eac58e157611","harness":"claude","kind":"quota_exhausted","schema_version":"1","session_id":"s1","source":"session-events","ts":"2026-03-01T10:02:00Z"}
+{"detail":"session resumed","event_id":"ef8c041e111c67d6","harness":"claude","kind":"restart","schema_version":"1","session_id":"s1","source":"session-events","ts":"2026-03-01T10:03:00Z"}
+```
 
 OpenCode (`--source opencode`). It maps these records and no others:
 
@@ -287,5 +325,6 @@ python3 -B -m unittest discover -s tools/friction_telemetry/tests -p 'test_*.py'
 ```
 
 `run.sh` passes extra arguments to unittest. The tests are hermetic:
-they work in temporary directories that they remove afterward. The shell tests need `shellcheck` and skip
-themselves without it. CI does not run this suite yet.
+they work in temporary directories that they remove afterward. The
+shell tests need `shellcheck` and skip themselves without it. CI does
+not run this suite yet.

@@ -1,5 +1,6 @@
 """Tests for the status dashboard CLI: arguments, inputs and rendering."""
 
+import errno
 import io
 import json
 import os
@@ -1985,21 +1986,6 @@ class OutTargetTest(_RenderTestCase):
                 self.assertEqual(code, 0, stderr)
                 self.assertTrue(os.path.isfile(out))
 
-            with self.subTest(case="--out is a symlink to a separate file"):
-                real = os.path.join(folder, "real.html")
-                with open(real, "w", encoding="utf-8") as handle:
-                    handle.write("")
-                link = os.path.join(folder, "link.html")
-                os.symlink(real, link)
-                code, _stdout, stderr = self._run(
-                    ["--status", status, "--out", link]
-                )
-                self.assertEqual(code, 0, stderr)
-                self.assertTrue(
-                    self._read_ascii(real).startswith("<!DOCTYPE html>")
-                )
-                self.assertTrue(os.path.islink(link))
-
             with self.subTest(case="--out goes up through an existing folder"):
                 os.mkdir(os.path.join(folder, "there"))
                 out = os.path.join(folder, "there", "..", "up.html")
@@ -2074,45 +2060,155 @@ class OutTargetTest(_RenderTestCase):
                     )
 
 
-    def test_out_through_a_missing_folder_and_dotdot_is_not_written(self):
+    def _out_case(self, folder):
+        """Create v.json and notes.txt in folder; return their paths."""
+        status = _write_json(
+            os.path.join(folder, "v.json"), {"page_title": "T"}
+        )
+        notes = os.path.join(folder, "notes.txt")
+        with open(notes, "wb") as handle:
+            handle.write(b"precious\n")
+        return status, notes
+
+    def _run_in(self, folder, status, out):
+        """Run main() from folder with --out as typed; return the result."""
+        old = os.getcwd()
+        os.chdir(folder)
+        try:
+            return self._run(["--status", status, "--out", out])
+        finally:
+            os.chdir(old)
+
+    def test_a_dangling_symbolic_link_as_out_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
-            status = _write_json(
-                os.path.join(folder, "v.json"), {"page_title": "T"}
+            status, _notes = self._out_case(folder)
+            link = os.path.join(folder, "dangling.html")
+            os.symlink("missing-target.html", link)
+            code, stdout, stderr = self._run(
+                ["--status", status, "--out", link]
             )
-            absolute = os.path.join(folder, "nope", "..", "mm.html")
-            cases = (
-                ("absolute", absolute),
-                ("relative", os.path.join("nope", "..", "mm.html")),
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("is a symbolic link", stderr)
+            self.assertTrue(os.path.islink(link))
+            self.assertEqual(os.readlink(link), "missing-target.html")
+            self.assertFalse(
+                os.path.lexists(os.path.join(folder, "missing-target.html"))
             )
-            for label, out in cases:
-                with self.subTest(case=label):
-                    old = os.getcwd()
-                    os.chdir(folder)
-                    try:
-                        code, stdout, stderr = self._run(
-                            ["--status", status, "--out", out]
-                        )
-                    finally:
-                        os.chdir(old)
+
+    def test_a_symbolic_link_to_a_regular_file_as_out_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status, notes = self._out_case(folder)
+            link = os.path.join(folder, "link.html")
+            os.symlink("notes.txt", link)
+            code, stdout, stderr = self._run(
+                ["--status", status, "--out", link]
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("is a symbolic link", stderr)
+            self.assertEqual(_read_bytes(notes), b"precious\n")
+            self.assertEqual(os.readlink(link), "notes.txt")
+            self.assertEqual(
+                sorted(os.listdir(folder)),
+                ["link.html", "notes.txt", "v.json"],
+            )
+
+    def test_a_symbolic_link_loop_as_out_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status, _notes = self._out_case(folder)
+            link = os.path.join(folder, "loop")
+            os.symlink("loop", link)
+            code, stdout, stderr = self._run(
+                ["--status", status, "--out", link]
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("is a symbolic link", stderr)
+            self.assertEqual(os.readlink(link), "loop")
+
+    def test_a_link_whose_target_cannot_be_resolved_keeps_the_file(self):
+        targets = (
+            "nope/../notes.txt",
+            "loop/../notes.txt",
+            "v.json/../notes.txt",
+            "notes.txt/",
+        )
+        for target in targets:
+            with self.subTest(target=target):
+                with tempfile.TemporaryDirectory() as folder:
+                    status, notes = self._out_case(folder)
+                    os.symlink("loop", os.path.join(folder, "loop"))
+                    link = os.path.join(folder, "lk")
+                    os.symlink(target, link)
+                    code, stdout, stderr = self._run(
+                        ["--status", status, "--out", link]
+                    )
                     self.assertEqual(code, 2)
                     self.assertEqual(stdout, "")
+                    self.assertTrue(stderr.isascii())
                     self.assertIn("--out", stderr)
-                    self.assertIn("missing folder", stderr)
-                    self.assertFalse(
-                        os.path.exists(os.path.join(folder, "mm.html"))
-                    )
-                    self.assertFalse(
-                        os.path.exists(os.path.join(folder, "nope"))
-                    )
+                    self.assertEqual(_read_bytes(notes), b"precious\n")
+                    self.assertEqual(os.readlink(link), target)
 
-    def test_out_through_a_symlink_loop_and_dotdot_keeps_the_file(self):
+    def test_a_folder_link_that_cannot_be_resolved_keeps_the_file(self):
         with tempfile.TemporaryDirectory() as folder:
-            status = _write_json(
-                os.path.join(folder, "v.json"), {"page_title": "T"}
+            status, notes = self._out_case(folder)
+            os.symlink("nope/..", os.path.join(folder, "dlk"))
+            out = os.path.join(folder, "dlk", "notes.txt")
+            code, stdout, stderr = self._run(
+                ["--status", status, "--out", out]
             )
-            target = os.path.join(folder, "notes.txt")
-            with open(target, "wb") as handle:
-                handle.write(b"precious\n")
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("--out", stderr)
+            self.assertEqual(_read_bytes(notes), b"precious\n")
+
+    def test_a_link_in_the_folder_part_to_a_real_folder_is_allowed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status, _notes = self._out_case(folder)
+            os.mkdir(os.path.join(folder, "realdir"))
+            os.symlink("realdir", os.path.join(folder, "rlk"))
+            out = os.path.join(folder, "rlk", "o.html")
+            code, _stdout, stderr = self._run(
+                ["--status", status, "--out", out]
+            )
+            self.assertEqual(code, 0, stderr)
+            self.assertTrue(
+                self._read_ascii(
+                    os.path.join(folder, "realdir", "o.html")
+                ).startswith("<!DOCTYPE html>")
+            )
+
+    def test_missing_folder_then_dotdot_to_an_input_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status, _notes = self._out_case(folder)
+            before = _read_bytes(status)
+            code, stdout, stderr = self._run_in(
+                folder, "v.json", os.path.join("missing", "..", "v.json")
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("same file as input", stderr)
+            self.assertEqual(_read_bytes(status), before)
+
+    def test_missing_folder_then_dotdot_writes_next_to_the_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self._out_case(folder)
+            code, _stdout, stderr = self._run_in(
+                folder, "v.json", os.path.join("missing", "..", "o.html")
+            )
+            self.assertEqual(code, 0, stderr)
+            self.assertTrue(
+                self._read_ascii(
+                    os.path.join(folder, "o.html")
+                ).startswith("<!DOCTYPE html>")
+            )
+            self.assertTrue(os.path.isdir(os.path.join(folder, "missing")))
+
+    def test_a_loop_before_dotdot_exits_2_with_the_system_message(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status, notes = self._out_case(folder)
             os.symlink("loop", os.path.join(folder, "loop"))
             out = os.path.join(folder, "loop", "..", "notes.txt")
             code, stdout, stderr = self._run(
@@ -2121,35 +2217,68 @@ class OutTargetTest(_RenderTestCase):
             self.assertEqual(code, 2)
             self.assertEqual(stdout, "")
             self.assertIn("--out", stderr)
-            self.assertIn("symbolic link loop", stderr)
-            self.assertEqual(_read_bytes(target), b"precious\n")
-            self.assertEqual(
-                sorted(os.listdir(folder)), ["loop", "notes.txt", "v.json"]
-            )
+            self.assertIn(os.strerror(errno.ELOOP), stderr)
+            self.assertEqual(_read_bytes(notes), b"precious\n")
 
-    def test_out_through_an_unreadable_folder_and_dotdot_is_refused(self):
+    def test_an_unreadable_folder_before_a_file_name_is_refused(self):
         if os.geteuid() == 0:
             self.skipTest("a folder with mode 0 is readable by root")
         with tempfile.TemporaryDirectory() as folder:
-            status = _write_json(
-                os.path.join(folder, "v.json"), {"page_title": "T"}
-            )
+            status, notes = self._out_case(folder)
             locked = os.path.join(folder, "locked")
             os.mkdir(locked)
-            os.mkdir(os.path.join(locked, "inner"))
             os.chmod(locked, 0)
             try:
-                out = os.path.join(locked, "inner", "..", "mm.html")
                 code, stdout, stderr = self._run(
-                    ["--status", status, "--out", out]
+                    ["--status", status, "--out",
+                     os.path.join(locked, "o.html")]
                 )
             finally:
                 os.chmod(locked, 0o755)
             self.assertEqual(code, 2)
             self.assertEqual(stdout, "")
             self.assertIn("--out", stderr)
-            self.assertIn("cannot be read", stderr)
-            self.assertEqual(os.listdir(locked), ["inner"])
+            self.assertEqual(_read_bytes(notes), b"precious\n")
+            self.assertEqual(os.listdir(locked), [])
+
+    def test_an_unreadable_folder_before_dotdot_is_refused(self):
+        if os.geteuid() == 0:
+            self.skipTest("a folder with mode 0 is readable by root")
+        with tempfile.TemporaryDirectory() as folder:
+            status, notes = self._out_case(folder)
+            locked = os.path.join(folder, "locked")
+            os.mkdir(locked)
+            os.chmod(locked, 0)
+            try:
+                code, stdout, stderr = self._run(
+                    ["--status", status, "--out",
+                     os.path.join(locked, "..", "notes.txt")]
+                )
+            finally:
+                os.chmod(locked, 0o755)
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertIn("--out", stderr)
+            self.assertIn(os.strerror(errno.EACCES), stderr)
+            self.assertEqual(_read_bytes(notes), b"precious\n")
+
+    def test_a_file_as_a_parent_folder_is_refused(self):
+        for tail in (("..", "o.html"), ("o.html",)):
+            with self.subTest(tail=tail):
+                with tempfile.TemporaryDirectory() as folder:
+                    status, _notes = self._out_case(folder)
+                    before = _read_bytes(status)
+                    out = os.path.join(folder, "v.json", *tail)
+                    code, stdout, stderr = self._run(
+                        ["--status", status, "--out", out]
+                    )
+                    self.assertEqual(code, 2)
+                    self.assertEqual(stdout, "")
+                    self.assertIn("--out", stderr)
+                    self.assertEqual(_read_bytes(status), before)
+                    self.assertFalse(
+                        os.path.exists(os.path.join(folder, "o.html"))
+                    )
 
 
 class AtomicWriteTest(_RenderTestCase):
@@ -2207,31 +2336,6 @@ class AtomicWriteTest(_RenderTestCase):
                 self.assertEqual(code, 0)
                 self.assertEqual(os.listdir(out_dir), [os.path.basename(out)])
 
-            with self.subTest(case="symlink --out updates the target"):
-                target_dir = make_folder("link-target")
-                target = os.path.join(target_dir, "page.html")
-                with open(target, "wb") as handle:
-                    handle.write(b"OLD")
-                link_dir = make_folder("link-holder")
-                link = os.path.join(link_dir, "page.html")
-                os.symlink(target, link)
-                link_before = os.readlink(link)
-                code, _stdout, _stderr = self._run(
-                    ["--status", status, "--out", link]
-                )
-                self.assertEqual(code, 0)
-                self.assertTrue(os.path.islink(link))
-                self.assertEqual(os.readlink(link), link_before)
-                self.assertTrue(
-                    self._read_ascii(target).startswith("<!DOCTYPE html>")
-                )
-                self.assertEqual(
-                    os.listdir(target_dir), [os.path.basename(target)]
-                )
-                self.assertEqual(
-                    os.listdir(link_dir), [os.path.basename(link)]
-                )
-
             with self.subTest(case="replace failure keeps the old file"):
                 out_dir = make_folder("replace-fail")
                 out = os.path.join(out_dir, "page.html")
@@ -2284,34 +2388,6 @@ class AtomicWriteTest(_RenderTestCase):
                     self._read_ascii(out).startswith("<!DOCTYPE html>")
                 )
                 self.assertEqual(os.listdir(out_dir), [os.path.basename(out)])
-
-            with self.subTest(case="failed symlink --out keeps both"):
-                target_dir = make_folder("fail-link-target")
-                target = os.path.join(target_dir, "page.html")
-                with open(target, "wb") as handle:
-                    handle.write(b"OLD")
-                link_dir = make_folder("fail-link-holder")
-                link = os.path.join(link_dir, "page.html")
-                os.symlink(target, link)
-                link_before = os.readlink(link)
-                with mock.patch.object(
-                    status_dashboard.os, "replace",
-                    side_effect=OSError("boom"),
-                ):
-                    code, _stdout, stderr = self._run(
-                        ["--status", status, "--out", link]
-                    )
-                self.assertEqual(code, 2)
-                self.assertTrue(stderr.isascii())
-                self.assertTrue(os.path.islink(link))
-                self.assertEqual(os.readlink(link), link_before)
-                self.assertEqual(_read_bytes(target), b"OLD")
-                self.assertEqual(
-                    os.listdir(target_dir), [os.path.basename(target)]
-                )
-                self.assertEqual(
-                    os.listdir(link_dir), [os.path.basename(link)]
-                )
 
 
 class WrapperScriptTest(unittest.TestCase):
@@ -2935,14 +3011,6 @@ class RobustnessTest(_RenderTestCase):
         self.assertTrue(os.path.islink(second))
         self.assertEqual(os.readlink(first), second)
         self.assertEqual(os.readlink(second), first)
-        with self.subTest(case="a dangling link still gets its target"):
-            target = os.path.join(self.folder, "made.html")
-            link = os.path.join(self.folder, "dangling")
-            os.symlink(target, link)
-            code, _, _ = self._run(["--eval-report", path, "--out", link])
-            self.assertEqual(code, 0)
-            self.assertTrue(os.path.islink(link))
-            self.assertTrue(os.path.isfile(target))
 
     def test_status_text_fields_must_be_strings(self):
         cases = (

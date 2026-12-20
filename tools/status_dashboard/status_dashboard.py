@@ -3,7 +3,6 @@
 import argparse
 import collections
 import contextlib
-import errno
 import html
 import io
 import json
@@ -677,57 +676,39 @@ def _is_same_file(out_info, path: str) -> bool:
     return info.st_dev == out_info.st_dev and info.st_ino == out_info.st_ino
 
 
-def _unresolved_before_dotdot(out: str):
-    """Return the OSError for a ".." that follows an unresolvable part.
+def _refuse_folder_name(out: str) -> None:
+    """Raise InputError when the final name of out is "", "." or "..".
 
-    Resolving such a path by name alone would drop that part and the "..",
-    so the file written would not be the one named. Return None when every
-    part that a ".." follows can be looked up.
+    Such a name, for example a trailing slash, names a folder, not a file.
     """
-    parts = out.split("/")
-    for index, part in enumerate(parts):
-        if part != "..":
-            continue
-        try:
-            os.stat("/".join(parts[: index + 1]) or "/")
-        except OSError as error:
-            return error
-    return None
-
-
-def _dotdot_refusal(out: str, error: OSError) -> str:
-    """Return the message that names why a ".." in out cannot be resolved."""
-    if error.errno == errno.ELOOP:
-        return "--out %s: symbolic link loop" % ascii(out)
-    if error.errno in (errno.ENOENT, errno.ENOTDIR):
-        return "--out %s: a missing folder is followed by .." % ascii(out)
-    return "--out %s: a folder that cannot be read is followed by .." % (
-        ascii(out)
-    )
+    if os.path.basename(out) in ("", ".", ".."):
+        raise InputError("--out %s: names a folder" % ascii(out))
 
 
 def check_out_target(out: str, inputs) -> None:
-    """Raise InputError when out is not a regular file or is an input.
+    """Raise InputError when out cannot be the file the write replaces.
 
-    The checks run on the resolved path, the one the write replaces. Only
-    stat is used, so a named pipe or device at out is never opened. A path
-    that does not exist yet is accepted; the write step reports its errors.
-    A symbolic link loop at out is refused, since the write would replace
-    the link. A final part of "." or "..", and a ".." after a part that
-    cannot be looked up (a loop, a missing or unreadable folder), are
-    refused.
+    The path is used as typed and the operating system resolves every
+    folder in it. Only lstat and stat are used, so a named pipe or device
+    at out is never opened. A final name that does not exist is accepted.
+    These are refused: a final name of "", "." or ".."; a final name that
+    is a symbolic link of any kind (dangling, a loop, or a link to a file
+    or folder); a final name that exists and is not a regular file; the
+    same file as an input (by device and inode, so a hard link counts);
+    and a path the system cannot look up for any reason other than "not
+    found" (for example a link loop or an unreadable folder before it).
     """
-    if os.path.basename(out) in (".", ".."):
-        raise InputError("--out %s: names a folder" % ascii(out))
-    unresolved = _unresolved_before_dotdot(out)
-    if unresolved is not None:
-        raise InputError(_dotdot_refusal(out, unresolved))
+    _refuse_folder_name(out)
     try:
-        out_info = os.stat(os.path.realpath(out))
-    except OSError as error:
-        if error.errno == errno.ELOOP:
-            raise InputError("--out %s: symbolic link loop" % ascii(out))
+        out_info = os.lstat(out)
+    except FileNotFoundError:
         return
+    except OSError as error:
+        raise InputError(
+            "--out %s: %s" % (ascii(out), ascii(error.strerror))
+        )
+    if stat.S_ISLNK(out_info.st_mode):
+        raise InputError("--out %s: is a symbolic link" % ascii(out))
     if not stat.S_ISREG(out_info.st_mode):
         raise InputError("--out is not a regular file: %s" % ascii(out))
     for path in inputs:
@@ -1459,29 +1440,28 @@ def _remove_quietly(tmp_path: str) -> None:
         pass
 
 
-def write_output(path: str, text: str) -> None:
+def write_output(path: str, text: str, inputs=()) -> None:
     """Write text as ASCII to path, replacing it atomically.
 
-    A symlink at path is resolved first, so its target is replaced and the
-    link stays in place. Missing parent folders are created. The text goes
-    to a temporary file in the target's folder, which then replaces the
-    target; on any failure the temporary file is removed and the target is
-    left unchanged. Raise OSError for a path that names a folder (ends with
-    a separator).
+    The path is used as typed; the operating system resolves every folder
+    in it. A missing parent folder is created as typed, then
+    check_out_target runs again on the path, so a path that only resolves
+    to an input or a special file once the folders exist is refused. The
+    text goes to a temporary file in the folder part of the typed path,
+    which then replaces the path; on any failure the temporary file is
+    removed and the target is left unchanged. Raise InputError for a final
+    name of "", "." or ".." and for any refusal of check_out_target.
     """
-    if os.path.basename(path) in ("", ".", ".."):
-        raise IsADirectoryError(
-            errno.EISDIR, "output path names a folder", path
-        )
-    target = os.path.realpath(path)
-    folder = os.path.dirname(target)
+    _refuse_folder_name(path)
+    folder = os.path.dirname(path) or "."
     os.makedirs(folder, exist_ok=True)
+    check_out_target(path, inputs)
     tmp_path = os.path.join(
         folder, ".status-dashboard-%s.tmp" % secrets.token_hex(8)
     )
     try:
         _write_temp_file(tmp_path, text)
-        os.replace(tmp_path, target)
+        os.replace(tmp_path, path)
     except BaseException:
         _remove_quietly(tmp_path)
         raise
@@ -1584,7 +1564,10 @@ def main(argv, stdout=None, stderr=None) -> int:
     else:
         title = _status_title(status)
     try:
-        write_output(args.out, render_page(title, body))
+        write_output(args.out, render_page(title, body), _input_paths(args))
+    except InputError as error:
+        _report_error(stderr, str(error))
+        return 2
     except OSError:
         _report_error(
             stderr,

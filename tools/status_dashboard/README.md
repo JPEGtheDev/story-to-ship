@@ -54,14 +54,16 @@ Diagnostics are plain ASCII on stderr; a non-ASCII character in a file name
 or a key is shown as an escape. Each has a line that starts with
 `status-dashboard: error:`. Input and output errors name the flag and the file
 or field at fault; an error in the flags themselves is preceded by the usage
-lines, and the missing-data-input and `--help` write errors name no flag.
+lines. The no-data-input error and the `--help` write error name no flag
+at fault.
 On an exit 2 from bad flags or bad input, nothing is printed to stdout, even
 with `--json`. If only the `--json` write fails, the page stays written.
 
 ## Inputs
 
 Every input is one JSON object and must be a regular file; a named pipe, a
-device or a folder exits 2 (a symbolic link to a regular file is fine). Files
+device or a folder exits 2 (a symbolic link to a regular file is fine for an
+input). Files
 are read as strict UTF-8 with no byte
 order mark. A lone surrogate is rejected. So is any number that is not
 finite (NaN, Infinity, `1e999`) or is too large for a float; each exits 2.
@@ -97,7 +99,9 @@ The report written by `tools/eval_runner/report.py`. It needs
 `cases.<case>.<harness>` (arms such as `with` and `without`, plus
 `ablation_delta`). Other fields, such as `schema_version`, are ignored. When
 two reports have the same harness, each row is labeled `harness (file-stem)`.
-Files with the same stem get ` #2`, ` #3` by argument order.
+Files with the same stem get ` #2`, ` #3` by argument order. A field with
+the wrong type exits 2 and names the field, for example `total_runs` set to a
+string: `--eval-report 'e.json': field total_runs must be an integer`.
 
 ### --telemetry (repeatable)
 
@@ -129,7 +133,10 @@ This tool fixes the nesting of the telemetry input:
 Every field is optional: a missing count is 0, a missing map or list is empty,
 `null` counts as missing and unknown fields are ignored. Verified counts and
 subjective counts are never mixed; they get separate tables. Sessions from
-different files stay separate rows, keyed by file stem and session id.
+different files stay separate rows, keyed by file stem and session id. A
+field with the wrong type exits 2 and names the field, for example
+`sessions[0].event_count` set to a string: `--telemetry 't.json': field
+sessions[0].event_count must be an integer`.
 
 ## --json output
 
@@ -156,16 +163,20 @@ line "No status items.".
 - A new `--out` file gets the normal file mode (the umask applies). Missing
   parent folders are created. Replacing an existing `--out` file gives it the
   mode the umask allows for a new file, not the old file's mode.
-- An `--out` symlink to a regular file updates the target and keeps the link.
-  A dangling one creates its target; a symlink loop exits 2.
-- These `--out` forms exit 2: a trailing slash (`new/`), a final `.` or `..`
-  component (`newd/.`, `sub/..`), a `..` that follows a missing
-  or unreadable folder or a symlink loop, a symlink loop at the path itself,
-  and any path that exists and is not a regular file (a folder, a device, a
-  named pipe).
-- `--out` may not be one of the input files; this is compared by file
-  identity on the real path that would be written, so a symlink or another
-  path to an input is also refused.
+- `--out` is used as typed, and the operating system resolves every folder
+  in it. A symbolic link in the folder part is fine when it leads to a real
+  folder (`--out rlk/o.html` writes into the folder `rlk` links to). Missing
+  folders are created, so `missing/../o.html` creates `missing` and writes
+  `o.html` next to it.
+- The final name of `--out` must not be a symbolic link of any kind (a
+  dangling link, a link loop, a link to a file or a link to a folder all exit
+  2 and change nothing). If it exists it must be a regular file; a folder, a
+  device or a named pipe exits 2. It must not be one of the input files; this
+  is compared by device and inode, so a hard link to an input is refused too.
+- A final name of `.` or `..`, or a trailing slash (`new/`), exits 2 as naming
+  a folder. A path the system cannot look up exits 2 and shows the system's
+  message (for example a link loop or an unreadable folder before a `..`, or
+  a file used as a folder).
 - The write is atomic: the page goes to a temporary file in the target's
   folder, which then replaces the target. No temporary file is left after
   success or after any error the tool handles. Being killed by a signal in

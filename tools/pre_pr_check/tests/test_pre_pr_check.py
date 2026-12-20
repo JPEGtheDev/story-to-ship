@@ -1615,5 +1615,339 @@ class DodCanonParseTest(PrePrCheckTestBase):
                 self.assert_layer_line(result, "docs-x", "FIRED")
 
 
+class CoauthorCheckTests(PrePrCheckTestBase):
+    """Co-author trailer checks across non-merge commit messages and PR body files."""
+
+    NON_ASCII_LETTER = chr(233)
+    EXPECTED_CHECK_ORDER = [
+        "changed-files",
+        "todo-scan",
+        "hygiene",
+        "pr-body",
+        "plan",
+        "commits",
+        "dod",
+        "coauthor",
+    ]
+
+    def add_commit_message(self, repo, filename, message):
+        """Commit one file with a full UTF-8 commit message; return the full commit hash."""
+        with open(os.path.join(repo, filename), "w", encoding="ascii") as handle:
+            handle.write(filename + "\n")
+        git(repo, "add", "--", filename)
+        message_path = os.path.join(self.tmp, "commit-message.txt")
+        with open(message_path, "wb") as handle:
+            handle.write(message.encode("utf-8"))
+        git(repo, "commit", "-q", "-F", message_path)
+        return git(repo, "rev-parse", "HEAD").stdout.decode("ascii").strip()
+
+    def write_body(self, text):
+        path = os.path.join(self.tmp, "pr-body.md")
+        with open(path, "wb") as handle:
+            handle.write(text.encode("utf-8"))
+        return path
+
+    def find_check(self, envelope, name):
+        for check in envelope.get("checks", []):
+            if check.get("name") == name:
+                return check
+        return None
+
+    def run_coauthor(self, repo, *extra):
+        return self.run_cli(["--repo", repo, "--base", "main", *extra])
+
+    def test_CoauthorCheck_CleanBranchAndBody_PrintsOkAndExitsZero(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        body_path = self.write_body("Summary of the change.\nTests: unit suite green.\n")
+        expected_exit = 0
+        expected_status_line = "CHECK coauthor: ok"
+        # Act
+        result = self.run_coauthor(repo, "--pr-body", body_path)
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertIn(expected_status_line, self.stdout_lines(result))
+
+    def test_CoauthorCheck_JsonEnvelope_AppendsCoauthorAsEighthCheck(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        body_path = self.write_body("Summary of the change.\n")
+        expected_exit = 0
+        expected_names = list(self.EXPECTED_CHECK_ORDER)
+        expected_check = {"name": "coauthor", "status": "pass", "findings": []}
+        # Act
+        result = self.run_coauthor(repo, "--pr-body", body_path, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        envelope = json.loads(result.stdout.decode("ascii"))
+        self.assertEqual([check["name"] for check in envelope["checks"]], expected_names)
+        self.assertEqual(self.find_check(envelope, "coauthor"), expected_check)
+
+    def test_CoauthorCheck_CommitBodyTrailer_FailsTextWithShortHash(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        trailer = "Co-Authored-By: Jane Doe <jane@example.com>"
+        full_hash = self.add_commit_message(
+            repo, "coauthor.txt", "feat: add change\n\n%s\n" % trailer
+        )
+        expected_exit = 1
+        expected_status_line = "CHECK coauthor: FAIL"
+        expected_short = full_hash[:7]
+        # Act
+        result = self.run_coauthor(repo)
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertIn(expected_status_line, self.stdout_lines(result))
+        self.assertIn(expected_short, self.stdout_text(result))
+
+    def test_CoauthorCheck_CommitBodyTrailer_FailsJsonWithCommitFinding(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        trailer = "Co-Authored-By: Jane Doe <jane@example.com>"
+        full_hash = self.add_commit_message(
+            repo, "coauthor.txt", "feat: add change\n\n%s\n" % trailer
+        )
+        expected_exit = 1
+        expected_finding = {"class": "coauthor", "commit": full_hash[:7], "text": trailer}
+        # Act
+        result = self.run_coauthor(repo, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        envelope = json.loads(result.stdout.decode("ascii"))
+        coauthor_check = self.find_check(envelope, "coauthor")
+        self.assertIsNotNone(coauthor_check)
+        self.assertEqual(coauthor_check.get("status"), "fail")
+        self.assertEqual(coauthor_check.get("findings"), [expected_finding])
+
+    def test_CoauthorCheck_LeadingSpacesAndLowercaseInCommit_Fails(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        trailer = "  co-authored-by: Bot <b@example.com>"
+        full_hash = self.add_commit_message(
+            repo, "spaced.txt", "feat: add spaced trailer\n\n%s\n" % trailer
+        )
+        expected_exit = 1
+        expected_short = full_hash[:7]
+        expected_text = "co-authored-by: Bot <b@example.com>"
+        # Act
+        result = self.run_coauthor(repo, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        envelope = json.loads(result.stdout.decode("ascii"))
+        coauthor_check = self.find_check(envelope, "coauthor")
+        self.assertIsNotNone(coauthor_check)
+        self.assertEqual(coauthor_check.get("status"), "fail")
+        findings = coauthor_check.get("findings", [])
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].get("commit"), expected_short)
+        self.assertIn(expected_text, findings[0].get("text", ""))
+
+    def test_CoauthorCheck_PrefixedAndTabIndentedLines_Pass(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        non_matching = (
+            "Note: Co-Authored-By: Jane <j@e.com>\n"
+            "\tCo-Authored-By: Jane <j@e.com>\n"
+        )
+        self.add_commit_message(repo, "ignored.txt", "feat: non matching lines\n\n" + non_matching)
+        body_path = self.write_body("Summary.\n" + non_matching)
+        expected_exit = 0
+        expected_check = {"name": "coauthor", "status": "pass", "findings": []}
+        # Act
+        result = self.run_coauthor(repo, "--pr-body", body_path, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        envelope = json.loads(result.stdout.decode("ascii"))
+        self.assertEqual(self.find_check(envelope, "coauthor"), expected_check)
+
+    def test_CoauthorCheck_MultipleMatchingCommits_ReportsOneFindingPerCommit(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        first_hash = self.add_commit_message(
+            repo,
+            "first.txt",
+            "feat: first change\n\n"
+            "Co-Authored-By: First <one@example.com>\n"
+            "Co-Authored-By: Second <two@example.com>\n",
+        )
+        second_hash = self.add_commit_message(
+            repo,
+            "second.txt",
+            "feat: second change\n\nCo-Authored-By: Third <three@example.com>\n",
+        )
+        expected_exit = 1
+        expected_commits = {first_hash[:7], second_hash[:7]}
+        # Act
+        result = self.run_coauthor(repo, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        envelope = json.loads(result.stdout.decode("ascii"))
+        coauthor_check = self.find_check(envelope, "coauthor")
+        self.assertIsNotNone(coauthor_check)
+        self.assertEqual(coauthor_check.get("status"), "fail")
+        findings = coauthor_check.get("findings", [])
+        self.assertEqual(len(findings), 2)
+        self.assertTrue(all(hit.get("class") == "coauthor" for hit in findings))
+        self.assertEqual({hit.get("commit") for hit in findings}, expected_commits)
+
+    def test_CoauthorCheck_MergeCommitTrailer_IsIgnoredAndPasses(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        git(repo, "checkout", "-q", "main")
+        self.add_commit_message(repo, "side.txt", "fix: add side file\n")
+        git(repo, "checkout", "-q", "feature")
+        git(
+            repo,
+            "merge",
+            "-q",
+            "--no-ff",
+            "-m",
+            "Merge side work\n\nCo-Authored-By: Bot <bot@example.com>\n",
+            "main",
+        )
+        merge_hash = git(repo, "rev-parse", "HEAD").stdout.decode("ascii").strip()
+        expected_exit = 0
+        expected_status_line = "CHECK coauthor: ok"
+        expected_ignored_short = merge_hash[:7]
+        # Act
+        result = self.run_coauthor(repo)
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertIn(expected_status_line, self.stdout_lines(result))
+        self.assertNotIn(expected_ignored_short, self.stdout_text(result))
+
+    def test_CoauthorCheck_PrBodyLineFiveTrailer_FailsTextWhilePrBodyPasses(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        trailer = "co-authored-by: A <a@b.c>"
+        body_path = self.write_body(
+            "Line one.\nLine two.\nLine three.\nLine four.\n%s\n" % trailer
+        )
+        expected_exit = 1
+        expected_status_line = "CHECK coauthor: FAIL"
+        expected_finding_prefix = "%s:5: coauthor:" % body_path
+        expected_pr_body_line = "CHECK pr-body: ok"
+        # Act
+        result = self.run_coauthor(repo, "--pr-body", body_path)
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        lines = self.stdout_lines(result)
+        self.assertIn(expected_status_line, lines)
+        self.assertIn(expected_finding_prefix, self.stdout_text(result))
+        self.assertIn(expected_pr_body_line, lines)
+
+    def test_CoauthorCheck_PrBodyLineFiveTrailer_FailsJsonWhilePrBodyPasses(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        trailer = "co-authored-by: A <a@b.c>"
+        body_path = self.write_body(
+            "Line one.\nLine two.\nLine three.\nLine four.\n%s\n" % trailer
+        )
+        expected_exit = 1
+        expected_finding = {"class": "coauthor", "file": body_path, "line": 5, "text": trailer}
+        # Act
+        result = self.run_coauthor(repo, "--pr-body", body_path, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        envelope = json.loads(result.stdout.decode("ascii"))
+        coauthor_check = self.find_check(envelope, "coauthor")
+        self.assertIsNotNone(coauthor_check)
+        self.assertEqual(coauthor_check.get("status"), "fail")
+        self.assertEqual(coauthor_check.get("findings"), [expected_finding])
+        pr_body_check = self.find_check(envelope, "pr-body")
+        self.assertIsNotNone(pr_body_check)
+        self.assertEqual(pr_body_check.get("status"), "pass")
+        self.assertEqual(pr_body_check.get("findings"), [])
+
+    def test_CoauthorCheck_NoPrBodyAndCleanCommits_Passes(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        expected_exit = 0
+        expected_status_line = "CHECK coauthor: ok"
+        # Act
+        result = self.run_coauthor(repo)
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertIn(expected_status_line, self.stdout_lines(result))
+
+    def test_CoauthorCheck_NoPrBodyAndMatchingCommit_Fails(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        self.add_commit_message(
+            repo, "coauthor.txt", "feat: add change\n\nCo-Authored-By: Jane Doe <jane@example.com>\n"
+        )
+        expected_exit = 1
+        expected_status_line = "CHECK coauthor: FAIL"
+        # Act
+        result = self.run_coauthor(repo)
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertIn(expected_status_line, self.stdout_lines(result))
+
+    def test_CoauthorCheck_CommitAndPrBodyHitsTogether_ReportsBothFindings(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        commit_trailer = "Co-Authored-By: Jane Doe <jane@example.com>"
+        full_hash = self.add_commit_message(
+            repo, "coauthor.txt", "feat: add change\n\n%s\n" % commit_trailer
+        )
+        body_trailer = "co-authored-by: A <a@b.c>"
+        body_path = self.write_body("Summary.\n%s\n" % body_trailer)
+        expected_exit = 1
+        expected_commit_finding = {
+            "class": "coauthor",
+            "commit": full_hash[:7],
+            "text": commit_trailer,
+        }
+        expected_body_finding = {
+            "class": "coauthor",
+            "file": body_path,
+            "line": 2,
+            "text": body_trailer,
+        }
+        # Act
+        result = self.run_coauthor(repo, "--pr-body", body_path, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        envelope = json.loads(result.stdout.decode("ascii"))
+        coauthor_check = self.find_check(envelope, "coauthor")
+        self.assertIsNotNone(coauthor_check)
+        self.assertEqual(coauthor_check.get("status"), "fail")
+        findings = coauthor_check.get("findings", [])
+        self.assertEqual(len(findings), 2)
+        self.assertIn(expected_commit_finding, findings)
+        self.assertIn(expected_body_finding, findings)
+
+    def test_CoauthorCheck_NonAsciiCommitTrailerInTextRun_PrintsPlainAscii(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        trailer = "Co-Authored-By: Ren%s <rene@example.com>" % self.NON_ASCII_LETTER
+        self.add_commit_message(repo, "accent.txt", "feat: add change\n\n%s\n" % trailer)
+        expected_exit = 1
+        expected_status_line = "CHECK coauthor: FAIL"
+        # Act
+        result = self.run_coauthor(repo)
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertIn(expected_status_line, self.stdout_lines(result))
+        self.assertTrue(is_ascii(result.stdout), msg="stdout must stay plain ASCII")
+
+    def test_CoauthorCheck_NonAsciiCommitTrailerInJsonRun_PrintsPlainAscii(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        trailer = "Co-Authored-By: Ren%s <rene@example.com>" % self.NON_ASCII_LETTER
+        self.add_commit_message(repo, "accent.txt", "feat: add change\n\n%s\n" % trailer)
+        expected_exit = 1
+        # Act
+        result = self.run_coauthor(repo, "--json")
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertTrue(is_ascii(result.stdout), msg="JSON stdout must stay plain ASCII")
+        envelope = json.loads(result.stdout.decode("ascii"))
+        coauthor_check = self.find_check(envelope, "coauthor")
+        self.assertIsNotNone(coauthor_check)
+        self.assertEqual(coauthor_check.get("status"), "fail")
+
+
 if __name__ == "__main__":
     unittest.main()

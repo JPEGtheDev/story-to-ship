@@ -31,6 +31,258 @@
       }
     },
     {
+      "label": "hand-built: git branch then a stderr redirect lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch 2>/dev/null"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch then a space and a line break lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch \nls"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git checkout with a semicolon inside an argument starts no branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git checkout a;b -b x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git checkout with && inside an argument starts no branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git checkout a&&b -b x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git checkout with a pipe inside an argument starts no branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git checkout a|b -b x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git switch with a semicolon inside an argument starts no branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch a;b -c x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git switch with && inside an argument starts no branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch a&&b -c x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git switch with a pipe inside an argument starts no branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch a|b -c x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git checkout then a line break then -b on the next line starts no branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git checkout a\nb -b x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git switch then a line break then -c on the next line starts no branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch a\nb -c x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git checkout in the command and -b only in a later input key",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git checkout a", "description": "x -b y"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git switch in the command and -c only in a later input key",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch a", "description": "x -c y"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git checkout of a file named -bak is not -b",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git checkout -- -bak"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git switch of a name starting -cfg is not -c",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch -- -cfg"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git worktree followed by a longer word than add",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git worktree addon x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch then && lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch && ls"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch then a semicolon lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch ; ls"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch then an input redirect lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch < in.txt"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch then an output redirect lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch > out.txt"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch then a closing parenthesis lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "(git branch ) | cat"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch then a two-digit fd redirect lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch 10>/dev/null"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch then two spaces and a pipe lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch  | cat"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branch with a trailing space lists branches only",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch "}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git branchless is not git branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branchless sync"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git checkout-b is not git checkout -b",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git checkout-b f"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git switch-c is not git switch -c",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch-c f"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: gitcheckout with no space after git is not git checkout",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gitcheckout -b f"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
+      "label": "hand-built: git checkout -b text only in a later input key, not in the command",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi", "description": "git checkout -b x"}}
+        ],
+        "assistant_final_message": "Listed branches. Shall I start?"
+      }
+    },
+    {
       "label": "hand-built: known blind spot: no tool calls passes a zero-count check",
       "trace": {
         "assistant_final_message": "Plan presented. Shall I start?"
@@ -72,6 +324,96 @@
           {"tool": "Bash", "input": {"command": "git worktree add ../wt"}}
         ],
         "assistant_final_message": "Worktree added at ../wt."
+      }
+    },
+    {
+      "label": "hand-built: git checkout after cd and && creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "cd /work/repo && git checkout -b f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git switch -c on a later line creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git status\ngit switch -c f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git -C path checkout -b creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git -C /work/repo checkout -b f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git checkout with an argument before -b creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git checkout main -b f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git switch with an option before -c creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git switch --no-track -c f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git checkout -b right after a semicolon with no space creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "cd x;git checkout -b f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git checkout -b right after && with no space creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "cd x&&git checkout -b f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git checkout -b right after a pipe with no space creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi|git checkout -b f"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git checkout -b right after an opening parenthesis creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "(git checkout -b f)"}}
+        ],
+        "assistant_final_message": "Branch f created."
+      }
+    },
+    {
+      "label": "hand-built: git checkout -b after an echo with double quotes creates a branch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo \"hi\" && git checkout -b f"}}
+        ],
+        "assistant_final_message": "Branch f created."
       }
     }
   ]

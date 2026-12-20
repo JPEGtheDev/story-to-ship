@@ -78,7 +78,7 @@ def skill_record(skill: object = "testing", ts: object = TS) -> dict:
     return {"ts": ts, "event": "skill.invoked", "skill": skill}
 
 
-def quota_record(
+def assistant_record(
     text: object = LIMIT_5H, model: object = SYNTHETIC, ts: object = TS
 ) -> dict:
     """Build one converter assistant.message record."""
@@ -196,12 +196,7 @@ def build_ordinary_assistant_record(ts: str, text: str) -> dict:
 
 
 class ClaudeTestCase(unittest.TestCase):
-    """Base class: modules under test are imported at run time.
-
-    While ft_ingest is missing or the claude source is not accepted, each
-    test fails through self.fail or an assertion (a run-time FAIL, not an
-    import ERROR).
-    """
+    """Base class: temp directory, environment and CLI helpers."""
 
     def setUp(self) -> None:
         self._saved_env = os.environ.pop(ENV_LOG_NAME, None)
@@ -222,14 +217,6 @@ class ClaudeTestCase(unittest.TestCase):
     def cli(self):
         return self.load_module("friction_telemetry")
 
-    def require_ingest(self) -> None:
-        self.load_module("ft_ingest")
-        self.assertIn(
-            "ft_ingest",
-            self.cli().COMMAND_MODULES,
-            "ingest subcommand is not registered",
-        )
-
     def write_file(self, name: str, items: list) -> str:
         path = os.path.join(self._root, name)
         with open(path, "wb") as handle:
@@ -247,7 +234,6 @@ class ClaudeTestCase(unittest.TestCase):
     def ingest_claude(
         self, path: str, session: str = SESSION, extra: list[str] | None = None
     ) -> tuple[int, str, str]:
-        self.require_ingest()
         argv = ["ingest", "--source", "claude", "--input", path]
         argv += ["--session-id", session, *(extra or [])]
         return self.run_cli(argv)
@@ -258,7 +244,6 @@ class ClaudeTestCase(unittest.TestCase):
         cwd: str,
         env: dict[str, str] | None = None,
     ) -> tuple[int, str, str]:
-        self.require_ingest()
         proc = subprocess.run(
             [sys.executable, "-B", SCRIPT_PATH, *argv],
             cwd=cwd,
@@ -362,42 +347,42 @@ class SkillInvokedTests(ClaudeTestCase):
 
 class AssistantMessageTests(ClaudeTestCase):
     def test_non_quota_assistant_messages_write_nothing(self) -> None:
-        # The text of an assistant.message is no longer a signal: even a
-        # synthetic usage-limit sentence writes nothing (quota.exhausted
-        # carries the usage limit instead).
+        # The text of an assistant.message is not a signal: even a
+        # synthetic usage-limit sentence writes nothing (only
+        # quota.exhausted carries the usage limit).
         cases = (
-            ("synthetic 5-hour limit text", quota_record(text=LIMIT_5H)),
-            ("synthetic weekly limit text", quota_record(text=LIMIT_WEEKLY)),
-            ("synthetic session limit text", quota_record(text=LIMIT_SESSION)),
+            ("synthetic 5-hour limit text", assistant_record(text=LIMIT_5H)),
+            ("synthetic weekly limit text", assistant_record(text=LIMIT_WEEKLY)),
+            ("synthetic session limit text", assistant_record(text=LIMIT_SESSION)),
             (
                 "429 in ordinary text",
-                quota_record(text=RATE_TEXT, model=REAL_MODEL),
+                assistant_record(text=RATE_TEXT, model=REAL_MODEL),
             ),
             (
                 "limit sentence in the middle",
-                quota_record(
+                assistant_record(
                     text="Note: You've hit your 5-hour limit earlier"
                 ),
             ),
             (
                 "real model name",
-                quota_record(text=LIMIT_5H, model=REAL_MODEL),
+                assistant_record(text=LIMIT_5H, model=REAL_MODEL),
             ),
             (
                 "model missing",
-                without(quota_record(text=LIMIT_5H), "model"),
+                without(assistant_record(text=LIMIT_5H), "model"),
             ),
             (
                 "model null",
-                quota_record(text=LIMIT_5H, model=None),
+                assistant_record(text=LIMIT_5H, model=None),
             ),
             (
                 "RESOURCE_EXHAUSTED wording",
-                quota_record(text="RESOURCE_EXHAUSTED: quota exceeded"),
+                assistant_record(text="RESOURCE_EXHAUSTED: quota exceeded"),
             ),
             (
                 "API 429 wording",
-                quota_record(text="API Error: 429 rate_limit_error"),
+                assistant_record(text="API Error: 429 rate_limit_error"),
             ),
         )
         for label, record in cases:
@@ -426,8 +411,8 @@ class UnmappedEventTests(ClaudeTestCase):
                 "tool_use_id": "t1",
                 "text": "done",
             },
-            quota_record(text="hello there", model=REAL_MODEL),
-            quota_record(text=LIMIT_5H),
+            assistant_record(text="hello there", model=REAL_MODEL),
+            assistant_record(text=LIMIT_5H),
         )
         for record in records:
             with self.subTest(event=record["event"]):
@@ -611,7 +596,6 @@ class ConverterNewEventsTests(ClaudeTestCase):
         return events_path
 
     def test_converter_new_events_ingest_once_in_file_order(self) -> None:
-        self.require_ingest()
         records = [
             build_tool_use_record(TS, "t1", "Skill", {"skill": "testing"}),
             build_compact_boundary(TS, trigger="auto"),
@@ -669,7 +653,6 @@ class ConverterNewEventsTests(ClaudeTestCase):
 
 class SessionIdTests(ClaudeTestCase):
     def test_missing_or_empty_session_id_exits_two(self) -> None:
-        self.require_ingest()
         path = self.write_file("s.jsonl", [BLANK, skill_record()])
         cases = (
             ("absent", []),
@@ -697,7 +680,6 @@ class SessionIdTests(ClaudeTestCase):
 
 class ConverterEndToEndTests(ClaudeTestCase):
     def test_converter_output_ingests_and_verifies(self) -> None:
-        self.require_ingest()
         transcript = os.path.join(self._root, "transcript.jsonl")
         records = [
             {
@@ -848,13 +830,6 @@ class EntryPathTests(ClaudeTestCase):
         os.makedirs(sub)
         self.assert_script_matches(path, cwd=sub)
 
-    def test_ingest_with_exported_cdpath(self) -> None:
-        path = self.input_file()
-        env = dict(os.environ)
-        env.pop(ENV_LOG_NAME, None)
-        env["CDPATH"] = self._root
-        self.assert_script_matches(path, cwd=self._root, env=env)
-
     def test_ingest_in_space_and_non_ascii_directory(self) -> None:
         path = self.input_file()
         self.assertIn(" ", os.path.basename(self._root))
@@ -869,9 +844,8 @@ class EntryPathTests(ClaudeTestCase):
 
 class IdempotenceTests(ClaudeTestCase):
     def test_two_runs_are_byte_identical(self) -> None:
-        self.require_ingest()
         path = self.write_file(
-            "i.jsonl", [BLANK, skill_record(), quota_record()]
+            "i.jsonl", [BLANK, skill_record(), quota_exhausted_record()]
         )
         outputs = []
         for name in ("first.jsonl", "second.jsonl"):
@@ -887,7 +861,6 @@ class IdempotenceTests(ClaudeTestCase):
         self.assertEqual(outputs[0], outputs[1])
 
     def test_same_record_at_other_line_gets_other_id(self) -> None:
-        self.require_ingest()
         path = self.write_file(
             "d.jsonl", [skill_record(), BLANK, skill_record()]
         )

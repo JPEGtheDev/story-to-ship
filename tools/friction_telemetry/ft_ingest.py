@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Callable
 
@@ -127,7 +128,13 @@ def _map_session_deleted(obj: dict) -> Mapping:
     return "session_end", _OPENCODE_SOURCE, "session deleted"
 
 
+def _map_tool_error(obj: dict) -> Mapping:
+    tool = _non_empty_str(obj.get("tool"))
+    return "tool_error", _OPENCODE_SOURCE, _labelled("tool error", tool)
+
+
 _OPENCODE_MAPPERS: dict[str, Callable[[dict], Mapping | None]] = {
+    "tool_error": _map_tool_error,
     "session_start": _map_session_start,
     "tool_denied": _map_tool_denied,
     "tool_after_skill": _map_tool_after_skill,
@@ -286,7 +293,7 @@ def _parse_line(raw: bytes) -> tuple[dict | None, str | None]:
         return None, None
     try:
         obj = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None, "malformed JSON"
     if not isinstance(obj, dict):
         return None, "not a JSON object"
@@ -312,9 +319,15 @@ def _emit(text: str, out_path: str | None) -> None:
         raise InputError(f"{out_path}: cannot write file") from None
 
 
+def _same_file(first: str, second: str) -> bool:
+    return os.path.realpath(first) == os.path.realpath(second)
+
+
 def run(args: argparse.Namespace) -> int:
     if args.source == "claude" and not args.session_id:
         raise InputError("--session-id is required with --source claude")
+    if args.out is not None and _same_file(args.out, args.input):
+        raise InputError("--out must not name the same file as --input")
     events: list[dict] = []
     for line_no, raw in _raw_lines(args.input):
         obj, reason = _parse_line(raw)

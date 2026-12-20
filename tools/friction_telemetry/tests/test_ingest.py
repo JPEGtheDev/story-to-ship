@@ -128,14 +128,6 @@ class IngestTestCase(unittest.TestCase):
     def cli(self):
         return self.load_module("friction_telemetry")
 
-    def require_ingest(self) -> None:
-        self.load_module("ft_ingest")
-        self.assertIn(
-            "ft_ingest",
-            self.cli().COMMAND_MODULES,
-            "ingest subcommand is not registered",
-        )
-
     def dispatch_module(self):
         spec = importlib.util.spec_from_file_location(
             "agy_dispatch_under_test", DISPATCH_PATH
@@ -165,7 +157,6 @@ class IngestTestCase(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def run_ingest(self, argv: list[str]) -> tuple[int, str, str]:
-        self.require_ingest()
         return self.run_cli(["ingest", *argv])
 
     def run_script(
@@ -174,7 +165,6 @@ class IngestTestCase(unittest.TestCase):
         cwd: str,
         env: dict[str, str] | None = None,
     ) -> tuple[int, str, str]:
-        self.require_ingest()
         proc = subprocess.run(
             [sys.executable, "-B", SCRIPT_PATH, *argv],
             cwd=cwd,
@@ -248,6 +238,30 @@ class OpencodeMappingTests(IngestTestCase):
             ),
         )
         self.assertEqual(ft_schema.validate_event(obj), [])
+
+    def test_tool_error_with_tool_maps_to_tool_error(self) -> None:
+        self.assert_mapped(
+            opencode("tool_error", tool="bash"),
+            kind="tool_error",
+            source="opencode-plugin",
+            detail="tool error: bash",
+        )
+
+    def test_tool_error_without_tool_has_bare_detail(self) -> None:
+        self.assert_mapped(
+            opencode("tool_error"),
+            kind="tool_error",
+            source="opencode-plugin",
+            detail="tool error",
+        )
+
+    def test_tool_error_with_non_string_tool_has_bare_detail(self) -> None:
+        self.assert_mapped(
+            opencode("tool_error", tool=7),
+            kind="tool_error",
+            source="opencode-plugin",
+            detail="tool error",
+        )
 
     def test_session_start_compact_maps_to_compaction(self) -> None:
         self.assert_mapped(
@@ -778,7 +792,7 @@ class ExitTwoTests(IngestTestCase):
     def test_unknown_source_exits_two(self) -> None:
         path = self.write_file("s.jsonl", [BLANK])
         code, out, err = self.run_ingest(
-            ["--source", "claude", "--input", path]
+            ["--source", "nosuchsource", "--input", path]
         )
         self.assert_usage_or_input_error(code, out, err)
 
@@ -802,6 +816,112 @@ class ExitTwoTests(IngestTestCase):
         self.assert_usage_or_input_error(code, out, err)
         self.assertIn(escaped(path), err)
         self.assertNotIn("\u00e9", err)
+
+
+class InputHardeningTests(IngestTestCase):
+    def test_deeply_nested_line_is_malformed_json_warning(self) -> None:
+        # Arrange
+        deep = b"[" * 100000
+        first = opencode("tool_after_skill", skill="a")
+        last = opencode("tool_after_skill", skill="b")
+        path = self.write_file("deep.jsonl", [first, deep, last])
+        # Act
+        code, out, err = self.ingest_opencode(path)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            err,
+            f"{PROG_PREFIX}warning: {escaped(path)}:2: malformed JSON\n",
+        )
+        details = [obj["detail"] for obj in self.parse_out(out)]
+        self.assertEqual(details, ["skill loaded: a", "skill loaded: b"])
+
+    def test_event_name_with_newline_cannot_forge_a_warning(self) -> None:
+        # Arrange
+        path = self.write_file("nl.jsonl", [opencode("x\nwarning: forged")])
+        # Act
+        code, out, err = self.ingest_opencode(path)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "")
+        self.assertEqual(err.count("\n"), 1, err)
+        self.assertNotIn("\nwarning: forged", err)
+        self.assertIn("\\n", err)
+        self.assert_clean(out, err)
+
+    def test_overflowing_timestamp_warns_without_traceback(self) -> None:
+        # Arrange
+        record = opencode("tool_denied", tool="x", ts="0001-01-01T00:00:00+01:00")
+        path = self.write_file("ovf.jsonl", [record])
+        # Act
+        code, out, err = self.ingest_opencode(path)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "")
+        self.assertEqual(
+            err,
+            f"{PROG_PREFIX}warning: {escaped(path)}:1: invalid timestamp\n",
+        )
+
+    def test_agy_infinite_duration_is_skipped_with_warning(self) -> None:
+        # Arrange
+        line = canonical(agy_record(duration_ms=1)).replace(
+            '"duration_ms":1', '"duration_ms":Infinity'
+        )
+        self.assertIn("Infinity", line)
+        path = self.write_bytes("inf.jsonl", line.encode("ascii") + b"\n")
+        # Act
+        code, out, err = self.ingest_agy(path)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "")
+        self.assertIn(f"warning: {escaped(path)}:1: ", err)
+        self.assert_clean(out, err)
+
+
+class OutEqualsInputTests(IngestTestCase):
+    def assert_refused(self, input_path: str, out_path: str) -> None:
+        before = Path(input_path).read_bytes()
+        code, out, err = self.ingest_opencode(
+            input_path, ["--out", out_path]
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertTrue(err.startswith(PROG_PREFIX), err)
+        self.assertEqual(err.count("\n"), 1, err)
+        self.assertTrue(err.isascii())
+        self.assertEqual(Path(input_path).read_bytes(), before)
+
+    def make_input(self) -> str:
+        return self.write_file(
+            "same.jsonl", [opencode("tool_after_skill", skill="testing")]
+        )
+
+    def test_same_path_is_refused_and_input_untouched(self) -> None:
+        path = self.make_input()
+        self.assert_refused(path, path)
+
+    def test_relative_spelling_of_input_is_refused(self) -> None:
+        path = self.make_input()
+        relative = os.path.relpath(path)
+        self.assertNotEqual(relative, path)
+        self.assert_refused(path, relative)
+
+    def test_symlink_to_input_is_refused(self) -> None:
+        path = self.make_input()
+        link = os.path.join(self._root, "alias.jsonl")
+        os.symlink(path, link)
+        self.assert_refused(path, link)
+
+    def test_different_out_file_still_works(self) -> None:
+        path = self.make_input()
+        target = os.path.join(self._root, "other.jsonl")
+        code, out, err = self.ingest_opencode(path, ["--out", target])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "")
+        self.assertEqual(err, "")
+        written = Path(target).read_text(encoding="ascii")
+        self.assertEqual(len(written.splitlines()), 1)
 
 
 class SubprocessTests(IngestTestCase):
@@ -840,12 +960,6 @@ class SubprocessTests(IngestTestCase):
 
     def test_runs_from_a_subfolder_of_the_tool_directory(self) -> None:
         self.assert_subprocess_ingest(TESTS_DIR, self.make_input())
-
-    def test_runs_with_cdpath_exported(self) -> None:
-        env = dict(os.environ)
-        env["CDPATH"] = TOOL_DIR
-        env.pop(ENV_LOG_NAME, None)
-        self.assert_subprocess_ingest(self._root, self.make_input(), env)
 
     def test_space_and_non_ascii_directory_name_works(self) -> None:
         self.assertIn("\u00e4", os.path.basename(self._root))

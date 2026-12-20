@@ -4,7 +4,7 @@ Use this file when `tools/dispatch_preflight/dispatch-preflight.sh` is absent fr
 
 ## Prompt sweep (BEFORE PROCEEDING item 7)
 
-That prompt file passed the pre-PR hygiene sweep of the `finishing-a-development-branch` skill plus one more grep for spelled-out issue references (`\b[Ii]ssues?[ ]+#?[0-9]+\b`), and the sweep output (or "0 hits") is pasted in the dispatch turn.
+That prompt file passed the pre-PR hygiene sweep of the `finishing-a-development-branch` skill plus one more grep for spelled-out issue references (`\bissues?[ ]+#?[0-9]+\b`, case-insensitive), and the sweep output (or "0 hits") is pasted in the dispatch turn.
 
 The whole manual sweep, run over the prompt file; each grep prints nothing and exits 1 when the file is clean. Adjudicate each hit: a path the brief must name is not a defect; fix real hits, re-run, and paste the output. In order, the greps find planning labels (a letter plus digits), issue-number tags, spelled-out issue references, non-ASCII characters, cross-tree file references, bare doc-file names, TODO-style words, the unclear marker, and numbered Task, Phase and Stage labels:
 

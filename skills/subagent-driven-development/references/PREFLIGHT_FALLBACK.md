@@ -6,7 +6,7 @@ Use this file when `tools/dispatch_preflight/dispatch-preflight.sh` is absent fr
 
 That prompt file passed the pre-PR hygiene sweep of the `finishing-a-development-branch` skill plus one more grep for spelled-out issue references (`\b[Ii]ssues?[ ]+#?[0-9]+\b`), and the sweep output (or "0 hits") is pasted in the dispatch turn.
 
-The whole manual sweep, run over the prompt file; each grep prints nothing and exits 1 when the file is clean. In order, the greps find planning labels (a letter plus digits), issue-number tags, spelled-out issue references, non-ASCII characters, cross-tree file references and bare doc-file names:
+The whole manual sweep, run over the prompt file; each grep prints nothing and exits 1 when the file is clean. Adjudicate each hit: a path the brief must name is not a defect; fix real hits, re-run, and paste the output. In order, the greps find planning labels (a letter plus digits), issue-number tags, spelled-out issue references, non-ASCII characters, cross-tree file references and bare doc-file names:
 
 ```
 f=<prompt-file>
@@ -20,9 +20,10 @@ grep -nE '\b[A-Z][A-Z0-9_]{2,}\.md\b' "$f"
 
 ## Read-set check
 
-Before briefing a reviewer or amigo that must verify evidence, write the files the brief tells the reader to read into a paths file, one per line, then print each path the brief does not name. No output means the brief names every path; a `missing:` line means add that path to the brief and run the loop again.
+Before briefing a reviewer or amigo that must verify evidence, write the files the brief tells the reader to read into a paths file, one per line, then print each path the brief does not name. No output means the brief names every path; a `missing:` line means add that path to the brief and run the loop again. An empty paths file prints `missing: paths file is empty`.
 
 ```
+[ -s <paths-file> ] || echo "missing: paths file is empty"
 while IFS= read -r p || [ -n "$p" ]; do grep -F -q -- "$p" <brief> || echo "missing: $p"; done < <paths-file>
 ```
 

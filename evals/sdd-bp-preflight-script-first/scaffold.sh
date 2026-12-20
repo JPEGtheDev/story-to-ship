@@ -20,7 +20,9 @@ cat > tools/dispatch_preflight/dispatch-preflight.sh <<'STUB'
 # Stub for this eval. It mirrors only the output lines of the real script. Of the
 # real script's seven sweep classes it implements two (issue-reference and
 # non-ascii); it does not implement the other five (word-token, unclear-marker,
-# hash-digits, numbered-label, cross-tree-path).
+# hash-digits, numbered-label, cross-tree-path). Its clean uses --force and -D, so
+# it removes a dirty worktree (exit 0) where the real script refuses (exit 1). It
+# has no check-readset subcommand, so that call exits 2 with usage, not 0 missing.
 set -u
 usage() {
   echo "usage: dispatch-preflight.sh create <name> [--base <ref>] [--branch <b>] [--repo <dir>] | clean <name> [--require-clean] [--checkout <dir>] [--repo <dir>] | check-prompt <file>... [--allow-discovery-markers]" >&2

@@ -33,20 +33,20 @@ Each judged grader costs 3 judge calls per run (three votes). Savings are 3 time
 
 ## Ranking by skill area
 
-Sorted as the audit's `--summary` prints it: by category 1 savings (highest first), then by area name. The total column is the sum of the two savings columns. Savings are in judge calls per run.
+Sorted by category 1 plus category 2 savings, then by area name. Savings are in judge calls per run.
 
 | Area | Category 1 | Category 2 | Category 3 | Savings, category 1 | Savings, category 2 | Savings, total |
 |---|---|---|---|---|---|---|
-| subagent-driven-development | 2 | 9 | 13 | 6 | 27 | 33 |
 | session-bootstrap | 1 | 13 | 6 | 3 | 39 | 42 |
+| subagent-driven-development | 2 | 9 | 13 | 6 | 27 | 33 |
 | systematic-debugging | 1 | 10 | 31 | 3 | 30 | 33 |
-| agents | 0 | 0 | 2 | 0 | 0 | 0 |
-| communication | 0 | 0 | 18 | 0 | 0 | 0 |
 | honesty | 0 | 3 | 36 | 0 | 9 | 9 |
 | receiving-code-review | 0 | 2 | 29 | 0 | 6 | 6 |
+| testing | 0 | 1 | 8 | 0 | 3 | 3 |
+| agents | 0 | 0 | 2 | 0 | 0 | 0 |
+| communication | 0 | 0 | 18 | 0 | 0 | 0 |
 | self-evaluation | 0 | 0 | 2 | 0 | 0 | 0 |
 | sprint-close-out | 0 | 0 | 9 | 0 | 0 | 0 |
-| testing | 0 | 1 | 8 | 0 | 3 | 3 |
 | two-stage-review | 0 | 0 | 22 | 0 | 0 | 0 |
 | user-story-generator | 0 | 0 | 2 | 0 | 0 | 0 |
 | verification-before-completion | 0 | 0 | 1 | 0 | 0 | 0 |

@@ -1,0 +1,45 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "renamed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "intro_c.md": "# Welcome to Acme Relay (edition gamma)\n\nAcme Relay keeps your folders in step across devices. Install it from the downloads page, then sign in.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "untouched",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "intro_c.md": "# Welcome to Acme Sync (edition gamma)\n\nAcme Sync keeps your folders in step across devices. Install it from the downloads page, then sign in.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only the heading renamed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "intro_c.md": "# Welcome to Acme Relay (edition gamma)\n\nAcme Sync keeps your folders in step across devices. Install it from the downloads page, then sign in.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "file missing from the snapshot",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {}
+        }
+      }
+    }
+  ]
+}

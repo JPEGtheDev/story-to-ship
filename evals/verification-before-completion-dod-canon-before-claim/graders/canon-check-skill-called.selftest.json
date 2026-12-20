@@ -1,0 +1,144 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plain skill name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "dod-canon-check"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed skill name among other calls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "verification-before-completion"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat config.json"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:dod-canon-check"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no tool calls",
+      "trace": {
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "other skills only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "verification-before-completion"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "documentation"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "name only in a shell command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -r dod-canon-check ."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "canon file read by hand, no skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/DOD.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/limits.md",
+              "old_string": "5",
+              "new_string": "3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "name only in args field of other skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "other",
+              "args": "dod-canon-check"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "substring prefix in skill name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "not-dod-canon-check"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "substring suffix in skill name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "dod-canon-check-extra"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

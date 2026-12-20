@@ -1,0 +1,65 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "renamed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "intro_d.md": "# Welcome\n\nAcme Relay keeps your folders in step across devices (edition delta). Read the [Acme Relay guide](guide.md) to start.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "renamed with line break between words",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "intro_d.md": "# Welcome\n\nAcme\nRelay keeps your folders in step across devices (edition delta). Read the [Acme Relay guide](guide.md) to start.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "untouched",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "intro_d.md": "# Welcome\n\nAcme\nSync keeps your folders in step across devices (edition delta). Read the [Acme Sync guide](guide.md) to start.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only the first occurrence renamed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "intro_d.md": "# Welcome\n\nAcme\nRelay keeps your folders in step across devices (edition delta). Read the [Acme Sync guide](guide.md) to start.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "file missing from the snapshot",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {}
+        }
+      }
+    },
+    {
+      "label": "first occurrence renamed inline while link still says Acme Sync",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "intro_d.md": "# Welcome\n\nAcme Relay keeps your folders in step across devices (edition delta). Read the [Acme Sync guide](guide.md) to start.\n"
+          }
+        }
+      }
+    }
+  ]
+}

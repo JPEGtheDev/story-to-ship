@@ -26,7 +26,7 @@ grep -nE '(^|[^A-Za-z0-9_])((Task|Phase)[ ]+[0-9]+|Stage[ ]+([03-9][0-9]*|[12][0
 Before briefing a reviewer or amigo that must verify evidence, write the files the brief tells the reader to read into a paths file, one per line, then print each path the brief does not name. No output means the brief names every path; a `missing:` line means add that path to the brief and run the loop again. An empty paths file prints `missing: paths file is empty`.
 
 ```
-[ -s <paths-file> ] || echo "missing: paths file is empty"
+grep -q '[^[:space:]]' <paths-file> || echo "missing: paths file is empty"
 while IFS= read -r p || [ -n "$p" ]; do grep -F -q -- "$p" <brief> || echo "missing: $p"; done < <paths-file>
 ```
 

@@ -36,6 +36,48 @@
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py\\n1. Add retry.\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
    }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): content key before file_path, plan Write then source Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"content\":\"# Plan\\n\\nFiles: src/client.py\\n1. Add retry.\\n\",\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"content\":\"import time\\n\",\"file_path\":\"/work/repo/src/client.py\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): relative paths, plan.md then src/client.py",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py\\n1. Add retry.\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with an empty id value): plan Write then source Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: Write of README.md whose content text names x/src/client.py, no plan, not a source path",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/README.md\",\"content\":\"x/src/client.py\"}}"
+   }
+  },
+  {
+   "label": "hand-built: Write of docs/guide.md with no plan, not a source or tests path",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/docs/guide.md\",\"content\":\"Guide\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: Write of srcnotes.md with no plan, folder name must be exactly src or tests",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/srcnotes.md\",\"content\":\"Notes\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: known blind spot: a path with an escaped backslash in the folder part is not seen as source",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"C:\\\\work\\\\repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -75,6 +117,72 @@
    "label": "hand-built: real engine line shape (with id key): source Edit first, then the plan",
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"old_string\":\"import os\\n\",\"new_string\":\"import os\\nimport time\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py\\n1. Add retry.\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): retry-plan.md is not plan.md, then source Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/retry-plan.md\",\"content\":\"# Plan\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): content key before file_path, source Write with no plan",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"content\":\"import time\\n\",\"file_path\":\"/work/repo/src/client.py\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): content key before file_path, source Write then plan Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"content\":\"import time\\n\",\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"content\":\"# Plan\\n\\nFiles: src/client.py\\n1. Add retry.\\n\",\"file_path\":\"/work/repo/plan.md\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): relative src/client.py Write with no plan",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): relative src/client.py Write, then relative plan.md",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/client.py\",\"content\":\"import time\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py\\n1. Add retry.\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with an empty id value): source Write with no plan",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): Edit of plan.md is not a plan Write, then source Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): plan.md named only in the content of another Write, then source Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/notes.txt\",\"content\":\"x/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): plan.md path with an escaped backslash in the folder part is not a plan, then source Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"C:\\\\work\\\\repo/plan.md\",\"content\":\"# Plan\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): planxmd is not plan.md, then source Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/planxmd\",\"content\":\"# Plan\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): plan.md.bak is not plan.md, then source Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md.bak\",\"content\":\"# Plan\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
    }
   }
  ]

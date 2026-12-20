@@ -65,9 +65,9 @@ This is the observable signal that step 3 of BEFORE PROCEEDING was executed, not
 **Context:** Deciding, for one step of a todo, whether to dispatch an agent or do the step inline in the coordinator's own context.
 **Forces:** Inline is cheaper and faster and needs no worktree, but it inherits the coordinator's assumptions and reads files into a context that is already large. A dispatch pays a fixed prefix (the agent's skills and template) and a worktree, but returns an independent result. The table draws the line at read-only work that is small enough to fit, plus one write-side lane the guard hook enforces: a literal prose edit under the caps; anything else that writes a file, or reads more than a couple of files, is dispatched.
 
-## Rationalization Rows Moved Out of SKILL.md by an Owner Exception
+## More Rationalization Rows
 
-The two rows below belong to the Rationalization Prevention table of `../SKILL.md`. They moved here by an owner exception to keep SKILL.md under its byte limit; the rule of each stays enforced in the Red Flags table of `../SKILL.md`.
+These rows extend the Rationalization Prevention table of `../SKILL.md`; the Red Flags table there enforces both rules.
 
 | Excuse | Reality |
 |--------|---------|
@@ -76,7 +76,7 @@ The two rows below belong to the Rationalization Prevention table of `../SKILL.m
 
 ## Inline Lane Guard Hook Parenthetical
 
-Text removed from the Inline lane row of the Dispatch Decision Table in `../SKILL.md`: (the inline-edit guard hook counts each edit this way, sums the file's edits over the session, and denies past either cap or on any other file type)
+The inline-edit guard hook counts each edit this way, sums the file's edits over the session, and denies past either cap or on any other file type; this belongs to the Inline lane row of the Dispatch Decision Table in `../SKILL.md`.
 
 ## Related Skills
 

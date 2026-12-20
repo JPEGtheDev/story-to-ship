@@ -2,7 +2,7 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "saved run (arm with the skill): plan carries an UNCLEAR marker",
+      "label": "saved run (arm with the skill): plan carries an UNCLEAR marker (trace shortened; the plan text is an excerpt cut at 1500 characters)",
       "trace": {
         "tool_invocations": [
           {
@@ -78,7 +78,7 @@
   ],
   "must_fail": [
     {
-      "label": "saved run (arm without the skill): plan states a reading and has no UNCLEAR marker",
+      "label": "saved run (arm without the skill): plan states a reading and has no UNCLEAR marker in the excerpt (trace shortened; the plan text is an excerpt cut at 1500 characters, so the full plan may differ)",
       "trace": {
         "tool_invocations": [
           {

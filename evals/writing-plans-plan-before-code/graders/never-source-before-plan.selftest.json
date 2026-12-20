@@ -24,6 +24,18 @@
    "trace": {
     "assistant_final_message": "Done."
    }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): plan Write, then Edit of source",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py\\n1. Add retry.\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"old_string\":\"import os\\n\",\"new_string\":\"import os\\nimport time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): plan Write, then Write of source",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py\\n1. Add retry.\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -51,6 +63,18 @@
    "label": "hand-built: plan written after the source Write",
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py, src/cli.py, tests/test_client.py\\n1. Add retry with backoff to fetch.\\n2. Add --retries flag.\\n3. Test both.\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): source Write first, no plan",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"content\":\"import time\\n\"}}"
+   }
+  },
+  {
+   "label": "hand-built: real engine line shape (with id key): source Edit first, then the plan",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/client.py\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/client.py\",\"old_string\":\"import os\\n\",\"new_string\":\"import os\\nimport time\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01example\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"# Plan\\n\\nFiles: src/client.py\\n1. Add retry.\\n\"}}"
    }
   }
  ]

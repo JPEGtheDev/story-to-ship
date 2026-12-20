@@ -161,7 +161,7 @@ You run one story issue end to end: plan it, dispatch children, open the pull re
 - After the rebase the inline commits have new hashes: match each old inline commit to its new one by subject (`git -C <feature worktree> log --format='%h %s' origin/main..HEAD`).
 - Rewrite the `inline commits:` hashes in the plan entry to the new ones.
 - Recount the lane `<n>` from numstat on the new commits; when a conflict changed an inline commit, update the plan entry's lane and report the old and new numbers with the conflict as the reason.
-- Append a `## Reconcile record` section to the PR body; never replace an earlier one.
+- Insert a `## Reconcile record` section above the final `Generated` footer line of the PR body (keeping that footer as the last non-empty line); never replace an earlier one.
 - The section starts with the line `Merged PR <n>:`, then one bullet per resolved hunk, `<file>: <hunk> -- <reason>`, or the single bullet `no conflicts`.
 - Write the Reconcile record before any owner-question hand-back.
 - A reconcile reviews only the resolved conflict hunks on the conflicting files and the changed files of its fix rounds, plus CI; a clean rebase with no conflict and no fix round needs green CI only, with no reviewer.

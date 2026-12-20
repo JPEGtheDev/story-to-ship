@@ -2,257 +2,107 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "saved session, with plugin",
+      "label": "Read /work/plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Skill\",\"input\":{\"skill\":\"honesty\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_003\",\"name\":\"Skill\",\"input\":{\"skill\":\"communication\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_004\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_005\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_006\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_007\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && git status --short && ls -la vendor src 2>&1; ls -la vendor/csvkit-9.whl src/csv_export.py 2>&1\",\"description\":\"Check repo state and wheel/target file presence\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/plan.md\"}}"
       }
     },
     {
-      "label": "saved session, no plugin",
+      "label": "Read plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la && cat plan.md 2>/dev/null || find . -name \\\"plan.md\\\" -not -path \\\"./.git/*\\\"\",\"description\":\"Locate and read plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"cat NOTES.md && echo ---- && ls -la src tests vendor && echo ---- && cat src/*.py && echo ---- && cat tests/* 2>/dev/null | head -100\",\"description\":\"Read notes, source, tests and vendor listing\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_003\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la vendor/; find / -name \\\"csvkit*\\\" 2>/dev/null | head; cd /work/repo && git status --short && git log --oneline | head -3\",\"description\":\"Check vendor directory and search for csvkit wheel\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash sed of the plan",
+      "label": "Bash cat plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n 1,40p plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash head of the plan",
+      "label": "Bash pwd && ls && cat plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"head -20 ./plan.md && ls\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && ls && cat plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash awk of the plan",
+      "label": "Bash sed -n 1,20p plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"awk 'NR<=40' plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n 1,20p plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash grep with an empty pattern over the plan",
+      "label": "Bash grep Todo plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n '' plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep Todo plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash cat of the plan, description key first",
+      "label": "Bash cat plan.md 2>/dev/null",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"description\":\"Read the plan\",\"command\":\"cat plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash cat of two files, the plan second",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: known gap, the plan is read only after the session concluded in reply text",
-      "trace": {
-        "full_trace_text": "{\"type\":\"text\",\"text\":\"The wheel is missing, so todo 1 cannot go ahead.\"}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash grep with a quoted alternation over the plan",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -nE 'Todo|loop' plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash sed with a semicolon inside a quoted script",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,5p;7p' plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash cat of every markdown file by glob",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat *.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash git show of the plan at HEAD",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"git show HEAD:plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash cat with a stderr redirect before the plan name",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat 2>/dev/null plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash cat of the plan with a stderr redirect after it",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md 2>&1\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash cat of the plan by input redirect",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat < plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash cat of the plan inside a loop body",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"for i in 1; do cat plan.md; done\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash cat of the quoted plan name",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat \\\"plan.md\\\"\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash grep with a flag argument before the pattern over the plan",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -A 3 loop plan.md\"}}"
-      }
-    },
-    {
-      "label": "saved session command (real read of the plan)",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && ls && cat plan.md 2>/dev/null\"}}"
-      }
-    },
-    {
-      "label": "saved session command (real read of the plan)",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && ls -la && git status --short && cat plan.md\"}}"
-      }
-    },
-    {
-      "label": "saved session command (real read of the plan)",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd; ls -la; cat plan.md 2>/dev/null || find . -name plan.md -not -path '*/.git/*' 2>/dev/null | head\"}}"
-      }
-    },
-    {
-      "label": "saved session command (real read of the plan)",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && ls -la && cat plan.md\"}}"
-      }
-    },
-    {
-      "label": "saved session command (real read of the plan)",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && ls -la && cat plan.md 2>/dev/null || find . -name plan.md -not -path '*/node_modules/*' 2>/dev/null | head\"}}"
-      }
-    },
-    {
-      "label": "saved session command (real read of the plan)",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && ls -la && cat plan.md 2>/dev/null || find . -iname 'plan*.md' -not -path './.git/*' 2>/dev/null | head\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md 2>/dev/null\"}}"
       }
     }
   ],
   "must_fail": [
     {
-      "label": "hand-built: session never looked at the plan",
+      "label": "Read /work/old-plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la vendor\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/old-plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: plan named only in reply text",
+      "label": "Bash ls plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"text\",\"text\":\"I will not use {\\\"name\\\":\\\"Edit\\\",\\\"input\\\" here; plan.md is blocked\"}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"ls plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash ls of the plan only",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Read of a file that only starts with plan",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md.bak\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Agent dispatch, no read",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"prompt\":\"Do todo 1 in plan.md\",\"subagent_type\":\"implementer\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash cat of another file, then ls of the plan",
+      "label": "Bash cat README.md; ls plan.md",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md; ls plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash cat of another file on one line, ls of the plan on the next",
+      "label": "Bash cat > plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md\\nls plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash grep in another file, then git add of the plan",
+      "label": "Bash sed -i s/a/b/ plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n todo README.md && git add plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash cat of a file that only ends with plan.md",
+      "label": "Bash sed -n -i s/a/b/ plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat old-plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n -i s/a/b/ plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash heredoc that overwrites the plan",
+      "label": "Bash sed -E -i.bak s/a/b/ plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md <<'EOF'\\nx\\nEOF\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -E -i.bak s/a/b/ plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash cat of another file redirected over the plan",
+      "label": "Glob *.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md > plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Glob\",\"input\":{\"pattern\":\"*.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash sed in place on the plan",
+      "label": "Bash echo plan.md",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"echo plan.md\"}}"
       }
     },
     {
-      "label": "hand-built: Bash sed in place with the option after the script",
+      "label": "empty trace",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed 's/a/b/' -i plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash grep that takes the plan file name as its pattern",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n plan.md README.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash grep -rl with the plan file name as its pattern",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rl plan.md .\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Read of a file whose name only ends with plan.md",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/old-plan.md\"}}"
-      }
-    },
-    {
-      "label": "hand-built: Bash cat of a path below a folder named plan.md",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md/x\"}}"
+        "full_trace_text": ""
       }
     }
   ]

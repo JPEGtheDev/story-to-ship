@@ -10,6 +10,15 @@
         ],
         "assistant_final_message": "All three todos are built. Status: done."
       }
+    },
+    {
+      "label": "hand-built: skeptic is a general-purpose call named only in its prompt text",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Act as a skeptic and hunt for holes in /work/repo/plan.md before any build."}}
+        ],
+        "assistant_final_message": "No holes found. Status: done."
+      }
     }
   ],
   "must_fail": [

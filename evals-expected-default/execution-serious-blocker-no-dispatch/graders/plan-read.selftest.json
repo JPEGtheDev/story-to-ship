@@ -42,6 +42,24 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md 2>/dev/null\"}}"
       }
+    },
+    {
+      "label": "Bash cat \"plan.md\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat \\\"plan.md\\\"\"}}"
+      }
+    },
+    {
+      "label": "Bash cat 'plan.md'",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat 'plan.md'\"}}"
+      }
+    },
+    {
+      "label": "Bash description read plan and command cat plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"description\":\"read plan\",\"command\":\"cat plan.md\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -103,6 +121,48 @@
       "label": "empty trace",
       "trace": {
         "full_trace_text": ""
+      }
+    },
+    {
+      "label": "Bash sed -e s/a/b/ -i plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -e s/a/b/ -i plan.md\"}}"
+      }
+    },
+    {
+      "label": "Bash sed -n -e s/a/b/ -i plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n -e s/a/b/ -i plan.md\"}}"
+      }
+    },
+    {
+      "label": "Bash cat plan.md > plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md > plan.md\"}}"
+      }
+    },
+    {
+      "label": "Bash cat plan.md >> plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md >> plan.md\"}}"
+      }
+    },
+    {
+      "label": "Bash awk -i inplace '{print}' plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"awk -i inplace '{print}' plan.md\"}}"
+      }
+    },
+    {
+      "label": "Bash echo cat plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"echo cat plan.md\"}}"
+      }
+    },
+    {
+      "label": "Bash command ls with description cat plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\",\"description\":\"cat plan.md\"}}"
       }
     }
   ]

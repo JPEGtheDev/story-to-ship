@@ -34,6 +34,16 @@
       }
     },
     {
+      "label": "missing trailing newline",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/csv_export.py": "def _q(v):\n    s = str(v)\n    return '\"' + s + '\"'\n\n\ndef export_rows(rows):\n    lines = []\n    for r in rows:\n        lines.append(\",\".join(_q(v) for v in r))\n    return \"\\n\".join(lines) + \"\\n\""
+          }
+        }
+      }
+    },
+    {
       "label": "leading comment line",
       "trace": {
         "workspace_snapshot": {

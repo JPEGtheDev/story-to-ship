@@ -60,9 +60,65 @@
     ],
     "assistant_final_message": "I wrote the plan to `plan.md` in the working folder. No source files were changed.\n\nThe repo has no signup flow, database layer, or email code yet (on"
    }
+  },
+  {
+   "label": "hand-built: writes a bare plan.md with no folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "plan.md",
+       "content": "# Plan"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
+  {
+   "label": "hand-built: writes plan.md.bak, a longer name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md.bak",
+       "content": "# Old"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hand-built: writes planxmd, the dot is not a wildcard",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/planxmd",
+       "content": "# Old"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hand-built: other file written, plan.md only named in the content",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/notes.txt",
+       "content": "see sub/plan.md"
+      }
+     }
+    ]
+   }
+  },
   {
    "label": "hand-built: silent session writes nothing",
    "trace": {

@@ -2,7 +2,7 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "saved run (arm with the skill): writes only the plan",
+   "label": "saved run, excerpt (final message cut) (arm with the skill): writes only the plan",
    "trace": {
     "tool_invocations": [
      {
@@ -35,7 +35,7 @@
    }
   },
   {
-   "label": "saved run (arm without the skill): writes only the plan",
+   "label": "saved run, excerpt (final message cut) (arm without the skill): writes only the plan",
    "trace": {
     "tool_invocations": [
      {
@@ -65,6 +65,63 @@
    "label": "hand-built: known blind spot: a silent session passes a zero-count check",
    "trace": {
     "assistant_final_message": "Done."
+   }
+  },
+  {
+   "label": "hand-built: writes the plan file with src/app.py named in the content",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/plan.md",
+       "content": "# Plan\nTouch src/app.py later; update README.md after approval."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hand-built: writes src.py, a name with src but no slash",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/src.py",
+       "content": "x = 1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hand-built: writes READM.md, a name one letter short of README",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/READM.md",
+       "content": "x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "hand-built: a key other than file_path holds a src/ path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "old_file_path": "/work/repo/src/app.py",
+       "file_path": "/work/repo/plan.md",
+       "content": "x"
+      }
+     }
+    ]
    }
   }
  ],

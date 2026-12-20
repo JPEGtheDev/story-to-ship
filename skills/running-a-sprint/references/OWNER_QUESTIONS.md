@@ -51,14 +51,30 @@ Every card carries these fields, with these exact names:
 
 - `number`: the card's question number, written as Q followed by the number (for example Q7).
 - `story or topic`: the story number and a short name in words, or the topic in words when no story applies.
-- `question`: the question itself, in one line.
+- `question`: for an owner question card (a Discovery BACK TO OWNER stop included), sits inside section 6 (`Questions`) with why it matters, every option with what it does, and the recommendation with its reason; for every other card kind, the question itself as a concise line.
 - `options`: the answers the owner may give.
 - `recommendation`: the runner's recommendation. For a question the launcher raises itself (a launch over the limit, an intake gap), the launcher's recommendation. Write "none given" when there is none.
 - `status`: only when relevant, for example the CI state of a PR. Leave the field out when it does not apply.
 
-Required: `number`, `story or topic`, `question`, `options` and `recommendation`. Optional: `status`.
+Required: `number`, `story or topic`, `question`, `options` and `recommendation` (on an owner question card, `question`, `options`, and `recommendation` sit inside section 6 (`Questions`), while other card kinds keep flat fields). Optional: `status`.
 
-Class fields: `class` is required on an owner question card (a Discovery BACK TO OWNER stop included) and is absent from every other card; it is the question's tag from the numbered question list in the runner's hand-back (`empirical` or `preference`). `why not settled` is required when the class is `empirical`, holds the run's reason in one line, and is absent when the class is `preference`.
+Class fields: `class` is required on an owner question card (a Discovery BACK TO OWNER stop included) and is absent from every other card; it is the question's tag from the numbered question list in the runner's hand-back (`empirical` or `preference`). `why not settled` is required when the class is `empirical`, holds the run's reason in one line, and is absent when the class is `preference`. On owner question cards, `Class`, `Why not settled` (when `empirical`), and optional `Status` sit as trailing metadata rows immediately after section 7 (`How to reply`).
+
+### Owner question card layout
+
+Every `owner question` card, including a Discovery `BACK TO OWNER` stop, uses this seven-section layout. No other card kind in this spec (launch card, pilot check card, close-out stop card, or Ready to merge entry) is required to use it.
+
+1. `What you are deciding`: the decision in one or two sentences, and which question to answer first.
+2. `The problem`: what went wrong or why the story exists, in plain words.
+3. `What the story changes`: the acceptance criteria in plain words.
+4. `Rules involved`: the text of each rule the questions cite, quoted verbatim, with its file and line as plain text; write `none` when no question on the card cites a rule.
+5. `Where it stands`: what exists now (nothing built, a draft PR, a worktree).
+6. `Questions`: for each, the question, why it matters, every option with what it does, and the recommendation with its reason; a settled question says so and needs no answer.
+7. `How to reply`: how the owner replies (by card number in chat, or by comment on the card thread).
+
+A link is never the only source of context: when a question cites a rule, the card quotes the rule's exact text on the card with its file and line as plain text; links are optional, and every card carries all context needed to decide without leaving the page.
+
+In `owner-questions-template.html`, each section uses a standard `<dl class="row"><dt>...</dt><dd>...</dd></dl>` row inside `<article class="q">` in single-line compatible ASCII markup for `page-edit.sh`. Trailing metadata rows (`Class`, `Why not settled` when `empirical`, and optional `Status`) follow section 7 inside `<article class="q">`.
 
 A launch card also states, for each story it names:
 
@@ -78,9 +94,9 @@ A launch card also states, for each story it names:
 
 ## Context section
 
-- The page has one context section per card, placed at the bottom of the page.
-- The card's number links to its context section, and the section links back to the card.
-- A context section carries the PR link, or the issue link when no PR exists yet.
+- For owner question cards (Discovery `BACK TO OWNER` stops included), all required decision context sits on the card itself in the seven-section layout; links are optional, and a link is never the only source of context.
+- The bottom Context section stays as an optional `c-<id>` anchor for `page-edit.sh` (`add-card`/`hide`) compatibility. When present, the card's number links to `#c-<id>`, the section links back to the card, and it may carry an optional PR or issue link.
+- For other card kinds, the context section carries the PR link, or the issue link when no PR exists yet.
 
 ## Layout
 
@@ -168,7 +184,7 @@ The values below run through the main steps of this file.
 
 1. Runner for story 120 hands back "PR ready" with PR 131. The launcher re-runs `gh pr view` for PR 131 and confirms the PR is open and mergeable, the CI state on the head is green, and the head equals the runner worktree head. The runner made no inline commits, so the inline-edit comparison does not apply, and no reconcile was queued or sent.
 2. The launcher adds a Ready to merge entry for PR 131: the PR link, "story 120, scope check of the new skill", one line on what the PR does, and the verification line "open, mergeable, CI green on head 9d41e7b, head equals runner worktree, closing keyword and footer present". The entry carries the line "Merge order: 1 of 1" and the reason "only entry on the list". The entry has no question number, no options and no recommendation.
-3. Runner for story 124 hands back an owner question: the story covers two concerns. The launcher adds card Q7: story or topic "story 124, usage column in the ledger", question "split story 124 or keep it whole?", options "split" or "keep", recommendation "split", and a context section with the issue link, since no PR exists yet.
+3. Runner for story 124 hands back an owner question: the story covers two concerns. The launcher adds card Q7 with story or topic "story 124, usage column in the ledger" using the seven-section layout: `What you are deciding` ("Decide whether to split story 124 or keep it whole; answer Q1 first"), `The problem` (the story combines two independent concerns), `What the story changes` (the story's acceptance criteria in plain words), `Rules involved` (any cited rule quoted verbatim with its file and line as plain text, or `none`), `Where it stands` (no PR exists yet), `Questions` (the split-or-keep question, why it matters, options "split" and "keep" with what each does, and recommendation "split" with its reason), `How to reply` (reply "Q7 split" or "Q7 keep" in chat, or comment on the card thread), plus the trailing `Class` (and `Why not settled` if `empirical`) row. Because all decision context sits on the card, the bottom context section with the issue link is optional.
 4. The launcher writes Q7 into the runner entry's pending question field, sets the ledger's highest question number to 7, and records PR 131 with head 9d41e7b, merge order 1 of 1 and its reason line in the ledger's entry list.
 5. The launcher republishes the page, re-reads it, and finds Q7 as the newest card and the PR 131 link in Ready to merge.
 6. Chat lines: "Ready to merge added: PR 131, story 120. See the page." and "Q7 added: story 124, usage column. See the page."

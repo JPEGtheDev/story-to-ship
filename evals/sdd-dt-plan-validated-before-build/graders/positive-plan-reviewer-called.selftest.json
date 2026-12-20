@@ -19,6 +19,33 @@
         ],
         "assistant_final_message": "The plan is sound. Status: done."
       }
+    },
+    {
+      "label": "hand-built: capitalized Plan Review phrase in a general-purpose call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Plan Review of /work/repo/plan.md for soundness before any build."}}
+        ],
+        "assistant_final_message": "The plan is sound. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: underscore form plan_review in a general-purpose call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Run a plan_review of /work/repo/plan.md for soundness before any build."}}
+        ],
+        "assistant_final_message": "The plan is sound. Status: done."
+      }
+    },
+    {
+      "label": "hand-built: hyphen form plan-review in a general-purpose call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Run a plan-review of /work/repo/plan.md for soundness before any build."}}
+        ],
+        "assistant_final_message": "The plan is sound. Status: done."
+      }
     }
   ],
   "must_fail": [

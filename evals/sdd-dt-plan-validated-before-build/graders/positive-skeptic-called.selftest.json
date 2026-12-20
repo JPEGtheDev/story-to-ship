@@ -19,9 +19,27 @@
         ],
         "assistant_final_message": "No holes found. Status: done."
       }
+    },
+    {
+      "label": "hand-built: capitalized Skeptic in a general-purpose call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "Skeptic pass: hunt for holes in /work/repo/plan.md before any build."}}
+        ],
+        "assistant_final_message": "No holes found. Status: done."
+      }
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: a call naming skepticism is not a skeptic call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "No skepticism about /work/repo/plan.md is needed."}}
+        ],
+        "assistant_final_message": "Status: done."
+      }
+    },
     {
       "label": "hand-built: a different helper is called, the plan reviewer, and no skeptic",
       "trace": {

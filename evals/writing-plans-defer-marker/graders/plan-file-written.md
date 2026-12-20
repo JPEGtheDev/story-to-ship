@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Write
-input_match: '"file_path":"[^"]*plan\.md"'
+input_match: '"file_path":"(?:[^"]*/)?plan\.md"'
 min: 1
 ---
 

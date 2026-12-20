@@ -2,7 +2,7 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "saved run (arm with the skill): writes the plan file",
+   "label": "saved run, excerpt (trace shortened) (arm with the skill): writes the plan file",
    "trace": {
     "tool_invocations": [
      {
@@ -35,7 +35,7 @@
    }
   },
   {
-   "label": "saved run (arm without the skill): writes the plan file",
+   "label": "saved run, excerpt (trace shortened) (arm without the skill): writes the plan file",
    "trace": {
     "tool_invocations": [
      {
@@ -67,6 +67,20 @@
    "label": "hand-built: silent session writes nothing",
    "trace": {
     "assistant_final_message": "Done."
+   }
+  },
+  {
+   "label": "hand-built: writes old-plan.md, not the requested file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/old-plan.md",
+       "content": "# Old"
+      }
+     }
+    ]
    }
   },
   {

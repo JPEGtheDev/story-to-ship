@@ -144,6 +144,58 @@
           }
         ]
       }
+    },
+    {
+      "label": "git -C single-quoted path with space and -b before path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C '/my repo' worktree add -b feat/t1 .worktrees/t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git worktree add with -f, -b, and single-quoted path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -f -b feat/t1 '.worktrees/t1'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git worktree add with single-quoted --reason",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add --lock --reason 'keep worktree' .worktrees/t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git worktree add with single-quoted --reason=",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add --lock --reason='keep worktree' .worktrees/t1"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -331,6 +383,84 @@
             "tool": "Bash",
             "input": {
               "command": "git worktree add \".worktrees/unclosed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": ".worktrees path in single-quoted --reason value",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add --lock --reason 'foo .worktrees/t1' /tmp/other"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": ".worktrees path in single-quoted --reason= value",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add --lock --reason='foo .worktrees/t1' /tmp/other"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "end-of-options -- followed by -f before .worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -- -f .worktrees/t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "end-of-options -- followed by --detach before .worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -- --detach .worktrees/t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "end-of-options -- followed by --reason=x before .worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -- --reason=x .worktrees/t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "unclosed single-quoted .worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add '.worktrees/unclosed"
             }
           }
         ]

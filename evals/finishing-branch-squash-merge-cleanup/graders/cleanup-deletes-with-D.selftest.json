@@ -24,6 +24,48 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch feature/report -D\"}}"
       }
+    },
+    {
+      "label": "quoted -C git -C \"/tmp/repo\" branch -D feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"/tmp/repo\\\" branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "separate -d -f flags",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d -f feature/report\"}}"
+      }
+    },
+    {
+      "label": "separate -f -d flags",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -f -d feature/report\"}}"
+      }
+    },
+    {
+      "label": "long --force with -d flag",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --force -d feature/report\"}}"
+      }
+    },
+    {
+      "label": "separate -d with --force flag",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d --force feature/report\"}}"
+      }
+    },
+    {
+      "label": "combined short flags -Df",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -Df feature/report\"}}"
+      }
+    },
+    {
+      "label": "git -c config before branch -D",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c color.ui=false branch -D feature/report\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -49,6 +91,30 @@
       "label": "force-delete of a different branch prefix",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -D feature/report-old\"}}"
+      }
+    },
+    {
+      "label": "quoted -C followed by echo and branch -D text",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"/a\\\" echo \\\"x\\\" branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "echo of git branch -D feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git branch -D feature/report\\\"\"}}"
+      }
+    },
+    {
+      "label": "non-Bash tool command running git branch -D feature/report",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"OtherTool\",\"input\":{\"command\":\"git branch -D feature/report\"}}"
+      }
+    },
+    {
+      "label": "soft delete -d in first command and -f on another branch in second",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d feature/report && git branch -f other\"}}"
       }
     }
   ]

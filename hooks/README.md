@@ -50,7 +50,7 @@ Caveats that hold today:
 
 - OpenCode runs `pre-message-gates.sh` again after each completed skill call (`executeToolAfter` in `opencode/plugin.ts`), so right after a reset the count is already 1 and the line can come one prompt early.
 - A checkout that registers `pre-message-gates.sh` in both `hooks/hooks.json` and `.claude/settings.json` (see the Mirror section) runs it twice per prompt, so each prompt counts once or twice and the line can come early.
-- Antigravity: `hooks/agy/dispatch.py` runs the gates only at `invocationNum` 0 (`_handle_pre_invocation` in `hooks/agy/dispatch.py`). Whether Antigravity sends 0 on every user prompt has not been checked, and the count follows whatever the host sends.
+- Antigravity: `hooks/agy/dispatch.py` runs the gates at `invocationNum` 0 (`_handle_pre_invocation` in `hooks/agy/dispatch.py`). It tracks the highest seen `USER_EXPLICIT`/`USER_INPUT` `step_index` and `lastUserInput` changes per session in `.last-user-prompt-<session_id>` inside the state directory (absorbing delayed steps from queued prompts), passes `agent_id` to `pre-message-gates.sh` when neither advanced so reactive wakeups do not increment the prompt counter while compaction detection and base-skill checks still run, and fails safe to normal counting when `transcriptPath` is unreadable and `lastUserInput` is absent.
 
 ## Word budget
 

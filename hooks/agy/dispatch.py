@@ -33,6 +33,7 @@ _SKILL_NOTE_TRIGGERS = ("Skill(", "Skill tool", "`Skill`")
 _MANDATORY_BASE_SKILLS = frozenset(
     {"session-bootstrap", "honesty", "communication"}
 )
+_NON_USER_WAKEUP_AGENT_ID = "non-user-wakeup"
 _AGY_SKILL_NOTE = (
     "[Antigravity runtime] Whenever a gate or instruction asks for "
     "Skill(<name>) or the `Skill` tool, call `read_file` on the exact "
@@ -57,6 +58,13 @@ class _EventContext:
     hook_env: dict[str, str]
     hooks_dir: Path
     runner: SubprocessRunner
+
+
+@dataclass(frozen=True)
+class _UserPromptState:
+    step: int = -1
+    last_input: str | None = None
+    pending_queued: bool = False
 
 
 def _default_runner(
@@ -426,42 +434,90 @@ def _parse_user_prompt_step(raw_line: str) -> int | None:
     return idx if _is_int(idx) else None
 
 
-def _read_user_prompt_state(state_path: Path) -> tuple[int, str | None, bool]:
+def _read_user_prompt_state(state_path: Path) -> _UserPromptState:
     """Read persisted prompt-tracking state, defaulting on missing/invalid data."""
     try:
         raw = state_path.read_text(encoding="utf-8", errors="replace")
         data = json.loads(raw)
     except (OSError, ValueError):
-        return -1, None, False
+        return _UserPromptState()
     if not isinstance(data, dict):
-        return -1, None, False
+        return _UserPromptState()
     step = data.get("step")
     last_input = data.get("input")
     pending_queued = data.get("pending_queued")
     if not _is_int(step):
-        return -1, None, False
+        return _UserPromptState()
     if last_input is not None and not isinstance(last_input, str):
-        return -1, None, False
+        return _UserPromptState()
     if not isinstance(pending_queued, bool):
-        return -1, None, False
-    return step, last_input, pending_queued
+        return _UserPromptState()
+    return _UserPromptState(
+        step=step,
+        last_input=last_input,
+        pending_queued=pending_queued,
+    )
 
 
 def _write_user_prompt_state(
     state_path: Path,
-    step_index: int,
-    last_input: str | None,
-    pending_queued: bool,
+    state: _UserPromptState,
 ) -> None:
     """Atomically persist prompt-tracking state, failing open on OSError."""
     payload = json.dumps(
         {
-            "step": step_index,
-            "input": last_input,
-            "pending_queued": pending_queued,
+            "step": state.step,
+            "input": state.last_input,
+            "pending_queued": state.pending_queued,
         }
     )
     _atomic_write_text(state_path, f"{payload}\n", ".last-user-prompt-tmp-")
+
+
+def _read_last_user_input(payload: dict[str, Any]) -> str | None:
+    """Return non-empty lastUserInput string from payload, or None."""
+    raw_input = payload.get("lastUserInput")
+    return raw_input if isinstance(raw_input, str) and raw_input else None
+
+
+def _advance_user_prompt_state(
+    state_path: Path,
+    prev: _UserPromptState,
+    max_step: int | None,
+    current_input: str | None,
+) -> bool:
+    """Update prompt state when step or input advances and report if it counts."""
+    if (
+        max_step is None
+        and current_input is None
+        and prev.step == -1
+        and prev.last_input is None
+    ):
+        return True
+
+    next_step = (
+        max_step
+        if (max_step is not None and max_step > prev.step)
+        else prev.step
+    )
+    step_advanced = next_step > prev.step
+    if current_input is not None and current_input != prev.last_input:
+        next_state = _UserPromptState(
+            step=next_step,
+            last_input=current_input,
+            pending_queued=(not step_advanced) or prev.pending_queued,
+        )
+        _write_user_prompt_state(state_path, next_state)
+        return True
+    if step_advanced:
+        next_state = _UserPromptState(
+            step=next_step,
+            last_input=prev.last_input,
+            pending_queued=False,
+        )
+        _write_user_prompt_state(state_path, next_state)
+        return not prev.pending_queued
+    return False
 
 
 def _should_count_user_prompt(
@@ -475,41 +531,13 @@ def _should_count_user_prompt(
         _as_str(payload.get("transcriptPath")),
         _parse_user_prompt_step,
     )
-    raw_input = payload.get("lastUserInput")
-    current_input = (
-        raw_input if isinstance(raw_input, str) and raw_input else None
-    )
+    current_input = _read_last_user_input(payload)
     if not transcript_readable and current_input is None:
         return True
 
     state_path = ctx.state_dir / f".last-user-prompt-{ctx.session_id}"
-    last_step, last_input, pending_queued = _read_user_prompt_state(state_path)
-    if (
-        max_step is None
-        and current_input is None
-        and last_step == -1
-        and last_input is None
-    ):
-        return True
-
-    next_step = (
-        max_step
-        if (max_step is not None and max_step > last_step)
-        else last_step
-    )
-    step_advanced = next_step > last_step
-    if current_input is not None and current_input != last_input:
-        _write_user_prompt_state(
-            state_path,
-            next_step,
-            current_input,
-            (not step_advanced) or pending_queued,
-        )
-        return True
-    if step_advanced:
-        _write_user_prompt_state(state_path, next_step, last_input, False)
-        return not pending_queued
-    return False
+    prev = _read_user_prompt_state(state_path)
+    return _advance_user_prompt_state(state_path, prev, max_step, current_input)
 
 
 def _apply_simulated_edits(content: str, edits: Sequence[Any]) -> str:
@@ -781,7 +809,7 @@ def _handle_pre_invocation(
     gates_input = (
         gate_payload
         if count_prompt
-        else dict(gate_payload, agent_id="non-user-wakeup")
+        else dict(gate_payload, agent_id=_NON_USER_WAKEUP_AGENT_ID)
     )
     for script_name, script_payload in (
         ("pre-message-gates.sh", gates_input),

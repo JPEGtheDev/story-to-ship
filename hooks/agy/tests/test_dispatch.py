@@ -3718,55 +3718,80 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
         for result in results:
             self.assertNotIn(expected_refresh_prefix, self._injected_text(result))
 
-    def test_HandleEvent_PreInvocationCompactionAndWakeup_DetectsCompactionWithoutCountingPrompt(
+    def test_HandleEvent_PreInvocationCompactionAndWakeupPending_DetectsCompactionWithoutCountingPrompt(
         self,
     ) -> None:
         # Arrange
-        repo_dir_pending, artifact_pending, transcript_pending, state_pending = (
-            self._create_workspace()
-        )
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
         conv_id = "conv-main-alpha"
         self._start_and_clear_all_startup(
-            cwd=repo_dir_pending, artifact_dir=artifact_pending, conv_id=conv_id
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
         )
         self._append_transcript_lines(
-            transcript_pending, [self._transcript_user_input_line(1)]
+            transcript_path, [self._transcript_user_input_line(1)]
         )
         dispatch.handle_event(
             self._pre_invocation_payload(
-                cwd=repo_dir_pending,
-                artifact_dir=artifact_pending,
-                transcript_path=transcript_pending,
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
                 conv_id=conv_id,
                 last_user_input="first",
             ),
             hooks_dir=HOOKS_DIR,
         )
         self._append_transcript_lines(
-            transcript_pending, [self._transcript_checkpoint_line(2)]
+            transcript_path, [self._transcript_checkpoint_line(2)]
         )
+        expected_initial_count = "1"
+        expected_banner = self._COMPACT_BANNER
+        expected_reset_count = ""
+        bootstrap_flag = state_dir / f".bootstrap-pending-{conv_id}"
 
-        repo_dir_reloaded, artifact_reloaded, transcript_reloaded, state_reloaded = (
-            self._create_workspace()
+        # Act
+        count_before = self._read_prompt_count(state_dir, conv_id)
+        result = dispatch.handle_event(
+            self._pre_invocation_payload(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                conv_id=conv_id,
+                last_user_input="first",
+            ),
+            hooks_dir=HOOKS_DIR,
         )
+        count_after = self._read_prompt_count(state_dir, conv_id)
+
+        # Assert
+        self.assertEqual(count_before, expected_initial_count)
+        self.assertIn(expected_banner, self._injected_text(result))
+        self.assertTrue(bootstrap_flag.exists())
+        self.assertEqual(count_after, expected_reset_count)
+
+    def test_HandleEvent_PreInvocationCompactionAndWakeupReloaded_DetectsCompactionWithoutCountingPrompt(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
         self._start_and_clear_all_startup(
-            cwd=repo_dir_reloaded, artifact_dir=artifact_reloaded, conv_id=conv_id
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
         )
         self._append_transcript_lines(
-            transcript_reloaded, [self._transcript_user_input_line(1)]
+            transcript_path, [self._transcript_user_input_line(1)]
         )
         dispatch.handle_event(
             self._pre_invocation_payload(
-                cwd=repo_dir_reloaded,
-                artifact_dir=artifact_reloaded,
-                transcript_path=transcript_reloaded,
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
                 conv_id=conv_id,
                 last_user_input="first",
             ),
             hooks_dir=HOOKS_DIR,
         )
         self._append_transcript_lines(
-            transcript_reloaded,
+            transcript_path,
             [
                 self._transcript_checkpoint_line(2),
                 self._transcript_skill_read_line(3, "session-bootstrap"),
@@ -3774,51 +3799,32 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 self._transcript_skill_read_line(5, "communication"),
             ],
         )
-
+        expected_initial_count = "1"
         expected_banner = self._COMPACT_BANNER
         expected_reset_count = ""
         expected_refresh_prefix = self._REFRESH_PREFIX
-        bootstrap_flag_pending = state_pending / f".bootstrap-pending-{conv_id}"
-        bootstrap_flag_reloaded = state_reloaded / f".bootstrap-pending-{conv_id}"
+        bootstrap_flag = state_dir / f".bootstrap-pending-{conv_id}"
 
         # Act
-        pending_count_before = self._read_prompt_count(state_pending, conv_id)
-        pending_result = dispatch.handle_event(
+        count_before = self._read_prompt_count(state_dir, conv_id)
+        result = dispatch.handle_event(
             self._pre_invocation_payload(
-                cwd=repo_dir_pending,
-                artifact_dir=artifact_pending,
-                transcript_path=transcript_pending,
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
                 conv_id=conv_id,
                 last_user_input="first",
             ),
             hooks_dir=HOOKS_DIR,
         )
-        pending_count_after = self._read_prompt_count(state_pending, conv_id)
-
-        reloaded_count_before = self._read_prompt_count(state_reloaded, conv_id)
-        reloaded_result = dispatch.handle_event(
-            self._pre_invocation_payload(
-                cwd=repo_dir_reloaded,
-                artifact_dir=artifact_reloaded,
-                transcript_path=transcript_reloaded,
-                conv_id=conv_id,
-                last_user_input="first",
-            ),
-            hooks_dir=HOOKS_DIR,
-        )
-        reloaded_count_after = self._read_prompt_count(state_reloaded, conv_id)
+        count_after = self._read_prompt_count(state_dir, conv_id)
 
         # Assert
-        expected_initial_count = "1"
-        self.assertEqual(pending_count_before, expected_initial_count)
-        self.assertIn(expected_banner, self._injected_text(pending_result))
-        self.assertTrue(bootstrap_flag_pending.exists())
-        self.assertEqual(pending_count_after, expected_reset_count)
-        self.assertEqual(reloaded_count_before, expected_initial_count)
-        self.assertFalse(bootstrap_flag_reloaded.exists())
-        self.assertNotIn(expected_banner, self._injected_text(reloaded_result))
-        self.assertNotIn(expected_refresh_prefix, self._injected_text(reloaded_result))
-        self.assertEqual(reloaded_count_after, expected_reset_count)
+        self.assertEqual(count_before, expected_initial_count)
+        self.assertFalse(bootstrap_flag.exists())
+        self.assertNotIn(expected_banner, self._injected_text(result))
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(result))
+        self.assertEqual(count_after, expected_reset_count)
 
     def test_HandleEvent_PreInvocationQueuedPromptFollowedByDelayedStep_DoesNotDoubleCount(
         self,
@@ -4005,6 +4011,163 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
         self.assertEqual(observed_counts, expected_counts)
         for result in results:
             self.assertNotIn(expected_refresh_prefix, self._injected_text(result))
+
+    def test_HandleEvent_PreInvocationCorruptPromptStateJson_RecoversAndCountsPrompt(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        state_path = state_dir / f".last-user-prompt-{conv_id}"
+        state_path.write_text("{not-json", encoding="utf-8")
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(1)]
+        )
+        expected_count = "1"
+        expected_state = {"step": 1, "input": "first", "pending_queued": False}
+        expected_refresh_prefix = self._REFRESH_PREFIX
+
+        # Act
+        result = dispatch.handle_event(
+            self._pre_invocation_payload(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                conv_id=conv_id,
+                last_user_input="first",
+            ),
+            hooks_dir=HOOKS_DIR,
+        )
+        observed_count = self._read_prompt_count(state_dir, conv_id)
+        observed_state = json.loads(state_path.read_text(encoding="utf-8"))
+
+        # Assert
+        self.assertEqual(observed_count, expected_count)
+        self.assertEqual(observed_state, expected_state)
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(result))
+
+    def test_ShouldCountUserPrompt_UnsafeSessionId_FailsSafeWithoutWritingState(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        unsafe_id = "../bad"
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(1)]
+        )
+        payload = self._pre_invocation_payload(
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            transcript_path=transcript_path,
+            conv_id=unsafe_id,
+            last_user_input="first",
+        )
+        ctx = dispatch._build_context(payload, HOOKS_DIR, dispatch._default_runner)
+        scratch_root = artifact_dir / "scratch"
+        expected_should_count = True
+        expected_state_files: list[Path] = []
+
+        # Act
+        should_count = dispatch._should_count_user_prompt(ctx, payload)
+        state_files = list(scratch_root.rglob(".last-user-prompt-*"))
+        outside_files = [p for p in scratch_root.rglob("*") if "bad" in p.name]
+
+        # Assert
+        self.assertEqual(should_count, expected_should_count)
+        self.assertEqual(state_files, expected_state_files)
+        self.assertEqual(outside_files, expected_state_files)
+        self.assertEqual(list(state_dir.glob(".last-user-prompt-*")), expected_state_files)
+
+    def test_HandleEvent_PreInvocationQueuedPromptFollowedByNewQueuedPromptOnDelayedStep_AbsorbsNextStep(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        expected_counts = ["1", "2", "3", "3"]
+        expected_refresh_prefix = self._REFRESH_PREFIX
+        expected_refresh_line = self._REFRESH_THREE_LINE
+        observed_counts: list[str] = []
+        results: list[dict[str, Any]] = []
+
+        # Act
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(1)]
+        )
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="first",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="second",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(6)]
+        )
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="third",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        self._append_transcript_lines(
+            transcript_path, [self._transcript_user_input_line(11)]
+        )
+        results.append(
+            dispatch.handle_event(
+                self._pre_invocation_payload(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    transcript_path=transcript_path,
+                    conv_id=conv_id,
+                    last_user_input="third",
+                ),
+                hooks_dir=HOOKS_DIR,
+            )
+        )
+        observed_counts.append(self._read_prompt_count(state_dir, conv_id))
+
+        # Assert
+        self.assertEqual(observed_counts, expected_counts)
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[0]))
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[1]))
+        self.assertIn(expected_refresh_line, self._injected_text(results[2]))
+        self.assertNotIn(expected_refresh_prefix, self._injected_text(results[3]))
 
 
 if __name__ == "__main__":

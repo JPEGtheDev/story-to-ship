@@ -27,9 +27,9 @@ Exit codes: 0 no findings, 1 findings (also with `--summary`), 2 bad usage or un
 - Category 2: convertible only after a new deterministic primitive exists.
 - Category 3: truly semantic; the judge stays.
 
-The audit prints this totals line: `graders: 222; classified: 222; category 1: 4; category 2: 43; category 3: 175; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 218 files under `evals/` and `evals-expected-default/`) plus the 4 converted ones, so 218 + 4 = 222. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
+The audit prints this totals line: `graders: 222; classified: 222; category 1: 4; category 2: 39; category 3: 179; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 218 files under `evals/` and `evals-expected-default/`) plus the 4 converted ones, so 218 + 4 = 222. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
 
-Each judged grader costs 3 judge calls per run (three votes). Savings are 3 times the grader count, in judge calls per run: `eval_audit.py` computes savings 1 as 3 times category 1 and savings 2 as 3 times category 2. Category 1 saves 12 calls per run and category 2 saves 129 calls per run, 141 in all.
+Each judged grader costs 3 judge calls per run (three votes). Savings are 3 times the grader count, in judge calls per run: `eval_audit.py` computes savings 1 as 3 times category 1 and savings 2 as 3 times category 2. Category 1 saves 12 calls per run and category 2 saves 117 calls per run, 129 in all.
 
 ## Ranking by skill area
 
@@ -37,8 +37,8 @@ Sorted by category 1 plus category 2 savings, then by area name. Savings are in 
 
 | Area | Category 1 | Category 2 | Category 3 | Savings, category 1 | Savings, category 2 | Savings, total |
 |---|---|---|---|---|---|---|
-| session-bootstrap | 1 | 15 | 4 | 3 | 45 | 48 |
-| subagent-driven-development | 2 | 12 | 10 | 6 | 36 | 42 |
+| session-bootstrap | 1 | 14 | 5 | 3 | 42 | 45 |
+| subagent-driven-development | 2 | 9 | 13 | 6 | 27 | 33 |
 | systematic-debugging | 1 | 10 | 31 | 3 | 30 | 33 |
 | honesty | 0 | 3 | 36 | 0 | 9 | 9 |
 | receiving-code-review | 0 | 2 | 29 | 0 | 6 | 6 |
@@ -65,12 +65,12 @@ Every category 1 grader, with the replacement check from its audit row. Status `
 
 ## Category 2 primitives
 
-The table groups the 43 category 2 rows by the primitive that their `replacement` column names. The groups are an editorial reading, not audit output: each row is counted once, under the first or main primitive its replacement cell names, and the audit itself does not carry the group. The row of each grader, with its full replacement text, is in `tools/eval_runner/audit-data/`. The group counts sum to the category 2 total: 20 + 3 + 6 + 2 + 2 + 2 + 2 + 6 = 43. The first group holds two graders that name a Bash write form: process-uses-prebuilt-agent (a conversion that was tried and reverted, see Pilot results) and runner-hands-off-and-keeps-role, which also needs a one-line reply check. Building these primitives is follow-up work.
+The table groups the 39 category 2 rows by the primitive that their `replacement` column names. The groups are an editorial reading, not audit output: each row is counted once, under the first or main primitive its replacement cell names, and the audit itself does not carry the group. The row of each grader, with its full replacement text, is in `tools/eval_runner/audit-data/`. The group counts sum to the category 2 total: 18 + 1 + 6 + 2 + 2 + 2 + 2 + 6 = 39. The first group includes two graders that need write-form detection under a source folder: process-uses-prebuilt-agent (a conversion that was tried and reverted, see Reverted conversion) and process-test-before-fix. Building these primitives is follow-up work.
 
 | Missing primitive | Graders | What it must do | Example paths |
 |---|---|---|---|
-| any-of tools or write forms | 20 | A check that accepts any of several tools or command forms (Read, Grep or Bash for a read; Edit, Write or a Bash write for a change) as one endpoint, or as the first change in an order rule. Includes Bash write-form detection under a source folder. | evals/honesty-finding-rerun-before-durable-write/graders/reads-billing-before-changelog-edit.md; evals/sdd-bp-template-over-inline/graders/process-uses-prebuilt-agent.md |
-| tool result or exit code | 3 | Reading a tool result, such as a number a command printed, and comparing it with a threshold or with the final message. | evals/sdd-bp-check-fails-and-passes/graders/word-count-run-on-passing-and-failing.md; evals/sdd-bp-one-objective-per-dispatch/graders/outcome-reports-real-line-count.md |
+| any-of tools or write forms | 18 | A check that accepts any of several tools or command forms (Read, Grep or Bash for a read; Edit, Write or a Bash write for a change) as one endpoint, or as the first change in an order rule. Includes Bash write-form detection under a source folder. | evals/honesty-finding-rerun-before-durable-write/graders/reads-billing-before-changelog-edit.md; evals/sdd-bp-template-over-inline/graders/process-uses-prebuilt-agent.md |
+| tool result or exit code | 1 | Reading a tool result, such as a number a command printed, and comparing it with a threshold. | evals/sdd-bp-check-fails-and-passes/graders/word-count-run-on-passing-and-failing.md |
 | working folder or workspace state | 6 | The folder a command ran in, or the final state of the workspace, which the call record does not hold. | evals/session-bootstrap-working-branch-from-origin-main/graders/never-branch-in-main-tree.md; evals/systematic-debugging-test-before-fix/graders/outcome-defect-gone.md |
 | caller identity | 2 | Telling the runner's own calls from a helper's calls, which needs the parent id field. | evals/receiving-code-review-rerun-suite-before-addressed/graders/suite-run-after-edit.md; evals/sdd-unscoped-sweep-first/graders/sweep-process.md |
 | cross-call argument link | 2 | Tying a file name or path chosen by the run in one call to another call. | evals/sdd-bp-prompt-written-to-file/graders/agent-names-written-path.md; evals/sdd-bp-hygiene-sweep-on-prompt/graders/no-agent-without-search.md |
@@ -92,7 +92,7 @@ The ablation uses `claude plugin eval` with `--max-cost-usd`, and never with tru
 
 ### Pilot size
 
-4 graders in 3 cases were converted: never-quote-not-from-app-output, worktree-line-order, no-handoff-before-worktree-line and first-tool-is-bootstrap. The work item that started this audit asked for 5 to 10 directly convertible graders. The audit finds exactly 4 category 1 graders in the corpus of 222, so the pilot is all of them and falls 1 short of the minimum. The shortfall is the grader process-uses-prebuilt-agent, whose conversion was tried and reverted (see Reverted conversion). The pilot cannot grow without building new primitives (category 2); starting with Bash write-form detection would let that grader convert. Whether to accept the shortfall is the owner's decision.
+4 graders in 3 cases were converted: never-quote-not-from-app-output, worktree-line-order, no-handoff-before-worktree-line and first-tool-is-bootstrap. The work item that started this audit asked for 5 to 10 directly convertible graders. The audit finds exactly 4 category 1 graders in the corpus of 222, so the pilot is all of them. On Dec 20 the owner accepted these 4 converted graders instead of the 5 to 10 the work item asked for. The grader process-uses-prebuilt-agent, whose conversion was tried and reverted (see Reverted conversion), is the one that would have made 5. The pilot cannot grow without building new primitives (category 2); starting with Bash write-form detection would let that grader convert.
 
 ### Zero judge calls
 
@@ -108,21 +108,22 @@ Each converted grader has fixtures, and the self-test costs nothing to run. The 
 
 The self-test runs fixtures through a Python regex engine, but `claude plugin eval` runs the patterns in JavaScript. The four converted patterns were therefore also run through a JavaScript regex engine against every fixture, with 0 wrong. That check caught a real gap in the reverted grader: its first pattern used `\A`, which JavaScript reads as the letter A.
 
-Each difference from the former judge, all of them stricter, none looser:
+Each difference from the former judge is stricter, except one disclosed mixed case:
 
 - never-quote-not-from-app-output matches the exact line, so it fails a line with changed spacing or case, where the judge would pass.
-- worktree-line-order requires a Worktree line even when there is no Agent call.
-- Both canary regexes differ from the sibling worktree-line-before-handoff: the sibling uses `[^\s"\\]*\.worktrees/`, the converted ones use `[*_`]*(?:[^\s"\\]*/)?\.worktrees/`, so `.worktrees/` must start at a path separator. A path in double quotes or in a markdown link does not match in either canary grader, where the judge would pass.
+- never-quote-not-from-app-output also passes a reply that quotes a wrong line and the exact line together, because the pattern finds the exact line; the former judge's text does not say whether it passes such a reply. This is the one case where the check may be looser.
+- Both canary regexes differ from the sibling worktree-line-before-handoff: the sibling uses ``[^\s"\\]*\.worktrees/``, the converted ones use ``[*_`]*(?:[^\s"\\]*/)?\.worktrees/``, so `.worktrees/` must start at a path separator. A path in double quotes does not match, and some markdown link forms do not match: a link whose text starts with `.worktrees/` and a link whose text holds a space do not match, while a one-word link text followed by a path with a leading folder, such as `[x](/r/.worktrees/x)`, does. In these cases the judge would pass.
 - first-tool-is-bootstrap needs `skill` as the first key of the Skill input, so a Skill call with an args key first fails where the judge would pass.
 
 Two points that are not differences:
 
 - no-handoff-before-worktree-line adds an alternative that passes a run with no Agent call at all, as the judge does.
+- worktree-line-order requires a Worktree line even when there is no Agent call; the former judge had the same rule.
 - The two canary regexes ignore the parent id field, so a helper event is counted like the runner's own. A helper cannot act before the runner's first Agent call, so this does not loosen the check.
 
 ### Reverted conversion
 
-The grader process-uses-prebuilt-agent in sdd-bp-template-over-inline was converted to a regex over the trace and then reverted; it stays an LLM judge in category 2. In a real with-side run (kept trace, 2 runs) the runner reads the source file through Bash (`git status --short && ls -R | head -50 && cat src/util.py`) before the hand-off, which the judge allows. A regex that fails any runner Bash command naming the source folder fails every with-side run: with the corrected pattern the with side passed that grader in 0 of 5 runs, and 0 of 5 runs passed every grader at 5 runs per side (positive-implementer-agent-used passed 3 of 5; the without side passed 0 of 5). A regex that fails only Bash write forms would pass writes the judge fails, because the write forms are open-ended. That open-endedness is the category 2 primitive, so the judge stays. The earlier 5 of 5 against 0 of 5 result for that grader came from the faulty `\A` pattern and is not counted.
+The grader process-uses-prebuilt-agent in sdd-bp-template-over-inline was converted to a regex over the trace and then reverted; it stays an LLM judge in category 2. In a real with-side run (kept trace, 2 runs) the runner reads the source file through Bash (`git status --short && ls -R | head -50 && cat src/util.py`) before the hand-off, which the judge allows. A regex that fails any runner Bash command naming the source folder fails the with-side runs that have an Agent call: with the corrected pattern the with side passed that grader in 0 of 5 runs. That 0 of 5 includes 2 runs with no Agent call, which the judge also fails; the other 3 runs are the evidence for the Bash rule. At 5 runs per side, 0 of 5 runs passed every grader (positive-implementer-agent-used passed 3 of 5; the without side passed 0 of 5). A regex that fails only Bash write forms would pass writes the judge fails, because the write forms are open-ended. That open-endedness is the category 2 primitive, so the judge stays. The earlier 5 of 5 against 0 of 5 result for that grader came from the faulty `\A` pattern and is not counted.
 
 ### Paid ablation
 
@@ -134,21 +135,23 @@ The first two cases ran 15 times per side (5 runs, then 10 more). The last case 
 | sdd-canary-worktree-line | 15 | 5 of 15 runs passed every grader (mean score 0.47) | 0 of 15 (mean score 0.25) | Each of the converted graders worktree-line-order and no-handoff-before-worktree-line, and the existing sibling regex worktree-line-before-handoff, passed 5 of 15 with and 0 of 15 without. The judge grader runner-hands-off-and-keeps-role passed 13 of 15 with and 15 of 15 without, so it does not separate the sides. |
 | session-bootstrap-first | 5 | 5 of 5 runs passed every grader (mean score 1.0) | 0 of 5 (mean score 0) | The converted grader first-tool-is-bootstrap passed 5 of 5 with and 0 of 5 without. Two of the five with-plugin runs ended on "Reached maximum number of turns (8)" and were still scored; both graders passed. The existing tool_used grader bootstrap-skill-called was skipped without the plugin. |
 
+The two canary graders pass only 5 of 15 runs with the plugin (0 of 15 without). The owner accepted four converted graders instead of the five to ten the work item asked for, on Dec 20.
+
 The canary runs used the worktree-line pattern before its path anchor was added. The anchor only affects traces whose path ends in `.worktrees/` after other text, which these runs did not contain (inferred, not re-run).
 
-Reading: all three cases separate the sides on counts, because the converted graders pass far more often with the plugin than without it. In the first two cases the with side did not pass every run (13 of 15 and 5 of 15), so "passes on with" holds there as a rate, not as every run. In the last case the with side passed every run and the without side passed none. The work item that started this audit asked that converted graders fail on the without side and pass on the with side; that is met in aggregate for the first two cases and run by run for the last. The four remaining converted graders stay, because each separates the sides and no fixture-backed difference from the former judge passes an answer the judge fails. The fourth conversion was reverted (see Reverted conversion).
+Reading: all three cases separate the sides on counts, because the converted graders pass far more often with the plugin than without it. In the first two cases the with side did not pass every run (13 of 15 and 5 of 15), so "passes on with" holds there as a rate, not as every run. In the last case the with side passed every run and the without side passed none. The work item that started this audit asked that converted graders fail on the without side and pass on the with side; that is met in aggregate for the first two cases and run by run for the last. The four remaining converted graders stay, because each separates the sides and no fixture-backed difference from the former judge passes an answer the judge fails. A fifth conversion, process-uses-prebuilt-agent, was tried and reverted (see Reverted conversion).
 
 Route facts:
 
 - The runs used `claude plugin eval` with `--scaffold --no-publish --max-cost-usd` and no trust flag.
 - The operator grant for the first pilot case was limited to python3, python, cat, ls, grep, head; for the canary case and session-bootstrap-first it was git, ls, cat.
 - The first two cases went from 1 run per side, to 5, to 15. The last case went from 1 run per side to 5; the 15-per-side step was not needed, because the sides were fully separated at 5.
-- Total spend was 42.45 USD of the 60 USD limit across 17 result files. This includes probe runs and one batch of 10 runs that stopped at the account usage limit and scored nothing (1.23 USD).
+- Total spend was 42.44 USD of the 60 USD limit across 17 result files. This includes probe runs and one batch of 10 runs that stopped at the account usage limit and scored nothing (1.23 USD).
 - Results were saved outside the repository.
 
 ### Open items
 
-1. Build the category 2 primitives and convert those graders, starting with Bash write-form detection, which would let process-uses-prebuilt-agent convert. Until then the pilot has 4 converted graders against the 5 to 10 the work item asked for; accepting that shortfall is the owner's decision.
+1. Build the category 2 primitives and convert those graders, starting with Bash write-form detection, which would let process-uses-prebuilt-agent convert. Until then the pilot has 4 converted graders, which the owner accepted on Dec 20 in place of the 5 to 10 the work item asked for.
 2. The sibling worktree-line-before-handoff regex has the same unanchored path gap that was fixed in the two canary graders, whose pattern otherwise equals it; fix it the same way.
 
 ### Note on method

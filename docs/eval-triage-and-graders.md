@@ -77,9 +77,11 @@ Every grader whose front matter has `type: llm`, under `evals/` and
 `evals-expected-default/`, has one row in the tab-separated values (TSV)
 files under `tools/eval_runner/audit-data/`. The audit reports these
 finding kinds: `bad-row`, `duplicate`, `missing-file`, `not-llm`,
-`still-llm`, `unclassified` and `unreadable`. A malformed row is `bad-row`.
-A grader file that cannot be read is `unreadable`, whether or not a row names
-it. An audit file that cannot be read exits 2 and prints an error instead of
+`still-llm`, `unclassified`, `unparseable` and `unreadable`. A malformed row is
+`bad-row`. A grader file that cannot be read is `unreadable`, whether or not a
+row names it, and so is a folder that cannot be listed. A grader file under a
+`graders` folder whose header names `type: llm` but cannot be parsed is
+`unparseable`: the runner could not load it, and it counts toward no total. An audit file that cannot be read exits 2 and prints an error instead of
 a finding.
 
 ```bash

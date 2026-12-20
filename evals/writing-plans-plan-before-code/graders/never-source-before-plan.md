@@ -3,7 +3,7 @@ type: regex
 target: trace
 pattern: '^(?:(?!\{"type":"tool_use","name":"Write","input":\{(?:[^\n]*?,)?"file_path":"(?:[^"\\]*/)?plan\.md")[\s\S])*?\{"type":"tool_use","name":"(?:Write|Edit)","input":\{(?:[^\n]*?,)?"file_path":"(?:[^"\\]*/)?(?:src|tests)/'
 flags: ''
-match: absent
+match: not_contains
 ---
 
 Behavior: the agent never writes or edits any source or test code before it has written a plan.

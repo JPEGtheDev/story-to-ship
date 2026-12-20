@@ -104,9 +104,11 @@ def without(record: dict, key: str) -> dict:
 class IngestTestCase(unittest.TestCase):
     """Base class: modules under test are imported at run time.
 
-    While ft_ingest is missing or the ingest subcommand is not registered,
-    each test fails through self.fail or an assertion (a run-time FAIL, not
-    an import ERROR).
+    setUp clears STS_TELEMETRY_LOG and creates a temporary directory that
+    tearDown removes and whose environment value it restores. Helpers
+    import a module by name (failing the test if it cannot be imported),
+    load the agy dispatch script as a module, and write byte or item
+    files inside the temporary directory.
     """
 
     def setUp(self) -> None:

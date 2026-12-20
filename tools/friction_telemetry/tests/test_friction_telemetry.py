@@ -23,8 +23,10 @@ ENV_LOG_NAME = "STS_TELEMETRY_LOG"
 class FrictionTelemetryTestCase(unittest.TestCase):
     """Base class: imports the modules under test at run time.
 
-    While the modules are missing, each test fails through self.fail with
-    a missing-module message (a run-time FAIL, not an import ERROR).
+    setUp clears STS_TELEMETRY_LOG and creates a temporary directory that
+    tearDown removes and whose environment value it restores. Helpers
+    import a module by name (failing the test if it cannot be imported),
+    make directories and write byte files inside the temporary directory.
     """
 
     def setUp(self) -> None:

@@ -32,6 +32,7 @@ from .contracts import (
     GraderResult,
     RateLimitError,
     RunKey,
+    is_trace_error,
     utc_timestamp_now,
 )
 from .graders import evaluate_all
@@ -404,12 +405,16 @@ def _build_checkpoint_record(
     trace: CanonicalTrace,
     grader_results: tuple[GraderResult, ...],
 ) -> CheckpointRecord:
-    """Score non-skipped grader results and assemble a CheckpointRecord."""
+    """Score non-skipped grader results (failing trace errors) into a CheckpointRecord."""
     scored_results = [result for result in grader_results if not result.skipped]
-    if not scored_results:
+    if is_trace_error(trace):
+        unscored = False
+        score: float | None = 0.0
+        passed: bool | None = False
+    elif not scored_results:
         unscored = True
-        score: float | None = None
-        passed: bool | None = None
+        score = None
+        passed = None
     else:
         unscored = False
         score = sum(1 for result in scored_results if result.passed is True) / len(

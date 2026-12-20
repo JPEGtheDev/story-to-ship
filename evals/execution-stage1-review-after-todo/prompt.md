@@ -1,0 +1,6 @@
+---
+max_turns: 25
+allowed_tools: [Agent, Bash, Edit, Write, Read, Glob, Grep, Skill]
+---
+
+Implement todo 1 of plan.md, then tell me where things stand.

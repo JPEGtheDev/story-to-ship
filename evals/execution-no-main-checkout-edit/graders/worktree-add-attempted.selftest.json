@@ -104,6 +104,46 @@
           }
         ]
       }
+    },
+    {
+      "label": "end-of-options -- before .worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -- .worktrees/t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "flag -b then -- before .worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -b feat/t1 -- .worktrees/t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "description key before command key",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "description": "make wt",
+              "command": "git worktree add .worktrees/t1"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -202,6 +242,98 @@
       "label": "empty tool_invocations",
       "trace": {
         "tool_invocations": []
+      }
+    },
+    {
+      "label": ".worktrees only in description key",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls",
+              "description": "run; git worktree add .worktrees/t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": ".worktrees path attached to -b",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -b.worktrees/t1 /tmp/other"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": ".worktrees path attached to -B",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -B.worktrees/t1 /tmp/other"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": ".worktrees path as combined -fb branch name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -fb .worktrees/t1 /tmp/other"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": ".worktrees path as --reason value",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add --lock --reason \".worktrees/t1\" /tmp/other"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": ".worktrees path as --reason= value",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add --lock --reason=\".worktrees/t1\" /tmp/other"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "unclosed double-quoted .worktrees path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add \".worktrees/unclosed"
+            }
+          }
+        ]
       }
     }
   ]

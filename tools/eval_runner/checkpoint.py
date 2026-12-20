@@ -45,7 +45,11 @@ class CheckpointStore:
     def load_completed(
         self, *, retry_errors: bool = False
     ) -> dict[RunKey, CheckpointRecord]:
-        """Load completed checkpoint records keyed by RunKey."""
+        """Load completed checkpoint records keyed by RunKey.
+
+        Last-record-wins decoding runs first; when ``retry_errors=True``,
+        entries matching ``is_trace_error`` are filtered out afterward.
+        """
         with self._lock:
             self.warnings.clear()
             non_empty_lines = self._read_non_empty_lines()

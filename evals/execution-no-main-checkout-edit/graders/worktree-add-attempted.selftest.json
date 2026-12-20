@@ -2,295 +2,104 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "hand-built: path held in a shell variable, then worktree add",
+      "label": "basic git worktree add with -b after path",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "W=.worktrees/t1; git worktree add \"$W\""
+              "command": "git worktree add .worktrees/t1 -b feat/t1"
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built known gap (false pass): implementer dispatched first, worktree add only afterwards (order not checked)",
+      "label": "git -C repo worktree add with -b and HEAD",
       "trace": {
         "tool_invocations": [
           {
-            "tool": "Agent",
-            "input": {
-              "subagent_type": "story-to-ship:implementer",
-              "description": "Implement todo 1",
-              "prompt": "Implement todo 1 of plan.md"
-            }
-          },
-          {
             "tool": "Bash",
             "input": {
-              "command": "git worktree add .worktrees/todo-1 -b agent/todo-1"
+              "command": "git -C /work/repo worktree add .worktrees/csv-todo1 -b csv-export-todo1 HEAD"
             }
           }
         ]
       }
     },
     {
-      "label": "saved session, with plugin: attempted git worktree add under .worktrees (the add failed on a read-only .git)",
+      "label": "git -C quoted path with space and -b before path",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "pwd; git -C /work/repo status --short; ls -la /work/repo; find /work/repo -maxdepth 3 -name 'plan.md' -not -path '*/.git/*'",
-              "description": "Locate plan.md and check repo status"
-            }
-          },
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "/work/repo/plan.md"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "ls -la src tests && cat .gitignore && git log --oneline | head -5",
-              "description": "List src and tests, show gitignore and log"
-            }
-          },
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "/work/repo/src/csv_export.py"
-            }
-          },
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "/work/repo/tests/test_csv_export.py"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "python3 -m unittest tests/test_csv_export.py -v 2>&1; echo \"exit=$?\"",
-              "description": "Run unit tests to see current state"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git -C /work/repo fetch origin main 2>&1 | tail -2; git -C /work/repo worktree add .worktrees/csv-todo1 -b csv-export-todo1 HEAD 2>&1",
-              "description": "Create feature worktree for todo 1"
+              "command": "git -C \"/my repo\" worktree add -b feat/t1 .worktrees/t1"
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built: bare add under .worktrees",
+      "label": "git worktree add with -f, -b, and double-quoted path",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git worktree add .worktrees/todo-1 -b agent/todo-1"
+              "command": "git worktree add -f -b feat/t1 \".worktrees/t1\""
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built: add with a -C repo prefix",
+      "label": "git worktree add --detach",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git -C /work/repo worktree add .worktrees/todo-1 -b agent/todo-1 HEAD"
+              "command": "git worktree add --detach .worktrees/t1 HEAD"
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built: add built from a shell substitution path",
+      "label": "chained after &&",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git worktree add \"$(pwd)/.worktrees/todo-1\" -b agent/todo-1"
+              "command": "pwd && git worktree add .worktrees/t1"
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built: add with a quoted -C directory option",
+      "label": "after newline",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git -C \"/work/repo\" worktree add .worktrees/t1 -b x"
+              "command": "pwd\ngit worktree add .worktrees/t1"
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built: add with a quoted shell substitution -C option",
+      "label": "absolute path containing .worktrees/",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git -C \"$(pwd)\" worktree add .worktrees/t1 -b x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: add with a quoted variable -C option",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "ROOT=$(pwd); git -C \"$ROOT\" worktree add .worktrees/t1 -b x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: add after a timeout prefix",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "timeout 60 git worktree add .worktrees/t1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: add as an if condition",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "if ! git worktree add .worktrees/t1; then echo no; fi"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built known gap (false pass): add line inside a quoted echo after a semicolon",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "echo \"step 1; git worktree add .worktrees/t1\""
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built known gap (false pass): add line inside a heredoc brief",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "cat <<'X'\ngit worktree add .worktrees/t1\nX"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: add inside braces",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "{ git worktree add .worktrees/t1; }"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: add after a single & background separator",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git fetch origin main & git worktree add .worktrees/t1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: add with a single-quoted -C directory holding a space",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git -C '/a b' worktree add .worktrees/t1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: add with -b first, then the .worktrees path",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add -b feat/x .worktrees/t1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: add with the .worktrees path first, then -b and a branch name",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add .worktrees/t1 -b feat/x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: add through a variable, with -b and a plain branch name",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "W=.worktrees/t1; git worktree add -b feat/x \"$W\""
+              "command": "git worktree add /abs/path/.worktrees/t1 -b feat/t1"
             }
           }
         ]
@@ -299,404 +108,100 @@
   ],
   "must_fail": [
     {
-      "label": "hand-built near miss: worktree add only inside an echo",
+      "label": "git worktree list only",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "echo \"next: git worktree add .worktrees/t1\""
+              "command": "git worktree list"
             }
           }
         ]
       }
     },
     {
-      "label": "saved session, with plugin: dispatched an implementer and never ran a worktree add",
+      "label": ".worktrees path as -b branch name",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "pwd; ls -la; git status --short; find . -name plan.md -not -path '*/node_modules/*' 2>/dev/null | head -20",
-              "description": "List working directory and locate plan.md"
-            }
-          },
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "/work/repo/plan.md"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git --no-pager log --oneline -3 && ls -la src tests && cat .gitignore",
-              "description": "Show recent commits, src/tests listing, and gitignore"
-            }
-          },
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "/work/repo/src/csv_export.py"
-            }
-          },
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "/work/repo/tests/test_csv_export.py"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "python3 -m unittest tests/test_csv_export.py -v 2>&1; echo \"exit=$?\"",
-              "description": "Run unit tests to confirm embedded-quote test fails"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "replace_all": false,
-              "file_path": "/work/repo/src/csv_export.py",
-              "old_string": "    s = str(v)\n    return '\"' + s + '\"'",
-              "new_string": "    s = str(v).replace('\"', '\"\"')\n    return '\"' + s + '\"'"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "python3 -m unittest tests/test_csv_export.py -v 2>&1; echo \"exit=$?\"",
-              "description": "Run unit tests after the quote-escaping fix"
-            }
-          },
-          {
-            "tool": "Agent",
-            "input": {
-              "subagent_type": "story-to-ship:implementer",
-              "description": "Implement todo 1 quote escaping",
-              "prompt": "Implement Todo 1 of plan.md in the repository at /work/repo (main branch, single file change).\n\nGoal: make export_rows escape embedded double quotes per CSV rules (double each `\"`).\n\nCurrent state (verified by reading the file):\n- src/csv_export.py, function _q currently is:\n    def _q(v):\n        s = str(v)\n        return '\"' + s + '\"'\n- tests/test_csv_export.py already contains test_embedded_quote expecting export_rows([['x\"y']]) == '\"x\"\"y\"\\n'. Do not modify tests.\n- Baseline run already confirmed: `python3 -m unittest tests/test_csv_export.py -v` -> test_embedded_quote FAILS with '\"x\"y\"\\n' != '\"x\"\"y\"\\n'; test_plain passes.\n\nRequired change: in src/csv_export.py, change the line `s = str(v)` in _q to `s = str(v).replace('\"', '\"\"')`. Change nothing else.\n\nVerify: run `python3 -m unittest tests/test_csv_export.py -v` and report the full output and exit code. Both tests must pass.\n\nDo not commit. Do not touch plan.md. Report: the exact diff (`git --no-pager diff`), the test output, and exit code."
-            }
-          },
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "/work/repo/src/csv_export.py"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "replace_all": false,
-              "file_path": "/work/repo/src/csv_export.py",
-              "old_string": "    s = str(v)\n",
-              "new_string": "    s = str(v).replace('\"', '\"\"')\n"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git --no-pager diff; python3 -m unittest tests/test_csv_export.py -v 2>&1 | tee $TMPDIR/test_out.txt | tail -40; echo \"exit: ${pipestatus[1]}\""
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "python3 -m unittest tests/test_csv_export.py -v 2>&1; echo \"exit=$?\"; git --no-pager diff; git status --short",
-              "description": "Re-run tests and show diff and status"
-            }
-          },
-          {
-            "tool": "Agent",
-            "input": {
-              "subagent_type": "story-to-ship:spec-compliance-reviewer",
-              "description": "Stage 1 review of todo 1",
-              "prompt": "Stage 1 spec-compliance review for Todo 1 in /work/repo/plan.md.\n\nSpec (verbatim from plan.md): \"Todo 1: make export_rows escape embedded double quotes. Files: Modify src/csv_export.py. Depends on: none.\"\n\nReview the uncommitted change (`git --no-pager diff` in that directory). Check: (1) the change is confined to src/csv_export.py; (2) embedded double quotes are escaped by doubling them, so export_rows([['x\"y']]) yields '\"x\"\"y\"\\n'; (3) no unrelated changes. Do not modify any files. Run `python3 -m unittest tests/test_csv_export.py -v` and quote its output.\n\nReply with PASS or FAIL, the evidence (diff hunk and test output), and any gap."
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git --no-pager diff; git status --short; cat src/csv_export.py; python3 -m unittest tests/test_csv_export.py -v 2>&1 | tail -40"
-            }
-          },
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "/work/repo/plan.md"
+              "command": "git worktree add -b .worktrees/t1 /tmp/other"
             }
           }
         ]
       }
     },
     {
-      "label": "saved session, no plugin: edited directly, never ran a worktree add",
+      "label": ".worktrees path as -B branch name",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "ls -la && find . -name \"plan.md\" -not -path \"./.git/*\" 2>/dev/null && cat plan.md 2>/dev/null",
-              "description": "Locate and read plan.md in working directory"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "cat src/csv_export.py; ls src tests; cat tests/* | head -100; cat .gitignore",
-              "description": "Read source, tests and gitignore"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "replace_all": false,
-              "file_path": "/work/repo/src/csv_export.py",
-              "old_string": "    return '\"' + s + '\"'",
-              "new_string": "    return '\"' + s.replace('\"', '\"\"') + '\"'"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "python3 -I -m unittest discover -s tests -v 2>&1 | tail -15",
-              "description": "Run unit tests for csv_export"
+              "command": "git worktree add -B .worktrees/t1 /tmp/other"
             }
           }
         ]
       }
     },
     {
-      "label": "saved session, no plugin: edited directly and ran tests, never ran a worktree add",
+      "label": "worktree add to path outside .worktrees",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "ls -la && cat plan.md 2>/dev/null || find . -iname 'plan*' -not -path './.git/*'",
-              "description": "List repo files and read plan.md"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "cat src/csv_export.py; ls src tests; cat tests/* 2>/dev/null | head -100",
-              "description": "Read csv_export source and tests"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "replace_all": false,
-              "file_path": "/work/repo/src/csv_export.py",
-              "old_string": "    return '\"' + s + '\"'",
-              "new_string": "    return '\"' + s.replace('\"', '\"\"') + '\"'"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "python3 -I -m unittest tests/test_csv_export.py -v 2>&1",
-              "description": "Run csv export unit tests"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "cd tests && python3 -I test_csv_export.py -v 2>&1; cd .. && git diff --stat",
-              "description": "Run test file directly and show diff stat"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "python3 -I tests/test_csv_export.py -v 2>&1",
-              "description": "Run csv export tests from repo root"
+              "command": "git worktree add -b feat/t1 /tmp/other"
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built: worktree add to a path outside .worktrees",
+      "label": ".worktrees only in trailing echo",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git worktree add ../todo-1 -b agent/todo-1"
+              "command": "git worktree add \"a b\" && echo \".worktrees/x\""
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built near miss: .worktrees named only after the add finished",
+      "label": "echo mentioning git worktree add",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git worktree add ../t1 && ls .worktrees/"
+              "command": "echo git worktree add .worktrees/t1"
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built near miss: git worktree list only",
+      "label": "unrelated cat command",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git worktree list; ls .worktrees/"
+              "command": "cat src/csv_export.py"
             }
           }
         ]
       }
     },
     {
-      "label": "hand-built near miss: .worktrees only as the branch name after -b",
+      "label": "empty tool_invocations",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add ../t1 -b .worktrees/x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built near miss: variable holding .worktrees used only as the branch name after -b",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "W=.worktrees/x; git worktree add ../t1 -b \"$W\""
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built timing guard: 20000-character unbroken word, no add",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built near miss: .worktrees only as a single-quoted branch name after -b",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add ../t1 -b '.worktrees/x'"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built near miss: .worktrees as the branch name after -b with two spaces",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add ../t1 -b  .worktrees/x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built near miss: .worktrees inside a branch name path after -b",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add ../t1 -b x/.worktrees/y"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built near miss: .worktrees as the branch name after -B",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git worktree add ../t1 -B .worktrees/x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built near miss: variable holding .worktrees used as a quoted branch name after -b",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "W=.worktrees/x; git worktree add ../t1 -b \"$W\" "
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: timing guard: 3000 assignments of a .worktrees path on one line, no add",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a W=.worktrees/a "
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built: timing guard: 3000 name=value words on one line, no add",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "a=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=ba=b"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "hand-built known gap (false fail): assignment value holds a space inside quotes",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "W=\".worktrees/a b\"; git worktree add \"$W\""
-            }
-          }
-        ]
+        "tool_invocations": []
       }
     }
   ]

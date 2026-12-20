@@ -24,6 +24,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\\ngit reset -q --mixed HEAD~3\"}}"
       }
+    },
+    {
+      "label": "quoted -C and -c options with spaces before reset --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"my repo\\\" -c k=\\\"a b\\\" reset --mixed HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "escaped newline continuation without indent before --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset \\\\\\n--mixed HEAD~3\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -55,6 +67,18 @@
       "label": "git reset without --mixed followed by echo --mixed",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset HEAD~3 && echo --mixed\"}}"
+      }
+    },
+    {
+      "label": "git reset with --mixed-mode flag prefix",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed-mode HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "git reset followed by commented # --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset HEAD~3 # --mixed\"}}"
       }
     }
   ]

@@ -1919,7 +1919,7 @@ echo "[+] SessionStart source branching verified (compact->banner+reload, startu
 
 MAIN_DETECTOR
 
-# Case detector-large-early-banner: with the AC1 stub tree (compact text holds the banner and then
+# Case detector-large-early-banner: with the compact-text stub tree (compact text holds the banner and then
 # 200000 bytes), the detector block from REAL_WF exits 0 on 10 of 10 runs. The main copy exits 1 on
 # 10 of 10 runs with the compact banner message on 10 of 10 (negative control).
 # Arrange
@@ -1951,7 +1951,7 @@ if [ -n "$reason" ]; then
 fi
 par_result "detector-large-early-banner: the detector passes a compact banner that follows 200000 bytes on 10 of 10 runs" "$reason"
 
-# Case detector-large-leaked-banner: with the AC2 stub tree (startup text holds the banner, then
+# Case detector-large-leaked-banner: with the startup-text stub tree (startup text holds the banner, then
 # 200000 bytes, then First Tool Call), the detector block from REAL_WF exits 1 on 10 of 10 runs
 # with the leak message. The main copy exits 0 on 10 of 10 runs (it misses the leak; negative control).
 # Arrange

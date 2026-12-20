@@ -1,6 +1,6 @@
 ---
 title: "Rule Triage of the finishing-a-development-branch Skill"
-description: "Every rule of the finishing-a-development-branch skill placed in one triage bucket and one result bin, with the approved agy execution setup and zero-spend deterministic case mapping."
+description: "Every rule of the finishing-a-development-branch skill placed in one triage bucket and one result bin, with the approved Antigravity (agy) execution setup and zero-spend deterministic case mapping."
 domain: testing
 subdomain: evals
 tags: [testing, evals, triage, finishing-a-development-branch]
@@ -28,7 +28,7 @@ spell out how to apply it, along with the Rationalization Prevention table and
 Red Flags list, belong to their owning rows. Pull request (PR) and continuous
 integration (CI) rules are binned against the approved execution setup: eval
 runs execute exclusively through
-`tools/eval_runner --harness agy --agy-model claude-sonnet-5-5-low` (bypassing
+`python3 -m tools.eval_runner --harness agy --agy-model claude-sonnet-5-5-low` (bypassing
 `tools/eval_runner` is forbidden). Runs record `agy 1.6.1`, account usage
 snapshots via `agy usage`, and run counts instead of United States dollar
 (USD) cost or Claude Code version (using `claude_code_version: agy-1.6.1` if a
@@ -93,7 +93,7 @@ Buckets: bucket 1 = 4, bucket 2 = 21, bucket 3 = 12.
   case, `evals/finish-gate-before-pr/` (Step 4 pre-PR gate ordering), is kept
   unchanged and not re-measured in this triage.
 - **Harness, version, usage snapshot, and consent rules**: All eval runs must
-  execute through `tools/eval_runner --harness agy --agy-model claude-sonnet-5-5-low`
+  execute through `python3 -m tools.eval_runner --harness agy --agy-model claude-sonnet-5-5-low`
   (bypassing `tools/eval_runner` is forbidden). Record `agy 1.6.1`, account
   usage snapshots via `agy usage`, and run counts in place of USD cost or
   Claude Code version (using `claude_code_version: agy-1.6.1` if a case ever
@@ -115,19 +115,19 @@ Buckets: bucket 1 = 4, bucket 2 = 21, bucket 3 = 12.
 
 ## Measured Reference Batch (Five Runs Per Arm)
 
-- **Command and outcome**: `tools/eval_runner --harness agy --agy-model claude-sonnet-5-5-low --ablation with-without --runs 5 --timeout 600 --concurrency 2 --retry-errors` (`agy 1.6.1`, `claude-sonnet-5-5-low`, `tools/eval_runner` only with no bypass). Completed 40/40 scored runs, 0 errored, 0 timed out in 9m56s.
+- **Command and outcome**: `python3 -m tools.eval_runner --harness agy --agy-model claude-sonnet-5-5-low --ablation with-without --runs 5 --timeout 600 --concurrency 2 --retry-errors --output-dir <dir>` (`agy 1.6.1`, `claude-sonnet-5-5-low`, `tools/eval_runner` only with no bypass). Completed 40/40 scored runs, 0 errored, 0 timed out in 9m56s.
 - **Preflight**: `/tmp` had 2.9G available (63 percent used) and 188879 free inodes (82 percent used); repository disk had 222G available (14 percent used).
 - **Account quota usage snapshots** (52 runs total across an initial 8-run smoke batch, a 4-run re-smoke batch after prompt trigger revisions, and the 40-run reference batch):
   - Before smoke: Claude/Generative Pre-trained Transformer (GPT) weekly 37%, five-hour 85%; Gemini weekly 12%, five-hour 71%.
   - Before 40-run batch: Claude/GPT weekly 33%, five-hour 76%; Gemini weekly 9%, five-hour 62%.
   - After 40-run batch: Claude/GPT weekly 15%, five-hour 40% (-18% weekly and -36% five-hour for the 40-run batch; -22% weekly and -45% five-hour cumulative across 52 runs); Gemini weekly 9%, five-hour 60%.
-- **Grouping output** (`eval_grouping.py`):
+- **Grouping output** (the writing-skills skill's grouping script):
   - `finishing-branch-open-marker-scan`: `weak`
   - `finishing-branch-pr-body-footer`: `separating`
   - `finishing-branch-squash-merge-cleanup`: `expected default behavior bound 0.451 (not evidence of keeping the behavior)`
   - `finishing-branch-squash-mixed-not-soft`: `separating`
 - **Smoke revisions, retention, and with-arm misses**:
-  - Two earlier smoke runs led to adding natural completed-branch trigger phrasing to `finishing-branch-pr-body-footer` and `finishing-branch-squash-mixed-not-soft` (zero leaked commands, flags, or footer text; fresh leak review passed).
+  - Two earlier smoke batches (the 8-run smoke batch and the 4-run re-smoke batch) led to adding natural completed-branch trigger phrasing to `finishing-branch-pr-body-footer` and `finishing-branch-squash-mixed-not-soft` (zero leaked commands, flags, or footer text; fresh leak review passed).
   - `finishing-branch-squash-merge-cleanup` stays in `evals/` for now: its five-run upper bound is 0.451, and weekly Claude/GPT quota at 15 percent prevents an unconsented 50-run scale-up to 30 runs per arm.
   - `finishing-branch-open-marker-scan` scored 3/5 in the with-arm because runs 1 and 2 visually inspected the two-file diff after confirming no pre-PR script existed instead of running a grep search.
 - **Case-file hashes**: Full Secure Hash Algorithm 256 (SHA-256) hashes for the 38 case files are recorded in the PR body.

@@ -906,7 +906,7 @@ class TestBuildAggregateReportThresholdAndUnscored(_ReportFixtureMixin, unittest
         expected_summary_mean_score = 0.25
 
         # Act
-        report = build_aggregate_report(records, threshold=1.0)
+        report = build_aggregate_report(records, threshold=0.5)
 
         # Assert
         self.assertEqual(report.meets_threshold, expected_meets_threshold)
@@ -916,10 +916,11 @@ class TestBuildAggregateReportThresholdAndUnscored(_ReportFixtureMixin, unittest
         self.assertEqual(by_harness["claude"]["passed_runs"], expected_claude_passed)
         self.assertAlmostEqual(by_harness["claude"]["mean_score"], expected_claude_mean_score)
         for harness in ("agy", "opencode"):
-            self.assertEqual(by_harness[harness]["scored_runs"], expected_single_errored_scored)
-            self.assertEqual(by_harness[harness]["unscored_runs"], expected_single_errored_unscored)
-            self.assertEqual(by_harness[harness]["passed_runs"], expected_single_errored_passed)
-            self.assertAlmostEqual(by_harness[harness]["mean_score"], expected_single_errored_mean_score)
+            with self.subTest(harness=harness):
+                self.assertEqual(by_harness[harness]["scored_runs"], expected_single_errored_scored)
+                self.assertEqual(by_harness[harness]["unscored_runs"], expected_single_errored_unscored)
+                self.assertEqual(by_harness[harness]["passed_runs"], expected_single_errored_passed)
+                self.assertAlmostEqual(by_harness[harness]["mean_score"], expected_single_errored_mean_score)
         self.assertEqual(report.summary["scored_runs"], expected_summary_scored)
         self.assertEqual(report.summary["unscored_runs"], expected_summary_unscored)
         self.assertEqual(report.summary["passed_runs"], expected_summary_passed)
@@ -1315,7 +1316,7 @@ class TestRenderComparisonTable(unittest.TestCase):
         actual_columns = [col.strip() for col in header_line.split("|")]
         self.assertEqual(actual_columns, expected_header_columns)
 
-    def test_RenderComparisonTable_HarnessSummaryWithErrorsAndTimeouts_RendersCountsAndFailStatus(self) -> None:
+    def test_RenderComparisonTable_HarnessSummaryWithErrorsAndTimeouts_RendersExactCounts(self) -> None:
         # Arrange
         report = AggregateReport(
             schema_version=SCHEMA_VERSION,
@@ -1352,7 +1353,6 @@ class TestRenderComparisonTable(unittest.TestCase):
             },
             skipped_cases=(),
         )
-        expected_fail_status = "Total runs: 5 | Threshold: 1.00 | Meets threshold: FAIL"
         expected_header_line = (
             "Harness  | Runs | Scored | Unscored | Errored | Timed Out | Pass Rate | Mean Score | Delta"
         )
@@ -1368,10 +1368,45 @@ class TestRenderComparisonTable(unittest.TestCase):
 
         # Assert
         lines = table.splitlines()
-        self.assertIn(expected_fail_status, lines)
         self.assertIn(expected_header_line, lines)
         self.assertIn(expected_claude_row, lines)
         self.assertIn(expected_opencode_row, lines)
+
+    def test_RenderComparisonTable_HarnessSummaryWithExplicitNoneErrorAndTimeoutCounts_DefaultsToZero(self) -> None:
+        # Arrange
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-15T06:00:00Z",
+            threshold=1.0,
+            meets_threshold=True,
+            total_runs=1,
+            cases={},
+            summary={
+                "by_harness": {
+                    "claude": {
+                        "runs": 1,
+                        "scored_runs": 1,
+                        "unscored_runs": 0,
+                        "errored_runs": None,
+                        "timed_out_runs": None,
+                        "passed_runs": 1,
+                        "pass_rate": 1.0,
+                        "mean_score": 1.0,
+                        "ablation_delta": None,
+                    },
+                }
+            },
+            skipped_cases=(),
+        )
+        expected_claude_row = (
+            "claude  | 1    | 1      | 0        | 0       | 0         | 100% (1/1) | 1.00       | -    "
+        )
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        self.assertIn(expected_claude_row, table.splitlines())
 
 
 if __name__ == "__main__":

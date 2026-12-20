@@ -104,8 +104,9 @@ def without(record: dict, key: str) -> dict:
 class IngestTestCase(unittest.TestCase):
     """Base class: modules under test are imported at run time.
 
-    setUp clears STS_TELEMETRY_LOG and creates a temporary directory that
-    tearDown removes and whose environment value it restores. Helpers
+    setUp clears STS_TELEMETRY_LOG and creates a temporary directory.
+    tearDown removes that directory and restores the saved value of
+    STS_TELEMETRY_LOG. Helpers
     import a module by name (failing the test if it cannot be imported),
     load the agy dispatch script as a module, and write byte or item
     files inside the temporary directory.
@@ -880,6 +881,71 @@ class InputHardeningTests(IngestTestCase):
         self.assertIn(f"warning: {escaped(path)}:1: ", err)
         self.assert_clean(out, err)
 
+    def test_unserializable_line_is_skipped_and_others_written(self) -> None:
+        # Arrange
+        depth = sys.getrecursionlimit() + 50
+        marker = "too deep to write"
+        deep = canonical(agy_record(detail=marker))[:-1].encode("ascii")
+        deep += b',"extra":' + b"[" * depth + b"]" * depth + b"}"
+        first = agy_record(detail="first")
+        last = agy_record(detail="last")
+        path = self.write_file("ser.jsonl", [first, deep, last])
+        ingest = self.load_module("ft_ingest")
+        real_canonical = ingest.canonical
+
+        def canonical_failing_on_marker(obj: dict) -> str:
+            # Interpreter limits differ per version; force the failure
+            # that a deep field causes in the C encoder of 3.12 and 3.13.
+            if obj.get("detail") == marker:
+                raise RecursionError("maximum recursion depth exceeded")
+            return real_canonical(obj)
+
+        # Act
+        with mock.patch.object(
+            ingest, "canonical", canonical_failing_on_marker
+        ):
+            code, out, err = self.ingest_agy(path)
+        # Assert
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            err,
+            f"{PROG_PREFIX}warning: {escaped(path)}:2: "
+            "line is nested too deeply to write\n",
+        )
+        details = [obj["detail"] for obj in self.parse_out(out)]
+        self.assertEqual(details, ["first", "last"])
+
+    def test_non_finite_constants_are_malformed_json(self) -> None:
+        # Arrange
+        agy_line = canonical(agy_record(extra=0)).replace(
+            '"extra":0', '"extra":Infinity'
+        )
+        cases = (
+            ("agy", agy_line.encode("ascii"), "Infinity"),
+            (
+                "opencode",
+                b'{"event":"tool_error","sessionID":"s","tool":NaN,'
+                b'"ts":"2026-01-01T00:00:00Z"}',
+                "NaN",
+            ),
+        )
+        for source, line, constant in cases:
+            with self.subTest(source=source, constant=constant):
+                self.assertIn(constant.encode("ascii"), line)
+                path = self.write_bytes("const.jsonl", line + b"\n")
+                # Act
+                code, out, err = self.run_ingest(
+                    ["--source", source, "--input", path]
+                )
+                # Assert
+                self.assertEqual(code, 0)
+                self.assertEqual(out, "")
+                self.assertEqual(
+                    err,
+                    f"{PROG_PREFIX}warning: {escaped(path)}:1: "
+                    "malformed JSON\n",
+                )
+
 
 class OutEqualsInputTests(IngestTestCase):
     def assert_refused(self, input_path: str, out_path: str) -> None:
@@ -913,6 +979,17 @@ class OutEqualsInputTests(IngestTestCase):
         path = self.make_input()
         link = os.path.join(self._root, "alias.jsonl")
         os.symlink(path, link)
+        self.assert_refused(path, link)
+
+    def test_hard_link_to_input_is_refused_and_input_untouched(self) -> None:
+        # Arrange
+        path = self.make_input()
+        link = os.path.join(self._root, "hard.jsonl")
+        try:
+            os.link(path, link)
+        except OSError as exc:
+            self.skipTest(f"hard links are not available here: {exc}")
+        # Act and Assert
         self.assert_refused(path, link)
 
     def test_different_out_file_still_works(self) -> None:

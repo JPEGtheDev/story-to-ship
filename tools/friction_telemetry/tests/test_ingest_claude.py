@@ -238,16 +238,10 @@ class ClaudeTestCase(unittest.TestCase):
         argv += ["--session-id", session, *(extra or [])]
         return self.run_cli(argv)
 
-    def run_script(
-        self,
-        argv: list[str],
-        cwd: str,
-        env: dict[str, str] | None = None,
-    ) -> tuple[int, str, str]:
+    def run_script(self, argv: list[str], cwd: str) -> tuple[int, str, str]:
         proc = subprocess.run(
             [sys.executable, "-B", SCRIPT_PATH, *argv],
             cwd=cwd,
-            env=env,
             capture_output=True,
             check=False,
         )
@@ -798,12 +792,7 @@ class EntryPathTests(ClaudeTestCase):
         self.assertEqual(len(out.splitlines()), 2, out)
         return out
 
-    def assert_script_matches(
-        self,
-        path: str,
-        cwd: str,
-        env: dict[str, str] | None = None,
-    ) -> None:
+    def assert_script_matches(self, path: str, cwd: str) -> None:
         argv = [
             "ingest",
             "--source",
@@ -813,7 +802,7 @@ class EntryPathTests(ClaudeTestCase):
             "--session-id",
             SESSION,
         ]
-        code, out, err = self.run_script(argv, cwd=cwd, env=env)
+        code, out, err = self.run_script(argv, cwd=cwd)
         self.assertEqual(code, 0, err)
         self.assertEqual(err, "")
         self.assertEqual(out, self.expected_out(path))

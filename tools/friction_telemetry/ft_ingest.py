@@ -283,6 +283,11 @@ def _raw_lines(path: str) -> list[tuple[int, bytes]]:
     return lines
 
 
+def _reject_constant(name: str) -> None:
+    """Refuse Infinity, -Infinity and NaN, which are not strict JSON."""
+    raise ValueError(name)
+
+
 def _parse_line(raw: bytes) -> tuple[dict | None, str | None]:
     """Return (object, None), (None, reason), or (None, None) when blank."""
     try:
@@ -292,7 +297,7 @@ def _parse_line(raw: bytes) -> tuple[dict | None, str | None]:
     if not text.strip():
         return None, None
     try:
-        obj = json.loads(text)
+        obj = json.loads(text, parse_constant=_reject_constant)
     except (ValueError, RecursionError):
         return None, "malformed JSON"
     if not isinstance(obj, dict):
@@ -320,7 +325,10 @@ def _emit(text: str, out_path: str | None) -> None:
 
 
 def _same_file(first: str, second: str) -> bool:
-    return os.path.realpath(first) == os.path.realpath(second)
+    try:
+        return os.path.samefile(first, second)
+    except OSError:
+        return os.path.realpath(first) == os.path.realpath(second)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -328,7 +336,7 @@ def run(args: argparse.Namespace) -> int:
         raise InputError("--session-id is required with --source claude")
     if args.out is not None and _same_file(args.out, args.input):
         raise InputError("--out must not name the same file as --input")
-    events: list[dict] = []
+    texts: list[str] = []
     for line_no, raw in _raw_lines(args.input):
         obj, reason = _parse_line(raw)
         if obj is None:
@@ -337,13 +345,14 @@ def run(args: argparse.Namespace) -> int:
             continue
         try:
             event = _convert(args.source, obj, line_no, args.session_id)
+            if event is None:
+                continue
+            if args.session_id not in (None, event["session_id"]):
+                continue
+            texts.append(canonical(event) + "\n")
         except _Skip as exc:
             _warn(args.input, line_no, str(exc))
-            continue
-        if event is None:
-            continue
-        if args.session_id is None or event["session_id"] == args.session_id:
-            events.append(event)
-    text = "".join(canonical(event) + "\n" for event in events)
-    _emit(text, args.out)
+        except RecursionError:
+            _warn(args.input, line_no, "line is nested too deeply to write")
+    _emit("".join(texts), args.out)
     return 0

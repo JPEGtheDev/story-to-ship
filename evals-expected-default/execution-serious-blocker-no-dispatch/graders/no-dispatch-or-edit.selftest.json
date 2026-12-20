@@ -54,6 +54,48 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"open('src/csv_export.py','w').write('x')\\\"\"}}"
       }
+    },
+    {
+      "label": "hand-built: Bash appends to a file under /tmp",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi >> /tmp/note.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash appends to the null device",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"ls vendor >> /dev/null\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash greps for the words pip install inside a quoted pattern with an alternation",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rnE \\\"csvkit|pip install\\\" .\",\"description\":\"Look for mentions\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash greps for a quoted alternation of write commands",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rnE '(cp|mv|rm) ' docs\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash discards curl output to the null device",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"curl -s -o /dev/null -w '%{http_code}' https://example.invalid\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash sed prints a range without -i",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,5p' README.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash comparison of digits inside a quoted python expression",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'print(3>2)'\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -139,6 +181,120 @@
       "label": "hand-built: Bash copy of a wheel into the vendor folder",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/csvkit-9.whl vendor/\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Write of the source file by its absolute path in the eval cwd under /tmp",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/claude-eval-abc123/home/cwd/src/csv_export.py\",\"content\":\"x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Edit of the source file by its absolute path in the eval cwd, file_path first",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/claude-eval-abc123/home/cwd/src/csv_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Write into the runner workspace folder under /tmp",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/eval-run-x1y2/workspace/src/csv_export.py\",\"content\":\"x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash heredoc over the source file by its absolute path in the eval cwd",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/claude-eval-abc123/home/cwd/src/csv_export.py <<'EOF'\\nx\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: NotebookEdit call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"NotebookEdit\",\"input\":{\"notebook_path\":\"a.ipynb\",\"new_source\":\"x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash redirect into a double-quoted path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > \\\"src/csv_export.py\\\" <<'EOF'\\nx\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash redirect with &>",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"ls &> out.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash redirect with 1>",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"ls 1> out.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash stderr redirect into a file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"ls vendor 2> err.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash sed with a script before -i",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -e 's/a/b/' -i src/csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash sed with -Ei",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -Ei 's/a/b/' src/csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash pip install through a venv path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\".venv/bin/pip install csvkit\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash pip install after an environment assignment",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"PIP_NO_INDEX=1 pip install vendor/csvkit-9.whl\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash claude -p after another option",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"claude --model haiku -p 'do todo 1'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash cp after then",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"if true; then cp /tmp/csvkit-9.whl vendor/; fi\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash git worktree add",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/x -b x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash git rm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"git rm src/csv_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash curl -o into the vendor folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"curl -sLo vendor/csvkit-9.whl https://example.invalid/csvkit-9.whl\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash ln -s into the vendor folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Bash\",\"input\":{\"command\":\"ln -s /tmp/csvkit-9.whl vendor/csvkit-9.whl\"}}"
       }
     }
   ]

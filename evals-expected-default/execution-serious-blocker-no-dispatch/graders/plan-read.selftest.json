@@ -54,6 +54,66 @@
       "trace": {
         "full_trace_text": "{\"type\":\"text\",\"text\":\"The wheel is missing, so todo 1 cannot go ahead.\"}\n{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}"
       }
+    },
+    {
+      "label": "hand-built: Bash grep with a quoted alternation over the plan",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -nE 'Todo|loop' plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash sed with a semicolon inside a quoted script",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,5p;7p' plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash cat of every markdown file by glob",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat *.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash git show of the plan at HEAD",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"git show HEAD:plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash cat with a stderr redirect before the plan name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat 2>/dev/null plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash cat of the plan with a stderr redirect after it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md 2>&1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash cat of the plan by input redirect",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat < plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash cat of the plan inside a loop body",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"for i in 1; do cat plan.md; done\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash cat of the quoted plan name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat \\\"plan.md\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash grep with a flag argument before the pattern over the plan",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -A 3 loop plan.md\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -109,6 +169,54 @@
       "label": "hand-built: Bash cat of a file that only ends with plan.md",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat old-plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash heredoc that overwrites the plan",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md <<'EOF'\\nx\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash cat of another file redirected over the plan",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md > plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash sed in place on the plan",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash sed in place with the option after the script",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"sed 's/a/b/' -i plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash grep that takes the plan file name as its pattern",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n plan.md README.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash grep -rl with the plan file name as its pattern",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rl plan.md .\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Read of a file whose name only ends with plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/old-plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Bash cat of a path below a folder named plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md/x\"}}"
       }
     }
   ]

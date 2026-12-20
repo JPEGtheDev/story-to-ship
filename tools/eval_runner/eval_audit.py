@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import stat
 import sys
 from dataclasses import dataclass
@@ -24,8 +23,6 @@ BOM = b"\xef\xbb\xbf"
 CATEGORIES = (1, 2, 3)
 PLACEHOLDERS = ("", "-")
 STATUSES = ("llm", "converted")
-# A header line that sets the type key (optional list marker) and holds the word llm
-TYPE_LLM_LINE = re.compile(r"^ *(?:- *)?type *:.*\bllm\b")
 
 
 class AuditInputError(Exception):
@@ -85,19 +82,11 @@ def _default_repo_root() -> Path:
     return Path(os.path.abspath(__file__)).parents[2]
 
 
-def _names_llm_header(text: str) -> bool:
-    """Return True when a line of the header region is a type line that holds the word llm."""
-    lines = text.splitlines()
-    start = 1 if lines and lines[0].strip() == "---" else 0
-    end = next((i for i in range(start, len(lines)) if start and lines[i].strip() == "---"), len(lines))
-    return any(TYPE_LLM_LINE.search(line) for line in lines[start:end])
-
-
 def _classify(path: Path, rel: str) -> str:
     """Return "llm", "unparseable" or "other" for the file at path with repo-relative path rel.
 
-    The parser is the runner's own, so every spelling the runner accepts counts. A file under a
-    graders folder that the runner cannot load but whose header names type llm is "unparseable".
+    The parser is the runner's own. A .md file under a graders folder whose header the runner cannot
+    read, or whose header has no text value for type, is "unparseable" whatever kind of grader it is.
     Raises OSError when the file is unreadable.
     """
     text = path.read_bytes().decode("utf-8", errors="replace")
@@ -108,13 +97,13 @@ def _classify(path: Path, rel: str) -> str:
     kind = metadata.get("type")
     if isinstance(kind, str):
         return "llm" if kind == "llm" else "other"
-    if "graders" in rel.split("/")[2:-1] and _names_llm_header(text):
+    if rel.endswith(".md") and "graders" in rel.split("/")[2:-1]:
         return "unparseable"
     return "other"
 
 
 def _scan_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> tuple[set[str], set[str], set[str]]:
-    """Return the repo-relative paths of the llm graders, the unparseable llm graders and the unreadable entries."""
+    """Return the repo-relative paths of the llm graders, the unparseable graders and the unreadable entries."""
     found: set[str] = set()
     unparseable: set[str] = set()
     unreadable: set[str] = set()
@@ -301,7 +290,7 @@ def verify_audit(
     findings.extend(_finding("unclassified", path) for path in sorted(llm - referenced))
     # An unreadable file with a row is reported by _check_rows; without a row nothing else sees it.
     findings.extend(_finding("unreadable", path) for path in sorted(unreadable - referenced))
-    # Likewise an unparseable llm grader: _check_rows reports it when it has a row.
+    # Likewise an unparseable grader: _check_rows reports it when it has a row.
     findings.extend(_finding("unparseable", path) for path in sorted(unparseable - referenced))
 
     by_category, by_area = _tally(classified)

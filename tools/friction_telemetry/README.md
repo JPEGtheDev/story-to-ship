@@ -12,8 +12,9 @@ records; the tool adds nothing to them, and it never reads credentials.
 - Python 3, written for 3.12 to 3.14. It was run locally on 3.13 and
   3.14; 3.12 was not run.
 - No third-party packages.
-- `shellcheck` is needed only by the shell tests, which skip themselves
-  when it is not installed.
+- `shellcheck` is needed only by the two shellcheck tests, which skip
+  themselves when it is not installed. The other wrapper tests run
+  without it.
 
 ## Entry paths
 
@@ -113,7 +114,9 @@ $ cat ev.jsonl
 ```
 
 `--out` overwrites an existing file; a missing file is created. Without
-`--out` the events go to stdout.
+`--out` the events go to stdout. `--out` must not name the same file as
+`--input`: `ingest` exits 2 with a one-line diagnostic and writes
+nothing.
 
 A line of the input that is not valid UTF-8, not valid JSON, or not a
 JSON object is skipped with a warning. A blank line is skipped without
@@ -192,7 +195,9 @@ friction-telemetry summarize --events FILE [--claims FILE] [--json]
 Prints one block per session: event count, time span, the count of each
 countable kind, `quota_exhausted` by model tier, and the gate denial
 rate for the first and the second half of the session (split by event
-index after sorting by time) with the difference between them. With
+index after sorting by time) with the difference between them. The gate
+denial rate of a half is the number of `gate_denied` events in that
+half divided by all events in that half, not by gate decisions. With
 `--claims`, it also prints one block per skill, with verified, subjective
 and rejected claim tallies, using the same rules as `verify`. A repeated
 (event_id, session_id) pair is counted once; the first one wins.
@@ -224,9 +229,12 @@ than two events. `summarize` always exits 0 when its input is valid.
 - `verify` and `summarize` stop at the first invalid line (exit 2).
   `ingest` skips a bad line with a warning and goes on.
 - A missing `--out` file is created by `ingest` and `claim`.
-- A path that is not a regular file is rejected, not skipped: `ingest`
-  on a directory exits 2 with `cannot read file`, and `ingest --out` or
-  `claim --out` on a directory exits 2 with `cannot write file`.
+- A directory is rejected, not skipped: `ingest` on a directory exits 2
+  with `cannot read file`, and `ingest --out` or `claim --out` on a
+  directory exits 2 with `cannot write file`. Other paths, such as a
+  pipe or `/dev/null`, are read or written normally.
+- `ingest` exits 2 and writes nothing when `--out` names the same file
+  as `--input`.
 - A symlink is followed for every input and output path.
 
 ## Source coverage and its limits
@@ -290,12 +298,13 @@ OpenCode (`--source opencode`). It maps these records and no others:
 | `session_start` with `source` `compact` | `compaction` |
 | `session_start` with any other `source` | `session_start` |
 | `tool_denied` | `gate_denied` |
+| `tool_error` | `tool_error` |
 | `tool_after_skill` | `skill_load` |
 | `prompt` with `gateCount` 0 | `gate_allowed` |
 | `session_deleted` | `session_end` |
 
 A `prompt` with any other `gateCount` is skipped without a warning. It
-cannot supply `tool_error`, `quota_exhausted` or `restart`. Skipped
+cannot supply `quota_exhausted` or `restart`. Skipped
 without a warning: `compaction_deduped`, `compaction_skipped_subagent`,
 `prompt_skipped_subagent`, `tool_after_skipped_subagent`, `setup`,
 `idle` and `shutdown`. Any other event name gives a warning. A mapped
@@ -315,7 +324,8 @@ default and fails open: it never prints, never raises and never changes
 what the hook returns. The kinds it logs and its rules are in the
 section "Friction telemetry in hooks/agy/dispatch.py" of
 `hooks/README.md`. That emitter skips the write when the path is not a
-regular file, where the commands above exit 2.
+regular file (a directory or a named pipe), where the commands above
+reject only a directory.
 
 ## Tests
 
@@ -326,5 +336,6 @@ python3 -B -m unittest discover -s tools/friction_telemetry/tests -p 'test_*.py'
 
 `run.sh` passes extra arguments to unittest. The tests are hermetic:
 they work in temporary directories that they remove afterward. The
-shell tests need `shellcheck` and skip themselves without it. CI does
+two shellcheck tests need `shellcheck` and skip themselves without it;
+the other wrapper tests run. CI does
 not run this suite yet.

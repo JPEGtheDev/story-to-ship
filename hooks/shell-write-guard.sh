@@ -700,6 +700,20 @@ def overwrite_reason(realpath, mechanism):
     )
 
 
+def climbs_under_tmp(text):
+    """True for a /tmp/ path with a ".." component: it can climb out of /tmp."""
+    return text.startswith("/tmp/") and ".." in text.split("/")
+
+
+def deny_not_literal(text):
+    raise DenyFound(
+        "shell-write-guard: the write target %s is not a literal path "
+        "(a variable, command substitution, or glob), so it cannot be "
+        "checked -- target must be a literal path; write to a literal "
+        "path under /tmp or use the Write tool." % text
+    )
+
+
 def check_candidate(raw_token, mechanism, base, top_cwd):
     """raw_token: Token. Denies via DenyFound, or returns (allow)."""
     if not raw_token.literal:
@@ -708,12 +722,7 @@ def check_candidate(raw_token, mechanism, base, top_cwd):
             return
         if text.startswith("/tmp/") and ".." not in text.split("/"):
             return
-        raise DenyFound(
-            "shell-write-guard: the write target %s is not a literal path "
-            "(a variable, command substitution, or glob), so it cannot be "
-            "checked -- target must be a literal path; write to a literal "
-            "path under /tmp or use the Write tool." % text
-        )
+        deny_not_literal(text)
 
     text = raw_token.text
     if text.startswith("/dev/"):
@@ -897,9 +906,15 @@ def check_cp_family(cmd_word, args, base, top_cwd):
             k += 1
             non_flags.extend(args[k:])
             break
+        if not a.literal and a.text.startswith("--target-directory="):
+            if climbs_under_tmp(a.text.split("=", 1)[1]):
+                deny_not_literal(a.text.split("=", 1)[1])
         if a.literal and (a.text == "-t" or a.text.startswith("--target-directory=")):
             if a.text == "-t" and k + 1 < len(args):
-                target_dir = args[k + 1].text if args[k + 1].literal else None
+                nxt = args[k + 1]
+                if not nxt.literal and climbs_under_tmp(nxt.text):
+                    deny_not_literal(nxt.text)
+                target_dir = nxt.text if nxt.literal else None
                 k += 2
                 continue
             elif a.text.startswith("--target-directory="):
@@ -1132,6 +1147,8 @@ def resolve_interpreter_target(expr, preceding_text):
         body = m.group(2)
         brace_idx = body.find("{")
         prefix = body[:brace_idx] if brace_idx != -1 else body.rstrip(quote)
+        if climbs_under_tmp(body):
+            return ("nonliteral", expr)
         if prefix.startswith("/tmp/") or prefix.startswith("/dev/"):
             return ("allow", None)
         return ("nonliteral", expr)

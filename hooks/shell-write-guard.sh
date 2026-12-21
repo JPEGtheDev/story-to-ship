@@ -720,7 +720,7 @@ def check_candidate(raw_token, mechanism, base, top_cwd):
         text = raw_token.text
         if text.startswith("/dev/"):
             return
-        if text.startswith("/tmp/") and ".." not in text.split("/"):
+        if text.startswith("/tmp/") and not climbs_under_tmp(text):
             return
         deny_not_literal(text)
 
@@ -912,7 +912,9 @@ def check_cp_family(cmd_word, args, base, top_cwd):
         if a.literal and (a.text == "-t" or a.text.startswith("--target-directory=")):
             if a.text == "-t" and k + 1 < len(args):
                 nxt = args[k + 1]
-                if not nxt.literal and climbs_under_tmp(nxt.text):
+                # rsync -t means --times, not a target directory: skip the
+                # computed-climb check for rsync (its -t handling is unchanged).
+                if cmd_word != "rsync" and not nxt.literal and climbs_under_tmp(nxt.text):
                     deny_not_literal(nxt.text)
                 target_dir = nxt.text if nxt.literal else None
                 k += 2
@@ -1117,9 +1119,10 @@ def resolve_interpreter_target(expr, preceding_text):
     """Resolve a non-literal open()/writeFileSync() target expression.
 
     Returns ('literal', text) if a preceding plain-string assignment
-    resolves a bare identifier, ('allow', None) if an f-string/plain
-    string's literal prefix (before the first { or the whole string) is
-    under /tmp/ or /dev/, or ('nonliteral', raw_text) otherwise.
+    resolves a bare identifier, ('allow', None) if an f-string's literal
+    prefix (before the first { or the whole body) is under /tmp/ or /dev/
+    and the body has no ".." path component, or ('nonliteral', raw_text)
+    otherwise -- including a /tmp/ f-string whose body climbs with "..".
     """
     if IDENT_RE.match(expr):
         # Last single-line, plain-string (no f/r/b prefix) assignment to

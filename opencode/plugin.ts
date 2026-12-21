@@ -125,6 +125,12 @@ const SECONDARY_PRE_HOOK_BY_TOOL = new Map<string, string>([
   ["workflow", "workflow-model-guard.sh"],
   ["Workflow", "workflow-model-guard.sh"],
 ])
+const RELOAD_GATE_SKILLS = [
+  { name: "session-bootstrap", flagPrefix: ".bootstrap-pending-" },
+  { name: "honesty", flagPrefix: ".honesty-pending-" },
+  { name: "communication", flagPrefix: ".communication-pending-" },
+] as const
+const RELOAD_GATE_TOOLS = new Set(["subagent", "execute", "edit", "write", "patch", "shell"])
 
 function isValidSessionID(sessionID: unknown): sessionID is string {
   return typeof sessionID === "string" && SESSION_ID_RE.test(sessionID)
@@ -783,6 +789,7 @@ interface SessionRuntime {
   initializedSessions: Set<string>
   subagentCache: Map<string, boolean>
   lastCompactionAt: Map<string, number>
+  compactedSessions: Set<string>
   isSubagentSession: (sessionID: string) => Promise<boolean>
   refreshPromptGates: (sessionID: string, promptText: string) => Promise<number>
 }
@@ -1008,6 +1015,33 @@ async function handlePatchBefore(
   }
 }
 
+function pendingReloadSkillNames(stateDir: string, sessionID: string): string[] {
+  return RELOAD_GATE_SKILLS.filter((skill) =>
+    fs.existsSync(path.join(stateDir, `${skill.flagPrefix}${sessionID}`)),
+  ).map((skill) => skill.name)
+}
+
+function reloadGateMessage(missing: string[]): string {
+  const count = missing.length
+  const noun = count === 1 ? "skill" : "skills"
+  const verb = count === 1 ? "is" : "are"
+  return `reload-gate: ${count} ${noun} needed after the last compaction or resume ${verb} not re-invoked yet: ${missing.join(", ")}. Invoke each with the Skill tool, then retry.`
+}
+
+function enforceReloadGate(
+  runtime: SessionRuntime,
+  sessionID: string,
+  tool: string,
+  isSubagent: boolean,
+): void {
+  if (isSubagent || !runtime.compactedSessions.has(sessionID)) return
+  if (!RELOAD_GATE_TOOLS.has(tool) || !isValidSessionID(sessionID)) return
+  const missing = pendingReloadSkillNames(runtime.env.stateDir, sessionID)
+  if (missing.length === 0) return
+  runtime.env.debugLog("tool_denied", { sessionID, tool, hook: "reload-gate" })
+  throw new HookDenyError(reloadGateMessage(missing))
+}
+
 async function executeToolBefore(runtime: SessionRuntime, arg: unknown): Promise<void> {
   const { env, isSubagentSession } = runtime
   try {
@@ -1017,6 +1051,8 @@ async function executeToolBefore(runtime: SessionRuntime, arg: unknown): Promise
     const sessionID = extractSessionIDFromArg(arg)
     const isSubagent = await isSubagentSession(sessionID)
     const agentId = isSubagent ? sessionID : ""
+
+    enforceReloadGate(runtime, sessionID, tool, isSubagent)
 
     if (tool === "patch") {
       await handlePatchBefore(env, input, sessionID, agentId)
@@ -1104,6 +1140,7 @@ function deleteSessionState(runtime: SessionRuntime, sessionID: string): void {
   runtime.initializedSessions.delete(sessionID)
   runtime.subagentCache.delete(sessionID)
   runtime.lastCompactionAt.delete(sessionID)
+  runtime.compactedSessions.delete(sessionID)
   runtime.env.debugLog("session_deleted", { sessionID })
 }
 
@@ -1127,6 +1164,7 @@ async function executeCompaction(
   }
   runtime.lastCompactionAt.set(sessionID, now)
   runtime.initializedSessions.add(sessionID)
+  runtime.compactedSessions.add(sessionID)
 
   await runSessionStartHook(runtime.ctx, runtime.env, sessionID, "compact")
   const validReason = COMPACTION_REASONS.has(reason) ? { reason } : {}
@@ -1195,6 +1233,7 @@ function createSessionLifecycle(
   const initializedSessions = new Set<string>()
   const subagentCache = new Map<string, boolean>()
   const lastCompactionAt = new Map<string, number>()
+  const compactedSessions = new Set<string>()
 
   const runtime: SessionRuntime = {
     ctx,
@@ -1202,6 +1241,7 @@ function createSessionLifecycle(
     initializedSessions,
     subagentCache,
     lastCompactionAt,
+    compactedSessions,
     isSubagentSession: createSubagentLookup(ctx, subagentCache),
     refreshPromptGates: createPromptGateRefresher(ctx, env),
   }

@@ -1170,6 +1170,223 @@ describe("OpenCode v2 plugin lifecycle", () => {
     }
   })
 
+  test("CompactionEndedEvent_AutoReason_CountsAsCompactionAndLogsPendingReload", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-cend-auto-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-cend-auto"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedCompactSource = "compact"
+      const expectedCompactionEvent = "compaction"
+      const expectedEndedSource = "session.compaction.ended"
+      const expectedReason = "auto"
+      const expectedReload = "pending"
+      const expectedLineCount = 1
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID, reason: expectedReason },
+      })
+
+      const compactPayloadLines = fs
+        .readFileSync(path.join(stateDir, ".session-start-payload-log.jsonl"), "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line))
+        .filter((rec) => rec.source === expectedCompactSource)
+      const reloadFlag = fs.existsSync(path.join(stateDir, `.reload-pending-${sessionID}`))
+      const compactionLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedCompactionEvent,
+      )
+
+      // Assert
+      expect(compactPayloadLines.length).toBe(expectedLineCount)
+      expect(reloadFlag).toBe(expectedTrue)
+      expect(compactionLines.length).toBe(expectedLineCount)
+      expect(compactionLines[0].sessionID).toBe(sessionID)
+      expect(compactionLines[0].source).toBe(expectedEndedSource)
+      expect(compactionLines[0].reason).toBe(expectedReason)
+      expect(compactionLines[0].reload).toBe(expectedReload)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionEndedEvent_RepeatInsideDedupWindow_LogsDedupedOnly", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-cend-dedup-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-cend-dedup"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedCompactionEvent = "compaction"
+      const expectedDedupedEvent = "compaction_deduped"
+      const expectedLineCount = 1
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID, reason: "auto" },
+      })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID, reason: "auto" },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const compactionLines = events.filter((entry) => entry.event === expectedCompactionEvent)
+      const dedupedLines = events.filter((entry) => entry.event === expectedDedupedEvent)
+
+      // Assert
+      expect(compactionLines.length).toBe(expectedLineCount)
+      expect(dedupedLines.length).toBe(expectedLineCount)
+      expect(dedupedLines[0].sessionID).toBe(sessionID)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionEndedEvent_SubagentSession_LogsSkippedSubagentOnly", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-cend-sub-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const subagentSessionID = "ses-cend-sub"
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      sessionGetImpl: async (sid) => ({ id: sid, parentID: "main-1" }),
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedSkippedEvent = "compaction_skipped_subagent"
+      const expectedCompactionEvent = "compaction"
+      const expectedLineCount = 1
+      const expectedNoLines = 0
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID: subagentSessionID, reason: "auto" },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const skippedLines = events.filter((entry) => entry.event === expectedSkippedEvent)
+      const compactionLines = events.filter((entry) => entry.event === expectedCompactionEvent)
+
+      // Assert
+      expect(skippedLines.length).toBe(expectedLineCount)
+      expect(skippedLines[0].sessionID).toBe(subagentSessionID)
+      expect(compactionLines.length).toBe(expectedNoLines)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionEndedEvent_MissingOrOtherReason_StillCountsAsCompactionWithoutReasonField", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-cend-reason-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const missingReasonSessionID = "ses-cend-noreason"
+    const otherReasonSessionID = "ses-cend-otherreason"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedCompactionEvent = "compaction"
+      const expectedLineCount = 2
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID: missingReasonSessionID },
+      })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID: otherReasonSessionID, reason: "unknown-value" },
+      })
+
+      const compactionLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedCompactionEvent,
+      )
+      const sessionIDs = compactionLines.map((entry) => entry.sessionID)
+
+      // Assert
+      expect(compactionLines.length).toBe(expectedLineCount)
+      expect(sessionIDs).toContain(missingReasonSessionID)
+      expect(sessionIDs).toContain(otherReasonSessionID)
+      expect(compactionLines.every((entry) => !("reason" in entry))).toBe(expectedTrue)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
   test("SessionIdleEvent_ValidSession_DelegatesStopTurnLogIntoStateDir", async () => {
     // Arrange
     const tmpDir = createTempDir("sts-oc-idle-")

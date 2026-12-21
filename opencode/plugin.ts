@@ -118,6 +118,9 @@ const COMPACTION_EVENT_TYPES = new Set([
 ])
 const COMPACTION_REASONS = new Set(["auto", "manual"])
 const IDLE_EVENT_TYPES = new Set(["session.idle", "session.execution.succeeded"])
+const PROVIDER_RETRY_EVENT_TYPE = "session.retry.scheduled"
+const EXECUTION_FAILED_EVENT_TYPE = "session.execution.failed"
+const USAGE_LIMIT_ERROR_TYPE_RE = /^provider\.(quota|rate-limit|[a-z]+(-[a-z]+)*-limit)$/
 const SECONDARY_PRE_HOOK_BY_TOOL = new Map<string, string>([
   ["edit", "inline-edit-guard.sh"],
   ["write", "inline-edit-guard.sh"],
@@ -1171,6 +1174,52 @@ async function executeCompaction(
   runtime.env.debugLog("compaction", { sessionID, source, ...validReason, reload: "pending" })
 }
 
+function integerStatusField(status: unknown): Record<string, number> {
+  return Number.isInteger(status) ? { status: status as number } : {}
+}
+
+function logProviderRetry(env: PluginEnvironment, data: Record<string, unknown>): void {
+  const sessionID = data.sessionID
+  const attempt = data.attempt
+  const at = data.at
+  const error = asRecord(data.error)
+  const errorType = error.type
+  if (
+    !isValidSessionID(sessionID) ||
+    !Number.isInteger(attempt) ||
+    !Number.isFinite(at) ||
+    typeof errorType !== "string" ||
+    errorType === ""
+  ) {
+    return
+  }
+  env.debugLog("provider_retry", {
+    sessionID,
+    attempt,
+    at,
+    errorType,
+    ...integerStatusField(error.status),
+  })
+}
+
+function logUsageLimit(env: PluginEnvironment, data: Record<string, unknown>): void {
+  const sessionID = data.sessionID
+  const error = asRecord(data.error)
+  const errorType = error.type
+  if (
+    !isValidSessionID(sessionID) ||
+    typeof errorType !== "string" ||
+    !USAGE_LIMIT_ERROR_TYPE_RE.test(errorType)
+  ) {
+    return
+  }
+  env.debugLog("usage_limit", {
+    sessionID,
+    errorType,
+    ...integerStatusField(error.status),
+  })
+}
+
 async function executeIdleEvent(
   env: PluginEnvironment,
   sessionID: string,
@@ -1211,6 +1260,14 @@ function createEventHandlers(runtime: SessionRuntime): {
     const sessionID = extractSessionIDFromArg(ev)
     if (evType === "session.deleted") {
       deleteSessionState(runtime, sessionID)
+      return true
+    }
+    if (evType === PROVIDER_RETRY_EVENT_TYPE) {
+      logProviderRetry(runtime.env, asRecord(ev.data))
+      return true
+    }
+    if (evType === EXECUTION_FAILED_EVENT_TYPE) {
+      logUsageLimit(runtime.env, asRecord(ev.data))
       return true
     }
     if (COMPACTION_EVENT_TYPES.has(evType)) {

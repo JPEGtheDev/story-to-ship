@@ -704,7 +704,9 @@ def check_candidate(raw_token, mechanism, base, top_cwd):
     """raw_token: Token. Denies via DenyFound, or returns (allow)."""
     if not raw_token.literal:
         text = raw_token.text
-        if text.startswith("/tmp/") or text.startswith("/dev/"):
+        if text.startswith("/dev/"):
+            return
+        if text.startswith("/tmp/") and ".." not in text.split("/"):
             return
         raise DenyFound(
             "shell-write-guard: the write target %s is not a literal path "

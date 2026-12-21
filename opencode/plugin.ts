@@ -114,7 +114,9 @@ const COMPACTION_EVENT_TYPES = new Set([
   "session.compacted",
   "session.compaction.completed",
   "session.compaction.succeeded",
+  "session.compaction.ended",
 ])
+const COMPACTION_REASONS = new Set(["auto", "manual"])
 const IDLE_EVENT_TYPES = new Set(["session.idle", "session.execution.succeeded"])
 const SECONDARY_PRE_HOOK_BY_TOOL = new Map<string, string>([
   ["edit", "inline-edit-guard.sh"],
@@ -576,6 +578,12 @@ function extractSessionIDFromArg(arg: unknown): string {
   return typeof candidate === "string" ? candidate : ""
 }
 
+function extractCompactionReason(arg: unknown): string {
+  if (!arg || typeof arg !== "object") return ""
+  const data = (arg as Record<string, unknown>).data as Record<string, unknown> | undefined
+  return typeof data?.reason === "string" ? data.reason : ""
+}
+
 function extractPromptText(arg: unknown): string {
   if (!arg || typeof arg !== "object") return ""
   const obj = arg as Record<string, unknown>
@@ -763,7 +771,7 @@ function resolvePluginEnvironment(
 
 interface SessionLifecycle {
   handlePrompt: (arg: unknown) => Promise<void>
-  handleCompaction: (sessionID: string) => Promise<void>
+  handleCompaction: (sessionID: string, source: string, reason: string) => Promise<void>
   handleEvent: (rawEv: unknown) => Promise<boolean>
   handleToolBefore: (arg: unknown) => Promise<void>
   handleToolAfter: (arg: unknown) => Promise<void>
@@ -1099,7 +1107,12 @@ function deleteSessionState(runtime: SessionRuntime, sessionID: string): void {
   runtime.env.debugLog("session_deleted", { sessionID })
 }
 
-async function executeCompaction(runtime: SessionRuntime, sessionID: string): Promise<void> {
+async function executeCompaction(
+  runtime: SessionRuntime,
+  sessionID: string,
+  source: string,
+  reason: string,
+): Promise<void> {
   if (!isValidSessionID(sessionID)) return
   if (await runtime.isSubagentSession(sessionID)) {
     runtime.env.debugLog("compaction_skipped_subagent", { sessionID })
@@ -1116,6 +1129,8 @@ async function executeCompaction(runtime: SessionRuntime, sessionID: string): Pr
   runtime.initializedSessions.add(sessionID)
 
   await runSessionStartHook(runtime.ctx, runtime.env, sessionID, "compact")
+  const validReason = COMPACTION_REASONS.has(reason) ? { reason } : {}
+  runtime.env.debugLog("compaction", { sessionID, source, ...validReason, reload: "pending" })
 }
 
 async function executeIdleEvent(
@@ -1139,10 +1154,11 @@ async function executeIdleEvent(
 }
 
 function createEventHandlers(runtime: SessionRuntime): {
-  handleCompaction: (sessionID: string) => Promise<void>
+  handleCompaction: (sessionID: string, source: string, reason: string) => Promise<void>
   handleEvent: (rawEv: unknown) => Promise<boolean>
 } {
-  const handleCompaction = (sessionID: string) => executeCompaction(runtime, sessionID)
+  const handleCompaction = (sessionID: string, source: string, reason: string) =>
+    executeCompaction(runtime, sessionID, source, reason)
 
   const handleEvent = async (rawEv: unknown): Promise<boolean> => {
     if (!rawEv || typeof rawEv !== "object") return true
@@ -1160,7 +1176,7 @@ function createEventHandlers(runtime: SessionRuntime): {
       return true
     }
     if (COMPACTION_EVENT_TYPES.has(evType)) {
-      await handleCompaction(sessionID)
+      await handleCompaction(sessionID, evType, extractCompactionReason(ev))
       return true
     }
     if (IDLE_EVENT_TYPES.has(evType)) {
@@ -1627,7 +1643,11 @@ export function createPluginSetup(
 
     registerSessionHook(ctx, "prompt", lifecycle.handlePrompt)
     registerSessionHook(ctx, "compacted", (arg) =>
-      lifecycle.handleCompaction(extractSessionIDFromArg(arg)),
+      lifecycle.handleCompaction(
+        extractSessionIDFromArg(arg),
+        "compacted",
+        extractCompactionReason(arg),
+      ),
     )
     registerToolHook(ctx, "execute.before", lifecycle.handleToolBefore, true)
     registerToolHook(ctx, "execute.after", lifecycle.handleToolAfter, false)

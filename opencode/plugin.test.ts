@@ -125,6 +125,97 @@ async function completeSkillTool(
   })
 }
 
+interface ReloadHoldFixture {
+  mockCtx: ReturnType<typeof createMockOpenCodeContext>
+  sessionID: string
+  stateDir: string
+  debugLogPath: string
+  tmpDir: string
+}
+
+interface ReloadHoldOptions {
+  sessionGetImpl?: MockContextOptions["sessionGetImpl"]
+  compactionDedupMs?: number
+}
+
+async function startReloadHoldFixture(
+  prefix: string,
+  sessionID: string,
+  options: ReloadHoldOptions = {},
+): Promise<ReloadHoldFixture> {
+  const tmpDir = createTempDir(prefix)
+  const projectDir = path.join(tmpDir, "repo")
+  const stateDir = path.join(tmpDir, "state")
+  const skillsDir = path.join(tmpDir, "skills")
+  const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+  const mockCtx = createMockOpenCodeContext({
+    workDir: projectDir,
+    projectDir,
+    sessionGetImpl: options.sessionGetImpl,
+  })
+  initGitRepo(projectDir)
+  fs.mkdirSync(skillsDir, { recursive: true })
+
+  const setup = createPluginSetup({
+    hooksDir: REAL_HOOKS_DIR,
+    skillsDir,
+    stateDir,
+    debugLogPath,
+    compactionDedupMs: options.compactionDedupMs,
+  })
+  await setup(mockCtx.ctx)
+  await mockCtx.triggerSessionHook("prompt", { sessionID })
+  return { mockCtx, sessionID, stateDir, debugLogPath, tmpDir }
+}
+
+function disposeReloadHoldFixture(fx: ReloadHoldFixture): void {
+  fx.mockCtx.closeEvents()
+  fs.rmSync(fx.tmpDir, { recursive: true, force: true })
+}
+
+function reloadGateMessage(missing: string[]): string {
+  const count = missing.length
+  const noun = count === 1 ? "skill" : "skills"
+  const verb = count === 1 ? "is" : "are"
+  return `reload-gate: ${count} ${noun} needed after the last compaction or resume ${verb} not re-invoked yet: ${missing.join(", ")}. Invoke each with the Skill tool, then retry.`
+}
+
+function expectReloadGateDenial(err: unknown, missing: string[]): void {
+  expect(err).toBeInstanceOf(HookDenyError)
+  expect((err as Error).message).toBe(reloadGateMessage(missing))
+}
+
+async function emitCompactionEnded(fx: ReloadHoldFixture): Promise<void> {
+  await fx.mockCtx.pushEventAndFlush({
+    type: "session.compaction.ended",
+    data: { sessionID: fx.sessionID, reason: "auto" },
+  })
+}
+
+async function runHeldBefore(
+  fx: ReloadHoldFixture,
+  payload: Record<string, unknown>,
+): Promise<unknown> {
+  return fx.mockCtx
+    .triggerToolHook("execute.before", { sessionID: fx.sessionID, ...payload })
+    .then(
+      () => null,
+      (err) => err,
+    )
+}
+
+async function reloadSkills(fx: ReloadHoldFixture, ids: string[]): Promise<void> {
+  for (const id of ids) {
+    await completeSkillTool(fx.mockCtx, fx.sessionID, id)
+  }
+}
+
+function reloadGateDenials(fx: ReloadHoldFixture): Array<Record<string, unknown>> {
+  return readDebugLogEvents(fx.debugLogPath).filter(
+    (entry) => entry.event === "tool_denied" && entry.hook === "reload-gate",
+  )
+}
+
 function readDebugLogEvents(debugLogPath: string): Array<Record<string, unknown>> {
   return readDebugLogRaw(debugLogPath)
     .split("\n")
@@ -2746,6 +2837,304 @@ describe("OpenCode v2 plugin lifecycle", () => {
     } finally {
       mockCtx.closeEvents()
       fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionReloadHold_NothingReloaded_DeniesSubagentWithThreeNameMessageAndLogs", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-a-", "ses-rhold-a")
+
+    try {
+      const expectedMissing = ["session-bootstrap", "honesty", "communication"]
+      const expectedDenyLineCount = 1
+      const expectedTool = "subagent"
+
+      // Act
+      await emitCompactionEnded(fx)
+      const subagentErr = await runHeldBefore(fx, {
+        tool: "subagent",
+        input: { prompt: "Run worker" },
+      })
+      const denials = reloadGateDenials(fx)
+
+      // Assert
+      expectReloadGateDenial(subagentErr, expectedMissing)
+      expect(denials.length).toBe(expectedDenyLineCount)
+      expect(denials[0].sessionID).toBe(fx.sessionID)
+      expect(denials[0].tool).toBe(expectedTool)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_OnlyBootstrapReloaded_DeniesEveryHeldToolNamingRemainingSkills", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-b-", "ses-rhold-b")
+
+    try {
+      const expectedMissing = ["honesty", "communication"]
+      const expectedDeniedTools = [
+        "subagent",
+        "execute",
+        "edit",
+        "write",
+        "patch",
+        "shell",
+        "shell",
+        "shell",
+      ]
+      const readmePatch = [
+        "*** Begin Patch",
+        "*** Update File: README.md",
+        "@@",
+        " keep line",
+        "-old line",
+        "+new line",
+        "*** End Patch",
+      ].join("\n")
+
+      // Act
+      await emitCompactionEnded(fx)
+      await reloadSkills(fx, ["session-bootstrap"])
+      const subagentErr = await runHeldBefore(fx, {
+        tool: "subagent",
+        input: { prompt: "Run worker" },
+      })
+      const executeErr = await runHeldBefore(fx, {
+        tool: "execute",
+        input: { command: "echo hi" },
+      })
+      const editErr = await runHeldBefore(fx, {
+        tool: "edit",
+        input: { path: "skills/demo/SKILL.md", oldString: "a", newString: "b" },
+      })
+      const writeErr = await runHeldBefore(fx, {
+        tool: "write",
+        input: { path: "notes.md", content: "wip" },
+      })
+      const patchErr = await runHeldBefore(fx, {
+        tool: "patch",
+        input: { patchText: readmePatch },
+      })
+      const shellCommitErr = await runHeldBefore(fx, {
+        tool: "shell",
+        input: { command: "git commit -m wip" },
+      })
+      const shellEchoErr = await runHeldBefore(fx, {
+        tool: "shell",
+        input: { command: "echo hi" },
+      })
+      const codemodeShellErr = await runHeldBefore(fx, {
+        tool: "shell",
+        input: { command: "echo hi" },
+        codemode: true,
+      })
+      const deniedTools = reloadGateDenials(fx).map((entry) => entry.tool)
+
+      // Assert
+      expectReloadGateDenial(subagentErr, expectedMissing)
+      expectReloadGateDenial(executeErr, expectedMissing)
+      expectReloadGateDenial(editErr, expectedMissing)
+      expectReloadGateDenial(writeErr, expectedMissing)
+      expectReloadGateDenial(patchErr, expectedMissing)
+      expectReloadGateDenial(shellCommitErr, expectedMissing)
+      expectReloadGateDenial(shellEchoErr, expectedMissing)
+      expectReloadGateDenial(codemodeShellErr, expectedMissing)
+      expect(deniedTools).toEqual(expectedDeniedTools)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_AllHeldAndSubagentSkillsReloaded_SubagentRunsWithoutNewDenial", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-d-", "ses-rhold-d")
+
+    try {
+      const expectedNull = null
+      const expectedDenyLineCount = 0
+
+      // Act
+      await emitCompactionEnded(fx)
+      await reloadSkills(fx, [
+        "session-bootstrap",
+        "honesty",
+        "communication",
+        "subagent-driven-development",
+        "using-git-worktrees",
+      ])
+      const subagentErr = await runHeldBefore(fx, {
+        tool: "subagent",
+        input: { prompt: "Run worker" },
+      })
+
+      // Assert
+      expect(subagentErr).toBe(expectedNull)
+      expect(reloadGateDenials(fx).length).toBe(expectedDenyLineCount)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_SecondCompactionAfterRelease_HoldsAgain", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-e-", "ses-rhold-e", {
+      compactionDedupMs: 50,
+    })
+
+    try {
+      const expectedMissing = ["session-bootstrap", "honesty", "communication"]
+      const expectedAllSkills = ["session-bootstrap", "honesty", "communication"]
+      const expectedNull = null
+      const expectedWaitMs = 80
+
+      // Act
+      await emitCompactionEnded(fx)
+      const firstHeldErr = await runHeldBefore(fx, {
+        tool: "execute",
+        input: { command: "echo hi" },
+      })
+      await reloadSkills(fx, expectedAllSkills)
+      const releasedErr = await runHeldBefore(fx, {
+        tool: "execute",
+        input: { command: "echo hi" },
+      })
+
+      await sleepMs(expectedWaitMs)
+      await emitCompactionEnded(fx)
+      const secondHeldErr = await runHeldBefore(fx, {
+        tool: "execute",
+        input: { command: "echo hi" },
+      })
+
+      // Assert
+      expectReloadGateDenial(firstHeldErr, expectedMissing)
+      expect(releasedErr).toBe(expectedNull)
+      expectReloadGateDenial(secondHeldErr, expectedMissing)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_SessionDeleted_ReleasesHoldWhileFlagFilesRemain", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-f-", "ses-rhold-f")
+
+    try {
+      const expectedMissing = ["session-bootstrap", "honesty", "communication"]
+      const expectedTrue = true
+
+      // Act
+      await emitCompactionEnded(fx)
+      const heldBeforeDeleteErr = await runHeldBefore(fx, {
+        tool: "execute",
+        input: { command: "echo hi" },
+      })
+      await fx.mockCtx.pushEventAndFlush({
+        type: "session.deleted",
+        data: { sessionID: fx.sessionID },
+      })
+      const flagStillExists = fs.existsSync(
+        path.join(fx.stateDir, `.reload-pending-${fx.sessionID}`),
+      )
+      const reloadDenialsBeforeRetry = reloadGateDenials(fx).length
+      const releasedAfterDeleteErr = await runHeldBefore(fx, {
+        tool: "execute",
+        input: { command: "echo hi" },
+      })
+      const releasedAfterDeleteMessage =
+        releasedAfterDeleteErr === null ? null : (releasedAfterDeleteErr as Error).message
+      const reloadDenialsAfterRetry = reloadGateDenials(fx).length
+
+      // Assert
+      expectReloadGateDenial(heldBeforeDeleteErr, expectedMissing)
+      expect(flagStillExists).toBe(expectedTrue)
+      expect(
+        releasedAfterDeleteMessage === null ||
+          !releasedAfterDeleteMessage.startsWith("reload-gate:"),
+      ).toBe(expectedTrue)
+      expect(reloadDenialsAfterRetry).toBe(reloadDenialsBeforeRetry)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_NeverCompacted_ExecuteAndSubagentNotHeld", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-g-", "ses-rhold-g")
+
+    try {
+      const expectedNull = null
+
+      // Act
+      await reloadSkills(fx, ["session-bootstrap"])
+      const executeErr = await runHeldBefore(fx, {
+        tool: "execute",
+        input: { command: "echo hi" },
+      })
+      const subagentErr = await runHeldBefore(fx, {
+        tool: "subagent",
+        input: { prompt: "Run worker" },
+      })
+
+      // Assert
+      expect(executeErr).toBe(expectedNull)
+      expect(subagentErr).toBe(expectedNull)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_SubagentSessionCompacts_EditNotHeld", async () => {
+    // Arrange
+    const mainSessionID = "main-rhold-h"
+    const subagentSessionID = "ses-rhold-h-sub"
+    const fx = await startReloadHoldFixture("sts-oc-rhold-h-", subagentSessionID, {
+      sessionGetImpl: async (sid) =>
+        sid === subagentSessionID ? { id: sid, parentID: mainSessionID } : { id: sid },
+    })
+
+    try {
+      const expectedNull = null
+
+      // Act
+      await emitCompactionEnded(fx)
+      const subagentEditErr = await runHeldBefore(fx, {
+        tool: "edit",
+        input: { path: "src/app.ts", oldString: "a", newString: "b" },
+      })
+
+      // Assert
+      expect(subagentEditErr).toBe(expectedNull)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_SkillAndReadTools_NeverHeldByNewHold", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-i-", "ses-rhold-i")
+
+    try {
+      const expectedNull = null
+
+      // Act
+      await emitCompactionEnded(fx)
+      const skillErr = await runHeldBefore(fx, {
+        tool: "skill",
+        input: { id: "session-bootstrap" },
+      })
+      await reloadSkills(fx, ["session-bootstrap"])
+      const readErr = await runHeldBefore(fx, {
+        tool: "read",
+        input: { path: "README.md" },
+      })
+
+      // Assert
+      expect(skillErr).toBe(expectedNull)
+      expect(readErr).toBe(expectedNull)
+    } finally {
+      disposeReloadHoldFixture(fx)
     }
   })
 

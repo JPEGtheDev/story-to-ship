@@ -125,6 +125,8 @@ async function completeSkillTool(
   })
 }
 
+const RELOAD_HOLD_SKILLS = ["session-bootstrap", "honesty", "communication"]
+
 interface ReloadHoldFixture {
   mockCtx: ReturnType<typeof createMockOpenCodeContext>
   sessionID: string
@@ -214,6 +216,10 @@ function reloadGateDenials(fx: ReloadHoldFixture): Array<Record<string, unknown>
   return readDebugLogEvents(fx.debugLogPath).filter(
     (entry) => entry.event === "tool_denied" && entry.hook === "reload-gate",
   )
+}
+
+function runHeldExecute(fx: ReloadHoldFixture): Promise<unknown> {
+  return runHeldBefore(fx, { tool: "execute", input: { command: "echo hi" } })
 }
 
 function readDebugLogEvents(debugLogPath: string): Array<Record<string, unknown>> {
@@ -2845,7 +2851,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
     const fx = await startReloadHoldFixture("sts-oc-rhold-a-", "ses-rhold-a")
 
     try {
-      const expectedMissing = ["session-bootstrap", "honesty", "communication"]
+      const expectedMissing = RELOAD_HOLD_SKILLS
       const expectedDenyLineCount = 1
       const expectedTool = "subagent"
 
@@ -2900,10 +2906,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
         tool: "subagent",
         input: { prompt: "Run worker" },
       })
-      const executeErr = await runHeldBefore(fx, {
-        tool: "execute",
-        input: { command: "echo hi" },
-      })
+      const executeErr = await runHeldExecute(fx)
       const editErr = await runHeldBefore(fx, {
         tool: "edit",
         input: { path: "skills/demo/SKILL.md", oldString: "a", newString: "b" },
@@ -2983,29 +2986,19 @@ describe("OpenCode v2 plugin lifecycle", () => {
     })
 
     try {
-      const expectedMissing = ["session-bootstrap", "honesty", "communication"]
-      const expectedAllSkills = ["session-bootstrap", "honesty", "communication"]
+      const expectedMissing = RELOAD_HOLD_SKILLS
       const expectedNull = null
       const expectedWaitMs = 80
 
       // Act
       await emitCompactionEnded(fx)
-      const firstHeldErr = await runHeldBefore(fx, {
-        tool: "execute",
-        input: { command: "echo hi" },
-      })
-      await reloadSkills(fx, expectedAllSkills)
-      const releasedErr = await runHeldBefore(fx, {
-        tool: "execute",
-        input: { command: "echo hi" },
-      })
+      const firstHeldErr = await runHeldExecute(fx)
+      await reloadSkills(fx, RELOAD_HOLD_SKILLS)
+      const releasedErr = await runHeldExecute(fx)
 
       await sleepMs(expectedWaitMs)
       await emitCompactionEnded(fx)
-      const secondHeldErr = await runHeldBefore(fx, {
-        tool: "execute",
-        input: { command: "echo hi" },
-      })
+      const secondHeldErr = await runHeldExecute(fx)
 
       // Assert
       expectReloadGateDenial(firstHeldErr, expectedMissing)
@@ -3021,15 +3014,12 @@ describe("OpenCode v2 plugin lifecycle", () => {
     const fx = await startReloadHoldFixture("sts-oc-rhold-f-", "ses-rhold-f")
 
     try {
-      const expectedMissing = ["session-bootstrap", "honesty", "communication"]
+      const expectedMissing = RELOAD_HOLD_SKILLS
       const expectedTrue = true
 
       // Act
       await emitCompactionEnded(fx)
-      const heldBeforeDeleteErr = await runHeldBefore(fx, {
-        tool: "execute",
-        input: { command: "echo hi" },
-      })
+      const heldBeforeDeleteErr = await runHeldExecute(fx)
       await fx.mockCtx.pushEventAndFlush({
         type: "session.deleted",
         data: { sessionID: fx.sessionID },
@@ -3038,10 +3028,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
         path.join(fx.stateDir, `.reload-pending-${fx.sessionID}`),
       )
       const reloadDenialsBeforeRetry = reloadGateDenials(fx).length
-      const releasedAfterDeleteErr = await runHeldBefore(fx, {
-        tool: "execute",
-        input: { command: "echo hi" },
-      })
+      const releasedAfterDeleteErr = await runHeldExecute(fx)
       const releasedAfterDeleteMessage =
         releasedAfterDeleteErr === null ? null : (releasedAfterDeleteErr as Error).message
       const reloadDenialsAfterRetry = reloadGateDenials(fx).length
@@ -3068,10 +3055,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
 
       // Act
       await reloadSkills(fx, ["session-bootstrap"])
-      const executeErr = await runHeldBefore(fx, {
-        tool: "execute",
-        input: { command: "echo hi" },
-      })
+      const executeErr = await runHeldExecute(fx)
       const subagentErr = await runHeldBefore(fx, {
         tool: "subagent",
         input: { prompt: "Run worker" },

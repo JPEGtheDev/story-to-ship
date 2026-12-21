@@ -1857,6 +1857,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
       const markerMessage = "sts-marker-message-4d2b"
       const markerBody = "sts-marker-body-8e1f"
       const expectedLineCount = 1
+      const expectedUsageLineCount = 1
 
       const setup = createPluginSetup({
         hooksDir: REAL_HOOKS_DIR,
@@ -1896,10 +1897,12 @@ describe("OpenCode v2 plugin lifecycle", () => {
 
       const events = readDebugLogEvents(debugLogPath)
       const retryLines = events.filter((entry) => entry.event === "provider_retry")
+      const usageLines = events.filter((entry) => entry.event === "usage_limit")
       const rawLog = readDebugLogRaw(debugLogPath)
 
       // Assert
       expect(retryLines.length).toBe(expectedLineCount)
+      expect(usageLines.length).toBe(expectedUsageLineCount)
       expect(rawLog.includes(markerMessage)).toBe(false)
       expect(rawLog.includes(markerBody)).toBe(false)
     } finally {

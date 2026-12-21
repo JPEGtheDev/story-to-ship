@@ -929,6 +929,21 @@ class RunTest(VerifyTestCase):
         # Assert
         self.assertEqual(after, before + 1)
 
+    def test_count_loose_objects_ignores_files_outside_hex_folders(self):
+        # Arrange
+        repo = self.make_check_repo()
+        objects = os.path.join(repo, ".git", "objects")
+        before = count_loose_objects(objects)
+
+        # Act
+        write_file(os.path.join(objects, "info", "probe"), "probe\n")
+        write_file(os.path.join(objects, "pack", "probe"), "probe\n")
+        write_file(os.path.join(objects, "zz", "probe"), "probe\n")
+        after = count_loose_objects(objects)
+
+        # Assert
+        self.assertEqual(after, before, "a file outside a two-hex-digit folder was counted")
+
     def test_build_isolated_copy_accepts_linked_worktree(self):
         repo = self.make_check_repo()
         parent = self.make_tmp_dir()

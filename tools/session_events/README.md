@@ -120,15 +120,23 @@ tool-execution-start events, are out of scope for this converter.
   `session.compaction.ended`, still lists the older names
   `session.compacted`, `session.compaction.completed` and
   `session.compaction.succeeded`, and registers the session hook
-  `compacted`. An accepted compaction of a main session writes a
+  `compacted`. The older names and the `compacted` hook name were not found
+  in a search of the OpenCode 2.6.6 program.
+  An accepted compaction of a main session writes a
   `session_start` line with source compact and a `compaction` line with
   `sessionID`, `source`, `reason` (only when `auto` or `manual`) and
   `reload` set to `pending`. Count the `compaction` lines only. The value
   `pending` records the compaction and is not proof that a hold applied.
-  After a compaction, calls to `subagent`, `execute`, `edit`, `write`,
+  In a main session, after a compaction, calls to `subagent`, `execute`,
+  `edit`, `write`,
   `patch` and `shell` are denied while `session-bootstrap`, `honesty` or
   `communication` is not reloaded. Such a denial is logged as
-  `tool_denied` with hook `reload-gate`. The plugin keeps the record of
+  `tool_denied` with hook `reload-gate`. This hold reads flag files that
+  `session-start.sh` writes, so a call that arrives before they exist, or
+  when they could not be written, passes it. The shell gate's denials are
+  logged with hook `bootstrap-gate-pre.sh`. They include denials of other
+  tools while `session-bootstrap` is pending, and its own `reload-gate:`
+  holds. The plugin keeps the record of
   which sessions compacted in memory only, so after a plugin restart this
   hold does not apply. A compaction of a subagent session logs only
   `compaction_skipped_subagent`. A second compaction signal for the same

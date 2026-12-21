@@ -1,1 +1,1 @@
-Pins that ".." inside a file name is not a path component: the computed target /tmp/$X/a..b.txt has a dots-in-name segment a..b.txt, not a ".." component, so it stays allowed. Expected stdout is empty (allow). Passes against the current hook.
+Pins that ".." inside a file name is not a path component: the computed target /tmp/$X/a..b.txt has a dots-in-name segment a..b.txt, not a ".." component, so it stays allowed. Expected stdout is empty (allow).

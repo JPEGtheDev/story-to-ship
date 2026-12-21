@@ -1,0 +1,1 @@
+Pins that an inline Python f-string write target built from a variable under /tmp/ and climbing with ".." back into the repository is denied with the not-a-literal-path reason. The payload cwd is outside any repository; the f-string path "/tmp/{x}/../.." followed by the sandbox path resolves to target.txt in the sandbox repo.

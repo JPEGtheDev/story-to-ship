@@ -1,0 +1,1 @@
+Pins that cp -t with a computed destination under /tmp/ whose name contains dots (a..b, not a ".." path component) stays allowed. The source /etc/hostname is a literal path outside the repository. Guards the cp -t climb check from widening to any ".." substring in the computed target.

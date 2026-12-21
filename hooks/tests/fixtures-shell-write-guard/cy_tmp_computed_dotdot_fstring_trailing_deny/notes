@@ -1,0 +1,1 @@
+Pins that an inline Python f-string write target under /tmp/ whose last path component is ".." (the f-string body ends in the climb, so the closing quote must not hide it) is denied with the not-a-literal-path reason. Regression for the trailing-quote gap: the body passed to the climb check kept its closing quote, so the last component read as .." and was allowed.

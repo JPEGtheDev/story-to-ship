@@ -1121,8 +1121,10 @@ def resolve_interpreter_target(expr, preceding_text):
     Returns ('literal', text) if a preceding plain-string assignment
     resolves a bare identifier, ('allow', None) if an f-string's literal
     prefix (before the first { or the whole body) is under /tmp/ or /dev/
-    and the body has no ".." path component, or ('nonliteral', raw_text)
-    otherwise -- including a /tmp/ f-string whose body climbs with "..".
+    and, for /tmp/ only, the body has no ".." path component, or
+    ('nonliteral', raw_text) otherwise -- including a /tmp/ f-string whose
+    body climbs with "..". The closing quote is stripped from the body
+    before the climb check, so a trailing ".." component is seen.
     """
     if IDENT_RE.match(expr):
         # Last single-line, plain-string (no f/r/b prefix) assignment to
@@ -1148,6 +1150,8 @@ def resolve_interpreter_target(expr, preceding_text):
     if m:
         quote = m.group(1)
         body = m.group(2)
+        if body.endswith(quote):
+            body = body[:-1]
         brace_idx = body.find("{")
         prefix = body[:brace_idx] if brace_idx != -1 else body.rstrip(quote)
         if climbs_under_tmp(body):

@@ -128,8 +128,9 @@ tool-execution-start events, are out of scope for this converter.
   After a compaction, calls to `subagent`, `execute`, `edit`, `write`,
   `patch` and `shell` are denied while `session-bootstrap`, `honesty` or
   `communication` is not reloaded. Such a denial is logged as
-  `tool_denied` with hook `reload-gate`. This mark is lost if the plugin
-  restarts. A compaction of a subagent session logs only
+  `tool_denied` with hook `reload-gate`. The plugin keeps the record of
+  which sessions compacted in memory only, so after a plugin restart this
+  hold does not apply. A compaction of a subagent session logs only
   `compaction_skipped_subagent`. A second compaction signal for the same
   session inside the dedup window (2000 ms by default, option
   `compactionDedupMs`) logs only `compaction_deduped`; it may be the same
@@ -139,8 +140,11 @@ tool-execution-start events, are out of scope for this converter.
   integer, `status`. A `session.execution.failed` event whose error type
   is a provider quota or limit type is logged as a `usage_limit` line with
   `sessionID`, `errorType` and, when it is an integer, `status`. Neither
-  line holds the error message or response body. No session resume event
-  was found, so resumes are not recorded. The names and payloads of
+  line holds the error message or response body. If a required field of
+  either event is missing or has the wrong type, the plugin writes no line
+  and raises no error. No session resume event was found in OpenCode 2.6.6
+  (checked by reading the installed program), so resumes are not recorded.
+  The names and payloads of
   `session.compaction.ended`, `session.retry.scheduled` and
   `session.execution.failed` were read from the installed OpenCode host
   2.6.6 by inspecting the program, with no live run. A failed tool is a

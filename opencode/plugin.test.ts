@@ -1484,6 +1484,494 @@ describe("OpenCode v2 plugin lifecycle", () => {
     }
   })
 
+  test("SessionRetryScheduled_VerifiedEvent_LogsOneProviderRetryLine", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-retry-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-retry-1"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLineCount = 1
+      const expectedEvent = "provider_retry"
+      const expectedAttempt = 2
+      const expectedAt = 1767225600000
+      const expectedErrorType = "provider.rate-limit"
+      const expectedStatus = 429
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID,
+          assistantMessageID: "msg-retry-1",
+          attempt: expectedAttempt,
+          at: expectedAt,
+          error: { type: expectedErrorType, message: "slow down", status: expectedStatus },
+        },
+      })
+
+      const retryLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(retryLines.length).toBe(expectedLineCount)
+      expect(retryLines[0].sessionID).toBe(sessionID)
+      expect(retryLines[0].attempt).toBe(expectedAttempt)
+      expect(retryLines[0].at).toBe(expectedAt)
+      expect(retryLines[0].errorType).toBe(expectedErrorType)
+      expect(retryLines[0].status).toBe(expectedStatus)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SessionRetryScheduled_NonIntegerErrorStatus_LogsLineWithoutStatusField", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-retry-status-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-retry-status"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLineCount = 1
+      const expectedEvent = "provider_retry"
+      const expectedAbsent = false
+      const nonIntegerStatus = "429"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID,
+          assistantMessageID: "msg-retry-status",
+          attempt: 1,
+          at: 1767225600000,
+          error: { type: "provider.rate-limit", message: "slow down", status: nonIntegerStatus },
+        },
+      })
+
+      const retryLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(retryLines.length).toBe(expectedLineCount)
+      expect("status" in retryLines[0]).toBe(expectedAbsent)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SessionExecutionFailed_LimitErrorTypes_LogsOneUsageLimitLinePerEvent", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-usage-limit-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-usage-limit"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const limitErrorTypes = [
+        "provider.quota",
+        "provider.rate-limit",
+        "provider.free-limit",
+        "provider.model-budget-limit",
+      ]
+      const expectedLineCount = limitErrorTypes.length
+      const expectedEvent = "usage_limit"
+      const expectedStatus = 429
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      for (const errorType of limitErrorTypes) {
+        await mockCtx.pushEventAndFlush({
+          type: "session.execution.failed",
+          data: {
+            sessionID,
+            error: { type: errorType, message: "limit reached", status: expectedStatus },
+          },
+        })
+      }
+
+      const limitLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(limitLines.length).toBe(expectedLineCount)
+      expect(limitLines.map((entry) => entry.errorType)).toEqual(limitErrorTypes)
+      expect(
+        limitLines.every(
+          (entry) => entry.sessionID === sessionID && entry.status === expectedStatus,
+        ),
+      ).toBe(expectedTrue)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SessionExecutionFailed_ProviderAuthErrorType_WritesNoUsageLimitLine", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-usage-auth-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-usage-auth"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLineCount = 0
+      const expectedEvent = "usage_limit"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.execution.failed",
+        data: { sessionID, error: { type: "provider.auth", message: "bad key", status: 401 } },
+      })
+
+      const limitLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(limitLines.length).toBe(expectedLineCount)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("RetryAndExecutionFailed_MalformedPayloads_WriteNoLineAndKeepHandlingEvents", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-malformed-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const validSessionID = "ses-malformed-ok"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedRetryLineCount = 1
+      const expectedUsageLineCount = 0
+      const expectedAt = 1767225600000
+      const validRateLimitError = { type: "provider.rate-limit", message: "m" }
+      const malformedEvents: unknown[] = [
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: "../x",
+            assistantMessageID: "m1",
+            attempt: 1,
+            at: expectedAt,
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            assistantMessageID: "m2",
+            attempt: 1,
+            at: expectedAt,
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m3",
+            attempt: 1.5,
+            at: expectedAt,
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m4",
+            attempt: "2",
+            at: expectedAt,
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m5",
+            attempt: 1,
+            at: "soon",
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m6",
+            attempt: 1,
+            at: expectedAt,
+            error: { type: "", message: "m" },
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m7",
+            attempt: 1,
+            at: expectedAt,
+            error: { message: "m" },
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: { sessionID: validSessionID, assistantMessageID: "m8", attempt: 1, at: expectedAt },
+        },
+        { type: "session.retry.scheduled" },
+        {
+          type: "session.execution.failed",
+          data: { sessionID: "../x", error: { type: "provider.quota", message: "m" } },
+        },
+        {
+          type: "session.execution.failed",
+          data: { sessionID: validSessionID },
+        },
+        { type: "session.execution.failed" },
+      ]
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      for (const malformed of malformedEvents) {
+        await mockCtx.pushEventAndFlush(malformed)
+      }
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID: validSessionID,
+          assistantMessageID: "m-valid",
+          attempt: 1,
+          at: expectedAt,
+          error: { type: "provider.rate-limit", message: "ok" },
+        },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const retryLines = events.filter((entry) => entry.event === "provider_retry")
+      const usageLines = events.filter((entry) => entry.event === "usage_limit")
+
+      // Assert
+      expect(retryLines.length).toBe(expectedRetryLineCount)
+      expect(retryLines[0].sessionID).toBe(validSessionID)
+      expect(usageLines.length).toBe(expectedUsageLineCount)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("RetryAndExecutionFailed_ErrorMessageAndResponseBody_MarkerTextNeverReachesDebugLog", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-markers-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-markers"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const markerMessage = "sts-marker-message-4d2b"
+      const markerBody = "sts-marker-body-8e1f"
+      const expectedLineCount = 1
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID,
+          assistantMessageID: "msg-markers",
+          attempt: 1,
+          at: 1767225600000,
+          error: {
+            type: "provider.rate-limit",
+            message: markerMessage,
+            status: 429,
+            response: { body: markerBody },
+          },
+        },
+      })
+      await mockCtx.pushEventAndFlush({
+        type: "session.execution.failed",
+        data: {
+          sessionID,
+          error: {
+            type: "provider.quota",
+            message: markerMessage,
+            response: { body: markerBody },
+          },
+        },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const retryLines = events.filter((entry) => entry.event === "provider_retry")
+      const rawLog = readDebugLogRaw(debugLogPath)
+
+      // Assert
+      expect(retryLines.length).toBe(expectedLineCount)
+      expect(rawLog.includes(markerMessage)).toBe(false)
+      expect(rawLog.includes(markerBody)).toBe(false)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("RetryAndExecutionFailed_SubagentSession_LogsRetryAndUsageLimitLines", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-subagent-retry-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-subagent-retry"
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      sessionGetImpl: async (sid) => ({ id: sid, parentID: "main-1" }),
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLineCount = 1
+      const expectedRetryEvent = "provider_retry"
+      const expectedUsageEvent = "usage_limit"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID,
+          assistantMessageID: "msg-subagent",
+          attempt: 1,
+          at: 1767225600000,
+          error: { type: "provider.rate-limit", message: "slow down", status: 429 },
+        },
+      })
+      await mockCtx.pushEventAndFlush({
+        type: "session.execution.failed",
+        data: {
+          sessionID,
+          error: { type: "provider.free-limit", message: "limit reached", status: 429 },
+        },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const retryLines = events.filter((entry) => entry.event === expectedRetryEvent)
+      const usageLines = events.filter((entry) => entry.event === expectedUsageEvent)
+
+      // Assert
+      expect(retryLines.length).toBe(expectedLineCount)
+      expect(retryLines[0].sessionID).toBe(sessionID)
+      expect(usageLines.length).toBe(expectedLineCount)
+      expect(usageLines[0].sessionID).toBe(sessionID)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
   test("SessionIdleEvent_ValidSession_DelegatesStopTurnLogIntoStateDir", async () => {
     // Arrange
     const tmpDir = createTempDir("sts-oc-idle-")

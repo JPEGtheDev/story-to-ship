@@ -310,7 +310,8 @@ A `prompt` with any other `gateCount` is skipped without a warning. It
 cannot supply `quota_exhausted` or `restart`. Skipped
 without a warning: `compaction_deduped`, `compaction_skipped_subagent`,
 `prompt_skipped_subagent`, `tool_after_skipped_subagent`, `setup`,
-`idle` and `shutdown`. Any other event name gives a warning. A mapped
+`idle`, `shutdown`, `compaction`, `provider_retry` and `usage_limit`.
+Any other event name gives a warning. A mapped
 record with no string `sessionID` or with an invalid `ts` is skipped with
 a warning.
 

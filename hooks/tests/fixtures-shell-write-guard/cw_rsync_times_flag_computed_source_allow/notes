@@ -1,1 +1,1 @@
-Pins that rsync -t (the --times flag, not a target directory) with a computed source under /tmp/ containing a ".." component stays allowed. The climb check applies to cp/mv/install/ln -t only. The destination /tmp/guard-no-such-dir/b does not exist and is not a directory.
+Pins that rsync -t (the --times flag, not a target directory) with a computed source under /tmp/ containing a ".." component stays allowed. Among the -t spellings, the climb check applies to cp, mv, install and ln, not rsync. The destination /tmp/guard-no-such-dir/b does not exist and is not a directory.

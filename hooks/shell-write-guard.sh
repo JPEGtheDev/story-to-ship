@@ -943,8 +943,8 @@ def check_cp_family(cmd_word, args, base, top_cwd):
             if a.text == "-t" and k + 1 < len(args):
                 nxt = args[k + 1]
                 # rsync -t means --times, not a target directory: skip the
-                # non-literal checks for rsync's -t value (its -t handling
-                # is unchanged), both the climb check and the unquoted_dollar field.
+                # climb check and the unquoted_dollar check on the word after
+                # it, though the loop still reads that word as a value.
                 if cmd_word != "rsync" and not nxt.literal and climbs_under_tmp(nxt.text):
                     deny_not_literal(nxt.text)
                 if cmd_word != "rsync":
@@ -965,8 +965,9 @@ def check_cp_family(cmd_word, args, base, top_cwd):
         k += 1
 
     if cmd_word == "rsync" and any(a.literal and a.text == "-t" for a in args):
-        # rsync -t takes a value, so the destination can be the word -t
-        # consumed; check the last non-flag word, whichever it is.
+        # The loop above consumes the word after -t for every command, but
+        # rsync -t means --times and takes no value, so the destination may be
+        # the word the loop consumed. Check the last non-flag word, whichever it is.
         last_word = None
         for a in args:
             if not is_flag(a):

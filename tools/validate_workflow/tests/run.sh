@@ -1856,6 +1856,7 @@ if [ -z "$reason" ]; then
     "Run tier usage script unit tests" \
     "Run eval grouping unit tests" \
     "Run behavior-index unit tests" \
+    "Run review-check unit tests" \
     "Run Antigravity hook dispatcher unit tests" \
     "Run eval runner unit tests" \
     "Run friction telemetry unit tests" \

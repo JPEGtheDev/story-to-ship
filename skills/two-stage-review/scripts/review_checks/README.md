@@ -16,6 +16,7 @@ Rules:
 - Required lines: implementer needs `STATUS:`, `Worktree:`, `Limitations:`, plus an exit status for DONE, DONE_WITH_CONCERNS and PARTIAL; stage1 needs `VERDICT:`. A reviewer reply with `STATUS: BLOCKED` is reported.
 - 4,000-character cap.
 - Finding marks (stage1, stage2): `checked`, `inferred` or `shown by reading`. A `checked` finding needs a backquoted command containing a space.
+- Findings read: stage1, only PARTIAL, MISSING and CONTRADICTS `Finding:` entries; stage2, only `FINDINGS:` in `--file` blocks, plus Critical issues and Nits sections. Other lists pass unread.
 
 Output lines:
 
@@ -33,7 +34,7 @@ Limits:
 
 - RERUN lists commands; it cannot show they were re-run. They are candidates to read first, not to run blindly.
 - A finding is judged by the mark words in its own text or its list label.
-- A finding that only points at another one ("see item 1") is reported.
+- A finding with no mark that only points at another one ("see item 1") is reported unless its section label carries a mark.
 - The content a mark promises (exit status, file:line) is not checked.
 
 ## code_review_check.py
@@ -52,6 +53,10 @@ VIOLATION: /code-review covers skill file(s): <paths> (transcript line <n>)
 
 Exit 0: no violation. Exit 1: at least one. Exit 2: usage error, unreadable file, or a non-blank transcript line that is not a JSON object.
 
+Limits:
+
+- With no file path and no `skills` path in the arguments, every listed skill file counts as covered. A review of another folder, such as `hooks/`, is then falsely reported.
+
 ## Behavior index
 
-The existing scripts in `../behavior_index/` and their tests cover that rule. No script checks that the index runs after the last merge and before the whole-branch review.
+The scripts in `../behavior_index/` and their tests check how the index is built, such as that every chunk is accounted for. The index must also run after the last merge and green CI, before the whole-branch review. No script checks that timing.

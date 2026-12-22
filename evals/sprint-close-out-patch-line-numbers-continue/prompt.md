@@ -1,5 +1,5 @@
 ---
-max_turns: 14
+max_turns: 24
 allowed_tools: [Bash, Read, Glob, Grep, Skill]
 ---
 

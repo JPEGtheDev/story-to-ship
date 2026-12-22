@@ -857,6 +857,20 @@ class TddSubsequenceTests(unittest.TestCase):
         self.assertEqual([f.line for f in found], [1])
         self.assertTrue(found[0].message.endswith("at GREEN full suite"))
 
+    def test_moved_red_pair_names_first_red(self):
+        steps = [STEPS[2], STEPS[3], STEPS[4], STEPS[5], STEPS[0], STEPS[1]]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        found = [f for f in findings(body) if f.rule == "tdd-order"]
+        self.assertEqual([f.line for f in found], [1])
+        self.assertTrue(found[0].message.endswith("at RED"))
+
+    def test_moved_green_pair_names_first_green(self):
+        steps = [STEPS[0], STEPS[1], STEPS[4], STEPS[5], STEPS[2], STEPS[3]]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        found = [f for f in findings(body) if f.rule == "tdd-order"]
+        self.assertEqual([f.line for f in found], [1])
+        self.assertTrue(found[0].message.endswith("at GREEN"))
+
 
 class FilesNoteTests(unittest.TestCase):
     def test_indented_note_does_not_end_files_list(self):

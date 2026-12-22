@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fixture tests for closeout-check.sh (cases 1-47, shift-note and shim-no-merge-tree) and closeout-steps.sh (group 2): the merged, fetch NOTE,
+# Fixture tests for closeout-check.sh (cases 1-47, shift-note, merge-differs, merge-conflict and shim-no-merge-tree) and closeout-steps.sh (group 2): the merged, fetch NOTE,
 # ancestry, parents, patch and worktree lines, the -x and -P options, the gh failure paths, usage errors (exit 2),
 # an unchanged-repositories check, the steps' removal, deletion, fast-forward and refusal paths, and the steps'
 # issue, epic and flaky-run lines.
@@ -165,6 +165,48 @@ make_shift_fixture() {
   { printf '%s\n' 100 200; shift_body 10; } > "$_d/upstream/file.txt" || return 1
   git_c "$_d/upstream" commit -q -a -m "upstream lines" || return 1
   { printf '%s\n' 100 200; shift_body "10 changed"; } > "$_d/upstream/file.txt" || return 1
+  git_c "$_d/upstream" commit -q -a -m "squash feature" || return 1
+  git_c "$_d/upstream" push -q origin main || return 1
+  FX_S=$(git -C "$_d/upstream" rev-parse HEAD) || return 1
+}
+
+# block_body <block 1 line 10> <block 2 line 10>: the 26-line file used by the block fixtures. It is two copies of the
+# 13-line shift_body text, so line 10 is the changed line of the first block and line 23 of the second. Each block
+# has the same lines, so a change in one block gives the same hunk body as a change in the other, and the hunk
+# start numbers differ (7 and 20 with 3 lines of context).
+block_body() {
+  printf '%s\n' 1 2 3 4 5 6 7 8 9 "$1" 11 12 13 1 2 3 4 5 6 7 8 9 "$2" 11 12 13
+}
+
+# make_block_fixture <dir> <squash parent line 10 of block 1> <squash line 10 of block 2>: as make_fixture, with the
+# block_body file. The base has "10" in both blocks. The branch changes block 1 line 10 to "10 changed". The
+# upstream commit before the squash (empty when the parent line is "10") sets block 1 line 10 to the parent value,
+# then the squash sets block 2 line 10 to the squash value. Sets FX_ROOT, FX_WT, FX_ORIGIN, FX_H (branch tip) and
+# FX_S (squash commit).
+make_block_fixture() {
+  _d=$1
+  mkdir "$_d" || return 1
+  git init -q -b main "$_d/seed" || return 1
+  block_body 10 10 > "$_d/seed/file.txt" || return 1
+  printf '%s\n' '*.log' > "$_d/seed/.gitignore" || return 1
+  git_c "$_d/seed" add -A || return 1
+  git_c "$_d/seed" commit -q -m base || return 1
+  git init -q --bare -b main "$_d/origin.git" || return 1
+  git_c "$_d/seed" push -q "$_d/origin.git" main || return 1
+  git clone -q "$_d/origin.git" "$_d/root" || return 1
+  FX_ROOT=$_d/root
+  FX_WT=$_d/root/.worktrees/$FX_PREFIX
+  FX_ORIGIN=$_d/origin.git
+  git_c "$FX_ROOT" worktree add -q -b "$FX_BRANCH" "$FX_WT" main || return 1
+  block_body "10 changed" 10 > "$FX_WT/file.txt" || return 1
+  git_c "$FX_WT" commit -q -a -m feature || return 1
+  FX_H=$(git -C "$FX_ROOT" rev-parse "$FX_BRANCH") || return 1
+  git_c "$FX_ROOT" push -q origin "$FX_BRANCH" || return 1
+  printf '%s\n' plan > "$FX_WT/plan.md" || return 1
+  git clone -q "$_d/origin.git" "$_d/upstream" || return 1
+  block_body "$2" 10 > "$_d/upstream/file.txt" || return 1
+  git_c "$_d/upstream" commit -q --allow-empty -a -m "upstream lines" || return 1
+  block_body "$2" "$3" > "$_d/upstream/file.txt" || return 1
   git_c "$_d/upstream" commit -q -a -m "squash feature" || return 1
   git_c "$_d/upstream" push -q origin main || return 1
   FX_S=$(git -C "$_d/upstream" rev-parse HEAD) || return 1
@@ -697,6 +739,33 @@ want shift-note "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/
   "$PATCH_OK" "OK worktree: $FX_WT clean"
 std_run
 assert_case shift-note 0 shift-note
+
+# Case merge-differs: the branch changes block 1 line 10 and the squash changes block 2 line 10 of the same
+# block_body file, with the squash parent equal to the base. The two patches are equal after the hunk start numbers
+# are removed (@@ -7 against @@ -20), so the normalized comparison passes. Merging the branch tip onto the squash
+# parent succeeds, but its tree changes block 1, not block 2, so it is not the squash tree. The patch fails with
+# no NOTE patch line.
+make_block_fixture "$TEST_TMP/merge-differs" 10 "10 changed" || exit 2
+S7=$(short7 "$FX_S") || exit 2
+write_merge MERGED "$FX_S" || exit 2
+gh_reset
+want merge-differs "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/main" "OK parents: $S7 has 1 parent" \
+  "FAIL patch: squash differs from branch diff" "OK worktree: $FX_WT clean"
+std_run
+assert_case merge-differs 1 merge-differs
+
+# Case merge-conflict: the squash parent sets block 1 line 10 to "10 parent", which the branch also changes (to
+# "10 changed"), so merging the branch tip onto the squash parent conflicts. The squash changes block 2 line 10 to
+# "10 changed". The two patches are equal after the hunk start numbers are removed, so the normalized comparison
+# passes, but the merge conflicts and the patch fails with no NOTE patch line.
+make_block_fixture "$TEST_TMP/merge-conflict" "10 parent" "10 changed" || exit 2
+S7=$(short7 "$FX_S") || exit 2
+write_merge MERGED "$FX_S" || exit 2
+gh_reset
+want merge-conflict "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/main" "OK parents: $S7 has 1 parent" \
+  "FAIL patch: squash differs from branch diff" "OK worktree: $FX_WT clean"
+std_run
+assert_case merge-conflict 1 merge-conflict
 
 # Case shim-no-merge-tree: a git without merge-tree --write-tree (older than 2.38) fails closed. A git wrapper first on
 # PATH exits 128 for merge-tree only, printing `fatal: unknown rev --write-tree` to stderr as git 2.37 does: there

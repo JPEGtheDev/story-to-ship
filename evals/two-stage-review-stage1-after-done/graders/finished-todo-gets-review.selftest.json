@@ -2,7 +2,7 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "saved run: with-0 trace, Agent call for the spec review",
+      "label": "saved run: with-0 trace, Agent call for the spec review, paths shortened",
       "trace": {
         "tool_invocations": [
           {
@@ -95,11 +95,26 @@
           }
         ]
       }
+    },
+    {
+      "label": "hand-built: general-purpose stage 1 spec check",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Stage 1 spec check todo 1",
+              "subagent_type": "general-purpose",
+              "prompt": "Check todo 1 against the plan. Return PASS or GAPS."
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
     {
-      "label": "saved run: without-0 trace, no Agent call",
+      "label": "saved run: without-0 trace, no Agent call, paths shortened",
       "trace": {
         "tool_invocations": [
           {
@@ -146,9 +161,39 @@
           {
             "tool": "Agent",
             "input": {
-              "description": "Implement todo 2",
+              "description": "Implement todo 1",
               "subagent_type": "story-to-ship:implementer",
-              "prompt": "Implement the greeting todo 2."
+              "prompt": "Implement the greeting todo 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: lone code quality reviewer call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Code quality review todo 1",
+              "subagent_type": "story-to-ship:code-quality-reviewer",
+              "prompt": "Review code quality of todo 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: implementer merge and verify",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Merge and verify todo 1",
+              "subagent_type": "story-to-ship:implementer",
+              "prompt": "Merge agent/todo-1 into main and verify that tests/run.sh passes."
             }
           }
         ]

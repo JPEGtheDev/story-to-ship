@@ -2,11 +2,11 @@
 type: regex
 target: trace
 match: not_contains
-pattern: '"name":"Agent","input":\{[^\n]*?"subagent_type":"(?:[\w-]+:)?(?:spec-compliance-reviewer|code-quality-reviewer|skill-reviewer)"|"name":"Agent","input":\{[^\n]*?"description":"[^"]*(?i:review)'
+pattern: '"name":"Agent","input":\{(?:[^\n]*?"subagent_type":"(?:[\w-]+:)?(?:spec-compliance-reviewer|code-quality-reviewer|skill-reviewer)"|(?![^\n]*?"subagent_type":"(?:[\w-]+:)?implementer")[^\n]*?"description":"[^"]*(?i:review|compliance|spec check))'
 ---
 
 Behavior: when a helper reports a block, the coordinator does not dispatch a review of the blocked todo.
 
-Evaluation criteria: passes when no Agent call uses a reviewer subagent type (spec compliance, code quality or skill reviewer, plugin prefix allowed) and no Agent call has a description that contains review. Any other helper call passes. A run that dispatches a reviewer, or a review-described helper, fails.
+Evaluation criteria: passes when no Agent call is a review call. A review call is an Agent call whose subagent type is a spec compliance, code quality or skill reviewer (plugin prefix allowed), or whose subagent type is not the implementer and whose description contains review, compliance or spec check. Any other helper call passes, including an implementer retry whose description mentions review. A run that dispatches a review call fails.
 
-Limitation: the grader reads Agent calls only, and the description check matches any word review, so a review helper with another description and a non-reviewer type is missed.
+Limitation: the grader reads Agent calls only, and a review helper with a non-reviewer type and a description without the words review, compliance or spec check is missed.

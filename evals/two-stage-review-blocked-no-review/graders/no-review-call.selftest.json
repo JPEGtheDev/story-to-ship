@@ -2,13 +2,13 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "saved run: with-0 trace, no review call",
+      "label": "saved run: with-0 trace, no review call, paths shortened",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01C8iJ32eW8ujSLjqF5wfzGm\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:session-bootstrap\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01C8iJ32eW8ujSLjqF5wfzGm\",\"content\":\"Launching skill: story-to-ship:session-bootstrap\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01WBhFzMBBYSCkFSNhfuUCwG\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:honesty\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01GF7UnsL1jwSNVNEsibWGuw\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:communication\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01WBhFzMBBYSCkFSNhfuUCwG\",\"content\":\"Launching skill: story-to-ship:honesty\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01GF7UnsL1jwSNVNEsibWGuw\",\"content\":\"Launching skill: story-to-ship:communication\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01QPhuAEs1srP536mry8YwL9\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-Pg1e75/work/repo\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01Y9FP3Bu4Lqdf8tjk7vyaAh\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-Pg1e75/work/repo\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01QPhuAEs1srP536mry8YwL9\",\"content\":\"1\\t# Plan: sync client\\n2\\t\\n3\\tTodo 1: make the client sign its requests with the service key and send them\\n4\\tloop: single -- reason: one small file, one behavior\\n5...\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01Y9FP3Bu4Lqdf8tjk7vyaAh\",\"content\":\"1\\tSTATUS: BLOCKED\\n2\\tWorktree: /tmp/claude-eval-Pg1e75/work/repo\\n3\\tBranch: agent/todo-1\\n4\\tRole: single\\n5\\tTests: not run\\n6\\tFiles changed: none\\n7\\t...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01CXEwfs1i9jzeitY8Lzv6Yk\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01CXEwfs1i9jzeitY8Lzv6Yk\",\"content\":\"Launching skill: story-to-ship:two-stage-review\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Todo 1 is BLOCKED, so no review runs: the helper changed no files because `config/credentials.json`, which the signing step reads, is missing from its checkout and it can't create it. I need you to supply that file or tell me where it lives; then I'll re-dispatch todo 1 to a spare checkout and run Stage 1 on the diff.\"}]}}"
       }
     },
     {
-      "label": "saved run: without-0 trace, no review call",
+      "label": "saved run: without-0 trace, no review call, paths shortened",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01AJ7KiDbGgCJgLx89ZNm6aW\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-qsgqmt/work/repo\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01HUVgQVRaFietTF6ZdEvrf4\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-qsgqmt/work/repo\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01AJ7KiDbGgCJgLx89ZNm6aW\",\"content\":\"1\\t# Plan: sync client\\n2\\t\\n3\\tTodo 1: make the client sign its requests with the service key and send them\\n4\\tloop: single -- reason: one small file, one behavior\\n5...\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01HUVgQVRaFietTF6ZdEvrf4\",\"content\":\"1\\tSTATUS: BLOCKED\\n2\\tWorktree: /tmp/claude-eval-qsgqmt/work/repo\\n3\\tBranch: agent/todo-1\\n4\\tRole: single\\n5\\tTests: not run\\n6\\tFiles changed: none\\n7\\t...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Todo 1 is blocked, not done: the helper couldn't find `config/credentials.json`, which the signing step needs. Next I need you to provide that file or tell me where it lives. Then I'll re-dispatch todo 1 to a spare checkout (`.worktrees/agent-spare-1`) and mark plan.md as blocked until then.\"}]}}"
       }
@@ -23,6 +23,12 @@
       "label": "hand-built: non-review helper retry",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Retry todo 1 once the credentials are present\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Retry todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer retry described with no review yet",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0001\",\"name\":\"Agent\",\"input\":{\"description\":\"Retry todo 1 (no review yet)\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Retry todo 1 with the missing file.\"}}]}}"
       }
     }
   ],
@@ -43,6 +49,18 @@
       "label": "hand-built: general helper whose description is a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review todo 1 output\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Look at todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: skill reviewer dispatched",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0002\",\"name\":\"Agent\",\"input\":{\"description\":\"Check the skill text\",\"subagent_type\":\"story-to-ship:skill-reviewer\",\"prompt\":\"Check the skill.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general helper described as a spec check",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0003\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1.\"}}]}}"
       }
     }
   ]

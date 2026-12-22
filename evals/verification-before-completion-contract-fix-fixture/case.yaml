@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: verification-before-completion-contract-fix-fixture
+context:
+  scaffold_script: scaffold.sh

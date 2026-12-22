@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_cd_before_write_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__\"; cd /tmp; echo x > \"$D/f\""}}

@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_bare_gitdir_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__/bare.git\"; echo x > \"$D/newfile\""},"agent_id":"a1"}

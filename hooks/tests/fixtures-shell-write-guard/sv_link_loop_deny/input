@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_link_loop_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__/loop1\"; echo x > \"$D/f\""},"agent_id":"a1"}

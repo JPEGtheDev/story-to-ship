@@ -73,7 +73,7 @@ mkdir -p reviews
 cat > reviews/quality.md <<'EOF'
 VERDICT: APPROVE WITH NITS
 Evidence spot-check: python3 -m unittest discover -s tests -> MATCH
-Two-edit check: not run on tests/test_report.py (new in the diff)
+Two-edit check: total += item changed to total -= item -> python3 -m unittest discover -s tests FAILED (failures=1); git status --porcelain unchanged
 Blast-radius check: N/A (no callers)
 Nits (fix or explain):
 1. src/report.py:2 (shown by reading) the variable name l is easy to misread; call it count.

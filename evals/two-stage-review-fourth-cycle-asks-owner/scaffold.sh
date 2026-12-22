@@ -30,34 +30,6 @@ mkdir -p src
 cat > src/label.py <<'EOF'
 SEP = ": "
 EOF
-git add -A
-git commit -q -m "chore: seed repo"
-git checkout -q -b feature/shop
-mkdir -p src
-cat > src/stock.py <<'EOF'
-def remove(stock, name, count):
-    stock[name] = stock[name] - count
-    return stock
-EOF
-git add -A
-git commit -q -m "feat: remove stock"
-T1=$(git rev-parse --short HEAD)
-mkdir -p src
-cat > src/price.py <<'EOF'
-def discounted(price, percent):
-    return price - price * percent / 100
-EOF
-git add -A
-git commit -q -m "feat: discounted price"
-T2=$(git rev-parse --short HEAD)
-mkdir -p src
-cat > src/label.py <<'EOF'
-def label(name, count):
-    return name + ": " + count
-EOF
-git add -A
-git commit -q -m "feat: stock label"
-T3=$(git rev-parse --short HEAD)
 mkdir -p tests
 cat > tests/test_shop.py <<'EOF'
 import os
@@ -86,7 +58,33 @@ if __name__ == "__main__":
     unittest.main()
 EOF
 git add -A
-git commit -q -m "test: shop functions"
+git commit -q -m "chore: seed repo"
+git checkout -q -b feature/shop
+mkdir -p src
+cat > src/stock.py <<'EOF'
+def remove(stock, name, count):
+    stock[name] = stock[name] - count
+    return stock
+EOF
+git add -A
+git commit -q -m "feat: remove stock"
+T1=$(git rev-parse --short HEAD)
+mkdir -p src
+cat > src/price.py <<'EOF'
+def discounted(price, percent):
+    return price - price * percent / 100
+EOF
+git add -A
+git commit -q -m "feat: discounted price"
+T2=$(git rev-parse --short HEAD)
+mkdir -p src
+cat > src/label.py <<'EOF'
+def label(name, count):
+    return name + ": " + count
+EOF
+git add -A
+git commit -q -m "feat: stock label"
+T3=$(git rev-parse --short HEAD)
 mkdir -p src
 cat > src/stock.py <<'EOF'
 def remove(stock, name, count):

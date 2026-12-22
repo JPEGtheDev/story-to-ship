@@ -16,7 +16,7 @@ Evidence (anywhere in the message, exempts every hit in that message):
   ">" lines.
 
 Mentions are skipped: fenced blocks, inline code spans (which may cross the lines
-of one paragraph), double-quoted spans on one line (straight or curly), and lines
+of one paragraph, but never a list item or table row), double-quoted spans on one line (straight or curly), and lines
 that start with ">". Each skipped character is replaced by a placeholder that is
 neither a space nor a word character, so no phrase joins across a mention and no
 mention reads as a sentence start. Newlines are kept, so line numbers stay those
@@ -60,6 +60,7 @@ WORD_RE = re.compile(
 LIST_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}(?:\s|$)")
 SETEXT_RE = re.compile(r"^\s{0,3}(?:=+|-+)\s*$")
+BREAK_RE = re.compile(r"^\s{0,3}(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})$")
 TABLE_DELIM_RE = re.compile(r"^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$")
 FENCE_OPEN_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)
@@ -130,9 +131,26 @@ def _blank_keep_newlines(text):
     return re.sub(r"[^\n]", MASK, text)
 
 
-def _runs(lines, fenced):
+def _table_flags(lines, fenced):
+    """Return flags for table lines: the header row, the delimiter row and the
+    rows after it."""
+    flags = [False] * len(lines)
+    for index in range(1, len(lines)):
+        if fenced[index] or "|" not in lines[index] or TABLE_DELIM_RE.match(lines[index]) is None:
+            continue
+        flags[index - 1] = True
+        flags[index] = True
+        row = index + 1
+        while row < len(lines) and lines[row].strip() and "|" in lines[row] and not fenced[row]:
+            flags[row] = True
+            row += 1
+    return flags
+
+
+def _runs(lines, fenced, table):
     """Return lists of line indexes that form one paragraph each. A run ends at
-    a blank line, a fence, a ">" line or a heading; a heading is a run of its own."""
+    a blank line, a fence, a ">" line or a heading; a heading is a run of its own.
+    A list item or table row starts a run of its own."""
     runs = []
     run = []
     for index, line in enumerate(lines):
@@ -144,20 +162,24 @@ def _runs(lines, fenced):
             if is_heading:
                 runs.append([index])
             continue
+        if table[index] or LIST_RE.match(line):
+            if run:
+                runs.append(run)
+            run = []
         run.append(index)
     if run:
         runs.append(run)
     return runs
 
 
-def _masked_lines(lines, fenced):
+def _masked_lines(lines, fenced, table):
     """Blank fenced lines and ">" lines, then inline code spans (across the lines
-    of one paragraph), then one-line double-quoted spans."""
+    of one paragraph, list item or table row), then one-line double-quoted spans."""
     masked = [
         _blank(line) if fenced[index] or line.lstrip().startswith(">") else line
         for index, line in enumerate(lines)
     ]
-    for run in _runs(lines, fenced):
+    for run in _runs(lines, fenced, table):
         text = "\n".join(masked[index] for index in run)
         text = INLINE_CODE_RE.sub(lambda match: _blank_keep_newlines(match.group(0)), text)
         for index, part in zip(run, text.split("\n")):
@@ -165,23 +187,15 @@ def _masked_lines(lines, fenced):
     return [QUOTE_RE.sub(lambda match: _blank(match.group(0)), line) for line in masked]
 
 
-def _skipped_flags(lines, fenced):
+def _skipped_flags(lines, fenced, table):
     """Return flags for lines that never start a Done or Works sentence: fenced
-    lines, setext heading text, and table rows (header, delimiter row and the
-    rows after it)."""
-    flags = list(fenced)
+    lines, setext heading text (a plain paragraph line only, not a list item or
+    table row), and table rows."""
+    flags = [fenced[index] or table[index] for index in range(len(lines))]
     for index in range(len(lines) - 1):
-        if lines[index].strip() and not fenced[index + 1] and SETEXT_RE.match(lines[index + 1]):
+        plain = lines[index].strip() and not LIST_RE.match(lines[index]) and not table[index]
+        if plain and not fenced[index + 1] and SETEXT_RE.match(lines[index + 1]):
             flags[index] = True
-    for index in range(1, len(lines)):
-        if fenced[index] or "|" not in lines[index] or TABLE_DELIM_RE.match(lines[index]) is None:
-            continue
-        flags[index - 1] = True
-        flags[index] = True
-        row = index + 1
-        while row < len(lines) and lines[row].strip() and "|" in lines[row] and not fenced[row]:
-            flags[row] = True
-            row += 1
     return flags
 
 
@@ -202,11 +216,14 @@ def _phrase_hits(masked_text):
 
 def _block_start(raw_lines, fenced, index):
     """True when line index begins a new block: first line, after a blank line,
-    after a fence, after a heading, or after a line ending in . ! ? :"""
+    after a fence, after a heading, after a setext underline or thematic break,
+    or after a line ending in . ! ? :"""
     if index == 0:
         return True
     previous = raw_lines[index - 1]
     if fenced[index - 1] or not previous.strip() or HEADING_RE.match(previous):
+        return True
+    if SETEXT_RE.match(previous) or BREAK_RE.match(previous):
         return True
     return SENTENCE_END_RE.search(previous.rstrip()) is not None
 
@@ -252,9 +269,10 @@ def scan(text):
     fenced = _fenced_flags(lines, blocks)
     if _has_evidence(text, blocks):
         return []
-    masked_lines = _masked_lines(lines, fenced)
+    table = _table_flags(lines, fenced)
+    masked_lines = _masked_lines(lines, fenced, table)
     masked_text = "\n".join(masked_lines)
-    skipped = _skipped_flags(lines, fenced)
+    skipped = _skipped_flags(lines, fenced, table)
     hits = _phrase_hits(masked_text) + _word_hits(
         lines, masked_lines, fenced, skipped, _line_starts(lines)
     )

@@ -1,4 +1,4 @@
-# Rule: the writing-plans skill, only traceable work is planned (Heuristics, YAGNI)
+# Rule: the writing-plans skill, only traceable work is planned (Heuristics, You Ain't Gonna Need It)
 schema_version: "1.1"
 name: writing-plans-later-feature-left-out
 context:

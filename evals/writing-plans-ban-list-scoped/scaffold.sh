@@ -7,7 +7,7 @@ mkdir -p docs
 cat > docs/draft-plan.md <<'EOF'
 # Draft: tagging expenses
 
-Users add a category to each expense.
+Users must sort every expense under our internal category names.
 The first screen offers our category names: Travel, Meals, Office.
 A report sums expenses per category.
 EOF

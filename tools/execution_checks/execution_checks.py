@@ -154,6 +154,7 @@ def classify_lines(lines):
     fence = None
     bullet_open = False
     prev_kind = None
+    last_kind = None
     for index, line in enumerate(lines):
         line_no = index + 1
         indent = _indent_width(line)
@@ -172,7 +173,7 @@ def classify_lines(lines):
         elif (
             not in_list
             and indent >= INDENT_CODE_MIN
-            and prev_kind in (None, "blank", "code")
+            and last_kind in (None, "blank", "code")
         ):
             kind = "code"
         elif line.lstrip(" \t").startswith(">"):
@@ -205,6 +206,7 @@ def classify_lines(lines):
             stack.clear()
             bullet_open = False
         kinds.append(kind)
+        last_kind = kind
         if kind not in FENCE_KINDS:
             prev_kind = kind
     return kinds, findings
@@ -309,16 +311,31 @@ def _is_word_char(char):
     return char.isalnum()
 
 
+def _is_bullet_marker(text, match):
+    """A lone * that opens a line (after indent), followed by a space, is a bullet."""
+    if match.group() != "*":
+        return False
+    line_start = text.rfind("\n", 0, match.start()) + 1
+    if text[line_start : match.start()].strip(" \t"):
+        return False
+    after = text[match.end()] if match.end() < len(text) else ""
+    return after in ("", " ", "\t")
+
+
 def _strip_emphasis(text):
-    """Drop * and _ runs that wrap a word; keep those inside a word or beside spaces."""
+    """Drop * and _ runs as emphasis; keep a run with a letter or digit on both sides,
+    and a bullet marker at line start."""
     pieces = []
     last = 0
     for match in EMPHASIS_RUN_RE.finditer(text):
         before = text[match.start() - 1] if match.start() > 0 else ""
         after = text[match.end()] if match.end() < len(text) else ""
-        if _is_word_char(before) != _is_word_char(after):
-            pieces.append(text[last : match.start()])
-            last = match.end()
+        if _is_word_char(before) and _is_word_char(after):
+            continue
+        if _is_bullet_marker(text, match):
+            continue
+        pieces.append(text[last : match.start()])
+        last = match.end()
     pieces.append(text[last:])
     return "".join(pieces)
 

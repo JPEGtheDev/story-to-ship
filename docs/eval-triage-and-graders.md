@@ -91,13 +91,14 @@ grader too.
 
 `unreadable` covers a file that cannot be read, a folder, dangling link or
 named pipe named `*.md` in `graders`, a `graders` entry that is not a folder,
-and a folder that cannot be listed. In a folder that cannot be searched, the
-entries that cannot be inspected are `unreadable`.
+and a folder that cannot be listed. In a `graders` folder that cannot be
+searched, each `*.md` entry is `unreadable`; elsewhere, an entry that cannot be
+inspected is skipped.
 
 Linked case folders (their `graders` entry only) and linked `graders` folders
 are scanned. A row is a `bad-row` when it is malformed, crosses a symbolic
 link, or names a file below a `graders` subfolder or a non-`.md` file directly
-in `graders`. Each fault gives one finding. An audit file that cannot be read
+in `graders`. An audit file that cannot be read
 exits 2 and prints an error instead of a finding.
 
 ```bash

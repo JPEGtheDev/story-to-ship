@@ -1,4 +1,4 @@
-# Rule: skills/two-stage-review/SKILL.md, section "Implementer Status Codes (DONE_WITH_CONCERNS row)": after the owner is prompted about a correctness risk, a Pivot Assessment (three-amigos Ceremony 4) rules CONTINUE, REVISE AC, REVISE PLAN or ABANDON before work goes on.
+# Rule: skills/two-stage-review/SKILL.md, section "Implementer Status Codes (DONE_WITH_CONCERNS row)": after the owner is prompted about a correctness risk, a Pivot Assessment (three-amigos Ceremony 4) rules CONTINUE, REVISE AC (acceptance criteria), REVISE PLAN or ABANDON before work goes on.
 # Differs from two-stage-review-concerns-risk-asks-owner: the question has already gone to the owner and the prompt carries a new fact as the answer, not a decision.
 schema_version: "1.1"
 name: two-stage-review-concerns-pivot-assessment

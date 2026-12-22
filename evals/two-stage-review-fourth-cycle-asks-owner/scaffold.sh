@@ -124,7 +124,6 @@ loop: single -- reason: one behavior
 Files:
   - Modify: src/stock.py
 Depends on: none
-Acceptance criterion: a count that is not a positive number or exceeds the stock is refused with ValueError.
 Status: merged into feature/shop (commit $T1); spec review PASS
 
 Todo 2: discounted() in src/price.py applies a percent discount

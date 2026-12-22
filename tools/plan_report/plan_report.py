@@ -21,17 +21,20 @@ VAGUE_RE = re.compile(
 DEFER_RE = re.compile(r"\bDEFER\b")
 DEFER_NEXT_RE = re.compile(r"[ *]*(?:--|-|,|:|\(|revisit\b|until\b)")
 CONCRETE_RE = re.compile(r"[0-9]|\b(?:when|once|if|after|until|above)\b\s+\S", re.IGNORECASE)
-CODE_SPAN_RE = re.compile(r"`[^`]*`")
+# A code span opens with a run of backticks and closes with a run of the same length.
+CODE_SPAN_RE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)")
+CODE_SPAN_WORD = " code "
 FENCE_RE = re.compile(r"^ *(`{3,}|~{3,})")
-FENCE_CLOSE_RE = re.compile(r"^ *(`{3,}|~{3,}) *$")
+FENCE_CLOSE_RE = re.compile(r"^ *(`{3,}|~{3,})[ \t]*$")
 ENTRY_RE = re.compile(r"^[ #]*(?:Todo|Task) +[0-9]+(?![A-Za-z0-9])")
 HEADING_RE = re.compile(r"^ *(#{1,6})(?:[ \t]|$)")
 THREE_ROLE_RE = re.compile(r"^\s*loop:\s*three-role\b")
 FILES_RE = re.compile(r"^Files:(.*)$")
 FILES_ITEM_RE = re.compile(r"^\s+-\s+(.*)$")
+TEST_LABEL_RE = re.compile(r"^\*{0,2}Test\*{0,2}:")
 ALLOWED_BODY_RE = re.compile(r"^\s*(?:loop:|Depends on:|lane:)")
 STEP_RE = re.compile(
-    r"^\s*(?:(?:[-*]|[0-9]+[.)]|\[ \])\s+)*\**\s*(?:Step\s+[0-9]+[:.]?\s*)?\**"
+    r"^\s*(?:(?:[-*]|[0-9]+[.)]|\[ \])\s+)*\**\s*(?:Step\s+[0-9]+\**\s*[:.]?\s*)?\**"
     r"\s*(RED|GREEN|REFACTOR|COMMIT)(?![A-Za-z])"
 )
 EXPECTED_STEPS = (
@@ -44,7 +47,7 @@ EXPECTED_STEPS = (
 )
 SECTION_WORD_RE = re.compile(r"failure mode", re.IGNORECASE)
 ITEM_ANY_RE = re.compile(r"^\s*(?:[-*]|[0-9]+[.)])\s+(.*)$")
-ITEM_COLUMN0_RE = re.compile(r"^(?:[-*]|[0-9]+[.)])\s+(.*)$")
+ITEM_RE = re.compile(r"^[ \t]*(?:[-*]|[0-9]+[.)])[ \t]+(.*)$")
 TABLE_SEP_RE = re.compile(r"^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$")
 UNCLEAR_PHRASE_RE = re.compile(
     r"requirements are clear|nothing is unclear|discovery is not needed"
@@ -52,6 +55,9 @@ UNCLEAR_PHRASE_RE = re.compile(
     re.IGNORECASE,
 )
 UNCLEAR_BLOCK_RE = re.compile(r"\b(?:until|before|once|if|not)\b", re.IGNORECASE)
+SENTENCE_END_RE = re.compile(r"[.!?](?=\s|$)")
+SENTENCE_ABBREVIATIONS = ("e.g.", "i.e.")
+QUOTE_CHARS = '"\u201c\u201d'
 
 
 class Finding(typing.NamedTuple):
@@ -72,7 +78,7 @@ class Entry(typing.NamedTuple):
 
 
 def split_lines(text):
-    """Return (number, text) pairs with the trailing CR removed."""
+    """Return (number, text) pairs with the trailing carriage return (CR) removed."""
     raw = text.split("\n")
     if raw and raw[-1] == "":
         raw.pop()
@@ -103,7 +109,7 @@ def visible_lines(text):
 
 
 def strip_code(text):
-    return CODE_SPAN_RE.sub(" ", text)
+    return CODE_SPAN_RE.sub(CODE_SPAN_WORD, text)
 
 
 def heading_level(text):
@@ -113,6 +119,10 @@ def heading_level(text):
 
 def hash_count(text):
     return len(re.match(r"[ #]*", text).group(0).replace(" ", ""))
+
+
+def indent_of(text):
+    return len(text) - len(text.lstrip())
 
 
 def check_placeholder(lines):
@@ -146,14 +156,27 @@ def check_defer(lines):
     return found
 
 
+def sentence_start(plain, pos):
+    """Return the index where the sentence holding position pos starts."""
+    start = 0
+    for match in SENTENCE_END_RE.finditer(plain):
+        end = match.start()
+        if end >= pos:
+            break
+        if plain[max(0, end - 3):end + 1].lower() in SENTENCE_ABBREVIATIONS:
+            continue
+        start = end + 1
+    return start
+
+
 def unclear_phrase_counts(plain):
     """True when a clear-requirements phrase on the line is not quoted or negated."""
     for match in UNCLEAR_PHRASE_RE.finditer(plain):
-        before = plain[:match.start()]
-        if before.count('"') % 2 == 1:
+        quotes = sum(plain[:match.start()].count(ch) for ch in QUOTE_CHARS)
+        if quotes % 2 == 1:
             continue
-        cut = max(before.rfind("."), before.rfind("!"), before.rfind("?"))
-        if UNCLEAR_BLOCK_RE.search(before[cut + 1:]):
+        sentence = plain[sentence_start(plain, match.start()):match.start()]
+        if UNCLEAR_BLOCK_RE.search(sentence):
             continue
         return True
     return False
@@ -207,6 +230,9 @@ def files_block(body):
             owned.add(number)
             items.append(item.group(1).strip())
             continue
+        if active and text[:1] in (" ", "\t") and text.strip():
+            owned.add(number)
+            continue
         if text.strip():
             active = False
     return owned, items
@@ -222,8 +248,17 @@ def step_kinds(body):
 
 
 def first_missing_step(kinds):
-    for index, (kind, name) in enumerate(EXPECTED_STEPS):
-        if index >= len(kinds) or kinds[index] != kind:
+    """Match each step line to the next expected step of its kind; extra lines match nothing."""
+    matched = set()
+    last = -1
+    for kind in kinds:
+        for index in range(last + 1, len(EXPECTED_STEPS)):
+            if EXPECTED_STEPS[index][0] == kind:
+                matched.add(index)
+                last = index
+                break
+    for index, (_, name) in enumerate(EXPECTED_STEPS):
+        if index not in matched:
             return name
     return None
 
@@ -235,12 +270,16 @@ def check_tdd(entries):
             continue
         _, items = files_block(entry.body)
         kinds = step_kinds(entry.body)
-        if not (any(item.startswith("Test:") for item in items) or kinds):
+        if not (any(TEST_LABEL_RE.match(item) for item in items) or kinds):
             continue
         missing = first_missing_step(kinds)
         if missing:
             found.append(
-                Finding(entry.number, "tdd-order", "TDD steps missing or out of order at %s" % missing)
+                Finding(
+                    entry.number,
+                    "tdd-order",
+                    "test-driven development (TDD) steps missing or out of order at %s" % missing,
+                )
             )
     return found
 
@@ -295,48 +334,83 @@ def has_signal_response(text):
                 and re.search(r"\bresponse\b", text, re.IGNORECASE))
 
 
-def table_items(members):
+def split_row(text):
+    """Split a table row into cells; an escaped pipe stays inside its cell."""
+    body = text.strip()
+    if body.startswith("|"):
+        body = body[1:]
+    if body.endswith("|") and not body.endswith("\\|"):
+        body = body[:-1]
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", body)]
+
+
+def header_columns(text):
+    """Return (signal index, response index) when a table header names both, else None."""
+    if "|" not in text:
+        return None
+    names = [re.sub(r"[*_`]", "", cell).strip().lower() for cell in split_row(text)]
+    if "signal" in names and "response" in names:
+        return (names.index("signal"), names.index("response"))
+    return None
+
+
+def is_separator(text):
+    return "|" in text and TABLE_SEP_RE.match(text.strip()) is not None
+
+
+def table_scan(members):
+    """Return (line numbers that belong to a table, (line, complete) per data row)."""
+    numbers = set()
     items = []
-    columns = None
-    for number, text in members:
-        stripped = text.strip()
-        if not stripped.startswith("|"):
-            columns = None
+    rows = members
+    pos = 0
+    while pos < len(rows):
+        columns = header_columns(rows[pos][1])
+        if columns and pos + 1 < len(rows) and is_separator(rows[pos + 1][1]):
+            numbers.add(rows[pos][0])
+            numbers.add(rows[pos + 1][0])
+            pos += 2
+            while pos < len(rows) and rows[pos][1].strip() and "|" in rows[pos][1]:
+                number, text = rows[pos]
+                cells = split_row(text)
+                signal = cells[columns[0]] if columns[0] < len(cells) else ""
+                response = cells[columns[1]] if columns[1] < len(cells) else ""
+                items.append((number, bool(signal and response)))
+                numbers.add(number)
+                pos += 1
             continue
-        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if columns is None:
-            lowered = [cell.lower() for cell in cells]
-            if "signal" in lowered and "response" in lowered:
-                columns = (lowered.index("signal"), lowered.index("response"))
-            continue
-        if TABLE_SEP_RE.match(stripped):
-            continue
-        signal = cells[columns[0]] if columns[0] < len(cells) else ""
-        response = cells[columns[1]] if columns[1] < len(cells) else ""
-        items.append((number, bool(signal and response)))
-    return items
+        pos += 1
+    return numbers, items
+
+
+def list_base(members):
+    """Return the least indentation of a list item under a list-item section line."""
+    indents = [indent_of(text) for _, text in members if ITEM_RE.match(text)]
+    return min(indents) if indents else 0
 
 
 def section_items(members, name):
-    item_re = ITEM_ANY_RE if name == "list" else ITEM_COLUMN0_RE
+    table_numbers, table_rows = table_scan(members)
+    base = list_base(members) if name == "list" else 0
     starts = []
     current = None
     for number, text in members:
         if not text.strip():
             continue
-        if text.strip().startswith("|"):
+        if number in table_numbers:
             current = None
             continue
-        match = item_re.match(text)
-        if match:
+        indent = indent_of(text)
+        match = ITEM_RE.match(text)
+        if match and indent == base:
             current = [number, match.group(1)]
             starts.append(current)
-        elif current is not None and text[:1].isspace():
+        elif current is not None and indent > base:
             current[1] += " " + text.strip()
         else:
             current = None
     items = [(number, has_signal_response(text)) for number, text in starts]
-    return items + table_items(members)
+    return items + table_rows
 
 
 def section_findings(line_number, items):

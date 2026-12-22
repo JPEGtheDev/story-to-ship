@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Tests for review_checks/code_review_check.py, written from the code-review contract."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "code_review_check.py"
+SKILL = "skills/two-stage-review/SKILL.md"
+DIR = "skills/two-stage-review"
+TAG = "<command-name>/code-review</command-name>"
+PLUGIN_TAG = "<command-name>/story-to-ship:code-review</command-name>"
+
+
+def violation(n, paths):
+    return f"VIOLATION: /code-review covers skill file(s): {paths} (transcript line {n})"
+
+
+def tool_call(args=None, skill="code-review", name="Skill"):
+    inp = {"skill": skill}
+    if args is not None:
+        inp["args"] = args
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": inp}]}}
+
+
+def user_tag(args=None, tag=TAG, as_text_item=False):
+    body = tag + ("" if args is None else f"<command-args>{args}</command-args>")
+    content = [{"type": "text", "text": body}] if as_text_item else body
+    return {"type": "user", "message": {"content": content}}
+
+
+def tool_result(text):
+    return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": text}]}}
+
+
+def prose(text):
+    return {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
+
+
+def jsonl(items):
+    return "".join((x if isinstance(x, str) else json.dumps(x)) + "\n" for x in items)
+
+
+class CodeReviewCheckTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+
+    def write(self, name, text):
+        path = self.base / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def run_script(self, argv, cwd=None):
+        self.assertTrue(SCRIPT.is_file(), f"missing script: {SCRIPT}")
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *argv],
+            cwd=cwd or self.base, capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+
+    def check(self, items, changed=(SKILL,), list_text=None, cwd=None):
+        lst = self.write("list.txt", list_text if list_text is not None else "".join(p + "\n" for p in changed))
+        t = self.write("t.jsonl", jsonl(items))
+        return self.run_script(["--changed", str(lst), str(t)], cwd)
+
+    def assertViolation(self, proc, line):
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn(line, proc.stdout.splitlines())
+
+    def assertNoViolation(self, proc):
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("VIOLATION", proc.stdout)
+
+    def assertUsageError(self, proc):
+        self.assertEqual(proc.returncode, 2, proc.stdout)
+        self.assertTrue(proc.stderr.strip(), "exit 2 needs a stderr message")
+
+    # Invocation forms
+
+    def test_skill_tool_use_counts(self):
+        self.assertViolation(self.check([tool_call()]), violation(1, SKILL))
+
+    def test_skill_suffix_counts(self):
+        for skill in ("two-stage-review:code-review", "story-to-ship:code-review"):
+            with self.subTest(skill=skill):
+                self.assertViolation(self.check([tool_call(skill=skill)]), violation(1, SKILL))
+
+    def test_other_skills_and_tools_do_not_count(self):
+        for item in (tool_call(skill="requesting-code-review"), tool_call(skill="receiving-code-review"),
+                     tool_call(name="Task")):
+            with self.subTest(item=item):
+                self.assertNoViolation(self.check([item]))
+
+    def test_user_command_tag_counts(self):
+        for item in (user_tag(), user_tag(as_text_item=True), user_tag(tag=PLUGIN_TAG)):
+            with self.subTest(item=item):
+                self.assertViolation(self.check([item]), violation(1, SKILL))
+
+    def test_quoted_tag_in_result_or_prose_does_not_count(self):
+        self.assertNoViolation(self.check([tool_result(f"read notes: {TAG}"), prose(f"Run {TAG} later")]))
+
+    def test_violation_reports_physical_line_and_each_invocation(self):
+        self.assertViolation(self.check([prose("hi"), tool_result("x"), tool_call()]), violation(3, SKILL))
+        proc = self.check([tool_call(), tool_result("x"), user_tag()])
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn(violation(1, SKILL), proc.stdout.splitlines())
+        self.assertIn(violation(3, SKILL), proc.stdout.splitlines())
+
+    # Scope of an invocation
+
+    def test_skill_md_argument_counts_even_when_unchanged(self):
+        self.assertViolation(self.check([tool_call(args=SKILL)], changed=("README.md",)), violation(1, SKILL))
+
+    def test_quoted_dot_slash_argument_is_stripped(self):
+        proc = self.check([tool_call(args=f'"./{SKILL}"')], changed=("README.md",))
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn(SKILL, proc.stdout)
+
+    def test_absolute_skill_argument_counts(self):
+        proc = self.check([tool_call(args=f"/work/repo/{SKILL}")], changed=("README.md",))
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+
+    def test_skill_dir_argument_counts_when_listed_skill_is_under_it(self):
+        self.assertViolation(self.check([tool_call(args=DIR)]), violation(1, SKILL))
+        self.assertViolation(self.check([tool_call(args=f"/work/repo/{DIR}")]), violation(1, SKILL))
+
+    def test_skill_dir_compares_from_skills_segment(self):
+        proc = self.check([tool_call(args=DIR)], changed=(f"plugins/x/{SKILL}",))
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn("SKILL.md", proc.stdout)
+
+    def test_skill_dir_not_covering_listed_skill_does_not_count(self):
+        for args in ("skills/other", "skills/two-stage"):
+            with self.subTest(args=args):
+                self.assertNoViolation(self.check([tool_call(args=args)]))
+
+    def test_skill_md_outside_skills_segment_is_not_a_skill(self):
+        for changed in (("docs/SKILL.md",), ("README.md",)):
+            with self.subTest(changed=changed):
+                self.assertNoViolation(self.check([tool_call()], changed=changed))
+
+    def test_file_extension_token_scopes_invocation(self):
+        for args in ("src/a.py", "README.md"):
+            with self.subTest(args=args):
+                self.assertNoViolation(self.check([tool_call(args=args)]))
+
+    def test_mixed_path_tokens_still_count_skill_argument(self):
+        self.assertViolation(self.check([tool_call(args=f"src/a.py {SKILL}")], changed=("README.md",)),
+                             violation(1, SKILL))
+        self.assertViolation(self.check([tool_call(args=f"src/a.py {DIR}")]), violation(1, SKILL))
+
+    def test_non_path_tokens_cover_whole_diff(self):
+        for args in ("high", "--max-findings 3", "123", "origin/main...HEAD", "feat/x", "", "high --include-nits"):
+            with self.subTest(args=args):
+                self.assertViolation(self.check([tool_call(args=args)]), violation(1, SKILL))
+        self.assertViolation(self.check([user_tag(args="origin/main...HEAD")]), violation(1, SKILL))
+
+    def test_whole_diff_without_skill_md_is_clean(self):
+        self.assertNoViolation(self.check([tool_call()], changed=("src/a.py", "docs/README.md")))
+
+    # LIST_FILE
+
+    def test_quoted_list_line_is_stripped(self):
+        self.assertViolation(self.check([tool_call()], list_text=f'"{SKILL}"\n'), violation(1, SKILL))
+
+    def test_empty_list_file_is_valid(self):
+        self.assertNoViolation(self.check([tool_call()], changed=()))
+
+    # Exit 2
+
+    def test_usage_errors(self):
+        lst = self.write("list.txt", "")
+        t = self.write("t.jsonl", "")
+        for argv in ([], ["--changed", str(lst)], [str(t)], ["--changed"]):
+            with self.subTest(argv=argv):
+                self.assertUsageError(self.run_script(argv))
+
+    def test_missing_files_are_usage_errors(self):
+        lst = self.write("list.txt", "")
+        t = self.write("t.jsonl", "")
+        self.assertUsageError(self.run_script(["--changed", str(lst), str(self.base / "nope.jsonl")]))
+        self.assertUsageError(self.run_script(["--changed", str(self.base / "nope.txt"), str(t)]))
+
+    def test_dangling_symlinks_are_usage_errors(self):
+        lst = self.write("list.txt", "")
+        t = self.write("t.jsonl", "")
+        dangling = self.base / "dangling"
+        os.symlink(self.base / "gone", dangling)
+        self.assertUsageError(self.run_script(["--changed", str(lst), str(dangling)]))
+        self.assertUsageError(self.run_script(["--changed", str(dangling), str(t)]))
+
+    def test_bad_json_line_is_usage_error(self):
+        self.assertUsageError(self.check(["{not json"]))
+
+    def test_non_object_json_line_is_usage_error(self):
+        for raw in ("[1, 2]", '"text"', "3", "null"):
+            with self.subTest(raw=raw):
+                self.assertUsageError(self.check([raw]))
+
+    def test_blank_lines_are_not_errors(self):
+        self.assertViolation(self.check([tool_call(), "", "   "]), violation(1, SKILL))
+
+    # Encoding, paths, symlinks, cwd
+
+    def test_non_ascii_skill_path(self):
+        p = "skills/revisi\u00f3n/SKILL.md"
+        self.assertViolation(self.check([tool_call()], changed=(p,)), violation(1, p))
+        self.assertViolation(self.check([tool_call(args=p)], changed=("README.md",)), violation(1, p))
+
+    def test_spaces_in_temp_dir(self):
+        self.base = self.base / "a b c"
+        self.base.mkdir()
+        self.assertViolation(self.check([tool_call()]), violation(1, SKILL))
+
+    def test_symlinked_transcript_is_read(self):
+        lst = self.write("list.txt", f"{SKILL}\n")
+        real = self.write("real.jsonl", jsonl([tool_call()]))
+        link = self.base / "link.jsonl"
+        os.symlink(real, link)
+        self.assertViolation(self.run_script(["--changed", str(lst), str(link)]), violation(1, SKILL))
+
+    def test_run_from_subfolder(self):
+        sub = self.base / "sub" / "deeper"
+        sub.mkdir(parents=True)
+        self.assertViolation(self.check([tool_call()], cwd=sub), violation(1, SKILL))
+
+
+if __name__ == "__main__":
+    unittest.main()

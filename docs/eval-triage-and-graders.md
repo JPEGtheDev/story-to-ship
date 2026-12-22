@@ -85,10 +85,10 @@ there is `unparseable`, whatever kind of grader it is, when it has an invalid
 UTF-8 byte anywhere (header or body), when the runner's parser rejects its
 header (an oversized number or very deep nesting included), or when its `type`
 is missing, not text or not one the runner supports. Such a file counts toward
-no total. Elsewhere in a case folder that is not a link, and among the files at
-the top of an eval folder, any file with a `type: llm` header counts as a
-grader too. There, a `.md` file below a deeper folder named `graders` is also
-`unparseable` for the reasons above.
+no total. Elsewhere in a case folder that is not a link (linked subfolders are
+not searched there), and among the files at the top of an eval folder, any file
+with a `type: llm` header counts as a grader too. There, a `.md` file below a
+deeper folder named `graders` is also `unparseable` for the reasons above.
 
 `unreadable` covers a file that cannot be read, a folder, dangling link or
 named pipe named `*.md` in `graders`, a `graders` entry that is not a folder,
@@ -99,8 +99,10 @@ inspected is skipped.
 Linked case folders (their `graders` entry only) and linked `graders` folders
 are scanned. A row is a `bad-row` when it is malformed, crosses a symbolic
 link, or names a file below a `graders` subfolder or a non-`.md` file directly
-in `graders`. An audit file that cannot be read
-exits 2 and prints an error instead of a finding.
+in `graders`. So an llm grader reached through a link is `unclassified` without
+a row and `bad-row` with one: it can never audit clean. A dangling `*.md` link
+with a row gets only the `bad-row`, not `unreadable`. An audit file that cannot
+be read exits 2 and prints an error instead of a finding.
 
 ```bash
 tools/eval_runner/grader-audit.sh [--repo-root DIR] [--audit-dir DIR] [--summary]

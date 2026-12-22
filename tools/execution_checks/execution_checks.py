@@ -178,12 +178,15 @@ def _backtick_run(text, index):
     return end - index
 
 
-def _code_span_end(text, index, run):
+def _line_end(text, index):
+    """Return the index of the line break at or after index, or the text length."""
     line_end = text.find("\n", index)
-    if line_end < 0:
-        line_end = len(text)
+    return line_end if line_end >= 0 else len(text)
+
+
+def _code_span_end(text, index, run):
     closer = re.compile(r"(?<!`)" + "`" * run + r"(?!`)")
-    match = closer.search(text, index + run, line_end)
+    match = closer.search(text, index + run, _line_end(text, index))
     return match.end() if match else None
 
 
@@ -205,9 +208,7 @@ def _double_span_end(text, index):
             newlines += 1
             if newlines > 1:
                 return None
-            next_end = text.find("\n", position + 1)
-            if next_end < 0:
-                next_end = len(text)
+            next_end = _line_end(text, position + 1)
             if not text[position + 1 : next_end].strip():
                 return None
         elif char in DOUBLE_CLOSE and _closes_span(text, position + 1):
@@ -351,21 +352,21 @@ def check_text(text, multi_phase):
     return findings
 
 
+def _cannot_read(name, error):
+    return UsageError("cannot read %s: %s" % (name, error.strerror or str(error)))
+
+
 def _read_source(file_arg):
     """Return (bytes, source label) for standard input or a regular file."""
     if file_arg is None or file_arg == "-":
         try:
             return sys.stdin.buffer.read(), STDIN_SOURCE
         except OSError as error:
-            raise UsageError(
-                "cannot read standard input: %s" % (error.strerror or str(error))
-            )
+            raise _cannot_read("standard input", error)
     try:
         mode = os.stat(file_arg).st_mode
     except OSError as error:
-        raise UsageError(
-            "cannot read %s: %s" % (file_arg, error.strerror or str(error))
-        )
+        raise _cannot_read(file_arg, error)
     if stat.S_ISDIR(mode):
         raise UsageError("%s is a directory" % file_arg)
     if not stat.S_ISREG(mode):
@@ -374,9 +375,7 @@ def _read_source(file_arg):
         with open(file_arg, "rb") as handle:
             return handle.read(), file_arg
     except OSError as error:
-        raise UsageError(
-            "cannot read %s: %s" % (file_arg, error.strerror or str(error))
-        )
+        raise _cannot_read(file_arg, error)
 
 
 def _decode(data, source):

@@ -274,6 +274,7 @@ def _parse_line(raw: bytes, eval_dirs: tuple[str, ...]) -> _Row | str:
     if any(byte >= 0x80 for byte in raw):
         return "non-ASCII byte"
     fields = raw.decode("ascii").split("\t")
+    fields = fields[:6] if len(fields) == 10 else fields
     if len(fields) != 6:
         return "wrong column count"
     path, category_text, area, replacement, reason, status = fields
@@ -312,7 +313,7 @@ def _read_rows(tsv: Path, eval_dirs: tuple[str, ...]) -> list[tuple[int, _Row | 
     lines = data.split(b"\n")
     if lines and lines[-1] == b"":
         lines.pop()
-    if not lines or lines[0] != HEADER:
+    if not lines or lines[0] not in (HEADER, HEADER10):
         raise AuditInputError(f"{tsv.name}: header must be the exact six-column header")
     return [(number, _parse_line(raw, eval_dirs)) for number, raw in enumerate(lines[1:], start=2)]
 
@@ -409,6 +410,60 @@ def _tally(classified: list[_Row]) -> tuple[dict[int, int], dict[str, dict[int, 
     return by_category, by_area
 
 
+# The 10-name header: the six base names, then the decision columns.
+HEADER10 = HEADER + b"\tstep\tdecision\tdetail\tcut"
+DECISIONS = ("mechanical", "judge", "remove")
+MECHANICAL_PREFIXES = ("tool_used: ", "tool_order: ", "file_exists: ", "regex: ")
+JUDGE_PREFIXES = ("reply: ", "file ")
+
+
+def _has_value(prefix: str, detail: str) -> bool:
+    """Return True when detail starts with prefix and has a value after it."""
+    return detail.startswith(prefix) and detail[len(prefix):].strip() not in PLACEHOLDERS
+
+
+def _decision_ok(step: str, decision: str, detail: str) -> bool:
+    """Return True when the step, decision and detail of a 10-field row meet the decision rules."""
+    if step.strip() in PLACEHOLDERS or decision not in DECISIONS:
+        return False
+    if decision == "mechanical":
+        return any(_has_value(prefix, detail) for prefix in MECHANICAL_PREFIXES)
+    if decision == "judge":
+        return any(_has_value(prefix, detail) for prefix in JUDGE_PREFIXES)
+    return detail.strip() not in PLACEHOLDERS
+
+
+def _is_trace_grader(path: Path) -> bool:
+    """Return True when the llm grader at path has a string focus of trace, ignoring a trailing comment."""
+    metadata, _body = _split_frontmatter(path.read_bytes().decode("utf-8"), path)
+    focus = metadata.get("focus")
+    return isinstance(focus, str) and focus.split(" #")[0].strip() == "trace"
+
+
+def _no_decision_findings(
+    repo_root: Path, audit_dir: Path, eval_dirs: tuple[str, ...], llm: set[str]
+) -> list[str]:
+    """Return a no-decision finding for each llm trace grader that no accepted 10-field row decides."""
+    decided: set[str] = set()
+    for tsv in _tsv_files(audit_dir):
+        try:
+            lines = tsv.read_bytes().split(b"\n")[1:]
+        except OSError as exc:
+            raise AuditInputError(f"cannot read {tsv.name}: {exc}") from exc
+        for raw in lines:
+            fields = raw.split(b"\t")
+            parsed = _parse_line(raw, eval_dirs)
+            if len(fields) == 10 and isinstance(parsed, _Row):
+                step, decision, detail = (field.decode("ascii") for field in fields[6:9])
+                if _decision_ok(step, decision, detail):
+                    decided.add(parsed.path)
+    return [
+        _finding("no-decision", rel)
+        for rel in sorted(llm)
+        if rel not in decided and _is_trace_grader(repo_root / rel)
+    ]
+
+
 def verify_audit(
     repo_root: Path,
     audit_dir: Path,
@@ -432,7 +487,7 @@ def verify_audit(
 
     by_category, by_area = _tally(classified)
     return AuditReport(
-        findings=tuple(findings),
+        findings=tuple(findings + _no_decision_findings(repo_root, audit_dir, eval_dirs, llm)),
         graders=graders,
         classified=len(classified),
         unclassified=graders - len(classified),

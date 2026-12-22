@@ -159,7 +159,7 @@ def _scan_graders(repo_root: Path, rel: str, corpus: _Corpus) -> None:
         if not name.endswith(".md"):
             continue
         entry = f"{rel}/{name}"
-        # Anything that is not a regular file is never opened: a folder, a dangling link, a FIFO,
+        # Anything that is not a regular file is never opened: a folder, a dangling link, a named pipe (FIFO),
         # or an entry the folder does not let us stat.
         if _is_file(folder / name):
             _classify_into(folder / name, entry, corpus)
@@ -229,6 +229,16 @@ def _below_graders(path: str, eval_dirs: tuple[str, ...]) -> bool:
         if path.startswith(prefix):
             parts = path[len(prefix):].split("/")
             return len(parts) > 3 and parts[1] == "graders"
+    return False
+
+
+def _direct_non_md(path: str, eval_dirs: tuple[str, ...]) -> bool:
+    """Return True when path names a file directly in a <case>/graders folder that does not end in .md."""
+    for eval_dir in eval_dirs:
+        prefix = f"{eval_dir}/"
+        if path.startswith(prefix):
+            parts = path[len(prefix):].split("/")
+            return len(parts) == 3 and parts[1] == "graders" and not parts[2].endswith(".md")
     return False
 
 
@@ -335,6 +345,8 @@ def _collect_rows(
                 findings.append(_finding("bad-row", f"{where}: path crosses a symlink"))
             elif _below_graders(parsed.path, eval_dirs):
                 findings.append(_finding("bad-row", f"{where}: path is below a graders folder"))
+            elif _direct_non_md(parsed.path, eval_dirs):
+                findings.append(_finding("bad-row", f"{where}: path is not a .md file directly in a graders folder"))
             elif parsed.path in seen:
                 findings.append(_finding("duplicate", f"{parsed.path} at {seen[parsed.path]} and {where}"))
             else:

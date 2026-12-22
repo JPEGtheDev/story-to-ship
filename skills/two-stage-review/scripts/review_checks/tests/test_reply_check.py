@@ -119,6 +119,11 @@ class VerdictBlockTest(ReplyCheckTest):
         lines = self.check("stage2", text, ["a.md"], rc=1)
         self.assert_has(lines, "INCOMPLETE: ")
 
+    def test_block_naming_two_files_reports_that_line(self):
+        text = S2_OK.replace("FILE: a.md", "FILE: `a.md`, `b.md`")
+        lines = self.check("stage2", text, ["a.md", "b.md"], rc=1)
+        self.assertIn("INCOMPLETE: FILE line 1 names more than one file: `a.md`, `b.md`", lines)
+
     def test_backquoted_and_dot_slash_path_matches(self):
         text = S2_OK.replace("FILE: a.md", "FILE: `./a.md`")
         lines = self.check("stage2", text, ["a.md"], rc=0)
@@ -217,6 +222,39 @@ class MarkTest(ReplyCheckTest):
                 "   Formulation: not checked -- reference not found\n")
         self.assert_clean(self.check("stage1", text, rc=0))
 
+    def test_stage1_formulation_line_is_not_part_of_partial_finding(self):
+        text = ("VERDICT: GAPS\n1. Requirement A\n   Finding: PARTIAL, no test exists\n"
+                "   Formulation: not checked -- reference not found\n")
+        lines = self.check("stage1", text, rc=1)
+        self.assertIn("UNMARKED: Finding: PARTIAL, no test exists", lines)
+
+    def test_stage1_column0_label_line_stays_in_entry(self):
+        text = ("VERDICT: GAPS\n1. Requirement A\n   Finding: PARTIAL, no test exists\n"
+                "Evidence (inferred): the code path reads the label only\n")
+        self.assert_clean(self.check("stage1", text, rc=0))
+
+    def test_stage1_entry_ends_at_next_requirement(self):
+        text = ("VERDICT: GAPS\n1. Requirement A\n   Finding: PARTIAL, no test exists\n"
+                "2. Requirement B\n   Finding: FULL\n   Evidence: checked by running `python3 -m unittest`\n")
+        lines = self.check("stage1", text, rc=1)
+        self.assertIn("UNMARKED: Finding: PARTIAL, no test exists", lines)
+
+    def test_stage1_missing_verdict_line_is_incomplete(self):
+        lines = self.check("stage1", without_label(S1_OK, "VERDICT:"), rc=1)
+        self.assertIn('INCOMPLETE: no "VERDICT:" line', lines)
+
+    def test_findings_continue_past_label_like_lines(self):
+        text = S2_OK.replace("FINDINGS: none", "FINDINGS: 1. Bug A (inferred)\nExpected output: 0\n2. Bug B")
+        lines = self.check("stage2", text, ["a.md"], rc=1)
+        self.assertEqual([ln for ln in lines if ln.startswith("UNMARKED: ")], ["UNMARKED: Bug B"])
+
+    def test_none_followed_by_dash_means_none(self):
+        findings = S2_OK.replace("FINDINGS: none", "FINDINGS: NONE -- all fixed.")
+        nits = S2_OK + "\nNits: NONE - all fixed.\n"
+        for text in [findings, nits]:
+            with self.subTest(text=text):
+                self.assert_clean(self.check("stage2", text, ["a.md"], rc=0))
+
     def test_inferred_and_shown_by_reading_marks_pass(self):
         for mark in ["inferred", "shown by reading"]:
             with self.subTest(mark=mark):
@@ -283,7 +321,15 @@ class MarkTest(ReplyCheckTest):
     def test_critical_label_mark_applies_to_items(self):
         text = S2_OK.replace("VERDICT: APPROVE", "VERDICT: REQUEST CHANGES") + (
             "\nCritical issues, both `checked`:\n1. Crash on empty input\n2. Leak on error\n")
-        self.assert_clean(self.check("stage2", text, ["a.md"], rc=0))
+        lines = self.check("stage2", text, ["a.md"], rc=1)
+        self.assertEqual([ln for ln in lines if ln.startswith("NO-COMMAND: ")],
+                         ["NO-COMMAND: Crash on empty input", "NO-COMMAND: Leak on error"])
+
+    def test_label_checked_item_prints_rerun_for_its_own_span(self):
+        text = S2_OK.replace("VERDICT: APPROVE", "VERDICT: REQUEST CHANGES") + (
+            "\nCritical issues, both `checked`:\n1. Crash on empty input (`python3 -m unittest discover`)\n")
+        lines = self.check("stage2", text, ["a.md"], rc=0)
+        self.assertIn("RERUN: python3 -m unittest discover", lines)
 
     def test_critical_items_without_mark_are_unmarked(self):
         text = S2_OK + "\nCritical issues:\n- Crash on empty input\n"
@@ -335,6 +381,15 @@ class UsageAndPathTest(ReplyCheckTest):
                 proc = subprocess.run(args, capture_output=True, cwd=self.dir, timeout=60)
                 self.assertEqual(proc.returncode, 2, proc.stdout)
                 self.assertTrue(proc.stderr.strip(), "usage error needs a stderr message")
+
+    def test_file_option_rejected_for_stage1(self):
+        code, _, err = self.run_check("stage1", self.write(S1_OK), ["a.md"])
+        self.assertEqual(code, 2, err)
+        self.assertIn("--file is only valid with --kind stage2", err)
+
+    def test_single_file_with_and_in_name_is_not_flagged(self):
+        text = S2_OK.replace("FILE: a.md", "FILE: drag and drop.md")
+        self.assert_clean(self.check("stage2", text, ["drag and drop.md"], rc=0))
 
     def test_symlinked_reply_file_is_read(self):
         real = self.write(IMPL_OK, "real.md")

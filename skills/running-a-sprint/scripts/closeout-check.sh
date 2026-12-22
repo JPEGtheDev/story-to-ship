@@ -14,8 +14,9 @@
 # not on origin is not a failure; nothing else changes in the repositories.
 # The patch check also passes a branch diff that differs from the squash diff only in the two start numbers of
 # its hunk headers, when git merge-tree --write-tree of the squash parent and the branch tip gives the squash tree;
-# then a NOTE patch line is printed directly before the OK patch line. Git older than 2.38 fails that path with a
-# FAIL patch line that names git 2.38 or later; a merge conflict or another tree keeps the plain FAIL patch line.
+# then a NOTE patch line is printed directly before the OK patch line. A merge-tree exit status other than 0 or 1
+# (git older than 2.38 exits 128 there) fails that path with a FAIL patch line that names the status and git 2.38
+# or later; a merge conflict or another tree keeps the plain FAIL patch line.
 ROOT=""
 PR=""
 BRANCH=""
@@ -236,7 +237,8 @@ patch_matches() {
 
 # merge_gives_squash <tip sha>: 0 when git merge-tree --write-tree of the squash parent S^ and the tip exits 0 and
 # its first stdout line, the tree id, equals the tree of the squash commit. Any other exit status (1 for a
-# conflict, 129 for a git without --write-tree, anything else) is 1. The exit status of merge-tree is left in MT_RC.
+# conflict, any status other than 0 or 1 for a git without --write-tree or another merge-tree error) is 1. The
+# exit status of merge-tree is left in MT_RC.
 # The objects go to a directory under TMP, and the repository object directory is an alternate, so nothing is
 # written into the repository.
 merge_gives_squash() {
@@ -280,8 +282,8 @@ check_patch() {
     if merge_gives_squash "$_tip_sha"; then
       printf 'NOTE patch: the patches differed only in hunk-header line numbers; merging the branch tip onto the squash parent gave the squash tree\n'
       emit "OK patch: squash equals branch diff"
-    elif [ "$MT_RC" = 129 ]; then
-      emit "FAIL patch: squash differs from branch diff; git 2.38 or later is required for merge-tree --write-tree"
+    elif [ -n "$MT_RC" ] && [ "$MT_RC" != 0 ] && [ "$MT_RC" != 1 ]; then
+      emit "FAIL patch: squash differs from branch diff; git merge-tree --write-tree failed with status $MT_RC; it needs git 2.38 or later"
     else
       emit "FAIL patch: squash differs from branch diff"
     fi

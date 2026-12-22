@@ -1,6 +1,6 @@
-"""Tests for tools/plan_report/plan_report.py, derived from the wanted-behavior spec.
+"""Tests for tools/plan_report/plan_report.py.
 
-Every expectation comes from the spec, never from the script's code.
+Each expectation states the wanted behavior of the checks, never the script's current code.
 """
 
 import contextlib
@@ -766,6 +766,230 @@ class MainTests(TempCase):
         status, out, _ = run_cli(path, env=env)
         self.assertEqual(status, 0)
         self.assertEqual(len([l for l in out.splitlines() if l.startswith("line 1: placeholder: ")]), 1)
+
+
+class TddSubsequenceTests(unittest.TestCase):
+    def test_extra_refactor_before_commit_is_silent(self):
+        steps = STEPS[:5] + ["- REFACTOR: second pass"] + STEPS[5:]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        self.assertEqual(rep(body), [])
+
+    def test_extra_red_line_is_silent(self):
+        steps = STEPS[:1] + ["- RED: second test"] + STEPS[1:]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        self.assertEqual(rep(body), [])
+
+    def test_extra_green_line_is_silent(self):
+        steps = STEPS[:3] + ["- GREEN: second fix"] + STEPS[3:]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        self.assertEqual(rep(body), [])
+
+    def test_every_step_repeated_is_silent(self):
+        steps = [s for s in STEPS for _ in (0, 1)]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        self.assertEqual(rep(body), [])
+
+    def test_missing_commit_after_extra_refactor_is_still_named(self):
+        steps = STEPS[:5] + ["- REFACTOR: second pass"]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        found = [f for f in findings(body) if f.rule == "tdd-order"]
+        self.assertEqual([f.line for f in found], [1])
+        self.assertTrue(any("COMMIT" in f.message for f in found))
+
+    def test_bold_step_label_with_colon_counts_as_step(self):
+        names = ["RED", "RED", "GREEN", "GREEN", "REFACTOR", "COMMIT"]
+        steps = ["**Step %d**: %s" % (i, name) for i, name in enumerate(names, 1)]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        self.assertEqual(rep(body), [])
+
+
+class FilesNoteTests(unittest.TestCase):
+    def test_indented_note_does_not_end_files_list(self):
+        body = T(
+            "Todo 1: Parse the header",
+            "Files:",
+            "  - Modify: a.py",
+            "    (the parser)",
+            "  - Test: tests/test_a.py",
+            *STEPS,
+        )
+        self.assertEqual(rep(body), [])
+
+    def test_note_does_not_hide_later_test_item(self):
+        plain = T("Todo 1: Parse the header", "Files:", "  - Modify: a.py", "  - Test: tests/test_a.py")
+        noted = T(
+            "Todo 1: Parse the header",
+            "Files:",
+            "  - Modify: a.py",
+            "    (the parser)",
+            "  - Test: tests/test_a.py",
+        )
+        self.assertTrue(rep(plain))
+        self.assertEqual(rep(noted), rep(plain))
+
+    def test_bold_test_label_counts_as_test_item(self):
+        body = T("Todo 1: Parse the header", "Files:", "- **Test:** tests/test_a.py", *STEPS)
+        self.assertEqual(rep(body), [])
+
+
+class DoubleBacktickTests(unittest.TestCase):
+    def test_double_backtick_span_hides_placeholder(self):
+        self.assertEqual(rep(T("Grep for ``add appropriate error handling`` lines.")), [])
+
+    def test_double_backtick_span_hides_defer(self):
+        self.assertEqual(rep(T("Example: ``DEFER -- revisit later``.")), [])
+
+    def test_double_backtick_span_hides_unclear_phrase(self):
+        self.assertEqual(rep(T("[UNCLEAR: x]", "Please do ``requirements are clear`` early.")), [])
+
+    def test_placeholder_outside_double_backticks_is_reported(self):
+        self.assertEqual(rep(T("Add appropriate error handling ``now``")), [(1, "placeholder")])
+
+    def test_defer_code_span_counts_as_one_word(self):
+        self.assertEqual(rep(T("DEFER -- revisit later, after `RetryPolicy`")), [])
+
+
+class FenceCloseTests(unittest.TestCase):
+    def test_closing_fence_followed_by_tab_ends_the_fence(self):
+        body = T("```", "code", "```\t", "Add appropriate error handling.")
+        self.assertEqual(rep(body), [(4, "placeholder")])
+
+    def test_closing_fence_followed_by_spaces_ends_the_fence(self):
+        body = T("```", "code", "```   ", "Add appropriate error handling.")
+        self.assertEqual(rep(body), [(4, "placeholder")])
+
+
+class NestedSectionItemTests(unittest.TestCase):
+    def test_sub_bullets_under_three_items_are_not_extra_items(self):
+        text = T(
+            "3. **Failure modes:**",
+            "   - Crash",
+            "     - Signal: a",
+            "     - Response: b",
+            "   - Hang",
+            "     - Signal: a",
+            "     - Response: b",
+            "   - Loss",
+            "     - Signal: a",
+            "     - Response: b",
+        )
+        self.assertEqual(raw(text), [])
+
+    def test_sub_bullets_do_not_make_two_items_three(self):
+        text = T(
+            "## Failure modes",
+            "- Crash",
+            "  - Signal: a",
+            "  - Response: b",
+            "- Hang",
+            "  - Signal: a",
+            "  - Response: b",
+        )
+        self.assertEqual(raw(text), [(1, "failure-modes")])
+
+    def test_column_zero_items_count_by_top_level_only(self):
+        text = T(
+            "## Failure modes",
+            "- Crash",
+            "  - Signal: a. Response: b.",
+            "- Hang",
+            "  - Signal: c",
+            "  - Response: d",
+            "- Loss",
+            "  - Signal: e",
+            "  - Response: f",
+        )
+        self.assertEqual(raw(text), [])
+
+
+class TableShapeTests(unittest.TestCase):
+    def test_bold_header_cells_name_signal_and_response(self):
+        text = T(
+            "## Failure modes",
+            "| Mode | **Signal** | **Response** |",
+            "|---|---|---|",
+            "| a | x | y |",
+            "| b | x | y |",
+            "| c | x | y |",
+        )
+        self.assertEqual(raw(text), [])
+
+    def test_table_without_leading_pipes_is_silent_when_complete(self):
+        text = T(
+            "## Failure modes",
+            "Mode | Signal | Response",
+            "---|---|---",
+            "a | x | y",
+            "b | x | y",
+            "c | x | y",
+        )
+        self.assertEqual(raw(text), [])
+
+    def test_table_without_leading_pipes_reports_blank_response(self):
+        text = T(
+            "## Failure modes",
+            "Mode | Signal | Response",
+            "---|---|---",
+            "a | x | y",
+            "b | x | y",
+            "c | x |   |",
+        )
+        self.assertEqual(raw(text), [(6, "failure-modes")])
+
+    def test_escaped_pipe_is_cell_text_and_blank_response_is_reported(self):
+        text = T(
+            "## Failure modes",
+            "| Mode | Signal | Response |",
+            "|---|---|---|",
+            "| a\\|b | x |   |",
+            "| b | x | y |",
+            "| c | x | y |",
+        )
+        self.assertEqual(raw(text), [(4, "failure-modes")])
+
+    def test_escaped_pipe_row_with_response_is_silent(self):
+        text = T(
+            "## Failure modes",
+            "| Mode | Signal | Response |",
+            "|---|---|---|",
+            "| a\\|b | x | y |",
+            "| b | x | y |",
+            "| c | x | y |",
+        )
+        self.assertEqual(raw(text), [])
+
+
+class UnclearSentenceTests(unittest.TestCase):
+    def test_period_inside_file_name_does_not_end_sentence(self):
+        body = T("[UNCLEAR: x]", "Do not start until plan.md says the requirements are clear.")
+        self.assertEqual(rep(body), [])
+
+    def test_period_inside_version_does_not_end_sentence(self):
+        self.assertEqual(rep(T("[UNCLEAR: x]", "Wait until v2.1 requirements are clear.")), [])
+
+    def test_eg_does_not_end_sentence(self):
+        self.assertEqual(rep(T("[UNCLEAR: x]", "Do not proceed, e.g. by saying requirements are clear.")), [])
+
+    def test_ie_does_not_end_sentence(self):
+        self.assertEqual(rep(T("[UNCLEAR: x]", "Do not proceed, i.e. when requirements are clear.")), [])
+
+    def test_bare_clear_claim_after_version_is_reported(self):
+        body = T("[UNCLEAR: x]", "Plan v2.1 is done. Requirements are clear.")
+        self.assertEqual(rep(body), [(2, "unclear")])
+
+    def test_exclamation_ends_sentence(self):
+        body = T("[UNCLEAR: x]", "Stop! Requirements are clear.")
+        self.assertEqual(rep(body), [(2, "unclear")])
+
+    def test_question_mark_ends_sentence(self):
+        body = T("[UNCLEAR: x]", "Stop? Requirements are clear.")
+        self.assertEqual(rep(body), [(2, "unclear")])
+
+    def test_phrase_in_curly_double_quotes_is_silent(self):
+        self.assertEqual(rep(T("[UNCLEAR: x]", "The log says \u201crequirements are clear\u201d.")), [])
+
+    def test_phrase_in_straight_double_quotes_is_silent(self):
+        self.assertEqual(rep(T("[UNCLEAR: x]", 'The log says "requirements are clear".')), [])
 
 
 if __name__ == "__main__":

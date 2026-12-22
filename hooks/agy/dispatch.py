@@ -714,6 +714,8 @@ def _append_telemetry_line(log_path: str, line: bytes) -> None:
         0o666,
     )
     try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return
         os.write(fd, line)
     finally:
         os.close(fd)

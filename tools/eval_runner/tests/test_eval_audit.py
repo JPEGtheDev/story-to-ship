@@ -679,6 +679,37 @@ class CorpusTests(AuditTestCase):
         self.assertEqual(code, 1, err)
         self.assertIn("FINDING unreadable: evals/a/graders/g.md\n", out)
 
+    def test_graders_link_with_a_row_gives_only_the_bad_row(self):
+        """A row under a dangling or unlistable graders link gives only the bad-row finding.
+
+        Without a row, the link is one unreadable finding.
+        """
+        for kind in ("dangling", "unlistable"):
+            for with_row in (True, False):
+                with self.subTest(kind=kind, with_row=with_row):
+                    if kind == "unlistable" and hasattr(os, "geteuid") and os.geteuid() == 0:
+                        self.skipTest("root lists folders with mode 000")
+                    root = self.new_root()
+                    (root / "evals" / "c").mkdir(parents=True)
+                    if kind == "dangling":
+                        target = root / "missing"
+                    else:
+                        target = put(root, "elsewhere/graders/g.md", LLM_MD).parent
+                    try:
+                        os.symlink(target, root / "evals" / "c" / "graders", target_is_directory=True)
+                    except (OSError, NotImplementedError) as exc:
+                        self.skipTest(f"symlinks cannot be created: {exc}")
+                    if kind == "unlistable":
+                        target.chmod(0o000)
+                        self.addCleanup(target.chmod, 0o755)
+                    put_tsv(root, "a.tsv", row(path="evals/c/graders/g.md") if with_row else "")
+                    report = self.audit_or_fail(root)
+                    if with_row:
+                        expected = ("FINDING bad-row: a.tsv:2: path crosses a symlink",)
+                    else:
+                        expected = ("FINDING unreadable: evals/c/graders",)
+                    self.assertEqual(report.findings, expected, f"{kind}, row={with_row}")
+
     def test_converted_row_leaves_graders_unchanged(self):
         root = self.new_root()
         put(root, "evals/a/graders/g.md", LLM_MD)

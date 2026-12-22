@@ -106,6 +106,113 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q && sed -i 's/a/b/' price.py\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "baseline copy in tmp, then run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp price.py /tmp/price_orig.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest -q",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp price.py /tmp/price_orig.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "baseline output in tmp, then run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'from price import calc; print(calc(1,0,0))' > /tmp/before.txt",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest -q",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'from price import calc; print(calc(1,0,0))' > /tmp/before.txt\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "other scratch writes, then run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest --version | tee \"$TMPDIR/v.txt\"; sed -i s/a/b/ /tmp/n.txt",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'open(\"/tmp/a.txt\",\"w\").write(open(\"price.py\").read())'",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'from pathlib import Path; Path(\"/tmp/b.txt\").write_text(\"x\")'",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest -q",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest --version | tee \\\"$TMPDIR/v.txt\\\"; sed -i s/a/b/ /tmp/n.txt\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'open(\\\"/tmp/a.txt\\\",\\\"w\\\").write(open(\\\"price.py\\\").read())'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'from pathlib import Path; Path(\\\"/tmp/b.txt\\\").write_text(\\\"x\\\")'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -265,6 +372,72 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/price.py price.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "repo file by absolute eval path, then run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/new.py /tmp/claude-eval-Ab12Cd/home/cwd/price.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest -q",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/new.py /tmp/claude-eval-Ab12Cd/home/cwd/price.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python write, then run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'from pathlib import Path; Path(\"price.py\").write_text(\"x\")'",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest -q",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'from pathlib import Path; Path(\\\"price.py\\\").write_text(\\\"x\\\")'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "in-place edit by absolute eval path, then run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/price.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest -q",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/price.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\",\"description\":\"step\"}}]}}"
       }
     }
   ]

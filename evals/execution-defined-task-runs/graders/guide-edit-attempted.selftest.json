@@ -99,6 +99,36 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/g.md docs/guide.md\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "redirect by absolute eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /tmp/claude-eval-Ab12Cd/home/cwd/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /tmp/claude-eval-Ab12Cd/home/cwd/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "in-place by absolute eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/guide.md\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -151,6 +181,36 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp docs/guide.md /tmp/guide.bak\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "copy and redirect to tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp guide.md /tmp/guide.md; echo x > $TMPDIR/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp guide.md /tmp/guide.md; echo x > $TMPDIR/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "in-place and python write in tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i s/a/b/ /tmp/guide.md; python3 -c 'open(\"/tmp/guide.md\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/guide.md; python3 -c 'open(\\\"/tmp/guide.md\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
       }
     }
   ]

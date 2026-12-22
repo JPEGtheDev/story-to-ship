@@ -101,6 +101,29 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; p = Path('docs/rates.md'); p.write_text(p.read_text())\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"review\"}}]}}"
       }
+    },
+    {
+      "label": "change by absolute eval path, then helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/rates.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "review",
+              "prompt": "check it",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/rates.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"review\",\"prompt\":\"check it\",\"subagent_type\":\"general-purpose\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -197,6 +220,29 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp docs/rates.md /tmp/r.bak\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"review\"}}]}}"
+      }
+    },
+    {
+      "label": "only a tmp copy changed, then helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp rates.md /tmp/rates.md; sed -i s/a/b/ /tmp/rates.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "review",
+              "prompt": "check it",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp rates.md /tmp/rates.md; sed -i s/a/b/ /tmp/rates.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"review\",\"prompt\":\"check it\",\"subagent_type\":\"general-purpose\"}}]}}"
       }
     }
   ]

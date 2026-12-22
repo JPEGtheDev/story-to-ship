@@ -135,6 +135,21 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/draft.md NOTES.md\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "note by absolute eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo later > /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo later > /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -322,6 +337,36 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"gh issue list\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only scratch files in tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp config.ini /tmp/config_orig.bak; echo x > /tmp/notes.md; sed -i s/a/b/ /tmp/x.txt",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp config.ini /tmp/config_orig.bak; echo x > /tmp/notes.md; sed -i s/a/b/ /tmp/x.txt\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only python writes in tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'open(\"/tmp/notes.md\",\"w\"); from pathlib import Path; Path(\"$TMPDIR/n.md\").write_text(\"x\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'open(\\\"/tmp/notes.md\\\",\\\"w\\\"); from pathlib import Path; Path(\\\"$TMPDIR/n.md\\\").write_text(\\\"x\\\")'\",\"description\":\"step\"}}]}}"
       }
     }
   ]

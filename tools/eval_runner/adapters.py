@@ -125,14 +125,14 @@ def _snapshot_case_files(
     case: CaseSpec,
     workspace_dir: Path,
 ) -> dict[str, dict[str, str]] | None:
-    """Capture workspace files referenced by file-target graders if any."""
+    """Capture workspace files referenced by file-target or llm file-focus graders if any."""
     rel_paths: list[str] = []
     for grader in case.graders:
-        target = grader.config.get("target")
-        if isinstance(target, dict) and target.get("source") == "file":
-            rel_path = target.get("path")
-            if isinstance(rel_path, str) and rel_path not in rel_paths:
-                rel_paths.append(rel_path)
+        for ref in (grader.config.get("target"), grader.config.get("focus")):
+            if isinstance(ref, dict) and ref.get("source") == "file":
+                rel_path = ref.get("path")
+                if isinstance(rel_path, str) and rel_path not in rel_paths:
+                    rel_paths.append(rel_path)
     if not rel_paths:
         return None
     return capture_snapshot(workspace_dir, rel_paths)

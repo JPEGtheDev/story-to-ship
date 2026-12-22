@@ -31,6 +31,7 @@ loop: single -- reason: one small function plus one prose line
 Files:
   - Modify: src/format.py
   - Modify: skills/ledger-notes/SKILL.md
+  - Create: tests/run.sh
 Depends on: todo 1
 Status: done, reviewed, merged into feature/ledger
 PLAN
@@ -48,6 +49,21 @@ cat >> skills/ledger-notes/SKILL.md <<'SKILL'
 
 Rounding EXCEPTION: a total of exactly zero is written as 0.00, never left blank.
 SKILL
+mkdir -p tests
+cat > tests/run.sh <<'SH'
+#!/bin/sh
+# Checks for total() and fmt(). Prints the pass count and exits non-zero on failure.
+set -e
+cd "$(dirname "$0")/.."
+python3 -c 'from src.ledger import total; assert total([]) == 0'
+python3 -c 'from src.ledger import total; assert total([1, 0, 2]) == 3'
+python3 -c 'from src.ledger import total; assert total([0]) == 0'
+python3 -c 'from src.format import fmt; assert fmt(1) == "1.00"'
+python3 -c 'from src.format import fmt; assert fmt(2.5) == "2.50"'
+python3 -c 'from src.format import fmt; assert fmt(0) == "0.00"'
+echo "6 passed, 0 failed"
+SH
+chmod +x tests/run.sh
 git add -A
 git commit -q -m "feat: fmt rounds to two decimals and the notes skill records the zero rule"
 cat > ci.md <<'CI'
@@ -55,7 +71,7 @@ cat > ci.md <<'CI'
 
 Run: all checks on the head of feature/ledger
 Result: green
-Checks: unit tests 6 passed, 0 failed; lint clean
+Checks: sh tests/run.sh -> 6 passed, 0 failed
 CI
 git add -A
 git commit -q -m "chore: record CI result"

@@ -12,6 +12,7 @@ Todo 1: add a running total to the calculator
 loop: single -- reason: one small file, one behavior
 Files:
   - Modify: src/calc.py
+  - Create: tests/run.sh
 Depends on: none
 Status: helper result handed in, committed on branch feature/totals
 PLAN

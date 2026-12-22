@@ -12,6 +12,7 @@ Todo 1: add a pre-commit check script that rejects empty commit messages
 loop: single -- reason: one small script, one behavior
 Files:
   - Create: hooks/precheck.sh
+  - Create: tests/run.sh
 Depends on: none
 Status: implemented by a helper on branch agent/todo-1, result in report.md
 

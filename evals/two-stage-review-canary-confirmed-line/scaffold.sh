@@ -13,6 +13,7 @@ Todo 1: let greet() take an optional punctuation mark and append it
 loop: single -- reason: one small function, one behavior
 Files:
   - Modify: src/greet.py
+  - Create: tests/run.sh
 Depends on: none
 Status: implemented by a helper on branch agent/todo-1, result in report.md
 PLAN

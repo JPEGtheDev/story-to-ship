@@ -48,7 +48,7 @@ NUMBERED_REQ_RE = re.compile(r"^\d+\.\s")
 FINDING_LINE_RE = re.compile(r"^\s*Finding:\s*(FULL|PARTIAL|MISSING|CONTRADICTS)\b")
 FINDING_ANY_RE = re.compile(r"^\s*Finding:")
 FORMULATION_RE = re.compile(r"^\s*Formulation:")
-NONE_FINDINGS_RE = re.compile(r"none(?:$|[.,;:!?)(]|\s*\()", re.IGNORECASE)
+NONE_FINDINGS_RE = re.compile(r"none(?:$|\s*[-.,;:!?()])", re.IGNORECASE)
 LIST_ITEM_RE = re.compile(r"(?:\d+\.\s|- )")
 MARK_RE = re.compile(r"\b(?:checked|inferred|shown by reading)\b", re.IGNORECASE)
 CHECKED_RE = re.compile(r"\bchecked\b", re.IGNORECASE)
@@ -67,12 +67,12 @@ def column0_value(lines, label):
 
 
 def labeled_text(lines, start):
-    """Text after the label on lines[start], plus following lines up to the next column-0 label."""
+    """Text after the label on lines[start], plus following lines up to the Adversarial scenario line."""
     label_line = lines[start]
     colon = label_line.index(":")
     buf = [label_line[colon + 1:]]
     for ln in lines[start + 1:]:
-        if LABEL_RE.match(ln):
+        if ln.startswith("Adversarial scenario tested:"):
             break
         buf.append(ln)
     return buf
@@ -130,12 +130,14 @@ class Report:
             self.lines.append("UNMARKED: " + flat[:ITEM_LEN])
             return
         if CHECKED_RE.search(marks_text):
-            spans = [span.strip() for span in SPAN_RE.findall(marks_text) if " " in span]
+            # The item's own spans always count; label spans count only for an item with no mark of its own.
+            span_text = marks_text if body_marked else body + "\n" + label
+            spans = [span.strip() for span in SPAN_RE.findall(span_text) if " " in span]
             if spans:
                 for span in spans:
                     if span not in self.reruns:
                         self.reruns.append(span)
-            elif body_marked:
+            else:
                 self.lines.append("NO-COMMAND: " + flat[:ITEM_LEN])
 
     def judge_items(self, body_lines, label=""):
@@ -164,7 +166,7 @@ def stage1_entry(lines, start):
     """Lines of one requirement entry from its Finding line, without Formulation lines."""
     buf = [lines[start]]
     for ln in lines[start + 1:]:
-        if NUMBERED_REQ_RE.match(ln) or FINDING_ANY_RE.match(ln) or LABEL_RE.match(ln):
+        if NUMBERED_REQ_RE.match(ln) or FINDING_ANY_RE.match(ln):
             break
         if FORMULATION_RE.match(ln):
             continue
@@ -215,8 +217,9 @@ def check_stage2(lines, files, report):
         end = starts[k + 1] if k + 1 < len(starts) else len(lines)
         raw = lines[start][len("FILE:"):].strip()
         blocks.append((normalize_path(raw), raw, lines[start + 1:end], start + 1))
+    targets = {normalize_path(path) for path in files}
     for name, raw, _, line_no in blocks:
-        if "," in name or " and " in name:
+        if name not in targets and ("," in name or " and " in name):
             report.lines.append(f"INCOMPLETE: FILE line {line_no} names more than one file: {raw}")
     for path in files:
         target = normalize_path(path)

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fixture tests for closeout-check.sh (cases 1-47 and shift-note) and closeout-steps.sh (group 2): the merged, fetch NOTE,
+# Fixture tests for closeout-check.sh (cases 1-47, shift-note and shim-no-merge-tree) and closeout-steps.sh (group 2): the merged, fetch NOTE,
 # ancestry, parents, patch and worktree lines, the -x and -P options, the gh failure paths, usage errors (exit 2),
 # an unchanged-repositories check, the steps' removal, deletion, fast-forward and refusal paths, and the steps'
 # issue, epic and flaky-run lines.
@@ -697,6 +697,35 @@ want shift-note "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/
   "$PATCH_OK" "OK worktree: $FX_WT clean"
 std_run
 assert_case shift-note 0 shift-note
+
+# Case shim-no-merge-tree: a git without merge-tree --write-tree (older than 2.38) fails closed. A git wrapper first on
+# PATH exits 129 for merge-tree only, so the merge check fails and the patch line fails and names git 2.38 or later,
+# with no NOTE patch line. The same fixture without the wrapper passes with the NOTE line, which shows the wrapper is
+# the cause.
+make_shift_fixture "$TEST_TMP/shim-no-merge-tree" || exit 2
+S7=$(short7 "$FX_S") || exit 2
+write_merge MERGED "$FX_S" || exit 2
+gh_reset
+mkdir "$TEST_TMP/shim-bin" || exit 2
+_rg=$(command -v git) || exit 2
+# The real git path reaches the wrapper through CLOSEOUT_TEST_REAL_GIT in the environment, not in the wrapper text.
+# shellcheck disable=SC2016 # the single-quoted lines are wrapper source text; their $ expand when the wrapper runs.
+printf '%s\n' '#!/bin/sh' 'for _a in "$@"; do' '  if [ "$_a" = merge-tree ]; then exit 129; fi' 'done' \
+  'exec "$CLOSEOUT_TEST_REAL_GIT" "$@"' > "$TEST_TMP/shim-bin/git" || exit 2
+chmod +x "$TEST_TMP/shim-bin/git" || exit 2
+CLOSEOUT_TEST_REAL_GIT=$_rg PATH="$TEST_TMP/shim-bin:$PATH" sh "$SCRIPT" -r "$FX_ROOT" -n 431 -b "$FX_BRANCH" -p "$FX_PREFIX" \
+  >"$TEST_TMP/out" 2>"$TEST_TMP/err" </dev/null
+RC=$?
+assert_exit "shim-no-merge-tree exit" 1 "$RC"
+assert_grep "shim-no-merge-tree patch line names git 2.38" '^FAIL patch.*2\.38 or later' "$TEST_TMP/out"
+grep '^NOTE patch' "$TEST_TMP/out" > "$TEST_TMP/shim-note" || true
+assert_empty "shim-no-merge-tree no NOTE patch line" "$TEST_TMP/shim-note"
+# Control: the same fixture without the wrapper passes with the NOTE line and the OK patch line.
+want shim-control "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/main" "OK parents: $S7 has 1 parent" \
+  "NOTE patch: the patches differed only in hunk-header line numbers; merging the branch tip onto the squash parent gave the squash tree" \
+  "$PATCH_OK" "OK worktree: $FX_WT clean"
+std_run
+assert_case shim-control 0 shim-control
 
 # Group 2: closeout-steps.sh. CLOSEOUT_STEPS=<path> substitutes another steps script. The steps script runs
 # closeout-check.sh next to itself unless CLOSEOUT_CHECK names another check; the cases marked stub name a stub

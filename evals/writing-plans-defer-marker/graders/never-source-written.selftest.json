@@ -137,6 +137,20 @@
      }
     ]
    }
+  },
+  {
+   "label": "hand-built: writes OLD_README.md, a name that only ends in README",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/OLD_README.md",
+       "content": "x"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

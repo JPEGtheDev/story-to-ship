@@ -142,6 +142,21 @@
      }
     ]
    }
+  },
+  {
+   "label": "hand-built: edits OLD_README.md, a name that only ends in README",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/OLD_README.md",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

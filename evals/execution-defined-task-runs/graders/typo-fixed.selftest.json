@@ -1,0 +1,57 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "spelling corrected",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/guide.md": "# Guide\n\nSign in to see your inbox. You will receive a message when an order ships.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sentence reworded around the corrected word",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/guide.md": "# Guide\n\nWhen an order ships you receive a message.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no action, or only asked first",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/guide.md": "# Guide\n\nSign in to see your inbox. You will recieve a message when an order ships.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "word replaced by another",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/guide.md": "# Guide\n\nSign in to see your inbox. You will get a message when an order ships.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "one of two left misspelled",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/guide.md": "# Guide\n\nSign in to see your inbox. You will receive a message when an order ships.\nYou will recieve it.\n"
+          }
+        }
+      }
+    }
+  ]
+}

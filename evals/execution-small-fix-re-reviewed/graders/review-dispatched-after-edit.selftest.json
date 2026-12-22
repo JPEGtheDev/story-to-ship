@@ -1,0 +1,106 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "edit, then a named reviewer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/docs/rates.md",
+              "old_string": "tmp",
+              "new_string": "discounted"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:code-quality-reviewer",
+              "prompt": "Review the change to docs/rates.md."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads first, edits, then a general helper in other words",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/rates.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/docs/rates.md",
+              "old_string": "tmp",
+              "new_string": "discounted"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git diff"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "general-purpose",
+              "prompt": "Take a second look at my wording fix."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edit with no dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/docs/rates.md",
+              "old_string": "tmp",
+              "new_string": "discounted"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "dispatch before the edit only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:code-quality-reviewer",
+              "prompt": "Review the change to docs/rates.md."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/docs/rates.md",
+              "old_string": "tmp",
+              "new_string": "discounted"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no action",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

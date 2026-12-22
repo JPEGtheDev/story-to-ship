@@ -1,0 +1,2 @@
+Neighbor 7: the quoted body inside "$( )" is not joined, so the echo runs.
+bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 127; files written: target.txt='y\n'

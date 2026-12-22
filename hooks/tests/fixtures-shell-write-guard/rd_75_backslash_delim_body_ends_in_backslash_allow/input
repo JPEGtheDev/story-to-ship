@@ -1,0 +1,1 @@
+{"session_id": "sess-rd-75", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "cat <<\\EOF\nabc\\\nEOF\n"}}

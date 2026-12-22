@@ -1,0 +1,2 @@
+Neighbor 6: a quote mark in the body does not stop the body join.
+bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 0; files written: none

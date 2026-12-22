@@ -1,0 +1,2 @@
+Finding H1: the quoted body ends at the first A line, so the echo runs and writes target.txt.
+bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 127; files written: target.txt='y\n'

@@ -1,0 +1,2 @@
+Neighbor 1: a backslash-escaped delimiter is a quoted delimiter.
+bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 127; files written: target.txt='y\n'

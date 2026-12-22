@@ -154,6 +154,12 @@ REDIRECT_OPS = [
     ">", "<&", "<",
 ]
 
+# Redirect operators whose target word is a write destination, checked on
+# every segment. '>>' and '&>>' are write destinations only on the main
+# thread, where an append counts as a write.
+WRITE_REDIRECT_OPS = {">", ">|", ">&", "<>", "&>"}
+MAIN_THREAD_APPEND_OPS = {">>", "&>>"}
+
 # Operators that consume their following word as the redirect target (the
 # word is removed from the command words). Heredocs (<<, <<-) and the
 # fused fd forms (>&N, >&-, <&N, <&-) consume nothing. A '>&' target is
@@ -1116,18 +1122,13 @@ def check_nested_shells(tokens, base, top_cwd):
         i += 1
 
 
-def process_segment(segment, base, top_cwd, single_segment):
-    raw = segment.tokens
-
-    # --- redirect candidates, checked on the raw tokens before any
-    # command-word branch can return (checked on every segment, regardless
-    # of command word) --------------------------------------------------
+def check_redirects(raw, segment, base, top_cwd, single_segment):
     for i, (kind, val) in enumerate(raw):
         if kind != "op" or (i + 1) not in segment.targets:
             continue
         base_op = val.lstrip("0123456789")
-        is_write_redirect = base_op in (">", ">|", ">&", "<>", "&>") or \
-            (MAIN_THREAD and base_op in (">>", "&>>"))
+        is_write_redirect = base_op in WRITE_REDIRECT_OPS or \
+            (MAIN_THREAD and base_op in MAIN_THREAD_APPEND_OPS)
         if not is_write_redirect:
             continue
         target = raw[i + 1][1]
@@ -1135,6 +1136,15 @@ def process_segment(segment, base, top_cwd, single_segment):
             continue  # fd operand, not a file
         if not is_gitignore_worktrees_append(raw, i, base, top_cwd, single_segment):
             check_candidate(target, "redirect", base, top_cwd)
+
+
+def process_segment(segment, base, top_cwd, single_segment):
+    raw = segment.tokens
+
+    # Redirect candidates are checked on the raw tokens before any
+    # command-word branch can return, on every segment regardless of
+    # command word.
+    check_redirects(raw, segment, base, top_cwd, single_segment)
 
     # Command words: redirect operators and their target words are removed.
     tokens = [tok for idx, tok in enumerate(raw)

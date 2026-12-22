@@ -143,6 +143,31 @@ class CodeReviewCheckTest(unittest.TestCase):
     def test_quoted_dot_slash_argument_is_stripped(self):
         self.assertViolation(self.check([tool_call(args=f'"./{SKILL}"')], changed=("README.md",)), violation(1, SKILL))
 
+    def test_decorated_skill_argument_counts(self):
+        # "\u0040" is the at sign (ASCII-only source).
+        for args in (f"\u0040{SKILL}", f"`{SKILL}`", f"({SKILL})", f"{SKILL},", f"{SKILL}:10-20",
+                     f"{SKILL}:10", f"\u0040{SKILL}:10-20,", f"`{SKILL}`.", f"({SKILL}:10)"):
+            with self.subTest(args=args):
+                self.assertViolation(self.check([tool_call(args=args)], changed=("README.md",)), violation(1, SKILL))
+        self.assertViolation(self.check([tool_call(args=f"{SKILL}, src/a.py")], changed=("README.md",)),
+                             violation(1, SKILL))
+
+    def test_glob_under_skills_dir_counts(self):
+        for args in (f"{DIR}/*", f"{DIR}/*.md", f"{DIR}/S?ILL.md", f"/work/repo/{DIR}/*"):
+            with self.subTest(args=args):
+                self.assertViolation(self.check([tool_call(args=args)]), violation(1, SKILL))
+
+    def test_glob_under_other_skills_dir_does_not_count(self):
+        self.assertNoViolation(self.check([tool_call(args="skills/other/*")]))
+
+    def test_glob_ending_md_without_skills_is_no_path(self):
+        # "*.md" names no path, so the whole-diff rule applies and the listed skill is covered.
+        self.assertViolation(self.check([tool_call(args="*.md")]), violation(1, SKILL))
+        self.assertNoViolation(self.check([tool_call(args="*.md")], changed=("README.md",)))
+
+    def test_glob_without_md_classified_as_before(self):
+        self.assertNoViolation(self.check([tool_call(args="src/*.py")]))
+
     def test_absolute_skill_argument_counts(self):
         proc = self.check([tool_call(args=f"/work/repo/{SKILL}")], changed=("README.md",))
         self.assertEqual(proc.returncode, 1, proc.stderr)
@@ -269,6 +294,59 @@ class CodeReviewCheckTest(unittest.TestCase):
         sub = self.base / "sub" / "deeper"
         sub.mkdir(parents=True)
         self.assertViolation(self.check([tool_call()], cwd=sub), violation(1, SKILL))
+
+    def test_hooks_argument_counts_and_tools_glob_does_not(self):
+        self.assertEqual(self.check([tool_call(args="hooks/")]).returncode, 1)
+        self.assertEqual(self.check([tool_call(args="tools/*")]).returncode, 0)
+
+    def test_sample_argument_table(self):
+        # Rows: (Skill tool args, changed file, wanted exit code). "\u0040" is the at sign.
+        rows = [
+            ('\u0040skills/two-stage-review/SKILL.md', 'README.md', 1),
+            ('skills/two-stage-review/SKILL.md, src/a.py', 'README.md', 1),
+            ('skills/two-stage-review/SKILL.md:10-20', 'README.md', 1),
+            ('skills/two-stage-review/*', 'skills/two-stage-review/SKILL.md', 1),
+            ('docs/*.md', 'skills/two-stage-review/SKILL.md', 0),
+            ('docs/**/*.md', 'skills/two-stage-review/SKILL.md', 0),
+            ('skills/two-stage-review/*.py', 'skills/two-stage-review/SKILL.md', 0),
+            ('skills/**/*.py', 'skills/two-stage-review/SKILL.md', 0),
+            ('plugins/*/skills/two-stage-review/SKILL.md', 'README.md', 1),
+            ('*/skills/two-stage-review/SKILL.md src/a.py', 'skills/two-stage-review/SKILL.md', 1),
+            ('**/SKILL.md src/a.py', 'skills/two-stage-review/SKILL.md', 1),
+            ('skills/two-stage-review/*.md', 'README.md', 1),
+            ('\u0040skills/two-stage-review/SKILL.md#L10-20', 'README.md', 1),
+            ('\u0040skills/two-stage-review/SKILL.md#L10-20', 'skills/two-stage-review/SKILL.md', 1),
+            ('skills/two-stage-review/SKILL.md#L10', 'skills/two-stage-review/SKILL.md', 1),
+            ('src/a.py,skills/two-stage-review/SKILL.md', 'skills/two-stage-review/SKILL.md', 1),
+            ('skills/two-stage-review/SKILL.md,src/a.py', 'skills/two-stage-review/SKILL.md', 1),
+            ('**skills/two-stage-review/SKILL.md**', 'README.md', 1),
+            ('skills/other*/SKILL.md', 'skills/two-stage-review/SKILL.md', 0),
+            ('src/a.py,', 'skills/two-stage-review/SKILL.md', 0),
+            ('*.md src/a.py', 'skills/two-stage-review/SKILL.md', 1),
+            ('[x](skills/two-stage-review/SKILL.md)', 'skills/two-stage-review/SKILL.md', 1),
+            ('[x](skills/two-stage-review/SKILL.md)', 'README.md', 1),
+            ('skills/two-stage-review/SKILL.md', 'README.md', 1),
+            ('src/a.py', 'skills/two-stage-review/SKILL.md', 0),
+            ('hooks/a.sh hooks/b.sh', 'skills/two-stage-review/SKILL.md', 0),
+            ('review skills/two-stage-review/SKILL.md please', 'README.md', 1),
+            ('<skills/two-stage-review/SKILL.md>', 'README.md', 1),
+            ('"skills/two-stage-review/SKILL.md".', 'README.md', 1),
+            ('_skills/two-stage-review/SKILL.md_', 'README.md', 1),
+            ('skills/two-stage-review/', 'skills/two-stage-review/SKILL.md', 1),
+            ('./skills', 'skills/two-stage-review/SKILL.md', 1),
+            ('skills/testing', 'skills/two-stage-review/SKILL.md', 0),
+            ('skills/testing/SKILL.md src/a.py', 'skills/two-stage-review/SKILL.md', 1),
+            ('skills/t*/SKILL.md', 'skills/two-stage-review/SKILL.md', 1),
+            ('skills/x*/SKILL.md', 'skills/two-stage-review/SKILL.md', 0),
+            ('tools/*.py', 'skills/two-stage-review/SKILL.md', 0),
+            ('--fix high', 'skills/two-stage-review/SKILL.md', 1),
+            ('', 'skills/two-stage-review/SKILL.md', 1),
+            ('PR 801', 'skills/two-stage-review/SKILL.md', 1),
+        ]
+        for args, changed, want in rows:
+            with self.subTest(args=args, changed=changed):
+                proc = self.check([tool_call(args=args)], changed=(changed,))
+                self.assertEqual(proc.returncode, want, proc.stdout + proc.stderr)
 
 
 if __name__ == "__main__":

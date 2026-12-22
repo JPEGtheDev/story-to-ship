@@ -114,6 +114,27 @@ class VerdictBlockTest(ReplyCheckTest):
         lines = self.check("stage2", text, ["a.md"], rc=1)
         self.assert_has(lines, "INCOMPLETE: ")
 
+    def test_block_without_findings_line_is_incomplete(self):
+        lines = self.check("stage2", without_label(S2_OK, "FINDINGS:"), ["a.md"], rc=1)
+        self.assertTrue(any(ln.startswith("INCOMPLETE") and "a.md" in ln for ln in lines), lines)
+
+    def test_findings_label_in_other_case_is_incomplete(self):
+        text = S2_OK.replace("FINDINGS: none", "Findings: 1. Bug B (inferred)")
+        lines = self.check("stage2", text, ["a.md"], rc=1)
+        self.assertTrue(any(ln.startswith("INCOMPLETE") and "a.md" in ln for ln in lines), lines)
+
+    def test_empty_findings_value_is_incomplete(self):
+        for value in ["FINDINGS:", "FINDINGS:   "]:
+            with self.subTest(value=value):
+                text = S2_OK.replace("FINDINGS: none", value)
+                lines = self.check("stage2", text, ["a.md"], rc=1)
+                self.assertTrue(any(ln.startswith("INCOMPLETE") and "a.md" in ln for ln in lines), lines)
+
+    def test_findings_text_on_following_lines_counts(self):
+        text = S2_OK.replace("FINDINGS: none", "FINDINGS:\n1. Bug A (inferred)")
+        lines = self.check("stage2", text, ["a.md"], rc=0)
+        self.assert_clean(lines)
+
     def test_top_level_verdict_does_not_count_for_block(self):
         text = "VERDICT: APPROVE\n" + without_label(S2_OK, "VERDICT:")
         lines = self.check("stage2", text, ["a.md"], rc=1)
@@ -252,6 +273,38 @@ class MarkTest(ReplyCheckTest):
         text = S2_OK.replace("FINDINGS: none", "FINDINGS: 1. Bug A (inferred)\nExpected output: 0\n2. Bug B")
         lines = self.check("stage2", text, ["a.md"], rc=1)
         self.assertEqual([ln for ln in lines if ln.startswith("UNMARKED: ")], ["UNMARKED: Bug B"])
+
+    def test_critical_list_continues_past_prose_label(self):
+        text = S2_OK.replace("VERDICT: APPROVE", "VERDICT: REQUEST CHANGES") + (
+            "\nCritical issues:\n1. Bug A (inferred)\nExpected output: 0\n2. Bug B\n")
+        lines = self.check("stage2", text, ["a.md"], rc=1)
+        self.assertEqual([ln for ln in lines if ln.startswith("UNMARKED: ")], ["UNMARKED: Bug B"])
+
+    def test_nits_list_continues_past_prose_label(self):
+        text = S2_OK + "\nNits:\n- Typo (inferred)\nExpected output: 0\n- Also a typo\n"
+        lines = self.check("stage2", text, ["a.md"], rc=1)
+        self.assertEqual([ln for ln in lines if ln.startswith("UNMARKED: ")], ["UNMARKED: Also a typo"])
+
+    def test_contract_label_with_parenthetical_ends_critical_list(self):
+        text = S2_OK + ("\nCritical issues:\n1. Bug A (inferred)\n"
+                        "Missing tests (fix or explain): 2. Bug C\n")
+        self.assert_clean(self.check("stage2", text, ["a.md"], rc=0))
+
+    def test_byte_order_mark_and_crlf_judged_as_without(self):
+        plain = S2_OK.replace("VERDICT: APPROVE", "VERDICT: REQUEST CHANGES") + (
+            "\nCritical issues:\n1. Bug A (inferred)\n2. Bug B\n")
+        variants = {
+            "bom": "\ufeff" + plain,
+            "crlf": plain.replace("\n", "\r\n"),
+            "bom and crlf": "\ufeff" + plain.replace("\n", "\r\n"),
+        }
+        want_code, want_lines, _ = self.run_check("stage2", self.write(plain), ["a.md"])
+        for name, text in variants.items():
+            with self.subTest(variant=name):
+                code, lines, _ = self.run_check("stage2", self.write(text, "variant.md"), ["a.md"])
+                self.assertEqual(code, want_code, lines)
+                self.assertEqual([ln for ln in lines if not ln.startswith("OVER-CAP")],
+                                 [ln for ln in want_lines if not ln.startswith("OVER-CAP")])
 
     def test_none_followed_by_dash_means_none(self):
         findings = S2_OK.replace("FINDINGS: none", "FINDINGS: NONE -- all fixed.")
@@ -438,6 +491,37 @@ class UsageAndPathTest(ReplyCheckTest):
         code, lines, _ = self.run_check("implementer", rel, cwd=sub)
         self.assertEqual(code, 0, lines)
         self.assert_clean(lines)
+
+
+class SampleTableTest(unittest.TestCase):
+    def test_sample_reply_table(self):
+        # Rows: (name, reply text, wanted exit code), checked as stage2 with one file a.md.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = Path(tmp.name)
+        rows = [
+            ('file prose', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nFILE a.md line 12 is affected: yes\n2. Bug B\n', 1),
+            ('missing prose', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nMissing tests in test_a.py: two cases\n2. Bug B\n', 1),
+            ('verdict prose', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nVERDICT for a.md: stays\n2. Bug B\n', 1),
+            ('worktree prose', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nWorktree /tmp/wt: clean\n2. Bug B\n', 1),
+            ('expected output', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nExpected output: 0\n2. Bug B\n', 1),
+            ('evidence prose', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nEvidence: see log\n2. Bug B\n', 1),
+            ('no FINDINGS', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nAdversarial scenario tested: t\n', 1),
+            ('ends at Nits', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nNits:\n1. Nit B\n', 1),
+            ('label ends list', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nMissing tests: none\n2. Bug B\n', 0),
+            ('paren label ends', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nShipped-file hygiene (planning tags, attribution): none\n2. Bug B\n', 0),
+            ('comma label ends', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n\nCritical issues:\n1. Bug A (inferred)\nTwo-edit check, tests: not run\n2. Bug B\n', 0),
+            ('clean', 'FILE: a.md\nQUOTED LINE: x 1\nVERDICT: APPROVE\nFINDINGS: none\nAdversarial scenario tested: t\n', 0),
+        ]
+        for name, text, want in rows:
+            with self.subTest(name=name):
+                path = d / "reply.md"
+                path.write_bytes(text.encode("utf-8"))
+                proc = subprocess.run(
+                    [sys.executable, str(SCRIPT), "--kind", "stage2", "--file", "a.md", str(path)],
+                    capture_output=True, cwd=d, timeout=60,
+                )
+                self.assertEqual(proc.returncode, want, proc.stdout.decode("utf-8", "replace"))
 
 
 if __name__ == "__main__":

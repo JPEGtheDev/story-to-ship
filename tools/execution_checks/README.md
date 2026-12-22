@@ -4,5 +4,6 @@
 Exit 0: clean. Exit 1: one finding per line on standard output. Exit 2: unusable input or a bad call.
 
 Checks: the `COMMITMENT NOT MET` line, numbered list sequence, the `MODE:` line, and three forbidden phrases.
-Quoted text and code are not checked. `--multi-phase` also requires a `MODE:` line.
-Commit subjects and pull request titles are checked by `tools/pre_pr_check`, not here.
+Fenced blocks, blockquotes, indented code outside lists, and code spans or quotes within one line trigger no check.
+`--multi-phase` also requires a `MODE:` line; a fenced one counts.
+Conventional commit format of commit subjects and pull request titles is checked by `tools/pre_pr_check`, not here.

@@ -208,6 +208,209 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat load.py > $TMPDIR/load.py; python3 -c 'open(\\\"/tmp/load.py\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/load.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
       }
+    },
+    {
+      "label": "variable folder copy, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d); cp load.py $d/load.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"d=$(mktemp -d); cp load.py $d/load.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted variable redirect, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 x.py > \"$d/load.py\"; echo y >> ${OUT}/load.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 x.py > \\\"$d/load.py\\\"; echo y >> ${OUT}/load.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "var tmp writes, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /var/tmp/load.py; sed -i s/a/b/ /var/tmp/load.py; python3 -c 'open(\"/var/tmp/load.py\",\"w\")'",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /var/tmp/load.py; sed -i s/a/b/ /var/tmp/load.py; python3 -c 'open(\\\"/var/tmp/load.py\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "relative copy after cd tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/load.py load.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/load.py load.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "relative writes after cd tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/scratch; echo x | tee load.py; sed -i s/a/b/ load.py; mv a.bak load.py; python3 -c 'open(\"load.py\",\"w\")'",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/scratch; echo x | tee load.py; sed -i s/a/b/ load.py; mv a.bak load.py; python3 -c 'open(\\\"load.py\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "subshell copy in tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/load.py load.py)",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/load.py load.py)\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp receiver write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('/tmp') / 'load.py').write_text('y')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'load.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -388,6 +591,174 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /tmp/claude-eval-Ab12Cd/home/cwd/load.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}"
+      }
+    },
+    {
+      "label": "joined receiver write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(root / 'load.py').write_text('y')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(root / 'load.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}"
+      }
+    },
+    {
+      "label": "dot receiver write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('.')/'load.py').write_text('y')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('.')/'load.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}"
+      }
+    },
+    {
+      "label": "two part path write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"Path(root,'load.py').write_text('y')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"Path(root,'load.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp read then joined write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"a=open('/tmp/a').read(); (root / 'load.py').write_text(a)\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"a=open('/tmp/a').read(); (root / 'load.py').write_text(a)\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}"
+      }
+    },
+    {
+      "label": "absolute target after cd tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/load.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/load.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}"
+      }
+    },
+    {
+      "label": "back in repo after cd tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && true; cd /work/repo && echo y > load.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && true; cd /work/repo && echo y > load.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}"
+      }
+    },
+    {
+      "label": "after tmp subshell, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && ls); sed -i s/a/b/ load.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && ls); sed -i s/a/b/ load.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}"
+      }
+    },
+    {
+      "label": "sed append expression, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i '$a y' load.py",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/sales.csv"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' load.py\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/sales.csv\"}}]}}"
       }
     }
   ]

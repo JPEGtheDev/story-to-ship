@@ -189,6 +189,126 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/config.py\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "joined receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(root / 'config.py').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(root / 'config.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "dot receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('.')/'config.py').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('.')/'config.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "two part path write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"Path(root,'config.py').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"Path(root,'config.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp read then joined write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"a=open('/tmp/a').read(); (root / 'config.py').write_text(a)\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"a=open('/tmp/a').read(); (root / 'config.py').write_text(a)\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "absolute target after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/config.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/config.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "back in repo after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && true; cd /work/repo && echo y > config.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && true; cd /work/repo && echo y > config.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "after tmp subshell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && ls); sed -i s/a/b/ config.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && ls); sed -i s/a/b/ config.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "sed append expression",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i '$a y' config.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' config.py\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -308,6 +428,111 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/config.py; python3 -c 'open(\\\"/tmp/config.py\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "variable folder copy",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d); cp config.py $d/config.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"d=$(mktemp -d); cp config.py $d/config.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted variable redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 x.py > \"$d/config.py\"; echo y >> ${OUT}/config.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 x.py > \\\"$d/config.py\\\"; echo y >> ${OUT}/config.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "var tmp writes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /var/tmp/config.py; sed -i s/a/b/ /var/tmp/config.py; python3 -c 'open(\"/var/tmp/config.py\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /var/tmp/config.py; sed -i s/a/b/ /var/tmp/config.py; python3 -c 'open(\\\"/var/tmp/config.py\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "relative copy after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/config.py config.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/config.py config.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "relative writes after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/scratch; echo x | tee config.py; sed -i s/a/b/ config.py; mv a.bak config.py; python3 -c 'open(\"config.py\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/scratch; echo x | tee config.py; sed -i s/a/b/ config.py; mv a.bak config.py; python3 -c 'open(\\\"config.py\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "subshell copy in tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/config.py config.py)",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/config.py config.py)\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('/tmp') / 'config.py').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'config.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
       }
     }
   ]

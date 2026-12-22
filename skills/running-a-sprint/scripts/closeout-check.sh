@@ -14,7 +14,8 @@
 # not on origin is not a failure; nothing else changes in the repositories.
 # The patch check also passes a branch diff that differs from the squash diff only in the two start numbers of
 # its hunk headers, when git merge-tree --write-tree of the squash parent and the branch tip gives the squash tree;
-# then a NOTE patch line is printed directly before the OK patch line. Git older than 2.38 fails that path.
+# then a NOTE patch line is printed directly before the OK patch line. Git older than 2.38 fails that path with a
+# FAIL patch line that names git 2.38 or later; a merge conflict or another tree keeps the plain FAIL patch line.
 ROOT=""
 PR=""
 BRANCH=""
@@ -26,6 +27,7 @@ GH_OK=0
 FETCH_OK=0
 MERGE_STATE=""
 MERGE_SHA=""
+MT_RC=""
 TMP=""
 
 # usage: print the usage line to stderr and exit 2.
@@ -234,8 +236,9 @@ patch_matches() {
 
 # merge_gives_squash <tip sha>: 0 when git merge-tree --write-tree of the squash parent S^ and the tip exits 0 and
 # its first stdout line, the tree id, equals the tree of the squash commit. Any other exit status (1 for a
-# conflict, 129 for a git without --write-tree, anything else) is 1. The objects go to a directory under TMP, and
-# the repository object directory is an alternate, so nothing is written into the repository.
+# conflict, 129 for a git without --write-tree, anything else) is 1. The exit status of merge-tree is left in MT_RC.
+# The objects go to a directory under TMP, and the repository object directory is an alternate, so nothing is
+# written into the repository.
 merge_gives_squash() {
   mkdir "$TMP/objs" || return 1
   _od=$(git -C "$ROOT" rev-parse --git-path objects) || return 1
@@ -243,8 +246,10 @@ merge_gives_squash() {
     /*) ;;
     *) _od="$ROOT/$_od" ;;
   esac
-  if ! _mt=$(GIT_OBJECT_DIRECTORY="$TMP/objs" GIT_ALTERNATE_OBJECT_DIRECTORIES="$_od" \
-    git -C "$ROOT" merge-tree --write-tree "$MERGE_SHA^" "$1" 2>/dev/null); then
+  _mt=$(GIT_OBJECT_DIRECTORY="$TMP/objs" GIT_ALTERNATE_OBJECT_DIRECTORIES="$_od" \
+    git -C "$ROOT" merge-tree --write-tree "$MERGE_SHA^" "$1" 2>/dev/null)
+  MT_RC=$?
+  if [ "$MT_RC" -ne 0 ]; then
     return 1
   fi
   _mtree=$(printf '%s\n' "$_mt" | head -n 1)
@@ -270,9 +275,16 @@ check_patch() {
   fi
   if patch_matches "$_base" "$_tip_sha" 0; then
     emit "OK patch: squash equals branch diff"
-  elif patch_matches "$_base" "$_tip_sha" 1 && merge_gives_squash "$_tip_sha"; then
-    printf 'NOTE patch: the patches differed only in hunk-header line numbers; merging the branch tip onto the squash parent gave the squash tree\n'
-    emit "OK patch: squash equals branch diff"
+  elif patch_matches "$_base" "$_tip_sha" 1; then
+    MT_RC=""
+    if merge_gives_squash "$_tip_sha"; then
+      printf 'NOTE patch: the patches differed only in hunk-header line numbers; merging the branch tip onto the squash parent gave the squash tree\n'
+      emit "OK patch: squash equals branch diff"
+    elif [ "$MT_RC" = 129 ]; then
+      emit "FAIL patch: squash differs from branch diff; git 2.38 or later is required for merge-tree --write-tree"
+    else
+      emit "FAIL patch: squash differs from branch diff"
+    fi
   else
     emit "FAIL patch: squash differs from branch diff"
   fi

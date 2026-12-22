@@ -2236,6 +2236,28 @@ test_empty_path_args() {
   check_clean_intact "pin: clean --branch empty" "$repo" c1 agent/c1
 }
 
+# The manual non-ASCII search of the fallback reference, read from the
+# reference itself, must find a byte that is not valid UTF-8.
+test_fallback_non_ascii() {
+  local ref="$SCRIPT_DIR/../../../skills/subagent-driven-development/references/PREFLIGHT_FALLBACK.md"
+  local cmd bad="$SCRATCH/fallback-bad.txt" plain="$SCRATCH/fallback-plain.txt" loc ok
+  cmd="$(grep -F "'[^\x00-\x7F]'" "$ref")"
+  printf 'bad \xff byte\n' >"$bad"
+  printf 'plain text\n' >"$plain"
+  for loc in C.UTF-8 C; do
+    RUN_STDOUT="$(f="$bad" LC_ALL="$loc" bash -c "$cmd")"
+    RUN_STATUS=$?
+    assert_status "fallback non-ascii, invalid byte, $loc: exit status" 0
+    ok=1
+    case "$RUN_STDOUT" in 1:*) ok=0 ;; esac
+    check "fallback non-ascii, invalid byte, $loc: line printed" "$ok" "stdout was [$RUN_STDOUT]"
+    RUN_STDOUT="$(f="$plain" LC_ALL="$loc" bash -c "$cmd")"
+    RUN_STATUS=$?
+    assert_status "fallback non-ascii, plain ascii, $loc: exit status" 1
+    assert_stdout_empty "fallback non-ascii, plain ascii, $loc: no output"
+  done
+}
+
 # Test list: each test function name is appended here.
 TESTS=(
   test_dispatcher_usage
@@ -2251,6 +2273,7 @@ TESTS=(
   test_check_prompt_blank
   test_empty_path_args
   test_check_readset
+  test_fallback_non_ascii
 )
 
 # DP_NESTED=1 runs only test_dispatcher_usage. The CDPATH test sets it on one

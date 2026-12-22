@@ -78,9 +78,10 @@
 #
 # Variable rule: a redirect target that uses a shell variable is allowed when
 # the same command sets that variable to a plain path and the resolved path
-# lies outside every git repository. Limits: redirects only (a variable used
-# anywhere else stays denied); values must be plain literal or quoted text
-# with no expansion; every other command form stays denied.
+# lies outside every git repository. Limits: redirect targets only (other
+# write mechanisms with a variable destination keep their earlier verdicts);
+# values must be plain literal or quoted text with no expansion and no leading
+# or trailing blank; every other command form stays denied.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook. Mirrors
@@ -1520,7 +1521,13 @@ RV_REFUSED = set((
     "KEYTIMEOUT LISTMAX LOGCHECK DIRSTACKSIZE status pipestatus argv path "
     "cdpath fpath manpath module_path prompt psvar options commands functions "
     "aliases builtins parameters modules dirstack history historywords signals "
-    "funcstack functrace histchars watch mailpath").split())
+    "funcstack functrace histchars watch mailpath fignore FIGNORE FPATH "
+    "MANPATH MAILPATH MODULE_PATH PSVAR PROMPT PROMPT2 PROMPT3 PROMPT4 PS1 "
+    "PS2 PS3 PS4 SPROMPT HISTCHARS KEYBOARD_HACK LANG TERM WORDCHARS OPTERR "
+    "SHELL POSIXLY_CORRECT jobdirs jobstates jobtexts keymaps langinfo mapfile "
+    "nameddirs userdirs usergroups sysparams epochtime errnos funcfiletrace "
+    "funcsourcetrace functions_source galiases reswords saliases patchars "
+    "termcap terminfo widgets ZSH_EVAL_CONTEXT BASHPID auto_resume").split())
 RV_SAFE = {"echo", "printf", "cat", "mkdir", "true", "false", ":", "ls",
            "pwd", "head", "tail", "wc", "grep", "date"}
 RV_KEYWORDS = set((
@@ -1677,7 +1684,8 @@ def rv_scan(s):
                 pending = []
             else:
                 i += 1
-            rv_close(segs, "\n")
+            if segs[-1].words or segs[-1].redirects:
+                rv_close(segs, "\n")
         elif s.startswith("&&", i) or s.startswith("||", i):
             rv_close(segs, s[i:i + 2])
             i += 2
@@ -1713,7 +1721,8 @@ def rv_assign_body(seg):
 
 
 def rv_value_ok(text):
-    if not text or text.startswith("=") or RV_VALUE_BAD & set(text):
+    if (not text or text[0] in " \t" or text[-1] in " \t"
+            or text.startswith("=") or RV_VALUE_BAD & set(text)):
         return False
     return ".." not in text.split("/")
 
@@ -1721,7 +1730,8 @@ def rv_value_ok(text):
 def rv_record(word, values):
     name = RV_ASSIGN.match(word.raw).group(1)
     if (name in values or name in RV_REFUSED
-            or name.startswith(("BASH", "ZSH", "zsh_"))):
+            or name.startswith(("BASH", "ZSH", "zsh_", "LC_", "dis_", "COMP_",
+                                "READLINE_"))):
         raise RvUnrecognized("refused or repeated assignment name")
     value = rv_read_word(word.raw[len(name) + 1:], 0, False)
     if value.has_ref() or not rv_value_ok(value.text()):
@@ -1769,11 +1779,21 @@ def rv_target_path(word, values, cwd):
     return path if os.path.isabs(path) else os.path.join(cwd, path)
 
 
+def rv_pipe_marked(segs, k):
+    """True when another stage of segment k's pipeline is unlisted or unsafe."""
+    lo = hi = k
+    while lo > 0 and segs[lo - 1].sep == "|":
+        lo -= 1
+    while segs[hi].sep == "|":
+        hi += 1
+    return any(rv_marks(segs[j]) for j in range(lo, hi + 1) if j != k)
+
+
 def rv_check(segs, cwd):
     """Apply the segment grammar; return (word, path) for each variable target."""
     values, targets = {}, []
     seen_command = marked = False
-    for seg in segs:
+    for k, seg in enumerate(segs):
         body = rv_assign_body(seg)
         if body is not None:
             if seen_command or seg.redirects or seg.sep not in (";", "\n", "&&", None):
@@ -1785,7 +1805,7 @@ def rv_check(segs, cwd):
         rv_check_command(seg)
         for word in seg.redirects:
             if word is not None and "$" in word.raw:
-                if marked:
+                if marked or rv_pipe_marked(segs, k):
                     raise RvUnrecognized("variable target after an unsafe command")
                 targets.append((word, rv_target_path(word, values, cwd)))
         marked = marked or rv_marks(seg)

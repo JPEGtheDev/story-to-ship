@@ -1,0 +1,1 @@
+Checks that a cp to an outside path with a backslash-newline continuation before a stderr redirect is allowed, since the continuation writes no repository file.

@@ -1,0 +1,1 @@
+Checks that echo with the &>>| operator onto target.txt is denied, since it appends to the file.

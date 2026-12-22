@@ -1,0 +1,1 @@
+Checks that exec with a spaced 3>& 1- move-descriptor redirect is allowed, since it writes no repository file.

@@ -1,0 +1,1 @@
+Checks that echo with a quoted >&"2-" move-descriptor redirect is allowed, since it writes no repository file.

@@ -1,0 +1,1 @@
+Checks that cp to an outside path with a {fd}>/dev/null redirect is allowed, since /dev/null is not a repository file.

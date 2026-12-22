@@ -74,37 +74,47 @@ def scope_violations(args, listed_skills):
     return list(dict.fromkeys(covered))
 
 
+def skill_tool_args(content):
+    """Return (True, args-or-None) for a Skill tool_use of code-review in assistant content."""
+    for part in content:
+        if not isinstance(part, dict) or part.get("type") != "tool_use" or part.get("name") != "Skill":
+            continue
+        inp = part.get("input")
+        if not isinstance(inp, dict):
+            continue
+        skill = inp.get("skill")
+        if isinstance(skill, str) and (skill == "code-review" or skill.endswith(":code-review")):
+            args = inp.get("args")
+            return True, None if args is None else str(args)
+    return False, None
+
+
+def command_tag_args(content):
+    """Return (True, args-or-None) when user content carries the /code-review command tag."""
+    if isinstance(content, str):
+        texts = [content]
+    elif isinstance(content, list):
+        texts = [p.get("text") for p in content
+                 if isinstance(p, dict) and p.get("type") == "text" and isinstance(p.get("text"), str)]
+    else:
+        texts = []
+    text = "\n".join(texts)
+    if COMMAND_TAG.search(text):
+        found = COMMAND_ARGS.search(text)
+        return True, found.group(1) if found else None
+    return False, None
+
+
 def invocation_args(item):
     """Return (True, args-or-None) when the item is a /code-review invocation, else (False, None)."""
-    kind = item.get("type")
     message = item.get("message")
     if not isinstance(message, dict):
         return False, None
     content = message.get("content")
-    if kind == "assistant" and isinstance(content, list):
-        for part in content:
-            if not isinstance(part, dict) or part.get("type") != "tool_use" or part.get("name") != "Skill":
-                continue
-            inp = part.get("input")
-            if not isinstance(inp, dict):
-                continue
-            skill = inp.get("skill")
-            if isinstance(skill, str) and (skill == "code-review" or skill.endswith(":code-review")):
-                args = inp.get("args")
-                return True, None if args is None else str(args)
-        return False, None
-    if kind == "user":
-        if isinstance(content, str):
-            texts = [content]
-        elif isinstance(content, list):
-            texts = [p.get("text") for p in content
-                     if isinstance(p, dict) and p.get("type") == "text" and isinstance(p.get("text"), str)]
-        else:
-            texts = []
-        text = "\n".join(texts)
-        if COMMAND_TAG.search(text):
-            found = COMMAND_ARGS.search(text)
-            return True, found.group(1) if found else None
+    if item.get("type") == "assistant" and isinstance(content, list):
+        return skill_tool_args(content)
+    if item.get("type") == "user":
+        return command_tag_args(content)
     return False, None
 
 
@@ -119,7 +129,7 @@ def read_listed(list_path):
 
 
 def read_violations(transcript, listed_skills):
-    """Return (lines, error) for the transcript; error is set on a bad line."""
+    """Return the VIOLATION lines for the transcript; raise ValueError on a bad line."""
     out = []
     with open(transcript, encoding="utf-8") as handle:
         for number, raw in enumerate(handle, start=1):

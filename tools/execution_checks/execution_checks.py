@@ -105,8 +105,8 @@ def _indent_width(line):
     return len(lead.expandtabs(TAB_WIDTH))
 
 
-def _fence_open(line, indent, in_list):
-    """Return (marker, run length, indent) when the line opens a fenced block, else None."""
+def _fence_open(line, indent, in_list, base):
+    """Return (marker, run length, base column) when the line opens a fence, else None."""
     if indent >= INDENT_CODE_MIN and not in_list:
         return None
     stripped = line.lstrip(" \t")
@@ -116,11 +116,35 @@ def _fence_open(line, indent, in_list):
     run = match.group(1)
     if run[0] == "`" and "`" in stripped[len(run):]:
         return None
-    return run[0], len(run), indent
+    return run[0], len(run), base
+
+
+def _column_base(columns, indent):
+    """The content column of the innermost open item at or left of indent; 0 if none."""
+    return max([column for column in columns if column <= indent], default=0)
+
+
+def _end_columns_past(columns, indent):
+    """Drop the content columns of open items that a line at indent sits left of.
+    Columns grow with nesting, so the ones to drop are at the end."""
+    while columns and columns[-1] > indent:
+        columns.pop()
+
+
+def _bullet_column(line, indent):
+    """The content column of a bullet: the marker, then one to four spaces. Five or
+    more spaces after the marker make the content code, so the column is then the
+    marker plus one space."""
+    rest = line.lstrip(" \t")[1:]
+    if not rest.strip() or _indent_width(rest) > INDENT_CODE_MIN:
+        return indent + 2
+    return indent + 1 + _indent_width(rest)
 
 
 def _fence_closes(line, fence):
-    """A fence closes only at less than its opening indent plus INDENT_CODE_MIN."""
+    """A closing fence counts only at less than the fence's base column plus
+    INDENT_CODE_MIN. The base is the content column of the item the block stands in,
+    or the left edge outside a list; the fence's own indent is not the base."""
     if _indent_width(line) >= fence[2] + INDENT_CODE_MIN:
         return False
     stripped = line.strip()
@@ -158,6 +182,7 @@ def classify_lines(lines):
     kinds = []
     findings = []
     stack = []
+    columns = []
     fence = None
     bullet_open = False
     prev_kind = None
@@ -166,7 +191,8 @@ def classify_lines(lines):
         line_no = index + 1
         indent = _indent_width(line)
         in_list = bool(stack) or bullet_open
-        opened = None if fence is not None else _fence_open(line, indent, in_list)
+        base = _column_base(columns, indent)
+        opened = None if fence is not None else _fence_open(line, indent, in_list, base)
         if fence is not None:
             kind = "fenced"
             if _fence_closes(line, fence):
@@ -174,6 +200,7 @@ def classify_lines(lines):
                 kind = "fence"
         elif opened is not None:
             fence = opened
+            _end_columns_past(columns, indent)
             kind = "fence"
         elif not line.strip():
             kind = "blank"
@@ -187,17 +214,22 @@ def classify_lines(lines):
             kind = "quote"
         elif HEADING_RE.match(line):
             stack.clear()
+            columns.clear()
             bullet_open = False
             kind = "heading"
         elif BULLET_RE.match(line):
             kind = "bullet"
             _end_lists_at_bullet(stack, indent)
+            _end_columns_past(columns, indent)
+            columns.append(_bullet_column(line, indent))
             bullet_open = True
         else:
             item_match = ITEM_RE.match(line)
             if item_match:
                 kind = "item"
                 content_column = len(line[: item_match.end()].expandtabs(TAB_WIDTH))
+                _end_columns_past(columns, indent)
+                columns.append(content_column)
                 finding = _check_item(
                     stack,
                     indent,
@@ -211,6 +243,7 @@ def classify_lines(lines):
                 kind = "text"
         if kind in ("quote", "text") and indent == 0 and prev_kind == "blank":
             stack.clear()
+            columns.clear()
             bullet_open = False
         kinds.append(kind)
         last_kind = kind

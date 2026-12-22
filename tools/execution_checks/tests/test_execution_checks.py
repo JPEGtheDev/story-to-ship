@@ -1523,7 +1523,8 @@ class BoundaryCasesTest(unittest.TestCase):
 
 
 class FenceCloseIndentTest(unittest.TestCase):
-    """A fence closes only at less than its opening indent plus four."""
+    """A fence closes only at less than its base column plus four; the base is the
+    content column of the item the block stands in, or 0 outside a list."""
 
     def test_FenceCloseIndent_InnerFenceInNumberedList_Finding(self):
         # Arrange
@@ -1552,18 +1553,106 @@ class FenceCloseIndentTest(unittest.TestCase):
         # Assert
         assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
 
-    def test_FenceCloseIndent_OpenedAtIndentSix_ClosesAtNine_Closes(self):
+    def test_FenceCloseIndent_OpenedAtIndentSix_ClosesAtNine_DoesNotClose(self):
         # Arrange
         text = "1. a\n\n      ```md\n         ```\nTechnically wrong.\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_FenceCloseIndent_OpenedAtIndentSix_IndentTenDoesNotClose(self):
+        # Arrange
+        text = "1. a\n\n      ```md\n          ```\n      ```\n\nTechnically wrong.\n"
+        expected_line = 7
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedAtIndentThreeOutsideList_InnerIndentFourDoesNotClose_Finding(self):
+        # Arrange
+        text = "   ```md\n    ```\n   ```\n\nTechnically wrong.\n"
         expected_line = 5
         # Act
         outcome = run_stdin(text)
         # Assert
         assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
 
-    def test_FenceCloseIndent_OpenedAtIndentSix_IndentTenDoesNotClose(self):
+    def test_FenceCloseIndent_OpenedAtIndentOneOutsideList_InnerIndentFourDoesNotClose_Finding(self):
         # Arrange
-        text = "1. a\n\n      ```md\n          ```\n      ```\n\nTechnically wrong.\n"
+        text = " ```md\n    ```\n ```\n\nTechnically wrong.\n"
+        expected_line = 5
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedAfterListEnds_InnerIndentFourDoesNotClose_Finding(self):
+        # Arrange
+        text = "1. a\n\nText.\n\n   ```md\n    ```\n   ```\n\nTechnically wrong.\n"
+        expected_line = 9
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedBelowBulletContentColumn_InnerIndentFourDoesNotClose_Finding(self):
+        # Arrange
+        text = "- a\n\n ```md\n    ```\n ```\n\nTechnically wrong.\n"
+        expected_line = 7
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_TildeOpenedAtIndentTwoOutsideList_InnerIndentFourDoesNotClose_Finding(self):
+        # Arrange
+        text = "  ~~~md\n    ~~~\n  ~~~\n\nTechnically wrong.\n"
+        expected_line = 5
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedAtIndentThreeOutsideList_TextInsideBlockSkipped_Quiet(self):
+        # Arrange
+        text = "   ```md\n    ```\nTechnically wrong.\n   ```\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_FenceCloseIndent_OpenedAfterClosedFenceOutsideList_InnerIndentFourDoesNotClose_Finding(self):
+        # Arrange
+        text = "1. a\n\n```\nx\n```\n\n   ```md\n    ```\n   ```\n\nTechnically wrong.\n"
+        expected_line = 11
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedAtItemContentColumn_InnerIndentFourCloses_Finding(self):
+        # Arrange
+        text = "1. a\n\n   ```md\n   x\n    ```\n\nTechnically wrong.\n"
+        expected_line = 7
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedInNestedBullet_InnerIndentEightDoesNotClose_Finding(self):
+        # Arrange
+        text = "- a\n  - b\n\n    ```md\n        ```\n    ```\n\nTechnically wrong.\n"
+        expected_line = 8
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedInTwoDigitItem_IndentSixCloses_Finding(self):
+        # Arrange
+        text = "10. a\n\n    ```md\n    x\n      ```\n\nTechnically wrong.\n"
         expected_line = 7
         # Act
         outcome = run_stdin(text)

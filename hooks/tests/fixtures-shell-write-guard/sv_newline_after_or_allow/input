@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_newline_after_or_allow","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__\"; true ||\necho x > \"$D/out.txt\""}}

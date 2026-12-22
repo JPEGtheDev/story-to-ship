@@ -177,10 +177,26 @@ jq -n --arg t "fix: odd path" '{pull_request:{title:$t}}' >"$ODD_DIR/event.json"
 expect_rc "payload under a directory with a space and non-ASCII exits 0" 0 "$ODD_DIR/event.json"
 
 # Workflow file: .github/workflows/pr-title.yml.
+# WF_TEXT is the file with full-line and trailing comments removed, so a commented-out
+# line cannot satisfy a case. Both YAML layouts are read: inline and block lists for types,
+# plain and block scalars for run.
+WF_TEXT=""
+if [ -f "$WF" ]; then
+  WF_TEXT=$(sed -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' "$WF")
+fi
+
+# TYPES_TEXT: the inline value and each block-list item of every types key, padded with spaces.
+TYPES_TEXT=$(printf '%s\n' "$WF_TEXT" | awk '
+/^[[:space:]]*types:/ { sub(/^[[:space:]]*types:/, ""); print " " $0 " "; intypes = 1; next }
+intypes && /^[[:space:]]*-[[:space:]]/ { print " " $0 " "; next }
+intypes && /^[[:space:]]*$/ { next }
+{ intypes = 0 }
+')
+
 TYPES_BAD=0
-if [ -f "$WF" ] && grep -Eq '^[[:space:]]*pull_request[[:space:]]*:' "$WF"; then
+if [ -f "$WF" ] && printf '%s\n' "$WF_TEXT" | grep -Eq '^[[:space:]]*pull_request[[:space:]]*:'; then
   for w in opened edited synchronize reopened; do
-    grep -Eq "types:.*[^A-Za-z_]${w}[^A-Za-z_]" "$WF" || TYPES_BAD=1
+    printf '%s\n' "$TYPES_TEXT" | grep -Eq "[^A-Za-z_-]${w}[^A-Za-z_-]" || TYPES_BAD=1
   done
 else
   TYPES_BAD=1
@@ -207,9 +223,28 @@ else
   record "workflow: no continue-on-error" 1 "continue-on-error present or the file is missing"
 fi
 
+# RUN_CMD: the first run command line that calls pr_title/check.sh. A plain run value is
+# its text after run:; a block scalar (run: |, run: >) contributes its more-indented lines.
 RUN_CMD=""
 if [ -f "$WF" ]; then
-  RUN_CMD=$(sed -n 's/^[[:space:]]*\(- \)\{0,1\}run:[[:space:]]*//p' "$WF" | grep -F 'pr_title/check.sh' | head -n 1)
+  RUN_CMD=$(printf '%s\n' "$WF_TEXT" | awk '
+$0 ~ /^[[:space:]]*(-[[:space:]]+)?run:/ {
+  match($0, /^[[:space:]]*(-[[:space:]]+)?run:/)
+  col = RLENGTH - 4
+  rest = substr($0, RLENGTH + 1)
+  sub(/^[[:space:]]*/, "", rest)
+  inblk = 0
+  if (rest ~ /^[|>][-+0-9]*$/) { inblk = 1; blkcol = col; next }
+  print rest
+  next
+}
+inblk && /^[[:space:]]*$/ { next }
+inblk {
+  match($0, /^[[:space:]]*/)
+  if (RLENGTH > blkcol) { sub(/^[[:space:]]*/, ""); print; next }
+  inblk = 0
+}
+' | grep -F 'pr_title/check.sh' | head -n 1)
 fi
 if [ -z "$RUN_CMD" ]; then
   record "workflow: run line exits 0 for conventional title" 1 "no run line calls pr_title/check.sh"

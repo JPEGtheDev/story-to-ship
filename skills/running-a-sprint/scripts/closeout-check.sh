@@ -87,6 +87,7 @@ while [ "$ROOT" != / ] && [ "${ROOT%/}" != "$ROOT" ]; do
 done
 
 TMP=$(mktemp -d) || exit 2
+TMP=$(CDPATH='' cd -- "$TMP" && pwd) || exit 2
 trap 'rm -rf "$TMP"' EXIT
 
 # emit <line>: print one result line and count a failure when it starts with FAIL.
@@ -228,8 +229,8 @@ filter_diff() {
 # patch_matches <base> <tip> <norm>: 0 when the diff from base to tip and the squash diff (S^ to S) are byte-equal
 # after filter_diff with the same norm value. The raw and filtered diffs go under TMP.
 patch_matches() {
-  git -C "$ROOT" diff --no-color --no-ext-diff "$1" "$2" > "$TMP/branch.raw" 2>/dev/null &&
-    git -C "$ROOT" diff --no-color --no-ext-diff "$MERGE_SHA^" "$MERGE_SHA" > "$TMP/squash.raw" 2>/dev/null &&
+  git -C "$ROOT" diff --no-color --no-ext-diff --binary "$1" "$2" > "$TMP/branch.raw" 2>/dev/null &&
+    git -C "$ROOT" diff --no-color --no-ext-diff --binary "$MERGE_SHA^" "$MERGE_SHA" > "$TMP/squash.raw" 2>/dev/null &&
     filter_diff "$TMP/branch.raw" "$TMP/branch.diff" "$3" &&
     filter_diff "$TMP/squash.raw" "$TMP/squash.diff" "$3" &&
     cmp -s "$TMP/branch.diff" "$TMP/squash.diff"

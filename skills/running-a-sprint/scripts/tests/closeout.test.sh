@@ -1,8 +1,9 @@
 #!/bin/sh
-# Fixture tests for closeout-check.sh (cases 1-47, shift-note, merge-differs, merge-conflict and shim-no-merge-tree) and closeout-steps.sh (group 2): the merged, fetch NOTE,
-# ancestry, parents, patch and worktree lines, the -x and -P options, the gh failure paths, usage errors (exit 2),
-# an unchanged-repositories check, the steps' removal, deletion, fast-forward and refusal paths, and the steps'
-# issue, epic and flaky-run lines.
+# Fixture tests for closeout-check.sh (cases 1-47, shift-note, merge-differs, merge-conflict with its object-name
+# check, shim-no-merge-tree, binary-patch and relative-tmpdir) and closeout-steps.sh (group 2): the merged, fetch
+# NOTE, ancestry, parents, patch and worktree lines, the -x and -P options, the gh failure paths, usage errors
+# (exit 2), an unchanged-repositories check, the steps' removal, deletion, fast-forward and refusal paths, and the
+# steps' issue, epic and flaky-run lines.
 # No network: the gh command is a stub that prints a JSON fixture file, and every repository is a clone
 # of a local bare origin under the test temp directory.
 # CLOSEOUT_CHECK=<path> substitutes another script (used to prove a test can fail). When it is exported, the
@@ -210,6 +211,46 @@ make_block_fixture() {
   git_c "$_d/upstream" commit -q -a -m "squash feature" || return 1
   git_c "$_d/upstream" push -q origin main || return 1
   FX_S=$(git -C "$_d/upstream" rev-parse HEAD) || return 1
+}
+
+# make_binary_fixture <dir>: as make_fixture, with the file bin.dat in place of file.txt. The branch adds bin.dat
+# with the bytes "A", NUL, "one"; the squash commit adds bin.dat with "A", NUL, "two". Without --binary each diff
+# prints only a "Binary files ... differ" line, so the two patches are equal; with --binary the bytes differ.
+# Sets FX_ROOT, FX_WT, FX_ORIGIN, FX_H (branch tip) and FX_S (squash commit).
+make_binary_fixture() {
+  _d=$1
+  mkdir "$_d" || return 1
+  git init -q -b main "$_d/seed" || return 1
+  printf '%s\n' base > "$_d/seed/file.txt" || return 1
+  printf '%s\n' '*.log' > "$_d/seed/.gitignore" || return 1
+  git_c "$_d/seed" add -A || return 1
+  git_c "$_d/seed" commit -q -m base || return 1
+  git init -q --bare -b main "$_d/origin.git" || return 1
+  git_c "$_d/seed" push -q "$_d/origin.git" main || return 1
+  git clone -q "$_d/origin.git" "$_d/root" || return 1
+  FX_ROOT=$_d/root
+  FX_WT=$_d/root/.worktrees/$FX_PREFIX
+  FX_ORIGIN=$_d/origin.git
+  git_c "$FX_ROOT" worktree add -q -b "$FX_BRANCH" "$FX_WT" main || return 1
+  printf 'A\000one\n' > "$FX_WT/bin.dat" || return 1
+  git_c "$FX_WT" add bin.dat || return 1
+  git_c "$FX_WT" commit -q -m feature || return 1
+  FX_H=$(git -C "$FX_ROOT" rev-parse "$FX_BRANCH") || return 1
+  git_c "$FX_ROOT" push -q origin "$FX_BRANCH" || return 1
+  printf '%s\n' plan > "$FX_WT/plan.md" || return 1
+  git clone -q "$_d/origin.git" "$_d/upstream" || return 1
+  printf 'A\000two\n' > "$_d/upstream/bin.dat" || return 1
+  git_c "$_d/upstream" add bin.dat || return 1
+  git_c "$_d/upstream" commit -q -m "squash feature" || return 1
+  git_c "$_d/upstream" push -q origin main || return 1
+  FX_S=$(git -C "$_d/upstream" rev-parse HEAD) || return 1
+}
+
+# list_objects <file>: the sorted path names of every file under the repository's object directory, written to
+# <file>. Names only, so a file rewritten in place with the same name is not a change.
+list_objects() {
+  find "$FX_ROOT/.git/objects" -type f > "$1.raw" || return 1
+  LC_ALL=C sort "$1.raw" > "$1" || return 1
 }
 
 # write_issue <number> <state>: the gh issue view document for the state read (issue-<number>.json).
@@ -764,8 +805,17 @@ write_merge MERGED "$FX_S" || exit 2
 gh_reset
 want merge-conflict "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/main" "OK parents: $S7 has 1 parent" \
   "FAIL patch: squash differs from branch diff" "OK worktree: $FX_WT clean"
+# The run writes no object into the repository. The conflicting merge-tree call is the one that would write objects,
+# so the object file names under the repository are compared before and after the run. The fixture fetches first:
+# the check's own fetch writes the upstream objects into the repository, so after this fetch it writes none.
+git_c "$FX_ROOT" fetch -q origin main || exit 2
+git_c "$FX_ROOT" fetch -q origin "$FX_BRANCH" || exit 2
+list_objects "$TEST_TMP/objects-before" || exit 2
+assert_nonempty "merge-conflict lists the object names" "$TEST_TMP/objects-before"
 std_run
+list_objects "$TEST_TMP/objects-after" || exit 2
 assert_case merge-conflict 1 merge-conflict
+assert_file_eq "merge-conflict writes no object name" "$TEST_TMP/objects-before" "$TEST_TMP/objects-after"
 
 # Case shim-no-merge-tree: a git without merge-tree --write-tree (older than 2.38) fails closed. A git wrapper first on
 # PATH exits 128 for merge-tree only, printing `fatal: unknown rev --write-tree` to stderr as git 2.37 does: there
@@ -796,6 +846,37 @@ want shim-control "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origi
   "$PATCH_OK" "OK worktree: $FX_WT clean"
 std_run
 assert_case shim-control 0 shim-control
+
+# Case binary-patch: the branch adds bin.dat with one binary content and the squash adds bin.dat with other bytes
+# (make_binary_fixture). Without --binary the two diffs are equal and the patch would pass. With --binary the bytes
+# differ, and the hunk start number fallback cannot equal them either, so the patch fails with no NOTE patch line.
+make_binary_fixture "$TEST_TMP/binary-patch" || exit 2
+S7=$(short7 "$FX_S") || exit 2
+write_merge MERGED "$FX_S" || exit 2
+gh_reset
+want binary-patch "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/main" "OK parents: $S7 has 1 parent" \
+  "FAIL patch: squash differs from branch diff" "OK worktree: $FX_WT clean"
+std_run
+assert_case binary-patch 1 binary-patch
+
+# Case relative-tmpdir: the shift fixture (the hunk start numbers differ and the merged tree is the squash tree), run
+# with TMPDIR set to the relative folder rel-tmp from the folder cwd that holds it. The scratch folder is made
+# absolute by the check, so the merge objects do not resolve against -r; the NOTE and OK patch lines are printed and
+# the exit status is 0.
+make_shift_fixture "$TEST_TMP/relative-tmpdir" || exit 2
+S7=$(short7 "$FX_S") || exit 2
+write_merge MERGED "$FX_S" || exit 2
+gh_reset
+want relative-tmpdir "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/main" "OK parents: $S7 has 1 parent" \
+  "NOTE patch: the patches differed only in hunk-header line numbers; merging the branch tip onto the squash parent gave the squash tree" \
+  "$PATCH_OK" "OK worktree: $FX_WT clean"
+mkdir "$TEST_TMP/relative-tmpdir/cwd" || exit 2
+mkdir "$TEST_TMP/relative-tmpdir/cwd/rel-tmp" || exit 2
+_rs=$(CDPATH='' cd -- "$(dirname -- "$SCRIPT")" && pwd)/$(basename -- "$SCRIPT") || exit 2
+(cd "$TEST_TMP/relative-tmpdir/cwd" && TMPDIR=rel-tmp sh "$_rs" -r "$FX_ROOT" -n 431 -b "$FX_BRANCH" -p "$FX_PREFIX") \
+  >"$TEST_TMP/out" 2>"$TEST_TMP/err" </dev/null
+RC=$?
+assert_case relative-tmpdir 0 relative-tmpdir
 
 # Group 2: closeout-steps.sh. CLOSEOUT_STEPS=<path> substitutes another steps script. The steps script runs
 # closeout-check.sh next to itself unless CLOSEOUT_CHECK names another check; the cases marked stub name a stub

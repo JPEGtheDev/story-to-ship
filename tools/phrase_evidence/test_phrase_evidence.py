@@ -1,6 +1,6 @@
 """Tests for tools/phrase_evidence/phrase_evidence.py.
 
-Expected values come from the behavior text of the todo, not from the tool.
+Expected values come from the behavior spec, not from the tool.
 Run: python3 -B -m unittest discover -s tools/phrase_evidence -p 'test_*.py'
 """
 
@@ -14,8 +14,6 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.dirname(HERE)
 SCRIPT = os.path.join(HERE, "phrase_evidence.py")
-SHM_BASE = "/dev/shm/s772"
-TEMP_BASE = SHM_BASE if os.path.isdir(SHM_BASE) else None
 
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(TOOLS, "context_measure"))
@@ -241,7 +239,7 @@ class EvidenceTests(unittest.TestCase):
 
 class CommandLineTests(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp(prefix="pe-", dir=TEMP_BASE)
+        self.dir = tempfile.mkdtemp(prefix="pe-")
         self.addCleanup(shutil.rmtree, self.dir, True)
 
     def write(self, name, data, directory=None):
@@ -370,12 +368,54 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(self.lines(proc), [hit("<stdin>", 1, "Done")])
 
     def test_temporary_directory_with_space_in_path(self):
-        spaced = tempfile.mkdtemp(prefix="pe space ", dir=TEMP_BASE)
+        spaced = tempfile.mkdtemp(prefix="pe space ")
         self.addCleanup(shutil.rmtree, spaced, True)
         path = self.write("msg.md", b"Done.\n", directory=spaced)
         proc = self.run_cli([path])
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertEqual(self.lines(proc), [hit(path, 1, "Done")])
+
+
+class MentionAndSentenceStartGapTests(unittest.TestCase):
+    def test_blanked_mentions_do_not_join_into_a_phrase(self):
+        cases = [
+            "The fix should `not` work.",
+            'I should "not" work.',
+            "The fix should\n> aside\nwork.",
+            "Run `a\nshould work\nb` now.",
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+    def test_blanked_mention_is_not_a_sentence_start(self):
+        cases = [
+            "`npm test` works.",
+            "- `--force` works.",
+            'Now.\n\n"--force" works.',
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+    def test_setext_heading_and_table_cell_are_not_reported(self):
+        cases = [
+            "Done\n----",
+            "a | b\n--|--\nok. Done. | x",
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+    def test_trailing_space_before_line_end_is_a_sentence_end(self):
+        cases = [
+            ("Done ", [(1, "Done")]),
+            ("**Done** ", [(1, "Done")]),
+            ("Done  \nmore", [(1, "Done")]),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), expected)
 
 
 if __name__ == "__main__":

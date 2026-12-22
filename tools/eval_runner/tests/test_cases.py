@@ -683,6 +683,36 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         self.assertEqual(by_name["b-trace"].config["focus"], expected_trace_focus)
         self.assertEqual(by_name["b-trace"].body.strip(), expected_trace_body)
 
+    def test_LoadCase_LlmGraderFileSourceFocus_AcceptsMappingAndKeepsConfig(self) -> None:
+        # Arrange
+        expected_grader_type = "llm"
+        expected_focus = {"source": "file", "path": "plan.md"}
+        expected_body = "Behavior: reply follows the plan in plan.md."
+        case_dir = self._write_case_fixture(
+            "llm-file-focus-case",
+            graders={
+                "c-file-focus.md": (
+                    "---\n"
+                    "type: llm\n"
+                    "focus: {source: file, path: plan.md}\n"
+                    "---\n"
+                    f"{expected_body}\n"
+                ),
+            },
+        )
+
+        # Act
+        try:
+            loaded = load_case(case_dir)
+        except CaseLoadError as exc:
+            self.fail(str(exc))
+
+        # Assert
+        by_name = {g.name: g for g in loaded.graders}
+        self.assertEqual(by_name["c-file-focus"].grader_type, expected_grader_type)
+        self.assertEqual(by_name["c-file-focus"].config["focus"], expected_focus)
+        self.assertEqual(by_name["c-file-focus"].body.strip(), expected_body)
+
     def test_LoadCase_OptionalMetadataAndAllowedToolsList_ParsesDescriptionTagsBinSkipAndTools(self) -> None:
         # Arrange
         expected_description = "Case with optional metadata"

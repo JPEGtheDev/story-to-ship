@@ -583,6 +583,28 @@ class CorpusTests(AuditTestCase):
                 self.assertEqual(report.graders, 0)
                 self.assertEqual(report.classified, 0)
 
+    def test_unparseable_grader_is_a_finding_not_a_crash(self):
+        # A header that makes the runner's parser raise ValueError or RecursionError, or a type the runner
+        # does not support, is one unparseable finding, with or without a TSV row, and no traceback.
+        deep = "[" * 5000 + "]" * 5000
+        variants = (
+            ("huge integer", "---\ntype: llm\nbig: " + "1" * 5000 + "\n---\n\nBehavior: a model judges.\n"),
+            ("nested lists", "---\ntype: llm\nnest: " + deep + "\n---\n\nBehavior: a model judges.\n"),
+            ("type LLM", "---\ntype: LLM\n---\n\nBehavior: a model judges.\n"),
+            ("type llmm", "---\ntype: llmm\n---\n\nBehavior: a model judges.\n"),
+        )
+        for name, text in variants:
+            for with_row in (False, True):
+                with self.subTest(variant=name, with_row=with_row):
+                    base = build_wrapper_tree(self, self.new_root())
+                    put(base, "evals/a/graders/g.md", text)
+                    put_tsv(base, "a.tsv", row() if with_row else "")
+                    proc = run_script(base / "tools" / "eval_runner" / "grader-audit.sh", base)
+                    findings = [line for line in proc.stdout.splitlines() if line.startswith("FINDING ")]
+                    self.assertEqual(findings, ["FINDING unparseable: evals/a/graders/g.md"], proc.stdout + proc.stderr)
+                    self.assertEqual(proc.returncode, 1, proc.stderr)
+                    self.assertNotIn("Traceback", proc.stderr)
+
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root lists folders with mode 000")
     def test_unreadable_graders_folder_is_reported(self):
         root = self.new_root()

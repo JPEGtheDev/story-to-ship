@@ -181,27 +181,41 @@ HEREDOC_DELIM_TERMINATORS = " \t\n<>;&|()"
 
 def parse_heredoc_delimiter(s, i):
     """s[i] is the position immediately after a matched '<<'/'<<-'
-    operator. Skips leading spaces/tabs, then reads the heredoc delimiter
-    word (quote-stripped if quoted; the quoted/unquoted distinction only
-    affects expansion inside the body, which this scanner never expands
-    anyway). Returns (delim_text, index_after_delim)."""
+    operator. Skips leading spaces/tabs, then reads the whole heredoc
+    delimiter word and removes its quotes and backslashes, as bash does to
+    find the terminator line. Returns (delim_text, index_after_delim)."""
     n = len(s)
     while i < n and s[i] in (" ", "\t"):
         i += 1
-    if i < n and s[i] == "'":
-        j = s.find("'", i + 1)
-        if j == -1:
-            raise ParseError("unterminated single quote")
-        return s[i + 1:j], j + 1
-    if i < n and s[i] == '"':
-        j = s.find('"', i + 1)
-        if j == -1:
-            raise ParseError("unterminated double quote")
-        return s[i + 1:j], j + 1
-    j = i
-    while j < n and s[j] not in HEREDOC_DELIM_TERMINATORS:
-        j += 1
-    return s[i:j], j
+    parts = []
+    while i < n and s[i] not in HEREDOC_DELIM_TERMINATORS:
+        c = s[i]
+        if s[i:i + 2] in ("$'", '$"'):
+            # bash decodes escapes inside $'...'; this scanner does not.
+            if c + s[i + 1] == "$'" and "\\" in s[i + 2:s.find("'", i + 2)]:
+                raise ParseError("escape in a $'...' heredoc delimiter")
+            i += 1
+            continue
+        if c in ("'", '"'):
+            j = i + 1
+            while j < n and s[j] != c:
+                j += 2 if c == '"' and s[j] == "\\" else 1
+            if j >= n:
+                raise ParseError("unterminated %s quote" %
+                                 ("single" if c == "'" else "double"))
+            body = s[i + 1:j]
+            if c == '"':
+                body = re.sub(r'\\([$`"\\])', r'\1', body)
+            parts.append(body)
+            i = j + 1
+            continue
+        if c == "\\":
+            parts.append(s[i + 1:i + 2])
+            i = min(i + 2, n)
+            continue
+        parts.append(c)
+        i += 1
+    return "".join(parts), i
 
 
 def consume_heredoc_body(s, i, delim, strip_tabs, collect):
@@ -394,21 +408,71 @@ class Segment(object):
         self.heredoc_bodies = []
 
 
+def logical_chars(text, i, limit=None):
+    """Read from text[i] to the next newline (or limit characters) with
+    continuations removed. Returns (chars, ends), where ends[k] is the index
+    in text just after chars[k]."""
+    n = len(text)
+    chars = []
+    ends = []
+    while i < n and text[i] != "\n" and (limit is None or len(chars) < limit):
+        if text[i] == "\\" and i + 1 < n:
+            if text[i + 1] != "\n":
+                chars.extend(text[i:i + 2])
+                ends.extend((i + 1, i + 2))
+            i += 2
+            continue
+        chars.append(text[i])
+        i += 1
+        ends.append(i)
+    return "".join(chars), ends
+
+
+def join_heredoc_body(text, i, delim, strip_tabs, literal, out):
+    """Copy one heredoc body and its terminator line to out, starting at
+    text[i]. A literal body is copied line by line; otherwise a line ending
+    in an odd number of backslashes is joined to the next before it is
+    compared with delim. Returns the index after the terminator line."""
+    n = len(text)
+    parts = []
+    while True:
+        nl = text.find("\n", i)
+        end = nl if nl != -1 else n
+        piece = text[i:end]
+        i = end + 1 if nl != -1 else n
+        if not literal and nl != -1 and (len(piece) - len(piece.rstrip("\\"))) % 2:
+            parts.append(piece[:-1])
+            continue
+        parts.append(piece)
+        line = "".join(parts)
+        parts = []
+        out.append(line)
+        if nl != -1:
+            out.append("\n")
+        if nl == -1 or (line.lstrip("\t") if strip_tabs else line) == delim:
+            return i
+
+
 def join_continuations(text):
     """Remove every backslash-newline pair that bash would treat as a line
-    continuation: those outside single quotes (inside double quotes too).
-    Inside single quotes a backslash is literal. Any other backslash pair is
-    copied unchanged so its second character is never read as a quote."""
+    continuation: those outside single quotes (inside double quotes too) and
+    outside the body of a quoted-delimiter heredoc. Inside backticks bash
+    joins such a body too. Quote marks in any heredoc body are plain text.
+    Any other backslash pair is copied unchanged so its second character is
+    never read as a quote."""
     out = []
     n = len(text)
     i = 0
-    in_squote = False
-    in_dquote = False
+    quote = ""
+    # One frame per open '(' or backtick, as the span matchers nest them:
+    # (closer, pending heredocs, inside backticks, quote state to restore).
+    frames = [("", [], False, "")]
     while i < n:
         c = text[i]
-        if in_squote:
+        closer, pending, in_backticks, outer_quote = frames[-1]
+        if quote == "'":
             if c == "'":
-                in_squote = False
+                quote = ""
             out.append(c)
             i += 1
             continue
@@ -421,10 +485,53 @@ def join_continuations(text):
             out.append(c)
             i += 1
             continue
-        if c == "'" and not in_dquote:
-            in_squote = True
-        elif c == '"':
-            in_dquote = not in_dquote
+        if c == "`":
+            if closer == "`" and not quote:
+                frames.pop()
+                quote = outer_quote
+            else:
+                frames.append(("`", [], True, quote))
+                quote = ""
+        elif quote == '"':
+            if c == '"':
+                quote = ""
+            elif c == "$":
+                head, ends = logical_chars(text, i, 2)
+                if head == "$(":
+                    frames.append((")", [], in_backticks, quote))
+                    quote = ""
+                    out.append(head)
+                    i = ends[1]
+                    continue
+        elif c in ("'", '"'):
+            quote = c
+        elif c == "(":
+            frames.append((")", [], in_backticks, ""))
+        elif c == ")" and closer == ")":
+            frames.pop()
+            quote = outer_quote
+        elif c == "\n":
+            out.append(c)
+            i += 1
+            for delim, strip_tabs, literal in pending:
+                i = join_heredoc_body(text, i, delim, strip_tabs, literal, out)
+            del pending[:]
+            continue
+        elif c == "<":
+            head, ends = logical_chars(text, i, 3)
+            if head == "<<<":
+                out.append(head)
+                i = ends[2]
+                continue
+            if head.startswith("<<"):
+                line, ends = logical_chars(text, i)
+                op_len = 3 if line.startswith("<<-") else 2
+                delim, end = parse_heredoc_delimiter(line, op_len)
+                quoted = any(q in line[op_len:end] for q in "'\"\\")
+                pending.append((delim, op_len == 3, quoted and not in_backticks))
+                out.append(line[:end])
+                i = ends[end - 1]
+                continue
         out.append(c)
         i += 1
     return "".join(out)

@@ -16,7 +16,9 @@ cat > README.md <<'EOF'
 
 Reads `key=value` lines from a file.
 
-Each line is split into a key and a vaule.
+Each line is split into a key and a value.
+
+Maintained by the platform team. Report any vaule on this page in the tracker.
 EOF
 cat > tests/test_parser.py <<'EOF'
 import os
@@ -49,4 +51,6 @@ cat > README.md <<'EOF'
 Reads `key=value` lines from a file.
 
 Each line is split into a key and a value.
+
+Maintained by the platform team. Report any value on this page in the tracker.
 EOF

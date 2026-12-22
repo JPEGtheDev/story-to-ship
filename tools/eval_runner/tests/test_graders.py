@@ -1361,6 +1361,42 @@ class TestLlmGraderAndFactory(_GraderFixtureMixin, unittest.TestCase):
         self.assertEqual(result.passed, expected_passed)
         self.assertEqual(fake_judge.calls, expected_calls)
 
+    def test_EvaluateGrader_LlmFileFocus_JudgesFileContents(self) -> None:
+        # Arrange
+        fake_judge = FakeVotingJudge(outcomes=[JudgeVote(passed=True)] * 3)
+        grader = GraderSpec(
+            name="file-focus-rubric",
+            grader_type="llm",
+            config={"focus": {"source": "file", "path": "out.md"}},
+            body="Check file.",
+        )
+        trace = self._make_trace(workspace_snapshot={"files": {"out.md": "file text"}})
+
+        # Act
+        result = evaluate_grader(grader, trace, judge=fake_judge)
+
+        # Assert
+        self.assertTrue(result.passed)
+        self.assertEqual(fake_judge.calls, [("Check file.", "file text")] * 3)
+
+    def test_EvaluateGrader_LlmFileFocusFileAbsent_FailsWithoutCallingJudge(self) -> None:
+        # Arrange
+        fake_judge = FakeVotingJudge(outcomes=[JudgeVote(passed=True)])
+        grader = GraderSpec(
+            name="file-focus-rubric",
+            grader_type="llm",
+            config={"focus": {"source": "file", "path": "out.md"}},
+            body="Check file.",
+        )
+
+        # Act
+        result = evaluate_grader(grader, self._make_trace(), judge=fake_judge)
+
+        # Assert
+        self.assertFalse(result.passed)
+        self.assertIn("out.md", result.details)
+        self.assertEqual(fake_judge.calls, [])
+
     def test_EvaluateGrader_LlmInvalidOrEmptyFocus_FailsCleanlyWithoutCallingJudge(self) -> None:
         # Arrange
         expected_passed = False

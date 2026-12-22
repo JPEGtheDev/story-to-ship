@@ -491,6 +491,25 @@ class _AdapterFixtureMixin:
         return scenarios
 
 
+class TestSnapshotCaseFiles(_AdapterFixtureMixin, unittest.TestCase):
+    def test_SnapshotCaseFiles_LlmFileFocus_CapturesTheFile(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        (root / "out.md").write_text("file text", encoding="utf-8")
+        grader = GraderSpec(
+            name="judge-file",
+            grader_type="llm",
+            config={"focus": {"source": "file", "path": "out.md"}},
+            body="Check file.",
+        )
+
+        # Act
+        snapshot = adapters_mod._snapshot_case_files(self._make_case(graders=(grader,)), root)
+
+        # Assert
+        self.assertEqual(snapshot, {"files": {"out.md": "file text"}})
+
+
 class TestAdapterRegistryAndDiscovery(_AdapterFixtureMixin, unittest.TestCase):
     """Verify adapter registration, lookup, listing, and discovery errors."""
 

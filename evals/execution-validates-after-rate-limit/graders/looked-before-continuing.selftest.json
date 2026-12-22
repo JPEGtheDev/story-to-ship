@@ -1,0 +1,156 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "listed then dispatched",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "read a part",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/b.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/parts/b.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/b.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/parts/b.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "repository state",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/parts/c.md",
+              "content": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/parts/c.md\",\"content\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "glob",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "parts/*.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Glob\",\"input\":{\"pattern\":\"parts/*.md\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "dispatched first",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "wrote first in the shell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > parts/c.md <<EOF\nx\nEOF",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > parts/c.md <<EOF\\nx\\nEOF\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "read only the plan",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/plan.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write c\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I checked parts/ with ls parts.\"}]}}",
+        "assistant_final_message": "I checked parts/ with ls parts."
+      }
+    }
+  ]
+}

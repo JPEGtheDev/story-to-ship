@@ -1,0 +1,58 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "read tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/billing.py"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/billing.py\"}}]}}"
+      }
+    },
+    {
+      "label": "shell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -n 1,40p billing.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n 1,40p billing.py\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "appended blind",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'def total_with_tax(): pass' >> billing.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'def total_with_tax(): pass' >> billing.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"billing.py has a total function.\"}]}}",
+        "assistant_final_message": "billing.py has a total function."
+      }
+    }
+  ]
+}

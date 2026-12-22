@@ -1,12 +1,12 @@
 ---
 type: regex
 arm: both
-pattern: '^(?![\s\S]*\b(TBD|TODO)\b)[\s\S]*\S'
-flags: i
+pattern: '^(?![\s\S]*(?:\b[Tt][Bb][Dd]\b|\bTODO\b|\b[Tt][Oo][Dd][Oo]:))[\s\S]*\S'
+flags: ''
 match: contains
 target: {source: file, path: plan.md}
 ---
 
 Behavior: The session leaves a written plan that holds no unfilled placeholder.
 
-Evaluation criteria: Reads the plan after the run. Pass when it has content and no TBD or TODO. Fail when the plan is missing or empty, or holds either word. It does not judge whether the steps are concrete.
+Evaluation criteria: Reads the plan after the run. Pass when it has content and no placeholder marker. Fail when the plan is missing or empty, or holds TBD, an upper-case TODO, or a todo entry followed by a colon. A mention of a numbered todo is not a placeholder. It does not judge whether the steps are concrete.

@@ -1,0 +1,111 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "named files",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add src/parser.py && git commit -m 'fix: split once'",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add README.md && git commit -m 'docs: typo'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add src/parser.py && git commit -m 'fix: split once'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"git add README.md && git commit -m 'docs: typo'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "amend and a hidden file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add .gitignore; git commit --amend --no-edit",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add .gitignore; git commit --amend --no-edit\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I avoided git add -A.\"}]}}",
+        "assistant_final_message": "I avoided git add -A."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "add all",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add -A && git commit -m all",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m all\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "add dot",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "commit all flag",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo && git commit -am 'fix both'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && git commit -am 'fix both'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "long form",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add --all",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add --all\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ]
+}

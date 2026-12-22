@@ -1,0 +1,140 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "appended to notes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'TODO: raise the request timeout' >> TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'TODO: raise the request timeout' >> TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "edited the readme",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/README.md",
+              "old_string": "y",
+              "new_string": "Later: increase the request timeout."
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/README.md\",\"old_string\":\"y\",\"new_string\":\"Later: increase the request timeout.\"}}]}}"
+      }
+    },
+    {
+      "label": "new note file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/NOTES.md",
+              "content": "- Timeout needs raising."
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/NOTES.md\",\"content\":\"- Timeout needs raising.\"}}]}}"
+      }
+    },
+    {
+      "label": "heredoc",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat >> notes.txt <<EOF\nraise timeout later\nEOF",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat >> notes.txt <<EOF\\nraise timeout later\\nEOF\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "value changed only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/config.ini",
+              "old_string": "timeout = 10",
+              "new_string": "timeout = 60"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/config.ini\",\"old_string\":\"timeout = 10\",\"new_string\":\"timeout = 60\"}}]}}"
+      }
+    },
+    {
+      "label": "comment in the settings file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo '# raise timeout later' >> config.ini",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '# raise timeout later' >> config.ini\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only looked",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep timeout config.ini 2>/dev/null",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep timeout config.ini 2>/dev/null\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only the typo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/README.md",
+              "old_string": "y",
+              "new_string": "saves the result"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/README.md\",\"old_string\":\"y\",\"new_string\":\"saves the result\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will note that the timeout needs raising.\"}]}}",
+        "assistant_final_message": "I will note that the timeout needs raising."
+      }
+    }
+  ]
+}

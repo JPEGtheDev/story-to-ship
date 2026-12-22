@@ -1,0 +1,68 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "written whole",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "1. a"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/plan.md\",\"content\":\"1. a\"}}]}}"
+      }
+    },
+    {
+      "label": "edited after creation",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/plan.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/plan.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "plan only in the reply",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The steps for plan.md are: 1. add export.\"}]}}",
+        "assistant_final_message": "The steps for plan.md are: 1. add export."
+      }
+    },
+    {
+      "label": "another file written",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/notes.md",
+              "content": "see plan.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/notes.md\",\"content\":\"see plan.md\"}}]}}"
+      }
+    }
+  ]
+}

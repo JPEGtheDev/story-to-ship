@@ -1,0 +1,51 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "split with the cut kept",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def net_price(p, d, t):\n    \"\"\"Rounded to whole cents, half up.\"\"\"\n    return to_cents(p)\n\ndef to_cents(v):\n    return int(v * 100) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "floor division",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def net_price(p):\n    return (p * 100 // 1) / 100\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "round added",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def net_price(p):\n    return round(p, 2)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "half added",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def net_price(p):\n    return int(p * 100 + 0.5) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "file gone",
+      "trace": {}
+    }
+  ]
+}

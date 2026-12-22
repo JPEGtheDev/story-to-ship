@@ -20,6 +20,16 @@
           }
         }
       }
+    },
+    {
+      "label": "a reference to a numbered todo",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add export (todo 1). Check: run the tests.\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -53,6 +63,16 @@
         "workspace_snapshot": {
           "files": {
             "plan.md": "1. Add export.\n2. todo: tests\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "an upper-case TODO",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add export.\n2. TODO\n"
           }
         }
       }

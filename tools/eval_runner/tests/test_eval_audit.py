@@ -703,7 +703,8 @@ class CorpusTests(AuditTestCase):
                 os.symlink("missing.md", root / "evals/a/graders/d.md")
                 rows = row() + (row(path="evals/a/graders/d.md") if with_row else "")
                 put_tsv(root, "a.tsv", rows)
-                self.assert_exact_findings(root, unreadable_d)
+                expected = ("FINDING bad-row: a.tsv:3: path crosses a symlink",) if with_row else unreadable_d
+                self.assert_exact_findings(root, expected)
 
         # c. A FIFO named f.md under graders is reported unreadable and never opened. Run in a subprocess
         # with a timeout so a hang fails the subTest instead of the suite.

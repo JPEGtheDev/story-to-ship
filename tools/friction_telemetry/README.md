@@ -306,8 +306,8 @@ OpenCode (`--source opencode`). It maps these records and no others:
 | `prompt` with `gateCount` 0 | `gate_allowed` |
 | `session_deleted` | `session_end` |
 
-A `prompt` with any other `gateCount` is skipped without a warning. It
-cannot supply `quota_exhausted` or `restart`. Skipped
+A `prompt` with any other `gateCount` is skipped without a warning.
+`ingest` does not write `quota_exhausted` or `restart` for this source. Skipped
 without a warning: `compaction_deduped`, `compaction_skipped_subagent`,
 `prompt_skipped_subagent`, `tool_after_skipped_subagent`, `setup`,
 `idle`, `shutdown`, `compaction`, `provider_retry` and `usage_limit`.

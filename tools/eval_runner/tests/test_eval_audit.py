@@ -740,7 +740,7 @@ class CorpusTests(AuditTestCase):
                 expected = ("FINDING bad-row: a.tsv:3: path crosses a symlink",) if with_row else unreadable_d
                 self.assert_exact_findings(root, expected)
 
-        # c. A FIFO named f.md under graders is reported unreadable and never opened. Run in a subprocess
+        # c. A named pipe (FIFO) named f.md under graders is reported unreadable and never opened. Run in a subprocess
         # with a timeout so a hang fails the subTest instead of the suite.
         for with_row in (False, True):
             with self.subTest(case="c", with_row=with_row):
@@ -753,7 +753,7 @@ class CorpusTests(AuditTestCase):
                 try:
                     proc = run_script(base / "tools" / "eval_runner" / "grader-audit.sh", base)
                 except subprocess.TimeoutExpired:
-                    self.fail("grader audit hung on a FIFO grader")
+                    self.fail("grader audit hung on a named pipe (FIFO) grader")
                 findings = tuple(line for line in proc.stdout.splitlines() if line.startswith("FINDING "))
                 self.assertEqual(findings, ("FINDING unreadable: evals/a/graders/f.md",))
                 self.assertNotIn("Traceback", proc.stderr)
@@ -891,6 +891,32 @@ class CorpusTests(AuditTestCase):
                     "FINDING bad-row: a.tsv:4: path crosses a symlink",
                 ),
             )
+
+    def test_non_md_row_in_a_graders_folder_is_a_bad_row(self):
+        # The runner loads only <case>/graders/*.md. A row naming any other file directly in a graders folder is
+        # one bad-row finding and nothing else, whatever the file's state. Without a row the file stays unreported.
+        x_path = "evals/a/graders/x.txt"
+        bad = ("FINDING bad-row: a.tsv:2: path is not a .md file directly in a graders folder",)
+        converted = row(path=x_path, category="1", replacement="scripted", status="converted")
+        # Each case is (label, x.txt content, the row for x.txt or "", the whole findings tuple, mode 000 flag).
+        cases = (
+            ("llm row on a readable file", LLM_MD, row(path=x_path), bad, False),
+            ("converted row on a readable file", DET_MD, converted, bad, False),
+            ("row on a mode 000 file", LLM_MD, row(path=x_path), bad, True),
+            ("no row", LLM_MD, "", (), False),
+        )
+        for label, text, x_row, expected, locked in cases:
+            with self.subTest(label):
+                if locked and hasattr(os, "geteuid") and os.geteuid() == 0:
+                    self.skipTest("root reads files with mode 000")
+                root = self.new_root()
+                put(root, "evals/a/graders/g.md", LLM_MD)
+                target = put(root, x_path, text)
+                if locked:
+                    target.chmod(0o000)
+                    self.addCleanup(target.chmod, 0o644)
+                put_tsv(root, "a.tsv", x_row + row())
+                self.assert_exact_findings(root, expected)
 
 
 class SummaryTests(AuditTestCase):

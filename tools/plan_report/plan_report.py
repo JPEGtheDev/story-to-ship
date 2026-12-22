@@ -268,7 +268,7 @@ def first_missing_step(kinds):
     for index, (kind, name) in enumerate(EXPECTED_STEPS):
         rest = expected[:index] + expected[index + 1:]
         if common_length(rest, kinds) == best:
-            if expected.count(kind) == 2 and kind in kinds:
+            if expected.count(kind) == 2 and common_length([k for k in expected if k != kind], kinds) < best:
                 return [second for first, second in EXPECTED_STEPS if first == kind][1]
             return name
     return None

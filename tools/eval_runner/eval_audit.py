@@ -14,7 +14,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from tools.eval_runner.cases import CaseLoadError, _split_frontmatter
+from tools.eval_runner.cases import _GRADER_VALIDATORS, _split_frontmatter
 
 AUDIT_REL = Path("tools") / "eval_runner" / "audit-data"
 HEADER = b"path\tcategory\tskill_area\treplacement\treason\tstatus"
@@ -86,17 +86,19 @@ def _classify(path: Path, rel: str) -> str:
     """Return "llm", "unparseable" or "other" for the file at path with repo-relative path rel.
 
     The parser is the runner's own. A .md file under a graders folder whose header the runner cannot
-    read, or whose header has no text value for type, is "unparseable" whatever kind of grader it is.
+    read (a ValueError or RecursionError from the parser counts), or whose header has no text value for
+    type, or whose type the runner does not support, is "unparseable" whatever kind of grader it is.
     An invalid UTF-8 byte anywhere in the file counts, as the runner reads strict UTF-8.
     Raises OSError when the file is unreadable.
     """
     try:
         text = path.read_bytes().decode("utf-8")
         metadata, _body = _split_frontmatter(text, path)
-    except (CaseLoadError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
+        # CaseLoadError and UnicodeDecodeError are both ValueError subclasses.
         metadata = {}
     kind = metadata.get("type")
-    if isinstance(kind, str):
+    if isinstance(kind, str) and kind in _GRADER_VALIDATORS:
         return "llm" if kind == "llm" else "other"
     if rel.endswith(".md") and "graders" in rel.split("/")[2:-1]:
         return "unparseable"

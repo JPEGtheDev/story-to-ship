@@ -964,14 +964,21 @@ def check_cp_family(cmd_word, args, base, top_cwd):
         non_flags.append(a)
         k += 1
 
+    if cmd_word == "rsync" and any(a.literal and a.text == "-t" for a in args):
+        # rsync -t takes a value, so the destination can be the word -t
+        # consumed; check the last non-flag word, whichever it is.
+        last_word = None
+        for a in args:
+            if not is_flag(a):
+                last_word = a
+        if last_word is not None and last_word.unquoted_dollar:
+            check_candidate(last_word, cmd_word, base, top_cwd)
+
     if target_dir is not None:
         for src in non_flags:
             if not src.literal:
                 check_candidate(src, cmd_word, base, top_cwd)
                 continue
-            if cmd_word == "rsync" and src.unquoted_dollar:
-                # rsync -t means --times, so this word can be the real destination.
-                check_candidate(src, cmd_word, base, top_cwd)
             # target_unquoted_dollar stays: a source whose basename is ".." still
             # yields a dest_text that the dollar rule must see.
             dest_text = target_dir.rstrip("/") + "/" + os.path.basename(src.text)

@@ -1,3 +1,4 @@
 permissionDecision
 deny
 not a literal path
+the write target $D is not a literal path

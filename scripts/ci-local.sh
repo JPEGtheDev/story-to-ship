@@ -79,6 +79,7 @@ tests|Run verify-command check kept test
 tests|Run running-a-sprint script tests
 tests|Run Antigravity hook dispatcher unit tests
 tests|Run eval runner unit tests
+tests|Run plan report unit tests
 tests|Run Antigravity dogfood script tests
 tests|Run dispatch-preflight tests
 tests|Run pre-PR check tests

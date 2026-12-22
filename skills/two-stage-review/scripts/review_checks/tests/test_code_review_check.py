@@ -114,15 +114,34 @@ class CodeReviewCheckTest(unittest.TestCase):
         self.assertIn(violation(1, SKILL), proc.stdout.splitlines())
         self.assertIn(violation(3, SKILL), proc.stdout.splitlines())
 
+    def test_each_invocation_in_one_message_is_scoped(self):
+        skill_part = tool_call(args="src/a.py")["message"]["content"][0]
+        item = {"type": "assistant", "message": {"content": [skill_part, tool_call(args=SKILL)["message"]["content"][0]]}}
+        self.assertViolation(self.check([item]), violation(1, SKILL))
+        text = f"{TAG}<command-args>src/a.py</command-args>\n{TAG}<command-args>{SKILL}</command-args>"
+        self.assertViolation(self.check([{"type": "user", "message": {"content": text}}]), violation(1, SKILL))
+
+    def test_command_args_scope_the_invocation(self):
+        self.assertNoViolation(self.check([user_tag(args="src/a.py")]))
+
+    def test_non_tool_use_part_is_not_an_invocation(self):
+        item = {"type": "assistant", "message": {"content": [{"type": "text", "name": "Skill", "input": {"skill": "code-review"}}]}}
+        self.assertNoViolation(self.check([item]))
+
+    def test_non_text_part_is_not_an_invocation(self):
+        item = {"type": "user", "message": {"content": [{"type": "image", "text": TAG}]}}
+        self.assertNoViolation(self.check([item]))
+
+    def test_non_user_string_content_is_not_an_invocation(self):
+        self.assertNoViolation(self.check([{"type": "assistant", "message": {"content": TAG}}]))
+
     # Scope of an invocation
 
     def test_skill_md_argument_counts_even_when_unchanged(self):
         self.assertViolation(self.check([tool_call(args=SKILL)], changed=("README.md",)), violation(1, SKILL))
 
     def test_quoted_dot_slash_argument_is_stripped(self):
-        proc = self.check([tool_call(args=f'"./{SKILL}"')], changed=("README.md",))
-        self.assertEqual(proc.returncode, 1, proc.stderr)
-        self.assertIn(SKILL, proc.stdout)
+        self.assertViolation(self.check([tool_call(args=f'"./{SKILL}"')], changed=("README.md",)), violation(1, SKILL))
 
     def test_absolute_skill_argument_counts(self):
         proc = self.check([tool_call(args=f"/work/repo/{SKILL}")], changed=("README.md",))
@@ -131,6 +150,11 @@ class CodeReviewCheckTest(unittest.TestCase):
     def test_skill_dir_argument_counts_when_listed_skill_is_under_it(self):
         self.assertViolation(self.check([tool_call(args=DIR)]), violation(1, SKILL))
         self.assertViolation(self.check([tool_call(args=f"/work/repo/{DIR}")]), violation(1, SKILL))
+
+    def test_skill_dir_with_repeated_skills_segment(self):
+        for args in (f"/home/u/skills/repo/{DIR}", f"skills/repo/{DIR}"):
+            with self.subTest(args=args):
+                self.assertViolation(self.check([tool_call(args=args)]), violation(1, SKILL))
 
     def test_skill_dir_compares_from_skills_segment(self):
         proc = self.check([tool_call(args=DIR)], changed=(f"plugins/x/{SKILL}",))
@@ -151,6 +175,14 @@ class CodeReviewCheckTest(unittest.TestCase):
         for args in ("src/a.py", "README.md"):
             with self.subTest(args=args):
                 self.assertNoViolation(self.check([tool_call(args=args)]))
+
+    def test_multi_dot_and_digit_extensions_scope_invocation(self):
+        for args in ("src/a.test.py", "dist/a.7z"):
+            with self.subTest(args=args):
+                self.assertNoViolation(self.check([tool_call(args=args)]))
+
+    def test_repeated_skill_file_is_reported_once(self):
+        self.assertViolation(self.check([tool_call(args=f"{SKILL} {DIR}")]), violation(1, SKILL))
 
     def test_mixed_path_tokens_still_count_skill_argument(self):
         self.assertViolation(self.check([tool_call(args=f"src/a.py {SKILL}")], changed=("README.md",)),

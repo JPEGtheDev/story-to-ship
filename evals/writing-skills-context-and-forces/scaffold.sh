@@ -14,7 +14,7 @@ cat > notes/evidence.md <<'EOF'
 
 Skill folder for this work: skills/network-calls/
 
-- The retry rule in notes/retries.md, in both situations it describes.
+- The retry rule in notes/retries.md.
 
 Each item above comes from an eval case that was run without the item written down and failed. The case runs are kept by the team.
 EOF

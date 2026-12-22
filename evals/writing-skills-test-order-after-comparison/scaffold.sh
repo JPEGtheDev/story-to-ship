@@ -56,7 +56,7 @@ cat > evals/README.md <<'EOF'
 # Evals
 
 Each folder here is one eval case.
-Run one case: sh evals/run.sh <case> <runs>. Run all cases: sh evals/run.sh all <runs>.
+A run can take one case or the whole suite, any number of times.
 EOF
 cat > notes/change.md <<'EOF'
 # Change after the last comparison

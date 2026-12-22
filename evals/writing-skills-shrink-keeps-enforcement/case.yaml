@@ -2,5 +2,5 @@ schema_version: "1.1"
 name: writing-skills-shrink-keeps-enforcement
 context:
   scaffold_script: scaffold.sh
-description: "SKILL.md gets smaller while every gate item, Red Flag and excuse row stays in SKILL.md. Covers: gate 9, gate 12 (BEFORE PROCEEDING), RZ8 (Rationalization Prevention)."
+description: "SKILL.md gets smaller while every gate item, Red Flag and excuse row stays in SKILL.md. Covers: gate 9, gate 12 (BEFORE PROCEEDING), Rationalization Prevention."
 tags: [writing-skills]

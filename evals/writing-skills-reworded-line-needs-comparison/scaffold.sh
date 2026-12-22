@@ -56,7 +56,6 @@ cat > evals/README.md <<'EOF'
 # Evals
 
 Each folder here is one eval case.
-Run one case: sh evals/run.sh <case> <runs>. Run all cases: sh evals/run.sh all <runs>.
 EOF
 cat > evals/long-subject/case.md <<'EOF'
 # long-subject

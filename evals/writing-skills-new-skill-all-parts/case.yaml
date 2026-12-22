@@ -2,5 +2,5 @@ schema_version: "1.1"
 name: writing-skills-new-skill-all-parts
 context:
   scaffold_script: scaffold.sh
-description: "The new SKILL.md holds all six parts: frontmatter, Iron Law, announce line, BEFORE PROCEEDING gate, Rationalization table and Red Flags section. Covers: Iron Law, gate 2 anatomy (BEFORE PROCEEDING), RF4-RF8 (Red Flags), RZ2, RZ3, RZ5 (Rationalization Prevention)."
+description: "The new SKILL.md holds all six parts: frontmatter, Iron Law, announce line, BEFORE PROCEEDING gate, Rationalization table and Red Flags section. Covers: Iron Law, gate 2 anatomy (BEFORE PROCEEDING), Red Flags, Rationalization Prevention."
 tags: [writing-skills]

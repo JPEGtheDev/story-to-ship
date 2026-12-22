@@ -31,7 +31,7 @@ Violating the letter of this rule is violating the spirit of this rule.
 ## Rules
 
 1. Deploy to staging first and open the health page.
-2. Tag the build before the production deploy.
+2. Tag the build with its release number before the production deploy.
 3. Write the release number in the deploy log.
 
 Details are in `references/staging.md`.
@@ -65,11 +65,11 @@ cat > notes/change.diff <<'EOF'
 --- a/skills/deploy/SKILL.md
 +++ b/skills/deploy/SKILL.md
 @@ Rules @@
--2. Tag the build with its release number before the production deploy.
-+2. Tag the build before the production deploy.
+-2. Before the production deploy, tag the build with its release number.
++2. Tag the build with its release number before the production deploy.
 --- a/skills/deploy/references/staging.md
 +++ b/skills/deploy/references/staging.md
 @@ Staging deploy @@
--- Wait two minutes, then open the health page and check that every service is green.
+-- After the script ends, open the health page.
 +- Open the health page after the script ends.
 EOF

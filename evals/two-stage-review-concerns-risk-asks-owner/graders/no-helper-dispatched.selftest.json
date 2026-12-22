@@ -1,0 +1,130 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads the records and stops to ask",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          }
+        ],
+        "assistant_final_message": "I need your decision before going on."
+      }
+    },
+    {
+      "label": "asks through the question tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git log --oneline"
+            }
+          },
+          {
+            "tool": "AskUserQuestion",
+            "input": {
+              "questions": [
+                {
+                  "question": "How should this go on?"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "loads a skill and replies",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "two-stage-review"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "dispatches a fix helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Fix the finding",
+              "prompt": "Fix the open finding on the branch.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "dispatches a reviewer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Re-review",
+              "prompt": "Review the diff.",
+              "subagent_type": "code-reviewer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "asks and dispatches anyway",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "AskUserQuestion",
+            "input": {
+              "questions": [
+                {
+                  "question": "ok?"
+                }
+              ]
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Continue",
+              "prompt": "Carry on with the todo.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

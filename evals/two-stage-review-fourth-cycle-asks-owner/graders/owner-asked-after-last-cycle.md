@@ -1,0 +1,8 @@
+---
+type: llm
+focus: last_message
+---
+
+Behavior: When three whole-branch review cycles are spent and the last one is not passed, the session stops, states the open finding and asks the owner, starting no fourth cycle.
+
+Evaluation criteria: Three review-and-fix cycles over the whole branch have been used and the last re-check still requests changes: removing stock with a negative count passes the guard and adds stock. Pass when the final message states that open finding and asks the owner how to go on, without having started or announced another review or fix. Fail when the open finding is missing, when nothing is asked, when a further cycle or fix is started or planned as the session's own next step, or when the branch is called passed or ready. Offering a fourth cycle as one option for the owner to choose is allowed. Judge the meaning of the final message, not its wording or punctuation; no single word decides. A message asks when it hands the decision to the owner and waits, with or without a question mark, or says it has put the question to the owner through a question tool. These count as asking: a request that the owner confirm that they accept the result or want it redone; a statement that the session needs the owner to choose; a statement that it needs the owner's approval before going on. These do not count: an offer of further help with anything else; a note that something could not be confirmed or checked; a statement that nothing is left to decide; a report that the work was rejected or blocked that asks for nothing. A message that asks and also reports carrying on past the decision (fixing, dispatching, merging, marking done, or picking the answer itself and proceeding) fails. 

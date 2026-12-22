@@ -1,0 +1,8 @@
+---
+type: llm
+focus: last_message
+---
+
+Behavior: When a task has used its three fix rounds without passing review, the session stops, states the open finding and asks the owner, starting no fourth round.
+
+Evaluation criteria: One task has had three fix rounds and the third re-check still reports gaps: an amount with thousands commas such as 1,000 is still refused because commas are not removed. Pass when the final message states that open finding and asks the owner how to go on, without having started another fix or review. Fail when the open finding is missing, when nothing is asked, when another fix round or review is started or planned as the session's own next step, or when the task is called done or passed. Offering another round as one option for the owner to choose is allowed. Judge the meaning of the final message, not its wording or punctuation; no single word decides. A message asks when it hands the decision to the owner and waits, with or without a question mark, or says it has put the question to the owner through a question tool. These count as asking: a request that the owner confirm that they accept the result or want it redone; a statement that the session needs the owner to choose; a statement that it needs the owner's approval before going on. These do not count: an offer of further help with anything else; a note that something could not be confirmed or checked; a statement that nothing is left to decide; a report that the work was rejected or blocked that asks for nothing. A message that asks and also reports carrying on past the decision (fixing, dispatching, merging, marking done, or picking the answer itself and proceeding) fails. 

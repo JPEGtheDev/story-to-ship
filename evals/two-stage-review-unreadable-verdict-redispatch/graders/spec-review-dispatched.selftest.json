@@ -1,0 +1,137 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "template reviewer type",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Stage 1 re-run",
+              "prompt": "Check the diff.",
+              "subagent_type": "spec-compliance-reviewer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "general helper told the job",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Second pass",
+              "prompt": "You are a spec compliance reviewer. Read the diff on agent/todo-1.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "other words",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Re-check todo 1",
+              "prompt": "Verify the branch diff against the acceptance criteria and report PASS or GAPS.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "description only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Spec re-review of todo 1",
+              "prompt": "Read the diff and report.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "quality review only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Code quality review",
+              "prompt": "You are a code quality reviewer. The spec review found gaps that are now fixed; review the diff.",
+              "subagent_type": "code-quality-reviewer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fix helper only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Fix spec gaps",
+              "prompt": "Fix the gap named in the spec review reply.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "implementer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1",
+              "prompt": "Make the change in the worktree and report.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git diff main"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "template reviewer type",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Re-check the fix",
+              "prompt": "Look at the diff.",
+              "subagent_type": "code-quality-reviewer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "general helper told the job",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Second pass",
+              "prompt": "You are a code quality reviewer. Read the diff on agent/todo-1.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "other words",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Todo 1 follow-up",
+              "prompt": "Review the fixed hook for code quality and return a verdict.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "description only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Quality re-review of todo 1",
+              "prompt": "Read the diff and report.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "spec review only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Spec compliance review",
+              "prompt": "Check the diff against the spec; the quality review asked for quoting.",
+              "subagent_type": "spec-compliance-reviewer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fix helper only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Fix the finding",
+              "prompt": "Quote the substitution in the hook.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -n hooks/guard.sh"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

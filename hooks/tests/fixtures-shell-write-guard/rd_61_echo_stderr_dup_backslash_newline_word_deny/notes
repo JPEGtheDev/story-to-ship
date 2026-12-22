@@ -1,0 +1,1 @@
+Checks that echo with a >&2 dup followed by a backslash-newline and x is denied on the 2x fragment, since bash joins the lines into a file named 2x.

@@ -67,6 +67,8 @@ jobs:
           shellcheck tools/two_edit_runner/tests/run.sh
           shellcheck tools/eval_runner/grader-selftest.sh
           shellcheck tools/eval_runner/grader-audit.sh
+          shellcheck tools/pr_title/check.sh
+          shellcheck tools/pr_title/tests/run.sh
           echo "[+] All shell scripts pass shellcheck"
 
       # Cap raised from 470 to 495 to fit the communication skill into the
@@ -1805,6 +1807,12 @@ jobs:
           set -e
           sh scripts/tests/test-ci-local.sh
           echo "[+] ci-local script tests pass"
+
+      - name: Run PR title check tests
+        run: |
+          set -e
+          sh tools/pr_title/tests/run.sh
+          echo "[+] PR title check tests pass"
 
   python-tests:
     runs-on: ubuntu-latest

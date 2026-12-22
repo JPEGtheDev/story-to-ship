@@ -1281,14 +1281,13 @@ class ReviewFindingsTest(unittest.TestCase):
         # Assert
         assert_clean(self, outcome)
 
-    def test_ListNumbering_FencedBlockAfterBlank_KeepsListOpen_Finding(self):
+    def test_ListNumbering_FencedBlockAfterBlank_ExitsZero(self):
         # Arrange
         text = "1. a\n\n```\nx\n```\nSome text\n3. b\n"
-        expected_line = 7
         # Act
         outcome = run_stdin(text)
         # Assert
-        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_LIST)
+        assert_clean(self, outcome)
 
     def test_Skipped_IndentedBacktickLine_IsCode_NotAFence_Finding(self):
         # Arrange

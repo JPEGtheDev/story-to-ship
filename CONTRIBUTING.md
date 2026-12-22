@@ -67,7 +67,7 @@ Every push to main triggers `.github/workflows/release.yml`, which tags a new ve
 
 All steps must pass before a PR can merge.
 
-The "PR title" workflow (`.github/workflows/pr-title.yml`) fails a title not matching that format and those types, on PR open, title edit, push, and reopen.
+The "PR title" workflow (`.github/workflows/pr-title.yml`) fails a title not matching that format and those types, on PR open, title edit, new commit, and reopen.
 
 ## After Your Pull Request (PR) Merges
 

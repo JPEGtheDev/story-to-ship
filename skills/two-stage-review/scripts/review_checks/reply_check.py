@@ -105,11 +105,15 @@ def split_items(lines):
                 pos = m.end()
                 expected += 1
         items[-1] += line[pos:] + " "
-    return [" ".join(item.split()) for item in items if item.strip()]
+    return [squash(item) for item in items if item.strip()]
 
 
 def squash(text):
     return " ".join(text.split())
+
+
+def is_none(text):
+    return NONE_FINDINGS_RE.match(text.strip()) is not None
 
 
 class Report:
@@ -191,9 +195,9 @@ def check_block(block, path, report):
         report.lines.append(f'INCOMPLETE: no non-empty "Adversarial scenario tested:" line for {path}')
     for idx, ln in enumerate(block):
         if ln.startswith("FINDINGS:"):
-            text = "\n".join(labeled_text(block, idx)).strip()
-            if not NONE_FINDINGS_RE.match(text):
-                report.judge_items(labeled_text(block, idx))
+            body_lines = labeled_text(block, idx)
+            if not is_none("\n".join(body_lines)):
+                report.judge_items(body_lines)
             break
 
 
@@ -223,12 +227,17 @@ def check_stage2(lines, files, report):
             report.lines.append(f"INCOMPLETE: {len(matches)} FILE blocks name {target}, want exactly one")
         else:
             check_block(matches[0][2], target, report)
-    # Critical issues and Nits items are top-level sections, judged for the whole reply.
+    for label, body_lines in critical_and_nits_sections(lines):
+        if not is_none("\n".join(body_lines)):
+            report.judge_items(body_lines, label)
+
+
+def critical_and_nits_sections(lines):
+    """Yield (label, body lines) per top-level Critical issues or Nits section."""
     for idx, ln in enumerate(lines):
         match = CRITICAL_OR_NITS_RE.match(ln)
         if not match:
             continue
-        label = match.group(1)
         body_lines = [match.group(2)]
         prev_blank = False
         for later in lines[idx + 1:]:
@@ -238,9 +247,7 @@ def check_stage2(lines, files, report):
                 break
             prev_blank = not later.strip()
             body_lines.append(later)
-        if NONE_FINDINGS_RE.match("\n".join(body_lines).strip()):
-            continue
-        report.judge_items(body_lines, label)
+        yield match.group(1), body_lines
 
 
 def read_reply(path):

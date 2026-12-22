@@ -87,7 +87,8 @@ header (an oversized number or very deep nesting included), or when its `type`
 is missing, not text or not one the runner supports. Such a file counts toward
 no total. Elsewhere in a case folder that is not a link, and among the files at
 the top of an eval folder, any file with a `type: llm` header counts as a
-grader too.
+grader too. There, a `.md` file below a deeper folder named `graders` is also
+`unparseable` for the reasons above.
 
 `unreadable` covers a file that cannot be read, a folder, dangling link or
 named pipe named `*.md` in `graders`, a `graders` entry that is not a folder,

@@ -620,7 +620,7 @@ class CorpusTests(AuditTestCase):
     def test_unparseable_grader_is_a_finding_not_a_crash(self):
         # A header that makes the runner's parser raise ValueError or RecursionError, or a type the runner
         # does not support, is one unparseable finding, with or without a TSV row, and no traceback.
-        deep = "[" * 5000 + "]" * 5000
+        deep = "[" * 1100 + "]" * 1100
         variants = (
             ("huge integer", "---\ntype: llm\nbig: " + "1" * 5000 + "\n---\n\nBehavior: a model judges.\n"),
             ("nested lists", "---\ntype: llm\nnest: " + deep + "\n---\n\nBehavior: a model judges.\n"),
@@ -779,7 +779,7 @@ class CorpusTests(AuditTestCase):
     def test_odd_grader_entries_match_the_runner_loader(self):
         # The runner loads <case>/graders/*.md, one level, following links. Cases a to i below pin
         # what the audit reports for entries the loader would meet oddly. Each subTest asserts the whole tuple.
-        root_is_user = hasattr(os, "geteuid") and os.geteuid() == 0
+        user_is_root = hasattr(os, "geteuid") and os.geteuid() == 0
         unreadable_d = ("FINDING unreadable: evals/a/graders/d.md",)
         unreadable_graders = ("FINDING unreadable: evals/a/graders",)
 
@@ -793,7 +793,7 @@ class CorpusTests(AuditTestCase):
                 put_tsv(root, "a.tsv", rows)
                 self.assert_exact_findings(root, unreadable_d)
 
-        # b. A dangling link named d.md under graders is unreadable, with or without a row.
+        # b. A dangling link named d.md under graders is unreadable; with a row for it, the row is bad instead.
         for with_row in (False, True):
             with self.subTest(case="b", with_row=with_row):
                 root = self.new_root()
@@ -866,7 +866,7 @@ class CorpusTests(AuditTestCase):
         # f. A graders folder or a case folder that cannot be listed, with a row for a file inside, is one
         # unreadable finding for that folder and no missing-file.
         with self.subTest(case="f", folder="graders", mode=0):
-            if root_is_user:
+            if user_is_root:
                 self.skipTest("root lists folders with mode 000")
             root = self.new_root()
             put(root, "evals/a/graders/g.md", LLM_MD)
@@ -876,7 +876,7 @@ class CorpusTests(AuditTestCase):
             self.addCleanup(folder.chmod, 0o755)
             self.assert_exact_findings(root, unreadable_graders)
         with self.subTest(case="f", folder="case", mode=0):
-            if root_is_user:
+            if user_is_root:
                 self.skipTest("root lists folders with mode 000")
             root = self.new_root()
             put(root, "evals/a/graders/g.md", LLM_MD)
@@ -889,7 +889,7 @@ class CorpusTests(AuditTestCase):
         # g. A graders folder listable but not searchable gives one unreadable finding per *.md entry,
         # and a row there gives no missing-file.
         with self.subTest(case="g"):
-            if root_is_user:
+            if user_is_root:
                 self.skipTest("root searches folders with mode 0o444")
             root = self.new_root()
             put(root, "evals/a/graders/g.md", LLM_MD)

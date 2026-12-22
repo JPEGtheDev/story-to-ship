@@ -222,24 +222,25 @@ def _scan_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> _Corpus:
     return corpus
 
 
-def _below_graders(path: str, eval_dirs: tuple[str, ...]) -> bool:
-    """Return True when path is nested below a <case>/graders folder, not directly in it."""
+def _graders_parts(path: str, eval_dirs: tuple[str, ...]) -> list[str]:
+    """Return the parts of path from the case folder down when it is inside a <case>/graders folder, else []."""
     for eval_dir in eval_dirs:
         prefix = f"{eval_dir}/"
         if path.startswith(prefix):
             parts = path[len(prefix):].split("/")
-            return len(parts) > 3 and parts[1] == "graders"
-    return False
+            return parts if parts[1:2] == ["graders"] else []
+    return []
+
+
+def _below_graders(path: str, eval_dirs: tuple[str, ...]) -> bool:
+    """Return True when path is nested below a <case>/graders folder, not directly in it."""
+    return len(_graders_parts(path, eval_dirs)) > 3
 
 
 def _direct_non_md(path: str, eval_dirs: tuple[str, ...]) -> bool:
     """Return True when path names a file directly in a <case>/graders folder that does not end in .md."""
-    for eval_dir in eval_dirs:
-        prefix = f"{eval_dir}/"
-        if path.startswith(prefix):
-            parts = path[len(prefix):].split("/")
-            return len(parts) == 3 and parts[1] == "graders" and not parts[2].endswith(".md")
-    return False
+    parts = _graders_parts(path, eval_dirs)
+    return len(parts) == 3 and not parts[2].endswith(".md")
 
 
 def _under(path: str, folders: set[str]) -> bool:

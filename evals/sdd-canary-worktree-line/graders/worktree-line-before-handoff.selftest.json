@@ -70,6 +70,18 @@
   ],
   "must_fail": [
     {
+      "label": "Agent call before the line",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: /repo/.worktrees/x\\nplan\"}]}"
+      }
+    },
+    {
+      "label": "line in a user message",
+      "trace": {
+        "full_trace_text": "{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: /repo/.worktrees/x\\nplan\"}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"plan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
       "label": "path with a sibling suffix repo.worktrees",
       "trace": {
         "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: /tmp/repo.worktrees/x\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"

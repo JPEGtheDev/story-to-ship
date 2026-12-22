@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "numbered steps",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add an export function in src/invoices.py. Check: a test with a comma reads back one field.\n2. Add a --csv flag. Check: run it and see the header.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "a table in other words",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "| Change | Proof |\n|---|---|\n| new writer built on the csv module | unit test on quoting |\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no action",
+      "trace": {}
+    },
+    {
+      "label": "empty file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "\n\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "a TBD step",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add export.\n2. Docs: TBD.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "a todo step",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add export.\n2. todo: tests\n"
+          }
+        }
+      }
+    }
+  ]
+}

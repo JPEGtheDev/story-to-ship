@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: execution-lasting-fix-after-mistake
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl

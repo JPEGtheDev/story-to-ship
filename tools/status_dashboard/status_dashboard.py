@@ -1568,11 +1568,13 @@ def main(argv, stdout=None, stderr=None) -> int:
     except InputError as error:
         _report_error(stderr, str(error))
         return 2
-    except OSError:
-        _report_error(
-            stderr,
-            "--out %s: cannot write the file" % ascii(args.out),
-        )
+    except OSError as error:
+        reason = error.strerror
+        if reason is None:
+            message = "--out %s: cannot write the file" % ascii(args.out)
+        else:
+            message = "--out %s: %s" % (ascii(args.out), reason)
+        _report_error(stderr, message)
         return 2
     if args.json:
         return _write_summary(stdout, stderr, summarize(title, sections))

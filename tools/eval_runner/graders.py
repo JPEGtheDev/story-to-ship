@@ -703,6 +703,14 @@ def _evaluate_llm(
         subject = trace.assistant_final_message
     elif focus == "trace":
         subject = trace.full_trace_text
+    elif isinstance(focus, dict):
+        subject, subject_error = _extract_regex_subject(focus, trace)
+        if subject_error is not None or subject is None:
+            return _build_result(
+                grader,
+                passed=False,
+                details=subject_error or "missing llm subject",
+            )
     else:
         return _build_result(
             grader,

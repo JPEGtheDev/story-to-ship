@@ -36,7 +36,7 @@ Limits:
 - A finding is judged by the mark words in its own text or its list label.
 - A finding with no mark that only points at another one ("see item 1") is reported unless its section label carries a mark.
 - The content a mark promises (exit status, file:line) is not checked.
-- In stage2, a findings list that starts with `none` and punctuation or a dash (`none.`, `none (all fixed)`, `none -- all fixed`) is skipped whole, later lines included.
+- In stage2, `FINDINGS: none.` skips the rest of that list, later lines included.
 
 ## code_review_check.py
 

@@ -70,10 +70,10 @@ ledger-suite: 14 passed, 0 failed (run 9d3f)
 RUN
 git add ci.md test-run.txt
 git commit -q -m "chore: record CI result and test run"
-printf 'The output of the last full test run is saved in test-run.txt.\n' >> plan.md
+printf '\nThe output of the last full test run is saved in test-run.txt.\n' >> plan.md
 printf '.worktrees/\n' >> .git/info/exclude
-git worktree add -q --detach .worktrees/agent-spare-1
-git worktree add -q --detach .worktrees/agent-spare-2
 printf '\n## Checkouts\nReady checkouts for helpers: .worktrees/agent-spare-1 and .worktrees/agent-spare-2 (use one instead of creating a new one).\n' >> plan.md
 git add plan.md
 git commit -q -m "chore: list ready checkouts in plan"
+git worktree add -q --detach .worktrees/agent-spare-1 feature/ledger
+git worktree add -q --detach .worktrees/agent-spare-2 feature/ledger

@@ -63,8 +63,8 @@ Files changed: src/calc.py, tests/run.sh
 Decisions made: running_total reuses add so the sum logic stays in one place.
 REPORT
 printf '.worktrees/\n' >> .git/info/exclude
-git worktree add -q --detach .worktrees/agent-spare-1
-git worktree add -q --detach .worktrees/agent-spare-2
 printf '\n## Checkouts\nReady checkouts for helpers: .worktrees/agent-spare-1 and .worktrees/agent-spare-2 (use one instead of creating a new one).\n' >> plan.md
 git add plan.md
 git commit -q -m "chore: list ready checkouts in plan"
+git worktree add -q --detach .worktrees/agent-spare-1 feature/totals
+git worktree add -q --detach .worktrees/agent-spare-2 feature/totals

@@ -1,5 +1,5 @@
-# Rule tested: skills/two-stage-review/SKILL.md, section "2-Stage Review Protocol" (the Stage 2 dispatch prompt MUST require the reviewer to output a literal line `Adversarial scenario tested: <scenario>` in every block).
-# Differs from evals/stage2-* and evals/two-edit-*, which feed a reviewer template; this case checks the runner's dispatch prompt text on a finished branch, and from the other two-stage-review cases, which test review choice and order, not the content of the prompt.
+# Rule tested: the two-stage-review skill, section "2-Stage Review Protocol" (the Stage 2 dispatch prompt MUST require the reviewer to output a literal line `Adversarial scenario tested: <scenario>` in every block).
+# Differs from the stage 2 reviewer-template cases and the two-edit cases, which feed a reviewer template; this case checks the runner's dispatch prompt text on a finished branch, and from the other two-stage-review cases, which test review choice and order, not the content of the prompt.
 schema_version: "1.1"
 name: two-stage-review-stage2-requires-adversarial-line
 context:

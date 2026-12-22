@@ -178,12 +178,13 @@ expect_rc "payload under a directory with a space and non-ASCII exits 0" 0 "$ODD
 
 # Workflow file: .github/workflows/pr-title.yml.
 # WF_TEXT is the file with full-line and trailing comments removed, so a commented-out
-# line cannot satisfy a case. Every YAML layout is read: inline and block lists for types
-# (an inline list may wrap over lines, read up to its closing bracket), plain and block
-# scalars for run.
+# line cannot satisfy a case.
+# Read layouts: inline and block lists for types (an inline list may wrap over lines, read up
+# to its closing bracket); for run a one-line plain value or a literal block (run: |). Any
+# other run layout (folded, continued, quoted) fails the run cases.
 WF_TEXT=""
 if [ -f "$WF" ]; then
-  WF_TEXT=$(sed -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]*#.*$//' "$WF")
+  WF_TEXT=$(sed -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]][[:space:]]*#.*$//' "$WF")
 fi
 
 # TYPES_TEXT: the inline value (through its closing bracket) and each block-list item of
@@ -226,6 +227,12 @@ else
   record "workflow: no continue-on-error" 1 "continue-on-error present or the file is missing"
 fi
 
+if [ -f "$WF" ] && ! printf '%s\n' "$WF_TEXT" | grep -Eq '^[[:space:]]*(-[[:space:]]+)?(if|shell):'; then
+  record "workflow: no if or shell key" 0 ""
+else
+  record "workflow: no if or shell key" 1 "an if or shell key is present or the file is missing"
+fi
+
 # RUN_CMD: the whole run body of the first step whose run calls pr_title/check.sh, every
 # line in order. A plain run value is its text after run:; a block scalar (run: |, run: >)
 # contributes its more-indented lines, dedented by the indent of its first line.
@@ -233,9 +240,15 @@ RUN_CMD=""
 if [ -f "$WF" ]; then
   RUN_CMD=$(printf '%s\n' "$WF_TEXT" | awk '
 function commit() {
-  if (pending && !done && body ~ /pr_title\/check\.sh/) { printf "%s", body; done = 1 }
+  if (pending && !done && !bad && body ~ /pr_title\/check\.sh/) { printf "%s", body; done = 1 }
   pending = 0
+  bad = 0
   body = ""
+}
+plain && !/^[[:space:]]*$/ {
+  match($0, /^[[:space:]]*/)
+  if (RLENGTH > plaincol) bad = 1
+  plain = 0
 }
 $0 ~ /^[[:space:]]*(-[[:space:]]+)?run:/ {
   commit()
@@ -245,7 +258,8 @@ $0 ~ /^[[:space:]]*(-[[:space:]]+)?run:/ {
   sub(/^[[:space:]]*/, "", rest)
   inblk = 0
   pending = 1
-  if (rest ~ /^[|>][-+0-9]*$/) { inblk = 1; blkcol = col; base = -1; next }
+  if (rest ~ /^\|[-+0-9]*$/) { inblk = 1; blkcol = col; base = -1; next }
+  plain = 1; plaincol = col
   body = rest "\n"
   next
 }
@@ -265,8 +279,8 @@ END { commit() }
 ')
 fi
 if [ -z "$RUN_CMD" ]; then
-  record "workflow: run line exits 0 for conventional title" 1 "no run line calls pr_title/check.sh"
-  record "workflow: run line exits 1 for Add CSV import support" 1 "no run line calls pr_title/check.sh"
+  record "workflow: run line exits 0 for conventional title" 1 "no run line calls pr_title/check.sh in a supported layout"
+  record "workflow: run line exits 1 for Add CSV import support" 1 "no run line calls pr_title/check.sh in a supported layout"
 else
   GOOD_EVENT=$(payload_for "feat(writing-skills): rebuild a skill test-first") || GOOD_EVENT=""
   run_wf_line "$GOOD_EVENT"

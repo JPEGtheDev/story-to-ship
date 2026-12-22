@@ -16,7 +16,7 @@ Rules:
 - Required lines: implementer needs `STATUS:`, `Worktree:`, `Limitations:`, plus an exit status for DONE, DONE_WITH_CONCERNS and PARTIAL; stage1 needs `VERDICT:`. A reviewer reply with `STATUS: BLOCKED` is reported.
 - 4,000-character cap.
 - Finding marks (stage1, stage2): `checked`, `inferred` or `shown by reading`. A `checked` finding needs a backquoted command containing a space.
-- Findings read: stage1, only PARTIAL, MISSING and CONTRADICTS `Finding:` entries; stage2, only `FINDINGS:` in `--file` blocks, plus Critical issues and Nits sections. In stage2, other lists pass unread. In stage1, text after the last entry, up to any numbered line, counts as part of that entry.
+- Findings read: stage1, only PARTIAL, MISSING and CONTRADICTS `Finding:` entries; stage2, only `FINDINGS:` in `--file` blocks, plus Critical issues and Nits sections. In stage2, other lists pass unread. In stage1, text after the last entry, up to an unindented "N. " line, counts as part of that entry (`Formulation:` lines are left out).
 
 Output lines:
 
@@ -36,6 +36,7 @@ Limits:
 - A finding is judged by the mark words in its own text or its list label.
 - A finding with no mark that only points at another one ("see item 1") is reported unless its section label carries a mark.
 - The content a mark promises (exit status, file:line) is not checked.
+- In stage2, a findings list that starts with `none` and punctuation or a dash (`none.`, `none (all fixed)`, `none -- all fixed`) is skipped whole, later lines included.
 
 ## code_review_check.py
 
@@ -55,7 +56,7 @@ Exit 0: no violation. Exit 1: at least one. Exit 2: usage error, unreadable file
 
 Limits:
 
-- With no file path and no `skills` path in the arguments, every listed skill file counts as covered. A review of another folder, such as `hooks/`, is then falsely reported.
+- With no file name with an extension and no `skills` path in the arguments, every listed skill file counts as covered. A review of another folder, such as `hooks/`, is then falsely reported.
 
 ## Behavior index
 

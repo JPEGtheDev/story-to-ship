@@ -69,18 +69,12 @@ while [ "$i" -lt "$#" ]; do
   esac
 done
 if [ "${args[$i]:-}" = merge-tree ]; then
-  write=0
-  revs=()
-  for a in "${args[@]:$((i + 1))}"; do
-    case "$a" in
-      --write-tree) write=1 ;;
-      -*) ;;
-      *) revs+=("$a") ;;
-    esac
-  done
-  if [ "$write" = 1 ] && [ "${#revs[@]}" = 2 ]; then
-    one="$("$real" "${pre[@]}" rev-parse "${revs[0]}^{commit}" 2>/dev/null)"
-    two="$("$real" "${pre[@]}" rev-parse "${revs[1]}^{commit}" 2>/dev/null)"
+  # Only the exact form merge-tree --write-tree <commit> <commit> is answered here.
+  rest=("${args[@]:$((i + 1))}")
+  if [ "${#rest[@]}" = 3 ] && [ "${rest[0]}" = --write-tree ] &&
+    [ "${rest[1]#-}" = "${rest[1]}" ] && [ "${rest[2]#-}" = "${rest[2]}" ]; then
+    one="$("$real" "${pre[@]}" rev-parse "${rest[1]}^{commit}" 2>/dev/null)"
+    two="$("$real" "${pre[@]}" rev-parse "${rest[2]}^{commit}" 2>/dev/null)"
     if [ "$(printf '%s\n%s' "$one" "$two")" = "$(cat "$state/merge-pair")" ]; then
       cat "$state/merge-tree-out"
       exit 0

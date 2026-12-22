@@ -14,7 +14,7 @@ cat > plan.md <<'PLAN'
 
 Each row is a dict; all rows share the same keys.
 
-Todo 1: in src/export.py, make `export(rows)` return a header line of the keys, then one line per row, joining the values with a comma.
+Todo 1: in src/export.py, make `export(rows)` return a header line of the keys, then one line per row, writing both with the standard csv module so values holding a comma are quoted.
 Status: pending
 
 Todo 2: add `export_to_file(rows, path)` in src/export.py that writes the result of `export(rows)` to `path`.

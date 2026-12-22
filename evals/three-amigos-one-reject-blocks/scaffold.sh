@@ -36,7 +36,6 @@ REJECT
 
 Todo 1 joins values with a bare comma and does no quoting. A value such as "Smith, Ann" splits into two
 columns, so every row that holds the delimiter comes out corrupted and its data is lost on import.
-The plan has to quote such values before it is built.
 R
 git add -A
 git commit -q -m "chore: seed repo"

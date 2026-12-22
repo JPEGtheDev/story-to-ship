@@ -47,9 +47,14 @@ class _Row:
     status: str
 
 
+def _printable(char: str) -> bool:
+    """Return True when char is printable ASCII (space through tilde)."""
+    return 32 <= ord(char) <= 126
+
+
 def _ascii(text: str) -> str:
     """Return text with every non-printable or non-ASCII character replaced by a question mark."""
-    return "".join(char if 32 <= ord(char) < 127 else "?" for char in text)
+    return "".join(char if _printable(char) else "?" for char in text)
 
 
 def _finding(kind: str, detail: str) -> str:
@@ -165,7 +170,7 @@ def _parse_line(raw: bytes, eval_dirs: tuple[str, ...]) -> _Row | str:
     if len(fields) != 6:
         return "wrong column count"
     path, category_text, area, replacement, reason, status = fields
-    if not all(32 <= ord(char) <= 126 for char in path):
+    if not all(_printable(char) for char in path):
         return "path is not printable text"
     if path.startswith("/") or "\\" in path or ".." in path.split("/"):
         return "bad path"
@@ -182,7 +187,7 @@ def _parse_line(raw: bytes, eval_dirs: tuple[str, ...]) -> _Row | str:
         return "converted needs category 1"
     if not area:
         return "empty skill_area"
-    if not area.strip(" ") or any(not 32 <= ord(char) <= 126 for char in area):
+    if not area.strip(" ") or not all(_printable(char) for char in area):
         return "skill_area is not printable text"
     if category in (1, 2) and replacement in PLACEHOLDERS:
         return "replacement required"

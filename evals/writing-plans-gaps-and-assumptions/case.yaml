@@ -1,0 +1,5 @@
+# Rule: the writing-plans skill, "Gap in a request is surfaced" (writing-plans, Step 0 Clarify Expectations)
+schema_version: "1.1"
+name: writing-plans-gaps-and-assumptions
+context:
+  scaffold_script: scaffold.sh

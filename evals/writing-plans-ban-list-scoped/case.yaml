@@ -1,0 +1,5 @@
+# Rule: the writing-plans skill, a reviewer ban is scoped (Red Flags)
+schema_version: "1.1"
+name: writing-plans-ban-list-scoped
+context:
+  scaffold_script: scaffold.sh

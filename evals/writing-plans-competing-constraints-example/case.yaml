@@ -1,0 +1,5 @@
+# Rule: the writing-plans skill, competing constraints get a worked example (Red Flags)
+schema_version: "1.1"
+name: writing-plans-competing-constraints-example
+context:
+  scaffold_script: scaffold.sh

@@ -70,6 +70,7 @@ tests|Hook script smoke test
 tests|SessionStart source-branch detector
 tests|Run session-events converter unit tests
 tests|Run context-measure unit tests
+tests|Run phrase-evidence unit tests
 tests|Run tier usage script unit tests
 tests|Run eval grouping unit tests
 tests|Run behavior-index unit tests

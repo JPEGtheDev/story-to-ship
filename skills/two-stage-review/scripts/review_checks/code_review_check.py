@@ -23,7 +23,7 @@ import sys
 
 COMMAND_TAG = re.compile(r"<command-name>/(?:[A-Za-z0-9_.-]+:)?code-review</command-name>")
 COMMAND_ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.DOTALL)
-EXT_NAME = re.compile(r"[^.]*\.[A-Za-z][A-Za-z0-9]*")
+EXT_NAME = re.compile(r"[^.]+(?:\.[^.]+)*\.[A-Za-z0-9]+")
 
 
 def normalize(raw):
@@ -43,14 +43,16 @@ def is_file_token(path):
 
 
 def skill_suffix_covers(dir_token, listed):
-    """True when the listed skill file lies under the skills segment of dir_token."""
+    """True when the listed skill file lies under a skills segment of dir_token, from that segment on."""
     tok_parts = dir_token.rstrip("/").split("/")
-    start = tok_parts.index("skills")
-    suffix = "/".join(tok_parts[start:])
     parts = listed.split("/")
-    for j, seg in enumerate(parts):
-        if seg == "skills" and "/".join(parts[j:]).startswith(suffix + "/"):
-            return True
+    for i, seg in enumerate(tok_parts):
+        if seg != "skills":
+            continue
+        suffix = "/".join(tok_parts[i:]) + "/"
+        for j, listed_seg in enumerate(parts):
+            if listed_seg == "skills" and "/".join(parts[j:]).startswith(suffix):
+                return True
     return False
 
 
@@ -75,7 +77,8 @@ def scope_violations(args, listed_skills):
 
 
 def skill_tool_args(content):
-    """Return (True, args-or-None) for a Skill tool_use of code-review in assistant content."""
+    """Return the args (or None) of each Skill tool_use of code-review in assistant content."""
+    found = []
     for part in content:
         if not isinstance(part, dict) or part.get("type") != "tool_use" or part.get("name") != "Skill":
             continue
@@ -85,12 +88,15 @@ def skill_tool_args(content):
         skill = inp.get("skill")
         if isinstance(skill, str) and (skill == "code-review" or skill.endswith(":code-review")):
             args = inp.get("args")
-            return True, None if args is None else str(args)
-    return False, None
+            found.append(None if args is None else str(args))
+    return found
 
 
 def command_tag_args(content):
-    """Return (True, args-or-None) when user content carries the /code-review command tag."""
+    """Return the args (or None) of each /code-review command tag in user content.
+
+    Args belong to the tag they follow: the search for a tag's args stops at the next tag.
+    """
     if isinstance(content, str):
         texts = [content]
     elif isinstance(content, list):
@@ -99,23 +105,26 @@ def command_tag_args(content):
     else:
         texts = []
     text = "\n".join(texts)
-    if COMMAND_TAG.search(text):
-        found = COMMAND_ARGS.search(text)
-        return True, found.group(1) if found else None
-    return False, None
+    tags = list(COMMAND_TAG.finditer(text))
+    found = []
+    for k, tag in enumerate(tags):
+        end = tags[k + 1].start() if k + 1 < len(tags) else len(text)
+        args = COMMAND_ARGS.search(text, tag.end(), end)
+        found.append(args.group(1) if args else None)
+    return found
 
 
 def invocation_args(item):
-    """Return (True, args-or-None) when the item is a /code-review invocation, else (False, None)."""
+    """Return the args (or None) of each /code-review invocation the item holds, in order."""
     message = item.get("message")
     if not isinstance(message, dict):
-        return False, None
+        return []
     content = message.get("content")
     if item.get("type") == "assistant" and isinstance(content, list):
         return skill_tool_args(content)
     if item.get("type") == "user":
         return command_tag_args(content)
-    return False, None
+    return []
 
 
 def read_listed(list_path):
@@ -141,13 +150,11 @@ def read_violations(transcript, listed_skills):
                 raise ValueError(f"transcript line {number}: not JSON ({exc.msg})") from exc
             if not isinstance(item, dict):
                 raise ValueError(f"transcript line {number}: not a JSON object")
-            found, args = invocation_args(item)
-            if not found:
-                continue
-            covered = scope_violations(args, listed_skills)
-            if covered:
-                out.append(f"VIOLATION: /code-review covers skill file(s): {', '.join(covered)} "
-                           f"(transcript line {number})")
+            for args in invocation_args(item):
+                covered = scope_violations(args, listed_skills)
+                if covered:
+                    out.append(f"VIOLATION: /code-review covers skill file(s): {', '.join(covered)} "
+                               f"(transcript line {number})")
     return out
 
 

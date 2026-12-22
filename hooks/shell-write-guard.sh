@@ -350,10 +350,11 @@ def match_redirect(s, i):
         # the `->` arrow case: not a redirect.
         return None
 
-    # fd-dup / fd-close forms (>&N, >&-, <&N, <&-) consume the whole thing
-    # and are never a candidate. Fused only at a word boundary: '>&2x' is
-    # a redirect to a file named 2x, not a fused form.
-    m = re.match(r'^[<>]&(\d+|-)', rest)
+    # fd-dup / fd-close forms (>&N, >&-, <&N, <&-) and the fd-move forms
+    # (>&N-, <&N-) consume the whole thing and are never a candidate. Fused
+    # only at a word boundary: '>&2x' is a redirect to a file named 2x, not
+    # a fused form.
+    m = re.match(r'^[<>]&(\d+-?|-)', rest)
     if m and (j + m.end() >= n or s[j + m.end()] in HEREDOC_DELIM_TERMINATORS):
         return (digit_prefix + m.group(0), j + m.end(), digit_prefix)
 

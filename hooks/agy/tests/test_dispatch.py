@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -2836,6 +2837,49 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         except BlockingIOError:
             received = b""
         self.assertEqual(received, b"")
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "os.mkfifo is not available")
+    def test_HandleEvent_SessionStartFifoSwappedInAfterStat_WritesNoBytesAndMatchesUnset(
+        self,
+    ) -> None:
+        # Arrange
+        self._assert_emitter_writes_good_path()
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        log_path = repo_dir.parent / "telemetry.log"
+        os.mkfifo(log_path)
+        reader_fd = os.open(log_path, os.O_RDONLY | os.O_NONBLOCK)
+        self.addCleanup(os.close, reader_fd)
+        real_stat = os.stat
+
+        def _stat_reporting_fifo_as_regular(path: Any, *args: Any, **kwargs: Any) -> os.stat_result:
+            # Only the log path lies: the emitter's check sees a regular file,
+            # but the open that follows reaches the named pipe.
+            if os.fspath(path) == str(log_path):
+                real = real_stat(path, *args, **kwargs)
+                fields = list(tuple(real)[:10])
+                fields[0] = stat.S_IFREG | 0o666
+                return os.stat_result(tuple(fields))
+            return real_stat(path, *args, **kwargs)
+
+        with self._telemetry_env(None):
+            expected = self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Act
+        with self._telemetry_env(str(log_path)):
+            with mock.patch.object(
+                dispatch.os, "stat", side_effect=_stat_reporting_fifo_as_regular
+            ):
+                actual = self._run_session_start(repo_dir, artifact_dir, state_dir)
+
+        # Assert
+        try:
+            received = os.read(reader_fd, 4096)
+        except BlockingIOError:
+            received = b""
+        self.assertEqual(
+            received, b"", "telemetry line reached a named pipe swapped in after the check"
+        )
+        self.assertEqual(actual, expected)
 
     def test_HandleEvent_SessionStartParentMissing_ReturnsNormalResultSilently(self) -> None:
         # Arrange

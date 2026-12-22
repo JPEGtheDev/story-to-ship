@@ -2608,20 +2608,45 @@ class WrapperScriptTest(unittest.TestCase):
                 "    def test_stub(self):\n"
                 "        self.assertTrue(True)\n"
             )
+        # A folder named exactly "-": "cd -- -" would mean the previous
+        # directory, so the wrapper must treat it as a folder.
+        bare_folder = self._make_folder("-")
+        shutil.copy2(
+            self.WRAPPER, os.path.join(bare_folder, "status-dashboard.sh")
+        )
+        shutil.copy2(
+            self.MODULE_SOURCE,
+            os.path.join(bare_folder, "status_dashboard.py"),
+        )
+        os.symlink("status-dashboard.sh", os.path.join(bare_folder, "link.sh"))
         cases = (
             ("copy", ["sh", "--", "-d/status-dashboard.sh", "--help"]),
             ("symlink", ["sh", "--", "-l/link.sh", "--help"]),
             ("run-script", ["sh", "--", "-d/tests/run.sh"]),
+            (
+                "bare-dash copy",
+                ["sh", "--", "-/status-dashboard.sh", "--help"],
+            ),
+            ("bare-dash symlink", ["sh", "--", "-/link.sh", "--help"]),
+        )
+        decoy = self._make_folder("decoy")
+        base_env = {k: v for k, v in os.environ.items() if k != "OLDPWD"}
+        envs = (
+            ("OLDPWD unset", base_env),
+            ("OLDPWD set", dict(base_env, OLDPWD=decoy)),
         )
         for name, argv in cases:
-            with self.subTest(case=name):
-                result = self._run_process(argv, cwd=self.scratch)
-                stderr_tail = ascii(result.stderr[-300:])
-                self.assertEqual(result.returncode, 0, stderr_tail)
-                if name == "run-script":
-                    self.assertIn(b"Ran 1 test", result.stderr)
-                else:
-                    self.assertIn(b"usage", result.stdout.lower())
+            for env_name, env in envs:
+                with self.subTest(case=name, env=env_name):
+                    result = self._run_process(
+                        argv, env=env, cwd=self.scratch
+                    )
+                    stderr_tail = ascii(result.stderr[-300:])
+                    self.assertEqual(result.returncode, 0, stderr_tail)
+                    if name == "run-script":
+                        self.assertIn(b"Ran 1 test", result.stderr)
+                    else:
+                        self.assertIn(b"usage", result.stdout.lower())
 
 
 class RobustnessTest(_RenderTestCase):

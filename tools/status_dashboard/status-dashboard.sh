@@ -9,5 +9,9 @@ while [ -L "$p" ]; do
     *) p=$(dirname -- "$p")/$target ;;
   esac
 done
-folder=$(cd -P -- "$(dirname -- "$p")" && pwd -P) || exit 1
+dir=$(dirname -- "$p")
+case $dir in
+  -*) dir=./$dir ;;
+esac
+folder=$(cd -P -- "$dir" && pwd -P) || exit 1
 exec python3 -B "$folder/status_dashboard.py" "$@"

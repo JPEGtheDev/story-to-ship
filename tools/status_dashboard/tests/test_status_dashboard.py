@@ -2015,7 +2015,7 @@ class OutTargetTest(_RenderTestCase):
             self.assertEqual(code, 0)
             self.assertTrue(os.path.isfile(out))
 
-    def test_out_that_resolves_elsewhere_than_it_names_is_refused(self):
+    def test_out_through_a_missing_folder_or_a_dot_last_part_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             status = _write_json(
                 os.path.join(folder, "v.json"), {"page_title": "T"}
@@ -2113,19 +2113,6 @@ class OutTargetTest(_RenderTestCase):
                 sorted(os.listdir(folder)),
                 ["link.html", "notes.txt", "v.json"],
             )
-
-    def test_a_symbolic_link_loop_as_out_is_refused(self):
-        with tempfile.TemporaryDirectory() as folder:
-            status, _notes = self._out_case(folder)
-            link = os.path.join(folder, "loop")
-            os.symlink("loop", link)
-            code, stdout, stderr = self._run(
-                ["--status", status, "--out", link]
-            )
-            self.assertEqual(code, 2)
-            self.assertEqual(stdout, "")
-            self.assertIn("is a symbolic link", stderr)
-            self.assertEqual(os.readlink(link), "loop")
 
     def test_a_link_whose_target_cannot_be_resolved_keeps_the_file(self):
         targets = (
@@ -3070,13 +3057,23 @@ class RobustnessTest(_RenderTestCase):
         second = os.path.join(self.folder, "loop-b")
         os.symlink(second, first)
         os.symlink(first, second)
-        code, _, err = self._run(["--eval-report", path, "--out", first])
+        code, out, err = self._run(["--eval-report", path, "--out", first])
         self.assertEqual(code, 2)
+        self.assertEqual(out, "")
         self._assert_plain_error(err, "--out")
+        self.assertIn("is a symbolic link", err)
         self.assertTrue(os.path.islink(first))
         self.assertTrue(os.path.islink(second))
         self.assertEqual(os.readlink(first), second)
         self.assertEqual(os.readlink(second), first)
+        solo = os.path.join(self.folder, "loop")
+        os.symlink("loop", solo)
+        code, out, err = self._run(["--eval-report", path, "--out", solo])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self._assert_plain_error(err, "--out")
+        self.assertIn("is a symbolic link", err)
+        self.assertEqual(os.readlink(solo), "loop")
 
     def test_status_text_fields_must_be_strings(self):
         cases = (
@@ -3278,6 +3275,27 @@ class InputSweepTest(_RenderTestCase):
                             if code == 0:
                                 self._read_ascii(out)
         self.assertGreater(count, 900)
+
+
+class RemovedTestNamesTest(unittest.TestCase):
+    def test_removed_test_names_do_not_return(self):
+        retired = (
+            "test_out_that_resolves_elsewhere"
+            + "_than_it_names_is_refused",
+            "test_a_symbolic_link_loop_as_out"
+            + "_is_refused",
+        )
+        found = []
+        for value in list(globals().values()):
+            if not (
+                isinstance(value, type)
+                and issubclass(value, unittest.TestCase)
+            ):
+                continue
+            for name in dir(value):
+                if name in retired:
+                    found.append("%s.%s" % (value.__name__, name))
+        self.assertEqual(found, [])
 
 
 if __name__ == "__main__":

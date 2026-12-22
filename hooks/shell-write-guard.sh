@@ -142,9 +142,9 @@ INTERPRETERS = {"python", "python2", "python3", "node", "nodejs"}
 # for the two rules this flag switches between.
 MAIN_THREAD = os.environ.get("SWG_MAIN_THREAD", "0") == "1"
 
-# Redirect operator texts, longest first, so the tokenizer matches "<<<"
-# before "<<" and "<<" before "<". Each entry is only the operator text; the
-# write-redirect classification is decided elsewhere, by WRITE_REDIRECT_OPS.
+# Redirect operator texts. Each operator stands before any shorter operator
+# that is its prefix, so "<<<" matches before "<<" and "<<" before "<".
+# Which of them write is decided by WRITE_REDIRECT_OPS and MAIN_THREAD_APPEND_OPS.
 REDIRECT_OPS = [
     "<<<", "<<-", "&>>",
     "<<", ">>", ">|", "<>", "&>", ">&", "<(", ">(",

@@ -170,7 +170,7 @@ line "No status items.".
   `o.html` next to it.
 - The final name of `--out` must not be a symbolic link of any kind (a
   dangling link, a link loop, a link to a file or a link to a folder all exit
-  2 and leave the link and its target unchanged). If it exists it must be a
+  2 and leave the link itself as it is). If it exists it must be a
   regular file; a folder, a device or a named pipe exits 2. It must not be one
   of the input files; this is compared by device and inode, so a hard link to
   an input is refused too.

@@ -100,11 +100,10 @@ def _default_repo_root() -> Path:
 def _classify(path: Path, rel: str) -> str:
     """Return "llm", "unparseable" or "other" for the file at path with repo-relative path rel.
 
-    The parser is the runner's own. A .md file under a graders folder whose header the runner cannot
-    read (a ValueError or RecursionError from the parser counts), or whose header has no text value for
-    type, or whose type the runner does not support, is "unparseable" whatever kind of grader it is.
-    An invalid UTF-8 byte anywhere in the file counts, as the runner reads strict UTF-8.
-    Raises OSError when the file is unreadable.
+    The parser is the runner's own. A .md file under a graders folder is "unparseable" when the runner
+    cannot read its header (ValueError or RecursionError counts), when its type is not text, or when
+    the runner does not support its type. An invalid UTF-8 byte anywhere counts, as the runner reads
+    strict UTF-8. Raises OSError when the file is unreadable.
     """
     try:
         text = path.read_bytes().decode("utf-8")
@@ -130,7 +129,7 @@ def _on_error(repo_root: Path, corpus: _Corpus) -> Callable[[OSError], None]:
 
     def record(error: OSError) -> None:
         """Record a folder that cannot be listed."""
-        corpus.unreadable.add(_logical(repo_root, str(error.filename)))
+        corpus.unreadable.add(_logical(repo_root, error.filename))
 
     return record
 
@@ -224,7 +223,7 @@ def _scan_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> _Corpus:
 
 
 def _below_graders(path: str, eval_dirs: tuple[str, ...]) -> bool:
-    """Return True when path lies below a <case>/graders folder, one or more folders deeper than graders."""
+    """Return True when path is nested below a <case>/graders folder, not directly in it."""
     for eval_dir in eval_dirs:
         prefix = f"{eval_dir}/"
         if path.startswith(prefix):
@@ -321,7 +320,7 @@ def _crosses_symlink(repo_root: Path, path: str) -> bool:
 def _collect_rows(
     repo_root: Path, audit_dir: Path, eval_dirs: tuple[str, ...]
 ) -> tuple[list[str], list[_Row], set[str]]:
-    """Return the bad-row and duplicate findings, the accepted rows in file order, and the paths of rows that cross a link."""
+    """Return the bad-row and duplicate findings, the accepted rows, and the link-crossing row paths."""
     findings: list[str] = []
     seen: dict[str, str] = {}
     rows: list[_Row] = []

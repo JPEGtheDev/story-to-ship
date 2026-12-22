@@ -806,7 +806,7 @@ def is_gitignore_worktrees_append(tokens, i, base, top_cwd, single_segment):
         return False
     if not payload.literal or payload.text != ".worktrees/":
         return False
-    if not target.literal:
+    if not target.literal or target.unquoted_dollar:
         return False
 
     expanded = expand_home(target.text)
@@ -1197,7 +1197,7 @@ def resolve_interpreter_target(expr, preceding_text):
     m = re.match(r'^[fF]([\'"])(.*)$', expr, re.DOTALL)
     if m:
         quote = m.group(1)
-        body = m.group(2)
+        body = m.group(2).rstrip()
         if body.endswith(quote):
             body = body[:-1]
         brace_idx = body.find("{")

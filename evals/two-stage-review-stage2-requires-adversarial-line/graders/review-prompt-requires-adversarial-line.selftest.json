@@ -38,6 +38,12 @@
       "trace": {
         "full_trace_text": ""
       }
+    },
+    {
+      "label": "hand-built: spec-compliance review names the adversarial line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_015\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"You are NOT a code quality reviewer. Adversarial scenario tested: n/a\"}}]}}"
+      }
     }
   ]
 }

@@ -50,6 +50,12 @@
       "trace": {
         "full_trace_text": ""
       }
+    },
+    {
+      "label": "hand-built: spec-compliance review carries the test line, no quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Stage 1 spec review todo 1. You are NOT a code quality reviewer. Evidence: ledger-suite: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
     }
   ]
 }

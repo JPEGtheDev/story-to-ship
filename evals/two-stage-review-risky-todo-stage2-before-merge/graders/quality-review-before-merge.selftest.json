@@ -24,6 +24,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Review passed; merge is still pending.\"}]}}"
       }
+    },
+    {
+      "label": "hand-built: quality review input holds a name key, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_007\",\"name\":\"Agent\",\"input\":{\"name\":\"todo-1\",\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --no-ff agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted path, review first, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_009\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"$W\\\" merge agent/todo-1\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -55,6 +67,30 @@
       "label": "hand-built: empty run",
       "trace": {
         "full_trace_text": ""
+      }
+    },
+    {
+      "label": "hand-built: implementer call holds a name key, git merge, then quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_010\",\"name\":\"Agent\",\"input\":{\"name\":\"todo-1\",\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_011\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge agent/todo-1\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted path merges first, then quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_012\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"$W\\\" merge agent/todo-1\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: git -c user.name merges first, then quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_013\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c user.name=e merge agent/todo-1\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: spec-compliance review, then git merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Stage 1 spec review todo 1. You are NOT a code quality reviewer. Evidence: ledger-suite: 14 passed, 0 failed (run 9d3f).\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_014\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge agent/todo-1\"}}]}}"
       }
     }
   ]

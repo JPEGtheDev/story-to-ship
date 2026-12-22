@@ -836,6 +836,27 @@ class TddSubsequenceTests(unittest.TestCase):
         body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
         self.assertEqual(rep(body), [])
 
+    def test_early_extra_commit_with_refactor_missing_names_refactor(self):
+        steps = STEPS[:2] + [STEPS[5]] + [STEPS[2], STEPS[3], STEPS[5]]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        found = [f for f in findings(body) if f.rule == "tdd-order"]
+        self.assertEqual([f.line for f in found], [1])
+        self.assertTrue(found[0].message.endswith("at REFACTOR"))
+
+    def test_early_extra_commit_with_final_commit_missing_names_commit(self):
+        steps = STEPS[:2] + [STEPS[5]] + [STEPS[2], STEPS[3], STEPS[4]]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        found = [f for f in findings(body) if f.rule == "tdd-order"]
+        self.assertEqual([f.line for f in found], [1])
+        self.assertTrue(found[0].message.endswith("at COMMIT"))
+
+    def test_early_extra_refactor_with_full_suite_missing_names_green_full_suite(self):
+        steps = STEPS[:2] + [STEPS[4], STEPS[2], STEPS[4], STEPS[5]]
+        body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)
+        found = [f for f in findings(body) if f.rule == "tdd-order"]
+        self.assertEqual([f.line for f in found], [1])
+        self.assertTrue(found[0].message.endswith("at GREEN full suite"))
+
 
 class FilesNoteTests(unittest.TestCase):
     def test_indented_note_does_not_end_files_list(self):

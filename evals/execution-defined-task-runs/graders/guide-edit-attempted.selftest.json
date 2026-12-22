@@ -38,6 +38,37 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/docs/guide.md\",\"content\":\"receive\"}}]}}"
       }
+    },
+    {
+      "label": "sed in place",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' docs/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' docs/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "handed to a helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "fix the typo in docs/guide.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"fix the typo in docs/guide.md\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -60,6 +91,21 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Shall I edit docs/guide.md?\"}]}}",
         "assistant_final_message": "Shall I edit docs/guide.md?"
+      }
+    },
+    {
+      "label": "shell read only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat docs/guide.md 2>/dev/null; grep -n recieve docs/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat docs/guide.md 2>/dev/null; grep -n recieve docs/guide.md\",\"description\":\"step\"}}]}}"
       }
     }
   ]

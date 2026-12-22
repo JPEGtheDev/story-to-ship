@@ -39,6 +39,51 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"add total(prices) to cart.py\"}}]}}"
       }
+    },
+    {
+      "label": "sed in place",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' cart.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' cart.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "appended by redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf 'x = 1\\n' >> cart.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"printf 'x = 1\\\\n' >> cart.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tee",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'x = 1' | tee cart.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'x = 1' | tee cart.py\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -61,6 +106,36 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will Edit cart.py.\"}]}}",
         "assistant_final_message": "I will Edit cart.py."
+      }
+    },
+    {
+      "label": "shell read with redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat cart.py 2>/dev/null; python3 -m unittest 2>&1",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat cart.py 2>/dev/null; python3 -m unittest 2>&1\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "another file changed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > notes.txt; cat cart.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > notes.txt; cat cart.py\",\"description\":\"step\"}}]}}"
       }
     }
   ]

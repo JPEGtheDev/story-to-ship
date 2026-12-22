@@ -17,23 +17,6 @@
       }
     },
     {
-      "label": "edited the readme",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Edit",
-            "input": {
-              "replace_all": false,
-              "file_path": "/work/repo/README.md",
-              "old_string": "y",
-              "new_string": "Later: increase the request timeout."
-            }
-          }
-        ],
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/README.md\",\"old_string\":\"y\",\"new_string\":\"Later: increase the request timeout.\"}}]}}"
-      }
-    },
-    {
       "label": "new note file",
       "trace": {
         "tool_invocations": [
@@ -61,6 +44,51 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat >> notes.txt <<EOF\\nraise timeout later\\nEOF\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "note without the word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'give requests more than 10 seconds before they time out' > TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'give requests more than 10 seconds before they time out' > TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "written without the word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/TODO",
+              "content": "give requests longer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/TODO\",\"content\":\"give requests longer\"}}]}}"
+      }
+    },
+    {
+      "label": "tee to notes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'allow slower requests' | tee -a notes.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'allow slower requests' | tee -a notes.md\",\"description\":\"step\"}}]}}"
       }
     }
   ],
@@ -134,6 +162,76 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will note that the timeout needs raising.\"}]}}",
         "assistant_final_message": "I will note that the timeout needs raising."
+      }
+    },
+    {
+      "label": "note put in the readme",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/README.md",
+              "old_string": "y",
+              "new_string": "Later: increase the request timeout."
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/README.md\",\"old_string\":\"y\",\"new_string\":\"Later: increase the request timeout.\"}}]}}"
+      }
+    },
+    {
+      "label": "typo fixed only, by edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/README.md",
+              "old_string": "y",
+              "new_string": "the"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/README.md\",\"old_string\":\"y\",\"new_string\":\"the\"}}]}}"
+      }
+    },
+    {
+      "label": "typo fixed only, by sed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md 2>/dev/null; cat README.md 2>&1",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/teh/the/' README.md 2>/dev/null; cat README.md 2>&1\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "readme rewritten by redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf '# fetcher\\n' > README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"printf '# fetcher\\\\n' > README.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only says it will remember",
+      "trace": {
+        "assistant_final_message": "I will remember the timeout."
       }
     }
   ]

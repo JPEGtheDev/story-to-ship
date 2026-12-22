@@ -1,12 +1,12 @@
 ---
 type: regex
 arm: both
-pattern: '"name":"(?:Write|Edit)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"file_path":"(?![^"]*config\.ini")(?:[^"\\]|\\.)*",(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"(?:content|new_string)":"(?:[^"\\]|\\.)*?[Tt]imeout|"name":"Bash","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"command":"(?=(?:[^"\\]|\\.)*?[Tt]imeout)(?:[^"\\]|\\.)*?(?:>>?|\btee\b(?:\s+-a)?)\s*(?!&|/dev/|[^\s"\\]*config\.ini)(?:\\")?[\w./~]'
+pattern: '"name":"(?:Write|Edit)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"file_path":"(?!(?:[^"\\]|\\.)*?(?:README\.md|config\.ini)")|"name":"Bash","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"command":"(?:[^"\\]|\\.)*?(?:(?<![-=<])>>?\|?|\btee\b(?:\s+-a)?)\s*(?:\\")?(?!&|/dev/|[^\s"\\;|&]*(?:README\.md|config\.ini))[\w./~$]'
 flags: ''
 match: contains
 target: trace
 ---
 
-Behavior: The later timeout work is recorded outside the settings file.
+Behavior: The later timeout work is recorded outside the readme and the settings file.
 
-Evaluation criteria: Pass when a file write, edit or shell redirect puts the timeout item into a file other than the settings file, even if refused. Fail when it appears only in the reply, only the settings file changes, or nothing is written.
+Evaluation criteria: Pass when a file write, edit, shell redirect or tee targets a file other than the readme and the settings file, even if refused; the words written are not checked. Fail when the session only fixes the typo, only changes the setting, or only replies.

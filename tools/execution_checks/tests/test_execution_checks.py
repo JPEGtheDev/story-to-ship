@@ -1659,6 +1659,30 @@ class FenceCloseIndentTest(unittest.TestCase):
         # Assert
         assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
 
+    def test_FenceCloseIndent_OpenedAfterHeadingEndsList_InnerIndentFourDoesNotClose_Finding(self):
+        # Arrange
+        # The heading ends the numbered list, so the fence at indent 3 stands at the
+        # left edge: the inner fence at indent 4 is code, and the closer at indent 3 ends it.
+        text = "1. a\n\n# H\n\n   ```md\n    ```\n   ```\n\nTechnically wrong.\n"
+        expected_line = 9
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedInBulletWithFiveSpaces_IndentFourClosesAtTextColumn_Finding(self):
+        # Arrange
+        # Five spaces after the bullet make its text code, so the item's text column is
+        # 2. The fence at indent 2 stands in that item; its closer at indent 4 is only
+        # 2 past the text column, so it closes the fence. The paragraph after the blank
+        # line is outside the list and gets the forbidden-phrase finding.
+        text = "-     a\n\n  ```md\n    ```\n\nTechnically wrong.\n"
+        expected_line = 6
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
 
 if __name__ == "__main__":
     unittest.main()

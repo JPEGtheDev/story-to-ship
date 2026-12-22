@@ -55,6 +55,10 @@ jobs:
           shellcheck tools/first_action_audit/tests/run.sh
           shellcheck tools/validate_workflow/run.sh
           shellcheck tools/validate_workflow/tests/run.sh
+          shellcheck tools/friction_telemetry/friction-telemetry.sh
+          shellcheck tools/friction_telemetry/tests/run.sh
+          shellcheck tools/status_dashboard/status-dashboard.sh
+          shellcheck tools/status_dashboard/tests/run.sh
           shellcheck tools/rule_text_order/check.sh
           shellcheck tools/rule_text_order/tests/run.sh
           shellcheck scripts/ci-local.sh
@@ -1946,6 +1950,16 @@ jobs:
         run: |
           python3 -B -m unittest discover -s tools/eval_runner/tests -p 'test_*.py'
           echo "[+] eval runner unit tests pass"
+
+      - name: Run friction telemetry unit tests
+        run: |
+          python3 -B -m unittest discover -s tools/friction_telemetry/tests -p 'test_*.py'
+          echo "[+] friction telemetry unit tests pass"
+
+      - name: Run status dashboard unit tests
+        run: |
+          python3 -B -m unittest discover -s tools/status_dashboard/tests -p 'test_*.py'
+          echo "[+] status dashboard unit tests pass"
 
       - name: Run pre-PR check tests
         run: |

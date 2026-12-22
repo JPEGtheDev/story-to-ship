@@ -49,6 +49,8 @@ step	Shellcheck running-a-sprint scripts
 step	Run running-a-sprint script tests
 step	Run Antigravity hook dispatcher unit tests
 step	Run eval runner unit tests
+step	Run friction telemetry unit tests
+step	Run status dashboard unit tests
 step	Run Antigravity dogfood script tests
 step	Run dispatch-preflight tests
 step	Run pre-PR check tests
@@ -131,6 +133,8 @@ proof	Shellcheck running-a-sprint scripts	-	skills/running-a-sprint/scripts/hand
 proof	Run running-a-sprint script tests	-	skills/running-a-sprint/scripts/tests/handback-check.test.sh	insert-before	FAIL handback-check.test.sh	TEST_FAIL=1
 proof	Run Antigravity hook dispatcher unit tests	-	hooks/agy/tests/test_dispatch.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 proof	Run eval runner unit tests	-	tools/eval_runner/tests/test_adapters.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
+proof	Run friction telemetry unit tests	-	tools/friction_telemetry/tests/test_claim.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
+proof	Run status dashboard unit tests	-	tools/status_dashboard/tests/test_status_dashboard.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 proof	Run Antigravity dogfood script tests	-	tools/agy_dogfood/test-validate.sh	insert-before	FAIL: must-fail proof	fail "must-fail proof"
 proof	Run Antigravity dogfood script tests	-	tools/agy_dogfood/test-eval-runner.sh	insert-before	FAIL: must-fail proof	fail "must-fail proof"
 proof	Run Antigravity dogfood script tests	-	tools/agy_dogfood/test-eval-grader.sh	insert-before	FAIL: must-fail proof	fail "must-fail proof"

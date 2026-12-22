@@ -27,6 +27,7 @@ EXIT_USAGE = 2
 
 TAB_WIDTH = 4
 INDENT_CODE_MIN = 4
+MAX_ITEM_DIGITS = 9
 FILLER = "\x01"
 
 PHASES = ("Research", "Planning", "Implementation", "Verification", "Review")
@@ -35,30 +36,37 @@ MODE_LINE_RE = re.compile(
     "MODE: (?:%s)(?: / (?:%s))*" % (PHASE_ALTERNATION, PHASE_ALTERNATION)
 )
 
-FENCE_RE = re.compile(r"[ \t]*(`{3,}|~{3,})")
+FENCE_START_RE = re.compile(r"(`{3,}|~{3,})")
 HEADING_RE = re.compile(r"[ \t]{0,3}#{1,6}(?:[ \t]|\Z)")
-ITEM_RE = re.compile(r"([ \t]*)([0-9]+)([.)])(?:[ \t]+|\Z)")
+BULLET_RE = re.compile(r"[ \t]*[-+*](?=[ \t]|\Z)")
+ITEM_RE = re.compile(r"([ \t]*)([0-9]{1,9})([.)])(?:[ \t]+|\Z)")
 
 SKIPPED_KINDS = frozenset(["fence", "fenced", "code", "quote"])
+FENCE_KINDS = frozenset(["fence", "fenced"])
 
 DOUBLE_OPEN = frozenset(['"', "\u201c"])
 DOUBLE_CLOSE = frozenset(['"', "\u201d"])
+SINGLE_OPEN = frozenset(["'", "\u2018"])
+SINGLE_CLOSE = frozenset(["'", "\u2019"])
 SPAN_PREDECESSORS = frozenset(" \t\n([")
 CLOSE_FOLLOWERS = frozenset(" \t\n") | frozenset(string.punctuation) | frozenset(
     "\u2018\u2019\u201c\u201d\u2013\u2014\u2026"
 )
 
-TRIGGER = "COMMITMENT NOT MET"
+FORBIDDEN_SEPARATOR = r"(?:[ \t]+|[ \t]*\n[ \t]*)"
+TRIGGER_RE = re.compile(
+    "COMMITMENT" + FORBIDDEN_SEPARATOR + "NOT" + FORBIDDEN_SEPARATOR + "MET"
+)
 PARAGRAPH_RE = re.compile(
     r"COMMITMENT NOT MET: I committed to (.*?)\. I could not complete it because "
     r"(.*?)\. Next step: (.*)\Z"
 )
 BLANK_LINE_RE = re.compile(r"\n[ \t]*\n")
-ITEM_START_RE = re.compile(r"\n[ \t]*(?:[-+]|[0-9]+[.)])(?=[ \t\n]|\Z)")
+ITEM_START_RE = re.compile(r"\n[ \t]*(?:[-*+]|[0-9]{1,9}[.)])(?=[ \t\n]|\Z)")
 PLACEHOLDER_RE = re.compile(r"\[[^\]]*\]")
 TRAILING_PUNCTUATION = ".,;:!?"
+EMPHASIS_RUN_RE = re.compile(r"[*_]+")
 
-FORBIDDEN_SEPARATOR = r"(?:[ \t]+|[ \t]*\n[ \t]*)"
 FORBIDDEN_PHRASES = [
     (
         "To be fair",
@@ -93,29 +101,49 @@ def _indent_width(line):
     return len(lead.expandtabs(TAB_WIDTH))
 
 
-def _close_list_after_blank(stack, indent, prev_kind):
-    """An unindented non-item line after a blank line ends the list."""
-    if indent == 0 and prev_kind == "blank":
-        stack.clear()
+def _fence_open(line, indent, in_list):
+    """Return (marker, run length) when the line opens a fenced block, else None."""
+    if indent >= INDENT_CODE_MIN and not in_list:
+        return None
+    stripped = line.lstrip(" \t")
+    match = FENCE_START_RE.match(stripped)
+    if match is None:
+        return None
+    run = match.group(1)
+    if run[0] == "`" and "`" in stripped[len(run):]:
+        return None
+    return run[0], len(run)
 
 
-def _check_item(stack, line, match, line_no):
+def _fence_closes(line, fence):
+    stripped = line.strip()
+    return (
+        bool(stripped)
+        and set(stripped) == {fence[0]}
+        and len(stripped) >= fence[1]
+    )
+
+
+def _check_item(stack, indent, content_column, number, line_no):
     """Compare an item number with the sibling it follows; return a finding or None."""
-    indent = len(match.group(1).expandtabs(TAB_WIDTH))
-    number = int(match.group(2))
-    content_column = len(line[: match.end()].expandtabs(TAB_WIDTH))
     popped = None
-    while stack and indent < stack[-1][0]:
+    while stack and indent < stack[-1][1]:
         popped = stack.pop()
     finding = None
-    if popped is not None and number != popped[1] + 1:
+    if popped is not None and number != popped[2] + 1:
         finding = (
             line_no,
             CHECK_LIST,
-            "item number %d should be %d" % (number, popped[1] + 1),
+            "item number %d should be %d" % (number, popped[2] + 1),
         )
-    stack.append([content_column, number])
+    stack.append([indent, content_column, number])
     return finding
+
+
+def _end_lists_at_bullet(stack, indent):
+    """A bullet ends every numbered list indented at or past the bullet."""
+    while stack and stack[-1][0] >= indent:
+        stack.pop()
 
 
 def classify_lines(lines):
@@ -124,50 +152,61 @@ def classify_lines(lines):
     findings = []
     stack = []
     fence = None
+    bullet_open = False
     prev_kind = None
     for index, line in enumerate(lines):
         line_no = index + 1
         indent = _indent_width(line)
-        fence_match = FENCE_RE.match(line)
+        in_list = bool(stack) or bullet_open
+        opened = None if fence is not None else _fence_open(line, indent, in_list)
         if fence is not None:
             kind = "fenced"
-            if (
-                fence_match
-                and line.strip() == fence_match.group(1)
-                and fence_match.group(1)[0] == fence[0]
-                and len(fence_match.group(1)) >= fence[1]
-            ):
+            if _fence_closes(line, fence):
                 fence = None
                 kind = "fence"
-        elif fence_match:
-            fence = (fence_match.group(1)[0], len(fence_match.group(1)))
+        elif opened is not None:
+            fence = opened
             kind = "fence"
         elif not line.strip():
             kind = "blank"
         elif (
-            not stack
+            not in_list
             and indent >= INDENT_CODE_MIN
-            and (prev_kind is None or prev_kind in ("blank", "code"))
+            and prev_kind in (None, "blank", "code")
         ):
             kind = "code"
         elif line.lstrip(" \t").startswith(">"):
             kind = "quote"
-            _close_list_after_blank(stack, indent, prev_kind)
         elif HEADING_RE.match(line):
             stack.clear()
+            bullet_open = False
             kind = "heading"
+        elif BULLET_RE.match(line):
+            kind = "bullet"
+            _end_lists_at_bullet(stack, indent)
+            bullet_open = True
         else:
             item_match = ITEM_RE.match(line)
             if item_match:
                 kind = "item"
-                finding = _check_item(stack, line, item_match, line_no)
+                content_column = len(line[: item_match.end()].expandtabs(TAB_WIDTH))
+                finding = _check_item(
+                    stack,
+                    indent,
+                    content_column,
+                    int(item_match.group(2)),
+                    line_no,
+                )
                 if finding is not None:
                     findings.append(finding)
             else:
                 kind = "text"
-                _close_list_after_blank(stack, indent, prev_kind)
+        if kind in ("quote", "text") and indent == 0 and prev_kind == "blank":
+            stack.clear()
+            bullet_open = False
         kinds.append(kind)
-        prev_kind = kind
+        if kind not in FENCE_KINDS:
+            prev_kind = kind
     return kinds, findings
 
 
@@ -184,9 +223,21 @@ def _line_end(text, index):
     return line_end if line_end >= 0 else len(text)
 
 
+def _span_limit(text, index):
+    """Return the index a span starting at index may not reach: one line break is
+    allowed, a blank line is not."""
+    first = text.find("\n", index)
+    if first < 0:
+        return len(text)
+    if not text[first + 1 : _line_end(text, first + 1)].strip():
+        return first
+    second = text.find("\n", first + 1)
+    return second if second >= 0 else len(text)
+
+
 def _code_span_end(text, index, run):
     closer = re.compile(r"(?<!`)" + "`" * run + r"(?!`)")
-    match = closer.search(text, index + run, _line_end(text, index))
+    match = closer.search(text, index + run, _span_limit(text, index))
     return match.end() if match else None
 
 
@@ -223,7 +274,7 @@ def _single_span_end(text, index):
         return None
     position = index + 1
     while position < len(text) and text[position] != "\n":
-        if text[position] == "'" and _closes_span(text, position + 1):
+        if text[position] in SINGLE_CLOSE and _closes_span(text, position + 1):
             return position + 1
         position += 1
     return None
@@ -242,7 +293,7 @@ def mask_inline(text):
             end = _code_span_end(text, index, step)
         elif char in DOUBLE_OPEN and _opens_span(text, index):
             end = _double_span_end(text, index)
-        elif char == "'" and _opens_span(text, index):
+        elif char in SINGLE_OPEN and _opens_span(text, index):
             end = _single_span_end(text, index)
         if end is None:
             index += step
@@ -254,8 +305,22 @@ def mask_inline(text):
     return "".join(out)
 
 
-def _plain(line):
-    return line.replace("*", "").replace("_", "").strip()
+def _is_word_char(char):
+    return char.isalnum()
+
+
+def _strip_emphasis(text):
+    """Drop * and _ runs that wrap a word; keep those inside a word or beside spaces."""
+    pieces = []
+    last = 0
+    for match in EMPHASIS_RUN_RE.finditer(text):
+        before = text[match.start() - 1] if match.start() > 0 else ""
+        after = text[match.end()] if match.end() < len(text) else ""
+        if _is_word_char(before) != _is_word_char(after):
+            pieces.append(text[last : match.start()])
+            last = match.end()
+    pieces.append(text[last:])
+    return "".join(pieces)
 
 
 def _mode_findings(norm_lines):
@@ -278,7 +343,7 @@ def _has_mode_line(norm_lines, lines, kinds):
     if any(MODE_LINE_RE.fullmatch(line.strip()) for line in norm_lines):
         return True
     return any(
-        MODE_LINE_RE.fullmatch(_plain(lines[index]))
+        MODE_LINE_RE.fullmatch(_strip_emphasis(lines[index]).strip())
         for index, kind in enumerate(kinds)
         if kind == "fenced"
     )
@@ -291,17 +356,15 @@ def _is_filled(part):
 
 def _commitment_findings(norm):
     findings = []
-    start = norm.find(TRIGGER)
-    while start >= 0:
-        segment = norm[start:]
+    starts = [match.start() for match in TRIGGER_RE.finditer(norm)]
+    for position, start in enumerate(starts):
+        end = starts[position + 1] if position + 1 < len(starts) else len(norm)
+        segment = norm[start:end]
         cut = len(segment)
         for pattern in (BLANK_LINE_RE, ITEM_START_RE):
             found = pattern.search(segment)
             if found:
                 cut = min(cut, found.start())
-        next_trigger = segment.find(TRIGGER, len(TRIGGER))
-        if next_trigger > 0:
-            cut = min(cut, next_trigger)
         paragraph = " ".join(segment[:cut].split())
         match = PARAGRAPH_RE.match(paragraph)
         if match is None or not all(_is_filled(part) for part in match.groups()):
@@ -314,7 +377,6 @@ def _commitment_findings(norm):
                     "<action>' with each part filled in and not a [placeholder]",
                 )
             )
-        start = norm.find(TRIGGER, start + len(TRIGGER))
     return findings
 
 
@@ -339,7 +401,7 @@ def check_text(text, multi_phase):
     kept = [
         "" if kind in SKIPPED_KINDS else line for kind, line in zip(kinds, lines)
     ]
-    norm = mask_inline("\n".join(kept)).replace("*", "").replace("_", "")
+    norm = _strip_emphasis(mask_inline("\n".join(kept)))
     norm_lines = norm.split("\n")
     findings.extend(_mode_findings(norm_lines))
     if multi_phase and not _has_mode_line(norm_lines, lines, kinds):
@@ -359,6 +421,8 @@ def _cannot_read(name, error):
 def _read_source(file_arg):
     """Return (bytes, source label) for standard input or a regular file."""
     if file_arg is None or file_arg == "-":
+        if sys.stdin is None:
+            raise UsageError("standard input is closed")
         try:
             return sys.stdin.buffer.read(), STDIN_SOURCE
         except OSError as error:

@@ -106,7 +106,7 @@ def _indent_width(line):
 
 
 def _fence_open(line, indent, in_list):
-    """Return (marker, run length) when the line opens a fenced block, else None."""
+    """Return (marker, run length, indent) when the line opens a fenced block, else None."""
     if indent >= INDENT_CODE_MIN and not in_list:
         return None
     stripped = line.lstrip(" \t")
@@ -116,12 +116,12 @@ def _fence_open(line, indent, in_list):
     run = match.group(1)
     if run[0] == "`" and "`" in stripped[len(run):]:
         return None
-    return run[0], len(run)
+    return run[0], len(run), indent
 
 
-def _fence_closes(line, fence, in_list):
-    """A closing fence follows the same indent limit as an opening one."""
-    if _indent_width(line) >= INDENT_CODE_MIN and not in_list:
+def _fence_closes(line, fence):
+    """A fence closes only at less than its opening indent plus INDENT_CODE_MIN."""
+    if _indent_width(line) >= fence[2] + INDENT_CODE_MIN:
         return False
     stripped = line.strip()
     return (
@@ -169,7 +169,7 @@ def classify_lines(lines):
         opened = None if fence is not None else _fence_open(line, indent, in_list)
         if fence is not None:
             kind = "fenced"
-            if _fence_closes(line, fence, in_list):
+            if _fence_closes(line, fence):
                 fence = None
                 kind = "fence"
         elif opened is not None:

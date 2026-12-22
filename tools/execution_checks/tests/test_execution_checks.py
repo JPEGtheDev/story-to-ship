@@ -1522,5 +1522,54 @@ class BoundaryCasesTest(unittest.TestCase):
         assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
 
 
+class FenceCloseIndentTest(unittest.TestCase):
+    """A fence closes only at less than its opening indent plus four."""
+
+    def test_FenceCloseIndent_InnerFenceInNumberedList_Finding(self):
+        # Arrange
+        text = "1. a\n\n```md\n    ```\n```\n\nTechnically wrong.\n"
+        expected_line = 7
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_InnerFenceInBulletList_Finding(self):
+        # Arrange
+        text = "- a\n\n```md\n    ```\n```\n\nTechnically wrong.\n"
+        expected_line = 7
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedAtIndentSix_ClosesAtSix_NoFenceRemains(self):
+        # Arrange
+        text = "1. a\n\n      ```md\n      x\n      ```\n\nTechnically wrong.\n"
+        expected_line = 7
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedAtIndentSix_ClosesAtNine_Closes(self):
+        # Arrange
+        text = "1. a\n\n      ```md\n         ```\nTechnically wrong.\n"
+        expected_line = 5
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_FenceCloseIndent_OpenedAtIndentSix_IndentTenDoesNotClose(self):
+        # Arrange
+        text = "1. a\n\n      ```md\n          ```\n      ```\n\nTechnically wrong.\n"
+        expected_line = 7
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+
 if __name__ == "__main__":
     unittest.main()

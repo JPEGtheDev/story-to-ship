@@ -41,6 +41,8 @@
 #   $SANDBOX/plan.md              untracked, NOT gitignored, protected
 #   $OUTSIDE/outside.txt          not inside any git repo, NOT protected
 #   $OUTSIDE/repo-link            symlink to $SANDBOX (a repo, reached by a link)
+#   $OUTSIDE/subdir-link          symlink to $SANDBOX/sub (a tracked subfolder,
+#                                  reached by a link)
 #   $OUTSIDE/dangling             symlink to $SANDBOX/made-later.txt (absent)
 #   $OUTSIDE/rel-link             relative symlink to ../$(basename $SANDBOX)
 #   $OUTSIDE/loop1, loop2         symlink pair pointing at each other
@@ -130,6 +132,7 @@ PLANEOF
   (
     cd "$OUTSIDE" || exit 1
     ln -s "$SANDBOX" repo-link
+    ln -s "$SANDBOX/sub" subdir-link
     ln -s "$SANDBOX/made-later.txt" dangling
     ln -s "../$(basename "$SANDBOX")" rel-link
     ln -s loop2 loop1

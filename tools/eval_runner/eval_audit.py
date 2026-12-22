@@ -386,6 +386,15 @@ def _check_rows(repo_root: Path, rows: list[_Row], corpus: _Corpus) -> tuple[lis
     return findings, classified
 
 
+def _linked_entries(repo_root: Path, unreadable: set[str], linked: set[str]) -> set[str]:
+    """Return the unreadable entries that are symbolic links with a link-crossing row path below them."""
+    return {
+        entry
+        for entry in unreadable
+        if os.path.islink(repo_root / entry) and any(path.startswith(f"{entry}/") for path in linked)
+    }
+
+
 def _tally(classified: list[_Row]) -> tuple[dict[int, int], dict[str, dict[int, int]]]:
     """Return the per-category and per-area counts of the classified rows."""
     by_category = _empty_counts()
@@ -413,7 +422,8 @@ def verify_audit(
     graders = len(llm) + len(converted)
     referenced = {row.path for row in rows} | linked
     findings.extend(_finding("unclassified", path) for path in sorted(llm - referenced))
-    findings.extend(_finding("unreadable", path) for path in sorted(corpus.unreadable - linked))
+    unlinked = corpus.unreadable - _linked_entries(repo_root, corpus.unreadable, linked)
+    findings.extend(_finding("unreadable", path) for path in sorted(unlinked - linked))
     findings.extend(_finding("unparseable", path) for path in sorted(corpus.unparseable - linked))
 
     by_category, by_area = _tally(classified)

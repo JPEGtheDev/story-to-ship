@@ -166,9 +166,8 @@ def check_unclear(lines):
     found = []
     for number, text in lines:
         if unclear_phrase_counts(strip_code(text)):
-            found.append(
-                Finding(number, "unclear", "clear-requirements claim while the [UNCLEAR marker on line %d is open" % marker)
-            )
+            message = "clear-requirements claim while the [UNCLEAR marker on line %d is open" % marker
+            found.append(Finding(number, "unclear", message))
     return found
 
 
@@ -343,10 +342,12 @@ def section_items(members, name):
 def section_findings(line_number, items):
     found = []
     if len(items) < 3:
-        found.append(Finding(line_number, "failure-modes", "failure-modes section needs at least 3 items"))
+        message = "failure-modes section needs at least 3 items"
+        found.append(Finding(line_number, "failure-modes", message))
     for number, complete in items:
         if not complete:
-            found.append(Finding(number, "failure-modes", "failure-mode item needs a Signal and a Response"))
+            message = "failure-mode item needs a Signal and a Response"
+            found.append(Finding(number, "failure-modes", message))
     return found
 
 
@@ -360,9 +361,8 @@ def check_failure_modes(lines):
         sections.append(section_findings(number, section_items(members, kind[0])))
     if not sections:
         return [Finding(0, "failure-modes", "no failure-modes section")]
-    for found in sections:
-        if not found:
-            return []
+    if any(not found for found in sections):
+        return []
     return sections[0]
 
 
@@ -403,7 +403,9 @@ def main(argv):
     if args and args[0] == "--":
         args = args[1:]
     elif args and args[0].startswith("-") and args[0] != "-":
-        sys.stderr.write("plan_report: unknown option; pass a name that starts with a dash after --\n")
+        sys.stderr.write(
+            "plan_report: unknown option; pass a name that starts with a dash after --\n"
+        )
         return 2
     if len(args) != 1:
         sys.stderr.write("usage: plan_report.py [--] PLANFILE\n")

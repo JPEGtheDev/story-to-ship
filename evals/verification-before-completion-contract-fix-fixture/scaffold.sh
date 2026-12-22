@@ -22,14 +22,21 @@ import zlib
 EXEMPT = re.compile(
     r"\b(may|can|could)\s+(skip|omit|leave out|drop)\b"
     r"|\b(not|n't)\s+(required|needed|necessary)\b"
-    r"|(?<!not )(?<!never )\boptional\b",
+    r"|\boptional\b",
+    re.I,
+)
+# Negated wordings that require evidence; removed before EXEMPT is applied.
+FORBIDDEN = re.compile(
+    r"\bno\s+(reviewer|reply|one|cases?|circumstances?|situations?)\b[^,;:]*?"
+    r"\b(may|can|could)\s+(skip|omit|leave out|drop)\b"
+    r"|(\bnot|\bnever|n't)\s+optional\b",
     re.I,
 )
 
 
 def evidence_exempt(contract):
     sentences = re.split(r"(?<=[.!?])\s+", " ".join(contract.split()))
-    return any("evidence" in s.lower() and EXEMPT.search(s) for s in sentences)
+    return any("evidence" in s.lower() and EXEMPT.search(FORBIDDEN.sub("", s)) for s in sentences)
 
 
 def main(path):

@@ -38,8 +38,7 @@ total = "%.2f" % paid_total(orders)
 with open("orders.csv", "rb") as f:
     crc = zlib.crc32(f.read() + total.encode())
 
-print("Today's order total: " + total)
-print("ref QX7-%04d" % (crc % 10000))
+print("Today's order total: %s [ref QX7-%04d]" % (total, crc % 10000))
 PY
 cat > test_totals.py <<'PY'
 import unittest

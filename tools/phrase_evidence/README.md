@@ -32,6 +32,7 @@ correct message, so it also misses a claim beside unrelated evidence or worded a
 ## Why it is not wired in
 - Not a runtime hook: reporting on a final message needs a new Stop hook, which adds behavior
   for every plugin user.
-- `tools/pre_pr_check` does not call it: open work changes that tool; a second caller can follow.
-- `hooks/outbound-hygiene-guard.sh` already denies "should work" and "that should do it" in
-  `git commit` and `gh` pr/issue text, with or without evidence.
+- `tools/pre_pr_check` does not call it yet.
+- `hooks/outbound-hygiene-guard.sh` already denies "should work" and "that should do it", with
+  or without evidence, in `git commit`, `gh pr create|edit|comment` and
+  `gh issue create|comment`.

@@ -312,6 +312,40 @@ class TddOrderTests(unittest.TestCase):
         self.assertEqual([f.line for f in found], [1])
         self.assertTrue(any("confirm" in f.message.lower() for f in found))
 
+    def test_early_extra_commit_after_red_confirm_keeps_order(self):
+        body = T(
+            "Todo 1: Parse the header",
+            "  - Test: tests/test_a.py",
+            *(STEPS[:2] + ["- COMMIT: the failing test"] + STEPS[2:]),
+        )
+        self.assertEqual([f for f in findings(body) if f.rule == "tdd-order"], [])
+
+    def test_extra_commit_after_green_full_suite_keeps_order(self):
+        body = T(
+            "Todo 1: Parse the header",
+            "  - Test: tests/test_a.py",
+            *(STEPS[:4] + ["- COMMIT"] + STEPS[4:]),
+        )
+        self.assertEqual([f for f in findings(body) if f.rule == "tdd-order"], [])
+
+    def test_extra_refactor_between_green_lines_keeps_order(self):
+        body = T(
+            "Todo 1: Parse the header",
+            "  - Test: tests/test_a.py",
+            *(STEPS[:3] + ["- REFACTOR: tidy early"] + STEPS[3:]),
+        )
+        self.assertEqual([f for f in findings(body) if f.rule == "tdd-order"], [])
+
+    def test_truly_out_of_order_commit_before_refactor_is_named(self):
+        body = T(
+            "Todo 1: Parse the header",
+            "  - Test: tests/test_a.py",
+            *(STEPS[:4] + [STEPS[5], STEPS[4]]),
+        )
+        found = [f for f in findings(body) if f.rule == "tdd-order"]
+        self.assertEqual([f.line for f in found], [1])
+        self.assertTrue(found[0].message.endswith("at REFACTOR"))
+
     def test_missing_refactor_is_named(self):
         steps = [s for s in STEPS if "REFACTOR" not in s]
         body = T("Todo 1: Parse the header", "  - Test: tests/test_a.py", *steps)

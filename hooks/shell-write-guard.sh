@@ -1548,6 +1548,14 @@ def rv_read_ref(s, j):
     return m.group(1), m.end()
 
 
+def rv_add_ref(s, j, parts, lit):
+    """Record the $NAME or ${NAME} at s[j] as a ref part; return the end."""
+    name, end = rv_read_ref(s, j)
+    rv_flush(parts, lit)
+    parts.append(("ref", name))
+    return end
+
+
 def rv_read_double(s, j, is_target, parts, lit):
     """Read double-quoted text from s[j] (after the quote); return the end."""
     while j < len(s) and s[j] != '"':
@@ -1560,9 +1568,7 @@ def rv_read_double(s, j, is_target, parts, lit):
         elif c == "`":
             raise RvUnrecognized("backtick")
         elif c == "$":
-            name, j = rv_read_ref(s, j)
-            rv_flush(parts, lit)
-            parts.append(("ref", name))
+            j = rv_add_ref(s, j, parts, lit)
         else:
             lit.append(c)
             j += 1
@@ -1585,9 +1591,7 @@ def rv_read_word(s, i, is_target):
         elif c == '"':
             j = rv_read_double(s, j + 1, is_target, parts, lit)
         elif c == "$":
-            name, j = rv_read_ref(s, j)
-            rv_flush(parts, lit)
-            parts.append(("ref", name))
+            j = rv_add_ref(s, j, parts, lit)
         elif c in RV_PLAIN_BAD or (j == i and c in "=!"):
             raise RvUnrecognized("unrecognized character")
         else:

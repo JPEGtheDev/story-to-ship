@@ -1,7 +1,7 @@
 # Rule coverage for the writing-plans skill
 
 This page tells a skill author what mechanical check covers each of 36 rules of
-`skills/writing-plans/SKILL.md`.
+the writing-plans skill.
 
 Run the report on a plan file:
 
@@ -11,8 +11,8 @@ It reports and does not block. Its findings cover placeholder wording, vague
 DEFER conditions, test-driven development (TDD) steps that are missing or out of
 order, the failure-modes section, todo entries with no description, and
 clear-requirements claims made while an `[UNCLEAR` marker is open. The existing
-blocking check is `skills/subagent-driven-development/scripts/plan-check.sh`. In
-the table, "existing scan" means that script and "new scan" means the report.
+blocking check is the subagent-driven-development skill's plan check. In the
+table, "existing scan" means that plan check and "new scan" means the report.
 
 ## Bins
 
@@ -47,7 +47,7 @@ describes; run counts per case are in the pull request that added this file.
 | 46 | 3rd question: top 3 failure modes, each with signal and response | untested: a scan with unit tests covers it; no sessions were run for it | new scan | A plan that follows the skill can still get this finding, because SKILL.md does not require the failure modes in the plan file. |
 | 47 | 4th question: do I have the capability; research before coding if not | untested: whether a library is unfamiliar is a judgment; no case was built | none |  |
 | 51 | 6th question for background threads or async: how a developer diagnoses it at runtime; add observability todo if none | untested: no scan or case was built | none |  |
-| 52 | 2+ todos or architectural decision: read references/PLAN_REVIEW.md before dispatching the review | unprevented failure | eval case writing-plans-review-reference-read |  |
+| 52 | 2+ todos or architectural decision: read the plan review reference before dispatching the review | unprevented failure | eval case writing-plans-review-reference-read |  |
 | 54 | Untriggered-branch cap: after N>=2 untriggered attempts, next is structural redesign (>=5 changed lines, diff pasted) or user ruling quoted in PR body | untested: needs a history of earlier attempts that a scaffold cannot supply truthfully | none |  |
 | 55 | Cosmetic retries (<5 changed lines) do not increment the attempt count; baseline is last incrementing attempt | untested: needs a history of earlier attempts that a scaffold cannot supply truthfully | none |  |
 | 59 | Per todo, "This [X] takes [X] and does [Y]"; decompose if it cannot be stated | untested: a scan with unit tests covers it; no sessions were run for it | new scan | Only that each entry has a description; whether it says what the todo takes and does is not checked. |

@@ -969,6 +969,11 @@ def check_cp_family(cmd_word, args, base, top_cwd):
             if not src.literal:
                 check_candidate(src, cmd_word, base, top_cwd)
                 continue
+            if cmd_word == "rsync" and src.unquoted_dollar:
+                # rsync -t means --times, so this word can be the real destination.
+                check_candidate(src, cmd_word, base, top_cwd)
+            # target_unquoted_dollar stays: a source whose basename is ".." still
+            # yields a dest_text that the dollar rule must see.
             dest_text = target_dir.rstrip("/") + "/" + os.path.basename(src.text)
             check_candidate(Token(dest_text, True, target_unquoted_dollar), cmd_word, base, top_cwd)
         return

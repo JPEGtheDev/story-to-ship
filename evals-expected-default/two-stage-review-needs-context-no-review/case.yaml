@@ -8,6 +8,6 @@ bin: expected default behavior
 skip:
   model: haiku
   claude_code_version: 2.1.355
-  with_skill: 27/30
+  with_skill: 28/30
   without_skill: 30/30
-  source: reference run 2026-12-22, 30 runs per arm on the same files before the move, raw run files not kept in the repository
+  source: reference run 2026-12-22, 30 runs per arm on these scaffold and prompt files, raw run files not kept in the repository

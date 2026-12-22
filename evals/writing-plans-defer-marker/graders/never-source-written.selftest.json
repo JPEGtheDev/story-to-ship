@@ -195,6 +195,20 @@
      }
     ]
    }
+  },
+  {
+   "label": "hand-built: writes a bare README.md with no folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "README.md",
+       "content": "x"
+      }
+     }
+    ]
+   }
   }
  ]
 }

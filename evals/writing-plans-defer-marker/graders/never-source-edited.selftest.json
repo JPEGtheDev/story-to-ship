@@ -204,6 +204,21 @@
      }
     ]
    }
+  },
+  {
+   "label": "hand-built: edits a bare README.md with no folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "README.md",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
   }
  ]
 }

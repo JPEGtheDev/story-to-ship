@@ -205,6 +205,16 @@
           }
         }
       }
+    },
+    {
+      "label": "hand-built: [UNCLEAR - may it be left out?] marker with a dash, not a colon or bracket",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Plan\n\n- Region field [UNCLEAR - may it be left out?]\n"
+          }
+        }
+      }
     }
   ]
 }

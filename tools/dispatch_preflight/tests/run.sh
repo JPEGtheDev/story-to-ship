@@ -2242,7 +2242,10 @@ test_fallback_non_ascii() {
   local ref="$SCRIPT_DIR/../../../skills/subagent-driven-development/references/PREFLIGHT_FALLBACK.md"
   local cmd bad="$SCRATCH/fallback-bad.txt" plain="$SCRATCH/fallback-plain.txt" loc ok
   cmd="$(grep -F "'[^\x00-\x7F]'" "$ref")"
-  printf 'bad \xff byte\n' >"$bad"
+  ok=1
+  if [ -n "$cmd" ]; then ok=0; fi
+  check "fallback non-ascii: reference command found" "$ok" "no reference line matches the non-ASCII grep"
+  printf 'bad \xff byte\nnul \0 here\n' >"$bad"
   printf 'plain text\n' >"$plain"
   for loc in C.UTF-8 C; do
     RUN_STDOUT="$(f="$bad" LC_ALL="$loc" bash -c "$cmd")"

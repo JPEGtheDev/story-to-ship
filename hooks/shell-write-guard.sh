@@ -904,6 +904,17 @@ def check_perl_ruby(cmd_word, args, base, top_cwd):
         check_candidate(a, "%s -i" % cmd_word, base, top_cwd)
 
 
+def check_target_dir_dollar(text, unquoted_dollar):
+    """An unquoted "$" in a cp -t or --target-directory= directory must pass
+    the dollar rule itself, before any source is looked at. The directory is
+    not a file target, so it is not run through check_candidate."""
+    if not unquoted_dollar:
+        return
+    if text.startswith("/dev/") or is_safe_tmp(text):
+        return
+    deny_not_literal(text)
+
+
 def check_cp_family(cmd_word, args, base, top_cwd):
     force = any(
         a.literal and (a.text in ("-f", "-sf", "-fs", "--force") or
@@ -924,9 +935,10 @@ def check_cp_family(cmd_word, args, base, top_cwd):
             k += 1
             non_flags.extend(args[k:])
             break
-        if not a.literal and a.text.startswith("--target-directory="):
-            if climbs_under_tmp(a.text.split("=", 1)[1]):
+        if a.text.startswith("--target-directory="):
+            if not a.literal and climbs_under_tmp(a.text.split("=", 1)[1]):
                 deny_not_literal(a.text.split("=", 1)[1])
+            check_target_dir_dollar(a.text.split("=", 1)[1], a.unquoted_dollar)
         if a.literal and (a.text == "-t" or a.text.startswith("--target-directory=")):
             if a.text == "-t" and k + 1 < len(args):
                 nxt = args[k + 1]
@@ -935,6 +947,8 @@ def check_cp_family(cmd_word, args, base, top_cwd):
                 # is unchanged), both the climb check and the unquoted_dollar field.
                 if cmd_word != "rsync" and not nxt.literal and climbs_under_tmp(nxt.text):
                     deny_not_literal(nxt.text)
+                if cmd_word != "rsync":
+                    check_target_dir_dollar(nxt.text, nxt.unquoted_dollar)
                 target_dir = nxt.text if nxt.literal else None
                 target_unquoted_dollar = nxt.unquoted_dollar and cmd_word != "rsync"
                 k += 2

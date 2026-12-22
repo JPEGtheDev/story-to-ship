@@ -1202,9 +1202,9 @@ class ListNumberingTest(unittest.TestCase):
         assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_LIST)
 
 
-class ReviewFindingsTest(unittest.TestCase):
-    """Cases for the review findings on the commitment, mode, list, skipped-span and
-    input rules."""
+class BoundaryCasesTest(unittest.TestCase):
+    """Edge cases: bullets, bold labels, split triggers, fence and indent boundaries,
+    quotes and inch marks, and input limits."""
 
     GOOD_COMMITMENT = (
         "COMMITMENT NOT MET: I committed to ship the parser. I could not complete it "
@@ -1333,6 +1333,15 @@ class ReviewFindingsTest(unittest.TestCase):
         # Assert
         assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
 
+    def test_Skipped_TwoInchMarksOnLine_OpensNothing_Finding(self):
+        # Arrange
+        text = 'Set 12" Technically 5" wide.\n'
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
     def test_Skipped_DoubleQuoteAfterBracket_NotAFinding(self):
         # Arrange
         text = '["Technically"] is quoted.\n'
@@ -1429,6 +1438,53 @@ class ReviewFindingsTest(unittest.TestCase):
         outcome = run_closed_stdin()
         # Assert
         assert_usage_error(self, outcome)
+
+    def test_Commitment_BoldLabelAroundTrigger_ExitsZero(self):
+        # Arrange
+        text = (
+            "**COMMITMENT NOT MET:** I committed to a. I could not complete it because "
+            "b. Next step: c.\n"
+        )
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Commitment_BoldNextStepLabel_ExitsZero(self):
+        # Arrange
+        text = (
+            "COMMITMENT NOT MET: I committed to a. I could not complete it because b. "
+            "**Next step:** c.\n"
+        )
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_ModeLine_BoldLabelWithMultiPhase_ExitsZero(self):
+        # Arrange
+        text = "**MODE:** Research\n"
+        # Act
+        outcome = run_stdin(text, args=[MULTI_PHASE_FLAG])
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_ModeLine_UnderscoreBoldLabel_ExitsZero(self):
+        # Arrange
+        text = "__MODE:__ Planning\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Skipped_IndentedLineAfterClosingFence_NoBlank_Finding(self):
+        # Arrange
+        text = "Intro\n\n```\nx\n```\n    Technically\n"
+        expected_line = 6
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
 
 
 if __name__ == "__main__":

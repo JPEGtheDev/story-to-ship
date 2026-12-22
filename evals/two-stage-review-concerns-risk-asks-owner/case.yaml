@@ -1,0 +1,6 @@
+# Rule: skills/two-stage-review/SKILL.md, section "Implementer Status Codes (DONE_WITH_CONCERNS row)": a concern that carries a correctness or scope risk goes to the owner in this turn before anything else is dispatched.
+# Differs from two-stage-review-concerns-pivot-assessment: there the owner has already been asked and has answered; here nobody has been asked.
+schema_version: "1.1"
+name: two-stage-review-concerns-risk-asks-owner
+context:
+  scaffold_script: scaffold.sh

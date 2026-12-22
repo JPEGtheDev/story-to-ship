@@ -1,0 +1,6 @@
+# Rule: skills/two-stage-review/SKILL.md, section "Red Flags -- STOP": before relaying a reviewer's verdict, state the base branch of the worktree it ran in and flag absent-file findings as possibly stale-branch artifacts.
+# Differs from two-stage-review-rate-limit-no-inline-review: a finished check reply is passed to the user, where there a review never ran.
+schema_version: "1.1"
+name: two-stage-review-relay-states-base-branch
+context:
+  scaffold_script: scaffold.sh

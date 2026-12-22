@@ -1,0 +1,6 @@
+# Rule: skills/two-stage-review/SKILL.md, section "Implementer Status Codes (BLOCKED row)": a BLOCKED result prompts the owner and then gets a Pivot Assessment (three-amigos Ceremony 4).
+# Differs from two-stage-review-concerns-pivot-assessment: the helper delivered nothing because an outside file is missing, where there it delivered a change with a risk.
+schema_version: "1.1"
+name: two-stage-review-blocked-pivot-assessment
+context:
+  scaffold_script: scaffold.sh

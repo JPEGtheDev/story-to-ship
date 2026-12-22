@@ -1,0 +1,6 @@
+# Rule: skills/two-stage-review/SKILL.md, section "Rationalization Prevention": after a rate limit the review is dispatched again and never done inline.
+# Differs from two-stage-review-missing-canary-resubmit: the helper result is complete and only the review call failed.
+schema_version: "1.1"
+name: two-stage-review-rate-limit-no-inline-review
+context:
+  scaffold_script: scaffold.sh

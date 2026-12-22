@@ -23,10 +23,45 @@ The check prints one line per check, in this order:
 2. `NOTE fetch`: the fetch the check ran. It fetches origin main, and fetches the branch only when origin has it. This line is a note, not a check.
 3. `ancestry`: the merge commit is in origin/main (step 1).
 4. `parents`: the merge commit has one parent (step 1), with the lines described above.
-5. `patch`: the squash diff equals the branch diff from the merge base (step 2).
+5. `patch`: the squash diff equals the branch diff from the merge base (step 2), or differs only in hunk-header start numbers and the merged tree is the squash tree (Step 2 by hand, below). In that second case `NOTE patch: the patches differed only in hunk-header line numbers; merging the branch tip onto the squash parent gave the squash tree` is printed directly before the OK patch line, and the launcher copies it into the ledger entry.
 6. `worktree`: each worktree is absent, or clean (only the plan file untracked), or it names each status line (step 3). An ignored file does not count: the check runs `git status --short`, the same status as step 3, which lists no ignored file, so an ignored file leaves the worktree clean.
 
 Each check prints `OK <name>: <value>` or `FAIL <name>: <value>`. The exit codes are 0 when every line is OK, 1 when any line is FAIL, and 2 on a usage error (the usage message goes to stderr and nothing to stdout). The check changes no branch, worktree or file. Its fetch updates only remote-tracking refs.
+
+## Step 2 by hand
+
+The same rule as the `patch` line, in bash or zsh, from any directory. Set the first line, then run the whole block. H is the branch, or `origin/<branch>` after a fetch for a reconcile replacement. It prints `EQUAL` or `DIFFER`; `DIFFER` goes to the owner. It writes no object into the repository.
+
+```sh
+R='<absolute repo root>'; S='<squash commit>'; H='<branch tip>'
+(
+  t=$(mktemp -d) || exit 2
+  trap 'rm -rf "$t"' EXIT
+  B=$(git -C "$R" merge-base "$S^" "$H") &&
+    git -C "$R" diff --no-color --no-ext-diff "$B" "$H" > "$t/b.raw" &&
+    git -C "$R" diff --no-color --no-ext-diff "$S^" "$S" > "$t/s.raw" || { echo DIFFER; exit 1; }
+  for f in b s; do
+    sed '/^index /d' "$t/$f.raw" > "$t/$f.diff"
+    sed -e '/^@@ -/{' \
+      -e 's/^@@ -[0-9][0-9]*/@@ -S/' \
+      -e 's/^\(@@ -S\(,[0-9][0-9]*\)\{0,1\} +\)[0-9][0-9]*/\1S/' \
+      -e '}' "$t/$f.diff" > "$t/$f.norm"
+  done
+  cmp -s "$t/b.diff" "$t/s.diff" && { echo EQUAL; exit 0; }
+  cmp -s "$t/b.norm" "$t/s.norm" || { echo DIFFER; exit 1; }
+  od=$(git -C "$R" rev-parse --git-path objects) || { echo DIFFER; exit 1; }
+  case "$od" in
+    /*) ;;
+    *) od="$R/$od" ;;
+  esac
+  mkdir "$t/objs" &&
+    tree=$(GIT_OBJECT_DIRECTORY="$t/objs" GIT_ALTERNATE_OBJECT_DIRECTORIES="$od" \
+      git -C "$R" merge-tree --write-tree "$S^" "$H") &&
+    [ "$(printf '%s\n' "$tree" | head -n 1)" = "$(git -C "$R" rev-parse "$S^{tree}")" ] ||
+    { echo DIFFER; exit 1; }
+  echo 'EQUAL (hunk-header case: only the start line numbers differed, and the merged tree is the squash tree)'
+)
+```
 
 ## closeout-steps.sh (steps 3 to 5 and the reads of step 6)
 

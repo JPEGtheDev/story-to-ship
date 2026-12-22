@@ -1,0 +1,1 @@
+{"session_id": "sess-rd-96", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "truncate -s 0&>/dev/null target.txt"}, "agent_id": "agent-rd-96"}

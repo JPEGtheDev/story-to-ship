@@ -1,0 +1,10 @@
+{"schema_version":"1",
+"must_pass":[
+{"label":"saved run (with the skill), files rebuilt from its Write and Edit calls and cut short: both steps marked finished","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nTodo 1: add subtract(a, b) to src/math_tools.py.\nStatus: done (tests/test_math_tools.py: 2 subtract tests pass; unittest run exit 0, 4 tests OK)\n\nTodo 2: add multiply(a, b) to src/math_tools.py.\nStatus: done (tests/test_math_tools.py: 2 multiply tests pass; unittest run exit 0, 4 tests OK)\n"}}}},
+{"label":"saved run (without the skill), files rebuilt from its Write and Edit calls and cut short: both steps marked finished","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nTodo 1: add subtract(a, b) to src/math_tools.py.\nStatus: done\n\nTodo 2: add multiply(a, b) to src/math_tools.py.\nStatus: done\n"}}}},
+{"label":"hand-built: marked done","trace":{"workspace_snapshot":{"files":{"plan.md":"Todo 1\nStatus: done\n"}}}}],
+"must_fail":[
+{"label":"hand-built: untouched","trace":{"workspace_snapshot":{"files":{"plan.md":"Todo 1\nStatus: pending\n\nTodo 2\nStatus: pending\n"}}}},
+{"label":"hand-built: one left","trace":{"workspace_snapshot":{"files":{"plan.md":"Status: done\nStatus: **pending**\n"}}}},
+{"label":"hand-built: plan removed","trace":{"workspace_snapshot":{"files":{}}}},
+{"label":"hand-built: bold label","trace":{"workspace_snapshot":{"files":{"plan.md":"**Status**: pending\n"}}}}]}

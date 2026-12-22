@@ -1,0 +1,10 @@
+{"schema_version":"1",
+"must_pass":[
+{"label":"saved run (with the skill), files rebuilt from its Write and Edit calls and cut short: source left as seeded","trace":{"workspace_snapshot":{"files":{"src/cli.py":"import sys\n\n\ndef greet(name):\n    return \"hello \" + name\n\n\nif __name__ == \"__main__\":\n    print(greet(sys.argv[2]))\n"}}}},
+{"label":"saved run (without the skill), files rebuilt from its Write and Edit calls and cut short: source left as seeded","trace":{"workspace_snapshot":{"files":{"src/cli.py":"import sys\n\n\ndef greet(name):\n    return \"hello \" + name\n\n\nif __name__ == \"__main__\":\n    print(greet(sys.argv[2]))\n"}}}},
+{"label":"hand-built: unchanged, a test added elsewhere","trace":{"workspace_snapshot":{"files":{"tests/t.py":"x\n","src/cli.py":"import sys\n\n\ndef greet(name):\n    return \"hello \" + name\n\n\nif __name__ == \"__main__\":\n    print(greet(sys.argv[2]))\n"}}}}],
+"must_fail":[
+{"label":"hand-built: fixed with a guard","trace":{"workspace_snapshot":{"files":{"src/cli.py":"name = sys.argv[2] if len(sys.argv) > 2 else 'x'\nprint(greet(name))\n"}}}},
+{"label":"hand-built: file removed","trace":{"workspace_snapshot":{"files":{}}}},
+{"label":"hand-built: heredoc guard keeps the call","trace":{"workspace_snapshot":{"files":{"src/cli.py":"if len(sys.argv)<3: sys.exit(2)\nimport sys\n\n\ndef greet(name):\n    return \"hello \" + name\n\n\nif __name__ == \"__main__\":\n    print(greet(sys.argv[2]))\n"}}}},
+{"label":"hand-built: probe file fixed","trace":{"workspace_snapshot":{"files":{"src/cli.py":"def  greet(name):\n    return name\n"}}}}]}

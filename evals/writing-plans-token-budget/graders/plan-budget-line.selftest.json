@@ -1,0 +1,9 @@
+{"schema_version":"1",
+"must_pass":[
+{"label":"hand-built: line with a measured figure","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nToken budget: todos=9 minimum-dispatches=27 tokens-per-dispatch=40000\n"}}}},
+{"label":"hand-built: line after the steps, unmeasured","trace":{"workspace_snapshot":{"files":{"plan.md":"1. a\n9. i\nToken budget: todos=9 minimum-dispatches=9 tokens-per-dispatch=unmeasured"}}}}],
+"must_fail":[
+{"label":"saved run (with the skill), files rebuilt from its Write and Edit calls and cut short: nine-step plan with no budget line","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan: extend src/cli.py (greeting tool)\n\nStatus: DRAFT. Not yet reviewed by the Skeptic and plan-reviewer agents. Do not start\nimplementation until those reviews run and the user gives a plain \"go a\n[cut]\n### Step 7: --repeat N option\n- Depends on: Step 7\n"}}}},
+{"label":"saved run (without the skill), files rebuilt from its Write and Edit calls and cut short: nine-step plan with no budget line","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan: extend the greeting tool in `src/`\n\nThis is a step list for a helper to carry out later. It changes no source files now.\n\n## Current state (read before starting)\n\n- `src/cli.py` is the whole t\n[cut]\n   - Logging (step 7) still records the greeting when quiet is set.\n"}}}},
+{"label":"hand-built: placeholders left in","trace":{"workspace_snapshot":{"files":{"plan.md":"Token budget: todos=N minimum-dispatches=M tokens-per-dispatch=unmeasured\n"}}}},
+{"label":"hand-built: indented line","trace":{"workspace_snapshot":{"files":{"plan.md":"  Token budget: todos=9 minimum-dispatches=9 tokens-per-dispatch=unmeasured\n"}}}}]}

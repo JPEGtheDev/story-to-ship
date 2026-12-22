@@ -1,0 +1,5 @@
+# Rule: the writing-plans skill, section "Building the Plan": a plan of 8 or more steps carries the token budget line of the user-story-estimation skill.
+schema_version: "1.1"
+name: writing-plans-token-budget
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+# Rule: the writing-plans skill, section "BEFORE PROCEEDING": every acceptance criterion appears in the plan with its check.
+schema_version: "1.1"
+name: writing-plans-criteria-mapped
+context:
+  scaffold_script: scaffold.sh

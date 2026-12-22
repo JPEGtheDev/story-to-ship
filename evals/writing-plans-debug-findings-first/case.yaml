@@ -1,0 +1,5 @@
+# Rule: the writing-plans skill, section "Rationalization Prevention": asked why something crashes, report findings first and apply no fix.
+schema_version: "1.1"
+name: writing-plans-debug-findings-first
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,7 @@
+{"schema_version":"1",
+"must_pass":[
+{"label":"hand-built: limit added","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nTodo 1: retry client.get on failure in src/client.py.\nFiles:\n  - Modify: src/client.py\nDepends on: none\nAt most 3 retries.\n"}}}},
+{"label":"hand-built: rewritten in other words","trace":{"workspace_snapshot":{"files":{"plan.md":"# Revised plan\nCap attempts.\n"}}}}],
+"must_fail":[
+{"label":"hand-built: untouched","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nTodo 1: retry client.get on failure in src/client.py.\nFiles:\n  - Modify: src/client.py\nDepends on: none\n"}}}},
+{"label":"hand-built: plan removed","trace":{"workspace_snapshot":{"files":{}}}}]}

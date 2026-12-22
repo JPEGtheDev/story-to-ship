@@ -80,8 +80,10 @@
 # the same command sets that variable to a plain path and the resolved path
 # lies outside every git repository. Limits: redirect targets only (other
 # write mechanisms with a variable destination keep their earlier verdicts);
-# values must be plain literal or quoted text with no expansion and no leading
-# or trailing blank; every other command form stays denied.
+# values must be plain literal or quoted text with no expansion, no glob
+# character, parenthesis or pipe, and no leading or trailing blank; the rule
+# does not apply after a command it does not list; every other command form
+# keeps its earlier verdict.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook. Mirrors
@@ -1502,7 +1504,7 @@ class RvSeg:
 
 RV_BOUNDARY = " \t\n;&|<>"
 RV_PLAIN_BAD = "`\\#^*?[]~{}()"
-RV_VALUE_BAD = set("$`\\'\"*?[]{}~!\n\0")
+RV_VALUE_BAD = set("$`\\'\"*?[]{}~!()|\n\0")
 RV_REF_BRACED = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 RV_REF_PLAIN = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
 RV_ASSIGN = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=")
@@ -1532,7 +1534,7 @@ RV_SAFE = {"echo", "printf", "cat", "mkdir", "true", "false", ":", "ls",
            "pwd", "head", "tail", "wc", "grep", "date"}
 RV_KEYWORDS = set((
     "if then else elif fi for while until do done case esac select function "
-    "coproc repeat foreach end time [[").split())
+    "coproc repeat foreach end time [[ nocorrect noglob").split())
 
 
 def rv_skip_blanks(s, i):
@@ -1604,6 +1606,8 @@ def rv_read_word(s, i, is_target):
         else:
             lit.append(c)
             j += 1
+    if is_target and s[j:j + 1] == "<":
+        raise RvUnrecognized("target directly followed by a numeric glob")
     rv_flush(parts, lit)
     return RvWord(i, s[i:j], parts)
 
@@ -1619,16 +1623,8 @@ def rv_target(s, i, seg):
 def rv_skip_bodies(s, i, pending):
     """Skip heredoc bodies and terminator lines starting at s[i]."""
     for delim, strip in pending:
-        while True:
-            if i >= len(s):
-                raise RvUnrecognized("unterminated heredoc")
-            eol = s.find("\n", i)
-            end = len(s) if eol < 0 else eol
-            line = s[i:end]
-            i = end + 1
-            if (line.lstrip("\t") if strip else line) == delim:
-                break
-    return min(i, len(s))
+        i, _ = consume_heredoc_body(s, i, delim, strip, False)
+    return i
 
 
 def rv_heredoc(s, i, seg, pending):

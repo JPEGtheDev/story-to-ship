@@ -59,7 +59,8 @@ R='<absolute repo root>'; S='<squash commit>'; H='<branch tip>'
       git -C "$R" merge-tree --write-tree "$S^" "$H") &&
     [ "$(printf '%s\n' "$tree" | head -n 1)" = "$(git -C "$R" rev-parse "$S^{tree}")" ] ||
     { echo DIFFER; exit 1; }
-  echo 'EQUAL (hunk-header case: only the start line numbers differed, and the merged tree is the squash tree)'
+  echo 'NOTE patch: the patches differed only in hunk-header line numbers; merging the branch tip onto the squash parent gave the squash tree'
+  echo EQUAL
 )
 ```
 

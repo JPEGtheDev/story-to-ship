@@ -1485,6 +1485,7 @@ class RvWord:
         self.end = start + len(raw)
         self.raw = raw
         self.parts = parts
+        self.cut = None
 
     def text(self):
         return "".join(text for kind, text in self.parts if kind == "lit")
@@ -1511,6 +1512,7 @@ RV_ASSIGN = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=")
 RV_PREFIX_ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\+?=")
 RV_FD = re.compile(r"[0-9]+(?=[<>])")
 RV_DUP_FD = re.compile(r"[0-9]+(?![^ \t\n;&|<>])")
+RV_NUM_GLOB = re.compile(r"<[0-9]*-[0-9]*>")
 RV_HEREDOC_DELIM = re.compile(r"'[^'\n]+'|\"[^\"$`\\\n]+\"")
 RV_PRINTF_FORM = re.compile(r"(?:[^%]|%[sb%])*")
 RV_REFUSED = set((
@@ -1529,7 +1531,8 @@ RV_REFUSED = set((
     "SHELL POSIXLY_CORRECT jobdirs jobstates jobtexts keymaps langinfo mapfile "
     "nameddirs userdirs usergroups sysparams epochtime errnos funcfiletrace "
     "funcsourcetrace functions_source galiases reswords saliases patchars "
-    "termcap terminfo widgets ZSH_EVAL_CONTEXT BASHPID auto_resume").split())
+    "termcap terminfo widgets ZSH_EVAL_CONTEXT BASHPID auto_resume "
+    "ZLE_RPROMPT_INDENT").split())
 RV_SAFE = {"echo", "printf", "cat", "mkdir", "true", "false", ":", "ls",
            "pwd", "head", "tail", "wc", "grep", "date"}
 RV_KEYWORDS = set((
@@ -1606,16 +1609,17 @@ def rv_read_word(s, i, is_target):
         else:
             lit.append(c)
             j += 1
-    if is_target and s[j:j + 1] == "<":
+    if is_target and RV_NUM_GLOB.match(s, j):
         raise RvUnrecognized("target directly followed by a numeric glob")
     rv_flush(parts, lit)
     return RvWord(i, s[i:j], parts)
 
 
-def rv_target(s, i, seg):
+def rv_target(s, i, seg, start):
     word = rv_read_word(s, rv_skip_blanks(s, i), True)
     if not word.raw:
         raise RvUnrecognized("redirect without a target word")
+    word.cut = start
     seg.redirects.append(word)
     return word.end
 
@@ -1638,6 +1642,7 @@ def rv_heredoc(s, i, seg, pending):
 
 
 def rv_redirect(s, i, seg, pending):
+    start = i
     fd = RV_FD.match(s, i)
     if fd:
         if s[fd.end()] == "<":
@@ -1646,7 +1651,7 @@ def rv_redirect(s, i, seg, pending):
     if s.startswith("<<", i):
         return rv_heredoc(s, i, seg, pending)
     if s[i] == "<":
-        return rv_target(s, i + 1, seg)
+        return rv_target(s, i + 1, seg, start)
     if s.startswith(">&", i):
         dup = RV_DUP_FD.match(s, i + 2)
         if dup is None:
@@ -1655,7 +1660,7 @@ def rv_redirect(s, i, seg, pending):
         return dup.end()
     for op in ("&>>", "&>", ">>", ">|", ">"):
         if s.startswith(op, i):
-            return rv_target(s, i + len(op), seg)
+            return rv_target(s, i + len(op), seg, start)
     raise RvUnrecognized("unexpected redirect")
 
 
@@ -1874,15 +1879,22 @@ def rv_outside_every_repo(path):
 
 
 def resolve_variable_targets(command, cwd):
-    """Replace each outside-repository variable redirect target with /dev/null."""
+    """Remove each outside-repository variable redirect, leaving one space.
+
+    A removed redirect is the whole redirect: its descriptor digits if any,
+    its operator and its target word. Invariant: the verdict on the returned
+    command is the verdict on the same command written without that redirect;
+    the scanner judges the rewritten command as if the redirect were absent.
+    Any unrecognized form returns the command unchanged.
+    """
     try:
         targets = rv_check(rv_scan(command), cwd)
-        spans = [(w.start, w.end) for w, path in targets
+        spans = [(w.cut, w.end) for w, path in targets
                  if rv_outside_every_repo(path)]
     except Exception:  # noqa: BLE001 - unrecognized or defect: leave it alone
         return command
     for start, end in reversed(spans):
-        command = command[:start] + "/dev/null" + command[end:]
+        command = command[:start] + " " + command[end:]
     return command
 
 

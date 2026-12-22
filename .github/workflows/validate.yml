@@ -1941,6 +1941,11 @@ jobs:
           python3 -m unittest discover -s skills/two-stage-review/scripts/behavior_index/tests -p 'test_*.py'
           echo "[+] behavior-index unit tests pass"
 
+      - name: Run review-check unit tests
+        run: |
+          python3 -B -m unittest discover -s skills/two-stage-review/scripts/review_checks/tests -p 'test_*.py'
+          echo "[+] review-check unit tests pass"
+
       - name: Run Antigravity hook dispatcher unit tests
         run: |
           python3 -B -m unittest discover -s hooks/agy/tests -p 'test_*.py'

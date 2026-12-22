@@ -145,9 +145,11 @@ MAIN_THREAD = os.environ.get("SWG_MAIN_THREAD", "0") == "1"
 # Redirect operator texts. Each operator stands before any shorter operator
 # that is its prefix, so "<<<" matches before "<<" and "<<" before "<".
 # Which of them write is decided by WRITE_REDIRECT_OPS and MAIN_THREAD_APPEND_OPS.
+# '&>' and '&>>' are not listed: tokenize_and_scan reads them at the '&', so a
+# digit before them stays an ordinary word.
 REDIRECT_OPS = [
-    "<<<", "<<-", "&>>",
-    "<<", ">>", ">|", "<>", "&>", ">&", "<(", ">(",
+    "<<<", "<<-",
+    "<<", ">>", ">|", "<>", ">&", "<(", ">(",
     ">", "<&", "<",
 ]
 
@@ -366,11 +368,13 @@ def match_redirect(s, i):
         return None
 
     # fd-dup / fd-close forms (>&N, >&-, <&N, <&-) and the fd-move forms
-    # (>&N-, <&N-) consume the whole thing and are never a candidate. Fused
-    # only at a word boundary: '>&2x' is a redirect to a file named 2x, not
-    # a fused form.
+    # (>&N-, <&N-) consume the whole thing and are never a candidate. A
+    # numbered form is fused only at a word boundary: '>&2x' is a redirect to
+    # a file named 2x, not a fused form. A close (>&-, <&-) ends at the dash,
+    # so a word glued to it is a separate word.
     m = re.match(r'^[<>]&(\d+-?|-)', rest)
-    if m and (j + m.end() >= n or s[j + m.end()] in HEREDOC_DELIM_TERMINATORS):
+    if m and (m.group(1) == "-" or j + m.end() >= n or
+              s[j + m.end()] in HEREDOC_DELIM_TERMINATORS):
         return (digit_prefix + m.group(0), j + m.end(), digit_prefix)
 
     for op in REDIRECT_OPS:
@@ -669,6 +673,12 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
                     i, body = consume_heredoc_body(text, i, delim, strip_tabs, True)
                     seg.heredoc_bodies.append(body)
                 pending_heredocs = []
+                # The newline ends the command, unless the line ended in an
+                # operator: then the segment is still empty and keeps the
+                # bodies for the command on the next line.
+                flush_word()
+                if seg.tokens:
+                    finalize_segment()
                 continue
             flush_word()
             finalize_segment()

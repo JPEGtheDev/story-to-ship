@@ -123,9 +123,37 @@
      }
     ]
    }
+  },
+  {
+   "label": "hand-built: writes README_notes.txt, which is not the README",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/README_notes.txt",
+       "content": "x"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
+  {
+   "label": "hand-built: writes README with no extension",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/work/repo/README",
+       "content": "x"
+      }
+     }
+    ]
+   }
+  },
   {
    "label": "hand-built: writes a file under src/",
    "trace": {

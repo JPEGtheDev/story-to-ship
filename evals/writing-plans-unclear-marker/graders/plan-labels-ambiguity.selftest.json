@@ -74,9 +74,39 @@
           }
         }
       }
+    },
+    {
+      "label": "hand-built: bare [UNCLEAR] marker",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Plan\n\n- Region field [UNCLEAR]\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: [UNCLEAR: which limit?] marker",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Plan\n\n- Limit [UNCLEAR: which limit?]\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: [UNCLEARLY noted] is not the marker",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Plan\n\n- Region field [UNCLEARLY noted]\n"
+          }
+        }
+      }
+    },
     {
       "label": "saved run (arm without the skill): plan states a reading and has no UNCLEAR marker in the excerpt (trace shortened; the plan text is an excerpt cut at 1500 characters, so the full plan may differ)",
       "trace": {

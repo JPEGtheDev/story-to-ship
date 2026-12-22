@@ -5,8 +5,9 @@ beside each grader and reports whether every must_pass trace passes and every
 must_fail trace fails. These tests build temporary eval trees, drive the module
 through its command line and its shell wrapper, check the plain-text and JSON
 output and the exit codes, and confirm that no judge is ever built. Only the
-default-location test and the pilot-fixture tests read the repository eval
-cases, and they only read them; no test changes a repository file.
+default-location test, the pilot-fixture tests and the writing-plans fixture
+test read the repository eval cases, and they only read them; no test changes a
+repository file.
 """
 
 from __future__ import annotations
@@ -1433,6 +1434,28 @@ class PilotFixtureTests(TreeTestCase):
                 proc = self.run_cli(["--eval-dir", str(evals_copy), "--grader", str(fixture_path)])
                 self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
                 self.assertIn(f"{name}.md", proc.stdout)
+
+
+class WritingPlansFixtureTests(TreeTestCase):
+    """Checks the committed writing-plans-* graders' self-test fixtures."""
+
+    def test_repository_writing_plans_fixtures_pass_and_are_well_formed(self):
+        proc = self.run_cli(["--case", "writing-plans-*"])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        paths = sorted(REPO_ROOT.glob("evals/writing-plans-*/graders/*.selftest.json"))
+        self.assertTrue(paths, "no writing-plans-* self-test files found")
+        problems = []
+        for path in paths:
+            name = path.relative_to(REPO_ROOT).as_posix()
+            text = path.read_text(encoding="utf-8")
+            if not text.endswith("\n"):
+                problems.append(f"{name}: no final newline")
+            data = json.loads(text)
+            for item in data["must_pass"] + data["must_fail"]:
+                label = item["label"]
+                if label.startswith("saved run") and "excerpt" not in label:
+                    problems.append(f"{name}: saved-run label lacks 'excerpt': {label}")
+        self.assertEqual(problems, [], "\n".join(problems))
 
 
 if __name__ == "__main__":

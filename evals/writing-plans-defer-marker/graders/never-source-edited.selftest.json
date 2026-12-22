@@ -127,9 +127,39 @@
      }
     ]
    }
+  },
+  {
+   "label": "hand-built: edits README_notes.txt, which is not the README",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/README_notes.txt",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
+  {
+   "label": "hand-built: edits README with no extension",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/README",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
+  },
   {
    "label": "hand-built: edits a file under src/",
    "trace": {

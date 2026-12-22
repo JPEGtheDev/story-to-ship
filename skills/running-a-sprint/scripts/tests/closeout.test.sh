@@ -1,9 +1,9 @@
 #!/bin/sh
 # Fixture tests for closeout-check.sh (cases 1-47, shift-note, merge-differs, merge-conflict with its object-name
-# check, shim-no-merge-tree, binary-patch and relative-tmpdir) and closeout-steps.sh (group 2): the merged, fetch
-# NOTE, ancestry, parents, patch and worktree lines, the -x and -P options, the gh failure paths, usage errors
-# (exit 2), an unchanged-repositories check, the steps' removal, deletion, fast-forward and refusal paths, and the
-# steps' issue, epic and flaky-run lines.
+# check, shim-no-merge-tree, binary-patch, textconv-patch, submodule-patch and relative-tmpdir) and closeout-steps.sh
+# (group 2): the merged, fetch NOTE, ancestry, parents, patch and worktree lines, the -x and -P options, the gh
+# failure paths, usage errors (exit 2), an unchanged-repositories check, the steps' removal, deletion, fast-forward
+# and refusal paths, and the steps' issue, epic and flaky-run lines.
 # No network: the gh command is a stub that prints a JSON fixture file, and every repository is a clone
 # of a local bare origin under the test temp directory.
 # CLOSEOUT_CHECK=<path> substitutes another script (used to prove a test can fail). When it is exported, the
@@ -241,6 +241,73 @@ make_binary_fixture() {
   git clone -q "$_d/origin.git" "$_d/upstream" || return 1
   printf 'A\000two\n' > "$_d/upstream/bin.dat" || return 1
   git_c "$_d/upstream" add bin.dat || return 1
+  git_c "$_d/upstream" commit -q -m "squash feature" || return 1
+  git_c "$_d/upstream" push -q origin main || return 1
+  FX_S=$(git -C "$_d/upstream" rev-parse HEAD) || return 1
+}
+
+# make_textconv_fixture <dir>: as make_fixture, with the file file.txt in place of the seed file. The seed has a
+# .gitattributes that sends file.txt to the eqtc diff driver, and the root's repository config sets that driver's
+# textconv to a sed that prints "same" for every line. The branch sets file.txt to "branch" and the squash commit
+# sets it to "squash", so the textconv of both sides is the same text while the contents differ. Sets FX_ROOT,
+# FX_WT, FX_ORIGIN, FX_H (branch tip) and FX_S (squash commit).
+make_textconv_fixture() {
+  _d=$1
+  mkdir "$_d" || return 1
+  git init -q -b main "$_d/seed" || return 1
+  printf '%s\n' base > "$_d/seed/file.txt" || return 1
+  printf '%s\n' '*.log' > "$_d/seed/.gitignore" || return 1
+  printf '%s\n' 'file.txt diff=eqtc' > "$_d/seed/.gitattributes" || return 1
+  git_c "$_d/seed" add -A || return 1
+  git_c "$_d/seed" commit -q -m base || return 1
+  git init -q --bare -b main "$_d/origin.git" || return 1
+  git_c "$_d/seed" push -q "$_d/origin.git" main || return 1
+  git clone -q "$_d/origin.git" "$_d/root" || return 1
+  git_c "$_d/root" config diff.eqtc.textconv 'sed "s/.*/same/"' || return 1
+  FX_ROOT=$_d/root
+  FX_WT=$_d/root/.worktrees/$FX_PREFIX
+  FX_ORIGIN=$_d/origin.git
+  git_c "$FX_ROOT" worktree add -q -b "$FX_BRANCH" "$FX_WT" main || return 1
+  printf '%s\n' branch > "$FX_WT/file.txt" || return 1
+  git_c "$FX_WT" add file.txt || return 1
+  git_c "$FX_WT" commit -q -m feature || return 1
+  FX_H=$(git -C "$FX_ROOT" rev-parse "$FX_BRANCH") || return 1
+  git_c "$FX_ROOT" push -q origin "$FX_BRANCH" || return 1
+  printf '%s\n' plan > "$FX_WT/plan.md" || return 1
+  git clone -q "$_d/origin.git" "$_d/upstream" || return 1
+  printf '%s\n' squash > "$_d/upstream/file.txt" || return 1
+  git_c "$_d/upstream" add file.txt || return 1
+  git_c "$_d/upstream" commit -q -m "squash feature" || return 1
+  git_c "$_d/upstream" push -q origin main || return 1
+  FX_S=$(git -C "$_d/upstream" rev-parse HEAD) || return 1
+}
+
+# make_submodule_fixture <dir>: as make_fixture, with a .gitmodules in the seed that sets ignore = all for the
+# submodule sub. The branch adds the gitlink sub at 1111...1111 and the squash commit adds it at 2222...2222; no
+# submodule checkout exists. Sets FX_ROOT, FX_WT, FX_ORIGIN, FX_H (branch tip) and FX_S (squash commit).
+make_submodule_fixture() {
+  _d=$1
+  mkdir "$_d" || return 1
+  git init -q -b main "$_d/seed" || return 1
+  printf '%s\n' base > "$_d/seed/file.txt" || return 1
+  printf '%s\n' '*.log' > "$_d/seed/.gitignore" || return 1
+  printf '[submodule "sub"]\n\tpath = sub\n\turl = ../nowhere\n\tignore = all\n' > "$_d/seed/.gitmodules" || return 1
+  git_c "$_d/seed" add -A || return 1
+  git_c "$_d/seed" commit -q -m base || return 1
+  git init -q --bare -b main "$_d/origin.git" || return 1
+  git_c "$_d/seed" push -q "$_d/origin.git" main || return 1
+  git clone -q "$_d/origin.git" "$_d/root" || return 1
+  FX_ROOT=$_d/root
+  FX_WT=$_d/root/.worktrees/$FX_PREFIX
+  FX_ORIGIN=$_d/origin.git
+  git_c "$FX_ROOT" worktree add -q -b "$FX_BRANCH" "$FX_WT" main || return 1
+  git_c "$FX_WT" update-index --add --cacheinfo 160000,1111111111111111111111111111111111111111,sub || return 1
+  git_c "$FX_WT" commit -q -m feature || return 1
+  FX_H=$(git -C "$FX_ROOT" rev-parse "$FX_BRANCH") || return 1
+  git_c "$FX_ROOT" push -q origin "$FX_BRANCH" || return 1
+  printf '%s\n' plan > "$FX_WT/plan.md" || return 1
+  git clone -q "$_d/origin.git" "$_d/upstream" || return 1
+  git_c "$_d/upstream" update-index --add --cacheinfo 160000,2222222222222222222222222222222222222222,sub || return 1
   git_c "$_d/upstream" commit -q -m "squash feature" || return 1
   git_c "$_d/upstream" push -q origin main || return 1
   FX_S=$(git -C "$_d/upstream" rev-parse HEAD) || return 1
@@ -858,6 +925,30 @@ want binary-patch "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origi
   "FAIL patch: squash differs from branch diff" "OK worktree: $FX_WT clean"
 std_run
 assert_case binary-patch 1 binary-patch
+
+# Case textconv-patch: the repository's textconv driver (.gitattributes and repo config, make_textconv_fixture) prints
+# "same" for both the branch's and the squash's file.txt, so a textconv diff is equal while the contents differ. With
+# --no-textconv the two diffs differ, so the patch fails; the merged tree is not the squash tree either.
+make_textconv_fixture "$TEST_TMP/textconv-patch" || exit 2
+S7=$(short7 "$FX_S") || exit 2
+write_merge MERGED "$FX_S" || exit 2
+gh_reset
+want textconv-patch "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/main" "OK parents: $S7 has 1 parent" \
+  "FAIL patch: squash differs from branch diff" "OK worktree: $FX_WT clean"
+std_run
+assert_case textconv-patch 1 textconv-patch
+
+# Case submodule-patch: .gitmodules sets ignore = all for sub, and the branch and the squash point sub at different
+# commits (make_submodule_fixture). With --ignore-submodules=none the gitlink change shows in both diffs, so they
+# differ and the patch fails; the merged tree holds the branch's gitlink, not the squash's.
+make_submodule_fixture "$TEST_TMP/submodule-patch" || exit 2
+S7=$(short7 "$FX_S") || exit 2
+write_merge MERGED "$FX_S" || exit 2
+gh_reset
+want submodule-patch "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/main" "OK parents: $S7 has 1 parent" \
+  "FAIL patch: squash differs from branch diff" "OK worktree: $FX_WT clean"
+std_run
+assert_case submodule-patch 1 submodule-patch
 
 # Case relative-tmpdir: the shift fixture (the hunk start numbers differ and the merged tree is the squash tree), run
 # with TMPDIR set to the relative folder rel-tmp from the folder cwd that holds it. The scratch folder is made

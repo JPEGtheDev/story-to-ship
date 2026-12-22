@@ -229,8 +229,8 @@ filter_diff() {
 # patch_matches <base> <tip> <norm>: 0 when the diff from base to tip and the squash diff (S^ to S) are byte-equal
 # after filter_diff with the same norm value. The raw and filtered diffs go under TMP.
 patch_matches() {
-  git -C "$ROOT" diff --no-color --no-ext-diff --binary "$1" "$2" > "$TMP/branch.raw" 2>/dev/null &&
-    git -C "$ROOT" diff --no-color --no-ext-diff --binary "$MERGE_SHA^" "$MERGE_SHA" > "$TMP/squash.raw" 2>/dev/null &&
+  git -C "$ROOT" diff --no-color --no-ext-diff --no-textconv --ignore-submodules=none --binary "$1" "$2" > "$TMP/branch.raw" 2>/dev/null &&
+    git -C "$ROOT" diff --no-color --no-ext-diff --no-textconv --ignore-submodules=none --binary "$MERGE_SHA^" "$MERGE_SHA" > "$TMP/squash.raw" 2>/dev/null &&
     filter_diff "$TMP/branch.raw" "$TMP/branch.diff" "$3" &&
     filter_diff "$TMP/squash.raw" "$TMP/squash.diff" "$3" &&
     cmp -s "$TMP/branch.diff" "$TMP/squash.diff"
@@ -238,8 +238,8 @@ patch_matches() {
 
 # merge_gives_squash <tip sha>: 0 when git merge-tree --write-tree of the squash parent S^ and the tip exits 0 and
 # its first stdout line, the tree id, equals the tree of the squash commit. Any other exit status (1 for a
-# conflict, any status other than 0 or 1 for a git without --write-tree or another merge-tree error) is 1. The
-# exit status of merge-tree is left in MT_RC.
+# conflict or a merge git cannot run, any status other than 0 or 1 for a git without --write-tree or another
+# merge-tree error) is 1. The exit status of merge-tree is left in MT_RC.
 # The objects go to a directory under TMP, and the repository object directory is an alternate, so nothing is
 # written into the repository.
 merge_gives_squash() {

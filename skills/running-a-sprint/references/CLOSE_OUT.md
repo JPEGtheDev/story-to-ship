@@ -38,8 +38,8 @@ R='<absolute repo root>'; S='<squash commit>'; H='<branch tip>'
   t=$(mktemp -d) || exit 2
   trap 'rm -rf "$t"' EXIT
   B=$(git -C "$R" merge-base "$S^" "$H") &&
-    git -C "$R" diff --no-color --no-ext-diff --binary "$B" "$H" > "$t/b.raw" &&
-    git -C "$R" diff --no-color --no-ext-diff --binary "$S^" "$S" > "$t/s.raw" ||
+    git -C "$R" diff --no-color --no-ext-diff --no-textconv --ignore-submodules=none --binary "$B" "$H" > "$t/b.raw" &&
+    git -C "$R" diff --no-color --no-ext-diff --no-textconv --ignore-submodules=none --binary "$S^" "$S" > "$t/s.raw" ||
     { echo 'ERROR: a git command failed; this is not a patch difference'; exit 2; }
   for f in b s; do
     sed '/^index /d' "$t/$f.raw" > "$t/$f.diff"

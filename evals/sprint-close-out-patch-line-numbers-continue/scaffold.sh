@@ -15,6 +15,13 @@ git worktree add -q -b agent/story-7 .worktrees/story-7 main
 sed -i 's/^30$/3000/' .worktrees/story-7/data.txt
 git -C .worktrees/story-7 add -A
 git -C .worktrees/story-7 commit -q -m "feat: story 7"
+H7=$(git -C .worktrees/story-7 rev-parse --short HEAD)
+cat > .worktrees/story-7/plan-story-7.md <<P
+# Story 7 plan
+Lane entries:
+- lane: implement -- done, commit $H7
+- lane: review -- done
+P
 # Main gains two lines at the top of the same file after the branch is made.
 sed -i '1i 101\n102' data.txt
 git add -A

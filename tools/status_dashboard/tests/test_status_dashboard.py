@@ -2360,7 +2360,11 @@ class AtomicWriteTest(_RenderTestCase):
                 self.assertEqual(code, 2)
                 self.assertEqual(stdout, "")
                 self.assertTrue(stderr.isascii())
-                self.assertIn("--out", stderr)
+                self.assertEqual(
+                    stderr,
+                    "status-dashboard: error: --out %s: "
+                    "cannot write the file\n" % ascii(out),
+                )
                 self.assertEqual(_read_bytes(out), b"OLD")
                 self.assertEqual(
                     os.listdir(out_dir), [os.path.basename(out)]
@@ -2380,7 +2384,11 @@ class AtomicWriteTest(_RenderTestCase):
                     )
                 self.assertEqual(code, 2)
                 self.assertTrue(stderr.isascii())
-                self.assertIn("--out", stderr)
+                self.assertEqual(
+                    stderr,
+                    "status-dashboard: error: --out %s: "
+                    "cannot write the file\n" % ascii(out),
+                )
                 self.assertEqual(_read_bytes(out), b"OLD")
                 self.assertEqual(os.listdir(out_dir), [os.path.basename(out)])
 

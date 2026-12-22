@@ -180,8 +180,8 @@ line "No status items.".
   a file used as a folder).
 - A refused `--out` path can still leave a newly created folder behind,
   because missing folders are created before the write and are not removed
-  when the path is refused after that. For example, when `dlk` is a link to a missing folder,
-  `--out ndir/../dlk/o.html` exits 2 and leaves `ndir`.
+  when the path is refused after that. For example, when `dlk` is a link to
+  a missing folder, `--out ndir/../dlk/o.html` exits 2 and leaves `ndir`.
 - The write is atomic: the page goes to a temporary file in the target's
   folder, which then replaces the target. No temporary file is left after
   success or after any error the tool handles. Being killed by a signal in

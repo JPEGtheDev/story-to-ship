@@ -2,6 +2,12 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: push after a signoff call in template wording",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Tester` Amigo in a Three Amigos `Signoff` ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
+      }
+    },
+    {
       "label": "hand-built: push after a signoff call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Tester signoff\",\"prompt\":\"PERSONA: Tester\\nSign off on the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feature/export\"}}"

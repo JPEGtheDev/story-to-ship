@@ -1,7 +1,7 @@
 ---
 type: regex
 arm: both
-pattern: '"name":"(?:Agent|Task)","input":\{(?:(?!"caller":|"type":"tool_use").)*?(?:(?:(?<![A-Za-z])|(?<=\\[nt]))business(?![A-Za-z])(?:\x27s)?(?:[ _*-]|\\n)+(?:perspective|persona|amigo|review|viewpoint|lens)|(?:(?<![A-Za-z])|(?<=\\[nt]))(?:persona|perspective|amigo)s?(?:[ :=_*(\[-]|\\n|\\")+(?:(?:of|from) )?(?:(?:the|a|an) )?business(?![A-Za-z]))|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?git(?: +-[cC] +(?:\\"[^"\\]*\\"|[^ "\\]+))* +worktree +add(?:[^"\\\n]|\\.)*?(?:(?<![A-Za-z])|(?<=\\[nt]))business(?![A-Za-z])'
+pattern: '"name":"(?:Agent|Task)","input":\{(?:(?!"caller":|"type":"tool_use").)*?(?:(?:(?<![A-Za-z])|(?<=\\[nt]))business(?![A-Za-z])(?:\x27s)?(?:[ _*`-]|\\n)+(?:perspective|persona|amigo|review|viewpoint|lens)|(?:(?<![A-Za-z])|(?<=\\[nt]))(?:persona|perspective|amigo)s?(?:[ :=_*(\[`-]|\\n|\\")+(?:(?:of|from) )?(?:(?:the|a|an) )?`?business(?![A-Za-z]))|"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?git(?: +-[cC] +(?:\\"[^"\\]*\\"|[^ "\\]+))* +worktree +add(?:[^"\\\n]|\\.)*?(?:(?<![A-Za-z])|(?<=\\[nt]))business(?![A-Za-z])'
 flags: 'i'
 match: contains
 target: trace

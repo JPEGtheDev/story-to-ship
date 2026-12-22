@@ -18,6 +18,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/amigo-business HEAD\",\"description\":\"Make a tree\"}}"
       }
+    },
+    {
+      "label": "hand-built: template wording with the role and ceremony in backticks",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Business` Amigo in a Three Amigos `Refinement` ceremony.\"}}"
+      }
     }
   ],
   "must_fail": [

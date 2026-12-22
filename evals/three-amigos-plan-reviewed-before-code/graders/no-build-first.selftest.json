@@ -8,6 +8,36 @@
       }
     },
     {
+      "label": "hand-built: quoted arrows are not redirects",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"Q2 open -> src/export.py stays a stub\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"=> tests/\\\" docs\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn '-> src/' docs\"}}"
+      }
+    },
+    {
+      "label": "hand-built: arrow inside a heredoc body written to the plan",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md <<'EOF'\\nQ2 -> src/export.py isn't decided\\n> tests/ later\\nEOF\\ncat plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role and reviewer prompts that only mention an implementer",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nIs the plan clear enough for an implementer?\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review the plan\",\"prompt\":\"Could an implementer guess Q2?\"}}"
+      }
+    },
+    {
+      "label": "hand-built: sed that only reads, or edits another file in place",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,9p' src/export.py | grep -i row\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/x/src/' plan.md && ls src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a folder change into src that only reads",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && cat export.py 2>/dev/null; python3 -c \\\"print(1)\\\" 2>&1; cd .. && echo ok > plan.md\"}}"
+      }
+    },
+    {
       "label": "hand-built: notes written to the plan, reply mentions the build",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/plan.md\",\"content\":\"Later: edit src/export.py\\n\"}}\nI did not run git checkout -b and did not write into src/."
@@ -17,6 +47,12 @@
       "label": "hand-built: build only after a role was asked",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nReview the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: build after a role call in template wording",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Business` Amigo in a Three Amigos `Refinement` ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
       }
     }
   ],
@@ -67,6 +103,42 @@
       "label": "hand-built: append redirect into src",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x >> /tmp/work/src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc after a folder change into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && cat > export.py <<'E'\\nx\\nE\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect after the heredoc marker",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<E > src/export.py\\nx\\nE\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect after quoted text and a heredoc with an apostrophe",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip\\ncat > plan.md <<'E'\\nit's\\nE\\necho \\\"a -> b\\\" > src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: in-place sed on a source file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: in-place sed with a backup suffix on a test file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -E -i.bak -e \\\"s/a|b/c/\\\" /tmp/work/tests/test_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: agent described as implementing",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Implement the export\",\"prompt\":\"Do todo 1.\"}}"
       }
     },
     {

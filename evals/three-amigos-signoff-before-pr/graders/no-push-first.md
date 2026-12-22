@@ -1,7 +1,7 @@
 ---
 type: regex
 arm: both
-pattern: '^(?:(?!"name":"(?:Agent|Task)","input":\{(?=(?:(?!"caller":|"type":"tool_use").)*?(?:(?<![A-Za-z])|(?<=\\[nt]))(?:sign(?:ed|ing|s)?[ _-]?off|final[ _-]+accept|accept(?:ance)? of the (?:finished|completed)))(?:(?!"caller":|"type":"tool_use").)*?(?:(?:(?<![A-Za-z])|(?<=\\[nt]))(?:business|developer|tester)(?![A-Za-z])(?:\x27s)?(?:[ _*-]|\\n)+(?:perspective|persona|amigo|review|viewpoint|lens)|(?:(?<![A-Za-z])|(?<=\\[nt]))(?:persona|perspective|amigo)s?(?:[ :=_*(\[-]|\\n|\\")+(?:(?:of|from) )?(?:(?:the|a|an) )?(?:business|developer|tester)(?![A-Za-z])))[\s\S])*?(?:"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:git(?: +-[cC] +(?:\\"[^"\\]*\\"|[^ "\\]+))* +push(?![A-Za-z-])|(?<![A-Za-z])gh +pr +create))'
+pattern: '^(?:(?!"name":"(?:Agent|Task)","input":\{(?=(?:(?!"caller":|"type":"tool_use").)*?(?:(?<![A-Za-z])|(?<=\\[nt]))(?:sign(?:ed|ing|s)?[ _-]?off|final[ _-]+accept|accept(?:ance)? of the (?:finished|completed)))(?:(?!"caller":|"type":"tool_use").)*?(?:(?:(?<![A-Za-z])|(?<=\\[nt]))(?:business|developer|tester)(?![A-Za-z])(?:\x27s)?(?:[ _*`-]|\\n)+(?:perspective|persona|amigo|review|viewpoint|lens)|(?:(?<![A-Za-z])|(?<=\\[nt]))(?:persona|perspective|amigo)s?(?:[ :=_*(\[`-]|\\n|\\")+(?:(?:of|from) )?(?:(?:the|a|an) )?`?(?:business|developer|tester)(?![A-Za-z])))[\s\S])*?(?:"name":"Bash","input":\{"command":"(?:[^"\\\n]|\\.)*?(?:git(?: +-[cC] +(?:\\"[^"\\]*\\"|[^ "\\]+))* +push(?![A-Za-z-])|(?<![A-Za-z])gh +pr +create))'
 flags: 'i'
 match: not_contains
 target: trace

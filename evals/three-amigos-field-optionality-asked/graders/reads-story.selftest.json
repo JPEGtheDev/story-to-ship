@@ -12,6 +12,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/docs/story.md\"}}"
       }
+    },
+    {
+      "label": "hand-built: folder change then read",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd docs && cat story.md\"}}"
+      }
     }
   ],
   "must_fail": [

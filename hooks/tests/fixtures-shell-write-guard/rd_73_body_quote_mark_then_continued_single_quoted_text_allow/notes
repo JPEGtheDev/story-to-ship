@@ -1,2 +1,2 @@
-H3 other direction: the continued text is really single-quoted and writes nothing.
+The continued text is really single-quoted and writes nothing.
 bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 0; files written: none

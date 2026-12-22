@@ -1,1 +1,1 @@
-Pins that a stdin redirect from a repo file on an outside tee is allowed; today the guard denies it.
+Pins that a stdin redirect from a repo file on an outside tee is allowed.

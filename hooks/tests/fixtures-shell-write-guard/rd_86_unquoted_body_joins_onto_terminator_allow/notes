@@ -1,2 +1,2 @@
-Neighbor 6: the unquoted body joins abc with EOF, so the echo stays body text.
+The unquoted body joins abc with EOF, so the echo stays body text.
 bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 0; files written: none

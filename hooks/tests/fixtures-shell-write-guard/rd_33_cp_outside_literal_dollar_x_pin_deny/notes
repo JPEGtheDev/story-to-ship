@@ -1,1 +1,1 @@
-Pins that a >&$X redirect is denied with the literal text $X, not an expanded value; already denied today, keep it.
+Pins that a >&$X redirect is denied with the literal text $X, not an expanded value.

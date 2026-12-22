@@ -1,1 +1,1 @@
-Checks that echo with the bash-style &>| operator onto target.txt is denied, since zsh writes the file.
+Checks that echo with the zsh-style &>| operator onto target.txt is denied, since zsh writes the file.

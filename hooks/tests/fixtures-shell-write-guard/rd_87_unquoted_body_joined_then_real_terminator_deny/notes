@@ -1,2 +1,2 @@
-Neighbor 6: the second EOF ends the body, so the echo runs.
+The second EOF ends the body, so the echo runs.
 bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 0; files written: target.txt='y\n'

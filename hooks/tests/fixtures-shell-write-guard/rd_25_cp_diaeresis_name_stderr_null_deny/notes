@@ -1,1 +1,1 @@
-Pins that a cp to a non-ASCII repo file name with a stderr redirect is denied, naming the ve.txt suffix; today the guard allows it.
+Pins that a cp to a non-ASCII repo file name with a stderr redirect is denied, naming the ve.txt suffix.

@@ -1,1 +1,1 @@
-Pins that cp over target.txt with a stderr redirect to /dev/null is denied; today the guard allows it.
+Pins that cp over target.txt with a stderr redirect to /dev/null is denied.

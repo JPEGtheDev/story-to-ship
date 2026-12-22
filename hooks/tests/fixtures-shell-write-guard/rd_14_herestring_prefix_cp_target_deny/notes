@@ -1,1 +1,1 @@
-Pins that a leading here-string before cp does not hide the target.txt write; today the guard allows it.
+Pins that a leading here-string before cp does not hide the target.txt write.

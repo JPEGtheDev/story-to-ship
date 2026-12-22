@@ -1,2 +1,2 @@
-Neighbor 4: quoting is decided per heredoc; only the second is quoted.
+Quoting is decided per heredoc; only the second is quoted.
 bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 127; files written: target.txt='y\n'

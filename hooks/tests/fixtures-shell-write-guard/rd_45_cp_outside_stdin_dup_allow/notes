@@ -1,1 +1,1 @@
-Pins that an outside cp with a <&0 stdin duplication is allowed; already allowed today, keep it.
+Pins that an outside cp with a <&0 stdin duplication is allowed.

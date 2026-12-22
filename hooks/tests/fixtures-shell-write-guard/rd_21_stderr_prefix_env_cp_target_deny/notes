@@ -1,1 +1,1 @@
-Pins that a leading 2>/dev/null before env cp does not hide the target.txt write; today the guard allows it.
+Pins that a leading 2>/dev/null before env cp does not hide the target.txt write.

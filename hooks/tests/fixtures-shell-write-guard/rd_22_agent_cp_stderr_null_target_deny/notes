@@ -1,1 +1,1 @@
-Pins that an agent-originated cp over target.txt with a stderr redirect is denied, since subagents are not exempt; today the guard allows it.
+Pins that an agent-originated cp over target.txt with a stderr redirect is denied, since subagents are not exempt.

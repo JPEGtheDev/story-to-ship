@@ -1,1 +1,1 @@
-Pins that appending to .gitignore with a stderr redirect is denied on .gitignore; already denied today, keep it.
+Pins that appending to .gitignore with a stderr redirect is denied on .gitignore.

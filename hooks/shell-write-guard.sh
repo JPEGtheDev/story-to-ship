@@ -142,12 +142,9 @@ INTERPRETERS = {"python", "python2", "python3", "node", "nodejs"}
 # for the two rules this flag switches between.
 MAIN_THREAD = os.environ.get("SWG_MAIN_THREAD", "0") == "1"
 
-# Longest-match-first redirect operator table. Each entry maps the operator
-# text to whether it is a *candidate* write redirect (per rule C) and
-# whether it consumes a following target word at all (heredocs and
-# here-strings do not target a file the way > family operators do, but the
-# tokenizer still needs to know how many following tokens to treat as
-# operator-adjacent).
+# Redirect operator texts, longest first, so the tokenizer matches "<<<"
+# before "<<" and "<<" before "<". Each entry is only the operator text; the
+# write-redirect classification is decided elsewhere, by WRITE_REDIRECT_OPS.
 REDIRECT_OPS = [
     "<<<", "<<-", "&>>",
     "<<", ">>", ">|", "<>", "&>", ">&", "<(", ">(",

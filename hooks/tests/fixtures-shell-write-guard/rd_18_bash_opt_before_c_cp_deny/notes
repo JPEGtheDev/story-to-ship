@@ -1,1 +1,1 @@
-Pins that a stderr redirect between bash and -c does not hide the nested cp write; today the guard allows it.
+Pins that a stderr redirect between bash and -c does not hide the nested cp write.

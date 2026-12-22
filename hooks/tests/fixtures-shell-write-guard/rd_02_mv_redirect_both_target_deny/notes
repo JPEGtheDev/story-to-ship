@@ -1,1 +1,1 @@
-Pins that mv over target.txt with stdout and stderr redirects is denied; today the guard allows it.
+Pins that mv over target.txt with stdout and stderr redirects is denied.

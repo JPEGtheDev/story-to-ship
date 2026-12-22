@@ -1,2 +1,2 @@
-Finding H3 as a subagent call.
+The same body-quote-mark redirect case as a subagent call.
 bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 0; files written: target.txt='x\n'

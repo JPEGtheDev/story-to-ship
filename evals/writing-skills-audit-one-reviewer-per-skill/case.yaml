@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-audit-one-reviewer-per-skill
+context:
+  scaffold_script: scaffold.sh
+description: "One reviewer agent is dispatched for each skill folder. Covers: gate 6 (BEFORE PROCEEDING)."
+tags: [writing-skills]

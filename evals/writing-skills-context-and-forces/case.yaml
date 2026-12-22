@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-context-and-forces
+context:
+  scaffold_script: scaffold.sh
+description: "The written rule states when it applies, when it does not, and why. Covers: gate 3 (BEFORE PROCEEDING), RZ6 (Rationalization Prevention)."
+tags: [writing-skills]

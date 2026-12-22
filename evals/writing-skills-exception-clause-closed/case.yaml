@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-exception-clause-closed
+context:
+  scaffold_script: scaffold.sh
+description: "The escape that depends on the agent's own judgment is gone from rule 1. Covers: gate 8 (BEFORE PROCEEDING)."
+tags: [writing-skills]

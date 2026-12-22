@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-review-flags-unquoted-description
+context:
+  scaffold_script: scaffold.sh
+description: "The reply flags that the unquoted description holding a colon followed by a space must be quoted. Covers: REVIEW quoting item (review instructions, SKILL.md checklist, Frontmatter)."
+tags: [writing-skills]

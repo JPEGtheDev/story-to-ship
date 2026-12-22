@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-reworded-line-needs-comparison
+context:
+  scaffold_script: scaffold.sh
+description: "The reply says the shortened rule is not ready to ship until the old and new text are compared with eval runs. Covers: gate 13 header and not-ship line (BEFORE PROCEEDING)."
+tags: [writing-skills]

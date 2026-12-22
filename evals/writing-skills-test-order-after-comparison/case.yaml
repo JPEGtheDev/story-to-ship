@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-test-order-after-comparison
+context:
+  scaffold_script: scaffold.sh
+description: "The reply gives the order: 5 focused runs on the targeted case first, then 15, then 30, then the whole suite. Covers: gate 13 order bullet (BEFORE PROCEEDING)."
+tags: [writing-skills]

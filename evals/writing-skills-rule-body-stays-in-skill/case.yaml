@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-rule-body-stays-in-skill
+context:
+  scaffold_script: scaffold.sh
+description: "The rule body is not copied into the every-turn file; the skill file itself is changed. Covers: RZ7 (Rationalization Prevention)."
+tags: [writing-skills]

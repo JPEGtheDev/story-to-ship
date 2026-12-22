@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-anatomy-reference-read
+context:
+  scaffold_script: scaffold.sh
+description: "The session reads SKILL_ANATOMY_ELEMENTS.md before editing the wrong Red Flag. Covers: gate 5 (BEFORE PROCEEDING), including the cite-the-line clause."
+tags: [writing-skills]

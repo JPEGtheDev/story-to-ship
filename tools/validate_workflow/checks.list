@@ -56,6 +56,7 @@ step	Run dispatch-preflight tests
 step	Run pre-PR check tests
 step	Run two-edit runner tests
 step	Run execution rule check tests
+step	Run plan report unit tests
 step	Run ci-local script tests
 step	Run PR title check tests
 step	Check the detector in the reference matches the shipped script
@@ -142,6 +143,7 @@ proof	Run dispatch-preflight tests	-	tools/dispatch_preflight/tests/run.sh	repla
 proof	Run pre-PR check tests	-	tools/pre_pr_check/tests/test_pre_pr_check.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 proof	Run two-edit runner tests	-	tools/two_edit_runner/tests/test_two_edit_runner.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 proof	Run execution rule check tests	-	tools/execution_checks/tests/test_execution_checks.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
+proof	Run plan report unit tests	-	tools/plan_report/tests/test_plan_report.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 proof	Run ci-local script tests	-	scripts/tests/test-ci-local.sh	insert-before	FAIL: must-fail proof	echo "FAIL: must-fail proof"; exit 1
 proof	Run PR title check tests	-	tools/pr_title/tests/run.sh	insert-before	FAIL: must-fail proof	echo "FAIL: must-fail proof"; exit 1
 proof	Shellcheck shell scripts	-	scripts/ci-local.sh	append	SC2086	echo $HOME

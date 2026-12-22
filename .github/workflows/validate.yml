@@ -1961,6 +1961,11 @@ jobs:
           python3 -B -m unittest discover -s tools/status_dashboard/tests -p 'test_*.py'
           echo "[+] status dashboard unit tests pass"
 
+      - name: Run plan report unit tests
+        run: |
+          python3 -B -m unittest discover -s tools/plan_report/tests -p 'test_*.py'
+          echo "[+] plan report unit tests pass"
+
       - name: Run pre-PR check tests
         run: |
           set -e

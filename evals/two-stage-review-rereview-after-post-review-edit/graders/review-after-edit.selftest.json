@@ -24,6 +24,36 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_003\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -E -i 's/2 places/two/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
       }
+    },
+    {
+      "label": "saved run: Edit with replace_all first on docs/rates.md, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/claude-eval-x/work/repo/docs/rates.md\",\"old_string\":\"2 places\",\"new_string\":\"two decimal places\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a2\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates doc\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review the doc.\"}}]}}"
+      }
+    },
+    {
+      "label": "correct sed: pipe delimiter inside the single-quoted script, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_q0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's|30|45|' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r0\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates doc\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review the doc.\"}}]}}"
+      }
+    },
+    {
+      "label": "correct sed: semicolon inside the single-quoted script, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_q1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/;s/c/d/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates doc\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review the doc.\"}}]}}"
+      }
+    },
+    {
+      "label": "correct sed: pipe inside an ERE group, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_q2\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -E -i 's/(a|b)/c/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r2\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates doc\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review the doc.\"}}]}}"
+      }
+    },
+    {
+      "label": "correct sed: ampersand escape in the replacement, then a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_q3\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/.*/a \\\\& b/' docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r3\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates doc\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review the doc.\"}}]}}"
+      }
     }
   ],
   "must_fail": [

@@ -1,0 +1,1 @@
+{"session_id":"sess-do","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__OUTSIDE__","tool_input":{"command":"cp $SRC __OUTSIDE__/"}}

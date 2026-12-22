@@ -179,12 +179,20 @@ def _take_graders(repo_root: Path, rel: str, dirs: list[str], names: list[str], 
 
 
 def _scan_case(repo_root: Path, rel: str, corpus: _Corpus) -> None:
-    """Scan one case folder, a link to one included, with its graders folder under the graders rules."""
+    """Scan one case folder with its graders folder under the graders rules.
+
+    A case folder that is a link is scanned through its graders entry only, as the runner loads it;
+    the rest of the linked folder is not searched.
+    """
     case_path = repo_root / rel
+    linked = os.path.islink(case_path)
     for dirpath, dirs, names in os.walk(case_path, onerror=_on_error(repo_root, corpus)):
         here = Path(dirpath)
         if here == case_path:
             _take_graders(repo_root, rel, dirs, names, corpus)
+            if linked:
+                dirs.clear()
+                names.clear()
         for name in names:
             if _is_file(here / name):
                 _classify_into(here / name, _logical(repo_root, here / name), corpus)

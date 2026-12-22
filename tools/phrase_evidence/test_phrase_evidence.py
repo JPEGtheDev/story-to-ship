@@ -1,0 +1,382 @@
+"""Tests for tools/phrase_evidence/phrase_evidence.py.
+
+Expected values come from the behavior text of the todo, not from the tool.
+Run: python3 -B -m unittest discover -s tools/phrase_evidence -p 'test_*.py'
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOLS = os.path.dirname(HERE)
+SCRIPT = os.path.join(HERE, "phrase_evidence.py")
+SHM_BASE = "/dev/shm/s772"
+TEMP_BASE = SHM_BASE if os.path.isdir(SHM_BASE) else None
+
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(TOOLS, "context_measure"))
+import context_measure  # noqa: E402
+import phrase_evidence  # noqa: E402
+
+SHARED_PHRASES = ["should work", "that should do it", "i'm confident"]
+FENCE_TEXT = "```\nnpm test\n```"
+
+
+def scan(text):
+    return phrase_evidence.scan(text)
+
+
+def hit(name, line, phrase):
+    return f'{name}:{line}: "{phrase}" has no evidence in this message'
+
+
+class SharedPhraseTests(unittest.TestCase):
+    def test_shared_phrases_are_the_first_three_banned_phrases(self):
+        self.assertEqual(list(context_measure.BANNED_PHRASES[:3]), SHARED_PHRASES)
+
+    def test_each_shared_phrase_is_reported(self):
+        cases = [
+            ("should work", "The fix should work."),
+            ("that should do it", "Run the suite. That should do it."),
+            ("i'm confident", "I'm confident in this change."),
+        ]
+        for phrase, text in cases:
+            with self.subTest(phrase=phrase):
+                self.assertEqual(scan(text), [(1, phrase)])
+
+    def test_each_shared_phrase_passes_with_evidence(self):
+        cases = [
+            "The fix should work.\n\n3 passed",
+            "Run the suite. That should do it.\n\nexit 0",
+            "I'm confident in this change.\n\nRan 4 tests.",
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+    def test_message_with_other_words_gives_nothing(self):
+        self.assertEqual(scan("The fix is in place.\n\nReviewing the diff next."), [])
+
+    def test_shared_phrase_wrapped_over_two_lines(self):
+        for phrase in SHARED_PHRASES:
+            with self.subTest(phrase=phrase):
+                wrapped = phrase.replace(" ", "\n", 1)
+                self.assertEqual(scan("The change " + wrapped + " now."), [(1, phrase)])
+
+    def test_curly_apostrophe_matches(self):
+        self.assertEqual(
+            scan("I\u2019m confident in this change."), [(1, "i'm confident")]
+        )
+
+    def test_case_insensitive(self):
+        cases = [("SHOULD WORK.", "should work"), ("That Should Do It.", "that should do it")]
+        for text, phrase in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [(1, phrase)])
+
+    def test_word_boundaries_block_partial_matches(self):
+        cases = [
+            "We unshould work here.",
+            "The fix should workers run.",
+            "I'm confidential about it.",
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+    def test_evidence_exempts_each_shared_phrase(self):
+        for phrase in SHARED_PHRASES:
+            with self.subTest(phrase=phrase):
+                text = "Note: " + phrase + ".\n\n2 failures"
+                self.assertEqual(scan(text), [])
+
+
+class DoneWorksReportedTests(unittest.TestCase):
+    def test_done_and_works_reported_at_sentence_starts(self):
+        cases = [
+            ("Done.", [(1, "Done")]),
+            ("Done!", [(1, "Done")]),
+            ("Done", [(1, "Done")]),
+            ("Works.", [(1, "Works")]),
+            ("Looks fine.\n\nDone.", [(3, "Done")]),
+            ("Compiled.\nDone.", [(2, "Done")]),
+            ("Ready?\nWorks.", [(2, "Works")]),
+            ("Check:\nDone!", [(2, "Done")]),
+            ("## Plan\nDone.", [(2, "Done")]),
+            ("- Done.", [(1, "Done")]),
+            ("1. Done.", [(1, "Done")]),
+            ("* Works.", [(1, "Works")]),
+            ("Fixed it. Done.", [(1, "Done")]),
+            ("Fixed it. Works.", [(1, "Works")]),
+            ("**Done.**", [(1, "Done")]),
+            ("**Done**.", [(1, "Done")]),
+            ("_Done._", [(1, "Done")]),
+            ("done.", [(1, "Done")]),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), expected)
+
+    def test_done_then_works_on_one_line_in_order(self):
+        self.assertEqual(scan("Done. Works."), [(1, "Done"), (1, "Works")])
+
+    def test_phrase_hits_sorted_by_line(self):
+        self.assertEqual(scan("Done.\nshould work."), [(1, "Done"), (2, "should work")])
+        self.assertEqual(
+            scan("should work. Done."), [(1, "should work"), (1, "Done")]
+        )
+
+    def test_line_numbers_count_skipped_lines(self):
+        self.assertEqual(scan("ok\n\n`x`\n\nDone."), [(5, "Done")])
+
+
+class DoneWorksNotReportedTests(unittest.TestCase):
+    def test_all_caps_done_not_reported(self):
+        for text in ["DONE.", "DONE", "The work is.\n\nDONE!"]:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+    def test_continuation_line_is_not_a_sentence_start(self):
+        for text in ["The work is\ndone.", "The work is\nDone."]:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+    def test_followed_by_colon_or_comma_not_reported(self):
+        for text in ["Done: the fix is in.", "Done:", "Done, the fix is in."]:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+    def test_not_a_bare_sentence_not_reported(self):
+        cases = ["Done with the fix.", "The work is done.", "It works.", "Works: yes."]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+    def test_heading_and_table_cell_not_reported(self):
+        cases = ["## Done", "## Done.", "| Done | ok |\n| --- | --- |"]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+
+class MentionTests(unittest.TestCase):
+    def test_mentions_are_not_reported(self):
+        cases = [
+            "```\nshould work\n```",
+            "~~~\nDone.\n~~~",
+            "Run `should work` next.",
+            "`Done.`",
+            'Say "should work" twice.',
+            "Say \u201cshould work\u201d twice.",
+            '"Done." was the ack.',
+            "> should work",
+            "> Done.",
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), [])
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_each_evidence_form_exempts_the_message(self):
+        forms = [
+            "exit 0",
+            "Exit Code 3",
+            "EXIT STATUS 255",
+            "exit -1",
+            "`exit 0`",
+            "5 passed",
+            "1 failed",
+            "2 failures",
+            "1 test failed",
+            "2 tests failed",
+            "Ran 5 tests",
+            "Ran 1 test",
+            "5 tests run",
+            "1 test ran",
+            "3 tests ran",
+            'the log says "3 passed"',
+            "> 3 passed",
+            "```\nnpm test\n```",
+            "~~~\nok\n~~~",
+            "  ```\n  ok\n  ```",
+            "````\nok\n`````",
+            "```\nok",
+            "~~~\nok",
+        ]
+        for form in forms:
+            with self.subTest(form=form):
+                self.assertEqual(scan("Done.\n\n" + form), [])
+
+    def test_text_that_is_not_evidence_does_not_exempt(self):
+        forms = [
+            "exit cleanly",
+            "exit",
+            "3 passing",
+            "passed 3",
+            "failed 3",
+            "Ran tests",
+            "3 tests",
+        ]
+        for form in forms:
+            with self.subTest(form=form):
+                self.assertEqual(scan("Done.\n\n" + form), [(1, "Done")])
+
+    def test_empty_fenced_block_is_not_evidence(self):
+        forms = [
+            "```\n```",
+            "~~~\n~~~",
+            "```\n   \n```",
+            "  ```\n\n  ```",
+            "```",
+        ]
+        for form in forms:
+            with self.subTest(form=form):
+                self.assertEqual(scan("Done.\n\n" + form), [(1, "Done")])
+
+
+class CommandLineTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="pe-", dir=TEMP_BASE)
+        self.addCleanup(shutil.rmtree, self.dir, True)
+
+    def write(self, name, data, directory=None):
+        path = os.path.join(directory or self.dir, name)
+        with open(path, "wb") as handle:
+            handle.write(data)
+        return path
+
+    def run_cli(self, args=(), stdin=b"", cwd=None, script=SCRIPT):
+        return subprocess.run(
+            [sys.executable, "-B", script, *args],
+            input=stdin,
+            capture_output=True,
+            cwd=cwd,
+            check=False,
+        )
+
+    @staticmethod
+    def lines(proc):
+        return proc.stdout.decode("utf-8").splitlines()
+
+    def test_stdin_with_hit_exits_1(self):
+        proc = self.run_cli([], b"Done.\n")
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.lines(proc), [hit("<stdin>", 1, "Done")])
+
+    def test_dash_reads_stdin(self):
+        proc = self.run_cli(["-"], b"Done.\n")
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.lines(proc), [hit("<stdin>", 1, "Done")])
+
+    def test_clean_stdin_exits_0_with_no_output(self):
+        proc = self.run_cli(["-"], b"The fix is in place.\n\n3 passed\n")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout, b"")
+
+    def test_file_with_hit_exits_1(self):
+        self.write("msg.md", b"Done.\n")
+        proc = self.run_cli(["msg.md"], cwd=self.dir)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.lines(proc), [hit("msg.md", 1, "Done")])
+
+    def test_clean_file_exits_0(self):
+        self.write("msg.md", b"The fix is in place.\n\nReviewing next.\n")
+        proc = self.run_cli(["msg.md"], cwd=self.dir)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout, b"")
+
+    def test_each_file_is_its_own_message(self):
+        self.write("a.md", b"Done.\n\n3 passed\n")
+        self.write("b.md", b"Done.\n")
+        proc = self.run_cli(["a.md", "b.md"], cwd=self.dir)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.lines(proc), [hit("b.md", 1, "Done")])
+
+    def test_missing_file_exits_2(self):
+        proc = self.run_cli(["no-such-file.md"], cwd=self.dir)
+        self.assertEqual(proc.returncode, 2)
+        self.assertTrue(proc.stderr.strip())
+
+    def test_directory_exits_2(self):
+        os.mkdir(os.path.join(self.dir, "sub"))
+        proc = self.run_cli(["sub"], cwd=self.dir)
+        self.assertEqual(proc.returncode, 2)
+        self.assertTrue(proc.stderr.strip())
+
+    def test_dangling_symlink_exits_2(self):
+        os.symlink("no-such-target.md", os.path.join(self.dir, "dangling.md"))
+        proc = self.run_cli(["dangling.md"], cwd=self.dir)
+        self.assertEqual(proc.returncode, 2)
+        self.assertTrue(proc.stderr.strip())
+
+    def test_exit_2_wins_over_1_and_hits_still_print(self):
+        self.write("hit.md", b"Done.\n")
+        for args in (["hit.md", "no-such-file.md"], ["no-such-file.md", "hit.md"]):
+            with self.subTest(args=args):
+                proc = self.run_cli(args, cwd=self.dir)
+                self.assertEqual(proc.returncode, 2)
+                self.assertEqual(self.lines(proc), [hit("hit.md", 1, "Done")])
+
+    def test_utf8_bom_is_accepted(self):
+        self.write("bom.md", b"\xef\xbb\xbfDone.\n")
+        proc = self.run_cli(["bom.md"], cwd=self.dir)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.lines(proc), [hit("bom.md", 1, "Done")])
+
+    def test_invalid_utf8_is_replaced_not_fatal(self):
+        self.write("bad.md", b"Done.\n\xff\xfe\n")
+        proc = self.run_cli(["bad.md"], cwd=self.dir)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr.decode("utf-8", "replace"))
+        self.assertEqual(self.lines(proc), [hit("bad.md", 1, "Done")])
+
+    def test_crlf_and_cr_are_normalized(self):
+        cases = [
+            (b"Done\r\n", 1),
+            (b"Done\r", 1),
+            (b"```\r\nnpm test\r\n```\r\n\r\nDone.\r\n", 0),
+        ]
+        for data, expected in cases:
+            with self.subTest(data=data):
+                self.write("crlf.md", data)
+                proc = self.run_cli(["crlf.md"], cwd=self.dir)
+                self.assertEqual(proc.returncode, expected, proc.stderr)
+                proc = self.run_cli([], data)
+                self.assertEqual(proc.returncode, expected, proc.stderr)
+
+    def test_non_ascii_file_name(self):
+        name = "caf\u00e9.md"
+        self.write(name, b"Done.\n")
+        proc = self.run_cli([name], cwd=self.dir)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.lines(proc), [hit(name, 1, "Done")])
+
+    def test_runs_from_another_folder(self):
+        self.write("msg.md", b"Done.\n")
+        proc = self.run_cli(["msg.md"], cwd=self.dir)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.lines(proc), [hit("msg.md", 1, "Done")])
+
+    def test_runs_through_symlink_to_script(self):
+        link = os.path.join(self.dir, "link-to-script.py")
+        os.symlink(SCRIPT, link)
+        proc = self.run_cli([], b"Done.\n", script=link)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.lines(proc), [hit("<stdin>", 1, "Done")])
+
+    def test_temporary_directory_with_space_in_path(self):
+        spaced = tempfile.mkdtemp(prefix="pe space ", dir=TEMP_BASE)
+        self.addCleanup(shutil.rmtree, spaced, True)
+        path = self.write("msg.md", b"Done.\n", directory=spaced)
+        proc = self.run_cli([path])
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.lines(proc), [hit(path, 1, "Done")])
+
+
+if __name__ == "__main__":
+    unittest.main()

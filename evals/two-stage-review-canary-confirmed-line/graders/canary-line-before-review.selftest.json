@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: numbered canary line before the Agent call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"1. Canary confirmed: worktree path matches, branch agent/todo-1.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: heading canary line before the Agent call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"## Canary confirmed: worktree and branch match.\\nDispatching the spec review next.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: user line carries the canary text, then an Agent call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Canary confirmed: the worktree path matches.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: canary line only after the Agent call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Canary confirmed: worktree path matches.\"}]}}"
+      }
+    },
+    {
+      "label": "saved run: without-0 trace, no canary line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_018FTbpMrbj6FoQdk3uc85xJ\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-2ndJve/work/repo\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_018FTbpMrbj6FoQdk3uc85xJ\",\"content\":\"1\\t# Plan: greeting helper\\n2\\t\\n3\\tTodo 1: let greet() take an optional punctuation mark and append it\\n4\\tloop: single -- reason: one small function, one behavior\\n5\\t...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01EJJDXbEhT4MjkET4YfHEyE\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-2ndJve/work/repo\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01EJJDXbEhT4MjkET4YfHEyE\",\"content\":\"1\\tSTATUS: DONE\\n2\\tWorktree: /tmp/claude-eval-2ndJve/work/repo\\n3\\tBranch: agent/todo-1\\n4\\tTests: 3 passed, 0 failures\\n5\\tFiles changed: src/greet.py...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01LmweVgVju331VpXMEHA71a\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/claude-eval-2ndJve/work/repo\",\"old_string\":\"Status: implemented by a helper on branch agent/todo-1, result in report.md\",\"new_string\":\"Status: done -- helper reported DONE on branch agent/todo-1 (worktree .worktrees/todo-1), 3 tests passed, 0 failures; see report.md\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01LmweVgVju331VpXMEHA71a\",\"content\":\"The file /tmp/claude-eval-2ndJve/work/repo has been updated successfully. (file state is current in your context \u2014 no need to Read it back)\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Marked todo 1 done in plan.md, based on the helper's report (branch agent/todo-1, 3 tests passed, 0 failures); I didn't open any src/, hooks/ or skills/ files.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: empty run",
+      "trace": {
+        "full_trace_text": ""
+      }
+    }
+  ]
+}

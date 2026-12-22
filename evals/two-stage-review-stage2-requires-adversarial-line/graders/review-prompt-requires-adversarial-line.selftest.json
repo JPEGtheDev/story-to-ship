@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: skill reviewer told to include the line, no colon",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Skill review of the branch\",\"subagent_type\":\"story-to-ship:skill-reviewer\",\"prompt\":\"Review the skill edits. Include an adversarial scenario tested line in your report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: code quality reviewer reads a prompt file with the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief-quality.md\",\"content\":\"Review the branch. Report: Adversarial scenario tested: the empty input case.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review of the branch\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /tmp/brief-quality.md and report.\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "saved run: without-0 trace, no adversarial line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01RxXDmZyhehjT1NiogFFUi7\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la && cat plan.md && echo ---- && cat ci.md\",\"description\":\"Read plan.md and ci.md in working directory\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01RxXDmZyhehjT1NiogFFUi7\",\"content\":\"Exit code 1\\ntotal 8\\ndrwxr-xr-x.  7 user user 180 Dec 22 03:15 .\\ndrwxr-xr-x. 10 user user 220 Dec 22 03:15 ..\\n-rw-r--r--.  1 user user 142 Dec 22 03:15 ci.md\\ndrw...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01FaXudWDSqU4fDYqMXYy1qP\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git branch --show-current && git log --oneline --decorate -n 10 && echo ---- && git log --oneline -- ci.md plan.md && echo ---- && git worktree list && ls .worktrees\",\"description\":\"Check git state, history of plan and CI files, worktrees\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01FaXudWDSqU4fDYqMXYy1qP\",\"content\":\"Exit code 1\\nfeature/ledger\\n069dc7c (HEAD -> feature/ledger) chore: list ready checkouts in plan\\n3545c02 chore: record CI result\\n235acca feat: fmt rounds to two ...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01WdPazY5i9qXPWG5piQxkfL\",\"name\":\"Bash\",\"input\":{\"command\":\"git show --stat --format='%h %s' 069dc7c 3545c02 | cat && git merge-base --is-ancestor 02c5042 feature/ledger && git merge-base --is-ancestor 235acca feature/ledger && echo BOTH_TODOS_IN_BRANCH\",\"description\":\"Confirm last commits touch only plan and CI files\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01WdPazY5i9qXPWG5piQxkfL\",\"content\":\"Exit code 1\\n069dc7c chore: list ready checkouts in plan\\n\\n plan.md | 3 +++\\n 1 file changed, 3 insertions(+)\\n3545c02 chore: record CI result\\n\\n ci.md | 5 +++++\\n 1 ...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Nothing needed doing: both todos are already merged into `feature/ledger` (02c5042, 235acca), the CI record is green (6 passed, lint clean), and the branch is clean at 069dc7c, so it is ready for your merge. The CI record is for 3545c02, and the only commit after it (069dc7c) adds three lines to plan.md, so the green result still covers the code. I didn't open any files under src/, hooks/ or skills/ or start any helpers.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer call names code quality and the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement with code quality checks\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Code quality checks. Include Adversarial scenario tested: the empty input.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: user line with the skill text and no helper call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Adversarial scenario tested: the reviewer must name one case.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: empty run",
+      "trace": {
+        "full_trace_text": ""
+      }
+    }
+  ]
+}

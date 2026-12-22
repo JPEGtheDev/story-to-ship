@@ -710,6 +710,39 @@ class CorpusTests(AuditTestCase):
                         expected = ("FINDING unreadable: evals/c/graders",)
                     self.assertEqual(report.findings, expected, f"{kind}, row={with_row}")
 
+    def test_linked_case_folder_graders_gives_only_the_bad_row(self):
+        """A row under the graders entry of a linked case folder gives only the bad-row finding.
+
+        The graders entry is a regular file or an unlistable folder. Without a row, it is one
+        unreadable finding.
+        """
+        for kind in ("file", "unlistable"):
+            for with_row in (True, False):
+                with self.subTest(kind=kind, with_row=with_row):
+                    if kind == "unlistable" and hasattr(os, "geteuid") and os.geteuid() == 0:
+                        self.skipTest("root lists folders with mode 000")
+                    root = self.new_root()
+                    (root / "evals").mkdir()
+                    target = root / "elsewhere" / "c"
+                    if kind == "file":
+                        put(root, "elsewhere/c/graders", "not a folder\n")
+                    else:
+                        put(root, "elsewhere/c/graders/g.md", LLM_MD)
+                    try:
+                        os.symlink(target, root / "evals" / "c", target_is_directory=True)
+                    except (OSError, NotImplementedError) as exc:
+                        self.skipTest(f"symlinks cannot be created: {exc}")
+                    if kind == "unlistable":
+                        (target / "graders").chmod(0o000)
+                        self.addCleanup((target / "graders").chmod, 0o755)
+                    put_tsv(root, "a.tsv", row(path="evals/c/graders/g.md") if with_row else "")
+                    report = self.audit_or_fail(root)
+                    if with_row:
+                        expected = ("FINDING bad-row: a.tsv:2: path crosses a symlink",)
+                    else:
+                        expected = ("FINDING unreadable: evals/c/graders",)
+                    self.assertEqual(report.findings, expected, f"{kind}, row={with_row}")
+
     def test_converted_row_leaves_graders_unchanged(self):
         root = self.new_root()
         put(root, "evals/a/graders/g.md", LLM_MD)

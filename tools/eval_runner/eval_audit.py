@@ -387,11 +387,14 @@ def _check_rows(repo_root: Path, rows: list[_Row], corpus: _Corpus) -> tuple[lis
 
 
 def _linked_entries(repo_root: Path, unreadable: set[str], linked: set[str]) -> set[str]:
-    """Return the unreadable entries that are symbolic links with a link-crossing row path below them."""
+    """Return the unreadable entries reached through a symbolic link, with a link-crossing row path below them.
+
+    An entry is reached through a link when it is a link itself or a folder above it is one.
+    """
     return {
         entry
         for entry in unreadable
-        if os.path.islink(repo_root / entry) and any(path.startswith(f"{entry}/") for path in linked)
+        if _crosses_symlink(repo_root, entry) and any(path.startswith(f"{entry}/") for path in linked)
     }
 
 

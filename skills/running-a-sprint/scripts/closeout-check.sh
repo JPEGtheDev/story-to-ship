@@ -212,7 +212,11 @@ check_parents() {
 # of the hunk headers are also replaced: "@@ -S,n +S,n @@" keeps the counts and the trailing text.
 filter_diff() {
   if [ "$3" -eq 1 ]; then
-    sed -e '/^@@ -/{' -e 's/^@@ -[0-9][0-9]*/@@ -S/' -e 's/^\(@@ -S\(,[0-9][0-9]*\)\{0,1\} +\)[0-9][0-9]*/\1S/' -e '}' -e '/^index /d' "$1" > "$2"
+    sed -e '/^@@ -/{' \
+      -e 's/^@@ -[0-9][0-9]*/@@ -S/' \
+      -e 's/^\(@@ -S\(,[0-9][0-9]*\)\{0,1\} +\)[0-9][0-9]*/\1S/' \
+      -e '}' \
+      -e '/^index /d' "$1" > "$2"
   else
     sed '/^index /d' "$1" > "$2"
   fi

@@ -248,7 +248,13 @@ def step_kinds(body):
 
 
 def first_missing_step(kinds):
-    """Match each step line to the next expected step of its kind; extra lines match nothing."""
+    """Name the first missing step; None when the six steps match as a subsequence."""
+    position = 0
+    for kind in kinds:
+        if position < len(EXPECTED_STEPS) and EXPECTED_STEPS[position][0] == kind:
+            position += 1
+    if position == len(EXPECTED_STEPS):
+        return None
     matched = set()
     last = -1
     for kind in kinds:
@@ -260,7 +266,7 @@ def first_missing_step(kinds):
     for index, (_, name) in enumerate(EXPECTED_STEPS):
         if index not in matched:
             return name
-    return None
+    return EXPECTED_STEPS[position][1]
 
 
 def check_tdd(entries):

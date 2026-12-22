@@ -429,6 +429,40 @@ class CorpusTests(AuditTestCase):
                 self.assertEqual(report.findings, ("FINDING unclassified: evals/a/graders/g.md",))
                 self.assertEqual(report.graders, 1)
 
+    def test_linked_case_folder_scans_only_its_graders(self):
+        # A case folder that is a link is scanned through its graders folder only, as the runner loads it.
+        # A case folder that is not a link keeps counting llm files anywhere under it.
+        with self.subTest(case="linked case folder"):
+            root = self.new_root()
+            put(root, "other/real/graders/g.md", LLM_MD)
+            put(root, "other/real/notes.md", LLM_MD)
+            put(root, "other/real/fixtures/x.md", LLM_MD)
+            os.makedirs(root / "evals")
+            try:
+                os.symlink("../other/real", root / "evals/l")
+            except OSError as exc:
+                self.skipTest(f"symlinks cannot be created: {exc}")
+            put_tsv(root, "a.tsv", "")
+            report = self.audit_or_fail(root)
+            self.assertEqual(report.findings, ("FINDING unclassified: evals/l/graders/g.md",))
+            self.assertEqual(report.graders, 1)
+        with self.subTest(case="case folder that is not a link"):
+            root = self.new_root()
+            put(root, "evals/a/graders/g.md", LLM_MD)
+            put(root, "evals/a/notes.md", LLM_MD)
+            put(root, "evals/a/fixtures/x.md", LLM_MD)
+            put_tsv(root, "a.tsv", "")
+            report = self.audit_or_fail(root)
+            self.assertEqual(
+                tuple(sorted(report.findings)),
+                (
+                    "FINDING unclassified: evals/a/fixtures/x.md",
+                    "FINDING unclassified: evals/a/graders/g.md",
+                    "FINDING unclassified: evals/a/notes.md",
+                ),
+            )
+            self.assertEqual(report.graders, 3)
+
     def audit_or_fail(self, root):
         """Run the audit; an exception inside it is a test failure, not an error."""
         try:

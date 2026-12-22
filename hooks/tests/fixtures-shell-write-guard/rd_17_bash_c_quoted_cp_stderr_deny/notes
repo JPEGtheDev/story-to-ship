@@ -1,0 +1,1 @@
+Pins that a bash -c wrapper around a quoted cp with a stderr redirect is denied; today the guard allows it.

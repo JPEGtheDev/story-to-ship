@@ -1,0 +1,1 @@
+Pins that an &> redirect between cp arguments does not hide the target.txt write; today the guard allows it.

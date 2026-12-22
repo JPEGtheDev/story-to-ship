@@ -1,0 +1,1 @@
+{"session_id": "sess-rd-28", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "cp /tmp/a __OUTSIDE__/b >&2x"}}

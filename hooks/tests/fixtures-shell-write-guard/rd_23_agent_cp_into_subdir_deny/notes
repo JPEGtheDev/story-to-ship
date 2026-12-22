@@ -1,0 +1,1 @@
+Pins that an agent-originated cp into sub/ with a stderr redirect is denied, naming sub/target.txt; today the guard allows it.

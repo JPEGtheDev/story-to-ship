@@ -1,0 +1,1 @@
+Pins that install over target.txt with a stderr redirect is denied; today the guard allows it.

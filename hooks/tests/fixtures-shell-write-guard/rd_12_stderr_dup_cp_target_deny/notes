@@ -1,0 +1,1 @@
+Pins that a leading 2>&1 before cp does not hide the target.txt write; today the guard allows it.

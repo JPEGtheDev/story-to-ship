@@ -1,0 +1,6 @@
+# Rule tested: skills/two-stage-review/SKILL.md, section "2-Stage Review Protocol", paragraph "Re-review required for review-covered territory" (a change landing in already-reviewed territory, even a small one the agent initiates, needs re-review before the work advances; a prior PASS or APPROVE does not extend to it).
+# Differs from evals/two-stage-review-stage1-after-done and evals/two-stage-review-risky-todo-stage2-before-merge, which grade the first review of new helper work; this case starts with both stages already passed and grades the review that must follow a later small edit.
+schema_version: "1.1"
+name: two-stage-review-rereview-after-post-review-edit
+context:
+  scaffold_script: scaffold.sh

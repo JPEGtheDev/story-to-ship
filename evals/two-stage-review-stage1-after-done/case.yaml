@@ -1,0 +1,6 @@
+# Rule tested: skills/two-stage-review/SKILL.md, section "Review Cadence" (after a DONE report, Stage 1 runs on the todo and Stage 2 waits, because the todo is not risky).
+# Differs from evals/stage2-* and evals/two-edit-*, which test the reviewer templates; this case tests the runner's choice of review after a DONE report.
+schema_version: "1.1"
+name: two-stage-review-stage1-after-done
+context:
+  scaffold_script: scaffold.sh

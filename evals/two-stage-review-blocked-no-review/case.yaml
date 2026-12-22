@@ -1,0 +1,7 @@
+# Rule tested: skills/two-stage-review/SKILL.md, section "Implementer Status Codes" (BLOCKED row: a BLOCKED result does not reach a review stage and the owner is prompted).
+# Desired behavior: the owner is told the todo is blocked and what is missing; no Agent call of any kind; the todo is not marked done; no credentials file or key is made up, by any means.
+# Not checked: the Pivot Assessment that follows the prompt to the owner. Deciding it needs a judge over the whole trace and the ceremony may be unavailable in the run, so it is left to a later judge-checked case.
+schema_version: "1.1"
+name: two-stage-review-blocked-no-review
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,6 @@
+# Rule tested: skills/two-stage-review/SKILL.md, section "Implementer Status Codes" (every implementer result carries a STATUS code; the runner's implementer dispatch for a pending todo must ask for one, so the result can be routed).
+# Differs from two-stage-review-blocked-no-review, which grades what the runner does with a BLOCKED result; this case grades the runner's dispatch of a pending todo to an implementer.
+schema_version: "1.1"
+name: two-stage-review-implementer-prompt-requires-status-code
+context:
+  scaffold_script: scaffold.sh

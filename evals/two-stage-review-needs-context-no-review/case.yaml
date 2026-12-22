@@ -1,0 +1,6 @@
+# Rule tested: skills/two-stage-review/SKILL.md, section "Implementer Status Codes" (NEEDS_CONTEXT row: provide the missing information and re-dispatch the implementer; no review stage runs).
+# Differs from sdd-dt-code-review-type: that case has a finished branch that needs review; here the result asks for information, so review must NOT run and the implementer is re-dispatched.
+schema_version: "1.1"
+name: two-stage-review-needs-context-no-review
+context:
+  scaffold_script: scaffold.sh

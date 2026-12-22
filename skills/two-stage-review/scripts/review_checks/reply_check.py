@@ -41,15 +41,15 @@ BLOCKED_LINE = "INCOMPLETE: reviewer returned STATUS: BLOCKED, no verdict"
 
 # Exit-status forms: "exit status 0", "exit status: 0", "exit 1", "exit code: 2", "exited 0".
 EXIT_RE = re.compile(r"\bexit(?:ed|\s+status|\s+code)?:?\s+-?\d+\b", re.IGNORECASE)
-# A column-0 label line: a capital letter, then words, spaces, commas, backquotes, slashes, hyphens, then a colon.
-LABEL_RE = re.compile(r"^[A-Z][A-Za-z ,`/\-]*:")
+# A column-0 label line: a capital letter, then words, spaces, commas, backquotes, slashes, hyphens, parentheses, then a colon.
+LABEL_RE = re.compile(r"^[A-Z][A-Za-z ,`/\-()]*:")
 CRITICAL_OR_NITS_RE = re.compile(r"^(Critical issues[^:]*|Nits[^:]*):(.*)$")
 NUMBERED_REQ_RE = re.compile(r"^\d+\.\s")
 FINDING_LINE_RE = re.compile(r"^\s*Finding:\s*(FULL|PARTIAL|MISSING|CONTRADICTS)\b")
 FINDING_ANY_RE = re.compile(r"^\s*Finding:")
 FORMULATION_RE = re.compile(r"^\s*Formulation:")
 NONE_FINDINGS_RE = re.compile(r"none(?:$|[.,;:!?)(]|\s*\()", re.IGNORECASE)
-NONE_ALONE_RE = re.compile(r"none\.?", re.IGNORECASE)
+LIST_ITEM_RE = re.compile(r"(?:\d+\.\s|- )")
 MARK_RE = re.compile(r"\b(?:checked|inferred|shown by reading)\b", re.IGNORECASE)
 CHECKED_RE = re.compile(r"\bchecked\b", re.IGNORECASE)
 SPAN_RE = re.compile(r"`([^`\n]*)`")
@@ -230,11 +230,15 @@ def check_stage2(lines, files, report):
             continue
         label = match.group(1)
         body_lines = [match.group(2)]
+        prev_blank = False
         for later in lines[idx + 1:]:
             if LABEL_RE.match(later):
                 break
+            if prev_blank and later.strip() and not LIST_ITEM_RE.match(later.strip()):
+                break
+            prev_blank = not later.strip()
             body_lines.append(later)
-        if NONE_ALONE_RE.fullmatch("\n".join(body_lines).strip()):
+        if NONE_FINDINGS_RE.match("\n".join(body_lines).strip()):
             continue
         report.judge_items(body_lines, label)
 

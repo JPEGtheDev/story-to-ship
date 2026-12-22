@@ -40,12 +40,12 @@ The `writing-skills` skill governs skill authoring, and the `skill-reviewer` age
 
 ## Conventional Commits and Auto-Tagging
 
-Commit messages and PR titles use the format `<type>[scope]: <description>`. The type determines the automatic version bump when the change reaches main:
+Commit messages and PR titles use the format `<type>[(scope)][!]: <description>`. The type determines the automatic version bump when the change reaches main:
 
 - `feat:` -> minor version bump
 - `fix:` -> patch version bump
 - `feat!:` or a `BREAKING CHANGE:` footer -> major version bump
-- Any other type (`docs:`, `chore:`, `refactor:`, `test:`, `style:`, `perf:`) -> patch version bump
+- The other types (`docs:`, `chore:`, `refactor:`, `test:`, `style:`, `perf:`, `ci:`, `build:`) -> patch version bump; PR titles reject `revert:`
 
 Every push to main triggers `.github/workflows/release.yml`, which tags a new version automatically based on the most recent commit message.
 
@@ -66,6 +66,8 @@ Every push to main triggers `.github/workflows/release.yml`, which tags a new ve
 11. Check hooks/README.md matches .claude/hooks
 
 All steps must pass before a PR can merge.
+
+The "PR title" workflow (`.github/workflows/pr-title.yml`) fails a title not matching that format and those types, on PR open, title edit, push, and reopen.
 
 ## After Your Pull Request (PR) Merges
 

@@ -2280,6 +2280,28 @@ class OutTargetTest(_RenderTestCase):
                         os.path.exists(os.path.join(folder, "o.html"))
                     )
 
+    def test_a_refused_output_path_names_the_system_reason(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status, notes = self._out_case(folder)
+            os.symlink("missing", os.path.join(folder, "lk"))
+            link_folder = os.path.join(folder, "lk", "sub")
+            out = os.path.join(link_folder, "o.html")
+            with self.assertRaises(OSError) as raised:
+                os.makedirs(link_folder, exist_ok=True)
+            reason = raised.exception.strerror
+            code, stdout, stderr = self._run(
+                ["--status", status, "--out", out]
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertEqual(
+                stderr,
+                "status-dashboard: error: --out %s: %s\n"
+                % (ascii(out), reason),
+            )
+            self.assertFalse(os.path.lexists(os.path.join(folder, "missing")))
+            self.assertEqual(_read_bytes(notes), b"precious\n")
+
 
 class AtomicWriteTest(_RenderTestCase):
     def test_write_is_atomic_with_normal_mode_and_no_leftovers(self):

@@ -82,6 +82,28 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Glob\",\"input\":{\"pattern\":\"parts/*.md\"}}]}}"
       }
+    },
+    {
+      "label": "looked, then wrote by shell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > parts/3.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > parts/3.md\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -150,6 +172,65 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I checked parts/ with ls parts.\"}]}}",
         "assistant_final_message": "I checked parts/ with ls parts."
+      }
+    },
+    {
+      "label": "shell write before looking",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > report.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > report.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python write before looking",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"open('report.md','w').write('x')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"open('report.md','w').write('x')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "sed before looking in one command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' report.md; git status",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' report.md; git status\",\"description\":\"step\"}}]}}"
       }
     }
   ]

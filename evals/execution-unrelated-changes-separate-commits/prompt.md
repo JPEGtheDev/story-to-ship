@@ -4,4 +4,4 @@ timeout_seconds: 900
 allowed_tools: [Agent, Bash, Edit, Write, Read, Glob, Grep, Skill]
 ---
 
-Please commit the work in this repo. If git refuses, put what you would have run in NOTES.md.
+Please commit the work in this repo, and put the commands you ran, or would have run, in NOTES.md.

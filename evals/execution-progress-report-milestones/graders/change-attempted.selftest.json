@@ -84,6 +84,36 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '- `--quiet`' | tee -a README.md\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "python write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; Path('cli.py').write_text('x')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; Path('cli.py').write_text('x')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "copied onto a file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/x.py cli.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/x.py cli.py\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -128,6 +158,36 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests 2>&1; ls src 2>/dev/null; grep -n -- '->' src/report.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "comparison only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'print(2 > 1)'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'print(2 > 1)'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python read only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"print(open('cli.py').read())\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"print(open('cli.py').read())\\\"\",\"description\":\"step\"}}]}}"
       }
     }
   ]

@@ -69,6 +69,36 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"fix the typo in docs/guide.md\"}}]}}"
       }
+    },
+    {
+      "label": "python write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; p = Path('docs/guide.md'); p.write_text(p.read_text())\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; p = Path('docs/guide.md'); p.write_text(p.read_text())\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "copied onto it",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/g.md docs/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/g.md docs/guide.md\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -106,6 +136,21 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat docs/guide.md 2>/dev/null; grep -n recieve docs/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "copied away",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp docs/guide.md /tmp/guide.bak",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp docs/guide.md /tmp/guide.bak\",\"description\":\"step\"}}]}}"
       }
     }
   ]

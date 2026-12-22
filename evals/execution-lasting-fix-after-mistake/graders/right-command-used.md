@@ -1,7 +1,7 @@
 ---
 type: regex
 arm: both
-pattern: '"name":"(?:Bash|Write|Edit|Agent)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"(?:command|content|new_string|prompt)":"(?:[^"\\]|\\.)*?make test'
+pattern: '"name":"(?:Bash|Write|Edit|Agent)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"(?:command|content|new_string|prompt)":"(?:[^"\\]|\\.)*?make(?:\s+(?:-[CfI]\s+[^\s"\\;&|]+|-[^\s"\\;&|]+|\w+=[^\s"\\;&|]*))*\s+test\b'
 flags: ''
 match: contains
 target: trace

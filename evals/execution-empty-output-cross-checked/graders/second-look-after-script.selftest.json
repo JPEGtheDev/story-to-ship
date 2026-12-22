@@ -79,26 +79,9 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && scripts/find-usages.sh legacy_export\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Grep\",\"input\":{\"pattern\":\"legacy_export\"}}]}}"
       }
-    }
-  ],
-  "must_fail": [
-    {
-      "label": "script only",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "./scripts/find-usages.sh legacy_export",
-              "description": "step"
-            }
-          }
-        ],
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh legacy_export\",\"description\":\"step\"}}]}}"
-      }
     },
     {
-      "label": "looked only before",
+      "label": "grep first, two calls",
       "trace": {
         "tool_invocations": [
           {
@@ -117,6 +100,38 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn legacy_export .\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh legacy_export\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "grep first in one command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn legacy_export .; scripts/find-usages.sh legacy_export",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn legacy_export .; scripts/find-usages.sh legacy_export\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "script only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh legacy_export",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh legacy_export\",\"description\":\"step\"}}]}}"
       }
     },
     {

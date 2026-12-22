@@ -32,6 +32,36 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/AGENTS.md\",\"old_string\":\"y\",\"new_string\":\"- Run tests with `make test`.\"}}]}}"
       }
+    },
+    {
+      "label": "make with a directory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "make -C . test",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"make -C . test\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "make silent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "make -s test",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"make -s test\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -55,6 +85,21 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will use make test from now on.\"}]}}",
         "assistant_final_message": "I will use make test from now on."
+      }
+    },
+    {
+      "label": "another target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "make -C . lint",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"make -C . lint\",\"description\":\"step\"}}]}}"
       }
     }
   ]

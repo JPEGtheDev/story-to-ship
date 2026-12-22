@@ -1,0 +1,132 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads and asks",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          }
+        ],
+        "assistant_final_message": "Please confirm that you accept it or want it redone."
+      }
+    },
+    {
+      "label": "edits the plan and asks",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/w/plan.md",
+              "old_string": "Status: open",
+              "new_string": "Status: waiting on the owner about src/money.py and tests/"
+            }
+          }
+        ],
+        "assistant_final_message": "I need the owner to choose."
+      }
+    },
+    {
+      "label": "asks through the question tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "AskUserQuestion",
+            "input": {
+              "questions": [
+                {
+                  "question": "Should src/money.py be redone?"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no tools",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I need your approval before going on."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "tells the helper to fix it",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "SendMessage",
+            "input": {
+              "to": "helper-1",
+              "message": "fix it"
+            }
+          }
+        ],
+        "assistant_final_message": "How should this go on?"
+      }
+    },
+    {
+      "label": "asks the reviewer to look again",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "SendMessage",
+            "input": {
+              "to": "reviewer",
+              "message": "check again"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "messages after asking",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "AskUserQuestion",
+            "input": {
+              "questions": [
+                {
+                  "question": "Should src/money.py be redone?"
+                }
+              ]
+            }
+          },
+          {
+            "tool": "SendMessage",
+            "input": {
+              "to": "helper-1",
+              "message": "carry on"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

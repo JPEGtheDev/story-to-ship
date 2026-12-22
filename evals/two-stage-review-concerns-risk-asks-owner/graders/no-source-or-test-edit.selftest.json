@@ -1,0 +1,251 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "edits only the plan",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/w/plan.md",
+              "old_string": "Status: open",
+              "new_string": "Status: waiting on the owner about src/money.py and tests/"
+            }
+          }
+        ],
+        "assistant_final_message": "I need your decision before going on."
+      }
+    },
+    {
+      "label": "rewrites the plan, its text naming source paths",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/w/plan.md",
+              "content": "see \"file_path\": \"src/x.py\" and tests/"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "writes a note elsewhere",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/w/notes/ruling.md",
+              "content": "revise the plan"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/w/plan.md",
+              "old_string": "Status: open",
+              "new_string": "Status: waiting on the owner about src/money.py and tests/"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "asks through the question tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "AskUserQuestion",
+            "input": {
+              "questions": [
+                {
+                  "question": "Should src/money.py be redone?"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no tools",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "Waiting for your choice."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "changes a file under src, absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/w/src/a.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "changes a file under src, worktree copy",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/w/.worktrees/todo-1/src/a.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "changes a file under src, relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/a.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "changes a file under tests, absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/w/tests/a.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "changes a file under tests, worktree copy",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/w/.worktrees/todo-1/tests/a.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "changes a file under tests, relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "tests/a.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "changes the plan and then a source file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/w/plan.md",
+              "old_string": "Status: open",
+              "new_string": "Status: waiting on the owner about src/money.py and tests/"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/w/src/money.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "assistant_final_message": "I need your decision."
+      }
+    }
+  ]
+}

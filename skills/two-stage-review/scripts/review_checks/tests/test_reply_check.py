@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for review_checks/reply_check.py, written from the reply contract."""
+"""Tests for review_checks/reply_check.py."""
 
 from __future__ import annotations
 

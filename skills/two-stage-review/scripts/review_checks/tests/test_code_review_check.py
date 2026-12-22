@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for review_checks/code_review_check.py, written from the code-review contract."""
+"""Tests for review_checks/code_review_check.py: invocation forms, argument scoping, LIST_FILE parsing and exit codes."""
 
 from __future__ import annotations
 
@@ -180,6 +180,12 @@ class CodeReviewCheckTest(unittest.TestCase):
         for args in ("src/a.test.py", "dist/a.7z"):
             with self.subTest(args=args):
                 self.assertNoViolation(self.check([tool_call(args=args)]))
+
+    def test_digit_only_suffix_is_not_a_file_token(self):
+        for args in ("release/2.0", "v1.2", "origin/release/2.1", "origin/main...release/2.0"):
+            with self.subTest(args=args):
+                self.assertViolation(self.check([tool_call(args=args)]), violation(1, SKILL))
+        self.assertNoViolation(self.check([tool_call(args="dist/a.7z")]))
 
     def test_repeated_skill_file_is_reported_once(self):
         self.assertViolation(self.check([tool_call(args=f"{SKILL} {DIR}")]), violation(1, SKILL))

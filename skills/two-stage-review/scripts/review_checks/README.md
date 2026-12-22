@@ -16,7 +16,7 @@ Rules:
 - Required lines: implementer needs `STATUS:`, `Worktree:`, `Limitations:`, plus an exit status for DONE, DONE_WITH_CONCERNS and PARTIAL; stage1 needs `VERDICT:`. A reviewer reply with `STATUS: BLOCKED` is reported.
 - 4,000-character cap.
 - Finding marks (stage1, stage2): `checked`, `inferred` or `shown by reading`. A `checked` finding needs a backquoted command containing a space.
-- Findings read: stage1, only PARTIAL, MISSING and CONTRADICTS `Finding:` entries; stage2, only `FINDINGS:` in `--file` blocks, plus Critical issues and Nits sections. In stage2, other lists pass unread. In stage1, text after the last entry counts as part of that entry.
+- Findings read: stage1, only PARTIAL, MISSING and CONTRADICTS `Finding:` entries; stage2, only `FINDINGS:` in `--file` blocks, plus Critical issues and Nits sections. In stage2, other lists pass unread. In stage1, text after the last entry, up to any numbered line, counts as part of that entry.
 
 Output lines:
 

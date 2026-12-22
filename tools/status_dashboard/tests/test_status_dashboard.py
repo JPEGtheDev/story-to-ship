@@ -2203,8 +2203,11 @@ class OutTargetTest(_RenderTestCase):
             )
             self.assertEqual(code, 2)
             self.assertEqual(stdout, "")
-            self.assertIn("--out", stderr)
-            self.assertIn(os.strerror(errno.ELOOP), stderr)
+            self.assertEqual(
+                stderr,
+                "status-dashboard: error: --out %s: %s\n"
+                % (ascii(out), os.strerror(errno.ELOOP)),
+            )
             self.assertEqual(_read_bytes(notes), b"precious\n")
 
     def test_an_unreadable_folder_before_a_file_name_is_refused(self):
@@ -2236,17 +2239,20 @@ class OutTargetTest(_RenderTestCase):
             locked = os.path.join(folder, "locked")
             os.mkdir(locked)
             os.chmod(locked, 0)
+            out = os.path.join(locked, "..", "notes.txt")
             try:
                 code, stdout, stderr = self._run(
-                    ["--status", status, "--out",
-                     os.path.join(locked, "..", "notes.txt")]
+                    ["--status", status, "--out", out]
                 )
             finally:
                 os.chmod(locked, 0o755)
             self.assertEqual(code, 2)
             self.assertEqual(stdout, "")
-            self.assertIn("--out", stderr)
-            self.assertIn(os.strerror(errno.EACCES), stderr)
+            self.assertEqual(
+                stderr,
+                "status-dashboard: error: --out %s: %s\n"
+                % (ascii(out), os.strerror(errno.EACCES)),
+            )
             self.assertEqual(_read_bytes(notes), b"precious\n")
 
     def test_a_file_as_a_parent_folder_is_refused(self):

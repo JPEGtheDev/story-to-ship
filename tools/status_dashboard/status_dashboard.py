@@ -705,7 +705,7 @@ def check_out_target(out: str, inputs) -> None:
         return
     except OSError as error:
         raise InputError(
-            "--out %s: %s" % (ascii(out), ascii(error.strerror))
+            "--out %s: %s" % (ascii(out), error.strerror)
         )
     if stat.S_ISLNK(out_info.st_mode):
         raise InputError("--out %s: is a symbolic link" % ascii(out))

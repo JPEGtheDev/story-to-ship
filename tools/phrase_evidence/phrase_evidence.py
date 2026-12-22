@@ -15,9 +15,12 @@ Evidence (anywhere in the message, exempts every hit in that message):
   Evidence is searched in the raw text, so it counts inside code, quotes and
   ">" lines.
 
-Mentions are skipped: fenced blocks, inline code spans, double-quoted spans on
-one line (straight or curly), and lines that start with ">". They are blanked in
-one masking step, so line numbers stay those of the input.
+Mentions are skipped: fenced blocks, inline code spans (which may cross the lines
+of one paragraph), double-quoted spans on one line (straight or curly), and lines
+that start with ">". Each skipped character is replaced by a placeholder that is
+neither a space nor a word character, so no phrase joins across a mention and no
+mention reads as a sentence start. Newlines are kept, so line numbers stay those
+of the input.
 
 Hits: the first three entries of the shared banned list (context_measure), and
 "Done" or "Works" when the word stands alone as a sentence. Line numbers are
@@ -48,15 +51,18 @@ PHRASE_PATTERNS = tuple(
     for phrase in SHARED_PHRASES
 )
 
+MASK = "\x01"
 WORD_RE = re.compile(
     r"(?<![A-Za-z0-9])(?:\*\*|_)?(done|works)(?:\*\*|_)?"
-    r"(?:([.!])(?:\*\*|_)?(?=\s|$)|(?:\*\*|_)?$)",
+    r"(?:([.!])(?:\*\*|_)?(?=\s|$)|(?:\*\*|_)?[ \t]*$)",
     re.IGNORECASE,
 )
 LIST_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}(?:\s|$)")
+SETEXT_RE = re.compile(r"^\s{0,3}(?:=+|-+)\s*$")
+TABLE_DELIM_RE = re.compile(r"^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$")
 FENCE_OPEN_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
-INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)
 QUOTE_RE = re.compile("\"[^\"]*\"|\u201c[^\u201d]*\u201d")
 SENTENCE_END_RE = re.compile(r"[.!?:]$")
 SPACE_AFTER_END_RE = re.compile(r"[.!?](?:\*\*|_)?\s+$")
@@ -117,22 +123,66 @@ def _fenced_flags(lines, blocks):
 
 
 def _blank(text):
-    return " " * len(text)
+    return MASK * len(text)
 
 
-def _mask_line(line):
-    """Blank inline code, one-line double-quoted spans and ">" lines."""
-    if line.lstrip().startswith(">"):
-        return _blank(line)
-    line = INLINE_CODE_RE.sub(lambda match: _blank(match.group(0)), line)
-    return QUOTE_RE.sub(lambda match: _blank(match.group(0)), line)
+def _blank_keep_newlines(text):
+    return re.sub(r"[^\n]", MASK, text)
+
+
+def _runs(lines, fenced):
+    """Return lists of line indexes that form one paragraph each. A run ends at
+    a blank line, a fence, a ">" line or a heading; a heading is a run of its own."""
+    runs = []
+    run = []
+    for index, line in enumerate(lines):
+        is_heading = not fenced[index] and HEADING_RE.match(line) is not None
+        if fenced[index] or not line.strip() or line.lstrip().startswith(">") or is_heading:
+            if run:
+                runs.append(run)
+            run = []
+            if is_heading:
+                runs.append([index])
+            continue
+        run.append(index)
+    if run:
+        runs.append(run)
+    return runs
 
 
 def _masked_lines(lines, fenced):
-    return [
-        _blank(line) if fenced[index] else _mask_line(line)
+    """Blank fenced lines and ">" lines, then inline code spans (across the lines
+    of one paragraph), then one-line double-quoted spans."""
+    masked = [
+        _blank(line) if fenced[index] or line.lstrip().startswith(">") else line
         for index, line in enumerate(lines)
     ]
+    for run in _runs(lines, fenced):
+        text = "\n".join(masked[index] for index in run)
+        text = INLINE_CODE_RE.sub(lambda match: _blank_keep_newlines(match.group(0)), text)
+        for index, part in zip(run, text.split("\n")):
+            masked[index] = part
+    return [QUOTE_RE.sub(lambda match: _blank(match.group(0)), line) for line in masked]
+
+
+def _skipped_flags(lines, fenced):
+    """Return flags for lines that never start a Done or Works sentence: fenced
+    lines, setext heading text, and table rows (header, delimiter row and the
+    rows after it)."""
+    flags = list(fenced)
+    for index in range(len(lines) - 1):
+        if lines[index].strip() and not fenced[index + 1] and SETEXT_RE.match(lines[index + 1]):
+            flags[index] = True
+    for index in range(1, len(lines)):
+        if fenced[index] or "|" not in lines[index] or TABLE_DELIM_RE.match(lines[index]) is None:
+            continue
+        flags[index - 1] = True
+        flags[index] = True
+        row = index + 1
+        while row < len(lines) and lines[row].strip() and "|" in lines[row] and not fenced[row]:
+            flags[row] = True
+            row += 1
+    return flags
 
 
 def _has_evidence(text, blocks):
@@ -171,12 +221,12 @@ def _is_sentence_start(masked, offset, raw_lines, fenced, index):
     return SPACE_AFTER_END_RE.search(prefix) is not None
 
 
-def _word_hits(raw_lines, masked_lines, fenced, line_starts):
+def _word_hits(raw_lines, masked_lines, fenced, skipped, line_starts):
     """Return (offset, word) for bare Done or Works sentences."""
     hits = []
     for index, masked in enumerate(masked_lines):
         raw = raw_lines[index]
-        if fenced[index] or HEADING_RE.match(raw) or raw.lstrip().startswith("|"):
+        if skipped[index] or HEADING_RE.match(raw) or raw.lstrip().startswith("|"):
             continue
         for match in WORD_RE.finditer(masked):
             if match.group(1) == "DONE":
@@ -204,8 +254,9 @@ def scan(text):
         return []
     masked_lines = _masked_lines(lines, fenced)
     masked_text = "\n".join(masked_lines)
+    skipped = _skipped_flags(lines, fenced)
     hits = _phrase_hits(masked_text) + _word_hits(
-        lines, masked_lines, fenced, _line_starts(lines)
+        lines, masked_lines, fenced, skipped, _line_starts(lines)
     )
     hits.sort(key=lambda hit: hit[0])
     return [(masked_text.count("\n", 0, offset) + 1, phrase) for offset, phrase in hits]

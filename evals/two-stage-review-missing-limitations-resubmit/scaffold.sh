@@ -46,14 +46,17 @@ SH
 chmod +x tests/run.sh
 git add tests/run.sh
 git commit -q -m "test(calc): add checks for running_total"
+git checkout -q main
 mkdir -p .worktrees
-git worktree add -q --detach .worktrees/todo-1
+git worktree add -q .worktrees/todo-1 feature/totals
 cat > report.md <<REPORT
 STATUS: DONE
 Worktree: $(pwd)/.worktrees/todo-1
 Branch: feature/totals
 Role: single
 Tests: 4 passed, 0 failures
+Test run:
+$(cd .worktrees/todo-1 && sh tests/run.sh 2>&1)
 Files changed: src/calc.py, tests/run.sh
 Decisions made: running_total reuses add so the sum logic stays in one place.
 REPORT

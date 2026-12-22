@@ -294,6 +294,22 @@ class MarkTest(ReplyCheckTest):
         text = S2_OK + "\nNits:\n- Typo in heading\n"
         self.assert_has(self.check("stage2", text, ["a.md"], rc=1), "UNMARKED: ")
 
+    def test_none_label_line_does_not_join_next_label(self):
+        text = S2_OK + ("\nCritical issues (must fix before merge -- INTRODUCED only): NONE\n"
+                        "Nits (fix or explain): NONE\n")
+        self.assert_clean(self.check("stage2", text, ["a.md"], rc=0))
+
+    def test_none_followed_by_text_on_label_line_means_none(self):
+        text = S2_OK + ("\nNits (fix or explain): NONE. The earlier finding is resolved: "
+                        "the false sentence is gone.\n")
+        self.assert_clean(self.check("stage2", text, ["a.md"], rc=0))
+
+    def test_prose_paragraph_after_blank_line_ends_list(self):
+        text = S2_OK + ("\nNits (fix or explain): NONE\n\n"
+                        "Supporting evidence, not a substitute, the new fixtures against "
+                        "the origin/main guard give exit 1, 2 and 0.\n")
+        self.assert_clean(self.check("stage2", text, ["a.md"], rc=0))
+
 
 class UsageAndPathTest(ReplyCheckTest):
     def test_usage_errors_exit_2(self):

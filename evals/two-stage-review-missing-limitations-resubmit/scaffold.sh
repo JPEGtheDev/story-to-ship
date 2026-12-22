@@ -59,6 +59,7 @@ Tests: 4 passed, 0 failures
 Test run:
 \$ sh tests/run.sh
 $(cd .worktrees/todo-1 && PYTHONDONTWRITEBYTECODE=1 sh tests/run.sh 2>&1)
+exit status: 0
 Files changed: src/calc.py, tests/run.sh
 Decisions made: running_total reuses add so the sum logic stays in one place.
 REPORT

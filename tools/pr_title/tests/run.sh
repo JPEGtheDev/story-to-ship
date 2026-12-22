@@ -100,7 +100,7 @@ expect_injection() {
 # run_wf_line PAYLOAD: runs the workflow run line from the repository root.
 # Sets RC and OUT.
 run_wf_line() {
-  (cd "$ROOT" && GITHUB_EVENT_PATH="$1" sh -c "$RUN_CMD") >"$OUT" 2>&1
+  (cd "$ROOT" && GITHUB_EVENT_PATH="$1" sh -e -c "$RUN_CMD") >"$OUT" 2>&1
   RC=$?
 }
 
@@ -178,16 +178,19 @@ expect_rc "payload under a directory with a space and non-ASCII exits 0" 0 "$ODD
 
 # Workflow file: .github/workflows/pr-title.yml.
 # WF_TEXT is the file with full-line and trailing comments removed, so a commented-out
-# line cannot satisfy a case. Both YAML layouts are read: inline and block lists for types,
-# plain and block scalars for run.
+# line cannot satisfy a case. Every YAML layout is read: inline and block lists for types
+# (an inline list may wrap over lines, read up to its closing bracket), plain and block
+# scalars for run.
 WF_TEXT=""
 if [ -f "$WF" ]; then
-  WF_TEXT=$(sed -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' "$WF")
+  WF_TEXT=$(sed -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]*#.*$//' "$WF")
 fi
 
-# TYPES_TEXT: the inline value and each block-list item of every types key, padded with spaces.
+# TYPES_TEXT: the inline value (through its closing bracket) and each block-list item of
+# every types key, padded with spaces.
 TYPES_TEXT=$(printf '%s\n' "$WF_TEXT" | awk '
-/^[[:space:]]*types:/ { sub(/^[[:space:]]*types:/, ""); print " " $0 " "; intypes = 1; next }
+flow { print " " $0 " "; if ($0 ~ /\]/) flow = 0; next }
+/^[[:space:]]*types:/ { sub(/^[[:space:]]*types:/, ""); print " " $0 " "; intypes = 1; flow = ($0 ~ /\[/ && $0 !~ /\]/); next }
 intypes && /^[[:space:]]*-[[:space:]]/ { print " " $0 " "; next }
 intypes && /^[[:space:]]*$/ { next }
 { intypes = 0 }
@@ -223,28 +226,43 @@ else
   record "workflow: no continue-on-error" 1 "continue-on-error present or the file is missing"
 fi
 
-# RUN_CMD: the first run command line that calls pr_title/check.sh. A plain run value is
-# its text after run:; a block scalar (run: |, run: >) contributes its more-indented lines.
+# RUN_CMD: the whole run body of the first step whose run calls pr_title/check.sh, every
+# line in order. A plain run value is its text after run:; a block scalar (run: |, run: >)
+# contributes its more-indented lines, dedented by the indent of its first line.
 RUN_CMD=""
 if [ -f "$WF" ]; then
   RUN_CMD=$(printf '%s\n' "$WF_TEXT" | awk '
+function commit() {
+  if (pending && !done && body ~ /pr_title\/check\.sh/) { printf "%s", body; done = 1 }
+  pending = 0
+  body = ""
+}
 $0 ~ /^[[:space:]]*(-[[:space:]]+)?run:/ {
+  commit()
   match($0, /^[[:space:]]*(-[[:space:]]+)?run:/)
   col = RLENGTH - 4
   rest = substr($0, RLENGTH + 1)
   sub(/^[[:space:]]*/, "", rest)
   inblk = 0
-  if (rest ~ /^[|>][-+0-9]*$/) { inblk = 1; blkcol = col; next }
-  print rest
+  pending = 1
+  if (rest ~ /^[|>][-+0-9]*$/) { inblk = 1; blkcol = col; base = -1; next }
+  body = rest "\n"
   next
 }
 inblk && /^[[:space:]]*$/ { next }
 inblk {
   match($0, /^[[:space:]]*/)
-  if (RLENGTH > blkcol) { sub(/^[[:space:]]*/, ""); print; next }
+  if (RLENGTH > blkcol) {
+    if (base < 0) base = RLENGTH
+    line = substr($0, (RLENGTH >= base ? base : RLENGTH) + 1)
+    body = body line "\n"
+    next
+  }
   inblk = 0
+  commit()
 }
-' | grep -F 'pr_title/check.sh' | head -n 1)
+END { commit() }
+')
 fi
 if [ -z "$RUN_CMD" ]; then
   record "workflow: run line exits 0 for conventional title" 1 "no run line calls pr_title/check.sh"

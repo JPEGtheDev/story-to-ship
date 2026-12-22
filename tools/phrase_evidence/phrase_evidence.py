@@ -23,7 +23,9 @@ mention reads as a sentence start. Newlines are kept, so line numbers stay those
 of the input.
 
 Hits: the first three entries of the shared banned list (context_measure), and
-"Done" or "Works" when the word stands alone as a sentence. Line numbers are
+"Done" or "Works" when the word stands alone as a sentence. A bare "Done" or
+"Works" with no . or ! after it counts only when nothing continues its paragraph
+(the next line is not a continuation). Line numbers are
 reported as "<name>:<line>: ...".
 """
 
@@ -38,12 +40,15 @@ sys.path.insert(0, os.path.join(_TOOLS, "context_measure"))
 import context_measure  # noqa: E402
 
 SHARED_PHRASES = tuple(context_measure.BANNED_PHRASES[:3])
+# Between the words of a phrase: spaces or tabs, or one newline with spaces and
+# tabs around it. A blank line ends the paragraph, so it never joins two words.
+BETWEEN_WORDS = r"(?:[ \t]+|[ \t]*\n[ \t]*)"
 PHRASE_PATTERNS = tuple(
     (
         phrase,
         re.compile(
             context_measure.phrase_pattern(phrase).pattern.replace(
-                re.escape(" "), r"\s+"
+                re.escape(" "), BETWEEN_WORDS
             ),
             re.IGNORECASE | re.ASCII,
         ),
@@ -61,12 +66,11 @@ LIST_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}(?:\s|$)")
 SETEXT_RE = re.compile(r"^\s{0,3}(?:=+|-+)\s*$")
 BREAK_RE = re.compile(r"^\s{0,3}(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})$")
-TABLE_DELIM_RE = re.compile(r"^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$")
+DELIM_CELL_RE = re.compile(r":?-+:?")
 FENCE_OPEN_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)
 QUOTE_RE = re.compile("\"[^\"]*\"|\u201c[^\u201d]*\u201d")
 SENTENCE_END_RE = re.compile(r"[.!?:]$")
-SPACE_AFTER_END_RE = re.compile(r"[.!?](?:\*\*|_)?\s+$")
 EVIDENCE_RE = re.compile(
     r"\bexit(?:[ \t]+(?:code|status))?[ \t]+-?\d+\b"
     r"|\b\d+[ \t]+passed\b"
@@ -131,12 +135,20 @@ def _blank_keep_newlines(text):
     return re.sub(r"[^\n]", MASK, text)
 
 
+def _is_table_delimiter(line):
+    """True when every non-empty cell of a pipe-separated line is a dash run with
+    optional colons. Splitting on pipes keeps the check linear in the line length."""
+    cells = [cell.strip() for cell in line.split("|")]
+    filled = [cell for cell in cells if cell]
+    return bool(filled) and all(DELIM_CELL_RE.fullmatch(cell) for cell in filled)
+
+
 def _table_flags(lines, fenced):
     """Return flags for table lines: the header row, the delimiter row and the
     rows after it."""
     flags = [False] * len(lines)
     for index in range(1, len(lines)):
-        if fenced[index] or "|" not in lines[index] or TABLE_DELIM_RE.match(lines[index]) is None:
+        if fenced[index] or "|" not in lines[index] or not _is_table_delimiter(lines[index]):
             continue
         flags[index - 1] = True
         flags[index] = True
@@ -228,6 +240,19 @@ def _block_start(raw_lines, fenced, index):
     return SENTENCE_END_RE.search(previous.rstrip()) is not None
 
 
+def _ends_with_sentence_end(prefix):
+    """True when prefix ends with . ! or ? (optionally closed by ** or _) followed
+    by at least one whitespace character. Looks only at the end of prefix."""
+    body = prefix.rstrip()
+    if len(body) == len(prefix):
+        return False
+    if body.endswith("**"):
+        body = body[:-2]
+    elif body.endswith("_"):
+        body = body[:-1]
+    return body.endswith((".", "!", "?"))
+
+
 def _is_sentence_start(masked, offset, raw_lines, fenced, index):
     prefix = masked[:offset]
     marker = LIST_RE.match(masked)
@@ -235,10 +260,30 @@ def _is_sentence_start(masked, offset, raw_lines, fenced, index):
         return True
     if not prefix.strip():
         return _block_start(raw_lines, fenced, index)
-    return SPACE_AFTER_END_RE.search(prefix) is not None
+    return _ends_with_sentence_end(prefix)
 
 
-def _word_hits(raw_lines, masked_lines, fenced, skipped, line_starts):
+def _ends_paragraph_line(raw_lines, fenced, table, index):
+    """True when nothing continues the sentence after line index: the line is the
+    last line, ends in two or more spaces, or the next line is blank, a list item,
+    a heading, a fence, a ">" line, a table row, a setext underline or a thematic
+    break."""
+    if index == len(raw_lines) - 1 or raw_lines[index].endswith("  "):
+        return True
+    following = raw_lines[index + 1]
+    return (
+        not following.strip()
+        or fenced[index + 1]
+        or table[index + 1]
+        or LIST_RE.match(following) is not None
+        or HEADING_RE.match(following) is not None
+        or following.lstrip().startswith(">")
+        or SETEXT_RE.match(following) is not None
+        or BREAK_RE.match(following) is not None
+    )
+
+
+def _word_hits(raw_lines, masked_lines, fenced, table, skipped, line_starts):
     """Return (offset, word) for bare Done or Works sentences."""
     hits = []
     for index, masked in enumerate(masked_lines):
@@ -247,6 +292,8 @@ def _word_hits(raw_lines, masked_lines, fenced, skipped, line_starts):
             continue
         for match in WORD_RE.finditer(masked):
             if match.group(1) == "DONE":
+                continue
+            if match.group(2) is None and not _ends_paragraph_line(raw_lines, fenced, table, index):
                 continue
             if _is_sentence_start(masked, match.start(), raw_lines, fenced, index):
                 hits.append((line_starts[index] + match.start(), match.group(1).capitalize()))
@@ -274,7 +321,7 @@ def scan(text):
     masked_text = "\n".join(masked_lines)
     skipped = _skipped_flags(lines, fenced, table)
     hits = _phrase_hits(masked_text) + _word_hits(
-        lines, masked_lines, fenced, skipped, _line_starts(lines)
+        lines, masked_lines, fenced, table, skipped, _line_starts(lines)
     )
     hits.sort(key=lambda hit: hit[0])
     return [(masked_text.count("\n", 0, offset) + 1, phrase) for offset, phrase in hits]

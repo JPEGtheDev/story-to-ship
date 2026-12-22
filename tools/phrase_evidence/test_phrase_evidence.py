@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -356,9 +357,11 @@ class CommandLineTests(unittest.TestCase):
 
     def test_runs_from_another_folder(self):
         self.write("msg.md", b"Done.\n")
-        proc = self.run_cli(["msg.md"], cwd=self.dir)
+        sub = os.path.join(self.dir, "sub")
+        os.mkdir(sub)
+        proc = self.run_cli(["../msg.md"], cwd=sub)
         self.assertEqual(proc.returncode, 1, proc.stderr)
-        self.assertEqual(self.lines(proc), [hit("msg.md", 1, "Done")])
+        self.assertEqual(self.lines(proc), [hit("../msg.md", 1, "Done")])
 
     def test_runs_through_symlink_to_script(self):
         link = os.path.join(self.dir, "link-to-script.py")
@@ -416,6 +419,57 @@ class MentionAndSentenceStartGapTests(unittest.TestCase):
         for text, expected in cases:
             with self.subTest(text=text):
                 self.assertEqual(scan(text), expected)
+
+
+class SoftWrapAndParagraphTests(unittest.TestCase):
+    def test_soft_wrap_continuing_a_bare_word_is_not_reported(self):
+        cases = [
+            ("The parser is fixed. Works\nwith Python 3.12.", []),
+            ("Done\nmore", []),
+            ("Done\n\nmore", [(1, "Done")]),
+            ("Done\n- item", [(1, "Done")]),
+            ("Done  \nmore", [(1, "Done")]),
+            ("Done\n## Next", [(1, "Done")]),
+            ("Done\n```\n```", [(1, "Done")]),
+            ("Done\n> quote", [(1, "Done")]),
+            ("Done\n| a | b |\n| - | - |", [(1, "Done")]),
+            ("Done\n***", [(1, "Done")]),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), expected)
+
+    def test_phrase_does_not_join_across_a_paragraph_break(self):
+        self.assertEqual(scan("Here is what I should\n\nWork starts Monday."), [])
+        self.assertEqual(scan("The change should\n\nwork now."), [])
+
+    def test_phrase_wrapped_with_spaces_and_tabs_around_newline(self):
+        self.assertEqual(
+            scan("The change should \t\n \twork now."), [(1, "should work")]
+        )
+
+    def test_thematic_break_starts_a_sentence(self):
+        self.assertEqual(scan("***\nDone."), [(2, "Done")])
+
+
+class ScanTimeTests(unittest.TestCase):
+    LIMIT_SECONDS = 3.0
+
+    def assertFastScan(self, text, expected):
+        started = time.perf_counter()
+        result = scan(text)
+        elapsed = time.perf_counter() - started
+        self.assertLess(elapsed, self.LIMIT_SECONDS)
+        self.assertEqual(result, expected)
+
+    def test_repeated_sentence_ends_scan_quickly(self):
+        self.assertFastScan("done. " * 4000, [(1, "Done")] * 4000)
+
+    def test_long_pipe_and_dash_runs_scan_quickly(self):
+        self.assertFastScan(("- " * 750) + "|", [])
+
+    def test_spaces_and_dashes_scan_quickly(self):
+        self.assertFastScan("x|\n" + " " * 500 + "-" * 500 + " " * 500 + "x|", [])
 
 
 class ListTableSetextBoundaryTests(unittest.TestCase):

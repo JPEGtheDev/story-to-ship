@@ -2592,6 +2592,50 @@ class WrapperScriptTest(unittest.TestCase):
                     result.returncode, 0, ascii(result.stdout[-300:])
                 )
 
+    def test_script_paths_that_begin_with_a_dash_are_read_as_paths(self):
+        # A path operand that starts with "-" must reach dirname and readlink
+        # as a path, never as an option. The cases run from the scratch
+        # (parent) folder, so every path is relative and begins with "-".
+        dash_folder = self._make_folder("-d")
+        shutil.copy2(
+            self.WRAPPER, os.path.join(dash_folder, "status-dashboard.sh")
+        )
+        shutil.copy2(
+            self.MODULE_SOURCE,
+            os.path.join(dash_folder, "status_dashboard.py"),
+        )
+        link_folder = self._make_folder("-l")
+        os.symlink(
+            os.path.join("..", "-d", "status-dashboard.sh"),
+            os.path.join(link_folder, "link.sh"),
+        )
+        tests_folder = os.path.join(dash_folder, "tests")
+        os.mkdir(tests_folder)
+        shutil.copy2(self.RUN_SCRIPT, os.path.join(tests_folder, "run.sh"))
+        with open(
+            os.path.join(tests_folder, "test_stub.py"), "w", encoding="ascii"
+        ) as handle:
+            handle.write(
+                "import unittest\n\n\n"
+                "class StubTest(unittest.TestCase):\n"
+                "    def test_stub(self):\n"
+                "        self.assertTrue(True)\n"
+            )
+        cases = (
+            ("copy", ["sh", "--", "-d/status-dashboard.sh", "--help"]),
+            ("symlink", ["sh", "--", "-l/link.sh", "--help"]),
+            ("run-script", ["sh", "--", "-d/tests/run.sh"]),
+        )
+        for name, argv in cases:
+            with self.subTest(case=name):
+                result = self._run_process(argv, cwd=self.scratch)
+                stderr_tail = ascii(result.stderr[-300:])
+                self.assertEqual(result.returncode, 0, stderr_tail)
+                if name == "run-script":
+                    self.assertIn(b"Ran 1 test", result.stderr)
+                else:
+                    self.assertIn(b"usage", result.stdout.lower())
+
 
 class RobustnessTest(_RenderTestCase):
     """Bad numbers, bad keys, bad field types and stdout failures."""

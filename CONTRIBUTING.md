@@ -44,7 +44,7 @@ Commit messages and PR titles use the format `<type>[(scope)][!]: <description>`
 
 - `feat:` -> minor version bump
 - `fix:` -> patch version bump
-- `feat!:` or a `BREAKING CHANGE:` footer -> major version bump
+- `<type>!:` or `<type>(scope)!:` for any type, or a `BREAKING CHANGE:` footer -> major version bump
 - The other types (`docs:`, `chore:`, `refactor:`, `test:`, `style:`, `perf:`, `ci:`, `build:`) -> patch version bump; PR titles reject `revert:`
 
 Every push to main triggers `.github/workflows/release.yml`, which tags a new version automatically based on the most recent commit message.

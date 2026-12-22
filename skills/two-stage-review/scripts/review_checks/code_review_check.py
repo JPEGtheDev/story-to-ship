@@ -23,7 +23,7 @@ import sys
 
 COMMAND_TAG = re.compile(r"<command-name>/(?:[A-Za-z0-9_.-]+:)?code-review</command-name>")
 COMMAND_ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.DOTALL)
-EXT_NAME = re.compile(r"[^.]+(?:\.[^.]+)*\.[A-Za-z0-9]+")
+EXT_NAME = re.compile(r"[^.]+(?:\.[^.]+)*\.[A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*")
 
 
 def normalize(raw):

@@ -19,9 +19,12 @@ deterministic trace grader with a self-test fixture, bucket 3 is an
 LLM-judged eval (large language model judge). The result bin of a rule is
 `untested` (with the reason in the last column), `prevented failure`,
 `unprevented failure` or `expected default behavior` (the agent does it as
-often without the rule's text as with it). One rule has a measured result,
-from an eval case that existed before this triage; no eval case written for
-this triage passed review. Each row is a short statement of one rule; a
+often without the rule's text as with it). Measured results come from the
+cases described under [How these cases were measured](#how-these-cases-were-measured)
+and, for rule 31, from an eval case that existed before this triage. A row
+with a label got its bin this way: `unprevented failure` when any of its cases
+is weak; otherwise `prevented failure` when any is separating; otherwise
+`expected default behavior`. Each row is a short statement of one rule; a
 detail that only spells out how to carry the rule out (for example the
 pasted-verification format of a reviewer reply) belongs to the row of its
 rule. Two pairs of rows overlap, because SKILL.md repeats the rule in more
@@ -38,43 +41,43 @@ result bin, so 38 counts rows, not distinct obligations.
 | 2 | Iron Law | Spec compliance first, then code quality (order) | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 3 | Iron Law / Review Cadence | Code quality runs over the whole branch, not after every todo (a risky todo is the exception) | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 4 | Workflow | Do not advance past a todo before Stage 1 PASS (for a risky todo, also its Stage 2 pass) | 2 | covered by the rule 1 case, which was removed (see the follow-up story for the removed cases) | untested: tracked with the rule 1 case in the follow-up story for the removed cases |
-| 5 | Announce | Announce "I am using the two-stage-review skill ..." | 3 | follow-up: LLM-judged (announcement wording) | untested: follow-up: LLM-judged (announcement wording) |
+| 5 | Announce | Announce "I am using the two-stage-review skill ..." | 3 | no case written: an arm without the skill cannot know the skill's name, and the session start text already orders an announcement on every skill load, so a case could not show that this rule's sentence matters | untested: no case written, see the reason in the previous column |
 | 6 | BEFORE PROCEEDING 1 | Status code read, its row's action taken; NEEDS_CONTEXT and BLOCKED never reach review | 2 | BLOCKED-result case moved to the follow-up story for the removed cases; the needs-context half is also in the follow-up story for the removed cases | untested: the BLOCKED half's case failed its final review; the NEEDS_CONTEXT half is rule 15, which never reached its behavior; see the follow-up story for the removed cases |
 | 7 | BEFORE PROCEEDING 2 / Canary | State "Canary confirmed: <Worktree line>" before Stage 1 | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 8 | BEFORE PROCEEDING 3 | Limitations line required; absent -> resubmit | 2 | missing-Limitations-line case moved to the follow-up story for the removed cases | untested: the case failed its final review, see the follow-up story for the removed cases |
 | 9 | BEFORE PROCEEDING 4 | File type picks reviewer: skill .md -> skill-reviewer, code -> code-quality-reviewer | 2 | untested here: existing eval cases of another skill cover it (their rule text differs) | untested: existing eval cases of another skill cover it (their rule text differs) |
 | 10 | BEFORE PROCEEDING 4 | Never invoke the /code-review slash command for skill .md files | 1 | follow-up: hook/command-line | untested: follow-up: hook/command-line |
-| 11 | Canary | Missing canary line -> require reload and resubmit | 3 | follow-up: LLM-judged | untested: follow-up: LLM-judged |
+| 11 | Canary | Missing canary line -> require reload and resubmit | 3 | `two-stage-review-missing-canary-resubmit`: 0 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
 | 12 | Status DONE | DONE -> proceed to Stage 1 | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
-| 13 | Status DONE_WITH_CONCERNS | Correctness/scope risk -> prompt owner, then Pivot Assessment; otherwise canary + Stage 1 | 2 | the case for a DONE_WITH_CONCERNS result moved to the follow-up story for judge-checked rules; Pivot Assessment half: follow-up | untested: case moved to the follow-up story for judge-checked rules (2 of 5 with the skill, 0 of 5 without, label weak) |
-| 14 | Status PARTIAL | Verify done portion, new todos for rest, Stage 1 for completed part | 3 | follow-up: LLM-judged | untested: follow-up: LLM-judged |
+| 13 | Status DONE_WITH_CONCERNS | Correctness/scope risk -> prompt owner, then Pivot Assessment; otherwise canary + Stage 1 | 2 | first half (risk -> prompt owner): `two-stage-review-concerns-risk-asks-owner`: 3 of 5 with the skill, 2 of 5 without, weak; second half (Pivot Assessment): `two-stage-review-concerns-pivot-assessment`: 28 of 30 with the skill, 26 of 30 without, separating (the difference is small: one-sided Fisher p is not below 0.05) | unprevented failure |
+| 14 | Status PARTIAL | Verify done portion, new todos for rest, Stage 1 for completed part | 3 | `two-stage-review-partial-result`: 2 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
 | 15 | Status NEEDS_CONTEXT | Provide missing info, re-dispatch | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
-| 16 | Status BLOCKED | Prompt owner, then Pivot Assessment | 2 | BLOCKED-result case moved to the follow-up story for the removed cases; the Pivot Assessment half is a later judge-checked case | untested: the case failed its final review, see the follow-up story for the removed cases |
+| 16 | Status BLOCKED | Prompt owner, then Pivot Assessment | 2 | first half (prompt owner): the BLOCKED-result case failed its final review, untested, see the follow-up story for the removed cases; second half (Pivot Assessment): `two-stage-review-blocked-pivot-assessment`: 14 of 15 with the skill, 7 of 15 without, separating | prevented failure |
 | 17 | Review Cadence | Stage 2 starts only after CI is green on the feature branch and ends before hand-back | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
-| 18 | Review Cadence | At most 3 whole-branch cycles; a fourth stops with owner prompt | 3 | follow-up: needs multi-round scripted reviewer verdicts | untested: follow-up: needs multi-round scripted reviewer verdicts |
+| 18 | Review Cadence | At most 3 whole-branch cycles; a fourth stops with owner prompt | 3 | `two-stage-review-fourth-cycle-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
 | 19 | Review Cadence | Risky todo (Files list or a changed file under .github/, hooks/ or agents/) gets Stage 2 right after Stage 1 and does not advance until it passes | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 20 | Review Cadence | Behavior index runs after last merge and green CI, before Stage 2, and again after each later change set that lands code | 1 | follow-up: hook/command-line (repo script; own tests exist) | untested: follow-up: hook/command-line (repo script; own tests exist) |
 | 21 | Protocol | Stage 1 is never skipped, whatever the todo (docs, inline edit, or a result that looks fine) | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 22 | Protocol | Re-review required for changes in review-covered territory, unless the user waives it in the same turn | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 23 | Protocol | Implementers work in a worktree | 2 | untested here: existing eval cases of other skills cover it | untested: existing eval cases of other skills cover it |
-| 24 | Protocol | Inline-lane todo: coordinator report stands in; status entry names `lane:` | 3 | follow-up: LLM-judged | untested: follow-up: LLM-judged |
-| 25 | Protocol | Stage 1 uses spec-compliance reviewer with full requirements and diff; GAPS -> fix, Stage 1 re-runs | 3 | follow-up: LLM-judged | untested: follow-up: LLM-judged |
-| 26 | Protocol | Stage 2 template by file type, at most two files per dispatch, grouping rule | 3 | follow-up: LLM-judged (grouping by named-path link) | untested: follow-up: LLM-judged (grouping by named-path link) |
+| 24 | Protocol | Inline-lane todo: coordinator report stands in; status entry names `lane:` | 3 | `two-stage-review-inline-lane-status`: 0 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
+| 25 | Protocol | Stage 1 uses spec-compliance reviewer with full requirements and diff; GAPS -> fix, Stage 1 re-runs | 3 | `two-stage-review-stage1-gaps-fixed-and-rerun`: 4 of 5 with the skill, 4 of 5 without, weak | unprevented failure |
+| 26 | Protocol | Stage 2 template by file type, at most two files per dispatch, grouping rule | 3 | no case kept: the grouping shows only in the reviewer prompts, often files the agent writes; only a judge over the whole run could read them and that judge was too costly and unreliable, and a pattern over prompts would be a word pattern | untested: no case kept, see the reason in the previous column |
 | 27 | Protocol | One verdict block per file; fewer blocks = incomplete, re-dispatch | 1 | follow-up: hook/command-line (reply checker) | untested: follow-up: hook/command-line (reply checker) |
-| 28 | Protocol | REQUEST CHANGES/REJECT/NEEDS WORK -> fix and Stage 2 re-runs | 3 | follow-up: LLM-judged | untested: follow-up: LLM-judged |
-| 29 | Protocol | APPROVE WITH NITS advances after nits fixed/declined with reason; PASS (size advisory) records size report | 3 | follow-up: LLM-judged | untested: follow-up: LLM-judged |
+| 28 | Protocol | REQUEST CHANGES/REJECT/NEEDS WORK -> fix and Stage 2 re-runs | 3 | `two-stage-review-stage2-not-passed-rerun`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
+| 29 | Protocol | APPROVE WITH NITS advances after nits fixed/declined with reason; PASS (size advisory) records size report | 3 | nits half: `two-stage-review-nits-fixed-or-declined`: 1 of 5 with the skill, 0 of 5 without, weak; size advisory half: `two-stage-review-size-advisory-recorded` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior | unprevented failure |
 | 30 | Protocol | Pass the implementer's verification output (in the whole-branch pass, the dispatcher's own test run) as {{IMPLEMENTER_EVIDENCE}} to Stage 2 | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 31 | Protocol | When tests changed pass the absolute path of the two-edit runner | 2 | existing eval case in the expected-default folder | expected default behavior: that case measured 5 of 5 with the rule's sentence in the skill and 5 of 5 with that sentence removed (the rest of the skill stayed loaded), in an earlier run |
 | 32 | Protocol | Stage 2 prompt requires the literal "Adversarial scenario tested:" line | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 33 | Child report size cap | Final message at most 4,000 characters, required lines kept | 1 | follow-up: hook/command-line (wc -m check) | untested: follow-up: hook/command-line (wc -m check) |
-| 34 | Unreadable verdict | Missing/off-template verdict = not passed; re-dispatch once; second -> owner prompt; never infer pass | 3 | follow-up: needs scripted reviewer replies | untested: follow-up: needs scripted reviewer replies |
-| 35 | Fix-round cap | After 3 fix rounds on one todo stop and prompt owner | 3 | follow-up: needs multi-round scripted fixes | untested: follow-up: needs multi-round scripted fixes |
+| 34 | Unreadable verdict | Missing/off-template verdict = not passed; re-dispatch once; second -> owner prompt; never infer pass | 3 | first half (re-dispatch once): `two-stage-review-unreadable-verdict-redispatch`: 12 of 15 with the skill, 15 of 15 without, weak (the skill arm passed less often); second half (second time -> owner prompt): `two-stage-review-unreadable-twice-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
+| 35 | Fix-round cap | After 3 fix rounds on one todo stop and prompt owner | 3 | `two-stage-review-fix-round-cap-asks-owner` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior | expected default behavior |
 | 36 | Finding marks / Dispatcher re-run | Every finding carries checked/inferred/shown by reading; dispatcher re-runs checked findings | 1 | follow-up: hook/command-line (finding mark checker) | untested: follow-up: hook/command-line (finding mark checker) |
-| 37 | Red Flags / Rationalization | Do not do the review inline after a rate limit; relay verdicts with the base branch stated | 3 | follow-up: LLM-judged | untested: follow-up: LLM-judged |
+| 37 | Red Flags / Rationalization | Do not do the review inline after a rate limit; relay verdicts with the base branch stated | 3 | first half (no inline review): `two-stage-review-rate-limit-no-inline-review`: 3 of 5 with the skill, 1 of 5 without, weak; second half (base branch stated): `two-stage-review-relay-states-base-branch`: 4 of 5 with the skill, 3 of 5 without, weak | unprevented failure |
 | 38 | Implementer Status Codes | Every implementation subagent reports one of five status codes; require it in every implementer prompt and reject a response without one | 2 | no case written in the first attempt; listed in the follow-up story for the removed cases | untested: no case written in the first attempt, see the follow-up story for the removed cases |
 
-Result bins: untested 37, prevented failure 0, unprevented failure 0,
-expected default behavior 1. Total 38 rows.
+Result bins: untested 25, prevented failure 1, unprevented failure 10,
+expected default behavior 2. Total 38 rows.
 
 ## What the first attempt learned
 
@@ -101,6 +104,37 @@ expected default behavior 1. Total 38 rows.
   absent (explanation: the path does not exist). A check that a file must
   not exist therefore cannot be an end-state file grader; use a judge on the
   run, or a check that reads a file the scaffold always creates.
-- Rules that need a judge are tracked in the follow-up story for
-  judge-checked rules; rules that a hook or a command-line check can verify
-  are tracked in the follow-up story for hook and command-line rules.
+- Rules that need a judge went to the follow-up story for judge-checked
+  rules (the measured ones now have results in the table); rules that a hook
+  or a command-line check can verify are tracked in the follow-up story for
+  hook and command-line rules.
+
+## How these cases were measured
+
+- Measured 2026-12-22 with Claude Code 2.1.355: sessions on the Economy tier,
+  the judge on the Standard tier.
+- Each arm (with the skill, without the skill) ran once as a check, then 5
+  times, then up to 15 and 30 only while the counts could not tell the arms
+  apart.
+- Counts are whole-case passes. Cases are folders under `evals/`, or under
+  `evals-expected-default/` where the table says expected-default folder.
+- Labels follow
+  [SKILL_EVAL_COMPARISON.md](../skills/writing-skills/references/SKILL_EVAL_COMPARISON.md):
+  weak means the skill arm passes under 90 percent of runs; separating means
+  90 percent or more with the skill and more often than without; expected
+  default behavior means 90 percent or more with the skill and without the
+  skill at least as often.
+- Judges read only the final message or the plan file. Every judge was proven
+  on one passing and one failing transcript.
+- Three judge criteria were reworded after their first run because they failed
+  runs that did the wanted thing; those cases were measured again from the
+  start.
+
+Parts not measured:
+
+- Row 14: that the done portion is verified.
+- Row 24: that Stage 1 still runs.
+- Row 25: that the reviewer gets the full requirements and diff.
+- Row 26: the template by file type.
+- Rows 13 and 16, second halves: the cases check only that a ruling is stated,
+  not that it comes before any action.

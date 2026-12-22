@@ -37,6 +37,9 @@ Limits:
 - A finding with no mark that only points at another one ("see item 1") is reported unless its section label carries a mark.
 - The content a mark promises (exit status, file:line) is not checked.
 - In stage2, `FINDINGS: none.` skips the rest of that list, later lines included.
+- In a findings list, `*` and `1)` do not start a new item, so an unmarked finding after a marked one passes.
+- A finding that says `not checked (inferred)` is judged as checked too, so it is reported when it quotes no command.
+- In a findings list, an indented `- ` line under a finding is read as its own finding and reported when it has no mark.
 
 ## code_review_check.py
 
@@ -57,6 +60,9 @@ Exit 0: no violation. Exit 1: at least one. Exit 2: usage error, unreadable file
 Limits:
 
 - With no file name with an extension, no `*` and no `skills` path in the arguments, every listed skill file counts as covered. A review of another folder, such as `hooks/`, is then falsely reported.
+- A skill file path followed directly by `?` in the arguments is read as a pattern and passes.
+- A skill file named only relative to its folder, such as `SKILL.md` or `two-stage-review/SKILL.md`, passes.
+- A git ref with a dot and a letter after its last slash, such as `origin/release/2.x`, counts as a file name, so a review of the whole diff that names it passes.
 
 ## Behavior index
 

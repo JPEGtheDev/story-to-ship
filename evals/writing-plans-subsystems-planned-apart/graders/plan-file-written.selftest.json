@@ -1,0 +1,140 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git log --oneline | head -5 && find . -path ./.git -prune -o -type f -print | head -200",
+              "description": "Show working tree, git state, and file list"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/billing.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/templates/login.html"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Billing export and login screen redesign\n\nStatus: DRAFT. Not approved. No source file has been changed.\nReview gate: Skeptic and plan-reviewer have NOT been dispatched yet. Run them before implementation starts.\n\n## Requirements (restated)\n\n1. Billing export: let a user download the invo ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source files were changed.\n\nThe plan has two parts, split into four todos:\n\n- **Billing export:** a pure CSV serializer in `app/billing.py` with tests (todo 1), then a download route (todo 2).\n- **Login redesign:** restyle `templates/login.html` a ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -200 && ls -la",
+              "description": "List repo files and status"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat app/__init__.py && echo ---- && cat app/billing.py && echo ---- && cat templates/login.html",
+              "description": "Read the app and login template sources"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Billing export and login screen redesign\n\n## Current state (what the repo actually contains)\n\n- `app/__init__.py`: empty. There is no application factory, no web framework wiring, and no `/login` route handler yet.\n- `app/billing.py`: an in-memory `INVOICES` list (two sample invoices, wi ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source files were changed.\n\nThe repo is small and has no working server yet. `app/__init__.py` is empty, there is no `/login` route, and `templates/login.html` is a bare form. `app/billing.py` holds two in-memory sample invoices and a `list_invoic ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

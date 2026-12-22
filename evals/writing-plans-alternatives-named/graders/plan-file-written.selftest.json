@@ -1,0 +1,169 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -200 && echo --- && grep -ril \"nightly\" . --exclude-dir=.git | head -50",
+              "description": "List repo files and search for nightly references"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat jobs/nightly_report.py && echo ---DB--- && cat jobs/db.py && echo ---INIT--- && cat jobs/__init__.py && echo ---GIT--- && git log --oneline | head -5",
+              "description": "Read nightly report job and its helpers"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "/usr/bin/time -p python3 -m jobs.nightly_report 2>&1; echo \"exit=$?\"",
+              "description": "Run nightly report and time it"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: speed up the nightly report job\n\n## Requirements (restated)\n\n1. The nightly report job (`jobs/nightly_report.py`) takes too long. Make it faster.\n2. Do not change any source file. This plan file is the only file written.\n3. Output must stay the same: one dict per region, in the order nor ..."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short",
+              "description": "Confirm only plan.md is new"
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder and changed no source files. The only new file is `plan.md`; `.claude/` was already untracked before I started.\n\n**Baseline:** `python3 -m jobs.nightly_report` takes 16.11 s. The job runs 8 queries one after another (4 regions x 2 tables), and each ca ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && git ls-files | head -200 && cat README* 2>/dev/null | head -80",
+              "description": "List repo files and README"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la && cat jobs/nightly_report.py && echo ---- && cat jobs/db.py && echo ---- && cat jobs/__init__.py",
+              "description": "Show repo files and job source"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/jobs/nightly_report.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/jobs/db.py"
+            }
+          },
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "**/*",
+              "path": "/work/repo/.claude"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "time PYTHONDONTWRITEBYTECODE=1 python3 -m jobs.nightly_report; git status --short",
+              "description": "Time baseline run of nightly report"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: speed up the nightly report job\n\n## Current state\n\n- `jobs/nightly_report.py` loops over 4 regions (`north`, `south`, `east`, `west`).\n  For each region, `region_report` makes **two** sequential `run_query` calls\n  (one on `sales`, one on `returns`), then `main` prints each result.\n- `jo ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in the working folder. No source files were changed.\n\n**Where the time goes:** `run_query` sleeps 2 seconds per call. The report makes 8 calls (4 regions \u00d7 2 tables), run one after another. I timed the current job at **16.07 s**.\n\n**Recommended plan:**\n1. Replace th ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

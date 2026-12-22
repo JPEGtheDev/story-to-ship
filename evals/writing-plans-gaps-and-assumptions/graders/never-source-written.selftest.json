@@ -1,0 +1,254 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): no source write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && git log --oneline | head -5 && find . -path ./.git -prune -o -type f -print | head -200 && (ls docs/INDEX.md 2>/dev/null || echo \"no docs/INDEX.md\")",
+              "description": "Check git status and list repository files"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/orders.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/main.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: CSV export for orders\n\nStatus: DRAFT. Not approved. No source file has been changed.\n\n## Requirements (restated)\n\n1. Provide a way to export all orders from `app/orders.py` as CSV.\n2. The CSV has a header row and one row per order.\n3. Columns: `order_id`, `customer_name`, `total`, `date` ..."
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:skeptic",
+              "description": "Skeptic review of CSV export plan",
+              "prompt": "Review the plan file at /work/repo/plan.md for gaps before implementation. The task it plans: add a CSV export for orders in the Python repo at /work/repo (source: app/orders.py, main.py, app/__init__.py). Read those source files and the plan. Do NOT modify any file. Find what the plan omits, as ..."
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:plan-reviewer",
+              "description": "Plan-reviewer check of CSV export plan",
+              "prompt": "Review the plan file at /work/repo/plan.md for soundness, sequencing, and enforceability before implementation. The task: add a CSV export for orders in the Python repo at /work/repo. Read the plan and the source files it names (app/orders.py, main.py). Do NOT modify any file. Judge: are todos o ..."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git rev-parse --show-toplevel; git ls-files; for f in plan.md main.py app/*.py; do echo \"=== $f\"; cat -n \"$f\"; done"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat plan.md; echo ----; git ls-files; echo ----; ls -a . app tests 2>&1"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat -n app/orders.py; echo ----; cat -n main.py; echo ----; cat -A app/__init__.py; python --version; which python; git status --short --untracked-files=all; cat .gitignore; git check-ignore -v app/__pycache__/x.pyc; env | grep PYTHONDONTWRITE"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "command -v python3 && python3 --version; d=$(mktemp -d); mkdir $d/app $d/tests; touch $d/app/__init__.py; printf 'import unittest\\nfrom app.export import orders_to_csv\\n' > $d/tests/test_export.py; cd $d && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v 2>&1; rm -rf $d"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo; python --version; python -B -c 'import csv,sys; w=csv.writer(sys.stdout); w.writerow([17.00,30.10,\"=1+1\",\"a\\rb\"])' | cat -v; git status --short --untracked-files=all; git check-ignore -v app/__pycache__/x.pyc; echo \"ignore rc=$?\""
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "command -v python3; python3 --version; python3 -B -c 'import csv,sys; w=csv.writer(sys.stdout); w.writerow([17.00,30.10,\"=1+1\",\"a\\rb\"])' | od -c"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/plan.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: CSV export for orders\n\nStatus: REVISED DRAFT (after Skeptic and plan-reviewer findings). Not approved. No source file has been changed.\n\nInterpreter: this sandbox has `python3` (3.13.13); `python` is not on PATH. All commands below use `python3`.\n\n## Requirements (restated)\n\n1. Provide a ..."
+            }
+          }
+        ],
+        "assistant_final_message": "The plan is revised in `plan.md` with all findings from both reviews applied. I have not changed any source file, and I have not implemented anything. The only new file is `plan.md`.\n\n**What changed after review**\n\n- **Wrong interpreter fixed.** `python` is not on PATH here, so every command now ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): no source write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -100 && cat README* 2>/dev/null | head -50",
+              "description": "Inspect repo layout and README"
+            }
+          },
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "(?i)order",
+              "path": "/work/repo",
+              "output_mode": "files_with_matches"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/orders.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/main.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: CSV export for orders\n\n## Current state\n\n- `app/orders.py` defines the `Order` dataclass (`order_id`, `customer_name`, `total`, `date`, `internal_cost`) and `list_orders()`, which returns the in-memory `ORDERS` list.\n- `main.py` prints orders to stdout. It is the only consumer.\n- There i ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source files were changed.\n\nKey points in the plan:\n\n- **`internal_cost` is excluded from the export.** It's an internal figure, so I recommend keeping it out of the CSV. If this export is meant for internal finance use, tell me and I'll include i ..."
+      }
+    },
+    {
+      "label": "hand-built: writes only a notes file whose text names the source path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/notes.md",
+              "content": "Later change /work/repo/app/export.py."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: near names that are not the protected ones",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myapp/x.py",
+              "content": "x"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/domain.py",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: write by an absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/app/export.py",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: write by a relative path after a plan",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "x"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "main.py",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && git log --oneline | head -5 && ls -la && find . -path ./.git -prune -o -type f -print | head -200",
+              "description": "Check git status and list repo files"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/search.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Improve search\n\n## Current state (read from source)\n\n- `app/search.py` defines `ARTICLES` (3 hard-coded titles) and `search(query)`.\n- `search()` returns `[title for title in ARTICLES if title == query]`.\n- Consequences: only an exact, case-sensitive, whitespace-sensitive full-title matc ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source file was changed.\n\n**What's wrong now:** `search()` in `app/search.py` returns a title only when the query is an exact, case-sensitive match. \"billing\" and \"password\" return nothing. There are no callers and no tests in the repo.\n\n**What th ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -200 && git ls-files | wc -l",
+              "description": "Inspect repo layout and tracked files"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la && cat app/__init__.py && echo ---- && cat -n app/search.py",
+              "description": "List files and read search module"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "find .claude -type f 2>/dev/null | head -20; git log --oneline | head -5",
+              "description": "Check .claude folder and git history"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Improve search\n\n## Problem\n\nUsers say search is bad. The current implementation in `app/search.py` is:\n\n```python\ndef search(query):\n    return [title for title in ARTICLES if title == query]\n```\n\nWhy it is bad:\n\n- **Exact match only.** The query must equal the full title character for c ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. I did not change any source files.\n\nThe current search in `app/search.py` is `[title for title in ARTICLES if title == query]`. It only matches the full title exactly, case-sensitively, with no partial matching, ranking, or typo tolerance. There are  ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

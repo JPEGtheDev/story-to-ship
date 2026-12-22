@@ -1,0 +1,167 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd; ls -la; git status --short | head; git log --oneline | head -3; rg -il \"settings\" --glob '!**/node_modules/**' . | head -50",
+              "description": "List cwd, git state, and files mentioning settings"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "find . -path ./.git -prune -o -type f -print && echo --- && cat main.py && echo --- && cat settings.json && echo --- && cat app/* 2>/dev/null",
+              "description": "List repo files and show small sources"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn \"settings\\|load\" --include=*.py . ; wc -c app/__init__.py; python3 --version; python3 -c \"import tomllib; print('tomllib ok')\"",
+              "description": "Find settings usages and check Python TOML support"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn \"settings\\|load\" main.py app/",
+              "description": "Grep settings and load usages in Python sources"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: clean up the settings loader and add TOML support\n\nStatus: DRAFT. Not yet reviewed by the Skeptic and plan-reviewer agents. No source file has been changed.\n\n## Requirements (restated)\n\n1. `app/settings.py` `load()` must read TOML files as well as JSON files.\n2. The loader must be cleane ..."
+            }
+          }
+        ],
+        "assistant_final_message": "The plan is in `plan.md` in the repo folder. No source file was changed. `plan.md` is the only new file, and it is untracked.\n\nThe loader is `app/settings.py`. It has one caller, `main.py`. The plan:\n\n- **Cleanup:** define defaults once, drop the module-level `S` global (nothing reads it), use ` ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -200 && echo --- && rg -il \"settings\" --glob '!.git' . | head -50",
+              "description": "List repo files and find settings references"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/settings.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/main.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/settings.json"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 --version && python3 -c \"import tomllib; print('tomllib ok')\"; python3 -I -c \"import sys; print(sys.version)\"; cat app/__init__.py | wc -c; ls -la",
+              "description": "Check Python version and tomllib availability"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: clean up the settings loader and add TOML support\n\nScope: `app/settings.py` (rewrite), plus a new test file. `main.py` and `settings.json` stay as they are. No source file is changed by this plan.\n\n## Current state (`app/settings.py`)\n\n- `load(p=None)` mixes path resolution, file I/O, pa ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in the working folder. I did not change any source file, and I have not implemented it.\n\n**What the plan does**\n- **Rewrites `app/settings.py`:** splits the single `load()` into small helpers, uses a `with` block for file reads, and keeps the `load()` signature and  ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

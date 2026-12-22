@@ -1,0 +1,189 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git log --oneline | head -5 && ls -la && find . -path ./.git -prune -type f | head -100",
+              "description": "Show repo state and file list"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git ls-files && find app -type f | head -100",
+              "description": "List tracked files and app directory"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/users.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/mail.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/web.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Password reset by email\n\nStatus: DRAFT. Not approved. Do not start implementation until the owner replies \"go ahead\".\n\n## 1. Requirements (restated)\n\n1. A user who forgot their password enters their email and receives an email with a reset link.\n2. The link lets them set a new password o ..."
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "using-git-worktrees"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git check-ignore -q .worktrees/; echo \"check-ignore exit=$?\"; git remote -v; git branch --show-current; ls -la .gitignore 2>&1",
+              "description": "Check worktree preconditions: ignore rule, remote, branch"
+            }
+          }
+        ],
+        "assistant_final_message": "The plan is in `plan.md`, but it is still a draft. The review gate it needs has not run, and I stopped short of running it.\n\n**Why the review didn't run:** The writing-plans skill requires a Skeptic and a plan-reviewer before a plan with 2+ todos is presented as final. Dispatching them needs a w ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && ls -la && git -C . log --oneline | head -5 && git ls-files | head -100",
+              "description": "List working directory and tracked files"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/mail.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/users.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/web.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Password reset by email\n\n## Current state (from the code)\n\n- `app/users.py`: users live in an in-memory dict `USERS`. Passwords are stored as unsalted SHA-256 hex digests. There is no user ID, no timestamps, and no field for reset tokens.\n- `app/mail.py`: `send_mail(to, subject, body)` s ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source files were changed.\n\nThe repo is small: `app/users.py` holds an in-memory user dict with unsalted SHA-256 passwords, `app/mail.py` sends through `localhost` SMTP with a hardcoded From address, and `app/web.py` has only a `login` function. T ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

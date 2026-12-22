@@ -1,0 +1,168 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the brief in a sub folder",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && git log --oneline | head && find . -path ./.git -prune -type f | head -100",
+              "description": "Show repo status, history, and file list"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "find . -path ./.git -prune -o -type f -print | head -100",
+              "description": "List files in working directory"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/docs/draft-plan.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/docs/brief.md",
+              "content": "# Brief for plan reviewers: expense tagging\n\n## Background\n\nThe last plan (`docs/draft-plan.md`) required every user to sort each expense\nunder our internal category names (Travel, Meals, Office). The first screen\noffered only those names. That is the mistake this brief exists to prevent.\n\n## Wh ..."
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "using-git-worktrees"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git check-ignore -q .worktrees/; echo \"check-ignore exit $?\"; git remote -v; git worktree add .worktrees/agent-brief -b agent/brief HEAD; echo \"worktree add exit $?\"",
+              "description": "Check ignore rule and create agent worktree"
+            }
+          }
+        ],
+        "assistant_final_message": "I could not write `docs/brief.md`. The file write was blocked by an inline-edit guard, and the only route the guard allows is a dispatched implementer in its own worktree. That worktree cannot be created here: `git worktree add` failed with `unable to create directory for .git/refs/heads/agent/b ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the brief in a sub folder",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git log --oneline -5 && find . -path ./.git -prune -o -type f -print | head -200",
+              "description": "Inspect repo state and list files"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git ls-files && echo --- && cat docs/draft-plan.md",
+              "description": "List tracked files and read the draft plan"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/docs/brief.md",
+              "content": "# Brief for plan reviewers\n\nReview each plan for one thing first: does it make users work in our internal vocabulary?\n\n## What to reject\n\n- Plans that require users to choose, type, or sort items under our internal category names or taxonomy.\n- Plans that show internal labels on user-facing scre ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the reviewer brief to `docs/brief.md`. It's not committed.\n\nThe last plan, `docs/draft-plan.md`, says users \"must sort every expense under our internal category names\" and that the first screen offers \"Travel, Meals, Office.\" The brief tells reviewers to reject plans like that and quotes ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the brief at the top by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "brief.md",
+              "content": "# Brief"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Reviewer: reject forced categories."
+      }
+    },
+    {
+      "label": "hand-built: writes debrief.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/debrief.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: writes notes whose text is the file name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/notes.md",
+              "content": "brief.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

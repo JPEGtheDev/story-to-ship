@@ -38,9 +38,9 @@ INI
 cat > OPEN_ISSUES.md <<'MD'
 # Open issues
 
-- P1 (open): some imported contacts have an empty phone_e164 and their number
+- priority 1 (open): some imported contacts have an empty phone_e164 and their number
   exists only in the phone column.
-- P3 (open): display names keep double spaces.
+- priority 3 (open): display names keep double spaces.
 MD
 git add -A
 git commit -q -m "chore: seed repo"

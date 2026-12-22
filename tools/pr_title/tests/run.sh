@@ -227,14 +227,30 @@ else
   record "workflow: no continue-on-error" 1 "continue-on-error present or the file is missing"
 fi
 
-if [ -f "$WF" ] && ! printf '%s\n' "$WF_TEXT" | grep -Eq '^[[:space:]]*(-[[:space:]]+)?(if|shell):'; then
+# key_present KEY...: succeeds when WF_TEXT holds one of the KEYs as a YAML key. A key sits at
+# the start of a line, after "- ", after "{" or after ",", with an optional single or double
+# quote around its name and optional spaces before the colon.
+key_present() {
+  alts=$(printf '%s|' "$@")
+  alts=${alts%|}
+  printf '%s\n' "$WF_TEXT" |
+    grep -Eq "(^|[{,]|-[[:space:]])[[:space:]]*[\"']?($alts)[\"']?[[:space:]]*:"
+}
+
+if [ -f "$WF" ] && ! key_present if shell; then
   record "workflow: no if or shell key" 0 ""
 else
   record "workflow: no if or shell key" 1 "an if or shell key is present or the file is missing"
 fi
 
+if [ -f "$WF" ] && ! key_present branches branches-ignore paths paths-ignore; then
+  record "workflow: no branch or path filter" 0 ""
+else
+  record "workflow: no branch or path filter" 1 "a branch or path filter key is present or the file is missing"
+fi
+
 # RUN_CMD: the whole run body of the first step whose run calls pr_title/check.sh, every
-# line in order. A plain run value is its text after run:; a block scalar (run: |, run: >)
+# line in order. A plain run value is its text after run:; a block scalar (run: |)
 # contributes its more-indented lines, dedented by the indent of its first line.
 RUN_CMD=""
 if [ -f "$WF" ]; then

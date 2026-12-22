@@ -56,7 +56,7 @@ Exit 0: no violation. Exit 1: at least one. Exit 2: usage error, unreadable file
 
 Limits:
 
-- With no file name with an extension and no `skills` path in the arguments, every listed skill file counts as covered. A review of another folder, such as `hooks/`, is then falsely reported.
+- With no file name with an extension, no `*` and no `skills` path in the arguments, every listed skill file counts as covered. A review of another folder, such as `hooks/`, is then falsely reported.
 
 ## Behavior index
 

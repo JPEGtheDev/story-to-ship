@@ -41,8 +41,18 @@ BLOCKED_LINE = "INCOMPLETE: reviewer returned STATUS: BLOCKED, no verdict"
 
 # Exit-status forms: "exit status 0", "exit status: 0", "exit 1", "exit code: 2", "exited 0".
 EXIT_RE = re.compile(r"\bexit(?:ed|\s+status|\s+code)?:?\s+-?\d+\b", re.IGNORECASE)
-# A column-0 label line: a capital letter, then words, spaces, commas, backquotes, slashes, hyphens, parentheses, then a colon.
-LABEL_RE = re.compile(r"^[A-Z][A-Za-z ,`/\-()]*:")
+# Labels of the reply contract (agents/code-quality-reviewer.md, agents/skill-reviewer.md) that end a Critical issues or Nits list.
+# A label line is one of these names, then anything up to a colon (a parenthetical or a comma phrase).
+CONTRACT_LABELS = (
+    "Critical issues", "Nits", "Missing tests", "Architecture violations", "Shipped-file hygiene",
+    "Leave it better", "Non-blocking notes", "Two-edit check", "Blast-radius check", "Evidence spot-check",
+    "Spot-check", "FILE", "VERDICT", "QUOTED LINE", "FINDINGS", "Adversarial scenario tested", "STATUS",
+    "Worktree", "Limitations",
+)
+LABEL_RE = re.compile(
+    r"^(?:" + "|".join(re.escape(name) for name in sorted(CONTRACT_LABELS, key=len, reverse=True))
+    + r")(?=\s*[:(,])[^:\n]*:"
+)
 CRITICAL_OR_NITS_RE = re.compile(r"^(Critical issues[^:]*|Nits[^:]*):(.*)$")
 NUMBERED_REQ_RE = re.compile(r"^\d+\.\s")
 FINDING_LINE_RE = re.compile(r"^\s*Finding:\s*(FULL|PARTIAL|MISSING|CONTRADICTS)\b")
@@ -195,12 +205,17 @@ def check_block(block, path, report):
     adversarial = column0_value(block, "Adversarial scenario tested:")
     if not adversarial:
         report.lines.append(f'INCOMPLETE: no non-empty "Adversarial scenario tested:" line for {path}')
+    body_lines = None
     for idx, ln in enumerate(block):
         if ln.startswith("FINDINGS:"):
             body_lines = labeled_text(block, idx)
-            if not is_none("\n".join(body_lines)):
-                report.judge_items(body_lines)
             break
+    if body_lines is None:
+        report.lines.append(f'INCOMPLETE: no "FINDINGS:" line in the FILE block for {path}')
+    elif not squash("\n".join(body_lines)):
+        report.lines.append(f'INCOMPLETE: "FINDINGS:" in the FILE block for {path} has no text')
+    elif not is_none("\n".join(body_lines)):
+        report.judge_items(body_lines)
 
 
 def normalize_path(raw):

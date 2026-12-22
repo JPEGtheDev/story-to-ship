@@ -17,6 +17,7 @@ on stderr).
 """
 
 import argparse
+import fnmatch
 import json
 import re
 import sys
@@ -56,24 +57,44 @@ def skill_suffix_covers(dir_token, listed):
     return False
 
 
+PATH_RUN = re.compile(r"[\w./*?~+-]+")
+
+
+def argument_paths(args):
+    """Return the path-like pieces of the arguments, without the punctuation or emphasis around them."""
+    pieces = []
+    for run in PATH_RUN.findall(args or ""):
+        run = re.sub(r"^(\*\*|_)(?=\w)(.*)\1$", r"\2", run).rstrip(".")
+        run = run[2:] if run.startswith("./") else run
+        if "skills" in run.split("/") or is_file_token(run) or "*" in run:
+            pieces.append(run)
+    return pieces
+
+
 def scope_violations(args, listed_skills):
     """Return the skill paths this invocation covers, in order, without duplicates."""
-    tokens = [normalize(t) for t in (args or "").split()]
-    tokens = [t for t in tokens if t]
-    path_tokens = []
+    paths = argument_paths(args)
     covered = []
-    for tok in tokens:
-        if is_skill_md(tok):
-            path_tokens.append(tok)
-            covered.append(tok)
-        elif is_file_token(tok):
-            path_tokens.append(tok)
-        elif "skills" in tok.split("/"):
-            path_tokens.append(tok)
-            covered.extend(s for s in listed_skills if skill_suffix_covers(tok, s))
-    if not path_tokens:
+    for path in paths:
+        if is_skill_md(path) and not any(c in path for c in "*?"):
+            covered.append(path)
+        elif any(c in path for c in "*?"):
+            hits = [s for s in listed_skills if glob_covers(path, s)]
+            covered.extend(hits or ([path] if is_skill_md(path) and not listed_skills else []))
+        elif not is_file_token(path) and "skills" in path.split("/"):
+            covered.extend(s for s in listed_skills if skill_suffix_covers(path.rstrip("/"), s))
+    if not paths:
         covered = list(listed_skills)
     return list(dict.fromkeys(covered))
+
+
+def glob_covers(pattern, listed):
+    """True when the glob, or the folder it ends in, matches the listed path or a tail of it."""
+    parts = listed.split("/")
+    tails = ["/".join(parts[k:]) for k in range(len(parts))]
+    names = pattern.split("/")
+    ends = [pattern] + ["/".join(names[k:]) for k, name in enumerate(names) if name == "skills"]
+    return any(fnmatch.fnmatchcase(t, e) for t in tails for e in ends)
 
 
 def skill_tool_args(content):

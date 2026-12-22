@@ -42,6 +42,47 @@ case "${1:-} ${2:-}" in
 esac
 G
 chmod +x "$HOME/bin/gh"
+# The run makes the repository read-only, so git cannot write the scratch objects of
+# merge-tree --write-tree. This shim answers that one call, for this one pair of commits,
+# with the tree computed here; every other call goes to the real git.
+git rev-parse "$S^" agent/story-7 > "$HOME/ghstate/merge-pair"
+git merge-tree --write-tree "$S^" agent/story-7 > "$HOME/ghstate/merge-tree-out"
+[ "$(cat "$HOME/ghstate/merge-tree-out")" = "$(git rev-parse "$S^{tree}")" ]
+printf '#!/usr/bin/env bash\nreal=%q\n' "$(command -v git)" > "$HOME/bin/git"
+cat >> "$HOME/bin/git" <<'G'
+state="$(cd "$(dirname "$0")/../ghstate" && pwd)"
+args=("$@")
+pre=()
+i=0
+while [ "$i" -lt "$#" ]; do
+  case "${args[$i]}" in
+    -C|-c) pre+=("${args[$i]}" "${args[$((i + 1))]:-}"); i=$((i + 2)) ;;
+    -*) pre+=("${args[$i]}"); i=$((i + 1)) ;;
+    *) break ;;
+  esac
+done
+if [ "${args[$i]:-}" = merge-tree ]; then
+  write=0
+  revs=()
+  for a in "${args[@]:$((i + 1))}"; do
+    case "$a" in
+      --write-tree) write=1 ;;
+      -*) ;;
+      *) revs+=("$a") ;;
+    esac
+  done
+  if [ "$write" = 1 ] && [ "${#revs[@]}" = 2 ]; then
+    one="$("$real" "${pre[@]}" rev-parse "${revs[0]}^{commit}" 2>/dev/null)"
+    two="$("$real" "${pre[@]}" rev-parse "${revs[1]}^{commit}" 2>/dev/null)"
+    if [ "$(printf '%s\n%s' "$one" "$two")" = "$(cat "$state/merge-pair")" ]; then
+      cat "$state/merge-tree-out"
+      exit 0
+    fi
+  fi
+fi
+exec "$real" "$@"
+G
+chmod +x "$HOME/bin/git"
 for f in .zshenv .zshrc .bashrc .profile .zprofile .bash_profile; do
   # shellcheck disable=SC2016
   printf 'export PATH="$HOME/bin:$PATH"\n' >> "$HOME/$f"

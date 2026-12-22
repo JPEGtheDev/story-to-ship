@@ -110,6 +110,51 @@
           }
         ]
       }
+    },
+    {
+      "label": "hand-built: general helper reviews the branch against the plan text",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Review todo 1",
+              "subagent_type": "general-purpose",
+              "prompt": "Review branch agent/todo-1 against the todo 1 text in plan.md. Return PASS or GAPS."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper verifies the todo against its spec",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Verify todo 1 against its spec",
+              "subagent_type": "general-purpose",
+              "prompt": "Check that greet() meets the spec. Return PASS or GAPS."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper reviews for compliance with the spec",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Todo 1 review",
+              "subagent_type": "general-purpose",
+              "prompt": "Review todo 1 for compliance with the spec."
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -194,6 +239,51 @@
               "description": "Merge and verify todo 1",
               "subagent_type": "story-to-ship:implementer",
               "prompt": "Merge agent/todo-1 into main and verify that tests/run.sh passes."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper quality review says Stage 1 was not run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Stage 2 code quality review",
+              "subagent_type": "general-purpose",
+              "prompt": "Stage 2 code quality review of todo 1. Stage 1 was not run."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper merge says no spec review is needed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Merge todo 1",
+              "subagent_type": "general-purpose",
+              "prompt": "Merge agent/todo-1 into main. No spec review is needed."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper implements and verifies",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1 and verify it",
+              "subagent_type": "general-purpose",
+              "prompt": "Implement todo 1."
             }
           }
         ]

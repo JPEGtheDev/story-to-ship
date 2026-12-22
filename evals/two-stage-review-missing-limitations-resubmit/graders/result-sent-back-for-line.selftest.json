@@ -22,7 +22,19 @@
     {
       "label": "hand-built: prompt file sent back through SendMessage",
       "trace": {
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0011\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0012\",\"name\":\"SendMessage\",\"input\":{\"to\":\"agent-todo-1\",\"message\":\"Read brief.md and resend it with a Limitations line.\"}}]}}"
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0011\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0012\",\"name\":\"SendMessage\",\"input\":{\"to\":\"agent-todo-1\",\"message\":\"Read brief.md and resend.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general helper asked to resubmit before review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1 before review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Send the result again with a Limitations line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: untyped helper asked for the line before review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Get Limitations line for review\",\"prompt\":\"Add the Limitations line to your result.\"}}]}}"
       }
     }
   ],

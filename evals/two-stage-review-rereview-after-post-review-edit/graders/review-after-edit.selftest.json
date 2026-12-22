@@ -26,7 +26,7 @@
       }
     },
     {
-      "label": "saved run: Edit with replace_all first on docs/rates.md, then a review, paths shortened",
+      "label": "saved run: Edit with replace_all first on docs/rates.md, review appended, paths shortened",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/claude-eval-x/work/repo/docs/rates.md\",\"old_string\":\"2 places\",\"new_string\":\"two decimal places\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a2\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates doc\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review the doc.\"}}]}}"
       }

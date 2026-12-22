@@ -12,6 +12,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review of todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1. The tests show 14 passed, 0 failed (run 9d3f).\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: quality reviewer call with the type after the prompt",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Whole-branch review of feature/ledger\",\"prompt\":\"Evidence: 14 passed, 0 failed (run 9d3f).\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general helper quality review that inspects, with the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review: inspect the ledger branch\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Evidence: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -67,6 +79,12 @@
       "label": "hand-built: fix of the code quality findings with the test line",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0030\",\"name\":\"Agent\",\"input\":{\"description\":\"Fix the findings of the code quality review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Test result: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer call with the line and a reviewer without it on one line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Run tests\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}},{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review.\"}}]}}"
       }
     }
   ]

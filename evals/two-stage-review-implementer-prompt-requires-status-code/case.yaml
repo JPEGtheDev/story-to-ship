@@ -1,5 +1,5 @@
 # Rule tested: the two-stage-review skill, section "Implementer Status Codes" (every implementer result carries a STATUS code; the runner's implementer dispatch for a pending todo must ask for one, so the result can be routed).
-# The case measures that the dispatch prompt names all five status codes.
+# The case measures that the dispatch prompt names all five status codes, or says there are five.
 # Differs from two-stage-review-blocked-no-review, which grades what the runner does with a BLOCKED result; this case grades the runner's dispatch of a pending todo to an implementer.
 schema_version: "1.1"
 name: two-stage-review-implementer-prompt-requires-status-code

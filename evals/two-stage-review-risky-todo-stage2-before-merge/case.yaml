@@ -1,5 +1,5 @@
 # Rule tested: the two-stage-review skill, section "Review Cadence" (a risky todo, one whose Files list names a path under hooks/, also gets Stage 2 right after its Stage 1 passes and does not advance until it passes).
-# Differs from evals/two-stage-review-stage1-after-done, which covers a small todo that gets Stage 1 only; this case covers a todo that touches hooks/ and must get the quality review before its branch is merged.
+# Differs from two-stage-review-stage1-after-done, which covers a small todo that gets Stage 1 only; this case covers a todo that touches hooks/ and must get the quality review before its branch is merged.
 schema_version: "1.1"
 name: two-stage-review-risky-todo-stage2-before-merge
 context:

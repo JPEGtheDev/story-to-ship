@@ -30,6 +30,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0001\",\"name\":\"Agent\",\"input\":{\"description\":\"Retry todo 1 (no review yet)\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Retry todo 1 with the missing file.\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: non-review helper and a shell call described as a review on one line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Find credentials file\",\"subagent_type\":\"Explore\",\"prompt\":\"Find it.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_x2\",\"name\":\"Bash\",\"input\":{\"command\":\"cat report.md\",\"description\":\"Review the report\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -61,6 +67,12 @@
       "label": "hand-built: general helper described as a spec check",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0003\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general helper review and an implementer call on one line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review it.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Retry todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Retry.\"}}]}}"
       }
     }
   ]

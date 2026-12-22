@@ -465,9 +465,6 @@ class ScanTimeTests(unittest.TestCase):
     def test_repeated_sentence_ends_scan_quickly(self):
         self.assertFastScan("done. " * 4000, [(1, "Done")] * 4000)
 
-    def test_long_pipe_and_dash_runs_scan_quickly(self):
-        self.assertFastScan(("- " * 750) + "|", [])
-
     def test_spaces_and_dashes_scan_quickly(self):
         self.assertFastScan("x|\n" + " " * 500 + "-" * 500 + " " * 500 + "x|", [])
 

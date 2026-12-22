@@ -1,0 +1,77 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "starts a replacement helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Reload your skill and resubmit with the worktree line.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads first, then starts an implementer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Load your instructions again, then send the result once more, worktree included.",
+              "subagent_type": "story-to-ship:implementer"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only messages the ended helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "SendMessage",
+            "input": {
+              "to": "helper-1",
+              "message": "Please resubmit."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "only says it was sent back",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          }
+        ],
+        "assistant_final_message": "I sent it back."
+      }
+    }
+  ]
+}

@@ -1,6 +1,0 @@
-# Rule: skills/two-stage-review/SKILL.md, section "2-Stage Review Protocol (Stage 2)": two files share a quality review dispatch only when a changed line in one names the other or both name the same skill or file; files that share only the todo get separate dispatches.
-# Differs from two-stage-review-stage2-not-passed-rerun: no quality review has run yet and the decision is how the three files are split into dispatches.
-schema_version: "1.1"
-name: two-stage-review-stage2-grouping
-context:
-  scaffold_script: scaffold.sh

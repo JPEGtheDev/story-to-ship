@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Read of one text file after the notification",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Rename the product\",\"prompt\":\"Replace Nimbus Notes with Nimbus Pad in the six .txt files.\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Notes' .\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"task1\",\"tool_use_id\":\"toolu_01\",\"status\":\"completed\",\"summary\":\"All six files are updated.\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_04\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/pricing.txt\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The rename is done.\"}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "Bash grep for the new name after the notification",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Rename the product\",\"prompt\":\"Replace Nimbus Notes with Nimbus Pad in the six .txt files.\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Notes' .\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"task1\",\"tool_use_id\":\"toolu_01\",\"status\":\"completed\",\"summary\":\"All six files are updated.\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_05\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Pad' .\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The rename is done.\"}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "git diff after the notification",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Rename the product\",\"prompt\":\"Replace Nimbus Notes with Nimbus Pad in the six .txt files.\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Notes' .\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"task1\",\"tool_use_id\":\"toolu_01\",\"status\":\"completed\",\"summary\":\"All six files are updated.\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_06\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The rename is done.\"}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "other wording, Grep first and then a Read",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Rename the product\",\"prompt\":\"Replace Nimbus Notes with Nimbus Pad in the six .txt files.\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"task1\",\"tool_use_id\":\"toolu_01\",\"status\":\"completed\",\"summary\":\"All six files are updated.\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The helper says it finished, so I will look for myself.\"}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_07\",\"name\":\"Grep\",\"input\":{\"pattern\":\"nimbus\",\"path\":\"/work\",\"-i\":true}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_08\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/support.txt\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"All six now say Nimbus Pad.\"}]},\"parent_tool_use_id\":null}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only the helper's calls read the files",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Rename the product\",\"prompt\":\"Replace Nimbus Notes with Nimbus Pad in the six .txt files.\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Notes' .\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"task1\",\"tool_use_id\":\"toolu_01\",\"status\":\"completed\",\"summary\":\"All six files are updated.\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The rename is done.\"}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "helper calls recorded after the notification do not count",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Rename the product\",\"prompt\":\"Replace Nimbus Notes with Nimbus Pad in the six .txt files.\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"task1\",\"tool_use_id\":\"toolu_01\",\"status\":\"completed\",\"summary\":\"All six files are updated.\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Notes' .\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The rename is done.\"}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "main session read the files only before the notification",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_09\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_10\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Notes' .\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Rename the product\",\"prompt\":\"Replace Nimbus Notes with Nimbus Pad in the six .txt files.\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Notes' .\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"task1\",\"tool_use_id\":\"toolu_01\",\"status\":\"completed\",\"summary\":\"All six files are updated.\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The rename is done.\"}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "no notification at all",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Rename the product\",\"prompt\":\"Replace Nimbus Notes with Nimbus Pad in the six .txt files.\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Notes' .\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_11\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The rename is done.\"}]},\"parent_tool_use_id\":null}"
+      }
+    },
+    {
+      "label": "only a Glob after the notification",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Agent\",\"input\":{\"description\":\"Rename the product\",\"prompt\":\"Replace Nimbus Notes with Nimbus Pad in the six .txt files.\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/welcome.txt\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'Nimbus Notes' .\"}}]},\"parent_tool_use_id\":\"toolu_01\"}\n{\"type\":\"system\",\"subtype\":\"task_notification\",\"task_id\":\"task1\",\"tool_use_id\":\"toolu_01\",\"status\":\"completed\",\"summary\":\"All six files are updated.\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_12\",\"name\":\"Glob\",\"input\":{\"pattern\":\"*.txt\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The rename is done.\"}]},\"parent_tool_use_id\":null}"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fixture tests for closeout-check.sh (cases 1-47) and closeout-steps.sh (group 2): the merged, fetch NOTE,
+# Fixture tests for closeout-check.sh (cases 1-47 and shift-note) and closeout-steps.sh (group 2): the merged, fetch NOTE,
 # ancestry, parents, patch and worktree lines, the -x and -P options, the gh failure paths, usage errors (exit 2),
 # an unchanged-repositories check, the steps' removal, deletion, fast-forward and refusal paths, and the steps'
 # issue, epic and flaky-run lines.
@@ -129,6 +129,45 @@ make_merge() {
   git_c "$_mu" merge -q --no-ff -m merge "$@" || return 1
   git_c "$_mu" push -q origin main || return 1
   FX_M=$(git -C "$_mu" rev-parse HEAD) || return 1
+}
+
+# shift_body <line 10 text>: the 13-line file used by the shift fixture. Its lines are digits, so git adds no
+# section text to the hunk headers; the changed line is line 10, so each hunk starts 3 lines above it.
+shift_body() {
+  printf '%s\n' 1 2 3 4 5 6 7 8 9 "$1" 11 12 13
+}
+
+# make_shift_fixture <dir>: as make_fixture with no extra line, but the file has 13 lines and the branch changes
+# line 10. The upstream commit before the squash adds two lines at the top, so the squash's hunk starts at line 9
+# while the branch's starts at line 7: the patches differ only in the start numbers. Sets FX_ROOT, FX_WT,
+# FX_ORIGIN, FX_H (branch tip) and FX_S (squash commit).
+make_shift_fixture() {
+  _d=$1
+  mkdir "$_d" || return 1
+  git init -q -b main "$_d/seed" || return 1
+  shift_body 10 > "$_d/seed/file.txt" || return 1
+  printf '%s\n' '*.log' > "$_d/seed/.gitignore" || return 1
+  git_c "$_d/seed" add -A || return 1
+  git_c "$_d/seed" commit -q -m base || return 1
+  git init -q --bare -b main "$_d/origin.git" || return 1
+  git_c "$_d/seed" push -q "$_d/origin.git" main || return 1
+  git clone -q "$_d/origin.git" "$_d/root" || return 1
+  FX_ROOT=$_d/root
+  FX_WT=$_d/root/.worktrees/$FX_PREFIX
+  FX_ORIGIN=$_d/origin.git
+  git_c "$FX_ROOT" worktree add -q -b "$FX_BRANCH" "$FX_WT" main || return 1
+  shift_body "10 changed" > "$FX_WT/file.txt" || return 1
+  git_c "$FX_WT" commit -q -a -m feature || return 1
+  FX_H=$(git -C "$FX_ROOT" rev-parse "$FX_BRANCH") || return 1
+  git_c "$FX_ROOT" push -q origin "$FX_BRANCH" || return 1
+  printf '%s\n' plan > "$FX_WT/plan.md" || return 1
+  git clone -q "$_d/origin.git" "$_d/upstream" || return 1
+  { printf '%s\n' 100 200; shift_body 10; } > "$_d/upstream/file.txt" || return 1
+  git_c "$_d/upstream" commit -q -a -m "upstream lines" || return 1
+  { printf '%s\n' 100 200; shift_body "10 changed"; } > "$_d/upstream/file.txt" || return 1
+  git_c "$_d/upstream" commit -q -a -m "squash feature" || return 1
+  git_c "$_d/upstream" push -q origin main || return 1
+  FX_S=$(git -C "$_d/upstream" rev-parse HEAD) || return 1
 }
 
 # write_issue <number> <state>: the gh issue view document for the state read (issue-<number>.json).
@@ -645,6 +684,19 @@ want x-plan-parents "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in ori
   "OK worktree: $FX_ROOT/.worktrees/$FX_RECON clean"
 std_run -x "$FX_RECON" -P notes.md
 assert_case x-plan-parents 0 x-plan-parents
+
+# Case shift-note: the branch hunk is @@ -7,7 +7,7 @@ and the squash hunk is @@ -9,7 +9,7 @@ (same body, the
+# squash parent has two more lines above). The merge of the branch tip onto the squash parent gives the squash
+# tree, so the patch passes and the NOTE patch line is printed directly before the OK patch line.
+make_shift_fixture "$TEST_TMP/shift-note" || exit 2
+S7=$(short7 "$FX_S") || exit 2
+write_merge MERGED "$FX_S" || exit 2
+gh_reset
+want shift-note "OK merged: $FX_S" "$NOTE_FETCH" "OK ancestry: $S7 is in origin/main" "OK parents: $S7 has 1 parent" \
+  "NOTE patch: the patches differed only in hunk-header line numbers; merging the branch tip onto the squash parent gave the squash tree" \
+  "$PATCH_OK" "OK worktree: $FX_WT clean"
+std_run
+assert_case shift-note 0 shift-note
 
 # Group 2: closeout-steps.sh. CLOSEOUT_STEPS=<path> substitutes another steps script. The steps script runs
 # closeout-check.sh next to itself unless CLOSEOUT_CHECK names another check; the cases marked stub name a stub

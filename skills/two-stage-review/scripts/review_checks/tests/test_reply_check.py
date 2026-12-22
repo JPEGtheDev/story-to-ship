@@ -239,6 +239,11 @@ class MarkTest(ReplyCheckTest):
         lines = self.check("stage1", text, rc=1)
         self.assertIn("UNMARKED: Finding: PARTIAL, no test exists", lines)
 
+    def test_stage1_finding_entry_ends_at_next_finding_line(self):
+        text = ("VERDICT: GAPS\n1. Requirement A\n   Finding: PARTIAL, no test exists\n"
+                "   Finding: FULL, checked by running `python3 -m unittest`\n")
+        self.assertIn("UNMARKED: Finding: PARTIAL, no test exists", self.check("stage1", text, rc=1))
+
     def test_stage1_missing_verdict_line_is_incomplete(self):
         lines = self.check("stage1", without_label(S1_OK, "VERDICT:"), rc=1)
         self.assertIn('INCOMPLETE: no "VERDICT:" line', lines)
@@ -254,6 +259,19 @@ class MarkTest(ReplyCheckTest):
         for text in [findings, nits]:
             with self.subTest(text=text):
                 self.assert_clean(self.check("stage2", text, ["a.md"], rc=0))
+
+    def test_none_then_bullet_line_is_judged(self):
+        cases = [
+            (S2_OK.replace("FINDINGS: none", "FINDINGS: None\n- real bug"), "UNMARKED: real bug"),
+            (S2_OK + "\nNits: none\n- real nit\n", "UNMARKED: real nit"),
+        ]
+        for text, want in cases:
+            with self.subTest(want=want):
+                self.assertIn(want, self.check("stage2", text, ["a.md"], rc=1))
+
+    def test_none_hyphen_word_is_a_finding(self):
+        text = S2_OK.replace("FINDINGS: none", "FINDINGS: None-type input crashes")
+        self.assertIn("UNMARKED: None-type input crashes", self.check("stage2", text, ["a.md"], rc=1))
 
     def test_inferred_and_shown_by_reading_marks_pass(self):
         for mark in ["inferred", "shown by reading"]:
@@ -390,6 +408,11 @@ class UsageAndPathTest(ReplyCheckTest):
     def test_single_file_with_and_in_name_is_not_flagged(self):
         text = S2_OK.replace("FILE: a.md", "FILE: drag and drop.md")
         self.assert_clean(self.check("stage2", text, ["drag and drop.md"], rc=0))
+
+    def test_file_line_joined_by_and_names_more_than_one_file(self):
+        text = S2_OK.replace("FILE: a.md", "FILE: a.md and b.md")
+        lines = self.check("stage2", text, ["a.md"], rc=1)
+        self.assertIn("INCOMPLETE: FILE line 1 names more than one file: a.md and b.md", lines)
 
     def test_symlinked_reply_file_is_read(self):
         real = self.write(IMPL_OK, "real.md")

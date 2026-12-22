@@ -352,15 +352,15 @@ def match_redirect(s, i):
 
 class Token(object):
     # literal: False when the word holds a glob, command substitution or
-    # double-quoted "$". computed: True when the word holds an unquoted,
-    # unescaped "$" (a variable reference the scanner cannot expand). A
-    # computed token is still literal-checked after the computed-target rule.
-    __slots__ = ("text", "literal", "computed")
+    # double-quoted "$". unquoted_dollar: True when the word holds an
+    # unquoted, unescaped "$" (a variable reference the scanner cannot expand).
+    # An unquoted_dollar token is still literal-checked after the dollar rule.
+    __slots__ = ("text", "literal", "unquoted_dollar")
 
-    def __init__(self, text="", literal=True, computed=False):
+    def __init__(self, text="", literal=True, unquoted_dollar=False):
         self.text = text
         self.literal = literal
-        self.computed = computed
+        self.unquoted_dollar = unquoted_dollar
 
 
 class Segment(object):
@@ -614,7 +614,7 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
 
         start_word()
         if c == "$":
-            cur.computed = True
+            cur.unquoted_dollar = True
         cur.text += c
         i += 1
 
@@ -712,6 +712,11 @@ def climbs_under_tmp(text):
     return text.startswith("/tmp/") and ".." in text.split("/")
 
 
+def is_safe_tmp(text):
+    """True for a /tmp/ path that cannot climb out of /tmp."""
+    return text.startswith("/tmp/") and not climbs_under_tmp(text)
+
+
 def deny_not_literal(text):
     raise DenyFound(
         "shell-write-guard: the write target %s is not a literal path "
@@ -724,22 +729,20 @@ def deny_not_literal(text):
 def check_candidate(raw_token, mechanism, base, top_cwd):
     """raw_token: Token. Denies via DenyFound, or returns (allow).
 
-    A non-literal token passes only the /dev/ and climb-free /tmp/ rules. A
-    computed token (unquoted "$") must pass the same rules, then still goes
-    through the literal path below, so a /tmp/ target is not returned early.
+    A non-literal token passes only the /dev/ and safe /tmp/ rules. An
+    unquoted_dollar token (unquoted "$") must pass the same rules, then still
+    goes through the literal path below, so a /tmp/ target is not returned early.
     """
     if not raw_token.literal:
         text = raw_token.text
-        if text.startswith("/dev/"):
-            return
-        if text.startswith("/tmp/") and not climbs_under_tmp(text):
+        if text.startswith("/dev/") or is_safe_tmp(text):
             return
         deny_not_literal(text)
 
     text = raw_token.text
     if text.startswith("/dev/"):
         return
-    if raw_token.computed and not (text.startswith("/tmp/") and not climbs_under_tmp(text)):
+    if raw_token.unquoted_dollar and not is_safe_tmp(text):
         deny_not_literal(text)
 
     if base is None and not text.startswith("/"):
@@ -912,7 +915,7 @@ def check_cp_family(cmd_word, args, base, top_cwd):
         return
 
     target_dir = None
-    target_computed = False  # the directory token's computed field
+    target_unquoted_dollar = False  # the directory token's unquoted_dollar field
     non_flags = []
     k = 0
     while k < len(args):
@@ -928,17 +931,17 @@ def check_cp_family(cmd_word, args, base, top_cwd):
             if a.text == "-t" and k + 1 < len(args):
                 nxt = args[k + 1]
                 # rsync -t means --times, not a target directory: skip the
-                # computed-target checks for rsync's -t value (its -t handling
-                # is unchanged), for both the climb check and the computed field.
+                # non-literal checks for rsync's -t value (its -t handling
+                # is unchanged), both the climb check and the unquoted_dollar field.
                 if cmd_word != "rsync" and not nxt.literal and climbs_under_tmp(nxt.text):
                     deny_not_literal(nxt.text)
                 target_dir = nxt.text if nxt.literal else None
-                target_computed = nxt.computed and cmd_word != "rsync"
+                target_unquoted_dollar = nxt.unquoted_dollar and cmd_word != "rsync"
                 k += 2
                 continue
             elif a.text.startswith("--target-directory="):
                 target_dir = a.text.split("=", 1)[1]
-                target_computed = a.computed
+                target_unquoted_dollar = a.unquoted_dollar
                 k += 1
                 continue
         if is_flag(a):
@@ -953,7 +956,7 @@ def check_cp_family(cmd_word, args, base, top_cwd):
                 check_candidate(src, cmd_word, base, top_cwd)
                 continue
             dest_text = target_dir.rstrip("/") + "/" + os.path.basename(src.text)
-            check_candidate(Token(dest_text, True, target_computed), cmd_word, base, top_cwd)
+            check_candidate(Token(dest_text, True, target_unquoted_dollar), cmd_word, base, top_cwd)
         return
 
     if not non_flags or (cmd_word == "ln" and not force):
@@ -979,7 +982,7 @@ def check_cp_family(cmd_word, args, base, top_cwd):
                 check_candidate(src, cmd_word, base, top_cwd)
                 continue
             dest_text = dest_path.rstrip("/") + "/" + os.path.basename(src.text)
-            check_candidate(Token(dest_text, True, dest.computed), cmd_word, base, top_cwd)
+            check_candidate(Token(dest_text, True, dest.unquoted_dollar), cmd_word, base, top_cwd)
     elif sources:
         check_candidate(dest, cmd_word, base, top_cwd)
 
@@ -989,10 +992,10 @@ def check_dd(args, base, top_cwd):
         if a.literal:
             m = re.match(r'^of=(.+)$', a.text)
             if m:
-                check_candidate(Token(m.group(1), True, a.computed), "dd", base, top_cwd)
+                check_candidate(Token(m.group(1), True, a.unquoted_dollar), "dd", base, top_cwd)
         else:
             if a.text.startswith("of="):
-                check_candidate(Token(a.text[3:], False, a.computed), "dd", base, top_cwd)
+                check_candidate(Token(a.text[3:], False, a.unquoted_dollar), "dd", base, top_cwd)
 
 
 def check_truncate(args, base, top_cwd):

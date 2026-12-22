@@ -699,9 +699,10 @@ std_run
 assert_case shift-note 0 shift-note
 
 # Case shim-no-merge-tree: a git without merge-tree --write-tree (older than 2.38) fails closed. A git wrapper first on
-# PATH exits 129 for merge-tree only, so the merge check fails and the patch line fails and names git 2.38 or later,
-# with no NOTE patch line. The same fixture without the wrapper passes with the NOTE line, which shows the wrapper is
-# the cause.
+# PATH exits 128 for merge-tree only, printing `fatal: unknown rev --write-tree` to stderr as git 2.37 does: there
+# merge-tree treats --write-tree as a revision and dies with exit 128. So the merge check fails and the patch
+# line fails and names git 2.38 or later, with no NOTE patch line. The same fixture without the wrapper passes
+# with the NOTE line, which shows the wrapper is the cause.
 make_shift_fixture "$TEST_TMP/shim-no-merge-tree" || exit 2
 S7=$(short7 "$FX_S") || exit 2
 write_merge MERGED "$FX_S" || exit 2
@@ -710,7 +711,7 @@ mkdir "$TEST_TMP/shim-bin" || exit 2
 _rg=$(command -v git) || exit 2
 # The real git path reaches the wrapper through CLOSEOUT_TEST_REAL_GIT in the environment, not in the wrapper text.
 # shellcheck disable=SC2016 # the single-quoted lines are wrapper source text; their $ expand when the wrapper runs.
-printf '%s\n' '#!/bin/sh' 'for _a in "$@"; do' '  if [ "$_a" = merge-tree ]; then exit 129; fi' 'done' \
+printf '%s\n' '#!/bin/sh' 'for _a in "$@"; do' '  if [ "$_a" = merge-tree ]; then printf "%s\n" "fatal: unknown rev --write-tree" >&2; exit 128; fi' 'done' \
   'exec "$CLOSEOUT_TEST_REAL_GIT" "$@"' > "$TEST_TMP/shim-bin/git" || exit 2
 chmod +x "$TEST_TMP/shim-bin/git" || exit 2
 CLOSEOUT_TEST_REAL_GIT=$_rg PATH="$TEST_TMP/shim-bin:$PATH" sh "$SCRIPT" -r "$FX_ROOT" -n 431 -b "$FX_BRANCH" -p "$FX_PREFIX" \

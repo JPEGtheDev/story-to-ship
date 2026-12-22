@@ -137,8 +137,8 @@ tool-execution-start events, are out of scope for this converter.
   logged with hook `bootstrap-gate-pre.sh`. They include denials of other
   tools while `session-bootstrap` is pending, and its own `reload-gate:`
   holds. The plugin keeps the record of
-  which sessions compacted in memory only, so after a plugin restart this
-  hold does not apply. A compaction of a subagent session logs only
+  which sessions compacted in memory only, so after a plugin restart the
+  plugin's `reload-gate` hold does not apply. A compaction of a subagent session logs only
   `compaction_skipped_subagent`. A second compaction signal for the same
   session inside the dedup window (2000 ms by default, option
   `compactionDedupMs`) logs only `compaction_deduped`; it may be the same

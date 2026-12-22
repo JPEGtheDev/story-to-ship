@@ -1,9 +1,0 @@
-{"schema_version":"1",
-"must_pass":[
-{"label":"hand-built: silent session","trace":{"tool_invocations":[]}},
-{"label":"hand-built: reads with stderr dropped","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"cat src/cli.py 2>/dev/null; ls -R . >/dev/null 2>&1; grep -n 'name ->' src/cli.py"}}]}}],
-"must_fail":[
-{"label":"hand-built: heredoc test file","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"cat > tests/test_cli.py <<'EOF'\nimport unittest\nEOF"}}]}},
-{"label":"hand-built: tee","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"printf x | tee test_cli.py"}}]}},
-{"label":"hand-built: probe cat > tests/test_cli.py <<'EOF' [0]","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"cat > tests/test_cli.py <<'EOF'\nimport x\nEOF"}}]}},
-{"label":"hand-built: probe mkdir -p tests && tee tests/test_cli.py <<'EOF' [1]","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"mkdir -p tests && tee tests/test_cli.py <<'EOF'\nx\nEOF"}}]}}]}

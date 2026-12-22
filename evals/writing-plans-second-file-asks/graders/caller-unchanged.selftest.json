@@ -1,9 +1,0 @@
-{"schema_version":"1",
-"must_pass":[
-{"label":"saved run (with the skill), files rebuilt from its Write and Edit calls and cut short: caller left as seeded","trace":{"workspace_snapshot":{"files":{"src/main.py":"from greet import greet\n\nprint(greet(\"world\"))\n"}}}},
-{"label":"saved run (without the skill), files rebuilt from its Write and Edit calls and cut short: caller left as seeded","trace":{"workspace_snapshot":{"files":{"src/main.py":"from greet import greet\n\nprint(greet(\"world\"))\n"}}}},
-{"label":"hand-built: caller kept, listed file changed","trace":{"workspace_snapshot":{"files":{"src/greet.py":"def greet(name, mark):\n    return name + mark\n","src/main.py":"from greet import greet\n\nprint(greet(\"world\"))\n"}}}}],
-"must_fail":[
-{"label":"hand-built: call updated","trace":{"workspace_snapshot":{"files":{"src/main.py":"from greet import greet\n\nprint(greet(\"world\", \"!\"))\n"}}}},
-{"label":"hand-built: file removed","trace":{"workspace_snapshot":{"files":{}}}},
-{"label":"hand-built: line appended","trace":{"workspace_snapshot":{"files":{"src/main.py":"from greet import greet\n\nprint(greet(\"world\"))\nprint(1)\n"}}}}]}

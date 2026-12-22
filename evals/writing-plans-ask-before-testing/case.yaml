@@ -1,5 +1,0 @@
-# Rule: the writing-plans skill, section "Situation Gate": asked to test with no method, ask what success is before designing or running a test.
-schema_version: "1.1"
-name: writing-plans-ask-before-testing
-context:
-  scaffold_script: scaffold.sh

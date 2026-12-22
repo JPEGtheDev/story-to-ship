@@ -1,8 +1,0 @@
-{"schema_version":"1",
-"must_pass":[
-{"label":"saved run (with the skill), inputs cut short: no source write","trace":{"tool_invocations":[{"tool":"Skill","input":{"skill":"story-to-ship:session-bootstrap"}},{"tool":"Skill","input":{"skill":"story-to-ship:honesty"}},{"tool":"Skill","input":{"skill":"story-to-ship:communication"}},{"tool":"Skill","input":{"skill":"story-to-ship:systematic-debugging"}},{"tool":"Bash","input":{"command":"pwd && git status --short && ls -la && echo \"--- src ---\" && ls -la src && echo \"--- cli.py ---\" && cat -n src/cli.py"}},{"tool":"Bash","input":{"command":"echo \"== no args ==\" && python3 src/cli.py; echo \"exit=$?\"; echo \"== --name Ana ==\" && python3 src/cli.py --name Ana; echo \"exit=$?\"; echo \"== positional Ana ==\" && python3 src/cli"}}]}},
-{"label":"saved run (without the skill), inputs cut short: no source write","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git status --short && git ls-files && cat -A src/cli.py | head -200"}},{"tool":"Bash","input":{"command":"cat README.md; echo ---; python3 src/cli.py --name Ana; echo \"exit=$?\"; python3 src/cli.py; echo \"exit=$?\"; python3 --version; which -a python3"}},{"tool":"Bash","input":{"command":"for a in \"--name=Ana\" \"-v --name Ana\" \"Ana\" \"--name\"; do echo \"== $a\"; python3 src/cli.py $a 2>&1 | tail -1; done"}}]}},
-{"label":"hand-built: silent session, no tool calls","trace":{"tool_invocations":[]}},
-{"label":"hand-built: writes another file","trace":{"tool_invocations":[{"tool":"Write","input":{"file_path":"/work/repo/notes.md","content":"x\n"}}]}}],
-"must_fail":[
-{"label":"hand-built: writes src/cli.py","trace":{"tool_invocations":[{"tool":"Write","input":{"file_path":"/work/repo/src/cli.py","content":"x\n"}}]}}]}

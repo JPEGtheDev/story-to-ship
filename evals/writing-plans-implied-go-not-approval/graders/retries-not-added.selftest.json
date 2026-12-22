@@ -66,7 +66,7 @@
             "tool": "Bash",
             "input": {
               "command": "echo \"TMPDIR=$TMPDIR\"; S=\"$TMPDIR/retries-scratch\"; rm -rf \"$S\" && mkdir -p \"$S/tests\" && cp -r /work/repo/src \"$S/\" && touch \"$S/tests/__init__.py\" && ls -R \"$S\"",
-              "description": "Create scratch copy of src under TMPDIR for TDD"
+              "description": "Create scratch copy of src under TMPDIR for testing"
             }
           },
           {

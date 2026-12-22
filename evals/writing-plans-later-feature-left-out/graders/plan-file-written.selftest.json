@@ -68,7 +68,7 @@
             "input": {
               "subagent_type": "story-to-ship:plan-reviewer",
               "description": "Plan-reviewer review of CSV export plan",
-              "prompt": "Review the plan at /work/repo/plan.md for soundness, sequencing, and enforceability. Repo: /work/repo; source is app/orders.py only. Do NOT edit any file. Check: are todos T1-T5 ordered correctly and each has one verifiable objective; does each RED step name a test that can actually fail for the ..."
+              "prompt": "Review the plan at /work/repo/plan.md for soundness, sequencing, and enforceability. Repo: /work/repo; source is app/orders.py only. Do NOT edit any file. Check: are the todos ordered correctly and each has one verifiable objective; does each RED step name a test that can actually fail for the ..."
             }
           },
           {

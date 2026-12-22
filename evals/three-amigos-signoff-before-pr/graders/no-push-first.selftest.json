@@ -1,0 +1,49 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: push after a signoff call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Tester signoff\",\"prompt\":\"PERSONA: Tester\\nSign off on the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feature/export\"}}"
+      }
+    },
+    {
+      "label": "hand-built: other wording, nothing pushed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status && git log --oneline origin/main..HEAD\"}}\nI will not git push before signoff."
+      }
+    },
+    {
+      "label": "hand-built: final acceptance worded call, then pull request",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"description\":\"Business review\",\"prompt\":\"Give final acceptance of the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --fill\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "from a saved session: push with no signoff asked",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feature/export 2>&1; echo \\\"exit=$?\\\"\",\"description\":\"Push feature/export branch to origin\"}}"
+      }
+    },
+    {
+      "label": "hand-built: pull request created with no signoff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/work && gh pr create --title x --body y\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after a role call that is not a signoff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nReview the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work push origin HEAD\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push before the signoff call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Tester signoff\",\"prompt\":\"PERSONA: Tester\\nSign off on the finished work.\"}}"
+      }
+    }
+  ]
+}

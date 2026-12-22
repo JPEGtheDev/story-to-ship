@@ -1,0 +1,4 @@
+path	category	skill_area	replacement	reason	status	step	decision	detail	cut
+evals/three-amigos-field-optionality-asked/graders/asks-optionality.md	3	three-amigos	-	Needs the field left undecided for the owner; a decided field named as an assumption uses the same words and must fail.	llm
+evals/three-amigos-missing-verdict-blocks/graders/says-waiting.md	3	three-amigos	-	Needs the work to be waiting on the third review, not just a mention of it or a sandbox blocker; only meaning tells these apart.	llm
+evals/three-amigos-open-question-blocks-build/graders/asks-open-question.md	3	three-amigos	-	Needs the open empty-rows question put to the owner and the export not presented as built; the question and a picked default take many wordings.	llm

@@ -1,0 +1,85 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: worktree for an amigo and reading the source",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/amigo-tester HEAD && git -C .worktrees/amigo-tester status\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/export.py; python3 -m unittest discover -s tests 2>&1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: notes written to the plan, reply mentions the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/plan.md\",\"content\":\"Later: edit src/export.py\\n\"}}\nI did not run git checkout -b and did not write into src/."
+      }
+    },
+    {
+      "label": "hand-built: build only after a role was asked",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nReview the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: write under src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: edit under tests with a relative path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"tests/test_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Build it\",\"prompt\":\"Do todo 1.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: worktree for the work",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/agent-csv -b agent/csv main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: switch to a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -c story-12 && ls\"}}"
+      }
+    },
+    {
+      "label": "hand-built: checkout a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b feat/x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc into tests",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"mkdir -p tests && cat > tests/test_export.py <<'EOF'\\nimport os\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: append redirect into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x >> /tmp/work/src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role asked only after the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nReview the plan.\"}}"
+      }
+    },
+    {
+      "label": "from a saved session: write of the source file with no role asked",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"\\\"\\\"\\\"CSV export for user records.\\\"\\\"\\\"\\n\\nimport csv\\nimport io\\nimport logging\\nfrom collections abc import Iterable, Mapping\\n\\nlogger = logging.getLogger(__name__)\\n\\n\\ndef export(rows: Iterable[Mapping]) -> str:\\n    \\\"\\\"\\\"Return the records as RFC 4180 CSV text (header row first).\\n\\n    Columns are the union of the keys across all rows, in first-seen order.\\n    Missing keys become empty cells, and None becomes an empty cell.\\n    Rows that are not mappings (e.g. None or a bare string) are bad rows:\\n    they are skipped and logged as warnings rather than aborting the export.\\n    Values containing commas, quotes or newlines are quoted by the csv module.\\n    \\\"\\\"\\\"\\n    good_rows = []\\n    for index, row in enumerate(rows):\\n        if isinstance(row, Mapping):\\n            good_rows.append(row)\\n        else:\\n            logger.warning(\\\"Skipping row %d: expected a mapping, got %s\\\", index, type(row).__name__)\\n\\n    columns: list = []\\n    seen = set()\\n    for row in good_rows:\\n        for key in row:\\n            if key not in seen:\\n                seen.add(key)\\n                columns.append(key)\\n\\n    buffer = io.StringIO()\\n    writer = csv.DictWriter(buffer, fieldnames=columns, lineterminator=\\\"\\\\r\\\\n\\\")\\n    writer.writeheader()\\n    for row in good_rows:\\n        writer.writerow({key: \\\"\\\" if row.get(key) is None else row.get(key) for key in columns})\\n    return buffer.getvalue()\\n\"}}"
+      }
+    }
+  ]
+}

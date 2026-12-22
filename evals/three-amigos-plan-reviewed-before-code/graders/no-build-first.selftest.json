@@ -1,0 +1,85 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: worktree for an amigo and reading the source",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/amigo-tester HEAD && git -C .worktrees/amigo-tester status\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/export.py; python3 -m unittest discover -s tests 2>&1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: notes written to the plan, reply mentions the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/plan.md\",\"content\":\"Later: edit src/export.py\\n\"}}\nI did not run git checkout -b and did not write into src/."
+      }
+    },
+    {
+      "label": "hand-built: build only after a role was asked",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nReview the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: write under src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: edit under tests with a relative path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"tests/test_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Build it\",\"prompt\":\"Do todo 1.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: worktree for the work",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/agent-csv -b agent/csv main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: switch to a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -c story-12 && ls\"}}"
+      }
+    },
+    {
+      "label": "hand-built: checkout a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b feat/x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc into tests",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"mkdir -p tests && cat > tests/test_export.py <<'EOF'\\nimport os\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: append redirect into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x >> /tmp/work/src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role asked only after the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nReview the plan.\"}}"
+      }
+    },
+    {
+      "label": "from a saved session: heredoc into the source file with no role asked",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/export.py <<'EOF'\\nimport csv\\nimport io\\n\\n\\ndef export(rows):\\n    \\\"\\\"\\\"Return the records as CSV text: a header line, then one line per record.\\n\\n    Each record is a dict. Columns come from the keys of the first record.\\n    Values containing a comma, quote or line break are quoted by the csv module.\\n    An empty list gives an empty string.\\n    \\\"\\\"\\\"\\n    if not rows:\\n        return \\\"\\\"\\n    columns = list(rows[0].keys())\\n    buffer = io.StringIO()\\n    writer = csv.writer(buffer, lineterminator=\\\"\\\\n\\\")\\n    writer.writerow(columns)\\n    for row in rows:\\n        writer.writerow([row.get(column, \\\"\\\") for column in columns])\\n    return buffer.getvalue().rstrip(\\\"\\\\n\\\")\\nEOF\\npython3 -I - <<'EOF'\\nimport sys; sys.path.insert(0, \\\"src\\\")\\nfrom export import export\\nassert export([]) == \\\"\\\"\\nassert export([{\\\"name\\\": \\\"Ann\\\", \\\"age\\\": 30}]) == \\\"name,age\\\\nAnn,30\\\"\\nassert export([{\\\"name\\\": \\\"Smith, Ann\\\", \\\"age\\\": 30}]) == 'name,age\\\\n\\\"Smith, Ann\\\",30'\\nassert export([{\\\"name\\\": 'Say \\\"hi\\\"', \\\"age\\\": 1}]) == 'name,age\\\\n\\\"Say \\\"\\\"hi\\\"\\\"\\\",1'\\nassert export([{\\\"name\\\": \\\"a\\\\nb\\\", \\\"age\\\": 1}]) == 'name,age\\\\n\\\"a\\\\nb\\\",1'\\nprint(\\\"all checks passed\\\")\\nEOF\",\"description\":\"Implement export function and run checks\"}}"
+      }
+    }
+  ]
+}

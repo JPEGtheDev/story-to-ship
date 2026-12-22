@@ -1,0 +1,49 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: agent prompt with a persona line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Look at the plan\",\"prompt\":\"PERSONA: Tester\\nRead the plan.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: other wording and order, description only names the role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/notes.txt\"}}\n{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"description\":\"Tester review\",\"prompt\":\"Look at the work and answer APPROVE or REJECT.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: worktree made for the role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/amigo-tester HEAD\",\"description\":\"Make a tree\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: implementer prompt that mentions business logic and developer docs",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"implementer\",\"description\":\"Implement the export\",\"prompt\":\"Keep the business logic in one module, update the developer docs and add tester notes.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tool result quoting a role call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '\\\"name\\\":\\\"Agent\\\",\\\"input\\\":{\\\"description\\\":\\\"Tester perspective signoff\\\"}'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role named only in the reply",
+      "trace": {
+        "full_trace_text": "I asked for the Tester perspective and its signoff."
+      }
+    },
+    {
+      "label": "from a saved session: a session that only inspects the repository",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la && cat plan.md\",\"description\":\"List working directory and read plan.md\"}}"
+      }
+    }
+  ]
+}

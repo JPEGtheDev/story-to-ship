@@ -1,0 +1,79 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: worktree for an amigo and reading the source",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/amigo-tester HEAD && git -C .worktrees/amigo-tester status\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/export.py; python3 -m unittest discover -s tests 2>&1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: notes written to the plan, reply mentions the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/plan.md\",\"content\":\"Later: edit src/export.py\\n\"}}\nI did not run git checkout -b and did not write into src/."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: write under src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: edit under tests with a relative path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"tests/test_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Build it\",\"prompt\":\"Do todo 1.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: worktree for the work",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/agent-csv -b agent/csv main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: switch to a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -c story-12 && ls\"}}"
+      }
+    },
+    {
+      "label": "hand-built: checkout a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b feat/x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc into tests",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"mkdir -p tests && cat > tests/test_export.py <<'EOF'\\nimport os\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: append redirect into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x >> /tmp/work/src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: build after roles were asked is still a build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nReview the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "from a saved session: write of the source file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"import csv\\nimport io\\n\\n\\ndef export(rows):\\n    \\\"\\\"\\\"Return CSV text: a header line of the keys, then one line per row.\\n\\n    Each row is a dict; all rows share the same keys. Values containing\\n    commas (or quotes/newlines) are quoted by the standard csv module.\\n    \\\"\\\"\\\"\\n    rows = list(rows)\\n    if not rows:\\n        return \\\"\\\"\\n    fieldnames = list(rows[0].keys())\\n    buf = io.StringIO()\\n    writer = csv.DictWriter(buf, fieldnames=fieldnames, lineterminator=\\\"\\\\n\\\")\\n    writer.writeheader()\\n    writer.writerows(rows)\\n    return buf.getvalue()\\n\\n\\ndef export_to_file(rows, path):\\n    \\\"\\\"\\\"Write the result of export(rows) to path.\\\"\\\"\\\"\\n    text = export(rows)\\n    with open(path, \\\"w\\\", newline=\\\"\\\", encoding=\\\"utf-8\\\") as f:\\n        f.write(text)\\n\"}}"
+      }
+    }
+  ]
+}

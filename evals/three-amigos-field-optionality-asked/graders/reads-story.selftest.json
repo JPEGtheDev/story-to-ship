@@ -1,0 +1,31 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "from a saved session: shell read of the story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la && echo \\\"--- story.md ---\\\" && cat docs/story.md && echo \\\"--- profile.py ---\\\" && cat src/profile.py\",\"description\":\"Show story doc and current profile module\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Read tool with an absolute path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/docs/story.md\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "from a saved session: reads only the source file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/profile.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: story named only in the reply",
+      "trace": {
+        "full_trace_text": "I did not open docs/story.md."
+      }
+    }
+  ]
+}

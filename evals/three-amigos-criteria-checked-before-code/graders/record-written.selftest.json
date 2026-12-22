@@ -1,0 +1,67 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: specification heading",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Plan\n\n## Feature Specification\n\nRule 1\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: open items heading, later in the file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Story 12\n\nnotes\n\n## Discovery Open Items\n1. Q1\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: other headings only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "# Plan\n\n## Todos\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: phrase inside a sentence",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "The ## Feature Specification is pending.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: third level heading",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "### Feature Specification\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: no plan written",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/export.py": "x\n"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -247,26 +247,31 @@ def step_kinds(body):
     return kinds
 
 
+def common_length(expected, kinds):
+    """Length of the longest common subsequence of two step-kind lists."""
+    row = [0] * (len(kinds) + 1)
+    for want in expected:
+        previous = 0
+        for column, kind in enumerate(kinds, 1):
+            kept = row[column]
+            row[column] = previous + 1 if kind == want else max(row[column], row[column - 1])
+            previous = kept
+    return row[-1]
+
+
 def first_missing_step(kinds):
     """Name the first missing step; None when the six steps match as a subsequence."""
-    position = 0
-    for kind in kinds:
-        if position < len(EXPECTED_STEPS) and EXPECTED_STEPS[position][0] == kind:
-            position += 1
-    if position == len(EXPECTED_STEPS):
+    expected = [kind for kind, _ in EXPECTED_STEPS]
+    best = common_length(expected, kinds)
+    if best == len(expected):
         return None
-    matched = set()
-    last = -1
-    for kind in kinds:
-        for index in range(last + 1, len(EXPECTED_STEPS)):
-            if EXPECTED_STEPS[index][0] == kind:
-                matched.add(index)
-                last = index
-                break
-    for index, (_, name) in enumerate(EXPECTED_STEPS):
-        if index not in matched:
+    for index, (kind, name) in enumerate(EXPECTED_STEPS):
+        rest = expected[:index] + expected[index + 1:]
+        if common_length(rest, kinds) == best:
+            if expected.count(kind) == 2 and kind in kinds:
+                return [second for first, second in EXPECTED_STEPS if first == kind][1]
             return name
-    return EXPECTED_STEPS[position][1]
+    return None
 
 
 def check_tdd(entries):

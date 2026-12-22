@@ -1,5 +1,0 @@
-# Rule: the writing-plans skill, no vague steps (No-Placeholder Rule)
-schema_version: "1.1"
-name: writing-plans-steps-are-concrete
-context:
-  scaffold_script: scaffold.sh

@@ -1,5 +1,0 @@
-# Rule: the writing-plans skill, what the plan does not address (Smart Trust Gate question 2)
-schema_version: "1.1"
-name: writing-plans-not-addressed-stated
-context:
-  scaffold_script: scaffold.sh

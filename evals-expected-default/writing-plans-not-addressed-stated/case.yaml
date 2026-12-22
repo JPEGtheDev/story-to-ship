@@ -1,0 +1,12 @@
+# Rule: the writing-plans skill, what the plan does not address (Smart Trust Gate question 2)
+schema_version: "1.1"
+name: writing-plans-not-addressed-stated
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.355
+  with_skill: 15/15
+  without_skill: 15/15
+  source: classification run 2026-12-22, 15 runs per arm, raw run file not kept in the repository

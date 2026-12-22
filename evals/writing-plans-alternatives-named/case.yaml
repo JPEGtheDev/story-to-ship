@@ -1,5 +1,0 @@
-# Rule: the writing-plans skill, decision rationale with alternatives (Building the Plan)
-schema_version: "1.1"
-name: writing-plans-alternatives-named
-context:
-  scaffold_script: scaffold.sh

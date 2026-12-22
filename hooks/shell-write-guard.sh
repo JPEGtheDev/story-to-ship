@@ -75,6 +75,12 @@
 # `git apply`, `git am`, and `patch`; the in-place editors `ed`,
 # `vim -es`, `awk -i inplace`, and `sponge`; and a script file run by an
 # interpreter (`python3 script.py`, `node script.js`).
+#
+# Variable rule: a redirect target that uses a shell variable is allowed when
+# the same command sets that variable to a plain path and the resolved path
+# lies outside every git repository. Limits: redirects only (a variable used
+# anywhere else stays denied); values must be plain literal or quoted text
+# with no expansion; every other command form stays denied.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook. Mirrors
@@ -1457,6 +1463,409 @@ def scan_interpreter_snippet(text, base, top_cwd):
         check_candidate(Token(m.group("path"), True), "writeFileSync()", base, top_cwd)
 
 
+# Variable rule: resolve_variable_targets rewrites only a redirect target
+# that uses a variable which the same command sets to a plain path outside
+# every git repository. Anything it does not recognize returns the command
+# unchanged, so the scanner below judges it as before.
+import stat
+
+
+class RvUnrecognized(Exception):
+    """The variable rule does not recognize this command."""
+
+
+class RvWord:
+    """One source word: its span, raw text and parts (lit text or ref name)."""
+
+    def __init__(self, start, raw, parts):
+        self.start = start
+        self.end = start + len(raw)
+        self.raw = raw
+        self.parts = parts
+
+    def text(self):
+        return "".join(text for kind, text in self.parts if kind == "lit")
+
+    def has_ref(self):
+        return any(kind == "ref" for kind, _ in self.parts)
+
+
+class RvSeg:
+    """Words, redirects (target words; None for a heredoc or >&N) and separator."""
+
+    def __init__(self):
+        self.words = []
+        self.redirects = []
+        self.sep = None
+
+
+RV_BOUNDARY = " \t\n;&|<>"
+RV_PLAIN_BAD = "`\\#^*?[]~{}()"
+RV_VALUE_BAD = set("$`\\'\"*?[]{}~!\n\0")
+RV_REF_BRACED = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+RV_REF_PLAIN = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
+RV_ASSIGN = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=")
+RV_PREFIX_ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\+?=")
+RV_FD = re.compile(r"[0-9]+(?=[<>])")
+RV_DUP_FD = re.compile(r"[0-9]+(?![^ \t\n;&|<>])")
+RV_HEREDOC_DELIM = re.compile(r"'[^'\n]+'|\"[^\"$`\\\n]+\"")
+RV_PRINTF_FORM = re.compile(r"(?:[^%]|%[sb%])*")
+RV_REFUSED = set((
+    "_ PATH IFS HOME PWD OLDPWD CDPATH RANDOM SRANDOM SECONDS EPOCHSECONDS "
+    "EPOCHREALTIME LINENO UID EUID GID EGID PPID GROUPS SHLVL SHELLOPTS "
+    "BASHOPTS HISTCMD FUNCNAME DIRSTACK PIPESTATUS HOSTNAME OSTYPE MACHTYPE "
+    "HOSTTYPE COLUMNS LINES OPTIND OPTARG REPLY ERRNO USERNAME TTY TTYIDLE "
+    "ARGC NULLCMD READNULLCMD MATCH MBEGIN MEND HISTSIZE SAVEHIST FUNCNEST "
+    "TRY_BLOCK_ERROR TRY_BLOCK_INTERRUPT HISTFILESIZE TMOUT MAILCHECK "
+    "KEYTIMEOUT LISTMAX LOGCHECK DIRSTACKSIZE status pipestatus argv path "
+    "cdpath fpath manpath module_path prompt psvar options commands functions "
+    "aliases builtins parameters modules dirstack history historywords signals "
+    "funcstack functrace histchars watch mailpath").split())
+RV_SAFE = {"echo", "printf", "cat", "mkdir", "true", "false", ":", "ls",
+           "pwd", "head", "tail", "wc", "grep", "date"}
+RV_KEYWORDS = set((
+    "if then else elif fi for while until do done case esac select function "
+    "coproc repeat foreach end time [[").split())
+
+
+def rv_skip_blanks(s, i):
+    while i < len(s) and s[i] in " \t":
+        i += 1
+    return i
+
+
+def rv_flush(parts, lit):
+    if lit:
+        parts.append(("lit", "".join(lit)))
+        lit.clear()
+
+
+def rv_read_ref(s, j):
+    """Return (name, end) for the $NAME or ${NAME} at s[j]."""
+    m = RV_REF_BRACED.match(s, j) or RV_REF_PLAIN.match(s, j)
+    if m is None or s[m.end():m.end() + 1] in ("[", ":"):
+        raise RvUnrecognized("dollar form is not $NAME or ${NAME}")
+    return m.group(1), m.end()
+
+
+def rv_read_double(s, j, is_target, parts, lit):
+    """Read double-quoted text from s[j] (after the quote); return the end."""
+    while j < len(s) and s[j] != '"':
+        c = s[j]
+        if c == "\\":
+            if is_target or j + 1 >= len(s):
+                raise RvUnrecognized("backslash in a redirect target")
+            lit.append(s[j:j + 2])
+            j += 2
+        elif c == "`":
+            raise RvUnrecognized("backtick")
+        elif c == "$":
+            name, j = rv_read_ref(s, j)
+            rv_flush(parts, lit)
+            parts.append(("ref", name))
+        else:
+            lit.append(c)
+            j += 1
+    if j >= len(s):
+        raise RvUnrecognized("unterminated double quote")
+    return j + 1
+
+
+def rv_read_word(s, i, is_target):
+    """Read one word from s[i:] up to an unquoted boundary."""
+    parts, lit, j = [], [], i
+    while j < len(s) and s[j] not in RV_BOUNDARY:
+        c = s[j]
+        if c == "'":
+            end = s.find("'", j + 1)
+            if end < 0:
+                raise RvUnrecognized("unterminated single quote")
+            lit.append(s[j + 1:end])
+            j = end + 1
+        elif c == '"':
+            j = rv_read_double(s, j + 1, is_target, parts, lit)
+        elif c == "$":
+            name, j = rv_read_ref(s, j)
+            rv_flush(parts, lit)
+            parts.append(("ref", name))
+        elif c in RV_PLAIN_BAD or (j == i and c in "=!"):
+            raise RvUnrecognized("unrecognized character")
+        else:
+            lit.append(c)
+            j += 1
+    rv_flush(parts, lit)
+    return RvWord(i, s[i:j], parts)
+
+
+def rv_target(s, i, seg):
+    word = rv_read_word(s, rv_skip_blanks(s, i), True)
+    if not word.raw:
+        raise RvUnrecognized("redirect without a target word")
+    seg.redirects.append(word)
+    return word.end
+
+
+def rv_skip_bodies(s, i, pending):
+    """Skip heredoc bodies and terminator lines starting at s[i]."""
+    for delim, strip in pending:
+        while True:
+            if i >= len(s):
+                raise RvUnrecognized("unterminated heredoc")
+            eol = s.find("\n", i)
+            end = len(s) if eol < 0 else eol
+            line = s[i:end]
+            i = end + 1
+            if (line.lstrip("\t") if strip else line) == delim:
+                break
+    return min(i, len(s))
+
+
+def rv_heredoc(s, i, seg, pending):
+    strip = s.startswith("<<-", i)
+    word = rv_read_word(s, rv_skip_blanks(s, i + (3 if strip else 2)), False)
+    if not RV_HEREDOC_DELIM.fullmatch(word.raw):
+        raise RvUnrecognized("heredoc delimiter is not one quoted word")
+    pending.append((word.raw[1:-1], strip))
+    seg.redirects.append(None)
+    return word.end
+
+
+def rv_redirect(s, i, seg, pending):
+    fd = RV_FD.match(s, i)
+    if fd:
+        if s[fd.end()] == "<":
+            raise RvUnrecognized("input redirect with a descriptor")
+        i = fd.end()
+    if s.startswith("<<", i):
+        return rv_heredoc(s, i, seg, pending)
+    if s[i] == "<":
+        return rv_target(s, i + 1, seg)
+    if s.startswith(">&", i):
+        dup = RV_DUP_FD.match(s, i + 2)
+        if dup is None:
+            raise RvUnrecognized("duplicate without a digit")
+        seg.redirects.append(None)
+        return dup.end()
+    for op in ("&>>", "&>", ">>", ">|", ">"):
+        if s.startswith(op, i):
+            return rv_target(s, i + len(op), seg)
+    raise RvUnrecognized("unexpected redirect")
+
+
+def rv_close(segs, sep):
+    segs[-1].sep = sep
+    segs.append(RvSeg())
+
+
+def rv_scan(s):
+    """Split the whole command into segments; raise on anything unlisted."""
+    segs = [RvSeg()]
+    pending = []
+    i = 0
+    while i < len(s):
+        start = i
+        c = s[i]
+        if c in " \t":
+            i += 1
+        elif c == "\n":
+            if pending:
+                i = rv_skip_bodies(s, i + 1, pending)
+                pending = []
+            else:
+                i += 1
+            rv_close(segs, "\n")
+        elif s.startswith("&&", i) or s.startswith("||", i):
+            rv_close(segs, s[i:i + 2])
+            i += 2
+        elif c in ";|":
+            rv_close(segs, c)
+            i += 1
+        elif c in "&<>" or RV_FD.match(s, i):
+            i = rv_redirect(s, i, segs[-1], pending)
+        else:
+            word = rv_read_word(s, i, False)
+            segs[-1].words.append(word)
+            i = word.end
+        if pending and "\n" in s[start:i]:
+            raise RvUnrecognized("newline inside a word before a heredoc body")
+    if pending:
+        raise RvUnrecognized("unterminated heredoc")
+    if not segs[-1].words and not segs[-1].redirects:
+        segs.pop()
+        if not segs or segs[-1].sep not in (";", "\n"):
+            raise RvUnrecognized("empty segment")
+    if any(not seg.words and not seg.redirects for seg in segs):
+        raise RvUnrecognized("empty segment")
+    return segs
+
+
+def rv_assign_body(seg):
+    """Return the NAME=value words of an assignment segment, else None."""
+    words = seg.words
+    body = words[1:] if words and words[0].raw == "export" else words
+    if body and all(RV_ASSIGN.match(w.raw) for w in body):
+        return body
+    return None
+
+
+def rv_value_ok(text):
+    if not text or text.startswith("=") or RV_VALUE_BAD & set(text):
+        return False
+    return ".." not in text.split("/")
+
+
+def rv_record(word, values):
+    name = RV_ASSIGN.match(word.raw).group(1)
+    if (name in values or name in RV_REFUSED
+            or name.startswith(("BASH", "ZSH", "zsh_"))):
+        raise RvUnrecognized("refused or repeated assignment name")
+    value = rv_read_word(word.raw[len(name) + 1:], 0, False)
+    if value.has_ref() or not rv_value_ok(value.text()):
+        raise RvUnrecognized("assigned value is not a plain path")
+    values[name] = value.text()
+
+
+def rv_check_command(seg):
+    if seg.words:
+        name = seg.words[0].raw
+        if (RV_PREFIX_ASSIGN.match(name) or re.search(r"[\"'$]", name)
+                or name in RV_KEYWORDS):
+            raise RvUnrecognized("command word not recognized")
+
+
+def rv_safe_printf(words):
+    if len(words) < 2 or "$" in words[1].raw:
+        return False
+    text = words[1].text()
+    return not text.startswith("-") and RV_PRINTF_FORM.fullmatch(text) is not None
+
+
+def rv_marks(seg):
+    """True when the segment's command word is unsafe for later targets."""
+    if not seg.words:
+        return False
+    name = seg.words[0].raw
+    if name == "printf":
+        return not rv_safe_printf(seg.words)
+    return name not in RV_SAFE
+
+
+def rv_target_path(word, values, cwd):
+    parts = word.parts
+    if not parts or parts[0][0] != "ref":
+        raise RvUnrecognized("variable target does not start with a reference")
+    name = parts[0][1]
+    rest = parts[1:]
+    if name not in values or any(kind != "lit" for kind, _ in rest):
+        raise RvUnrecognized("variable target is not an assigned name")
+    suffix = "".join(text for _, text in rest)
+    if suffix and (not suffix.startswith("/") or not rv_value_ok(suffix)):
+        raise RvUnrecognized("variable target suffix is not a plain path")
+    path = values[name] + suffix
+    return path if os.path.isabs(path) else os.path.join(cwd, path)
+
+
+def rv_check(segs, cwd):
+    """Apply the segment grammar; return (word, path) for each variable target."""
+    values, targets = {}, []
+    seen_command = marked = False
+    for seg in segs:
+        body = rv_assign_body(seg)
+        if body is not None:
+            if seen_command or seg.redirects or seg.sep not in (";", "\n", "&&", None):
+                raise RvUnrecognized("assignment segment out of place")
+            for word in body:
+                rv_record(word, values)
+            continue
+        seen_command = True
+        rv_check_command(seg)
+        for word in seg.redirects:
+            if word is not None and "$" in word.raw:
+                if marked:
+                    raise RvUnrecognized("variable target after an unsafe command")
+                targets.append((word, rv_target_path(word, values, cwd)))
+        marked = marked or rv_marks(seg)
+    return targets
+
+
+def rv_bad_path(p):
+    return p in ("/proc", "/dev/fd") or p.startswith(("/proc/", "/dev/fd/", "/dev/std"))
+
+
+def rv_resolve(path):
+    """Return the absolute path with every symlink followed, or None on doubt."""
+    todo = [c for c in path.split("/") if c not in ("", ".")]
+    resolved, links = [], 0
+    while todo:
+        comp = todo.pop(0)
+        if comp == "..":
+            return None
+        cand = "/" + "/".join(resolved + [comp])
+        if rv_bad_path(cand):
+            return None
+        try:
+            mode = os.lstat(cand).st_mode
+        except (FileNotFoundError, NotADirectoryError):
+            mode = 0
+        if stat.S_ISLNK(mode):
+            links += 1
+            if links > 40:
+                return None
+            target = os.readlink(cand)
+            if target.startswith("/"):
+                resolved = []
+            todo = [c for c in target.split("/") if c not in ("", ".")] + todo
+        else:
+            resolved.append(comp)
+    final = "/" + "/".join(resolved)
+    return None if rv_bad_path(final) else final
+
+
+def rv_repo_or_doubt(final):
+    """True when the path or any ancestor is a repository marker."""
+    comps = [c for c in final.split("/") if c]
+    for k in range(len(comps) + 1):
+        d = "/" + "/".join(comps[:k])
+        if os.path.lexists(os.path.join(d, ".git")) or os.path.basename(d) == ".git":
+            return True
+        if (os.path.isfile(os.path.join(d, "HEAD"))
+                and os.path.isdir(os.path.join(d, "objects"))
+                and os.path.isdir(os.path.join(d, "refs"))):
+            return True
+    return False
+
+
+def rv_hard_linked(final):
+    try:
+        st = os.lstat(final)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return stat.S_ISREG(st.st_mode) and st.st_nlink > 1
+
+
+def rv_outside_every_repo(path):
+    try:
+        final = rv_resolve(path)
+        if final is None or rv_repo_or_doubt(final) or rv_hard_linked(final):
+            return False
+        return True
+    except Exception:  # noqa: BLE001 - any doubt means the path is not outside
+        return False
+
+
+def resolve_variable_targets(command, cwd):
+    """Replace each outside-repository variable redirect target with /dev/null."""
+    try:
+        targets = rv_check(rv_scan(command), cwd)
+        spans = [(w.start, w.end) for w, path in targets
+                 if rv_outside_every_repo(path)]
+    except Exception:  # noqa: BLE001 - unrecognized or defect: leave it alone
+        return command
+    for start, end in reversed(spans):
+        command = command[:start] + "/dev/null" + command[end:]
+    return command
+
+
 def main():
     command = os.environ.get("SWG_COMMAND", "")
     cwd = os.environ.get("SWG_CWD", "")
@@ -1465,6 +1874,7 @@ def main():
               "(unresolvable working directory); simplify the command or "
               "use the Write tool.")
         return
+    command = resolve_variable_targets(command, cwd)
     try:
         tokenize_and_scan(command, cwd, cwd)
     except DenyFound as exc:

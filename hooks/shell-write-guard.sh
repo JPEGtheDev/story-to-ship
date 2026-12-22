@@ -157,8 +157,12 @@ REDIRECT_OPS = [
 # Redirect operators whose target word is a write destination, checked on
 # every segment. '>>' and '&>>' are write destinations only on the main
 # thread, where an append counts as a write.
-WRITE_REDIRECT_OPS = {">", ">|", ">&", "<>", "&>"}
-MAIN_THREAD_APPEND_OPS = {">>", "&>>"}
+WRITE_REDIRECT_OPS = {">", ">|", ">&", "<>", "&>", "&>|"}
+MAIN_THREAD_APPEND_OPS = {">>", "&>>", "&>>|"}
+
+# A word of this form touching a redirect operator (no space between) is that
+# redirect's named descriptor ({fd}>file), not a command word.
+NAMED_FD_RE = re.compile(r'^\{[A-Za-z_][A-Za-z0-9_]*\}$')
 
 # Operators that consume their following word as the redirect target (the
 # word is removed from the command words). Heredocs (<<, <<-) and the
@@ -355,7 +359,9 @@ def match_redirect(s, i):
     # only at a word boundary: '>&2x' is a redirect to a file named 2x, not
     # a fused form.
     m = re.match(r'^[<>]&(\d+-?|-)', rest)
-    if m and (j + m.end() >= n or s[j + m.end()] in HEREDOC_DELIM_TERMINATORS):
+    after = j + m.end() if m else 0
+    if m and (after >= n or s[after] in HEREDOC_DELIM_TERMINATORS or
+              s[after:after + 2] == "\\\n"):
         return (digit_prefix + m.group(0), j + m.end(), digit_prefix)
 
     for op in REDIRECT_OPS:
@@ -446,6 +452,11 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
                 i += 1
                 continue
             nxt = text[i + 1]
+            if nxt == "\n":
+                # Unquoted backslash-newline is a line continuation: it adds
+                # nothing to any word.
+                i += 2
+                continue
             start_word().text += nxt
             i += 2
             continue
@@ -537,11 +548,18 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
                 finalize_segment()
                 i += 2
                 continue
-            # '&>' and '&>>' are redirect operators, not a background
-            # separator: they never split the segment.
+            # '&>', '&>>', '&>|' and '&>>|' are redirect operators, not a
+            # background separator: they never split the segment.
             if text[i:i + 2] == "&>":
                 flush_word()
-                op_text = "&>>" if text[i:i + 3] == "&>>" else "&>"
+                if text[i:i + 4] == "&>>|":
+                    op_text = "&>>|"
+                elif text[i:i + 3] == "&>|":
+                    op_text = "&>|"
+                elif text[i:i + 3] == "&>>":
+                    op_text = "&>>"
+                else:
+                    op_text = "&>"
                 seg.tokens.append(("op", op_text))
                 want_target = op_text
                 i += len(op_text)
@@ -621,6 +639,9 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
             m = match_redirect(text, i)
             if m is not None:
                 op_text, end, digit_prefix = m
+                if (cur is not None and want_target is None and cur.literal and
+                        NAMED_FD_RE.match(cur.text) and text[:i].endswith(cur.text)):
+                    cur = None  # {fd} touching the operator: the redirect's descriptor
                 flush_word()
                 op_base = op_text.lstrip("0123456789")
                 if op_base in ("<(", ">("):
@@ -1133,8 +1154,8 @@ def check_redirects(raw, segment, base, top_cwd, single_segment):
         if not is_write_redirect:
             continue
         target = raw[i + 1][1]
-        if base_op == ">&" and (target.text.isdigit() or target.text == "-"):
-            continue  # fd operand, not a file
+        if base_op == ">&" and re.fullmatch(r'\d+-?|-', target.text):
+            continue  # fd operand (N, N-, or -), not a file
         if not is_gitignore_worktrees_append(raw, i, base, top_cwd, single_segment):
             check_candidate(target, "redirect", base, top_cwd)
 

@@ -39,7 +39,9 @@ MODE_LINE_RE = re.compile(
 FENCE_START_RE = re.compile(r"(`{3,}|~{3,})")
 HEADING_RE = re.compile(r"[ \t]{0,3}#{1,6}(?:[ \t]|\Z)")
 BULLET_RE = re.compile(r"[ \t]*[-+*](?=[ \t]|\Z)")
-ITEM_RE = re.compile(r"([ \t]*)([0-9]{1,9})([.)])(?:[ \t]+|\Z)")
+ITEM_RE = re.compile(
+    r"([ \t]*)([0-9]{1,%d})([.)])(?:[ \t]+|\Z)" % MAX_ITEM_DIGITS
+)
 
 SKIPPED_KINDS = frozenset(["fence", "fenced", "code", "quote"])
 FENCE_KINDS = frozenset(["fence", "fenced"])
@@ -62,7 +64,9 @@ PARAGRAPH_RE = re.compile(
     r"(.*?)\. Next step: (.*)\Z"
 )
 BLANK_LINE_RE = re.compile(r"\n[ \t]*\n")
-ITEM_START_RE = re.compile(r"\n[ \t]*(?:[-*+]|[0-9]{1,9}[.)])(?=[ \t\n]|\Z)")
+ITEM_START_RE = re.compile(
+    r"\n[ \t]*(?:[-*+]|[0-9]{1,%d}[.)])(?=[ \t\n]|\Z)" % MAX_ITEM_DIGITS
+)
 PLACEHOLDER_RE = re.compile(r"\[[^\]]*\]")
 TRAILING_PUNCTUATION = ".,;:!?"
 EMPHASIS_RUN_RE = re.compile(r"[*_]+")
@@ -115,7 +119,10 @@ def _fence_open(line, indent, in_list):
     return run[0], len(run)
 
 
-def _fence_closes(line, fence):
+def _fence_closes(line, fence, in_list):
+    """A closing fence follows the same indent limit as an opening one."""
+    if _indent_width(line) >= INDENT_CODE_MIN and not in_list:
+        return False
     stripped = line.strip()
     return (
         bool(stripped)
@@ -162,7 +169,7 @@ def classify_lines(lines):
         opened = None if fence is not None else _fence_open(line, indent, in_list)
         if fence is not None:
             kind = "fenced"
-            if _fence_closes(line, fence):
+            if _fence_closes(line, fence, in_list):
                 fence = None
                 kind = "fence"
         elif opened is not None:

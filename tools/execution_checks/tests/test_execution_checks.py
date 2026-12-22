@@ -401,7 +401,7 @@ class InputValidityTest(ToolTestCase):
 
 
 class CommitmentLineTest(unittest.TestCase):
-    """The COMMITMENT NOT MET trigger and the five-part paragraph it must read."""
+    """The COMMITMENT NOT MET trigger and the three-part paragraph it must read."""
 
     GOOD_SENTENCE = (
         "COMMITMENT NOT MET: I committed to ship the parser. I could not complete it "
@@ -1024,6 +1024,24 @@ class SkippedSpanTest(unittest.TestCase):
         # Assert
         assert_clean(self, outcome)
 
+    def test_Skipped_IndentedFenceInsideSample_DoesNotCloseOuter_Finding(self):
+        # Arrange
+        text = "```md\n    ```\n```\n\nTechnically wrong.\n"
+        expected_line = 5
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_Skipped_FenceInsideListItemAtDepth_ClosesAtDepth_Finding(self):
+        # Arrange
+        text = "1. a\n    ```\n    Technically\n    ```\n2. b\nTechnically after\n"
+        expected_line = 6
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
 
 class ListNumberingTest(unittest.TestCase):
     """Items are numbered from the first, each number one more than the last."""
@@ -1298,7 +1316,7 @@ class BoundaryCasesTest(unittest.TestCase):
         # Assert
         assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
 
-    def test_Skipped_DoubleBacktickSpan_OpensNoFence_Finding(self):
+    def test_Skipped_TripleBacktickSpan_OpensNoFence_Finding(self):
         # Arrange
         text = "```x``` is code.\nTechnically wrong\n"
         expected_line = 2
@@ -1431,6 +1449,23 @@ class BoundaryCasesTest(unittest.TestCase):
         outcome = run_stdin(text)
         # Assert
         assert_clean(self, outcome)
+
+    def test_Input_TenDigitItems_AreNotItems_ExitsZero(self):
+        # Arrange
+        text = "1234567890. a\n1234567892. b\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Input_NineDigitItems_AreItems_Finding(self):
+        # Arrange
+        text = "123456789. a\n123456791. b\n"
+        expected_line = 2
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_LIST)
 
     def test_Input_ClosedStandardInput_ExitsTwo(self):
         # Arrange

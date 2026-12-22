@@ -1,1 +1,1 @@
-{"session_id": "sess-rd-41", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "cp target.txt __OUTSIDE__/b 2>/dev/null"}}
+{"session_id": "sess-rd-41", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "cp target.txt '__OUTSIDE__/b' 2>/dev/null"}}

@@ -359,9 +359,7 @@ def match_redirect(s, i):
     # only at a word boundary: '>&2x' is a redirect to a file named 2x, not
     # a fused form.
     m = re.match(r'^[<>]&(\d+-?|-)', rest)
-    after = j + m.end() if m else 0
-    if m and (after >= n or s[after] in HEREDOC_DELIM_TERMINATORS or
-              s[after:after + 2] == "\\\n"):
+    if m and (j + m.end() >= n or s[j + m.end()] in HEREDOC_DELIM_TERMINATORS):
         return (digit_prefix + m.group(0), j + m.end(), digit_prefix)
 
     for op in REDIRECT_OPS:
@@ -396,6 +394,42 @@ class Segment(object):
         self.heredoc_bodies = []
 
 
+def join_continuations(text):
+    """Remove every backslash-newline pair that bash would treat as a line
+    continuation: those outside single quotes (inside double quotes too).
+    Inside single quotes a backslash is literal. Any other backslash pair is
+    copied unchanged so its second character is never read as a quote."""
+    out = []
+    n = len(text)
+    i = 0
+    in_squote = False
+    in_dquote = False
+    while i < n:
+        c = text[i]
+        if in_squote:
+            if c == "'":
+                in_squote = False
+            out.append(c)
+            i += 1
+            continue
+        if c == "\\":
+            if i + 1 < n:
+                if text[i + 1] != "\n":
+                    out.append(text[i:i + 2])
+                i += 2
+                continue
+            out.append(c)
+            i += 1
+            continue
+        if c == "'" and not in_dquote:
+            in_squote = True
+        elif c == '"':
+            in_dquote = not in_dquote
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def tokenize_and_scan(text, base, top_cwd, nested=False):
     """Recursive-descent scan of one chunk of shell text.
 
@@ -405,6 +439,7 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
     every recursive scan (subshell, command substitution, bash -c or eval
     body); the single-segment allowance applies only at depth 0.
     """
+    text = join_continuations(text)
     n = len(text)
     i = 0
     segments = []
@@ -641,7 +676,12 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
                 op_text, end, digit_prefix = m
                 if (cur is not None and want_target is None and cur.literal and
                         NAMED_FD_RE.match(cur.text) and text[:i].endswith(cur.text)):
-                    cur = None  # {fd} touching the operator: the redirect's descriptor
+                    # {fd} touching the operator is the redirect's descriptor only
+                    # when the raw text before '{' starts a word; an escaped or
+                    # partly quoted {fd} stays a word (bash copies to that file).
+                    fd_start = i - len(cur.text)
+                    if fd_start == 0 or text[fd_start - 1] in " \t\n;&|(":
+                        cur = None  # {fd} touching the operator: the redirect's descriptor
                 flush_word()
                 op_base = op_text.lstrip("0123456789")
                 if op_base in ("<(", ">("):

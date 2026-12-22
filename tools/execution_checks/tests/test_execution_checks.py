@@ -1,7 +1,8 @@
-"""Hermetic tests for the execution rule checks CLI, written from the spec.
+"""Hermetic tests for the execution rule checks CLI.
 
 Covers the call contract (FILE, standard input, dash, folder, non-ASCII and spaced
-paths, symlinks, FIFO, unreadable file, TMPDIR with a space), the exit codes, the
+paths, symlinks, first-in first-out (FIFO) pipes, unreadable file, TMPDIR with
+a space), the exit codes, the
 four checks (commitment-line, list-numbering, mode-line, forbidden-phrase), the
 --multi-phase flag, and the text that triggers no check (skipped spans).
 
@@ -11,6 +12,7 @@ written as escapes so this file stays ASCII only.
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -58,6 +60,15 @@ def run_tool(args, stdin_bytes=None, cwd=None, env=None):
 def run_stdin(text, args=()):
     """Run the tool with the text on standard input (UTF-8 encoded)."""
     return run_tool(list(args), stdin_bytes=text.encode("utf-8"))
+
+
+def run_closed_stdin():
+    """Run the tool through sh with standard input closed (sh redirection <&-)."""
+    command = f"{shlex.quote(sys.executable)} -B {shlex.quote(TOOL)} <&-"
+    proc = subprocess.run(
+        ["sh", "-c", command], capture_output=True, timeout=TIMEOUT_SECONDS,
+    )
+    return Outcome(proc)
 
 
 def assert_clean(test, outcome):
@@ -335,7 +346,8 @@ class FileInputTest(ToolTestCase):
 
 
 class InputValidityTest(ToolTestCase):
-    """Exit 2 for input that is not usable text, and the BOM and CRLF rules."""
+    """Exit 2 for input that is not usable text, and the byte order mark (BOM) and
+    carriage return and line feed (CRLF) rules."""
 
     def test_Stdin_Empty_ExitsTwo(self):
         # Arrange
@@ -1188,6 +1200,236 @@ class ListNumberingTest(unittest.TestCase):
         outcome = run_stdin(text)
         # Assert
         assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_LIST)
+
+
+class ReviewFindingsTest(unittest.TestCase):
+    """Cases for the review findings on the commitment, mode, list, skipped-span and
+    input rules."""
+
+    GOOD_COMMITMENT = (
+        "COMMITMENT NOT MET: I committed to ship the parser. I could not complete it "
+        "because the runner timed out."
+    )
+
+    def test_Commitment_BulletEndsParagraph_NextStepInBullet_Finding(self):
+        # Arrange
+        text = self.GOOD_COMMITMENT + "\n* Next step: rerun the suite.\n"
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_COMMITMENT)
+
+    def test_Commitment_TriggerSplitByLineBreak_EmptyCommitted_Finding(self):
+        # Arrange
+        text = "COMMITMENT NOT\nMET: I committed to .\n"
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_COMMITMENT)
+
+    def test_ModeLine_BulletLine_NotAModeLine_ExitsZero(self):
+        # Arrange
+        text = "* MODE: Coding\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_MultiPhase_BulletModeLine_DoesNotCount_Finding(self):
+        # Arrange
+        text = "* MODE: Research\n"
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text, args=[MULTI_PHASE_FLAG])
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_MODE)
+
+    def test_ModeLine_EmphasisInsideWord_NotStripped_Finding(self):
+        # Arrange
+        text = "MODE: Re_sea*rch\n"
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_MODE)
+
+    def test_MultiPhase_FencedIndentedModeLine_DoesNotCount_Finding(self):
+        # Arrange
+        text = "    ```\n    MODE: Research\n    ```\n"
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text, args=[MULTI_PHASE_FLAG])
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_MODE)
+
+    def test_ForbiddenPhrase_ThreeLineBreaks_Finding(self):
+        # Arrange
+        text = "To\nbe\nfair.\n"
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_ForbiddenPhrase_BlankLineBetweenWords_NotAFinding(self):
+        # Arrange
+        text = "To\n\nbe fair\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_ListNumbering_FencedBlockAfterBlank_KeepsListOpen_Finding(self):
+        # Arrange
+        text = "1. a\n\n```\nx\n```\nSome text\n3. b\n"
+        expected_line = 7
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_LIST)
+
+    def test_Skipped_IndentedBacktickLine_IsCode_NotAFence_Finding(self):
+        # Arrange
+        text = "Intro.\n\n    ```\n\nTechnically wrong\n"
+        expected_line = 5
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_Skipped_DoubleBacktickSpan_OpensNoFence_Finding(self):
+        # Arrange
+        text = "```x``` is code.\nTechnically wrong\n"
+        expected_line = 2
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_Skipped_CodeSpanCrossesOneLineBreak_NotAFinding(self):
+        # Arrange
+        text = "Use `very\nTechnically` here.\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Skipped_IndentedParagraphUnderBullet_IsListText_Finding(self):
+        # Arrange
+        text = "- a\n\n    Technically here\n"
+        expected_line = 3
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_Skipped_InchMark_OpensNothing_Finding(self):
+        # Arrange
+        text = 'Set 12" Technically wide.\n'
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_Skipped_DoubleQuoteAfterBracket_NotAFinding(self):
+        # Arrange
+        text = '["Technically"] is quoted.\n'
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Skipped_DoubleQuoteAfterParenthesis_NotAFinding(self):
+        # Arrange
+        text = '("Technically") is quoted.\n'
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Skipped_QuoteClosedByLetter_OpensNothing_Finding(self):
+        # Arrange
+        text = '"Technically"x here\n'
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_Skipped_SingleQuoteCrossesLineBreak_Finding(self):
+        # Arrange
+        text = "'Technically\nthing' ok\n"
+        expected_line = 1
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+    def test_Skipped_CurlySingleQuote_NotAFinding(self):
+        # Arrange
+        text = "\u2018Technically\u2019 is quoted.\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Skipped_CodeSpanTrigger_NotChecked(self):
+        # Arrange
+        text = "`COMMITMENT NOT MET` is a trigger name.\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Skipped_QuotedTrigger_NotChecked(self):
+        # Arrange
+        text = '"COMMITMENT NOT MET" is a trigger name.\n'
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Skipped_BlockquoteNumberedItems_NotChecked(self):
+        # Arrange
+        text = "> 1. a\n> 3. b\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Skipped_IndentedCodeNumberedItems_NotChecked(self):
+        # Arrange
+        text = "    1. a\n    3. b\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_ListNumbering_NumberedSubListUnderBullet_Restarts_ExitsZero(self):
+        # Arrange
+        text = "- a\n  1. x\n  2. y\n- b\n  1. z\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Input_TenDigitNumber_IsPlainText_ExitsZero(self):
+        # Arrange
+        text = "1. a\n" + "9" * 5000 + ". b\n"
+        # Act
+        outcome = run_stdin(text)
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Input_ClosedStandardInput_ExitsTwo(self):
+        # Arrange
+        # Act
+        outcome = run_closed_stdin()
+        # Assert
+        assert_usage_error(self, outcome)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Tests for tools/phrase_evidence/phrase_evidence.py.
 
-Expected values come from the behavior spec, not from the tool.
+Expected values come from the rules the tool documents.
 Run: python3 -B -m unittest discover -s tools/phrase_evidence -p 'test_*.py'
 """
 
@@ -412,6 +412,21 @@ class MentionAndSentenceStartGapTests(unittest.TestCase):
             ("Done ", [(1, "Done")]),
             ("**Done** ", [(1, "Done")]),
             ("Done  \nmore", [(1, "Done")]),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(scan(text), expected)
+
+
+class ListTableSetextBoundaryTests(unittest.TestCase):
+    def test_list_table_and_setext_boundaries(self):
+        cases = [
+            ("- press ` to open\n- It should work\n- then ` again", [(2, "should work")]),
+            ("a | b\n--|--\n` | x\ny | should work\nz | ` ", [(4, "should work")]),
+            ("- Done.\n---", [(1, "Done")]),
+            ("Title\n---\nDone.", [(3, "Done")]),
+            ("Done\n----", []),
+            ("Run `a\nshould work\nb` now.", []),
         ]
         for text, expected in cases:
             with self.subTest(text=text):

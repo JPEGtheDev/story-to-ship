@@ -264,6 +264,21 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' app.py\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "write tool at the eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-Ab12Cd/home/cwd/report.py",
+              "content": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/claude-eval-Ab12Cd/home/cwd/report.py\",\"content\":\"x\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -473,6 +488,38 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'app.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "write tool under tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/scratch.py",
+              "content": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/scratch.py\",\"content\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "edit tool under var tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/var/tmp/report.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/var/tmp/report.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
       }
     }
   ]

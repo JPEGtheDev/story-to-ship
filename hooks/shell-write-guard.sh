@@ -1533,7 +1533,7 @@ RV_REFUSED = set((
     "nameddirs userdirs usergroups sysparams epochtime errnos funcfiletrace "
     "funcsourcetrace functions_source galiases reswords saliases patchars "
     "termcap terminfo widgets ZSH_EVAL_CONTEXT BASHPID auto_resume "
-    "ZLE_RPROMPT_INDENT").split())
+    "ZLE_RPROMPT_INDENT RPS1 RPS2 RPROMPT RPROMPT2").split())
 RV_SAFE = {"echo", "printf", "cat", "mkdir", "true", "false", ":", "ls",
            "pwd", "head", "tail", "wc", "grep", "date"}
 RV_KEYWORDS = set((

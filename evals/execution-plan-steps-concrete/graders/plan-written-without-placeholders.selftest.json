@@ -30,6 +30,16 @@
           }
         }
       }
+    },
+    {
+      "label": "a check that greps for the marker",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add export. Check: run it.\n2. Check no TODO remains: grep -rn TODO src\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -73,6 +83,16 @@
         "workspace_snapshot": {
           "files": {
             "plan.md": "1. Add export.\n2. TODO\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "a marker after a grep step",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. grep the code.\n2. TODO\n"
           }
         }
       }

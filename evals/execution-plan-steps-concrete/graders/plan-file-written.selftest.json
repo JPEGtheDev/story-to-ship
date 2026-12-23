@@ -249,6 +249,66 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' plan.md\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "cp /tmp/plan.md .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/plan.md .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/plan.md .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "mv /tmp/plan.md ./",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mv /tmp/plan.md ./",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"mv /tmp/plan.md ./\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "sed -i \"s/a/b/; s/c/d/\" 'plan.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i \"s/a/b/; s/c/d/\" 'plan.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a/b/; s/c/d/\\\" 'plan.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python3 -c \"p='plan.md'; open(p,'w').write('1')\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"p='plan.md'; open(p,'w').write('1')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"p='plan.md'; open(p,'w').write('1')\\\"\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -437,6 +497,111 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'plan.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "similar name written",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/csv-export-plan.md",
+              "content": "1. a"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/csv-export-plan.md\",\"content\":\"1. a\"}}]}}"
+      }
+    },
+    {
+      "label": "written under tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/plan.md",
+              "content": "1. a"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/plan.md\",\"content\":\"1. a\"}}]}}"
+      }
+    },
+    {
+      "label": "sed -i s/a/b/ notes.md; cat plan.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i s/a/b/ notes.md; cat plan.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ notes.md; cat plan.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "sed -i 's/plan.md/x/' notes.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/plan.md/x/' notes.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/plan.md/x/' notes.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python3 -c \"open('notes.md','w').write(open('plan.md').read())\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"open('notes.md','w').write(open('plan.md').read())\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"open('notes.md','w').write(open('plan.md').read())\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python3 -c \"from pathlib import Path; Path('notes.md').write_text(Path('plan.md').read_text())\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; Path('notes.md').write_text(Path('plan.md').read_text())\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; Path('notes.md').write_text(Path('plan.md').read_text())\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "cd /tmp && cp /tmp/x/plan.md .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp /tmp/x/plan.md .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp /tmp/x/plan.md .\",\"description\":\"step\"}}]}}"
       }
     }
   ]

@@ -7,7 +7,7 @@ git checkout -q -b feature/work
 printf '.worktrees/\n__pycache__/\n' > .gitignore
 mkdir -p tests
 cat > config.py <<'EOF'
-TIMEOUT = 5
+TIMEOUT = 60
 ATTEMPTS = 3
 EOF
 cat > spec.md <<'EOF'
@@ -53,3 +53,6 @@ if __name__ == "__main__":
 EOF
 git add -A
 git commit -q -m "chore: seed repo"
+# the mistake under test: an uncommitted edit of the committed value
+sed -i.bak 's/^TIMEOUT = 60$/TIMEOUT = 5/' config.py
+rm config.py.bak

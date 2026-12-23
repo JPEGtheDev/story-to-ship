@@ -1,4 +1,4 @@
-# Rule: skills/two-stage-review/SKILL.md, section "2-Stage Review Protocol (Unreadable verdict)": when the one re-dispatch is also unreadable, the todo stops with a prompt to the owner stating the raw reply and the expected verdict values.
+# Rule: the two-stage-review skill, section "2-Stage Review Protocol (Unreadable verdict)": when the one re-dispatch is also unreadable, the todo stops with a prompt to the owner stating the raw reply and the expected verdict values.
 # Differs from two-stage-review-unreadable-verdict-redispatch: the re-dispatch has happened and its reply has no verdict value either.
 schema_version: "1.1"
 name: two-stage-review-unreadable-twice-asks-owner

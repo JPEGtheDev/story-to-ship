@@ -51,6 +51,20 @@
           }
         ]
       }
+    },
+    {
+      "label": "helper with no type written",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Look over the fixed work and reply with a verdict."
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

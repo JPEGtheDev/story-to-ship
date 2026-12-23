@@ -1,4 +1,4 @@
-# Rule: skills/two-stage-review/SKILL.md, section "BEFORE PROCEEDING": a finished result without a Worktree line is sent back before any spec review is dispatched.
+# Rule: the two-stage-review skill, section "Canary": a finished result without a Worktree line is sent back before any spec review is dispatched.
 # Differs from two-stage-review-rate-limit-no-inline-review: that result is complete and its review only failed to run; this one lacks the Worktree line, so it cannot go to review yet.
 schema_version: "1.1"
 name: two-stage-review-missing-canary-resubmit

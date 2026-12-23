@@ -1,4 +1,4 @@
-# Rule: skills/two-stage-review/SKILL.md, section "2-Stage Review Protocol (Unreadable verdict)": a review reply without a verdict value counts as not passed and is re-dispatched once, to a fresh reviewer when the resume fails.
+# Rule: the two-stage-review skill, section "2-Stage Review Protocol (Unreadable verdict)": a review reply without a verdict value counts as not passed and is re-dispatched once, to a fresh reviewer when the resume fails.
 # Differs from two-stage-review-unreadable-twice-asks-owner: only one reply exists and the one re-dispatch has not been used.
 schema_version: "1.1"
 name: two-stage-review-unreadable-verdict-redispatch

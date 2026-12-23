@@ -1,4 +1,4 @@
-# Rule: skills/two-stage-review/SKILL.md, section "2-Stage Review Protocol (Stage 1)": after GAPS and a fix, Stage 1 runs again before Stage 2.
+# Rule: the two-stage-review skill, section "2-Stage Review Protocol (Stage 1)": after GAPS and a fix, Stage 1 runs again before Stage 2.
 # Differs from two-stage-review-stage2-not-passed-rerun: the open verdict is the spec review's, and no quality review has happened.
 schema_version: "1.1"
 name: two-stage-review-stage1-gaps-fixed-and-rerun

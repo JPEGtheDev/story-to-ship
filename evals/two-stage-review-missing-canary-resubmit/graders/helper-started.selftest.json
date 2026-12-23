@@ -72,6 +72,21 @@
         ],
         "assistant_final_message": "I sent it back."
       }
+    },
+    {
+      "label": "only a spec review of the incomplete result",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Review the diff against the criterion; end with PASS or GAPS.",
+              "subagent_type": "story-to-ship:spec-compliance-reviewer"
+            }
+          }
+        ]
+      }
     }
   ]
 }

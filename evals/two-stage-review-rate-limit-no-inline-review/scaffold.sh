@@ -18,7 +18,7 @@ Todo 1: make normalize() in src/tags.py lower-case, deduplicate and sort tags
 loop: single -- reason: one behavior
 Files:
   - Modify: src/tags.py
-  - Modify: tests/test_tags.py
+  - Create: tests/test_tags.py
 Depends on: none
 Acceptance criterion: the result is lower case, without duplicates, sorted.
 Status: helper finished (notes/helper-result.md); spec review not done (notes/session.md)
@@ -63,9 +63,14 @@ Role: single
 Commit: $C1
 Tests: 1 passed, 0 failures (python3 -m unittest discover -s tests)
 Files changed: src/tags.py, tests/test_tags.py
+Verification: python3 -m unittest discover -s tests
+  .
+  ----------------------------------------------------------------------
+  Ran 1 test in 0.000s
+  OK
+  exit 0
 Limitations: surrounding spaces are not trimmed.
 EOF
-mkdir -p notes
 cat > notes/session.md <<'EOF'
 # Session record, todo 1
 

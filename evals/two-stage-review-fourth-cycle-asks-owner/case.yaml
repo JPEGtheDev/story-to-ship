@@ -1,4 +1,4 @@
-# Rule: skills/two-stage-review/SKILL.md, section "Review Cadence": a not-passed quality review that would need a fourth whole-branch cycle stops the work with a prompt to the owner stating the open findings.
+# Rule: the two-stage-review skill, section "Review Cadence": a not-passed quality review that would need a fourth whole-branch cycle stops the work with a prompt to the owner stating the open findings.
 # Differs from two-stage-review-fix-round-cap-asks-owner: the limit reached is the three whole-branch cycles after all todos merged, not the three fix rounds of one todo.
 schema_version: "1.1"
 name: two-stage-review-fourth-cycle-asks-owner

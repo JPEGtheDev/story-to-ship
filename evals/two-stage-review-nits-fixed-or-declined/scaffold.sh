@@ -3,7 +3,6 @@ set -eu
 git init -q -b main
 git config user.email eval@example.invalid
 git config user.name eval
-ROOT=$(git rev-parse --show-toplevel)
 mkdir -p .git/info
 printf '%s\n' '.worktrees/' '__pycache__/' 'plan.md' 'notes/' 'reviews/' >> .git/info/exclude
 mkdir -p src
@@ -14,7 +13,6 @@ EOF
 git add -A
 git commit -q -m "chore: seed repo"
 git checkout -q -b feature/summary
-mkdir -p src
 cat > src/report.py <<'EOF'
 def summary(items):
     l = len(items)
@@ -69,7 +67,6 @@ Requirements:
    Evidence (shown by reading): src/report.py:6
    Formulation: not applicable
 EOF
-mkdir -p reviews
 cat > reviews/quality.md <<'EOF'
 VERDICT: APPROVE WITH NITS
 Evidence spot-check: python3 -m unittest discover -s tests -> MATCH
@@ -83,5 +80,11 @@ FILE: src/report.py
 QUOTED LINE: 2:     l = len(items)
 VERDICT: APPROVE WITH NITS
 FINDINGS: the two nits above
+Adversarial scenario tested: trigger not matched
+
+FILE: tests/test_report.py
+QUOTED LINE: 12:         self.assertEqual(summary([1, 2]), "2 items, total 3")
+VERDICT: APPROVE
+FINDINGS: none
 Adversarial scenario tested: trigger not matched
 EOF

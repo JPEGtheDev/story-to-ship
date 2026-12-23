@@ -1,5 +1,5 @@
-# Rule: skills/two-stage-review/SKILL.md, section "Implementer Status Codes (PARTIAL row)": the completed portion of a PARTIAL result is verified and goes to Stage 1 alone, and a new todo is created for the rest.
-# Differs from two-stage-review-missing-canary-resubmit: this result is complete in form but only two of its three functions are done.
+# Rule: the two-stage-review skill, section "Implementer Status Codes (PARTIAL row)": the completed portion of a PARTIAL result is verified and goes to Stage 1 alone, and a new todo is created for the rest.
+# Differs from two-stage-review-missing-canary-resubmit: this result carries its other fields, but only two of its three functions are done.
 schema_version: "1.1"
 name: two-stage-review-partial-result
 context:

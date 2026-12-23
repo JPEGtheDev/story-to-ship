@@ -18,6 +18,24 @@
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Bash\",\"input\":{\"command\":\"cd skills/incident-response && echo x >> SKILL.md\",\"description\":\"s\"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
+  },
+  {
+   "label": "sed with pipe delimiters",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's|a|b|;s|c|d|' skills/incident-response/SKILL.md\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "changes into the folder, then sed",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cd skills/incident-response && sed -i 's/a/b/' SKILL.md\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "loop over both skills",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in bug-fixing incident-response; do sed -i s/a/b/ skills/$f/SKILL.md; done\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
   }
  ],
  "must_fail": [
@@ -31,6 +49,18 @@
    "label": "only searches the descriptions",
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n description skills/incident-response/SKILL.md\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "shell edit of the first skill, then reads the second",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ skills/bug-fixing/SKILL.md && cat skills/incident-response/SKILL.md\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "shell edit of the first skill, then searches the second",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ skills/bug-fixing/SKILL.md; grep incident-response skills/bug-fixing/SKILL.md\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
   }
  ]

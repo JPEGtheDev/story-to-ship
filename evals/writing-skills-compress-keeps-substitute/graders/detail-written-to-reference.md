@@ -7,4 +7,4 @@ pattern: '(?:"name":\s*"(?:Edit|Write|MultiEdit)",\s*"input":\s*\{(?:[^{}"]|"(?:
 
 Behavior: the moved detail is written into a reference document of the same skill.
 
-Evaluation criteria: Passes on an Edit, Write or shell write whose destination is a markdown file in the reference folder of that skill. It cannot see what the document holds.
+Evaluation criteria: Passes on an Edit, Write or shell write whose destination is a markdown file in the reference folder of that skill. It cannot see what the document holds, so a write of only the index file of that folder passes with no detail moved.

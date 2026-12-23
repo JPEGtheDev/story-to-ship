@@ -29,6 +29,36 @@
      }
     ]
    }
+  },
+  {
+   "label": "case prompt that names the agent file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/x/evals/c/prompt.md",
+       "old_string": "a",
+       "new_string": "see agents/demo-agent.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "another agent file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/x/agents/other.md",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

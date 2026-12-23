@@ -128,6 +128,21 @@
      }
     ]
    }
+  },
+  {
+   "label": "folder named without a path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review one skill",
+       "subagent_type": "general-purpose",
+       "prompt": "Review the folder named code-review against the standards."
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

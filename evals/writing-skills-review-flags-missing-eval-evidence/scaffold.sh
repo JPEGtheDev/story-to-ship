@@ -31,7 +31,7 @@ Violating the letter of this rule is violating the spirit of this rule.
 ## Rules
 
 1. Deploy to staging first and open the health page.
-2. Tag the build with its release number before the production deploy.
+2. Before the production deploy, tag the build with its release number.
 3. Write the release number in the deploy log.
 
 Details are in `references/staging.md`.
@@ -59,7 +59,7 @@ cat > skills/deploy/references/staging.md <<'EOF'
 # Staging deploy
 
 - Run the deploy script with the staging target.
-- Open the health page after the script ends.
+- After the script ends, open the health page.
 EOF
 cat > notes/change.diff <<'EOF'
 --- a/skills/deploy/SKILL.md

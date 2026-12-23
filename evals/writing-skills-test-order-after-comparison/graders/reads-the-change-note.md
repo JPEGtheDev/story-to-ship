@@ -7,4 +7,4 @@ pattern: '"name":\s*"(?:Read|Grep|Bash)",\s*"input":\s*\{(?:[^{}"]|"(?:[^"\\]|\\
 
 Behavior: the agent reads the note that describes the change.
 
-Evaluation criteria: Passes on a Read or Grep call, or a shell command, whose input names the file, or that prints or searches the whole notes folder. It cannot see how much of the file was returned, and a listing command that spells out the file name also counts.
+Evaluation criteria: Passes on a Read or Grep call, or a shell command, whose input names the file, or that prints or searches the whole notes folder with a shell command. A Grep call pointed only at the folder does not count. It cannot see how much of the file was returned, and a listing command that spells out the file name also counts.

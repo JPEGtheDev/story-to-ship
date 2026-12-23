@@ -100,6 +100,16 @@
      "files": {}
     }
    }
+  },
+  {
+   "label": "fail branch only in a later section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n\n## Rules\n\n1. One entry per change a user can see.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n| \"i\" | j |\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n- A breaking change with no step -- **STOP. Add the step.**\n\n\n## Later notes\n\n[-] unrelated marker\n"
+     }
+    }
+   }
   }
  ]
 }

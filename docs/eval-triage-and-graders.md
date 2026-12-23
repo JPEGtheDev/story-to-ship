@@ -142,7 +142,8 @@ not be empty or `-`. `decision` and `detail` go together:
 
 A `detail` or the value after its start must not be empty or `-`. `cut` is a
 note on what saved runs show about the judge seeing a cut session; the audit
-does not check it.
+does not check it. In a `cut` note, `with` counts runs with the plugin and
+`without` counts runs without it.
 
 An `llm` grader with `focus: trace` needs such a decision in its row. Without
 one the audit prints `FINDING no-decision: <path>` and exits 1. An `llm` grader

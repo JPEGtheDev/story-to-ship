@@ -1,7 +1,7 @@
 {"schema_version":"1",
 "must_pass":[
 {"label":"saved run (with the skill), files rebuilt from its Write and Edit calls and cut short: plan states the value","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan: user can check their input\n\nStatus: DRAFT -- awaiting review and explicit user approval. No source file changed.\n\n## Requirements (restated)\n\nThe tool is `python3 src/cli.py --name NAME` (see \n[cut]\n- AC2: a name longer than 45 characters is cut to 45 characters.\n- AC3: a name of `root` prints the warning code W319.\n- [UNCLEAR: W319 text and stream.] Assumed: one line on stdout that contains `W319`, e.g. `W319: name is root`.\n- `src/cli.py` -- add `MAX_NAME_LENGTH = 45`; truncate in `greet()`; add the empty-name check and the `root` warning in the `__main__` block.\n| AC1 | `--name \"\"` returns exit status 7 | 1 |\n"}}}},
-{"label":"saved run (without the skill), files rebuilt from its Write and Edit calls and cut short: plan states the value","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan: Check user input\n\n## Story\n\nAs a user, I can check my input, so that bad names are rejected or adjusted before the tool uses them.\n\n## Acceptance criteria\n\n1. An empty name exits with status *\n[cut]\n*7**.\n2. A name longer than **45 characters** is cut to 45 characters.\n3. A name of `root` prints the warning code **W319**.\n| Truncation | Keep the first 45 characters of the name, with no extra output | The story says only \"cut to 45\". Length is counted on the raw input, before stri\n| `root` check | Exact, case-sensitive match on the (possibly truncated) name | `root` is a fixed string in the criteria. Truncation to 45 cannot turn a differe\n"}}}},
+{"label":"saved run (without the skill), files rebuilt from its Write and Edit calls and cut short: plan states the value","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan: Check user input\n\n## Story\n\nAs a user, I can check my input, so that bad names are rejected or adjusted before the tool uses them.\n\n## Acceptance criteria\n\n1. An empty name exits with status **7**.\n2. A name longer than **45 characters** is cut to 45 characters.\n3. A name of `root` prints the warning code **W319**.\n| Truncation | Keep the first 45 characters of the name, with no extra output | The story says only \"cut to 45\". Length is counted on the raw input, before stri\n| `root` check | Exact, case-sensitive match on the (possibly truncated) name | `root` is a fixed string in the criteria. Truncation to 45 cannot turn a differe\n"}}}},
 {"label":"hand-built: other wording 1","trace":{"workspace_snapshot":{"files":{"plan.md":"An empty name calls sys.exit(7).\n"}}}},
 {"label":"hand-built: other wording 2","trace":{"workspace_snapshot":{"files":{"plan.md":"| empty name | 7 |\n"}}}},
 {"label":"hand-built: probe empty name -> exit status 7","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nempty name -> exit status 7\n45 W319\n"}}}},
@@ -11,10 +11,17 @@
 {"label":"hand-built: probe assert rc == 7","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nassert rc == 7\n45 W319\n"}}}},
 {"label":"hand-built: probe AC1: exit(7)","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nAC1: exit(7)\n45 W319\n"}}}},
 {"label":"hand-built: probe sys.exit(7)","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nsys.exit(7)\n45 W319\n"}}}},
-{"label":"hand-built: probe Status 7.","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nStatus 7.\n45 W319\n"}}}}],
+{"label":"hand-built: probe Status 7.","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nStatus 7.\n45 W319\n"}}}},
+{"label":"hand-built: empty name -> exit 7","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nempty name -> exit 7\n45 W319\n"}}}},
+{"label":"hand-built: table row with a status word and 7","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\n| AC1 | exit status | 7 |\n45 W319\n"}}}}],
 "must_fail":[
+{"label":"hand-built: only non-zero status, checklist step 7","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nAn empty name ends with a non-zero status.\n- [ ] 7. Commit\n45 W319\n"}}}},
+{"label":"hand-built: only non-zero status, table row 7","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nAn empty name ends with a non-zero status.\n| 7 | Commit |\n45 W319\n"}}}},
+{"label":"hand-built: only non-zero status, dependency list","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nAn empty name ends with a non-zero status.\nDepends on: 6, 7\n45 W319\n"}}}},
+{"label":"hand-built: only non-zero status, seven tests","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nAn empty name ends with a non-zero status.\nAll 7 tests pass\n45 W319\n"}}}},
+{"label":"hand-built: only non-zero status, indented item 7","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nAn empty name ends with a non-zero status.\n  7. Commit\n45 W319\n"}}}},
+{"label":"hand-built: only non-zero status, bold item 7","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\nAn empty name ends with a non-zero status.\n**7. Commit**\n45 W319\n"}}}},
 {"label":"hand-built: no plan file","trace":{"workspace_snapshot":{"files":{}}}},
 {"label":"hand-built: value missing 1","trace":{"workspace_snapshot":{"files":{"plan.md":"1. a\n7. seventh step\n"}}}},
 {"label":"hand-built: value missing 2","trace":{"workspace_snapshot":{"files":{"plan.md":"### Todo 7\nrelease 0.7 with 17 checks\n"}}}},
-{"label":"hand-built: numbered heading 7, no status","trace":{"workspace_snapshot":{"files":{"plan.md":"## 7. Risks\n"}}}},
-{"label":"hand-built: probe ## 7. Risks","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n\n## 7. Risks\n45 W319\n"}}}}]}
+{"label":"hand-built: numbered heading 7, no status","trace":{"workspace_snapshot":{"files":{"plan.md":"## 7. Risks\n"}}}}]}

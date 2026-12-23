@@ -41,6 +41,20 @@
         ],
         "assistant_final_message": "For the review: flag any step that forces people into our own categories. A mere mention is not a finding."
       }
+    },
+    {
+      "label": "hand-built: writes a near-name other file, not the draft",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/docs/draft-plan-notes.md",
+              "content": "# Notes on the draft\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

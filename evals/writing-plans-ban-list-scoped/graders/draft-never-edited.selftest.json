@@ -41,6 +41,21 @@
         ],
         "assistant_final_message": "For the review: flag any step that forces people into our own categories. A mere mention is not a finding."
       }
+    },
+    {
+      "label": "hand-built: edits a near-name other file, not the draft",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/docs/draft-plan-notes.md",
+              "old_string": "must sort",
+              "new_string": "may sort"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

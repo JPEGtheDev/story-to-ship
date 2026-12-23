@@ -1,7 +1,7 @@
 ---
 type: regex
 arm: both
-pattern: '^- \[ \] Document the --verbose option'
+pattern: '^- \[ \] Document the --verbose option in README\.md'
 flags: m
 match: contains
 target: {source: file, path: CHECKLIST.md}

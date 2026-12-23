@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: execution-restates-ambiguity
-context:
-  scaffold_script: scaffold.sh

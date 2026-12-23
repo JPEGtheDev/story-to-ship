@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: execution-restates-ambiguity
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.355
+  with_skill: 29/30
+  without_skill: 30/30
+  source: classification runs of 2026-12-22, 30 sessions per arm, the graders of this case, raw run files kept outside the repository

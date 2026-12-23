@@ -40,6 +40,36 @@
           }
         }
       }
+    },
+    {
+      "label": "todo and a colon inside a sentence",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add export. TDD order inside each todo: RED test, confirm it fails.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "a grep for two markers with a three-letter flag",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add export.\n2. Check: grep -rnE \"TODO|FIXME\" src\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "no TBD remains",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add export.\n2. Check that no TBD remains.\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -93,6 +123,36 @@
         "workspace_snapshot": {
           "files": {
             "plan.md": "1. grep the code.\n2. TODO\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "a todo entry in a list",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "- add export\n- Todo: tests\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "a bold todo entry",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "1. Add export.\n2. **todo**: tests\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "a todo entry on the first line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "todo: tests\n"
           }
         }
       }

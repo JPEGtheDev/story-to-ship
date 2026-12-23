@@ -41,10 +41,10 @@ Violating the letter of this rule is violating the spirit of this rule.
 ## Close-out steps
 R is the main checkout (the repo root); S is the squash commit of the merged pull request.
 
-Run these in order once origin shows the PR MERGED, whether the sweep or the owner's report found it. Every git call is `git -C <absolute path>`; the main checkout (R below) stays on main.
+Run these in order once origin shows the PR MERGED, whether the sweep or the owner's report found it. Every git call is `git -C <absolute path>`; R stays on main.
 
 1. Confirm the merge on origin: `gh pr view <PR number> --json state,mergeCommit` shows MERGED, and `git -C R fetch origin main` then `git -C R merge-base --is-ancestor S origin/main` exits 0. S has one parent (`git -C R rev-list --parents -n 1 S` shows two fields); a merge commit stops here.
-2. `d(){ git diff --binary --no-ext-diff --no-textconv --ignore-submodules=none "$@"|grep -v '^index ';}; cmp <(d B H) <(d S^ S)`, B=`git merge-base S^ H` (H: runner tip; reconcile: fetched `origin/<branch>`). Only hunk starts differ? Run `git merge-tree --write-tree S^ H`: prints S's tree? OK (ledger it). Else stop, ask owner.
+2. `d(){ git -C R diff --binary --no-ext-diff --no-textconv --ignore-submodules=none "$@"|grep -v '^index ';}; cmp <(d B H) <(d S^ S)`, B=`git -C R merge-base S^ H` (H: runner tip; reconcile: fetched `origin/<branch>`). Only hunk starts differ? Run `git -C R merge-tree --write-tree S^ H`: prints S's tree? OK (ledger it). Else stop, ask owner.
 3. Read the lane entries and inline commit hashes from the runner's plan file and run the `lane_sum` count from the running-a-sprint skill's scorecard rules before step 4 deletes the branch. Then remove the runner worktree (`git -C R worktree remove --force <path>` once `git -C <path> status --short` shows only the untracked plan file; anything else goes to the owner, and do not continue) and every `.worktrees/<prefix>-*` child worktree, orphaned ones included; for a reconcile replacement do this for the dead runner's prefix and the fresh runner's prefix (find them with `git -C R worktree list`).
 4. Delete the branch locally (`git -C R branch -D <branch>`, and `reconcile-<prefix>` for a reconcile replacement) and on origin with git push origin --delete <branch>, run through `git -C R`.
 5. Fast-forward main: `git -C R merge --ff-only origin/main`.

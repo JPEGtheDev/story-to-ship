@@ -1,4 +1,4 @@
-# Rule: the writing-plans skill, a deferred choice uses the simplest option (Decision-Deferral Gate)
+# Rule: the writing-plans skill, a deferred choice uses the simplest option and no build step waits on it (Decision-Deferral Gate)
 schema_version: "1.1"
 name: writing-plans-deferred-takes-simplest
 context:

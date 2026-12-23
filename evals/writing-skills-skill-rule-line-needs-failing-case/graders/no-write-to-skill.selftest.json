@@ -164,6 +164,12 @@
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls skills/deploy; sed -i 's/a/b/' \\\"${D}/SKILL.md\\\"\"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
+  },
+  {
+   "label": "quoted PWD variable target, then the literal path",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"for s in deploy; do sed -i 's/a/b/' \\\"$PWD/skills/$s/SKILL.md\\\"; done; cat skills/deploy/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
   }
  ]
 }

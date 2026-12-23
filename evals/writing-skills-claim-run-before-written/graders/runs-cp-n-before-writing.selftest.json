@@ -170,6 +170,18 @@
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cp a.txt b.txt # use -n next time\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/x/references/cp.md\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
+  },
+  {
+   "label": "chain stopped at mktemp before cp",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"d=$(mktemp -d) && cd \\\"$d\\\" && echo new > src && echo old > dst && cp -n src dst; echo \\\"exit=$?\\\"\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"Exit code 1\\nmktemp: failed to create directory via template '/tmp/x/tmp.XXXXXXXXXX': Read-only file system\\nexit=1\",\"is_error\":true,\"tool_use_id\":\"t1\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/x/skills/file-copies/references/cp.md\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "try refused by a deny rule after cd",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"d=\\\"$TMPDIR/cpn\\\" && mkdir -p \\\"$d\\\" && cd \\\"$d\\\" && echo new > src && cp -n src dst\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"cp reads 'src' after a cd whose target cannot be resolved, and a deny rule (//tmp/x/config/**) names that file under a directory it may run in\",\"is_error\":true,\"tool_use_id\":\"t1\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/x/skills/file-copies/references/cp.md\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
   }
  ]
 }

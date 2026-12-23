@@ -1466,10 +1466,11 @@ def scan_interpreter_snippet(text, base, top_cwd):
         check_candidate(Token(m.group("path"), True), "writeFileSync()", base, top_cwd)
 
 
-# Variable rule: resolve_variable_targets rewrites only a redirect target
-# that uses a variable which the same command sets to a plain path outside
-# every git repository. Anything it does not recognize returns the command
-# unchanged, so the scanner below judges it as before.
+# Variable rule: resolve_variable_targets finds the redirect targets that use
+# a variable which the same command sets to a plain path outside every git
+# repository, and returns the command forms the scanner must judge. Anything
+# it does not recognize returns the command alone, so the scanner below
+# judges it as before.
 import stat
 
 
@@ -1765,7 +1766,8 @@ def rv_marks(seg):
     return name not in RV_SAFE
 
 
-def rv_target_path(word, values, cwd):
+def rv_target_path(word, values):
+    """Return the target's value and suffix as written, not joined with cwd."""
     parts = word.parts
     if not parts or parts[0][0] != "ref":
         raise RvUnrecognized("variable target does not start with a reference")
@@ -1776,8 +1778,7 @@ def rv_target_path(word, values, cwd):
     suffix = "".join(text for _, text in rest)
     if suffix and (not suffix.startswith("/") or not rv_value_ok(suffix)):
         raise RvUnrecognized("variable target suffix is not a plain path")
-    path = values[name] + suffix
-    return path if os.path.isabs(path) else os.path.join(cwd, path)
+    return values[name] + suffix
 
 
 def rv_pipe_marked(segs, k):
@@ -1790,8 +1791,9 @@ def rv_pipe_marked(segs, k):
     return any(rv_marks(segs[j]) for j in range(lo, hi + 1) if j != k)
 
 
-def rv_check(segs, cwd):
-    """Apply the segment grammar; return (word, path) for each variable target."""
+def rv_check(segs):
+    """Apply the segment grammar; return (values, targets) where targets holds
+    (word, literal) for each variable target."""
     values, targets = {}, []
     seen_command = marked = False
     for k, seg in enumerate(segs):
@@ -1808,9 +1810,9 @@ def rv_check(segs, cwd):
             if word is not None and "$" in word.raw:
                 if marked or rv_pipe_marked(segs, k):
                     raise RvUnrecognized("variable target after an unsafe command")
-                targets.append((word, rv_target_path(word, values, cwd)))
+                targets.append((word, rv_target_path(word, values)))
         marked = marked or rv_marks(seg)
-    return targets
+    return values, targets
 
 
 def rv_bad_path(p):
@@ -1879,23 +1881,34 @@ def rv_outside_every_repo(path):
 
 
 def resolve_variable_targets(command, cwd):
-    """Remove each outside-repository variable redirect, leaving one space.
+    """Return the command forms to judge; the scanner denies if any is denied.
 
-    A removed redirect is the whole redirect: its descriptor digits if any,
-    its operator and its target word. Invariant: the verdict on the returned
-    command is the verdict on the same command written without that redirect;
-    the scanner judges the rewritten command as if the redirect were absent.
-    Any unrecognized form returns the command unchanged.
+    A cleared redirect is an outside-repository variable redirect: its
+    descriptor digits if any, its operator and its target word. Form 1 is the
+    command with each cleared redirect removed, one space left in its place.
+    Form 2 is the command with each cleared target word replaced by its value
+    and suffix in single quotes (not joined with cwd), then every other $NAME
+    and ${NAME} of an assigned name replaced by its value as plain text, also
+    inside quotes, so a nested shell string is covered. With no cleared
+    redirect, or on any unrecognized form, the result is the command alone.
     """
     try:
-        targets = rv_check(rv_scan(command), cwd)
-        spans = [(w.cut, w.end) for w, path in targets
-                 if rv_outside_every_repo(path)]
+        values, targets = rv_check(rv_scan(command))
+        cleared = [(w, lit) for w, lit in targets
+                   if rv_outside_every_repo(
+                       lit if os.path.isabs(lit) else os.path.join(cwd, lit))]
     except Exception:  # noqa: BLE001 - unrecognized or defect: leave it alone
-        return command
-    for start, end in reversed(spans):
-        command = command[:start] + " " + command[end:]
-    return command
+        return [command]
+    if not cleared:
+        return [command]
+    trimmed = written = command
+    for word, lit in sorted(cleared, key=lambda t: t[0].start, reverse=True):
+        trimmed = trimmed[:word.cut] + " " + trimmed[word.end:]
+        written = written[:word.start] + "'" + lit + "'" + written[word.end:]
+    names = "|".join(re.escape(name) for name in values)
+    ref = re.compile(r"\$\{(%s)\}|\$(%s)(?![A-Za-z0-9_])" % (names, names))
+    written = ref.sub(lambda m: values[m.group(1) or m.group(2)], written)
+    return [trimmed, written]
 
 
 def main():
@@ -1906,9 +1919,9 @@ def main():
               "(unresolvable working directory); simplify the command or "
               "use the Write tool.")
         return
-    command = resolve_variable_targets(command, cwd)
     try:
-        tokenize_and_scan(command, cwd, cwd)
+        for form in resolve_variable_targets(command, cwd):
+            tokenize_and_scan(form, cwd, cwd)
     except DenyFound as exc:
         print(exc.reason)
     except ParseError as exc:

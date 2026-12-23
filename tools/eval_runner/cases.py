@@ -398,9 +398,7 @@ def _validate_regex_target(target: Any, grader_path: Path) -> None:
             raise CaseLoadError(f"{grader_path}: unsupported regex target {target!r}")
         return
     if isinstance(target, dict):
-        source = target.get("source")
-        target_path = target.get("path")
-        if source != "file" or not isinstance(target_path, str) or not target_path.strip():
+        if file_reference_path(target) is None:
             raise CaseLoadError(f"{grader_path}: invalid file target {target!r}")
         return
     raise CaseLoadError(f"{grader_path}: invalid regex target {target!r}")

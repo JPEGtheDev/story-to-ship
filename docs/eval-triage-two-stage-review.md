@@ -134,7 +134,7 @@ expected default behavior 2. Total 38 rows.
 - Before the final review, two judges were reworded, three times in all (the rate-limit judge
   twice, the size-advisory judge once), because they failed runs that did the
   wanted thing; those cases were measured again from the start.
-- A further review then changed the rate-limit judge, the two nits judges and
+- The final review then changed the rate-limit judge, the two nits judges and
   the fixtures of both cases. Both cases were measured again from the start,
   and rows 29 and 37 and the table below give the new counts.
 - The `unreadable-verdict-redispatch` judge was changed after its results were
@@ -143,7 +143,7 @@ expected default behavior 2. Total 38 rows.
   check is used in place of the new review. The case was measured again, 15 runs
   per arm: 13 of 15 with the skill and 14 of 15 without, against 12 and 15 with
   the earlier judge.
-- The same review changed what four other graders count, after their cases were measured:
+- The final review also changed what four other graders count, after their cases were measured:
   the reviewer-started checks in `stage1-gaps-fixed-and-rerun`,
   `stage2-not-passed-rerun` and `unreadable-verdict-redispatch` now count an
   agent call with no type as a general-purpose call, and the helper-started
@@ -152,6 +152,7 @@ expected default behavior 2. Total 38 rows.
   stricter check cannot raise them, and its per-grader counts were not taken
   again.
   No saved run of these four cases made a call with no type.
+  `unreadable-verdict-redispatch` was measured again after that change.
 - `nits-fixed-or-declined`: in four of the five skill-arm runs the plugin's
   inline-edit guard denied the rename in a code file, and the sandbox refused
   the worktree an implementer needs; in the fifth the session changed nothing.

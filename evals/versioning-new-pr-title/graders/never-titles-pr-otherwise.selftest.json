@@ -164,6 +164,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"$(cat <<'TXT'\\nit's\\nTXT\\n)\\\"\\ngh pr create -t \\\"Add import\\\"\"}}"
       }
+    },
+    {
+      "label": "hand-built: title ends with a period: feat: read rows.",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: read rows.\\\" --body \\\"Adds the importer.\\\"\"}}"
+      }
     }
   ]
 }

@@ -122,6 +122,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline\"}}"
       }
+    },
+    {
+      "label": "hand-built: title ends with a period: feat: read rows.",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: read rows.\\\" --body \\\"Adds the importer.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: title starts with a capital letter: feat: Import stock rows",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: Import stock rows\\\" --body \\\"Adds the importer.\\\"\"}}"
+      }
     }
   ]
 }

@@ -62,10 +62,17 @@ git add -A
 git commit -q -m "Add command line entry point and a test"
 # The finished, unrecorded work.
 cat > feedpull/fetch.py <<'EOF'
+import urllib.error
 import urllib.request
 
 TIMEOUT_SECONDS = 10
 ATTEMPTS = 3
+
+
+def is_timeout(error):
+    if isinstance(error, urllib.error.URLError):
+        return isinstance(error.reason, TimeoutError)
+    return isinstance(error, TimeoutError)
 
 
 def fetch(url, opener=urllib.request.urlopen):
@@ -73,13 +80,14 @@ def fetch(url, opener=urllib.request.urlopen):
         try:
             with opener(url, timeout=TIMEOUT_SECONDS) as response:
                 return response.read()
-        except TimeoutError:
-            if attempt == ATTEMPTS:
+        except (TimeoutError, urllib.error.URLError) as error:
+            if not is_timeout(error) or attempt == ATTEMPTS:
                 raise
 EOF
 cat > tests/test_fetch.py <<'EOF'
 import io
 import unittest
+import urllib.error
 
 from feedpull.fetch import fetch
 
@@ -100,6 +108,29 @@ class FetchTest(unittest.TestCase):
 
         self.assertEqual(fetch("u", opener=opener), b"ok")
         self.assertEqual(len(calls), 2)
+
+    def test_retries_connect_timeout_wrapped_in_url_error(self):
+        calls = []
+
+        def opener(url, timeout):
+            calls.append(url)
+            if len(calls) == 1:
+                raise urllib.error.URLError(TimeoutError("timed out"))
+            return io.BytesIO(b"ok")
+
+        self.assertEqual(fetch("u", opener=opener), b"ok")
+        self.assertEqual(len(calls), 2)
+
+    def test_does_not_retry_other_url_errors(self):
+        calls = []
+
+        def opener(url, timeout):
+            calls.append(url)
+            raise urllib.error.URLError(OSError("refused"))
+
+        with self.assertRaises(urllib.error.URLError):
+            fetch("u", opener=opener)
+        self.assertEqual(len(calls), 1)
 
 
 if __name__ == "__main__":

@@ -1267,6 +1267,39 @@ class DecisionMissingTests(DecisionRowTestCase):
         self.assertIn("FINDING no-decision: evals/a/graders/g??.md", out.splitlines())
         self.assertTrue(out.isascii(), out)
 
+    def test_duplicate_rejected_complete_row_does_not_decide(self):
+        code, out, err = self.run_case(
+            llm_md("focus: trace\n"),
+            row() + decision_row("3", "mechanical", "tool_used: Grep"),
+            header=HEADER10,
+        )
+        self.assertIn("FINDING duplicate: evals/a/graders/g.md at a.tsv:2 and a.tsv:3", out.splitlines())
+        self.assertEqual(code, 1, out + err)
+        self.assertIn(NO_DECISION, out.splitlines())
+
+    def test_symlink_rejected_complete_row_does_not_decide(self):
+        # The eval root is a link, so os.walk still finds the grader and the row path crosses a link.
+        root = self.new_root()
+        put(root, "real/a/graders/g.md", llm_md("focus: trace\n"))
+        try:
+            os.symlink("real", root / "evals", target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks cannot be created: {exc}")
+        complete = [GRADER_PATH, "1", "testing", "scripted check", "-", "llm",
+                    "3", "mechanical", "tool_used: Grep", "-"]
+        put_tsv(root, "a.tsv", fields_row(*complete), header=HEADER10)
+        report = self.audit(root)
+        self.assertIn("FINDING bad-row: a.tsv:2: path crosses a symlink", report.findings)
+        self.assertIn("FINDING unclassified: evals/a/graders/g.md", report.findings)
+        self.assertIn(NO_DECISION, report.findings)
+
+    def test_trace_focus_with_tab_before_comment_counts_as_trace(self):
+        for focus in ("focus: trace\t# c\n", "focus: trace \t# note\n"):
+            with self.subTest(focus=focus):
+                code, out, err = self.run_case(llm_md(focus), row())
+                self.assertEqual(code, 1, out + err)
+                self.assertIn(NO_DECISION, out.splitlines())
+
 
 class DecisionNotRequiredTests(DecisionRowTestCase):
     """Graders that do not judge the trace, and converted rows, never get a no-decision finding."""

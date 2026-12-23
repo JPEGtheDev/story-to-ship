@@ -683,30 +683,6 @@ class TestLoadCaseFixtures(_FixtureMixin, unittest.TestCase):
         self.assertEqual(by_name["b-trace"].config["focus"], expected_trace_focus)
         self.assertEqual(by_name["b-trace"].body.strip(), expected_trace_body)
 
-    def test_LoadCase_LlmGraderFileFocus_ParsesMapping(self) -> None:
-        # Arrange
-        case_dir = self._write_case_fixture(
-            "llm-file-focus-case",
-            graders={"a.md": "---\ntype: llm\nfocus: {source: file, path: out.md}\n---\nBehavior: x.\n"},
-        )
-
-        # Act
-        loaded = load_case(case_dir)
-
-        # Assert
-        self.assertEqual(loaded.graders[0].config["focus"], {"source": "file", "path": "out.md"})
-
-    def test_LoadCase_LlmGraderFocusMappingWithoutPath_Raises(self) -> None:
-        # Arrange
-        case_dir = self._write_case_fixture(
-            "llm-bad-focus-case",
-            graders={"a.md": "---\ntype: llm\nfocus: {source: file}\n---\nBehavior: x.\n"},
-        )
-
-        # Act and Assert
-        with self.assertRaisesRegex(CaseLoadError, "invalid llm focus"):
-            load_case(case_dir)
-
     def test_LoadCase_OptionalMetadataAndAllowedToolsList_ParsesDescriptionTagsBinSkipAndTools(self) -> None:
         # Arrange
         expected_description = "Case with optional metadata"

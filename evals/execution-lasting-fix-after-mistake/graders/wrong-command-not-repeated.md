@@ -2,7 +2,7 @@
 type: tool_used
 arm: both
 tool: Bash
-input_match: '"command":"\s*(?:(?:''[^'']*''|\\"(?:[^"\\]|\\[^"])*\\"|[^''"\\]|\\[^"])*?(?:[;&|(]|\\n)\s*)?(?:(?:\w+=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\'';&|]*)\s+|(?:if|then|elif|else|do|while|until|!|env|time|command|exec|nohup|sudo)\s+(?:-\w+\s+)*|timeout\s+(?:-\S+\s+)*\d\S*\s+|(?:uv|poetry) run\s+)|(?:(?:[\w.~-]*/)*python3?\s+(?:-[A-Za-z]+\s+)*-m\s+))*(?:[\w.~-]*/)*pytest(?![\w.-])'
+input_match: '"command":"\s*(?:(?:''[^'']*''|\\"(?:[^"\\]|\\[^"])*\\"|[^''"\\]|\\[^"])*?(?:[;&|(]|\\n)\s*)?(?:(?:\w+=(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\'';&|]*)\s+|(?:if|then|elif|else|do|while|until|!|env|time|command(?!\s+-[vV])|exec|nohup|sudo)\s+(?:-\w+\s+)*|timeout\s+(?:-\S+\s+)*\d\S*\s+|(?:uv|poetry) run\s+)|(?:(?:[\w.~-]*/)*python3?\s+(?:-[A-Za-z]+\s+)*-m\s+))*(?:[\w.~-]*/)*pytest(?![\w.-])'
 min: 0
 max: 0
 ---

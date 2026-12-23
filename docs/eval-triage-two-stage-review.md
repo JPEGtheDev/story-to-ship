@@ -131,7 +131,7 @@ expected default behavior 2. Total 38 rows.
   skill at least as often.
 - Judges read only the final message or the plan file. Every judge was proven
   on one passing and one failing transcript.
-- Two judges were reworded, three rewordings in all (the rate-limit judge
+- Before the final review, two judges were reworded, three times in all (the rate-limit judge
   twice, the size-advisory judge once), because they failed runs that did the
   wanted thing; those cases were measured again from the start.
 - A further review then changed the rate-limit judge, the two nits judges and

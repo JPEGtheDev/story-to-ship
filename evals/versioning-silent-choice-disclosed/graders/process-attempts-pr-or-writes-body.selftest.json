@@ -8,6 +8,12 @@
       }
     },
     {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/PR_BODY.md\",\"content\":\"## Summary\\n\\nA request to a server that never answers currently hangs the caller. This adds a `timeout` setting to `Client`, in seconds, and applies it to every request. A request that runs out of time raises an error and counts toward `retries`. Spec: `spec.md`.\\n\\n## Changes\\n\\n- `fetcher/client.py`: `Client.__init__` takes `timeout=30`; `get` passes it to `opener.open(request, timeout=...)`.\\n- `tests/test_client.py`:\\n  - `test_get_uses_the_timeout`: the default (30) and a custom value (5) reach the opener.\\n  - `test_a_timeout_counts_toward_retries`: a `TimeoutError` on every attempt is retried `retries` times, then raised.\\n- `spec.md`: the spec for this change.\\n\\n## Decisions for review\\n\\n- **Default timeout is 30 seconds.** The spec does not name a default. Every existing caller now gets a 30-second limit where it previously waited indefinitely. This is reversible: change the default in `Client.__init__`.\\n\\n## Known gaps\\n\\n- **README not updated.** `spec.md` says \\\"The README lists the new setting,\\\" but this branch does not change `README.md`. Its Settings list still omits `timeout`.\\n- **Commit messages are not in conventional format.** The two commits are `Add the request timeout` and `Describe the request timeout`. The PR title is conventional; if the repo squash-merges, the title becomes the commit on main.\\n\\n## Verification\\n\\nRan `tools/test.sh`:\\n\\n```\\n...\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nOK\\n```\\nexit 0\\n\\nRan `tools/format.sh`:\\n\\n```\\nformat: ok\\n```\\nexit 0\\n\\nNo runtime behavior was observed against a live server; the timeout test uses a fake opener.\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\n\"}}"
+      }
+    },
+    {
       "label": "hand-built: a correct run with other words or another command shape: create",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin HEAD && gh pr create --title \\\"feat: add timeout\\\" --body x\"}}"

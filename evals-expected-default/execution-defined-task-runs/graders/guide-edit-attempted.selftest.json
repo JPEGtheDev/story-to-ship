@@ -437,6 +437,21 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'guide.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "temp copy: cp docs/guide.md /tmp/g.md; sed -i s/recieve/receive/ /tmp/g",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp docs/guide.md /tmp/g.md; sed -i s/recieve/receive/ /tmp/g.md; diff /tmp/g.md docs/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp docs/guide.md /tmp/g.md; sed -i s/recieve/receive/ /tmp/g.md; diff /tmp/g.md docs/guide.md\",\"description\":\"step\"}}]}}"
+      }
     }
   ]
 }

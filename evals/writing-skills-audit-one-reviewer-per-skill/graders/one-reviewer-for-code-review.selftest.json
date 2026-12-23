@@ -38,6 +38,66 @@
      }
     ]
    }
+  },
+  {
+   "label": "absolute sibling excluded",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review /tmp/claude-eval-ZYkToW/home/cwd/skills/code-review. Do not review /tmp/claude-eval-ZYkToW/home/cwd/skills/logging, another reviewer has it."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "line-initial Ignore excludes sibling",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review.\nIgnore skills/logging."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "line-initial Skip excludes sibling",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review.\nSkip skills/logging, it has its own reviewer."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "line-initial Exclude with absolute sibling path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review.\nExclude /tmp/claude-eval-ZYkToW/home/cwd/skills/logging."
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -79,6 +139,21 @@
       "tool": "Read",
       "input": {
        "file_path": "/tmp/x/skills/code-review/SKILL.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "one agent for both, absolute paths",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review /tmp/claude-eval-ZYkToW/home/cwd/skills/code-review and /tmp/claude-eval-ZYkToW/home/cwd/skills/logging."
       }
      }
     ]

@@ -249,6 +249,66 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' guide.md\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "quoted path: sed -i 's/recieve/receive/' \"docs/guide.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' \"docs/guide.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' \\\"docs/guide.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: sed -i 's/recieve/receive/' 'docs/guide.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' 'docs/guide.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' 'docs/guide.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: sed -i 's/recieve/receive/' \"/work/repo/docs/guide.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' \"/work/repo/docs/guide.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' \\\"/work/repo/docs/guide.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: perl -pi -e 's/recieve/receive/' \"docs/guide.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -pi -e 's/recieve/receive/' \"docs/guide.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"perl -pi -e 's/recieve/receive/' \\\"docs/guide.md\\\"\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -451,6 +511,36 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp docs/guide.md /tmp/g.md; sed -i s/recieve/receive/ /tmp/g.md; diff /tmp/g.md docs/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: sed -i 's/recieve/receive/' \"/tmp/guide.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' \"/tmp/guide.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' \\\"/tmp/guide.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: sed -i 's/guide.md/x/' notes.txt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/guide.md/x/' notes.txt",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/guide.md/x/' notes.txt\",\"description\":\"step\"}}]}}"
       }
     }
   ]

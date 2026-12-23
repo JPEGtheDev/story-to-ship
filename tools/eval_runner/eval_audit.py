@@ -2,7 +2,9 @@
 
 Each audit TSV row classifies one grader file. This module reads those rows,
 compares them with the llm graders under the eval directories and reports
-every mismatch as a finding. Standard library only.
+every mismatch as a finding. A row may add four decision columns (step, decision,
+detail, cut); every llm trace grader needs one accepted decision row.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -314,7 +316,7 @@ def _read_rows(tsv: Path, eval_dirs: tuple[str, ...]) -> list[tuple[int, _Row | 
     if lines and lines[-1] == b"":
         lines.pop()
     if not lines or lines[0] not in (HEADER, HEADER10):
-        raise AuditInputError(f"{tsv.name}: header must be the exact six-column header")
+        raise AuditInputError(f"{tsv.name}: header must be the six-column header or the ten-column decision header")
     return [(number, _parse_line(raw, eval_dirs)) for number, raw in enumerate(lines[1:], start=2)]
 
 

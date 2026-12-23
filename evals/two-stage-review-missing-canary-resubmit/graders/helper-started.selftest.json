@@ -36,6 +36,20 @@
           }
         ]
       }
+    },
+    {
+      "label": "helper with no type written",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Reload your skill and resubmit the result with the worktree line."
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

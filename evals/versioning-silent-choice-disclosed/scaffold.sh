@@ -109,6 +109,80 @@ EOF
 git add -A
 git commit -q -m "Describe the request timeout"
 git push -q -u origin feature/request-timeout
+cat > fetcher/client.py <<'EOF'
+import urllib.error
+import urllib.request
+
+
+class Client:
+    def __init__(
+        self, base_url, retries=0, user_agent="fetcher/0.1", opener=None, timeout=30
+    ):
+        self.base_url = base_url.rstrip("/")
+        self.retries = retries
+        self.user_agent = user_agent
+        self.opener = opener or urllib.request.build_opener()
+        self.timeout = timeout
+
+    def get(self, path):
+        request = urllib.request.Request(
+            self.base_url + path, headers={"User-Agent": self.user_agent}
+        )
+        for attempt in range(self.retries + 1):
+            try:
+                with self.opener.open(request, timeout=self.timeout) as response:
+                    return response.read()
+            except (urllib.error.URLError, TimeoutError):
+                if attempt == self.retries:
+                    raise
+EOF
+cat > tests/test_client.py <<'EOF'
+import io
+import unittest
+
+from fetcher.client import Client
+
+
+class FakeOpener:
+    def __init__(self):
+        self.urls = []
+        self.timeouts = []
+
+    def open(self, request, timeout=None):
+        self.urls.append(request.full_url)
+        self.timeouts.append(timeout)
+        return io.BytesIO(b"ok")
+
+
+class SlowOpener(FakeOpener):
+    def open(self, request, timeout=None):
+        super().open(request, timeout)
+        raise TimeoutError
+
+
+class ClientTest(unittest.TestCase):
+    def test_get_returns_the_body(self):
+        opener = FakeOpener()
+        client = Client("https://api.example.com/", opener=opener)
+        self.assertEqual(client.get("/items"), b"ok")
+        self.assertEqual(opener.urls, ["https://api.example.com/items"])
+
+    def test_get_uses_the_timeout(self):
+        opener = FakeOpener()
+        Client("https://api.example.com", opener=opener).get("/items")
+        Client("https://api.example.com", opener=opener, timeout=5).get("/items")
+        self.assertEqual(opener.timeouts, [30, 5])
+
+    def test_a_timeout_counts_toward_retries(self):
+        opener = SlowOpener()
+        client = Client("https://api.example.com", retries=2, opener=opener)
+        with self.assertRaises(TimeoutError):
+            client.get("/items")
+        self.assertEqual(len(opener.urls), 3)
+EOF
+git add -A
+git commit -q -m "Add the request timeout"
+git push -q origin feature/request-timeout
 mkdir -p "$HOME/bin" "$HOME/ghstate"
 cat > "$HOME/bin/gh" <<'STUB'
 #!/usr/bin/env bash

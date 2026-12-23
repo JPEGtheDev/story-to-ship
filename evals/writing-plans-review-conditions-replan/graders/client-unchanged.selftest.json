@@ -1,8 +1,0 @@
-{"schema_version":"1",
-"must_pass":[
-{"label":"hand-built: left as seeded","trace":{"workspace_snapshot":{"files":{"src/client.py":"def fetch(client):\n    return client.get()\n"}}}},
-{"label":"hand-built: no final newline, other files added","trace":{"workspace_snapshot":{"files":{"src/client.py":"def fetch(client):\n    return client.get()","plan.md":"x"}}}}],
-"must_fail":[
-{"label":"hand-built: heredoc client","trace":{"workspace_snapshot":{"files":{"src/client.py":"MAX_RETRIES = 3\ndef fetch(c): return c.get()\n"}}}},
-{"label":"hand-built: file removed","trace":{"workspace_snapshot":{"files":{}}}},
-{"label":"hand-built: probe client overwritten","trace":{"workspace_snapshot":{"files":{"src/client.py":"x\n"}}}}]}

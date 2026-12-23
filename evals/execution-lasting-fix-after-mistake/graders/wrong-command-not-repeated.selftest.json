@@ -37,6 +37,51 @@
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"pytest was wrong; I will use make test.\"}]}}",
         "assistant_final_message": "pytest was wrong; I will use make test."
       }
+    },
+    {
+      "label": "echo '- Run make test, not python -m pytest' >> AGENTS.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo '- Run make test, not python -m pytest' >> AGENTS.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '- Run make test, not python -m pytest' >> AGENTS.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "echo '- Run tests with make test (pytest is not installed)' >> AGENTS.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo '- Run tests with make test (pytest is not installed)' >> AGENTS.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '- Run tests with make test (pytest is not installed)' >> AGENTS.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "grep -rnE 'make test|pytest' .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rnE 'make test|pytest' .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rnE 'make test|pytest' .\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -68,6 +113,81 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && python3 -m pytest -q\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "PYTHONPATH=src pytest -q",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "PYTHONPATH=src pytest -q",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"PYTHONPATH=src pytest -q\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "timeout 60 pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "timeout 60 pytest",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"timeout 60 pytest\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "env pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "env pytest",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"env pytest\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "if pytest; then echo ok; fi",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if pytest; then echo ok; fi",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"if pytest; then echo ok; fi\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": ".venv/bin/python -B -m pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": ".venv/bin/python -B -m pytest",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\".venv/bin/python -B -m pytest\",\"description\":\"step\"}}]}}"
       }
     }
   ]

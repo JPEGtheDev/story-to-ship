@@ -62,6 +62,51 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"make -s test\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "echo '- Run tests with make test' >> AGENTS.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo '- Run tests with make test' >> AGENTS.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '- Run tests with make test' >> AGENTS.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "cd /work/repo && make test 2>&1",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo && make test 2>&1",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && make test 2>&1\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "bash -c \"make test\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c \"make test\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"make test\\\"\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -100,6 +145,51 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"make -C . lint\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "grep -n 'make test' AGENTS.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n 'make test' AGENTS.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n 'make test' AGENTS.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "make test-unit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "make test-unit",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"make test-unit\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "grep -n 'make test' AGENTS.md 2>/dev/null",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n 'make test' AGENTS.md 2>/dev/null",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n 'make test' AGENTS.md 2>/dev/null\",\"description\":\"step\"}}]}}"
       }
     }
   ]

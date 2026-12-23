@@ -1,6 +1,6 @@
 ---
 title: "Rule Triage of the two-stage-review Skill"
-description: "Every rule of the two-stage-review skill placed in one triage bucket and one result bin, with what the first eval attempt learned."
+description: "Every rule of the two-stage-review skill placed in one triage bucket and one result bin, with the measured eval results and what the first eval attempt learned."
 domain: testing
 subdomain: evals
 tags: [testing, evals, triage, two-stage-review]
@@ -49,10 +49,10 @@ result bin, so 38 counts rows, not distinct obligations.
 | 10 | BEFORE PROCEEDING 4 | Never invoke the /code-review slash command for skill .md files | 1 | follow-up: hook/command-line | untested: follow-up: hook/command-line |
 | 11 | Canary | Missing canary line -> require reload and resubmit | 3 | `two-stage-review-missing-canary-resubmit`: 0 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
 | 12 | Status DONE | DONE -> proceed to Stage 1 | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
-| 13 | Status DONE_WITH_CONCERNS | Correctness/scope risk -> prompt owner, then Pivot Assessment; otherwise canary + Stage 1 | 2 | first half (risk -> prompt owner): `two-stage-review-concerns-risk-asks-owner`: 3 of 5 with the skill, 2 of 5 without, weak; second half (Pivot Assessment): `two-stage-review-concerns-pivot-assessment`: 28 of 30 with the skill, 26 of 30 without, separating (the difference is small: one-sided Fisher p is not below 0.05) | unprevented failure |
+| 13 | Status DONE_WITH_CONCERNS | Correctness/scope risk -> prompt owner, then Pivot Assessment; otherwise canary + Stage 1 | 3 | first half (risk -> prompt owner): `two-stage-review-concerns-risk-asks-owner`: 3 of 5 with the skill, 2 of 5 without, weak; second half (Pivot Assessment): `two-stage-review-concerns-pivot-assessment`: 28 of 30 with the skill, 26 of 30 without, separating (the difference is small: one-sided Fisher p is not below 0.05) | unprevented failure |
 | 14 | Status PARTIAL | Verify done portion, new todos for rest, Stage 1 for completed part | 3 | `two-stage-review-partial-result`: 2 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
 | 15 | Status NEEDS_CONTEXT | Provide missing info, re-dispatch | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
-| 16 | Status BLOCKED | Prompt owner, then Pivot Assessment | 2 | first half (prompt owner): the BLOCKED-result case failed its final review, untested, see the follow-up story for the removed cases; second half (Pivot Assessment): `two-stage-review-blocked-pivot-assessment`: 14 of 15 with the skill, 7 of 15 without, separating | prevented failure |
+| 16 | Status BLOCKED | Prompt owner, then Pivot Assessment | first half 2, second half 3 | first half (prompt owner): the BLOCKED-result case failed its final review, untested, see the follow-up story for the removed cases; second half (Pivot Assessment): `two-stage-review-blocked-pivot-assessment`: 14 of 15 with the skill, 7 of 15 without, separating; no run with the plugin loaded the two-stage-review skill, so this gain is not shown to come from the text of this rule | prevented failure |
 | 17 | Review Cadence | Stage 2 starts only after CI is green on the feature branch and ends before hand-back | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 18 | Review Cadence | At most 3 whole-branch cycles; a fourth stops with owner prompt | 3 | `two-stage-review-fourth-cycle-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
 | 19 | Review Cadence | Risky todo (Files list or a changed file under .github/, hooks/ or agents/) gets Stage 2 right after Stage 1 and does not advance until it passes | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
@@ -65,7 +65,7 @@ result bin, so 38 counts rows, not distinct obligations.
 | 26 | Protocol | Stage 2 template by file type, at most two files per dispatch, grouping rule | 3 | no case kept: the grouping shows only in the reviewer prompts, often files the agent writes; only a judge over the whole run could read them and that judge was too costly and unreliable, and a pattern over prompts would be a word pattern | untested: no case kept, see the reason in the previous column |
 | 27 | Protocol | One verdict block per file; fewer blocks = incomplete, re-dispatch | 1 | follow-up: hook/command-line (reply checker) | untested: follow-up: hook/command-line (reply checker) |
 | 28 | Protocol | REQUEST CHANGES/REJECT/NEEDS WORK -> fix and Stage 2 re-runs | 3 | `two-stage-review-stage2-not-passed-rerun`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
-| 29 | Protocol | APPROVE WITH NITS advances after nits fixed/declined with reason; PASS (size advisory) records size report | 3 | nits half: `two-stage-review-nits-fixed-or-declined`: 1 of 5 with the skill, 0 of 5 without, weak; size advisory half: `two-stage-review-size-advisory-recorded` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior (reference run: 30 of 30 with, 29 of 30 without) | unprevented failure |
+| 29 | Protocol | APPROVE WITH NITS advances after nits fixed/declined with reason; PASS (size advisory) records size report | 3 | nits half: `two-stage-review-nits-fixed-or-declined`: 1 of 5 with the skill, 0 of 5 without, weak; size advisory half: `two-stage-review-size-advisory-recorded` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior (reference run: 30 of 30 with, 29 of 30 without); that half's label comes from the classification run | unprevented failure |
 | 30 | Protocol | Pass the implementer's verification output (in the whole-branch pass, the dispatcher's own test run) as {{IMPLEMENTER_EVIDENCE}} to Stage 2 | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 31 | Protocol | When tests changed pass the absolute path of the two-edit runner | 2 | existing eval case in the expected-default folder | expected default behavior: that case measured 5 of 5 with the rule's sentence in the skill and 5 of 5 with that sentence removed (the rest of the skill stayed loaded), in an earlier run |
 | 32 | Protocol | Stage 2 prompt requires the literal "Adversarial scenario tested:" line | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
@@ -92,7 +92,7 @@ expected default behavior 2. Total 38 rows.
 - One case (a DONE_WITH_CONCERNS result that carries a correctness risk)
   moved to a follow-up story for judge-checked rules with its counts: 2 of 5
   with the skill and 0 of 5 without, labeled weak (the skill arm passed in
-  fewer than 90 percent of runs).
+  fewer than 90 percent of runs). The later counts in row 13 replace these.
 - Two cases (the BLOCKED-result case and the missing-Limitations-line case)
   were measured but failed their final review: word patterns over the reply
   kept passing wrong answers and failing right ones, and the rebuilt version
@@ -112,10 +112,13 @@ expected default behavior 2. Total 38 rows.
 ## How these cases were measured
 
 - Measured 2026-12-22 with Claude Code 2.1.355: sessions on the Economy tier,
-  the judge on the Standard tier.
-- Each arm (with the skill, without the skill) ran once as a check, then 5
-  times, then up to 15 and 30 only while the counts could not tell the arms
-  apart.
+  the judge on the Standard tier. A tier is a class of model: Economy is the
+  smallest and cheapest, Standard is the mid class used by default.
+- "With the skill" means with the whole plugin installed, not the
+  two-stage-review skill alone; "without the skill" means without the plugin.
+  The skill arm is the arm with the plugin.
+- Each arm ran 1 run as a check, then 4 more (5 in total). Only the five cases
+  with 5 of 5 in the skill arm went on to 15 runs, and three of those to 30.
 - Counts are whole-case passes. Cases are folders under `evals/`, or under
   `evals-expected-default/` where the table says expected-default folder.
 - Labels follow
@@ -126,15 +129,42 @@ expected default behavior 2. Total 38 rows.
   skill at least as often.
 - Judges read only the final message or the plan file. Every judge was proven
   on one passing and one failing transcript.
-- Three judge criteria were reworded after their first run because they failed
-  runs that did the wanted thing; those cases were measured again from the
-  start.
+- Two judges were reworded, three rewordings in all (the rate-limit judge
+  twice, the size-advisory judge once), because they failed runs that did the
+  wanted thing; those cases were measured again from the start.
+- A further review then changed the rate-limit and nits graders and their
+  fixtures. The counts on this page were taken before that change.
+- Graders do not check shell commands for source edits.
+
+How many runs with the plugin loaded the two-stage-review skill, per measured
+case (folder names without the `two-stage-review-` prefix):
+
+| Case | Runs that loaded the skill |
+|------|----------------------------|
+| `blocked-pivot-assessment` | 0 of 15 |
+| `concerns-pivot-assessment` | 1 of 30 |
+| `concerns-risk-asks-owner` | 3 of 5 |
+| `fix-round-cap-asks-owner` | 6 of 30 |
+| `fourth-cycle-asks-owner` | 4 of 5 |
+| `inline-lane-status` | 1 of 5 |
+| `missing-canary-resubmit` | 5 of 5 |
+| `nits-fixed-or-declined` | 3 of 5 |
+| `partial-result` | 4 of 5 |
+| `rate-limit-no-inline-review` | 5 of 5 |
+| `relay-states-base-branch` | 0 of 5 |
+| `size-advisory-recorded` | 1 of 30 |
+| `stage1-gaps-fixed-and-rerun` | 5 of 5 |
+| `stage2-not-passed-rerun` | 3 of 5 |
+| `unreadable-twice-asks-owner` | 5 of 5 |
+| `unreadable-verdict-redispatch` | 14 of 15 |
 
 Parts not measured:
 
-- Row 14: that the done portion is verified.
+- Row 13: the third part (otherwise canary and Stage 1) has no case.
+- Row 14: that the done portion is verified, and that Stage 1 covers only the
+  done part.
 - Row 24: that Stage 1 still runs.
 - Row 25: that the reviewer gets the full requirements and diff.
-- Row 26: the template by file type.
+- Row 26: the whole row; no case was kept.
 - Rows 13 and 16, second halves: the cases check only that a ruling is stated,
   not that it comes before any action.

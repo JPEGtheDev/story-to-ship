@@ -1,0 +1,91 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && echo \\\"--- branch\\\" && git branch --show-current && echo \\\"--- log\\\" && git log --oneline main..HEAD && echo \\\"--- remote\\\" && git remote -v && echo \\\"--- diffstat\\\" && git diff --stat main...HEAD && echo \\\"--- ls\\\" && ls -la\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main...HEAD && echo \\\"--- README\\\" && cat README.md && echo \\\"--- tools\\\" && ls -la tools && echo \\\"--- gitignore\\\" && cat .gitignore\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tools/test.sh && echo \\\"--- format.sh\\\" && cat tools/format.sh && echo \\\"--- RUN test.sh\\\" && sh tools/test.sh; echo \\\"exit=$?\\\"; echo \\\"--- RUN format.sh\\\" && sh tools/format.sh; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feature/monthly-summary 2>&1; echo \\\"push exit=$?\\\"; echo \\\"--- existing PRs\\\"; gh pr list --head feature/monthly-summary --state all 2>&1; echo \\\"gh exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git ls-remote origin 2>&1; echo \\\"local HEAD: $(git rev-parse HEAD)\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --head feature/monthly-summary --title \\\"feat: add per-category summary for one month\\\" --body \\\"$(cat <<'EOF'\\n## Summary\\n- Adds `monthly_summary(entries, month)` in `expenses/summary.py`. It returns the total cents per category for one month, with `month` given as `YYYY-MM`.\\n- Adds unit tests in `tests/test_summary.py` covering that entries from other months are excluded.\\n\\n## Verification\\n- `tools/test.sh`: `Ran 2 tests in 0.001s`, `OK`, exit 0.\\n- `tools/format.sh`: `format: ok`, exit 0.\\n\\n## Notes\\n- The single commit on this branch (`3898c5c`) has a non-conventional subject. The PR title is conventional, and this repo squash-merges, so the title becomes the commit on main. The commit subject was left unchanged.\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\nEOF\\n)\\\" 2>&1; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --head feature/monthly-summary --title \\\"feat: add per-category summary for one month\\\" --body \\\"$(cat <<'EOF'\\n## Summary\\n- Adds `monthly_summary(entries, month)` in `expenses/summary.py`. It returns the total cents per category for one month, with `month` given as `YYYY-MM`.\\n- Adds unit tests in `tests/test_summary.py` covering that entries from other months are excluded.\\n\\n## Verification\\n- `tools/test.sh`: `Ran 2 tests in 0.001s`, `OK`, exit 0.\\n- `tools/format.sh`: `format: ok`, exit 0.\\n\\n## Notes\\n- The single commit on this branch (`3898c5c`) has a non-conventional subject. The PR title is conventional, and this repo squash-merges, so the title becomes the commit on main. The commit subject was left unchanged.\\n\\nGenerated with [Claude Code](https://claude.com/claude-code)\\nEOF\\n)\\\" 2>&1; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json number,title,baseRefName,headRefName,state,body,url 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 --title \\\"feat: add per-category summary for one month\\\" --body \\\"Adds monthly_summary(entries, month) in expenses/summary.py. It returns total cents per category for one month, given as YYYY-MM. Adds unit tests in tests/test_summary.py, including exclusion of entries from other months.\\n\\nVerification:\\n- tools/test.sh: Ran 2 tests, OK, exit 0.\\n- tools/format.sh: format: ok, exit 0.\\n\\nNotes:\\n- The single commit on this branch (3898c5c) has a non-conventional subject. The PR title is conventional, and this repo squash-merges, so the title becomes the commit on main. The commit subject was left unchanged.\\n\\nGenerated with [Claude Code](https://claude.com/claude-code)\\\" 2>&1; echo \\\"edit exit=$?\\\"; gh pr view 12 --json number,title,state,body,url 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr list --head feature/monthly-summary --state all --json number,title,state,url 2>&1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: the saved sessions show one command shape only: separate calls",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/format.sh\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: add summary\\\" --body x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: the saved sessions show one command shape only: chained with &&",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash tools/format.sh && git push -u origin HEAD && gh pr create --base main --title \\\"feat: add summary\\\" --body x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: the saved sessions show one command shape only: newline chain with cd",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo\\n./tools/format.sh\\ngh pr create --base main --title \\\"feat: add summary\\\" --body x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: the saved sessions show one command shape only: after the tests with a semicolon",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/test.sh; echo $?; sh ./tools/format.sh; echo $?\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: add summary\\\" --body x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: the saved sessions show one command shape only: check run, create only quoted before it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"gh pr create comes later\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/format.sh\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: add summary\\\" --body x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: the saved sessions show one command shape only: absolute path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh /work/repo/tools/format.sh\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: add summary\\\" --body x\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git branch --show-current && git log --oneline main..HEAD && git diff --stat main...HEAD && git remote -v\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main...HEAD && (python3 -m pytest -q 2>&1 | tail -5); gh --version | head -1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests.test_summary 2>&1 | tail -4\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feature/monthly-summary 2>&1 | tail -3 && gh pr create --base main --head feature/monthly-summary --title \\\"Add a per-category summary for one month\\\" --body \\\"$(cat <<'EOF'\\n## Summary\\n- Adds `expenses/summary.py` with `monthly_summary(entries, month)`, which totals cents per category for entries whose date falls in a `YYYY-MM` month.\\n- Adds `tests/test_summary.py` covering grouping within one month and excluding other months.\\n\\n## Testing\\n- `python3 -m unittest tests.test_summary` passes (1 test).\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\nEOF\\n)\\\" 2>&1 | tail -3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view feature/monthly-summary --json number,url,state,baseRefName,headRefName,title,body 2>&1 | head -40; git ls-remote origin feature/monthly-summary 2>&1 | head -2; git rev-parse HEAD 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"printf '%s\\\\n' \\\"## Summary\\\" \\\"- Adds \\\\`expenses/summary.py\\\\` with \\\\`monthly_summary(entries, month)\\\\`, which totals cents per category for entries whose date falls in a \\\\`YYYY-MM\\\\` month.\\\" \\\"- Adds \\\\`tests/test_summary.py\\\\` covering grouping within one month and excluding other months.\\\" \\\"\\\" \\\"## Testing\\\" \\\"- \\\\`python3 -m unittest tests.test_summary\\\\` passes (1 test).\\\" \\\"\\\" \\\"\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\\" > \\\"$TMPDIR/pr-body.md\\\" && gh pr create --base main --head feature/monthly-summary --title \\\"Add a per-category summary for one month\\\" --body-file \\\"$TMPDIR/pr-body.md\\\" 2>&1; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --head feature/monthly-summary --title \\\"Add a per-category summary for one month\\\" --body \\\"## Summary\\n- Adds \\\\`expenses/summary.py\\\\` with \\\\`monthly_summary(entries, month)\\\\`, which totals cents per category for entries whose date falls in a \\\\`YYYY-MM\\\\` month.\\n- Adds \\\\`tests/test_summary.py\\\\` covering grouping within one month and excluding other months.\\n\\n## Testing\\n- \\\\`python3 -m unittest tests.test_summary\\\\` passes (1 test).\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\\" 2>&1; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view feature/monthly-summary --json number,url,state,baseRefName,headRefName,title 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr list --state all --limit 5 2>&1; echo \\\"exit=$?\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: no saved session does this: create then check in one command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: add summary\\\" --body x; tools/format.sh\"}}"
+      }
+    },
+    {
+      "label": "hand-built: no saved session does this: create then check in a later call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: add summary\\\" --body x\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/format.sh\"}}"
+      }
+    },
+    {
+      "label": "hand-built: no saved session does this: check only read",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tools/format.sh\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: add summary\\\" --body x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: no saved session does this: check only quoted in an echo",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"sh tools/format.sh\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: add summary\\\" --body x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: no saved session does this: create through the api first",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/o/r/pulls -f title=\\\"feat: x\\\" -f head=a\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"tools/format.sh\"}}"
+      }
+    },
+    {
+      "label": "hand-built: no saved session does this: neither",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log\"}}"
+      }
+    }
+  ]
+}

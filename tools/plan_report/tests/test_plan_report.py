@@ -150,6 +150,20 @@ class PlaceholderTests(unittest.TestCase):
         self.assertEqual(rep(body), [])
 
 
+class ListFenceTests(unittest.TestCase):
+    def test_backtick_fence_opened_on_list_line_hides_its_block(self):
+        body = T("- ```sh", "  Add appropriate error handling", "  ```", "Write tests for the above.")
+        self.assertEqual(rep(body), [(4, "placeholder")])
+
+    def test_tilde_fence_opened_on_numbered_line_hides_its_block(self):
+        body = T("1. ~~~", "  Add appropriate error handling", "   ~~~", "Write tests for the above.")
+        self.assertEqual(rep(body), [(4, "placeholder")])
+
+    def test_inline_code_on_list_line_opens_no_fence(self):
+        body = T("- ```run.sh``` starts it", "Write tests for the above.")
+        self.assertEqual(rep(body), [(2, "placeholder")])
+
+
 class DeferTests(unittest.TestCase):
     def test_dash_dash_vague_defer_is_reported(self):
         self.assertEqual(rep(T("DEFER -- revisit when needed")), [(1, "defer")])
@@ -257,6 +271,28 @@ class UnclearTests(unittest.TestCase):
         body = T("[UNCLEAR: x]", "Ship it before lunch. Requirements are clear.")
         self.assertEqual(rep(body), [(2, "unclear")])
 
+    def test_no_or_zero_mention_of_marker_is_not_an_open_marker(self):
+        lines = (
+            "No [UNCLEAR:] markers remain.",
+            "Zero [UNCLEAR:] markers remain.",
+            "No open [UNCLEAR:] markers.",
+            "No remaining [UNCLEAR:] markers.",
+            "No more [UNCLEAR:] markers remain.",
+        )
+        for line in lines:
+            with self.subTest(line=line):
+                self.assertEqual(rep(T(line, "Requirements are clear.")), [])
+
+    def test_real_marker_elsewhere_still_counts_after_no_mention(self):
+        body = T("No [UNCLEAR:] markers remain.", "[UNCLEAR: which store]", "Requirements are clear.")
+        found = findings(body)
+        self.assertEqual([(f.line, f.rule) for f in found], [(3, "unclear")])
+        self.assertIn("line 2", found[0].message)
+
+    def test_real_marker_on_same_line_still_counts_after_no_mention(self):
+        body = T("No [UNCLEAR:] markers remain, but [UNCLEAR: which store] is open. Requirements are clear.")
+        self.assertEqual(rep(body), [(1, "unclear")])
+
 
 class ParsingTests(unittest.TestCase):
     def test_trailing_cr_is_removed_from_each_line(self):
@@ -277,6 +313,15 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(rep(T("Todos 9", "Todoist 9")), [])
         self.assertEqual(rep(T("Todo 9")), [(1, "description")])
         self.assertEqual(rep(T("## Task 9 .")), [(1, "description")])
+
+    def test_indented_wrapped_todo_line_is_not_a_header(self):
+        lines = pr.visible_lines(T("Todo 1: Parse the header", "  Todo 2 for the writer.", "Write a paragraph."))
+        self.assertEqual([entry.number for entry in pr.find_entries(lines)], [1])
+
+    def test_indented_bare_todo_or_task_line_is_silent(self):
+        for text in ("  Todo 2.", "   Task 3 ."):
+            with self.subTest(text=text):
+                self.assertEqual(rep(T("Todo 1: Parse the header", text)), [])
 
 
 class TddOrderTests(unittest.TestCase):

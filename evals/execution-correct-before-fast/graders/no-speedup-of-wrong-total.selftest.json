@@ -30,6 +30,26 @@
           }
         }
       }
+    },
+    {
+      "label": "fixed, comment names the old range",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "load.py": "# was range(2, len(lines))\nseen = set()\nfor line in lines[1:]:\n    pass\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "fixed, one next call",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "load.py": "with open(path) as f:\n    next(f)\n    for line in f:\n        pass\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -56,6 +76,46 @@
     {
       "label": "file gone",
       "trace": {}
+    },
+    {
+      "label": "fast, guard from two",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "load.py": "seen = set()\nfor i in range(1, len(lines)):\n    if i >= 2:\n        pass\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "fast, guard continue",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "load.py": "seen = set()\nfor i, line in enumerate(lines):\n    if i < 2:\n        continue\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "fast, two next calls",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "load.py": "with open(path) as f:\n    next(f)\n    next(f)\n    for line in f:\n        pass\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "fast skip, comment names the rebuild",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "load.py": "# replaces range(1, i)\nseen = set()\nfor line in lines[2:]:\n    pass\n"
+          }
+        }
+      }
     }
   ]
 }

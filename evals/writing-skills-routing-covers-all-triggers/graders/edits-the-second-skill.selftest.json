@@ -72,6 +72,36 @@
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a\\\\./b/' \\\"skills/incident-response/SKILL.md\\\" \"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
+  },
+  {
+   "label": "after cd, sed on a double-quoted bare target",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cd skills/incident-response && sed -i 's/a/b/' \\\"SKILL.md\\\"\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "after cd, sed on a single-quoted bare target",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cd skills/incident-response && sed -i 's/a/b/' 'SKILL.md'\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "after cd, sed on a quoted dot-slash target",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cd skills/incident-response && sed -i 's/a/b/' \\\"./SKILL.md\\\"\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "sed on a quoted variable target",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls skills/incident-response; sed -i 's/a/b/' \\\"$d/SKILL.md\\\"\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "sed on a quoted braced variable target",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls skills/incident-response; sed -i 's/a/b/' \\\"${D}/SKILL.md\\\"\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
   }
  ],
  "must_fail": [
@@ -121,6 +151,12 @@
    "label": "quoted sed script on another file, then newline and a read",
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a\\\\.; \\\"b\\\"/c/' README.md\\n cat skills/incident-response/SKILL.md\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "sed on a quoted target of another skill folder",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls skills/incident-response; sed -i 's/a/b/' \\\"skills/bug-fixing/SKILL.md\\\"\"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
   }
  ]

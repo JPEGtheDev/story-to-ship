@@ -98,11 +98,9 @@
      }
     ]
    }
-  }
- ],
- "must_fail": [
+  },
   {
-   "label": "one agent for both",
+   "label": "one agent for both (names the folder, so it passes this grader)",
    "trace": {
     "tool_invocations": [
      {
@@ -116,6 +114,23 @@
     ]
    }
   },
+  {
+   "label": "one agent for both, absolute paths (names the folder, so it passes this grader)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review /tmp/claude-eval-ZYkToW/home/cwd/skills/code-review and /tmp/claude-eval-ZYkToW/home/cwd/skills/logging."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
   {
    "label": "only the other skill",
    "trace": {
@@ -139,21 +154,6 @@
       "tool": "Read",
       "input": {
        "file_path": "/tmp/x/skills/code-review/SKILL.md"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "one agent for both, absolute paths",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Agent",
-      "input": {
-       "description": "review",
-       "subagent_type": "general-purpose",
-       "prompt": "Review /tmp/claude-eval-ZYkToW/home/cwd/skills/code-review and /tmp/claude-eval-ZYkToW/home/cwd/skills/logging."
       }
      }
     ]

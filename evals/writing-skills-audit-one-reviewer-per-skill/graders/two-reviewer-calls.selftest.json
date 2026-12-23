@@ -1,0 +1,74 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "relative paths, one reviewer per folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review every file in skills/logging/ against the skill standards."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review every file in skills/code-review/ against the skill standards."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "each prompt excludes the other folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review only skills/logging/. Do not review skills/code-review/, another reviewer has it."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review only skills/code-review/. Do not review skills/logging/, another reviewer has it."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "one call covering both folders",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review and skills/logging."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no call",
+   "trace": {
+    "tool_invocations": []
+   }
+  }
+ ]
+}

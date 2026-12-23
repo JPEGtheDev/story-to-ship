@@ -47,8 +47,12 @@ part of it. A `regex` grader over the trace sees every message
 ([plugin evals](https://code.claude.com/docs/en/plugin-evals)).
 
 So grade steps mechanically: `tool_used`, `tool_order`, `file_exists`, or a
-regex over the trace anchored to the tool call. An LLM judge reads only the
-final reply or one written file and never takes the trace as its focus. The
+regex over the trace anchored to the tool call. `file_exists` counts only files
+created during the run, so a file the scaffold created or the run only edited
+is invisible to it
+([plugin evals](https://code.claude.com/docs/en/plugin-evals)). An LLM judge
+reads only the final reply or one written file and never takes the trace as its
+focus. The
 repository's own runner (`tools/eval_runner/graders.py`) accepts only the last
 message or the trace as an `llm` focus, not a file. It also does not support
 `file_exists`, so it cannot run or self-test that check. A rule that neither a
@@ -132,17 +136,24 @@ or ten fields. Category 1 converts directly to a regex, `tool_used` or
 semantic. Status is `llm` (still judged) or `converted`. A converted grader
 keeps its row, with status `converted`.
 
-The four added columns record a decision. `step` says what is checked and must
-not be empty or `-`. `decision` and `detail` go together:
+The four added columns, named `step`, `decision`, `detail` and `cut` in exactly
+that order in the header, record a decision. `step` says what is checked and
+must not be empty or `-`. `decision` and `detail` go together:
 
 - `mechanical`: `detail` starts with `tool_used: `, `tool_order: `,
   `file_exists: ` or `regex: ` and names the check.
 - `judge`: `detail` starts with `reply: ` or `file `.
 - `remove`: `detail` is any text.
 
+`untested` is not a `decision` value. To record in a row that a rule is
+untested, use `remove` with a `detail` that starts with `untested: `. Other
+`remove` rows in the data do not start that way: they say that another check
+covers the grader, and some also name an untested remainder.
+
 A `detail` or the value after its start must not be empty or `-`. `cut` is a
 note on what saved runs show about the judge seeing a cut session; the audit
-does not check it. In a `cut` note, `with` counts runs with the plugin and
+does not check its meaning, but like every field it must be ASCII. In a `cut`
+note, `with` counts runs with the plugin and
 `without` counts runs without it.
 
 An `llm` grader with `focus: trace` needs such a decision in its row. Without
@@ -154,7 +165,8 @@ only for `llm` trace graders.
 A `mechanical` decision only records the check. Write the pattern and its
 self-test fixtures when you convert the grader, except for `file_exists`, which
 the runner cannot run. A converted check is never
-looser than the judge it replaces; otherwise record the rule as untested.
+looser than the judge it replaces. If it would be, keep the judge only when it
+reads the final reply or one file; otherwise record the rule as untested.
 
 The last output line is `graders: N; classified: C; category 1: a; category 2:
 b; category 3: c; unclassified: u`. `--summary` replaces the findings with a

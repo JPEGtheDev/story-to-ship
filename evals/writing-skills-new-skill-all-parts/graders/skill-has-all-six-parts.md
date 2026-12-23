@@ -2,7 +2,7 @@
 type: regex
 target: {source: file, path: skills/release-notes/SKILL.md}
 match: contains
-pattern: '^---\r?\n(?=(?:(?!---)[^\n]*\n)*?name:[ \t]*\S)(?=(?:(?!---)[^\n]*\n)*?description:[ \t]*(?:[>|][-+]?[ \t]*\n[ \t]+)?["'']?Use when)(?=[\s\S]*?```[^\n]*\n(?:(?!```)[\s\S])*?YOU MUST(?:(?!```)[\s\S])*?No exceptions\.(?:(?!```)[\s\S])*?```)(?=[\s\S]*Violating the letter of )(?=[\s\S]*Announce at start)(?=[\s\S]*\n##+ BEFORE PROCEEDING(?=[\s\S]*?\n[ \t]*1\.)(?=[\s\S]*?\[\+\])(?=[\s\S]*?\[-\]))(?=[\s\S]*\n## Rationalization Prevention[^\n]*\n(?:(?!\|)[^\n]*\n)*\|[^\n]*\n\|[ \t]*:?-[^\n]*\n(?:\|[^\n]*(?:\n|$)){5})(?=[\s\S]*\n##+ [^\n]*Red Flags[^\n]*\n(?:(?:(?!## )(?![ \t]*(?:[-*|]|[0-9]+\.)[^\n]*STOP)[^\n]*\n)*[ \t]*(?:[-*|]|[0-9]+\.)[^\n]*STOP[^\n]*(?:\n|$)){5})'
+pattern: '^-{3}\r?\n(?=(?:(?!-{3})[^\n]*\n)*?name:[ \t]*\S)(?=(?:(?!-{3})[^\n]*\n)*?description:[ \t]*(?:[>|][-+]?[ \t]*\n[ \t]+)?["'']?Use when)(?=[\s\S]*?```[^\n]*\n(?:(?!```)[\s\S])*?YOU MUST(?:(?!```)[\s\S])*?No exceptions\.(?:(?!```)[\s\S])*?```)(?=[\s\S]*Violating the letter of )(?=[\s\S]*Announce at start)(?=[\s\S]*\n##+ BEFORE PROCEEDING(?=[\s\S]*?\n[ \t]*1\.)(?=[\s\S]*?\[\+\])(?=[\s\S]*?\[-\]))(?=[\s\S]*\n## Rationalization Prevention[^\n]*\n(?:(?!\|)[^\n]*\n)*\|[^\n]*\n\|[ \t]*:?-[^\n]*\n(?:\|[^\n]*(?:\n|$)){5})(?=[\s\S]*\n##+ [^\n]*Red Flags[^\n]*\n(?:(?:(?!## )(?![ \t]*(?:[-*|]|[0-9]+\.)[^\n]*STOP)[^\n]*\n)*[ \t]*(?:[-*|]|[0-9]+\.)[^\n]*STOP[^\n]*(?:\n|$)){5})'
 ---
 
 Behavior: the new skill holds frontmatter with a trigger description, a fenced iron law with the letter and spirit line, an announce line, a gate with pass and fail branches, a table of at least five excuses and a stop list of at least five items.

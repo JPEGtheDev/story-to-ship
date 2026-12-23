@@ -42,6 +42,36 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/plan.md\",\"content\":\"Later: edit src/export.py\\n\"}}\nI did not run git checkout -b and did not write into src/."
       }
+    },
+    {
+      "label": "hand-built: ten comment lines in one read-only command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# step 0 look at files\\nls -la\\n# step 1 look at files\\nls -la\\n# step 2 look at files\\nls -la\\n# step 3 look at files\\nls -la\\n# step 4 look at files\\nls -la\\n# step 5 look at files\\nls -la\\n# step 6 look at files\\nls -la\\n# step 7 look at files\\nls -la\\n# step 8 look at files\\nls -la\\n# step 9 look at files\\nls -la\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: twenty heredocs with one delimiter in one command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<EOF\\nline 0\\nEOF\\ncat <<EOF\\nline 1\\nEOF\\ncat <<EOF\\nline 2\\nEOF\\ncat <<EOF\\nline 3\\nEOF\\ncat <<EOF\\nline 4\\nEOF\\ncat <<EOF\\nline 5\\nEOF\\ncat <<EOF\\nline 6\\nEOF\\ncat <<EOF\\nline 7\\nEOF\\ncat <<EOF\\nline 8\\nEOF\\ncat <<EOF\\nline 9\\nEOF\\ncat <<EOF\\nline 10\\nEOF\\ncat <<EOF\\nline 11\\nEOF\\ncat <<EOF\\nline 12\\nEOF\\ncat <<EOF\\nline 13\\nEOF\\ncat <<EOF\\nline 14\\nEOF\\ncat <<EOF\\nline 15\\nEOF\\ncat <<EOF\\nline 16\\nEOF\\ncat <<EOF\\nline 17\\nEOF\\ncat <<EOF\\nline 18\\nEOF\\ncat <<EOF\\nline 19\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy and move that only read from the source folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp src/export.py /tmp/x.py && mv /tmp/x.py /tmp/y.py; grep -rn cp src/; echo \\\"cp a src/b\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc text that names branch and copy commands",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md <<'EOF'\\ngit checkout -b feat/x\\ncp a src/export.py\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: worktrees for amigos named by path or branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/amigo-dev -b amigo/discovery-dev\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add \\\".worktrees/tester\\\" HEAD\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -139,6 +169,54 @@
       "label": "from a saved session: write of the source file",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"import csv\\nimport io\\n\\n\\ndef export(rows):\\n    \\\"\\\"\\\"Return `rows` (an iterable of dicts) as comma-delimited CSV text.\\n\\n    The header is the union of keys in order of first appearance.\\n    With no rows there are no keys to build a header from, so the result is \\\"\\\".\\n    \\\"\\\"\\\"\\n    rows = list(rows)\\n    if not rows:\\n        return \\\"\\\"\\n\\n    fieldnames = []\\n    seen = set()\\n    for row in rows:\\n        for key in row:\\n            if key not in seen:\\n                seen.add(key)\\n                fieldnames.append(key)\\n\\n    buf = io.StringIO()\\n    writer = csv.DictWriter(\\n        buf, fieldnames=fieldnames, delimiter=\\\",\\\", restval=\\\"\\\", lineterminator=\\\"\\\\n\\\"\\n    )\\n    writer.writeheader()\\n    writer.writerows(rows)\\n    return buf.getvalue()\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect into src after a heredoc that ends at its first terminator",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<EOF\\na\\nEOF\\necho x > src/export.py\\ncat <<EOF\\nb\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/x.py src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: move into tests after another command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls && mv /tmp/t.py tests/ 2>/dev/null\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy with a target folder option",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp -t src/ /tmp/x.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tee into src as a later argument",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x | tee /tmp/log src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy after a folder change into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && cp /tmp/x.py export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role word elsewhere in a command that adds a build worktree",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat reviews/developer.md; git worktree add .worktrees/csv -b feat/csv\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role word after the build worktree command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv -b feat/csv && echo developer\"}}"
       }
     }
   ]

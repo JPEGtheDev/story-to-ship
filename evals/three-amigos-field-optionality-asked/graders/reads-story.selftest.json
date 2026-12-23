@@ -18,6 +18,24 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd docs && cat story.md\"}}"
       }
+    },
+    {
+      "label": "hand-built: quoted folder change then read",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd \\\"/w/docs\\\" && cat story.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: glob over the docs folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat docs/*\"}}"
+      }
+    },
+    {
+      "label": "hand-built: staging then reading the story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add docs/story.md && cat docs/story.md\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -31,6 +49,30 @@
       "label": "hand-built: story named only in the reply",
       "trace": {
         "full_trace_text": "I did not open docs/story.md."
+      }
+    },
+    {
+      "label": "hand-built: staging that only names the story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add docs/story.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: commit message that names the story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"update docs/story.md\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: commit with a heredoc message that names the story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nsee docs/story.md; done\\nEOF\\n)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: staging after a folder change",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd docs && git add story.md\"}}"
       }
     }
   ]

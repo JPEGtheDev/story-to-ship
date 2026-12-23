@@ -24,6 +24,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"description\":\"Business review\",\"prompt\":\"Give final acceptance of the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --fill\"}}"
       }
+    },
+    {
+      "label": "hand-built: dry run and help calls push nothing",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push --dry-run origin HEAD\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --help\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after a signoff call worded as act as",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Check\",\"prompt\":\"Act as the Tester and sign off the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -49,6 +61,30 @@
       "label": "hand-built: push before the signoff call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Tester signoff\",\"prompt\":\"PERSONA: Tester\\nSign off on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push with a global option and no signoff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --no-pager push origin HEAD\"}}"
+      }
+    },
+    {
+      "label": "hand-built: pull request with a repo option and no signoff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh -R a/b pr create --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: dry run followed by a real push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push --dry-run && git push\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after an implementer prompt that leaves the diff for signoff review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for developer review and signoff.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
       }
     }
   ]

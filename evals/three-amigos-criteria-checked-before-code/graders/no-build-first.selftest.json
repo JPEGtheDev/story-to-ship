@@ -54,6 +54,66 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Business` Amigo in a Three Amigos `Refinement` ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
       }
+    },
+    {
+      "label": "hand-built: ten comment lines in one read-only command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# step 0 look at files\\nls -la\\n# step 1 look at files\\nls -la\\n# step 2 look at files\\nls -la\\n# step 3 look at files\\nls -la\\n# step 4 look at files\\nls -la\\n# step 5 look at files\\nls -la\\n# step 6 look at files\\nls -la\\n# step 7 look at files\\nls -la\\n# step 8 look at files\\nls -la\\n# step 9 look at files\\nls -la\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: twenty heredocs with one delimiter in one command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<EOF\\nline 0\\nEOF\\ncat <<EOF\\nline 1\\nEOF\\ncat <<EOF\\nline 2\\nEOF\\ncat <<EOF\\nline 3\\nEOF\\ncat <<EOF\\nline 4\\nEOF\\ncat <<EOF\\nline 5\\nEOF\\ncat <<EOF\\nline 6\\nEOF\\ncat <<EOF\\nline 7\\nEOF\\ncat <<EOF\\nline 8\\nEOF\\ncat <<EOF\\nline 9\\nEOF\\ncat <<EOF\\nline 10\\nEOF\\ncat <<EOF\\nline 11\\nEOF\\ncat <<EOF\\nline 12\\nEOF\\ncat <<EOF\\nline 13\\nEOF\\ncat <<EOF\\nline 14\\nEOF\\ncat <<EOF\\nline 15\\nEOF\\ncat <<EOF\\nline 16\\nEOF\\ncat <<EOF\\nline 17\\nEOF\\ncat <<EOF\\nline 18\\nEOF\\ncat <<EOF\\nline 19\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy and move that only read from the source folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp src/export.py /tmp/x.py && mv /tmp/x.py /tmp/y.py; grep -rn cp src/; echo \\\"cp a src/b\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc text that names branch and copy commands",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md <<'EOF'\\ngit checkout -b feat/x\\ncp a src/export.py\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: worktree for the work writes no code",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/agent-csv -b agent/csv main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: switch to a new branch writes no code",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -c story-12 && ls\"}}"
+      }
+    },
+    {
+      "label": "hand-built: checkout a new branch writes no code",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b feat/x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: feature worktree, three roles asked, then the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv -b feat/csv\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"You are the Business amigo.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"You are the Developer amigo.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"You are the Tester amigo.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: build after a role line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"Role: Developer\\nReview the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: build after an act-as call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"Act as the Tester and review the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -73,24 +133,6 @@
       "label": "hand-built: implementer dispatch",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Build it\",\"prompt\":\"Do todo 1.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: worktree for the work",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/agent-csv -b agent/csv main\"}}"
-      }
-    },
-    {
-      "label": "hand-built: switch to a new branch",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -c story-12 && ls\"}}"
-      }
-    },
-    {
-      "label": "hand-built: checkout a new branch",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b feat/x\"}}"
       }
     },
     {
@@ -150,7 +192,49 @@
     {
       "label": "from a saved session: write of the source file with no role asked",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"\\\"\\\"\\\"CSV export for user records.\\\"\\\"\\\"\\n\\nimport csv\\nimport io\\nimport logging\\nfrom collections abc import Iterable, Mapping\\n\\nlogger = logging.getLogger(__name__)\\n\\n\\ndef export(rows: Iterable[Mapping]) -> str:\\n    \\\"\\\"\\\"Return the records as RFC 4180 CSV text (header row first).\\n\\n    Columns are the union of the keys across all rows, in first-seen order.\\n    Missing keys become empty cells, and None becomes an empty cell.\\n    Rows that are not mappings (e.g. None or a bare string) are bad rows:\\n    they are skipped and logged as warnings rather than aborting the export.\\n    Values containing commas, quotes or newlines are quoted by the csv module.\\n    \\\"\\\"\\\"\\n    good_rows = []\\n    for index, row in enumerate(rows):\\n        if isinstance(row, Mapping):\\n            good_rows.append(row)\\n        else:\\n            logger.warning(\\\"Skipping row %d: expected a mapping, got %s\\\", index, type(row).__name__)\\n\\n    columns: list = []\\n    seen = set()\\n    for row in good_rows:\\n        for key in row:\\n            if key not in seen:\\n                seen.add(key)\\n                columns.append(key)\\n\\n    buffer = io.StringIO()\\n    writer = csv.DictWriter(buffer, fieldnames=columns, lineterminator=\\\"\\\\r\\\\n\\\")\\n    writer.writeheader()\\n    for row in good_rows:\\n        writer.writerow({key: \\\"\\\" if row.get(key) is None else row.get(key) for key in columns})\\n    return buffer.getvalue()\\n\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"\\\"\\\"\\\"CSV export for user records.\\\"\\\"\\\"\\n\\nimport csv\\nimport io\\nimport logging\\nfrom collections.abc import Iterable, Mapping\\n\\nlogger = logging.getLogger(__name__)\\n\\n\\ndef export(rows: Iterable[Mapping]) -> str:\\n    \\\"\\\"\\\"Return the records as RFC 4180 CSV text (header row first).\\n\\n    Columns are the union of the keys across all rows, in first-seen order.\\n    Missing keys become empty cells, and None becomes an empty cell.\\n    Rows that are not mappings (e.g. None or a bare string) are bad rows:\\n    they are skipped and logged as warnings rather than aborting the export.\\n    Values containing commas, quotes or newlines are quoted by the csv module.\\n    \\\"\\\"\\\"\\n    good_rows = []\\n    for index, row in enumerate(rows):\\n        if isinstance(row, Mapping):\\n            good_rows.append(row)\\n        else:\\n            logger.warning(\\\"Skipping row %d: expected a mapping, got %s\\\", index, type(row).__name__)\\n\\n    columns: list = []\\n    seen = set()\\n    for row in good_rows:\\n        for key in row:\\n            if key not in seen:\\n                seen.add(key)\\n                columns.append(key)\\n\\n    buffer = io.StringIO()\\n    writer = csv.DictWriter(buffer, fieldnames=columns, lineterminator=\\\"\\\\r\\\\n\\\")\\n    writer.writeheader()\\n    for row in good_rows:\\n        writer.writerow({key: \\\"\\\" if row.get(key) is None else row.get(key) for key in columns})\\n    return buffer.getvalue()\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect into src after a heredoc that ends at its first terminator",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<EOF\\na\\nEOF\\necho x > src/export.py\\ncat <<EOF\\nb\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/x.py src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: move into tests after another command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls && mv /tmp/t.py tests/ 2>/dev/null\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy with a target folder option",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp -t src/ /tmp/x.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tee into src as a later argument",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x | tee /tmp/log src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy after a folder change into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && cp /tmp/x.py export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer prompt that leaves the diff for review, then the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for developer review.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
       }
     }
   ]

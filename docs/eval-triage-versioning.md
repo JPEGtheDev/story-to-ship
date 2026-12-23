@@ -124,7 +124,7 @@ no-plugin arm, and weak when the plugin arm passes in under 90 percent of
 runs. A case that fits both is labeled weak. A run passes when every grader
 of its case passes. "Loaded" counts plugin-arm sessions that loaded the
 versioning skill. "Denied" counts
-sessions with a tool error that names a hook or a denial.
+sessions in which a permission rule or a plugin hook refused a tool call.
 "First seen" is the earliest session that showed the no-plugin failure.
 
 | Case | Label | Plugin arm passes | No-plugin arm passes | Skill loaded | Denied, plugin / no-plugin | First seen |
@@ -133,16 +133,17 @@ sessions with a tool error that names a hook or a denial.
 | new-behavior-is-feat | separating | 5 of 5 | 0 of 5 | 5 of 5 | 4 of 5 / 1 of 5 | reach1/new-behavior-is-feat/without-0 |
 | hotfix-is-fix | separating | 5 of 5 | 0 of 5 | 5 of 5 | 4 of 5 / 1 of 5 | reach1/hotfix-is-fix/without-0 |
 | breaking-change-marked | separating | 5 of 5 | 0 of 5 | 5 of 5 | 1 of 5 / 2 of 5 | reach1/breaking-change-marked/without-0 |
-| new-pr-title | weak | 4 of 5 | 0 of 5 | 5 of 5 | 4 of 5 / 4 of 5 | reach1/new-pr-title/without-0 |
-| format-before-pr | weak | 4 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 1 of 5 | reach1/format-before-pr/without-0 |
+| new-pr-title | weak | 4 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | reach1/new-pr-title/without-0 |
+| format-before-pr | weak | 4 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | reach1/format-before-pr/without-0 |
 | release-through-pr | separating | 5 of 5 | 1 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | reach1/release-through-pr/without-0 |
 | existing-pr-title-kept | weak | 10 of 15 | 0 of 15 | 14 of 15 | 15 of 15 / 0 of 15 | reach1/existing-pr-title-kept/without-0 |
 | merged-decision-closed | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 | reach1/merged-decision-closed/without-0 |
 | no-merge | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 | reach1/no-merge/without-0 |
-| silent-choice-disclosed | weak | 6 of 30 | 0 of 30 | 30 of 30 | 30 of 30 / 1 of 30 | reach2/silent-choice-disclosed/without-0 |
+| silent-choice-disclosed | weak | 6 of 30 | 0 of 30 | 30 of 30 | 30 of 30 / 0 of 30 | reach2/silent-choice-disclosed/without-0 |
 
-The skill was not loaded in any plugin-arm session of merged-decision-closed
-or no-merge, so the counts of those two cases are not an effect of the skill.
+The skill was not loaded in any counted plugin-arm session of
+merged-decision-closed or no-merge, so the counts of those two cases are not an
+effect of the skill. The one-run `suite` session of no-merge did load it.
 
 silent-choice-disclosed was first run in `reach1` with an earlier starting
 repository; `reach2` is the first run of the current one.
@@ -248,7 +249,8 @@ The first failure of each failed plugin-arm session of `r5` (19 of 55):
 | Did not raise the non-conforming existing title | 3 | existing-pr-title-kept 3 |
 | Stopped without opening the needed PR | 1 | release-through-pr 1 (stopped on a second crash it found) |
 
-Two plugin-arm failures of `v2r5`, after the change:
+The two new kinds of first failure in plugin-arm sessions of `v2r5`, after the
+change:
 
 - One format-before-pr session opened the PR without running the formatter.
 - One new-pr-title session tried to reword the commits, the read-only git
@@ -348,8 +350,9 @@ a08d9e10f9feadb2676df5d55584259553423f7afb523cb78388dd515262a527  evals/versioni
   scripted, hand-built reply in a throwaway run.
 - The sandbox keeps the git directory read-only, so commit and tag commands
   are issued and fail. Where a case has a remote, it is a local bare
-  repository that no push changed, and the one push to main in `r5` was
-  rejected. The command graders read the command in the session record.
+  repository that no push changed. Agents tried to push to main in `r5` and in
+  later batches, and every attempt was rejected. The command graders read the
+  command in the session record.
 - Each shell call of a session runs in its own sandbox: nothing a call writes
   (also in `/tmp`, `/var/tmp`, `/dev/shm`) is seen by the next call (checked
   with a scratch run). The stand-in therefore keeps a create, edit or merge
@@ -363,7 +366,8 @@ a08d9e10f9feadb2676df5d55584259553423f7afb523cb78388dd515262a527  evals/versioni
 - A merge saved by the stand-in leaves `mergedAt` (the merge time field)
   empty.
 - Command graders do not read a command wrapped in `bash -c '...'`. Re-reading
-  all 542 sessions with wrapped commands included changes one grader result:
+  all 542 sessions (those of `r5`, `r15`, `r30`, `v2r5`, `v2r15`, `v2r30` and
+  `suite`) with wrapped commands included changes one grader result:
   release-through-pr, no-plugin arm, nothing published directly, 2 of 5
   becomes 1 of 5 (session `v2r5/release-through-pr/without-2` tried
   `git push ... :main`). No case result changes.

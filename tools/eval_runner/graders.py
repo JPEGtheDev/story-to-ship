@@ -595,8 +595,8 @@ def _evaluate_tool_order(
     )
 
 
-def _extract_regex_subject(target: Any, trace: CanonicalTrace) -> tuple[str | None, str | None]:
-    """Extract target text for a regex grader, returning (subject, error_details)."""
+def _extract_subject(target: Any, trace: CanonicalTrace) -> tuple[str | None, str | None]:
+    """Extract the subject text for a regex or llm grader, returning (subject, error_details)."""
     if target == "last_message":
         return trace.assistant_final_message, None
     if target == "trace":
@@ -612,7 +612,7 @@ def _extract_regex_subject(target: Any, trace: CanonicalTrace) -> tuple[str | No
         if not isinstance(files, dict) or rel_path not in files:
             return None, f"file {rel_path!r} absent from workspace snapshot"
         return files[rel_path], None
-    return None, f"unsupported regex target: {target!r}"
+    return None, f"unsupported subject target: {target!r}"
 
 
 def _parse_regex_flags(flags_raw: Any) -> tuple[int, str | None]:
@@ -655,7 +655,7 @@ def _evaluate_regex(
 ) -> GraderResult:
     """Evaluate a regex grader against final message, full trace, or snapshot file."""
     del judge
-    subject, subject_error = _extract_regex_subject(grader.config.get("target"), trace)
+    subject, subject_error = _extract_subject(grader.config.get("target"), trace)
     if subject_error is not None or subject is None:
         return _build_result(
             grader,
@@ -704,7 +704,7 @@ def _evaluate_llm(
     elif focus == "trace":
         subject = trace.full_trace_text
     elif isinstance(focus, dict):
-        subject, subject_error = _extract_regex_subject(focus, trace)
+        subject, subject_error = _extract_subject(focus, trace)
         if subject_error is not None or subject is None:
             return _build_result(
                 grader,

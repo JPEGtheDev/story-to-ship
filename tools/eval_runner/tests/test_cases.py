@@ -1023,6 +1023,26 @@ class TestLoadCaseValidationErrors(_FixtureMixin, unittest.TestCase):
         with self.assertRaises(CaseLoadError):
             load_case(case_dir)
 
+    def test_LoadCase_MalformedLlmFileFocus_RaisesCaseLoadError(self) -> None:
+        # Arrange
+        malformed_focus_values = (
+            "{source: file}",
+            "{source: file, path: ' '}",
+            "{source: url, path: notes/decision.md}",
+            "{source: file, path: notes/decision.md, extra: 1}",
+        )
+
+        # Act & Assert
+        for index, focus_value in enumerate(malformed_focus_values):
+            with self.subTest(focus=focus_value):
+                bad_grader = f"---\ntype: llm\nfocus: {focus_value}\n---\nInvalid file focus.\n"
+                case_dir = self._write_case_fixture(
+                    f"bad-file-focus-{index}",
+                    graders={f"bad-focus-{index}.md": bad_grader},
+                )
+                with self.assertRaises(CaseLoadError):
+                    load_case(case_dir)
+
     def test_LoadCase_MissingReferencedScaffoldScript_RaisesCaseLoadError(self) -> None:
         # Arrange
         case_dir = self._write_case_fixture("missing-scaffold", create_scaffold=False)

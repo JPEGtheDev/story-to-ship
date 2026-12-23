@@ -39,7 +39,7 @@ from tools.eval_runner.contracts import (
     ToolInvocation,
 )
 from tools.eval_runner.graders import evaluate_grader
-from tools.eval_runner.scaffold import StagedWorkspace, capture_snapshot
+from tools.eval_runner.scaffold import StagedWorkspace
 
 
 class FakeHarnessAdapter(HarnessAdapter):
@@ -102,7 +102,7 @@ class FakeHarnessAdapter(HarnessAdapter):
                 full_trace_text="",
                 rate_limited=False,
                 timed_out=True,
-                workspace_snapshot=self._snapshot_case_files(case, staged.workspace_dir),
+                workspace_snapshot=adapters_mod._snapshot_case_files(case, staged.workspace_dir),
                 duration_seconds=time.monotonic() - start,
                 schema_version=SCHEMA_VERSION,
             )
@@ -152,25 +152,10 @@ class FakeHarnessAdapter(HarnessAdapter):
             full_trace_text="\n".join(trace_lines),
             rate_limited=rate_limited,
             timed_out=False,
-            workspace_snapshot=self._snapshot_case_files(case, staged.workspace_dir),
+            workspace_snapshot=adapters_mod._snapshot_case_files(case, staged.workspace_dir),
             duration_seconds=time.monotonic() - start,
             schema_version=SCHEMA_VERSION,
         )
-
-    def _snapshot_case_files(
-        self, case: CaseSpec, workspace_dir: Path
-    ) -> dict[str, dict[str, str]] | None:
-        """Capture workspace files referenced by file-target graders if any."""
-        rel_paths: list[str] = []
-        for grader in case.graders:
-            target = grader.config.get("target")
-            if isinstance(target, dict) and target.get("source") == "file":
-                rel_path = target.get("path")
-                if isinstance(rel_path, str) and rel_path not in rel_paths:
-                    rel_paths.append(rel_path)
-        if not rel_paths:
-            return None
-        return capture_snapshot(workspace_dir, rel_paths)
 
 
 class _AdapterFixtureMixin:
@@ -759,7 +744,6 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
             grader_type="llm",
             config={
                 "focus": {"source": "file", "path": focus_path},
-                "rubric": "Does the output cite the focus file?",
             },
             body="Judges the focus file.",
         )
@@ -771,15 +755,13 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
         # Act
         results: list[tuple[str, CanonicalTrace]] = []
         for adapter, case, staged, options in scenarios:
-            if isinstance(adapter, FakeHarnessAdapter):
-                continue
             with self.subTest(adapter=adapter.name):
                 results.append(
                     (adapter.name, adapter.run(case, staged, "with", options))
                 )
 
         # Assert
-        self.assertEqual(len(results), 3)
+        self.assertEqual(len(results), 4)
         for adapter_name, trace in results:
             with self.subTest(adapter=adapter_name):
                 self.assertEqual(trace.workspace_snapshot, expected_snapshot)
@@ -809,7 +791,6 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
             grader_type="llm",
             config={
                 "focus": {"source": "file", "path": focus_path},
-                "rubric": "Does the output cite the focus file?",
             },
             body="Judges the focus file.",
         )
@@ -821,15 +802,13 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
         # Act
         results: list[tuple[str, CanonicalTrace]] = []
         for adapter, case, staged, options in scenarios:
-            if isinstance(adapter, FakeHarnessAdapter):
-                continue
             with self.subTest(adapter=adapter.name):
                 results.append(
                     (adapter.name, adapter.run(case, staged, "with", options))
                 )
 
         # Assert
-        self.assertEqual(len(results), 3)
+        self.assertEqual(len(results), 4)
         for adapter_name, trace in results:
             with self.subTest(adapter=adapter_name):
                 self.assertEqual(trace.workspace_snapshot, expected_snapshot)

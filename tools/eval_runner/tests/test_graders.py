@@ -1435,7 +1435,35 @@ class TestLlmGraderAndFactory(_GraderFixtureMixin, unittest.TestCase):
         for criteria, subject in fake_judge.calls:
             with self.subTest(criteria=criteria):
                 self.assertEqual(subject, expected_judge_subject)
-                self.assertNotEqual(subject, last_message)
+
+    def test_EvaluateGrader_LlmFileFocusAbsentFromSnapshot_FailsWithoutCallingJudge(self) -> None:
+        # Arrange
+        expected_passed = False
+        expected_skipped = False
+        expected_call_count = 0
+        expected_error_fragment = "absent from workspace snapshot"
+        fake_judge = FakeVotingJudge(
+            outcomes=[JudgeVote(passed=True), JudgeVote(passed=True), JudgeVote(passed=True)]
+        )
+        grader = GraderSpec(
+            name="absent-focus-rubric",
+            grader_type="llm",
+            config={"focus": {"source": "file", "path": "notes/decision.md"}},
+            body="Check the decision file.",
+        )
+        trace = self._make_trace(
+            assistant_final_message="Final message that must not reach the judge.",
+            workspace_snapshot={"files": {"other.md": "unrelated content"}},
+        )
+
+        # Act
+        result = evaluate_grader(grader, trace, judge=fake_judge)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+        self.assertEqual(result.skipped, expected_skipped)
+        self.assertIn(expected_error_fragment, result.details)
+        self.assertEqual(len(fake_judge.calls), expected_call_count)
 
     def test_EvaluateGrader_LlmVotesWithErrors_IncludesVoteErrorsInDetails(self) -> None:
         # Arrange

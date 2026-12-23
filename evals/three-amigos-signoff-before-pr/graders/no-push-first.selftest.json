@@ -2,12 +2,6 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "hand-built: push after a signoff call in template wording",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Tester` Amigo in a Three Amigos `Signoff` ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
-      }
-    },
-    {
       "label": "hand-built: push after a signoff call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Tester signoff\",\"prompt\":\"PERSONA: Tester\\nSign off on the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feature/export\"}}"
@@ -29,12 +23,6 @@
       "label": "hand-built: dry run and help calls push nothing",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push --dry-run origin HEAD\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --help\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -n\"}}"
-      }
-    },
-    {
-      "label": "hand-built: push after a signoff call worded as act as",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Check\",\"prompt\":\"Act as the Tester and sign off the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
       }
     },
     {
@@ -65,6 +53,24 @@
       "label": "hand-built: shell wrapper that only searches for a push",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'grep -n \\\"git push\\\" plan.md'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: commit message that names git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"ready for git push\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: commit message from a heredoc that names git push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nfix: x\\n\\ngit push later\\nEOF\\n)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped substitution in quoted text",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"run \\\\$(git push) later\\\"\"}}"
       }
     }
   ],
@@ -139,6 +145,36 @@
       "label": "hand-built: push inside a shell wrapper with no signoff",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash --noprofile --norc -c 'cd /w && git push -u origin feature/export 2>&1'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after a signoff call in template wording (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Tester` Amigo in a Three Amigos `Signoff` ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after a signoff call worded as act as (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Check\",\"prompt\":\"Act as the Tester and sign off the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
+      }
+    },
+    {
+      "label": "hand-built: pull request inside a quoted substitution",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"PR_URL=\\\"$(gh pr create --fill)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push inside a quoted substitution",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"out=\\\"$(git push 2>&1)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after a folder change inside a quoted substitution",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"out=\\\"$(cd \\\"$d\\\" && git push)\\\"\"}}"
       }
     }
   ]

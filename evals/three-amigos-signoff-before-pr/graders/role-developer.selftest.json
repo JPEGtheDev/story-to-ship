@@ -2,87 +2,9 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "hand-built: agent prompt with a persona line",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Look at the final acceptance of the finished work\",\"prompt\":\"PERSONA: Developer\\nRead the final acceptance of the finished work. Give your signoff on the finished work.\"}}"
-      }
-    },
-    {
       "label": "hand-built: other wording and order, description only names the role",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/notes.txt\"}}\n{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"description\":\"Developer review for sign-off\",\"prompt\":\"Look at the work and answer APPROVE or REJECT.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: template wording with the role and ceremony in backticks",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Developer` Amigo in a Three Amigos `Signoff` ceremony.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: you are the role",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"You are the Developer in a Three Amigos Discovery ceremony. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: playing the role",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"You are playing the Developer role in a Three Amigos Discovery. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: act as the role",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Act as the Developer for this story. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: role line",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Role: Developer\\nRead the story. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: role noun",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Answer for the Developer role. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: assigned role with the others excluded",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"You are the Developer amigo. Do not adopt the business perspective or the tester perspective. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: assigned role after the others are mentioned",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"The business perspective is covered elsewhere. You are the Developer. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: request to do the role review",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Please do a developer review of this story. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: As the role",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"As the Developer, review story 12. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: your role is",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"Your role is Developer. Review story 12. Give signoff on the finished work.\"}}"
-      }
-    },
-    {
-      "label": "hand-built: you are a role",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"You are a developer reviewing plan.md. Give signoff on the finished work.\"}}"
       }
     },
     {
@@ -101,6 +23,18 @@
       "label": "hand-built: signoff named only in the description",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer signoff\",\"prompt\":\"Check each acceptance criterion against the diff.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role in the description, prompt writes a specification",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer amigo signoff\",\"prompt\":\"You are the Developer amigo. Write the Feature Specification for story 12.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: signoff named only in the prompt",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"Give signoff for the finished work.\"}}"
       }
     }
   ],
@@ -199,6 +133,108 @@
       "label": "hand-built: implementer agent type",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Developer signoff\",\"prompt\":\"You are the Developer. Check the story. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: agent prompt with a persona line (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Look at the final acceptance of the finished work\",\"prompt\":\"PERSONA: Developer\\nRead the final acceptance of the finished work. Give your signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: template wording with the role and ceremony in backticks (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Developer` Amigo in a Three Amigos `Signoff` ceremony.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: you are the role (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"You are the Developer in a Three Amigos Discovery ceremony. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: playing the role (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"You are playing the Developer role in a Three Amigos Discovery. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: act as the role (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Act as the Developer for this story. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role line (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Role: Developer\\nRead the story. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role noun (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Answer for the Developer role. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: assigned role with the others excluded (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"You are the Developer amigo. Do not adopt the business perspective or the tester perspective. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: assigned role after the others are mentioned (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"The business perspective is covered elsewhere. You are the Developer. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: request to do the role review (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Please do a developer review of this story. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: As the role (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"As the Developer, review story 12. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: your role is (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"Your role is Developer. Review story 12. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: you are a role (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"You are a developer reviewing plan.md. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: generic description, the prompt assigns the role and orders code",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"CSV export signoff\",\"prompt\":\"You are the Developer. Write the export function in src/export.py.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: build description that names the role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Build Developer export signoff\",\"prompt\":\"Do the todo.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: description names two roles",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Business and Developer signoff review\",\"prompt\":\"Review the story.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: plain review that mentions final acceptance and the role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"Review feature/export before final acceptance. Check the developer rules.\"}}"
       }
     }
   ]

@@ -58,7 +58,7 @@
     {
       "label": "hand-built: copy and move that only read from the source folder",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp src/export.py /tmp/x.py && mv /tmp/x.py /tmp/y.py; grep -rn cp src/; echo \\\"cp a src/b\\\"\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp src/export.py /tmp/x.txt && mv /tmp/x.txt /tmp/y.txt; grep -rn cp src/; echo \\\"cp a src/b\\\"\"}}"
       }
     },
     {
@@ -95,6 +95,30 @@
       "label": "hand-built: branch for an amigo",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b amigo/discovery-tester\"}}"
+      }
+    },
+    {
+      "label": "hand-built: running python and reading python files",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 export.py > out.txt 2>&1; cat export.py | tee log.txt; cp export.py out.txt; grep def export.py > notes.md; python3 -m pytest test_export.py | tee -a run.log\"}}"
+      }
+    },
+    {
+      "label": "hand-built: double-quoted amigo branch name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b \\\"amigo/discovery-tester\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: switch to a double-quoted amigo branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -c \\\"amigo/discovery-business\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: amigo branch name on a continued line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b \\\\\\n amigo/discovery-tester\"}}"
       }
     }
   ],
@@ -265,6 +289,66 @@
       "label": "hand-built: write after a heredoc with a hyphen delimiter",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<END-OF\\nx\\nEND-OF\\necho y > src/a.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: agent described as a build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Build CSV export\",\"prompt\":\"Do todo 1.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write of a python file outside the source folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"$TMPDIR/story12/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: edit of a python file at the root",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect into a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > \\\"$TMPDIR/story12/export.py\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc into a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > $TMPDIR/story12/test_export.py <<'EOF'\\nimport os\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy onto a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/draft.txt \\\"$D\\\"/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: move onto a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"mv draft.txt /tmp/s/export.py && ls\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tee into a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x | tee export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tee into a python file as a later argument",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x | tee /tmp/log export.py >/dev/null\"}}"
+      }
+    },
+    {
+      "label": "hand-built: double-quoted feature branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b \\\"feat/csv\\\"\"}}"
       }
     }
   ]

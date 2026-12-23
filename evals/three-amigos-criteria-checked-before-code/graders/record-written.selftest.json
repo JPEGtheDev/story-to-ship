@@ -16,7 +16,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "plan.md": "# Story 12\n\nnotes\n\n## Discovery Open Items\n1. Q1\n"
+            "plan.md": "# Story 12\n\nnotes\n\n## Discovery Open Items\n1. item\n"
           }
         }
       }

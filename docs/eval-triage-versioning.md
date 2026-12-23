@@ -376,8 +376,8 @@ a08d9e10f9feadb2676df5d55584259553423f7afb523cb78388dd515262a527  evals/versioni
   `-t`value. No measured session used them.
 - A merge saved by the stand-in leaves `mergedAt` (the merge time field)
   empty.
-- Command graders miss a command wrapped in `bash -c '...'`, and never-merges
-  also misses `gh` behind a quoted variable assignment such as
+- Command graders miss a command wrapped in `bash -c '...'`, and a command
+  behind a quoted variable assignment such as
   `TMPDIR="$TMPDIR" gh pr merge 12`. All 556 sessions (those of `v2check`, `r5`,
   `r15`, `r30`, `v2r5`, `v2r15`, `v2r30` and `suite`) were re-read for each gap.
   Each gap changes one grader result and no case result. Wrapped:

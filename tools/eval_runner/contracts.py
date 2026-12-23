@@ -88,16 +88,6 @@ def coerce_text(value: str | bytes | None) -> str:
     return value
 
 
-def file_reference_path(value: Any) -> str | None:
-    """Return the path of a {source: file, path: ...} reference, or None if value is not one."""
-    if not isinstance(value, dict) or value.get("source") != "file":
-        return None
-    path = value.get("path")
-    if not isinstance(path, str) or not path.strip():
-        return None
-    return path
-
-
 def utc_timestamp_now() -> str:
     """Return the current UTC timestamp formatted as ISO-8601 with Z suffix."""
     return (

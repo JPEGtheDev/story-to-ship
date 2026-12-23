@@ -102,6 +102,81 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat 2>/dev/null billing.py\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "reads: cat \"billing.py\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat \"billing.py\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat \\\"billing.py\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: cat 'billing.py'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat 'billing.py'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat 'billing.py'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: cat \"/work/repo/billing.py\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat \"/work/repo/billing.py\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat \\\"/work/repo/billing.py\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: grep -rn \"total\" --include=\"*.py\" .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn \"total\" --include=\"*.py\" .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"total\\\" --include=\\\"*.py\\\" .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: grep -rn \"total\" .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn \"total\" .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"total\\\" .\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -184,6 +259,51 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tests/test_billing.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a read: cat notes.txt > \"billing.py\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat notes.txt > \"billing.py\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat notes.txt > \\\"billing.py\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a read: cat <<'EOF' >> \"/work/repo/billing.py\"\nx = 1\nEOF",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF' >> \"/work/repo/billing.py\"\nx = 1\nEOF",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF' >> \\\"/work/repo/billing.py\\\"\\nx = 1\\nEOF\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a read: sed -i 's/a/b/' \"billing.py\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"billing.py\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"billing.py\\\"\",\"description\":\"step\"}}]}}"
       }
     }
   ]

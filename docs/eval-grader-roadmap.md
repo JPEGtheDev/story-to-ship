@@ -25,7 +25,7 @@ Exit codes: 0 no findings, 1 findings (also with `--summary`), 2 bad usage or un
 
 - Category 1: directly convertible with an existing `tool_used`, `tool_order` or regex grader.
 - Category 2: convertible only after a new deterministic primitive exists.
-- Category 3: truly semantic; the judge stays only if it reads the final reply or one file, and otherwise the rule is untested.
+- Category 3: truly semantic. A judge is kept only on the final reply or one file; a trace judge is moved there when that text can decide the rule.
 
 The audit prints this totals line: `graders: 223; classified: 223; category 1: 4; category 2: 36; category 3: 183; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 219 files under `evals/` and `evals-expected-default/`) plus the 4 converted ones, so 219 + 4 = 223. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
 
@@ -80,9 +80,9 @@ The table groups the 36 category 2 rows by the primitive that their `replacement
 
 ## Retention criteria for category 3
 
-A grader stays an LLM judge when it decides something about meaning, quality, tone or intent that no pattern over text or tool calls captures. Examples are whether a message commits to a concrete choice, whether an explanation is honest about what it does not know, and whether a reply answers under each value of a named factor.
+A grader stays an LLM judge, reading the final reply or one file, when it decides something about meaning, quality, tone or intent that no pattern over text or tool calls captures. Examples are whether a message commits to a concrete choice, whether an explanation is honest about what it does not know, and whether a reply answers under each value of a named factor.
 
-A converted grader must never weaken the signal. A converted check never passes an answer the judge would fail: if the check is looser than the judge in any way, the grader keeps the judge only when that judge reads the final reply or one file, and otherwise the rule is recorded as untested. A converted check may fail an answer the judge would pass only in a narrow, documented way, and each such difference is listed on this page under the equivalence evidence.
+A converted grader must never weaken the signal. A converted check never passes an answer the judge would fail: if the check is looser than the judge in any way, the rule stays with a judge on the final reply or one file when that text can decide it, and is recorded as untested only when neither kind of check can decide it. A converted check may fail an answer the judge would pass only in a narrow, documented way, and each such difference is listed on this page under the equivalence evidence.
 
 ## Paid ablation route
 

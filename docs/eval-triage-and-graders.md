@@ -48,15 +48,14 @@ part of it. A `regex` grader over the trace sees every message
 
 So grade steps mechanically: `tool_used`, `tool_order`, `file_exists`, or a
 regex over the trace anchored to the tool call. `file_exists` counts only files
-created during the run, so a file the scaffold created or the run only edited
-is invisible to it
-([plugin evals](https://code.claude.com/docs/en/plugin-evals)). An LLM judge
-reads only the final reply or one written file and never takes the trace as its
-focus. The
-repository's own runner (`tools/eval_runner/graders.py`) accepts only the last
-message or the trace as an `llm` focus, not a file. It also does not support
-`file_exists`, so it cannot run or self-test that check. A rule that neither a
-mechanical check nor such a judge can decide is untested (see Triage).
+created during the run, so a file the scaffold created or the run only edited is
+invisible to it ([plugin evals](https://code.claude.com/docs/en/plugin-evals)).
+An LLM judge reads only the final reply or one written file and never takes the
+trace as its focus. The repository's own runner (`tools/eval_runner/graders.py`)
+accepts only the last message or the trace as an `llm` focus, not a file. It
+also does not support `file_exists`, so it cannot run or self-test that check. A
+rule that neither a mechanical check nor such a judge can decide is untested
+(see Triage).
 
 ## Self-testing a grader
 
@@ -153,8 +152,9 @@ covers the grader, and some also name an untested remainder.
 A `detail` or the value after its start must not be empty or `-`. `cut` is a
 note on what saved runs show about the judge seeing a cut session; the audit
 does not check its meaning, but like every field it must be ASCII. In a `cut`
-note, `with` counts runs with the plugin and
-`without` counts runs without it.
+note, `with` counts runs with the plugin and `without` counts runs without it.
+A result folder name in a `cut` note, such as `eval-archive` or
+`s555-results`, is a local folder of past runs that is not in this repository.
 
 An `llm` grader with `focus: trace` needs such a decision in its row. Without
 one the audit prints `FINDING no-decision: <path>` and exits 1. An `llm` grader
@@ -163,10 +163,11 @@ on the reply or a file gets no such finding, nor does a regex with
 only for `llm` trace graders.
 
 A `mechanical` decision only records the check. Write the pattern and its
-self-test fixtures when you convert the grader, except for `file_exists`, which
-the runner cannot run. A converted check is never
-looser than the judge it replaces. If it would be, keep the judge only when it
-reads the final reply or one file; otherwise record the rule as untested.
+self-test fixtures when you convert the grader, except for `file_exists`,
+which the runner cannot run. A converted check is never looser than the judge
+it replaces. If it would be, use a judge on the final reply or one file when
+that text can decide the rule; record the rule as untested only when neither
+kind of check can decide it.
 
 The last output line is `graders: N; classified: C; category 1: a; category 2:
 b; category 3: c; unclassified: u`. `--summary` replaces the findings with a

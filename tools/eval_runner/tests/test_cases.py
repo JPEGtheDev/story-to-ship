@@ -1028,6 +1028,7 @@ class TestLoadCaseValidationErrors(_FixtureMixin, unittest.TestCase):
         malformed_focus_values = (
             "{source: file}",
             "{source: file, path: ' '}",
+            "{source: file, path: 5}",
             "{source: url, path: notes/decision.md}",
             "{source: file, path: notes/decision.md, extra: 1}",
         )

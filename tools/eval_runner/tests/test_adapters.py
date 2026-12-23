@@ -29,6 +29,7 @@ from tools.eval_runner.adapters import (
     list_adapters,
     register_adapter,
     resolve_opencode_config_path,
+    snapshot_case_files,
 )
 from tools.eval_runner.cases import load_case
 from tools.eval_runner.contracts import (
@@ -102,7 +103,7 @@ class FakeHarnessAdapter(HarnessAdapter):
                 full_trace_text="",
                 rate_limited=False,
                 timed_out=True,
-                workspace_snapshot=adapters_mod._snapshot_case_files(case, staged.workspace_dir),
+                workspace_snapshot=snapshot_case_files(case, staged.workspace_dir),
                 duration_seconds=time.monotonic() - start,
                 schema_version=SCHEMA_VERSION,
             )
@@ -152,7 +153,7 @@ class FakeHarnessAdapter(HarnessAdapter):
             full_trace_text="\n".join(trace_lines),
             rate_limited=rate_limited,
             timed_out=False,
-            workspace_snapshot=adapters_mod._snapshot_case_files(case, staged.workspace_dir),
+            workspace_snapshot=snapshot_case_files(case, staged.workspace_dir),
             duration_seconds=time.monotonic() - start,
             schema_version=SCHEMA_VERSION,
         )
@@ -761,7 +762,7 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
                 )
 
         # Assert
-        self.assertEqual(len(results), 4)
+        self.assertEqual(len(results), len(scenarios))
         for adapter_name, trace in results:
             with self.subTest(adapter=adapter_name):
                 self.assertEqual(trace.workspace_snapshot, expected_snapshot)
@@ -808,7 +809,7 @@ class TestHarnessAdapterContract(_AdapterFixtureMixin, unittest.TestCase):
                 )
 
         # Assert
-        self.assertEqual(len(results), 4)
+        self.assertEqual(len(results), len(scenarios))
         for adapter_name, trace in results:
             with self.subTest(adapter=adapter_name):
                 self.assertEqual(trace.workspace_snapshot, expected_snapshot)

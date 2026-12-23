@@ -121,7 +121,7 @@ def _validate_arm(arm: str) -> None:
         raise AdapterError(f"unsupported eval arm {arm!r}; expected one of {_VALID_ARMS}")
 
 
-def _snapshot_case_files(
+def snapshot_case_files(
     case: CaseSpec,
     workspace_dir: Path,
 ) -> dict[str, dict[str, str]] | None:
@@ -899,7 +899,7 @@ def _execute_harness(
 
     invocations, final_message, full_trace_text = parse_stream(stdout_text)
     rate_limited = _detect_stream_rate_limit(stdout_text, stderr_text)
-    snapshot = _snapshot_case_files(case, staged.workspace_dir)
+    snapshot = snapshot_case_files(case, staged.workspace_dir)
 
     return CanonicalTrace(
         case_id=case.name,

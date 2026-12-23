@@ -260,7 +260,7 @@ change:
 
 - Claude Code version: 2.1.355.
 - Session model tier: Economy. Judge tier: Standard.
-- Result files: under the folder `s559-results`, outside the repository.
+- Result files: kept outside the repository.
 - Total spend: 10.80 USD of the 60 USD limit, over every paid run of this
   triage.
 

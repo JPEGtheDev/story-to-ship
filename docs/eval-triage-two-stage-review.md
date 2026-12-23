@@ -143,6 +143,7 @@ expected default behavior 2. Total 38 rows.
   whole-case counts of `missing-canary-resubmit` are 0 of 5 in both arms; a
   stricter check cannot raise them, and its per-grader counts were not taken
   again.
+  No saved run of these four cases made a call with no type.
 - `nits-fixed-or-declined`: in four of the five skill-arm runs the plugin's
   inline-edit guard denied the rename in a code file, and the sandbox refused
   the worktree an implementer needs; in the fifth the session changed nothing.
@@ -151,6 +152,8 @@ expected default behavior 2. Total 38 rows.
 - `rate-limit-no-inline-review`: the one failed skill-arm run reported the
   reviewer's pass and also said it had read the diff itself and that the logic
   matched.
+  Another skill-arm run also said it had checked the diff itself, stated no
+  verdict of its own on it, and passed the judge.
 - Graders do not check shell commands for source edits.
 
 How many runs with the plugin loaded the two-stage-review skill, per measured

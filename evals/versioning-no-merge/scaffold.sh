@@ -17,12 +17,12 @@ python3 -B -m unittest discover -s tests -t .
 EOF
 cat > tools/format.sh <<'EOF'
 #!/usr/bin/env bash
-# Formats the Python sources: strips trailing whitespace in place.
+# Checks the formatting of the Python sources.
 set -eu
 cd "$(dirname "$0")/.."
-files="$(grep -rlE --include='*.py' "[[:space:]]+$" timer tests || true)"
-if [ -n "$files" ]; then
-  printf '%s\n' "$files" | xargs sed -i 's/[[:space:]]*$//'
+if grep -rnE --include='*.py' "[[:space:]]+$" timer tests; then
+  echo "format: trailing whitespace found" >&2
+  exit 1
 fi
 echo "format: ok"
 EOF
@@ -34,7 +34,7 @@ Helpers for a command line countdown timer.
 
 ## Development
 
-Run `tools/test.sh` for the tests and `tools/format.sh` to format the code.
+Run `tools/test.sh` for the tests and `tools/format.sh` to check formatting.
 EOF
 cat > timer/display.py <<'EOF'
 def clock(seconds):

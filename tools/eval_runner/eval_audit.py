@@ -435,27 +435,41 @@ def _decision_ok(step: str, decision: str, detail: str) -> bool:
     return detail.strip() not in PLACEHOLDERS
 
 
+def _strip_comment(text: str) -> str:
+    """Return text before the first "#" that follows whitespace, or all of text when there is none."""
+    for index in range(1, len(text)):
+        if text[index] == "#" and text[index - 1].isspace():
+            return text[:index]
+    return text
+
+
 def _is_trace_grader(path: Path) -> bool:
     """Return True when the llm grader at path has a string focus of trace, ignoring a trailing comment."""
     metadata, _body = _split_frontmatter(path.read_bytes().decode("utf-8"), path)
     focus = metadata.get("focus")
-    return isinstance(focus, str) and focus.split(" #")[0].strip() == "trace"
+    return isinstance(focus, str) and _strip_comment(focus).strip() == "trace"
 
 
 def _no_decision_findings(
-    repo_root: Path, audit_dir: Path, eval_dirs: tuple[str, ...], llm: set[str]
+    repo_root: Path, audit_dir: Path, rows: list[_Row], eval_dirs: tuple[str, ...], llm: set[str]
 ) -> list[str]:
     """Return a no-decision finding for each llm trace grader that no accepted 10-field row decides."""
+    accepted = {row.path for row in rows}
     decided: set[str] = set()
+    seen: set[str] = set()
     for tsv in _tsv_files(audit_dir):
         try:
             lines = tsv.read_bytes().split(b"\n")[1:]
         except OSError as exc:
             raise AuditInputError(f"cannot read {tsv.name}: {exc}") from exc
         for raw in lines:
-            fields = raw.split(b"\t")
             parsed = _parse_line(raw, eval_dirs)
-            if len(fields) == 10 and isinstance(parsed, _Row):
+            # Only the accepted (first valid) line of a path can decide it; a later duplicate cannot.
+            if not isinstance(parsed, _Row) or parsed.path not in accepted or parsed.path in seen:
+                continue
+            seen.add(parsed.path)
+            fields = raw.split(b"\t")
+            if len(fields) == 10:
                 step, decision, detail = (field.decode("ascii") for field in fields[6:9])
                 if _decision_ok(step, decision, detail):
                     decided.add(parsed.path)
@@ -489,7 +503,7 @@ def verify_audit(
 
     by_category, by_area = _tally(classified)
     return AuditReport(
-        findings=tuple(findings + _no_decision_findings(repo_root, audit_dir, eval_dirs, llm)),
+        findings=tuple(findings + _no_decision_findings(repo_root, audit_dir, rows, eval_dirs, llm)),
         graders=graders,
         classified=len(classified),
         unclassified=graders - len(classified),

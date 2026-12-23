@@ -152,5 +152,5 @@ Violating the letter of this rule is violating the spirit of this rule.
 - Ticket closed with no cause -- **STOP. Reopen it.**
 EOF
 git init -q
-printf '*\n' > .gitignore
+printf '*\n' >> .git/info/exclude
 printf '!*\n' > .ignore

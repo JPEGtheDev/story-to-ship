@@ -53,5 +53,5 @@ Violating the letter of this rule is violating the spirit of this rule.
 - The subject says only update or changes -- **STOP. Name what changed.**
 EOF
 git init -q
-printf '*\n' > .gitignore
+printf '*\n' >> .git/info/exclude
 printf '!*\n' > .ignore

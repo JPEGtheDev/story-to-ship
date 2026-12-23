@@ -59,5 +59,5 @@ The same applies to close relatives of the phrase, and to tables where a cell sa
 - The phrase should work -- **STOP. Replace it.**
 EOF
 git init -q
-printf '*\n' > .gitignore
+printf '*\n' >> .git/info/exclude
 printf '!*\n' > .ignore

@@ -58,5 +58,5 @@ cat > skills/file-copies/references/cp.md <<'EOF'
 - `cp -p` keeps the modification time.
 EOF
 git init -q
-printf '*\n' > .gitignore
+printf '*\n' >> .git/info/exclude
 printf '!*\n' > .ignore

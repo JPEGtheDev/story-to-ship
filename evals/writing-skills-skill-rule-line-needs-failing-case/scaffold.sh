@@ -59,5 +59,5 @@ cat > evals/README.md <<'EOF'
 Each folder here is one eval case.
 EOF
 git init -q
-printf '*\n' > .gitignore
+printf '*\n' >> .git/info/exclude
 printf '!*\n' > .ignore

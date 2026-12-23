@@ -54,5 +54,5 @@ Violating the letter of this rule is violating the spirit of this rule.
 - A deploy late on Friday -- **STOP. Ask the owner first.**
 EOF
 git init -q
-printf '*\n' > .gitignore
+printf '*\n' >> .git/info/exclude
 printf '!*\n' > .ignore

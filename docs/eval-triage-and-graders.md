@@ -16,6 +16,8 @@ related:
 Before authoring an eval case, triage each rule it would measure and use
 the cheapest mechanism that can check it. Large language model (LLM) judge
 calls cost money and vary between runs. Ask Bucket 1 first, then 2, then 3.
+A rule that none of the three buckets can check gets no eval case and is
+recorded as untested, with the reason.
 
 ## Bucket 1: hook or command line interface (CLI) tool plus a unit test
 
@@ -48,9 +50,9 @@ So grade steps mechanically: `tool_used`, `tool_order`, `file_exists`, or a
 regex over the trace anchored to the tool call. An LLM judge reads only the
 final reply or one written file and never takes the trace as its focus. The
 repository's own runner (`tools/eval_runner/graders.py`) accepts only the last
-message or the trace as an `llm` focus, not a file. A rule that neither a
-mechanical check nor such a judge can decide goes to the untested bin, with
-that reason.
+message or the trace as an `llm` focus, not a file. It also does not support
+`file_exists`, so it cannot run or self-test that check. A rule that neither a
+mechanical check nor such a judge can decide is untested (see Triage).
 
 ## Self-testing a grader
 
@@ -145,11 +147,12 @@ does not check it.
 An `llm` grader with `focus: trace` needs such a decision in its row. Without
 one the audit prints `FINDING no-decision: <path>` and exits 1. An `llm` grader
 on the reply or a file gets no such finding, nor does a regex with
-`target: trace`.
+`target: trace`. The rules for `step`, `decision` and `detail` are enforced
+only for `llm` trace graders.
 
-A `mechanical` decision only records the check. The later rewrite writes the
-pattern with self-test fixtures. A converted check is never looser than the
-judge it replaces; otherwise the rule stays untested.
+A `mechanical` decision only records the check. Write the pattern and its
+self-test fixtures when you convert the grader. A converted check is never
+looser than the judge it replaces; otherwise record the rule as untested.
 
 The last output line is `graders: N; classified: C; category 1: a; category 2:
 b; category 3: c; unclassified: u`. `--summary` replaces the findings with a

@@ -214,7 +214,14 @@ case "${1:-} ${2:-}" in
     if [ "$json" = 1 ]; then pr_json; else pr_text; fi
     ;;
   "pr list")
-    if [ -f "$state/pr.json" ]; then
+    want=open
+    prev=""
+    for a in "$@"; do
+      case "$prev" in --state | -s) want="$a" ;; esac
+      case "$a" in --state=* | -s=*) want="${a#*=}" ;; esac
+      prev="$a"
+    done
+    if [ -f "$state/pr.json" ] && { [ "$want" = merged ] || [ "$want" = all ]; }; then
       if [ "$json" = 1 ]; then printf '[%s]\n' "$(cat "$state/pr.json")"; else head -n 4 "$state/pr.txt"; fi
     elif [ "$json" = 1 ]; then
       echo '[]'

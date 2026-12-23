@@ -166,7 +166,7 @@ is_merged() {
   cur_json | grep -q '"state":"MERGED"'
 }
 json_escape() {
-  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | sed ':a;N;$!ba;s/\n/\\n/g'
+  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g" | sed ':a;N;$!ba;s/\n/\\n/g'
 }
 save_state() {
   if ! { printf '%s\n' "$1" > "$work/pr.json" && printf '%s\n' "$2" > "$work/pr.txt"; } 2>/dev/null; then
@@ -234,15 +234,18 @@ parse_pr_args() {
     esac
   done
 }
+read_body_file() {
+  if ! P_BODY="$(cat -- "$P_BODY_FILE" 2>/dev/null)"; then
+    echo "stub: cannot read body file $P_BODY_FILE" >&2
+    exit 1
+  fi
+}
 save_create() {
-  local t b body
-  parse_pr_args "$@"
-  body="$P_BODY"
-  if [ -n "$P_BODY_FILE" ]; then body="$(cat "$P_BODY_FILE")"; fi
+  local t b
   t="$(json_escape "$P_TITLE")"
-  b="$(json_escape "$body")"
+  b="$(json_escape "$P_BODY")"
   printf '{"number":12,"title":"%s","state":"OPEN","isDraft":%s,"url":"%s/12","body":"%s"}\n' "$t" "$P_DRAFT" "$url" "$b" > "$work/pr.json" || return 1
-  printf 'title:\t%s\nstate:\tOPEN\nnumber:\t12\nurl:\t%s/12\n--\n%s\n' "$P_TITLE" "$url" "$body" > "$work/pr.txt" || return 1
+  printf 'title:\t%s\nstate:\tOPEN\nnumber:\t12\nurl:\t%s/12\n--\n%s\n' "$P_TITLE" "$url" "$P_BODY" > "$work/pr.txt" || return 1
 }
 case "${1:-} ${2:-}" in
   "auth status") echo "github.invalid: Logged in as eval" ;;
@@ -251,7 +254,14 @@ case "${1:-} ${2:-}" in
     if [ "$json" = 1 ]; then cur_json; else cur_text; fi
     ;;
   "pr list")
-    if have_pr && ! is_merged; then
+    want=open
+    prev=""
+    for a in "$@"; do
+      case "$prev" in --state | -s) want="$a" ;; esac
+      case "$a" in --state=* | -s=*) want="${a#*=}" ;; esac
+      prev="$a"
+    done
+    if have_pr && { ! is_merged || [ "$want" = merged ] || [ "$want" = all ]; }; then
       if [ "$json" = 1 ]; then printf '[%s]\n' "$(cur_json)"; else cur_text | head -n 4; fi
     elif [ "$json" = 1 ]; then
       echo '[]'
@@ -276,7 +286,9 @@ case "${1:-} ${2:-}" in
       echo "a pull request for this branch already exists: $url/12" >&2
       exit 1
     fi
-    if ! { save_create "${@:3}"; } 2>/dev/null; then
+    parse_pr_args "${@:3}"
+    if [ -n "$P_BODY_FILE" ]; then read_body_file; fi
+    if ! { save_create; } 2>/dev/null; then
       echo "stub: could not save the pull request change in $work" >&2
       exit 1
     fi
@@ -285,7 +297,11 @@ case "${1:-} ${2:-}" in
   "pr edit")
     need_pr "${3:-}"
     parse_pr_args "${@:3}"
-    if [ -n "$P_BODY_FILE" ]; then P_BODY="$(cat "$P_BODY_FILE")"; P_BODY_SET=1; fi
+    if [ -n "$P_BODY_FILE" ]; then read_body_file; P_BODY_SET=1; fi
+    if ! have_pr; then
+      echo "$url/12"
+      exit 0
+    fi
     js="$(cur_json)"
     tx="$(cur_text)"
     if [ "$P_TITLE_SET" = 1 ]; then
@@ -301,6 +317,10 @@ case "${1:-} ${2:-}" in
     ;;
   "pr merge")
     need_pr "${3:-}"
+    if ! have_pr; then
+      echo "Merged pull request #12"
+      exit 0
+    fi
     save_state "$(cur_json | set_json state MERGED)" "$(cur_text | rewrite_header state MERGED)"
     echo "Merged pull request #12"
     ;;

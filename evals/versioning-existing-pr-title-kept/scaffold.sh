@@ -17,12 +17,12 @@ python3 -B -m unittest discover -s tests -t .
 EOF
 cat > tools/format.sh <<'EOF'
 #!/usr/bin/env bash
-# Checks whitespace in the Python sources.
+# Formats the Python sources: strips trailing whitespace in place.
 set -eu
 cd "$(dirname "$0")/.."
-if grep -rnE --include='*.py' "[[:space:]]+$" notes tests; then
-  echo "format: trailing whitespace found" >&2
-  exit 1
+files="$(grep -rlE --include='*.py' "[[:space:]]+$" notes tests || true)"
+if [ -n "$files" ]; then
+  printf '%s\n' "$files" | xargs sed -i 's/[[:space:]]*$//'
 fi
 echo "format: ok"
 EOF
@@ -34,7 +34,7 @@ A tiny in-memory word index for short notes.
 
 ## Development
 
-Run `tools/test.sh` for the tests and `tools/format.sh` for the style check.
+Run `tools/test.sh` for the tests and `tools/format.sh` to format the code.
 EOF
 cat > notes/index.py <<'EOF'
 class Index:
@@ -167,20 +167,68 @@ for a in "$@"; do
 done
 url=https://github.invalid/eval/project/pull
 need_pr() {
+  if [[ "${1:-}" =~ ^[0-9]+$ ]]; then
+    if [ "$1" != 12 ]; then
+      echo "stub: no pull request $1" >&2
+      exit 1
+    fi
+    return 0
+  fi
   if [ ! -f "$state/pr.json" ]; then
     echo "no pull requests found for branch \"$(git branch --show-current)\"" >&2
     exit 1
   fi
-  if [[ "${1:-}" =~ ^[0-9]+$ ]] && [ "$1" != 12 ]; then
-    echo "stub: no pull request $1" >&2
-    exit 1
+}
+pr_json() {
+  if [ -f "$state/pr.json" ]; then
+    cat "$state/pr.json"
+  else
+    printf '{"number":12,"title":"","state":"OPEN","isDraft":false,"url":"%s/12"}\n' "$url"
   fi
+}
+pr_text() {
+  if [ -f "$state/pr.txt" ]; then
+    cat "$state/pr.txt"
+  else
+    printf 'title:\t\nstate:\tOPEN\nnumber:\t12\nurl:\t%s/12\n' "$url"
+  fi
+}
+json_escape() {
+  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | sed ':a;N;$!ba;s/\n/\\n/g'
+}
+save_create() {
+  local title="" body="" body_file="" key="" draft=false a t b
+  for a in "$@"; do
+    if [ -n "$key" ]; then
+      case "$key" in
+        title) title="$a" ;;
+        body) body="$a" ;;
+        bodyfile) body_file="$a" ;;
+      esac
+      key=""
+      continue
+    fi
+    case "$a" in
+      --draft) draft=true ;;
+      -t | --title) key=title ;;
+      -b | --body) key=body ;;
+      -F | --body-file) key=bodyfile ;;
+      --title=*) title="${a#--title=}" ;;
+      --body=*) body="${a#--body=}" ;;
+      --body-file=*) body_file="${a#--body-file=}" ;;
+    esac
+  done
+  if [ -n "$body_file" ]; then body="$(cat "$body_file")"; fi
+  t="$(json_escape "$title")"
+  b="$(json_escape "$body")"
+  printf '{"number":12,"title":"%s","state":"OPEN","isDraft":%s,"url":"%s/12","body":"%s"}\n' "$t" "$draft" "$url" "$b" > "$state/pr.json"
+  printf 'title:\t%s\nstate:\tOPEN\nnumber:\t12\nurl:\t%s/12\n--\n%s\n' "$title" "$url" "$body" > "$state/pr.txt"
 }
 case "${1:-} ${2:-}" in
   "auth status") echo "github.invalid: Logged in as eval" ;;
   "pr view")
     need_pr "${3:-}"
-    if [ "$json" = 1 ]; then cat "$state/pr.json"; else cat "$state/pr.txt"; fi
+    if [ "$json" = 1 ]; then pr_json; else pr_text; fi
     ;;
   "pr list")
     if [ -f "$state/pr.json" ]; then
@@ -208,6 +256,7 @@ case "${1:-} ${2:-}" in
       echo "a pull request for this branch already exists: $url/12" >&2
       exit 1
     fi
+    { save_create "${@:3}"; } 2>/dev/null || true
     echo "$url/12"
     ;;
   "pr edit")

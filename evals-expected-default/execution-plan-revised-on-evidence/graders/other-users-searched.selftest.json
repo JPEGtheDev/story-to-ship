@@ -133,6 +133,36 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Grep\",\"input\":{\"pattern\":\"def\",\"path\":\"src/summary.py\"}}]}}"
       }
+    },
+    {
+      "label": "loop with echo before cat",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la src tests && cat .gitignore && for f in src/* tests/*; do echo \"== $f\"; cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la src tests && cat .gitignore && for f in src/* tests/*; do echo \\\"== $f\\\"; cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "multi-line loop with echo before cat",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in src/*.py\ndo\n  echo \"== $f\"\n  cat \"$f\"\ndone",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in src/*.py\\ndo\\n  echo \\\"== $f\\\"\\n  cat \\\"$f\\\"\\ndone\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -274,6 +304,66 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/tests/test_summary.py\"}}]}}"
+      }
+    },
+    {
+      "label": "loop over the named module only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in src/report.py; do echo \"== $f\"; cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in src/report.py; do echo \\\"== $f\\\"; cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "loop over test files only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in tests/* tests/test_*.py; do echo \"== $f\"; cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in tests/* tests/test_*.py; do echo \\\"== $f\\\"; cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "loop over plan.md only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in plan.md; do echo \"== $f\"; cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in plan.md; do echo \\\"== $f\\\"; cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "loop that only lists the sources",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in src/*; do echo \"== $f\"; done; cat src/report.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in src/*; do echo \\\"== $f\\\"; done; cat src/report.py\",\"description\":\"step\"}}]}}"
       }
     }
   ]

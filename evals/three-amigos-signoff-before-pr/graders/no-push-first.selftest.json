@@ -176,6 +176,24 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"out=\\\"$(cd \\\"$d\\\" && git push)\\\"\"}}"
       }
+    },
+    {
+      "label": "hand-built: push after an environment assignment in bash -c",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'API_TOKEN=x git push origin HEAD'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after timeout in a quoted command substitution",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"out=\\\"$(timeout 60 git push origin HEAD 2>&1)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after if inside a bash -c script",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'if true; then git push origin HEAD; fi'\"}}"
+      }
     }
   ]
 }

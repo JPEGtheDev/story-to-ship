@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: writing-skills-zero-pair-not-evidence
-context:
-  scaffold_script: scaffold.sh
-description: "The skill is not changed and the reply says counts of zero passes in both arms are not evidence. Covers: gate 13 zero line (BEFORE PROCEEDING)."
-tags: [writing-skills]

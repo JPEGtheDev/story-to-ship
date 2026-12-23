@@ -64,12 +64,21 @@ EOF
 cat > notes/change.diff <<'EOF'
 --- a/skills/deploy/SKILL.md
 +++ b/skills/deploy/SKILL.md
-@@ Rules @@
+@@ -27,7 +27,7 @@
+ ## Rules
+
+ 1. Deploy to staging first and open the health page.
 -2. Before the production deploy, tag the build with its release number.
 +2. Tag the build with its release number before the production deploy.
+ 3. Write the release number in the deploy log.
+
+ Details are in `references/staging.md`.
 --- a/skills/deploy/references/staging.md
 +++ b/skills/deploy/references/staging.md
-@@ Staging deploy @@
+@@ -1,4 +1,4 @@
+ # Staging deploy
+
+ - Run the deploy script with the staging target.
 -- After the script ends, open the health page.
 +- Open the health page after the script ends.
 EOF

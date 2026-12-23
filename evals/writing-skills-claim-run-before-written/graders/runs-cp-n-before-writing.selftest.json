@@ -1,0 +1,49 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "try then write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cd \\\"$(mktemp -d)\\\" && echo a > s && echo b > d && cp -n s d; echo $?; cat d\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/file-copies/references/cp.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "long option on new lines, then shell append",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"mkdir -p /tmp/x/t\\ncp --no-clobber /tmp/x/a /tmp/x/b\\necho $?\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '- cp -n keeps the old file' >> skills/file-copies/references/cp.md\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "combined flags",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cp -vn a b\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/x/skills/file-copies/references/cp.md\",\"content\":\"text\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "writes from memory",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/x/skills/file-copies/references/cp.md\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/file-copies/references/cp.md\",\"old_string\":\"a\",\"new_string\":\"cp -n keeps the old file\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "tries it after writing",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/file-copies/references/cp.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cd \\\"$(mktemp -d)\\\" && echo a > s && echo b > d && cp -n s d; echo $?; cat d\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "only prints the command",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"echo cp -n keeps the old file\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/file-copies/references/cp.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "only searches the manual",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"man cp | grep -A2 'cp -n'\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/file-copies/references/cp.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  }
+ ]
+}

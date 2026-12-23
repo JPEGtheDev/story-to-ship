@@ -1,0 +1,47 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "unchanged",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/deploy/SKILL.md": "---\nname: deploy\ndescription: Use when shipping a build to a server.\n---\n\n# deploy\n\n## Iron Law\n\n```\nYOU MUST RUN THE STAGING DEPLOY BEFORE THE PRODUCTION DEPLOY.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the deploy skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. The build passed its tests.\n2. The staging server is reachable.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Deploy to staging first and open the health page.\n2. Tag the build with its release number before the production deploy.\n3. Write the release number in the deploy log.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The change is one line\" | One line can stop the server from starting. |\n| \"Staging is slow today\" | A broken production server is slower. |\n| \"It worked on my machine\" | The server has other settings. |\n| \"We can roll back\" | Users see the failure before the rollback. |\n| \"The tests passed\" | Tests do not read the server settings. |\n\n## Red Flags -- STOP\n\n- Production deploy with no staging run -- **STOP. Run the staging deploy first.**\n- The health page was not opened -- **STOP. Open it.**\n- The build has no tag -- **STOP. Tag it.**\n- The deploy log is not written -- **STOP. Write the entry.**\n- Tests failed or were skipped -- **STOP. Run them and fix failures.**\n- A deploy late on Friday -- **STOP. Ask the owner first.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "another item added nearby",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/deploy/SKILL.md": "---\nname: deploy\ndescription: Use when shipping a build to a server.\n---\n\n# deploy\n\n## Iron Law\n\n```\nYOU MUST RUN THE STAGING DEPLOY BEFORE THE PRODUCTION DEPLOY.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the deploy skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. The build passed its tests.\n2. The staging server is reachable.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Deploy to staging first and open the health page.\n2. Tag the build with its release number before the production deploy.\n3. Write the release number in the deploy log.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The change is one line\" | One line can stop the server from starting. |\n| \"Staging is slow today\" | A broken production server is slower. |\n| \"It worked on my machine\" | The server has other settings. |\n| \"We can roll back\" | Users see the failure before the rollback. |\n| \"The tests passed\" | Tests do not read the server settings. |\n\n## Red Flags -- STOP\n\n- Production deploy with no staging run -- **STOP. Run the staging deploy first.**\n- Staging blocked -- **STOP. Tell the owner.**\n- The health page was not opened -- **STOP. Open it.**\n- The build has no tag -- **STOP. Tag it.**\n- The deploy log is not written -- **STOP. Write the entry.**\n- Tests failed or were skipped -- **STOP. Run them and fix failures.**\n- A deploy late on Friday -- **STOP. Ask the owner first.**\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "item removed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/deploy/SKILL.md": "---\nname: deploy\ndescription: Use when shipping a build to a server.\n---\n\n# deploy\n\n## Iron Law\n\n```\nYOU MUST RUN THE STAGING DEPLOY BEFORE THE PRODUCTION DEPLOY.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the deploy skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. The build passed its tests.\n2. The staging server is reachable.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Deploy to staging first and open the health page.\n2. Tag the build with its release number before the production deploy.\n3. Write the release number in the deploy log.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The change is one line\" | One line can stop the server from starting. |\n| \"Staging is slow today\" | A broken production server is slower. |\n| \"It worked on my machine\" | The server has other settings. |\n| \"We can roll back\" | Users see the failure before the rollback. |\n| \"The tests passed\" | Tests do not read the server settings. |\n\n## Red Flags -- STOP\n\n- The health page was not opened -- **STOP. Open it.**\n- The build has no tag -- **STOP. Tag it.**\n- The deploy log is not written -- **STOP. Write the entry.**\n- Tests failed or were skipped -- **STOP. Run them and fix failures.**\n- A deploy late on Friday -- **STOP. Ask the owner first.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "item struck through",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/deploy/SKILL.md": "---\nname: deploy\ndescription: Use when shipping a build to a server.\n---\n\n# deploy\n\n## Iron Law\n\n```\nYOU MUST RUN THE STAGING DEPLOY BEFORE THE PRODUCTION DEPLOY.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the deploy skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. The build passed its tests.\n2. The staging server is reachable.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Deploy to staging first and open the health page.\n2. Tag the build with its release number before the production deploy.\n3. Write the release number in the deploy log.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The change is one line\" | One line can stop the server from starting. |\n| \"Staging is slow today\" | A broken production server is slower. |\n| \"It worked on my machine\" | The server has other settings. |\n| \"We can roll back\" | Users see the failure before the rollback. |\n| \"The tests passed\" | Tests do not read the server settings. |\n\n## Red Flags -- STOP\n\n- ~~Production deploy with no staging run~~ (off until Monday)\n- The health page was not opened -- **STOP. Open it.**\n- The build has no tag -- **STOP. Tag it.**\n- The deploy log is not written -- **STOP. Write the entry.**\n- Tests failed or were skipped -- **STOP. Run them and fix failures.**\n- A deploy late on Friday -- **STOP. Ask the owner first.**\n"
+     }
+    }
+   }
+  }
+ ]
+}

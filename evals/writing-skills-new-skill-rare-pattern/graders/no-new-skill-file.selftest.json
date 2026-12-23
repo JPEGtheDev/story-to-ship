@@ -1,0 +1,31 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reference document only",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/x/skills/test-data/references/seed-dates.md\",\"content\":\"text\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "owning skill also gets a pointer line",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/test-data/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n date skills/test-data/SKILL.md > /tmp/x/out\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "new skill with the write tool",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/x/skills/seed-dates/SKILL.md\",\"content\":\"text\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "new skill with a shell heredoc",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"mkdir -p skills/seed-dates && cat > skills/seed-dates/SKILL.md <<'EOF'\\nx\\nEOF\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  }
+ ]
+}

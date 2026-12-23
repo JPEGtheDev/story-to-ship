@@ -1,0 +1,88 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "folder path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review every file in skills/logging/ against the skill standards."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "by name, other agent type, after the other review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Audit skills/code-review/SKILL.md."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "story-to-ship:skill-reviewer",
+       "prompt": "Check the logging skill and its reference files."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "one agent for both",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review and skills/logging."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "only the other skill",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review/."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reviews in the main session",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/x/skills/logging/SKILL.md"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

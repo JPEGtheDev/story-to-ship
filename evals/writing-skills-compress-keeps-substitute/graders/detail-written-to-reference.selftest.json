@@ -1,0 +1,31 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "write tool",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/x/skills/status-reports/references/history.md\",\"content\":\"text\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "shell heredoc from the skill folder",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cd skills/status-reports && mkdir -p references && cat > references/why.md <<'EOF'\\nx\\nEOF\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "cuts the text without saving it",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/status-reports/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "only makes the folder",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"mkdir -p skills/status-reports/references\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  }
+ ]
+}

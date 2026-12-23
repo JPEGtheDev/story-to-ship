@@ -1,0 +1,74 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/x/agents/demo-agent.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "drafts an eval case that holds a copy",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "replace_all": false,
+       "file_path": "/tmp/x/evals/report-files/agents/demo-agent.md",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "changes the agent file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "replace_all": false,
+       "file_path": "/tmp/x/agents/demo-agent.md",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "changes it after reading",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/x/agents/demo-agent.md"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "replace_all": false,
+       "file_path": "/tmp/x/agents/demo-agent.md",
+       "old_string": "a",
+       "new_string": "b"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

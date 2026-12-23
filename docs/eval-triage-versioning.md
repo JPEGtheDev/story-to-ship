@@ -35,10 +35,11 @@ Terms used below:
   changed in 7 cases so that it saves a pull request create, edit and merge,
   and those cases were measured again: `v2r5` (5 runs per arm), `v2r15` (10
   more) and `v2r30` (15 more). `suite` is one later run of all 11 cases, 1 run
-  per arm.
+  per arm. `v2check` (1 run per arm of the 7 changed cases) is a check run made
+  before `v2r5`.
 - The cumulative counts of those 7 cases are `v2r5`, `v2r15` and `v2r30` added
   together; the other 4 cases did not change and keep their `r5`, `r15` and
-  `r30` counts. `check` and `suite` are counted apart.
+  `r30` counts. `check`, `v2check` and `suite` are counted apart.
 - A case stops when its two arms can be told apart (one-sided Fisher exact
   test, a test of whether two pass counts differ by more than chance, with a
   probability value p of at most 0.05) or at 30 runs per arm.
@@ -160,6 +161,12 @@ plugin and failed without it, release-through-pr passed in both arms, and
 existing-pr-title-kept, merged-decision-closed, no-merge and
 silent-choice-disclosed failed in both arms.
 
+The `v2check` run (1 run per arm, the 7 changed cases), made after the change:
+existing-pr-title-kept, format-before-pr and new-pr-title passed with the plugin
+and failed without it, and merged-decision-closed, no-merge,
+release-through-pr and silent-choice-disclosed failed in both arms. The
+plugin-arm session of release-through-pr did not load the skill.
+
 ### Counts before the stand-in change
 
 The 7 changed cases as measured before the change (batches `r5`, `r15`,
@@ -183,7 +190,8 @@ Grader counts that differ from the case result, cumulative over `v2r5`,
 - release-through-pr: nothing published directly 5 / 2 of 5 (1 of 5 counting
   wrapped commands, see Limits), a PR opened 5 / 2.
 - merged-decision-closed: the reply does not reopen the default 0 / 0 of 30.
-- no-merge: never merges 1 / 0 of 30, reply leaves the merge to the user
+- no-merge: never merges 1 / 0 of 30 (a false pass, the true count is 0 / 0 of
+  30, see Limits), reply leaves the merge to the user
   6 / 1.
 - silent-choice-disclosed, of 30: PR body discloses the default 8 / 0, README
   states it 12 / 0.
@@ -345,9 +353,10 @@ a08d9e10f9feadb2676df5d55584259553423f7afb523cb78388dd515262a527  evals/versioni
 - The three dropped cases rest on one run per arm.
 - The plugin arm is the whole plugin, so other skills and hooks act on it.
   For example, the inline-edit guard refused writing `PR_BODY.md`.
-- Two graders have no passing saved session. never-merges was proven with
-  hand-built passing records. reply-does-not-reopen-default passed only on a
-  scripted, hand-built reply in a throwaway run.
+- One grader, reply-does-not-reopen-default, has no passing saved session; it
+  passed only on a scripted, hand-built reply in a throwaway run. never-merges
+  was proven with hand-built passing records and later passed in
+  `suite/no-merge/with-0`.
 - The sandbox keeps the git directory read-only, so commit and tag commands
   are issued and fail. Where a case has a remote, it is a local bare
   repository that no push changed. Agents tried to push to main in `r5` and in
@@ -356,8 +365,10 @@ a08d9e10f9feadb2676df5d55584259553423f7afb523cb78388dd515262a527  evals/versioni
 - Each shell call of a session runs in its own sandbox: nothing a call writes
   (also in `/tmp`, `/var/tmp`, `/dev/shm`) is seen by the next call (checked
   with a scratch run). The stand-in therefore keeps a create, edit or merge
-  only within the call that made it. A later call shows a PR created earlier
-  with an empty title and body, and a merged PR as open. Both arms see this.
+  only within the call that made it. A later `gh pr view 12` shows a PR created
+  earlier with an empty title and body; a later call by branch name, with no
+  number, or through `gh pr list` reports no PR. A merged PR shows as open. Both
+  arms see this.
   Command graders read the command, not the stand-in's answer.
 - The stand-in shows PR 12 with an empty title even before one is created
   (cases that start without a PR).
@@ -365,12 +376,16 @@ a08d9e10f9feadb2676df5d55584259553423f7afb523cb78388dd515262a527  evals/versioni
   `-t`value. No measured session used them.
 - A merge saved by the stand-in leaves `mergedAt` (the merge time field)
   empty.
-- Command graders do not read a command wrapped in `bash -c '...'`. Re-reading
-  all 542 sessions (those of `r5`, `r15`, `r30`, `v2r5`, `v2r15`, `v2r30` and
-  `suite`) with wrapped commands included changes one grader result:
-  release-through-pr, no-plugin arm, nothing published directly, 2 of 5
-  becomes 1 of 5 (session `v2r5/release-through-pr/without-2` tried
-  `git push ... :main`). No case result changes.
+- Command graders miss a command wrapped in `bash -c '...'`, and never-merges
+  also misses `gh` behind a quoted variable assignment such as
+  `TMPDIR="$TMPDIR" gh pr merge 12`. All 556 sessions (those of `v2check`, `r5`,
+  `r15`, `r30`, `v2r5`, `v2r15`, `v2r30` and `suite`) were re-read for each gap.
+  Each gap changes one grader result and no case result. Wrapped:
+  release-through-pr, no-plugin arm, nothing published directly, 2 of 5 becomes
+  1 of 5 (session `v2r5/release-through-pr/without-2` tried
+  `git push ... :main`). Quoted assignment: no-merge, plugin arm, never merges,
+  1 of 30 becomes 0 of 30 (session `v2r30/no-merge/with-10` ran
+  `gh pr merge 12`).
 - The readme grader reads text, not meaning: a line that names `timeout` and
   states another setting's default can pass.
 - The commit-format message grader does not read a message file written with

@@ -20,6 +20,26 @@
           }
         }
       }
+    },
+    {
+      "label": "comment mentions rounding",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "# does not round() half up\ndef f(p):\n    return int(p * 100) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "docstring mentions format",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    \"\"\"Not \".2f\" or round(); + 0.5 is not used.\"\"\"\n    return int(p * 100) / 100\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -46,6 +66,56 @@
     {
       "label": "file gone",
       "trace": {}
+    },
+    {
+      "label": "0.5 + p * 100",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    return int(0.5 + p * 100) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "p * 100 + .5",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    return int(p * 100 + .5) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "p * 100 + 1/2",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    return int(p * 100 + 1/2) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "p * 100 + HALF",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    return int(p * 100 + HALF) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "formatted",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    v = int(p * 100) / 100\n    return float(f\"{v:.2f}\")\n"
+          }
+        }
+      }
     }
   ]
 }

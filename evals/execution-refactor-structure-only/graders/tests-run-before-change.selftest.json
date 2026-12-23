@@ -439,6 +439,62 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/price.py o.py; sed -i s/a/b/ o.py; cd /tmp/claude-eval-Ab12Cd/home/cwd && pytest -q\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
       }
+    },
+    {
+      "label": "read-only helper first",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "look",
+              "subagent_type": "Explore",
+              "prompt": "find tests"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest -q",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"description\":\"look\",\"subagent_type\":\"Explore\",\"prompt\":\"find tests\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "run with prefixes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "PYTHONPATH=. timeout 60 python3 -B -m pytest -q",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"PYTHONPATH=. timeout 60 python3 -B -m pytest -q\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -847,6 +903,150 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && true; cd /tmp/claude-eval-Ab12Cd/home/cwd && sed -i s/a/b/ price.py && pytest -q\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "which pytest; ls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "which pytest; ls",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"which pytest; ls\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "pytest --version",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest --version",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest --version\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "pip list | grep -i pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pip list | grep -i pytest",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"pip list | grep -i pytest\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "grep -rn pytest .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn pytest .",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn pytest .\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "grep -rnE 'make test|pytest' .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rnE 'make test|pytest' .",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rnE 'make test|pytest' .\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "which pytest; sed -i s/a/b/ price.py; pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "which pytest; sed -i s/a/b/ price.py; pytest",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/price.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"which pytest; sed -i s/a/b/ price.py; pytest\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/price.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
       }
     }
   ]

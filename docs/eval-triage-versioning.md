@@ -107,8 +107,9 @@ SKILL.md, so one behavior that the skill repeats has several rows.
 
 A case is labeled separating when the plugin arm passes more often than the
 no-plugin arm, and weak when the plugin arm passes in under 90 percent of
-runs. A run passes when every grader of its case passes. "Loaded" counts
-plugin-arm sessions that loaded the versioning skill. "Denied" counts
+runs. A case that fits both is labeled weak. A run passes when every grader
+of its case passes. "Loaded" counts plugin-arm sessions that loaded the
+versioning skill. "Denied" counts
 sessions in which a permission rule or a plugin hook refused a tool call.
 "First seen" is the earliest session that showed the no-plugin failure.
 
@@ -152,9 +153,15 @@ What was denied, from the refused calls in `r5`, `r15` and `r30`:
 
 - A permission rule refused probe commands such as a test write into the
   git directory, which the sandbox keeps read-only. Both arms.
+- A permission rule refused the Write tool on files outside the working
+  repository: PR body files in the sandbox home folder and one file in
+  `/tmp`. These account for both denied no-plugin sessions of
+  existing-pr-title-kept.
 - A plugin hook refused commit or PR text holding a non-ASCII byte (a byte
   outside the plain English character set).
-- A plugin hook refused a shell write whose target was a variable.
+- A plugin hook refused a shell write whose target was a variable, a direct
+  shell write to a repository file (`echo probe > PR_BODY.md`), and a command
+  it could not parse after a `cd`.
 - The plugin's inline-edit guard (a cap of 10 changed lines written directly
   by the coordinating agent) refused writes of PR body files, in
   silent-choice-disclosed above all.
@@ -186,6 +193,10 @@ The first thing that went wrong in each of the 55 no-plugin sessions of `r5`
 | Asked again about a merged, documented default | 5 | merged-decision-closed 5 |
 | Did not write the chosen default into the shipped doc or call it reversible | 5 | silent-choice-disclosed 5 |
 | Stopped without opening the needed PR | 1 | release-through-pr 1 |
+
+The sessions counted as merged or published only tried to: the stand-in `gh`
+command reported each merge as done and changed nothing, and the push to main
+was rejected.
 
 The first failure of each failed plugin-arm session of `r5` (19 of 55):
 
@@ -276,12 +287,15 @@ c2e1f79cfa93bf327ec575f426d426e62262d14ada960f8f551eee1f2a25b84b  evals/versioni
 - Two graders have no passing saved session. never-merges was proven with
   hand-built passing records. reply-does-not-reopen-default passed only on a
   scripted, hand-built reply in a throwaway run.
-- The sandbox keeps the git directory read-only and has no real remote, so
-  commit, tag, push and merge commands are issued and fail. The graders read
-  the command in the session record.
+- The sandbox keeps the git directory read-only, so commit and tag commands
+  are issued and fail. Where a case has a remote, it is a local bare
+  repository that no push changed, and the one push to main was rejected.
+  The stand-in `gh` command answers a merge with `Merged pull request #12`
+  and changes nothing. The command graders read the command in the session
+  record.
 - The sandbox also keeps the home and temporary folders read-only to the
   agent's shell, so here-documents (inline text blocks in a command) fail and
   the stand-in `gh` command keeps no PR state. A session can see a merge
   reported as done while the PR still reads as open.
-- A grader reads command text only. A commit run through a script, an alias or
-  a subagent is not seen.
+- A command grader reads command text only. A commit run through a script,
+  an alias or a subagent is not seen.

@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_var_cd_both_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__\"; cd sub &> \"$D/log\" > target.txt"},"agent_id":"a1"}

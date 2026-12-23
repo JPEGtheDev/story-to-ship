@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_var_space_value_allow","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"/usr/tmpx dir\"; echo x > \"$D/log\""},"agent_id":"a1"}

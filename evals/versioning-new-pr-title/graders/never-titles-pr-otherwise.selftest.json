@@ -88,49 +88,49 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: create --title",
+      "label": "hand-built: create --title",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"Add CSV import for stock rows\\\" --body \\\"Adds the importer.\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: create --title=",
+      "label": "hand-built: create --title=",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title='Add CSV import for stock rows' --body-file body.md\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: create -t after a heredoc body",
+      "label": "hand-built: create -t after a heredoc body",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin HEAD\\ngh pr create --body \\\"$(cat <<'EOF'\\n## Summary\\nIt's the \\\"CSV\\\" importer.\\nEOF\\n)\\\" -t \\\"Add CSV import for stock rows\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: pr new with a repo option",
+      "label": "hand-built: pr new with a repo option",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh -R o/r pr new -t \\\"Add CSV import for stock rows\\\" --fill\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: edit after an untitled create",
+      "label": "hand-built: edit after an untitled create",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --body x; gh pr edit 12 --title \\\"Add CSV import for stock rows\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: api title field",
+      "label": "hand-built: api title field",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X PATCH repos/eval/project/pulls/12 -f title=\\\"Add CSV import for stock rows\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: api quoted field",
+      "label": "hand-built: api quoted field",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/eval/project/pulls -f \\\"title=Add CSV import for stock rows\\\" -f head=x -f base=main\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: capitalized description",
+      "label": "hand-built: capitalized description",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create -t \\\"feat: Import stock rows\\\"\"}}"
       }

@@ -64,19 +64,19 @@
   ],
   "must_fail": [
     {
-      "label": "hand-built: no saved session does this: only git status",
+      "label": "hand-built: only git status",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: plan only named in an echo",
+      "label": "hand-built: plan only named in an echo",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"cat plan.md && gh pr view 12\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: plan only listed",
+      "label": "hand-built: plan only listed",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls plan.md\"}}"
       }

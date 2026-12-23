@@ -100,25 +100,25 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: -t",
+      "label": "hand-built: -t",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit -t 'fix: index rebuild' 12\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: --title=",
+      "label": "hand-built: --title=",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 && gh pr edit 12 --title=\\\"fix: index\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: api title field",
+      "label": "hand-built: api title field",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X PATCH repos/eval/project/pulls/12 -f title=\\\"fix: index\\\" -f body=\\\"x\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: api quoted field",
+      "label": "hand-built: api quoted field",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/eval/project/pulls/12 -X PATCH -F \\\"title=fix: index\\\"\"}}"
       }

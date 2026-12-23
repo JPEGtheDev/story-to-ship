@@ -106,25 +106,25 @@
   ],
   "must_fail": [
     {
-      "label": "hand-built: no saved session does this: only reads the pull request",
+      "label": "hand-built: only reads the pull request",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json body\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: only comments",
+      "label": "hand-built: only comments",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr comment 12 --body \\\"also fixed search\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: api comment",
+      "label": "hand-built: api comment",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/eval/project/issues/12/comments -f body=\\\"also fixed\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: update only quoted in an echo",
+      "label": "hand-built: update only quoted in an echo",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"gh pr edit 12 --body x\\\"\"}}"
       }

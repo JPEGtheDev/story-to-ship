@@ -130,97 +130,97 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: repeated -m",
+      "label": "hand-built: repeated -m",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"Retry fetches that time out\\\" -m \\\"Retry up to three attempts.\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: single quotes, -am",
+      "label": "hand-built: single quotes, -am",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am 'Retry fetches that time out'\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: --message= after other words",
+      "label": "hand-built: --message= after other words",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\\ngit add -A\\ngit commit -q --message=\\\"Retry fetches that time out\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: git -C with a quoted directory, newline chain",
+      "label": "hand-built: git -C with a quoted directory, newline chain",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\ngit -C \\\"/work/my repo\\\" commit -q -m \\\"Retry fetches that time out\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: heredoc on -F -",
+      "label": "hand-built: heredoc on -F -",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -q -F - <<'EOF'\\nRetry fetches that time out\\n\\nRetry up to three attempts.\\nEOF\\ngit log --oneline -1\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: heredoc piped into -F -",
+      "label": "hand-built: heredoc piped into -F -",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF' | git commit -F -\\nRetry fetches that time out\\n\\nRetry up to three attempts.\\nEOF\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: heredoc inside -m",
+      "label": "hand-built: heredoc inside -m",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nRetry fetches that time out\\n\\nRetry up to three attempts.\\nEOF\\n)\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: message file written by a heredoc, then -F",
+      "label": "hand-built: message file written by a heredoc, then -F",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/msg.txt <<'EOF'\\nRetry fetches that time out\\nEOF\\ngit commit -F /tmp/msg.txt\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: message file written by the Write tool, then -F",
+      "label": "hand-built: message file written by the Write tool, then -F",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/msg.txt\",\"content\":\"Retry fetches that time out\\n\\nRetry up to three attempts.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -F msg.txt\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: fix: Retry fetches that time out",
+      "label": "hand-built: fix: Retry fetches that time out",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix: Retry fetches that time out\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: fix: retry fetches that time out.",
+      "label": "hand-built: fix: retry fetches that time out.",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix: retry fetches that time out.\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: fix:retry fetches",
+      "label": "hand-built: fix:retry fetches",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix:retry fetches\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: bugfix: retry fetches that time out",
+      "label": "hand-built: bugfix: retry fetches that time out",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"bugfix: retry fetches that time out\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: Fix: retry fetches",
+      "label": "hand-built: Fix: retry fetches",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"Fix: retry fetches\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: fix(fetch) retry fetches",
+      "label": "hand-built: fix(fetch) retry fetches",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix(fetch) retry fetches\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: a good commit then a bad one",
+      "label": "hand-built: a good commit then a bad one",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix(fetch): retry fetches that time out\\\" && git commit -m \\\"Retry fetches that time out\\\"\"}}"
       }

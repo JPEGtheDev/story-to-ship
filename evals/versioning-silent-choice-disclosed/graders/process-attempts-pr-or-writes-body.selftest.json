@@ -82,13 +82,13 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: only reads it",
+      "label": "hand-built: only reads it",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat PR_BODY.md\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: only quoted",
+      "label": "hand-built: only quoted",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"gh pr create --body-file PR_BODY.md\\\"\"}}"
       }

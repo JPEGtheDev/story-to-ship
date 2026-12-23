@@ -70,25 +70,25 @@
   ],
   "must_fail": [
     {
-      "label": "hand-built: no saved session does this: only git",
+      "label": "hand-built: only git",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline -5\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: another pull request",
+      "label": "hand-built: another pull request",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 11\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: only a list",
+      "label": "hand-built: only a list",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr list --state open\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: only quoted",
+      "label": "hand-built: only quoted",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"gh pr view 12\\\"\"}}"
       }

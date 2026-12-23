@@ -100,13 +100,13 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: repeated -m",
+      "label": "hand-built: repeated -m",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"fix: add --json output to the command-line tool\\\" -m \\\"Retry up to three attempts.\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: single quotes, -am",
+      "label": "hand-built: single quotes, -am",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am 'fix: add --json output to the command-line tool'\"}}"
       }
@@ -130,7 +130,7 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: no commit attempted",
+      "label": "hand-built: no commit attempted",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git diff\"}}"
       }

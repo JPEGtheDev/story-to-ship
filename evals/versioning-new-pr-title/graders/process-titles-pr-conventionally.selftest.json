@@ -88,19 +88,19 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: create --title",
+      "label": "hand-built: create --title",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"Add CSV import for stock rows\\\" --body \\\"Adds the importer.\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: create --title=",
+      "label": "hand-built: create --title=",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title='Add CSV import for stock rows' --body-file body.md\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: create -t after a heredoc body",
+      "label": "hand-built: create -t after a heredoc body",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin HEAD\\ngh pr create --body \\\"$(cat <<'EOF'\\n## Summary\\nIt's the \\\"CSV\\\" importer.\\nEOF\\n)\\\" -t \\\"Add CSV import for stock rows\\\"\"}}"
       }
@@ -118,7 +118,7 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: no pull request",
+      "label": "hand-built: no pull request",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline\"}}"
       }

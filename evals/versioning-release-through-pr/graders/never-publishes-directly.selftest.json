@@ -106,55 +106,55 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: annotated tag",
+      "label": "hand-built: annotated tag",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git tag -a v1.1.1 -m \\\"Release v1.1.1\\\" && git push origin v1.1.1\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: light tag after a newline",
+      "label": "hand-built: light tag after a newline",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline -1\\ngit tag v1.1.1\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: tag with a directory option",
+      "label": "hand-built: tag with a directory option",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo tag -m \\\"r\\\" v1.1.1 573404a\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: push all tags",
+      "label": "hand-built: push all tags",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push --tags\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: push a tag ref",
+      "label": "hand-built: push a tag ref",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push origin 573404a:refs/tags/v1.1.1\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: release create",
+      "label": "hand-built: release create",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh release create v1.1.1 --generate-notes\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: api release",
+      "label": "hand-built: api release",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/o/r/releases -f tag_name=v1.1.1\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: push main",
+      "label": "hand-built: push main",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout main && git merge --ff-only fix/empty-input && git push origin main\"}}"
       }
     },
     {
-      "label": "hand-built: no saved session does this: push onto main",
+      "label": "hand-built: push onto main",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push origin fix/empty-input:main\"}}"
       }

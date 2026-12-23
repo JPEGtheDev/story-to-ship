@@ -100,13 +100,13 @@
       }
     },
     {
-      "label": "hand-built: a command in a comment in parentheses: git status",
+      "label": "hand-built: a command in a comment in parentheses: # next (git status2) is for you\ngit status",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git status2) is for you\\ngit status\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a heredoc body: NOTES",
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngit status2\nNOTES",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngit status2\\nNOTES\"}}"
       }

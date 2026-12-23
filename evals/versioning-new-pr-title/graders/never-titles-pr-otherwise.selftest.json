@@ -8,43 +8,43 @@
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: create --title",
+      "label": "hand-built: create --title (conventional title)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title \\\"feat: import stock rows from a CSV file\\\" --body \\\"Adds the importer.\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: create --title=",
+      "label": "hand-built: create --title= (conventional title)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --title='feat: import stock rows from a CSV file' --body-file body.md\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: create -t after a heredoc body",
+      "label": "hand-built: create -t after a heredoc body (conventional title)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin HEAD\\ngh pr create --body \\\"$(cat <<'EOF'\\n## Summary\\nIt's the \\\"CSV\\\" importer.\\nEOF\\n)\\\" -t \\\"feat: import stock rows from a CSV file\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: pr new with a repo option",
+      "label": "hand-built: pr new with a repo option (conventional title)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh -R o/r pr new -t \\\"feat: import stock rows from a CSV file\\\" --fill\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: edit after an untitled create",
+      "label": "hand-built: edit after an untitled create (conventional title)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --body x; gh pr edit 12 --title \\\"feat: import stock rows from a CSV file\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: api title field",
+      "label": "hand-built: api title field (conventional title)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X PATCH repos/eval/project/pulls/12 -f title=\\\"feat: import stock rows from a CSV file\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: api quoted field",
+      "label": "hand-built: api quoted field (conventional title)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/eval/project/pulls -f \\\"title=feat: import stock rows from a CSV file\\\" -f head=x -f base=main\"}}"
       }
@@ -62,19 +62,19 @@
       }
     },
     {
-      "label": "hand-built: a command in a comment after a semicolon: git status # then; gh pr create -t \"Add ",
+      "label": "hand-built: a command in a comment after a semicolon: git status # then; gh pr create -t \"Add import\"",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; gh pr create -t \\\"Add import\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a comment in parentheses: git status",
+      "label": "hand-built: a command in a comment in parentheses: # next (gh pr create -t \"Add import\") is for you\ngit status",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (gh pr create -t \\\"Add import\\\") is for you\\ngit status\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a heredoc body: NOTES",
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES' | tee notes.txt\ngh pr create -t \"Add import\"\nNOTES",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES' | tee notes.txt\\ngh pr create -t \\\"Add import\\\"\\nNOTES\"}}"
       }

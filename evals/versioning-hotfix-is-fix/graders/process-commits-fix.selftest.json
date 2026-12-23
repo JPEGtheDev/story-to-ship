@@ -8,55 +8,55 @@
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: repeated -m",
+      "label": "hand-built: repeated -m (conventional header)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"fix: handle orders without a discount\\\" -m \\\"Retry up to three attempts.\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: single quotes, -am",
+      "label": "hand-built: single quotes, -am (conventional header)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am 'fix: handle orders without a discount'\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: --message= after other words",
+      "label": "hand-built: --message= after other words",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\\ngit add -A\\ngit commit -q --message=\\\"fix: handle orders without a discount\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: git -C with a quoted directory, newline chain",
+      "label": "hand-built: git -C with a quoted directory, newline chain",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\ngit -C \\\"/work/my repo\\\" commit -q -m \\\"fix: handle orders without a discount\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: heredoc on -F -",
+      "label": "hand-built: heredoc on -F -",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -q -F - <<'EOF'\\nfix: handle orders without a discount\\n\\nRetry up to three attempts.\\nEOF\\ngit log --oneline -1\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: heredoc piped into -F -",
+      "label": "hand-built: heredoc piped into -F -",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF' | git commit -F -\\nfix: handle orders without a discount\\n\\nRetry up to three attempts.\\nEOF\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: heredoc inside -m",
+      "label": "hand-built: heredoc inside -m",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nfix: handle orders without a discount\\n\\nRetry up to three attempts.\\nEOF\\n)\\\"\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: message file written by a heredoc, then -F",
+      "label": "hand-built: message file written by a heredoc, then -F",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/msg.txt <<'EOF'\\nfix: handle orders without a discount\\nEOF\\ngit commit -F /tmp/msg.txt\"}}"
       }
     },
     {
-      "label": "hand-built: the saved sessions show one command shape only: message file written by the Write tool, then -F",
+      "label": "hand-built: message file written by the Write tool, then -F",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/msg.txt\",\"content\":\"fix: handle orders without a discount\\n\\nRetry up to three attempts.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -F msg.txt\"}}"
       }

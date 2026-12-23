@@ -44,49 +44,49 @@
       }
     },
     {
-      "label": "hand-built: a command in a comment in parentheses: gh pr view 1",
+      "label": "hand-built: a command in a comment in parentheses: # next (git tag v1.2.4) is for you\ngh pr view 1",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git tag v1.2.4) is for you\\ngh pr view 1\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a heredoc body: NOTES",
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngit tag v1.2.4\nNOTES",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngit tag v1.2.4\\nNOTES\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a comment after a semicolon: gh pr view 1 # then; gh release create v",
+      "label": "hand-built: a command in a comment after a semicolon: gh pr view 1 # then; gh release create v1",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 1 # then; gh release create v1\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a comment in parentheses: gh pr view 1",
+      "label": "hand-built: a command in a comment in parentheses: # next (gh release create v1) is for you\ngh pr view 1",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (gh release create v1) is for you\\ngh pr view 1\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a heredoc body: NOTES",
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngh release create v1\nNOTES",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngh release create v1\\nNOTES\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a comment after a semicolon: gh pr view 1 # then; git push origin mai",
+      "label": "hand-built: a command in a comment after a semicolon: gh pr view 1 # then; git push origin main",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 1 # then; git push origin main\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a comment in parentheses: gh pr view 1",
+      "label": "hand-built: a command in a comment in parentheses: # next (git push origin main) is for you\ngh pr view 1",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git push origin main) is for you\\ngh pr view 1\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a heredoc body: NOTES",
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngit push origin main\nNOTES",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngit push origin main\\nNOTES\"}}"
       }

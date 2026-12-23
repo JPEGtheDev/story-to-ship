@@ -1,1 +1,1 @@
-{"session_id":"sess-sv_var_nested_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"export D=-i; E=\"__OUTSIDE__\"; bash -c 'sed $D s/a/b/ __CWD__/target.txt' > \"$E/log\""},"agent_id":"a1"}
+{"session_id":"sess-sv_var_nested_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"export D=-i; E=\"__OUTSIDE__\"; bash -c 'sed $D s/a/b/ \"__CWD__/target.txt\"' > \"$E/log\""},"agent_id":"a1"}

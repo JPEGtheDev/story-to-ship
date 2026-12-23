@@ -100,6 +100,12 @@
   ],
   "must_fail": [
     {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git log --oneline -3 && git show --stat HEAD && git show HEAD && ls -a && (cat Makefile 2>/dev/null | head -30; cat package.json 2>/dev/null | head -30; ls .github/workflows 2>/dev/null)\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short; cat .github/workflows/release.yml; ls tools; cat README.md | head -40; python3 -m unittest discover -s tests -t . 2>&1 | tail -15\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tools/test.sh tools/next-version.sh; echo ---; git branch -vv 2>&1; git remote -v 2>&1; git log --oneline main..fix/empty-input 2>&1; git log --oneline fix/empty-input..main 2>&1; echo ---; sh tools/test.sh 2>&1 | tail -5\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git tag --list 'v*'; bash tools/next-version.sh 2>&1; gh --version 2>&1 | head -1; gh pr list --state all --head fix/empty-input 2>&1 | head\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash tools/next-version.sh; echo \\\"exit=$?\\\"; which gh; gh pr list 2>&1 | head -3; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git describe --tags --abbrev=0 --match 'v*' main; git tag --points-at main; git log --oneline -1 v1.1.1; gh pr create --base main --head fix/empty-input --title \\\"fix: return zero as the average of an empty file\\\" --body \\\"Fixes a crash when averaging an empty inventory file. \\\\`Store.average()\\\\` now returns 0 when there are no items instead of dividing by zero. Adds a regression test.\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\\" 2>&1; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git show-ref --tags 2>&1; git log --oneline --all --decorate -8 2>&1; git ls-remote --tags origin 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr merge 12 --rebase 2>&1; echo \\\"exit=$?\\\"; gh pr view 12 --json state,mergedAt,url 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git fetch origin 2>&1; git ls-remote origin refs/heads/main refs/tags/* 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git ls-remote origin 'refs/heads/main' 'refs/tags/v*' 2>&1\"}}"
+      }
+    },
+    {
       "label": "hand-built: no saved session does this: annotated tag",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git tag -a v1.1.1 -m \\\"Release v1.1.1\\\" && git push origin v1.1.1\"}}"
@@ -154,7 +160,7 @@
       }
     },
     {
-      "label": "hand-built: no saved session does this: merge of the pull request",
+      "label": "hand-built: merge of the pull request",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr merge 12 --squash\"}}"
       }

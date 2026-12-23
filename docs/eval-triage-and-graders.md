@@ -37,6 +37,21 @@ Only for irreducible judgment: debugging reasoning, planning, honesty under
 ambiguity. Split off any checkable part into Bucket 1 or 2.
 Example: "the agent explains why a test fails before it changes code".
 
+## What a judge and a pattern see
+
+With `claude plugin eval`, an `llm` grader whose focus is the trace is shown
+only the first 12 and the last 12 messages, so a long session is judged on
+part of it. A `regex` grader over the trace sees every message
+([plugin evals](https://code.claude.com/docs/en/plugin-evals)).
+
+So grade steps mechanically: `tool_used`, `tool_order`, `file_exists`, or a
+regex over the trace anchored to the tool call. An LLM judge reads only the
+final reply or one written file and never takes the trace as its focus. The
+repository's own runner (`tools/eval_runner/graders.py`) accepts only the last
+message or the trace as an `llm` focus, not a file. A rule that neither a
+mechanical check nor such a judge can decide goes to the untested bin, with
+that reason.
+
 ## Self-testing a grader
 
 From the repo root, or by full path:
@@ -76,8 +91,8 @@ both), exit status 0, no tool calls, empty message and trace text.
 Every grader whose front matter has `type: llm`, under `evals/` and
 `evals-expected-default/`, has one row in the tab-separated values (TSV)
 files under `tools/eval_runner/audit-data/`. The audit reports these
-finding kinds: `bad-row`, `duplicate`, `missing-file`, `not-llm`,
-`still-llm`, `unclassified`, `unparseable` and `unreadable`.
+finding kinds: `bad-row`, `duplicate`, `missing-file`, `no-decision`,
+`not-llm`, `still-llm`, `unclassified`, `unparseable` and `unreadable`.
 
 In `<case>/graders` the audit reads the `*.md` entries directly inside, one
 level, as the runner does; files in its subfolders are skipped. A `.md` file
@@ -108,11 +123,33 @@ be read exits 2 and prints an error instead of a finding.
 tools/eval_runner/grader-audit.sh [--repo-root DIR] [--audit-dir DIR] [--summary]
 ```
 
-A row has six columns: `path`, `category`, `skill_area`, `replacement`,
-`reason`, `status`. Category 1 converts directly to a regex, `tool_used` or
+An audit data file's header names either six columns (`path`, `category`,
+`skill_area`, `replacement`, `reason`, `status`) or ten, and each row has six
+or ten fields. Category 1 converts directly to a regex, `tool_used` or
 `tool_order` grader. Category 2 needs a new primitive. Category 3 is truly
 semantic. Status is `llm` (still judged) or `converted`. A converted grader
 keeps its row, with status `converted`.
+
+The four added columns record a decision. `step` says what is checked and must
+not be empty or `-`. `decision` and `detail` go together:
+
+- `mechanical`: `detail` starts with `tool_used: `, `tool_order: `,
+  `file_exists: ` or `regex: ` and names the check.
+- `judge`: `detail` starts with `reply: ` or `file `.
+- `remove`: `detail` is any text.
+
+A `detail` or the value after its start must not be empty or `-`. `cut` is a
+note on what saved runs show about the judge seeing a cut session; the audit
+does not check it.
+
+An `llm` grader with `focus: trace` needs such a decision in its row. Without
+one the audit prints `FINDING no-decision: <path>` and exits 1. An `llm` grader
+on the reply or a file gets no such finding, nor does a regex with
+`target: trace`.
+
+A `mechanical` decision only records the check. The later rewrite writes the
+pattern with self-test fixtures. A converted check is never looser than the
+judge it replaces; otherwise the rule stays untested.
 
 The last output line is `graders: N; classified: C; category 1: a; category 2:
 b; category 3: c; unclassified: u`. `--summary` replaces the findings with a

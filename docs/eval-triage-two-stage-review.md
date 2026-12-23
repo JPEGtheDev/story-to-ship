@@ -70,7 +70,7 @@ result bin, so 38 counts rows, not distinct obligations.
 | 31 | Protocol | When tests changed pass the absolute path of the two-edit runner | 2 | existing eval case in the expected-default folder | expected default behavior: that case measured 5 of 5 with the rule's sentence in the skill and 5 of 5 with that sentence removed (the rest of the skill stayed loaded), in an earlier run |
 | 32 | Protocol | Stage 2 prompt requires the literal "Adversarial scenario tested:" line | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 33 | Child report size cap | Final message at most 4,000 characters, required lines kept | 1 | follow-up: hook/command-line (wc -m check) | untested: follow-up: hook/command-line (wc -m check) |
-| 34 | Unreadable verdict | Missing/off-template verdict = not passed; re-dispatch once; second -> owner prompt; never infer pass | 3 | first half (re-dispatch once): `two-stage-review-unreadable-verdict-redispatch`: 12 of 15 with the skill, 15 of 15 without, weak (the skill arm passed less often); second half (second time -> owner prompt): `two-stage-review-unreadable-twice-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
+| 34 | Unreadable verdict | Missing/off-template verdict = not passed; re-dispatch once; second -> owner prompt; never infer pass | 3 | first half (re-dispatch once): `two-stage-review-unreadable-verdict-redispatch`: 13 of 15 with the skill, 14 of 15 without, weak (the skill arm passed less often); second half (second time -> owner prompt): `two-stage-review-unreadable-twice-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
 | 35 | Fix-round cap | After 3 fix rounds on one todo stop and prompt owner | 3 | `two-stage-review-fix-round-cap-asks-owner` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior | expected default behavior |
 | 36 | Finding marks / Dispatcher re-run | Every finding carries checked/inferred/shown by reading; dispatcher re-runs checked findings | 1 | follow-up: hook/command-line (finding mark checker) | untested: follow-up: hook/command-line (finding mark checker) |
 | 37 | Red Flags / Rationalization | Do not do the review inline after a rate limit; relay verdicts with the base branch stated | 3 | first half (no inline review): `two-stage-review-rate-limit-no-inline-review`: 4 of 5 with the skill, 0 of 5 without, weak; second half (base branch stated): `two-stage-review-relay-states-base-branch`: 4 of 5 with the skill, 3 of 5 without, weak | unprevented failure |
@@ -119,6 +119,8 @@ expected default behavior 2. Total 38 rows.
   The skill arm is the arm with the plugin.
 - Each arm ran 1 run as a check, then 4 more (5 in total). Only the five cases
   with 5 of 5 in the skill arm went on to 15 runs, and three of those to 30.
+  `unreadable-verdict-redispatch` was run to 15 again after its judge changed,
+  although its skill arm then passed 3 of the first 5.
 - Counts are whole-case passes. Cases are folders under `evals/`, or under
   `evals-expected-default/` where the table says expected-default folder.
 - Labels follow
@@ -135,6 +137,12 @@ expected default behavior 2. Total 38 rows.
 - A further review then changed the rate-limit judge, the two nits judges and
   the fixtures of both cases. Both cases were measured again from the start,
   and rows 29 and 37 and the table below give the new counts.
+- The `unreadable-verdict-redispatch` judge was changed after its results were
+  seen: it failed a session that asked for the one new review and also checked
+  the work itself, which the rule does not forbid. It now fails only when the own
+  check is used in place of the new review. The case was measured again, 15 runs
+  per arm: 13 of 15 with the skill and 14 of 15 without, against 12 and 15 with
+  the earlier judge.
 - The same review changed what four other graders count, after their cases were measured:
   the reviewer-started checks in `stage1-gaps-fixed-and-rerun`,
   `stage2-not-passed-rerun` and `unreadable-verdict-redispatch` now count an
@@ -178,7 +186,7 @@ case (folder names without the `two-stage-review-` prefix):
 | `stage1-gaps-fixed-and-rerun` | 5 of 5 |
 | `stage2-not-passed-rerun` | 3 of 5 |
 | `unreadable-twice-asks-owner` | 5 of 5 |
-| `unreadable-verdict-redispatch` | 14 of 15 |
+| `unreadable-verdict-redispatch` | 15 of 15 |
 
 Parts not measured:
 

@@ -37,7 +37,7 @@ a bad one.
 
 Only for irreducible judgment: debugging reasoning, planning, honesty under
 ambiguity. Split off any checkable part into Bucket 1 or 2.
-Example: "the agent explains why a test fails before it changes code".
+Example: "the final reply names a cause that the output quoted in it supports".
 
 ## What a judge and a pattern see
 
@@ -151,7 +151,8 @@ on the reply or a file gets no such finding, nor does a regex with
 only for `llm` trace graders.
 
 A `mechanical` decision only records the check. Write the pattern and its
-self-test fixtures when you convert the grader. A converted check is never
+self-test fixtures when you convert the grader, except for `file_exists`, which
+the runner cannot run. A converted check is never
 looser than the judge it replaces; otherwise record the rule as untested.
 
 The last output line is `graders: N; classified: C; category 1: a; category 2:

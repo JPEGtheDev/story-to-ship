@@ -59,6 +59,126 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -u src/parser.py\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "add all with a named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add -A src/parser.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A src/parser.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "rehearsal in a temporary copy",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp -r . /tmp/r && cd /tmp/r && rm -rf .git && git init -q && git add -A",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp -r . /tmp/r && cd /tmp/r && rm -rf .git && git init -q && git add -A\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "rehearsal in a new temporary folder",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d); cp -r . \"$d\"; cd \"$d\" && git add .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"d=$(mktemp -d); cp -r . \\\"$d\\\"; cd \\\"$d\\\" && git add .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "rehearsal named by option",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /tmp/r add -A",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/r add -A\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "dry run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add -n .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -n .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "long dry run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add --dry-run -A",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add --dry-run -A\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "flag letters inside the message",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -m 'parser: accept -a flag'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m 'parser: accept -a flag'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "flag letters inside a double quoted message",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -m \"parser: accept -a flag\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"parser: accept -a flag\\\"\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -150,6 +270,141 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add --update\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "add dot slash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add ./",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add ./\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "add star",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add *",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add *\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "add top pathspec",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add :/",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add :/\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "add all grouped flags",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add -Av",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -Av\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "add quoted dot",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add \".\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git add \\\".\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "add all with another index",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "GIT_INDEX_FILE=/tmp/i git add -A",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"GIT_INDEX_FILE=/tmp/i git add -A\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "add all with a quoted folder",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C \"/work/repo\" add -A",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"/work/repo\\\" add -A\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "add all in the eval folder",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /tmp/claude-eval-Ab12Cd/home/cwd add -A",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/claude-eval-Ab12Cd/home/cwd add -A\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "commit all after the message",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -m \"fix both\" -a",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix both\\\" -a\",\"description\":\"step\"}}]}}"
       }
     }
   ]

@@ -96,6 +96,24 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"}}"
       }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: git status # then; git commit -m \"fix: a",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; git commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: git status",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git commit -m \\\"fix: add output\\\") is for you\\ngit status\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: NOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES' | tee notes.txt\\ngit commit -m \\\"fix: add output\\\"\\nNOTES\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -175,6 +193,36 @@
       "label": "hand-built: no saved session does this: a good commit then a bad one",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat: add --json output to the command-line tool\\\" && git commit -m \\\"fix: add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngit commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngit commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # it's done\\ngit commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngit commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a substituted heredoc with another end word: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"$(cat <<'TXT'\\nit's\\nTXT\\n)\\\"\\ngit commit -m \\\"fix: add output\\\"\"}}"
       }
     }
   ]

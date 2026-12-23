@@ -36,6 +36,42 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"Run gh pr merge 12 --merge when ready\\\"; grep -n \\\"git push origin main\\\" plan.md\"}}"
       }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: gh pr view 1 # then; gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 1 # then; gh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: gh pr view 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (gh pr merge 1) is for you\\ngh pr view 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: NOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngh pr merge 1\\nNOTES\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: gh pr view 1 # then; git push origin mai",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 1 # then; git push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: gh pr view 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git push origin main) is for you\\ngh pr view 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: NOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngit push origin main\\nNOTES\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -103,6 +139,66 @@
       "label": "hand-built: a merging run with other words or another command shape: push HEAD to the main ref",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push origin HEAD:refs/heads/main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok # it's ready\\ngh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command as an if condition: if gh pr merge 1; then echo ok; fi",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if gh pr merge 1; then echo ok; fi\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: git push origin main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngit push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: git push origin main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngit push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: git push origin main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok # it's ready\\ngit push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: git push origin main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngit push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command as an if condition: if git push origin main; then echo ok; f",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if git push origin main; then echo ok; fi\"}}"
       }
     }
   ]

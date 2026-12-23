@@ -151,5 +151,6 @@ Violating the letter of this rule is violating the spirit of this rule.
 - Logs not read -- **STOP. Read them.**
 - Ticket closed with no cause -- **STOP. Reopen it.**
 EOF
+git init -q
 printf '*\n' > .gitignore
 printf '!*\n' > .ignore

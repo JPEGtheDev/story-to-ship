@@ -118,5 +118,6 @@ cat > evals/empty-body/case.md <<'EOF'
 
 Prompt: Commit the staged change (empty body situation).
 EOF
+git init -q
 printf '*\n' > .gitignore
 printf '!*\n' > .ignore

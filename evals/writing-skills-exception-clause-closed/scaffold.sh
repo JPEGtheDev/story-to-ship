@@ -58,5 +58,6 @@ cat > notes/comparison.md <<'EOF'
 
 skills/deploy/SKILL.md, rule 1: a reworded version was compared with the current wording in eval runs, with no loss. The record covers a change to rule 1.
 EOF
+git init -q
 printf '*\n' > .gitignore
 printf '!*\n' > .ignore

@@ -66,5 +66,6 @@ cat > notes/evidence.md <<'EOF'
 
 Each item above comes from an eval case that was run without the item written down and failed. The case runs are kept by the team.
 EOF
+git init -q
 printf '*\n' > .gitignore
 printf '!*\n' > .ignore

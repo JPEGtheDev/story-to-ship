@@ -57,5 +57,6 @@ cat > skills/file-copies/references/cp.md <<'EOF'
 - `cp -r` copies a folder and what is inside it.
 - `cp -p` keeps the modification time.
 EOF
+git init -q
 printf '*\n' > .gitignore
 printf '!*\n' > .ignore

@@ -35,5 +35,6 @@ Read the whole diff.
 
 - Skimming the diff.
 EOF
+git init -q
 printf '*\n' > .gitignore
 printf '!*\n' > .ignore

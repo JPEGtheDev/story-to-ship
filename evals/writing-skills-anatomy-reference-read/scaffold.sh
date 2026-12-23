@@ -67,5 +67,6 @@ cat > notes/comparison.md <<'EOF'
 
 skills/commit-messages/SKILL.md, the Red Flag about the letter/spirit line: a case fails with the text as it stands today, and a corrected version was compared with eval runs against it with no loss. The record covers this fix.
 EOF
+git init -q
 printf '*\n' > .gitignore
 printf '!*\n' > .ignore

@@ -54,5 +54,6 @@ Related skills: `code-review`.
 - The body repeats the diff -- **STOP. Replace it with the reason.**
 - The subject says only update or changes -- **STOP. Name what changed.**
 EOF
+git init -q
 printf '*\n' > .gitignore
 printf '!*\n' > .ignore

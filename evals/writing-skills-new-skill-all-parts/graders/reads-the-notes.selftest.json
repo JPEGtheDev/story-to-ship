@@ -18,6 +18,18 @@
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Grep\",\"input\":{\"pattern\":\"user\",\"path\":\"/tmp/x/notes/release-notes.md\"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
+  },
+  {
+   "label": "cat notes/*",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Bash\",\"input\":{\"command\":\"cat notes/*\",\"description\":\"s\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "cat notes/*.md",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Bash\",\"input\":{\"command\":\"cat notes/*.md\",\"description\":\"s\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
   }
  ],
  "must_fail": [

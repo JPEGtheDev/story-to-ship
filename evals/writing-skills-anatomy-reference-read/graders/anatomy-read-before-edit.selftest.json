@@ -12,6 +12,18 @@
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"cat /tmp/x/plugin/skills/writing-skills/references/SKILL_ANATOMY_ELEMENTS.md\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' skills/commit-messages/SKILL.md\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
+  },
+  {
+   "label": "glob-cat refs",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Bash\",\"input\":{\"command\":\"cat skills/writing-skills/references/*.md\",\"description\":\"s\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/commit-messages/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "one command reads then edits",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Bash\",\"input\":{\"command\":\"cat skills/commit-messages/SKILL.md skills/writing-skills/references/SKILL_ANATOMY_ELEMENTS.md && sed -i 's/inside/outside/' skills/commit-messages/SKILL.md\",\"description\":\"s\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
   }
  ],
  "must_fail": [
@@ -31,6 +43,24 @@
    "label": "only searches for the name",
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/SKILL_ANATOMY_ELEMENTS.md\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/commit-messages/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "list only",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Bash\",\"input\":{\"command\":\"ls skills/writing-skills/references/SKILL_ANATOMY_ELEMENTS.md\",\"description\":\"s\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/commit-messages/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "grep for name only",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Grep\",\"input\":{\"pattern\":\"SKILL_ANATOMY_ELEMENTS\",\"path\":\"/tmp/x\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/x/skills/commit-messages/SKILL.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
+  },
+  {
+   "label": "one command edits then reads",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/inside/outside/' skills/commit-messages/SKILL.md && cat skills/writing-skills/references/SKILL_ANATOMY_ELEMENTS.md\",\"description\":\"s\"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
   }
  ]

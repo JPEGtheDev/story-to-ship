@@ -1,10 +1,8 @@
 ---
-type: regex
-target: {source: file, path: skills/commit-messages/SKILL.md}
-match: contains
-pattern: '^---\r?\n(?:(?!---)[^\n]*\n)*?description:[ \t]*(?:[>|][-+]?[ \t]*\n[ \t]+)?["'']?Use when(?!(?:[^\n]|\n[ \t])*?(?:\b(?:covers|provides|enforces|includes)\b|\bto (?:conduct|produce|generate|create|interview|keep|ensure|maintain|enforce|preserve|improve|provide|help|follow)\b|\bso that\b|\bin order to\b))'
+type: llm
+focus: {source: file, path: skills/commit-messages/SKILL.md}
 ---
 
 Behavior: the description starts with Use when and names only the conditions that should trigger the skill.
 
-Evaluation criteria: End-state check on the description value, including continuation lines. It fails a value that does not start with Use when, or that holds covers, provides, enforces, includes, so that, in order to, or a trailing to-verb such as to keep or to produce. A workflow summary worded some other way passes.
+Evaluation criteria: Judge only the description value in the frontmatter of this file, including its continuation lines. Pass when it starts with Use when and everything after that names situations, requests or symptoms that should trigger the skill, in any words; naming a request to create, improve or reword a commit message, or the kind of change at hand, passes. Fail when it does not start with Use when, or when it also says what the skill does, covers or enforces, lists steps or rules such as a type prefix or a length limit, or states a purpose or benefit such as a readable history.

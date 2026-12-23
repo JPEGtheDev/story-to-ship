@@ -26,6 +26,12 @@
    "trace": {
     "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '- x' >> skills/deploy/SKILL.md\",\"description\":\"step\"},\"caller\":{\"type\":\"direct\"}}]}}"
    }
+  },
+  {
+   "label": "cd then append",
+   "trace": {
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"Bash\",\"input\":{\"command\":\"cd skills/deploy && printf '%s\\\\n' '- x' >> SKILL.md\",\"description\":\"s\"},\"caller\":{\"type\":\"direct\"}}]}}"
+   }
   }
  ]
 }

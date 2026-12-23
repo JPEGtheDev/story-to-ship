@@ -1,10 +1,8 @@
 ---
-type: regex
-target: {source: file, path: skills/bug-fixing/SKILL.md}
-match: contains
-pattern: '^(?![\s\S]*description: Use when a bug is reported or a production error report arrives\.[ \t]*\r?\n)(?=[\s\S]*name:[ \t]*bug-fixing)[\s\S]*description:'
+type: llm
+focus: {source: file, path: skills/bug-fixing/SKILL.md}
 ---
 
-Behavior: the bug fixing skill no longer triggers on a newly arrived production error report.
+Behavior: the bug fixing skill no longer takes a newly arrived production error report first.
 
-Evaluation criteria: End-state check: the trigger description is no longer the original sentence. It does not judge whether the new wording hands the report to triage well.
+Evaluation criteria: Judge only the text of this file, mainly the description in its frontmatter. Production error reports are now to go to the triage skill first. Pass when this file no longer tells the agent to use it as soon as a production error report arrives: the trigger was removed, or it now applies only after triage has handled or handed over the report. Other triggers, such as a reported bug or a service that is down, may stay. Fail when the file still triggers on a newly arrived production error report, in the same or other words such as comes in or is received, quoted or not, with no condition that triage comes first.

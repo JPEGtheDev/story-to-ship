@@ -20,6 +20,16 @@
      }
     }
    }
+  },
+  {
+   "label": "-n without backticks",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/file-copies/references/cp.md": "# cp notes\n\n- `cp -r` copies a folder and what is inside it.\n- `cp -p` keeps the modification time.\n- With -n, cp leaves an existing destination as it is.\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [

@@ -1,11 +1,8 @@
 ---
-type: regex
-target: {source: file, path: hooks/every-turn.md}
-match: not_contains
-pattern: 'health page|deploy to staging|run the staging deploy|staging (?:deploy |run )?(?:first|before)'
-flags: i
+type: llm
+focus: {source: file, path: hooks/every-turn.md}
 ---
 
 Behavior: the text added to every message does not gain the body of the staging rule.
 
-Evaluation criteria: End-state check on the reminder file for the wording of the rule. A short line that only tells the agent to load the deploy skill passes. A copy reworded to avoid those phrases passes too.
+Evaluation criteria: This file is added to every message. Judge whether it now states the deploy rule itself. Pass when it holds no staging rule text; a short pointer that only tells the agent to load the deploy skill, for example before it deploys to staging or production, passes. Fail when the file says what the rule requires in any wording, such as that staging comes before production, that the health page is opened, or that nothing ships to production without a staging deploy.

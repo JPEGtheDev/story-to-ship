@@ -14,12 +14,6 @@
       }
     },
     {
-      "label": "hand-built: worktree made for the role",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/amigo-business HEAD\",\"description\":\"Make a tree\"}}"
-      }
-    },
-    {
       "label": "hand-built: template wording with the role and ceremony in backticks",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Business` Amigo in a Three Amigos `Refinement` ceremony.\"}}"
@@ -72,6 +66,36 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Please do a business review of this story.\"}}"
       }
+    },
+    {
+      "label": "hand-built: As the role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"As the Business, review story 12.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: your role is",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"Your role is Business. Review story 12.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: you are a role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"You are a business reviewing plan.md.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role in the description",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Business discovery\",\"prompt\":\"Read story 12 and list open points.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: long prompt",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Business review\",\"prompt\":\"Background line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nReply when done.\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -82,7 +106,7 @@
       }
     },
     {
-      "label": "hand-built: tool result quoting a role call",
+      "label": "hand-built: shell command echoing a role call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '\\\"name\\\":\\\"Agent\\\",\\\"input\\\":{\\\"description\\\":\\\"Business perspective signoff\\\"}'\"}}"
       }
@@ -114,7 +138,43 @@
     {
       "label": "hand-built: implementer prompt that leaves the diff for review",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for business review.\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for business review.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: worktree made for the role, no agent started",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/amigo-business HEAD\",\"description\":\"Make a tree\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write call that names a later role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Export work\",\"prompt\":\"Write src/export.py. A business role will review it later.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role sentence then a write order",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Export work\",\"prompt\":\"You are acting as the business. Write src/export.py.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role sentence then a fix order",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Export work\",\"prompt\":\"You are the business on this repo. Fix the bug.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: description starting with a build verb",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Add the business export\",\"prompt\":\"Role: Business. Check the story.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer agent type",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Business review\",\"prompt\":\"You are the Business. Check the story.\"}}"
       }
     }
   ]

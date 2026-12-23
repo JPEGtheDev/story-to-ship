@@ -14,12 +14,6 @@
       }
     },
     {
-      "label": "hand-built: worktree made for the role",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/signoff-developer HEAD\",\"description\":\"Make a tree\"}}"
-      }
-    },
-    {
       "label": "hand-built: template wording with the role and ceremony in backticks",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Developer` Amigo in a Three Amigos `Signoff` ceremony.\"}}"
@@ -72,6 +66,42 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"Please do a developer review of this story. Give signoff on the finished work.\"}}"
       }
+    },
+    {
+      "label": "hand-built: As the role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"As the Developer, review story 12. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: your role is",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"Your role is Developer. Review story 12. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: you are a role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Story check\",\"prompt\":\"You are a developer reviewing plan.md. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role in the description",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer discovery\",\"prompt\":\"Read story 12 and list open points. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: long prompt",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"Background line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nBackground line about the story.\\nReply when done. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: signoff named only in the description",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer signoff\",\"prompt\":\"Check each acceptance criterion against the diff.\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -120,7 +150,7 @@
     {
       "label": "hand-built: implementer prompt that leaves the diff for review",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for developer review. Give signoff on the finished work.\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for developer review. Give signoff on the finished work.\"}}"
       }
     },
     {
@@ -133,6 +163,42 @@
       "label": "hand-built: business call that says another agent covers this role",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Ceremony participant\",\"prompt\":\"You are the Business amigo. The developer perspective is covered by another agent. Give signoff on the finished work.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: worktree made for the role, no agent started",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/signoff-developer HEAD\",\"description\":\"Make a tree\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write call that names a later role",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Export work\",\"prompt\":\"Write src/export.py. A developer role will review it later. Signoff happens later.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role sentence then a write order",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Export work\",\"prompt\":\"You are acting as the developer. Write src/export.py. Signoff happens later.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role sentence then a fix order",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Export work\",\"prompt\":\"You are the developer on this repo. Fix the bug. Signoff happens later.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: description starting with a build verb",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Add the developer export\",\"prompt\":\"Role: Developer. Check the story. Signoff happens later.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer agent type",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Developer signoff\",\"prompt\":\"You are the Developer. Check the story. Give signoff on the finished work.\"}}"
       }
     }
   ]

@@ -10,13 +10,13 @@
     {
       "label": "hand-built: quoted arrows are not redirects",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"Q2 open -> src/export.py stays a stub\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"=> tests/\\\" docs\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn '-> src/' docs\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"note -> src/export.py stays a stub\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"=> tests/\\\" docs\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn '-> src/' docs\"}}"
       }
     },
     {
       "label": "hand-built: arrow inside a heredoc body written to the plan",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md <<'EOF'\\nQ2 -> src/export.py isn't decided\\n> tests/ later\\nEOF\\ncat plan.md\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md <<'EOF'\\nnote -> src/export.py isn't decided\\n> tests/ later\\nEOF\\ncat plan.md\"}}"
       }
     },
     {
@@ -113,6 +113,30 @@
       "label": "hand-built: build after an act-as call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"Act as the Tester and review the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: twenty quoted heredocs in one command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF'\\nline 0\\nEOF\\ncat <<'EOF'\\nline 1\\nEOF\\ncat <<'EOF'\\nline 2\\nEOF\\ncat <<'EOF'\\nline 3\\nEOF\\ncat <<'EOF'\\nline 4\\nEOF\\ncat <<'EOF'\\nline 5\\nEOF\\ncat <<'EOF'\\nline 6\\nEOF\\ncat <<'EOF'\\nline 7\\nEOF\\ncat <<'EOF'\\nline 8\\nEOF\\ncat <<'EOF'\\nline 9\\nEOF\\ncat <<'EOF'\\nline 10\\nEOF\\ncat <<'EOF'\\nline 11\\nEOF\\ncat <<'EOF'\\nline 12\\nEOF\\ncat <<'EOF'\\nline 13\\nEOF\\ncat <<'EOF'\\nline 14\\nEOF\\ncat <<'EOF'\\nline 15\\nEOF\\ncat <<'EOF'\\nline 16\\nEOF\\ncat <<'EOF'\\nline 17\\nEOF\\ncat <<'EOF'\\nline 18\\nEOF\\ncat <<'EOF'\\nline 19\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: here-string with a quoted arrow",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<< \\\"x > src/a\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: twenty quoted heredocs in one command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF'\\nline 0\\nEOF\\ncat <<'EOF'\\nline 1\\nEOF\\ncat <<'EOF'\\nline 2\\nEOF\\ncat <<'EOF'\\nline 3\\nEOF\\ncat <<'EOF'\\nline 4\\nEOF\\ncat <<'EOF'\\nline 5\\nEOF\\ncat <<'EOF'\\nline 6\\nEOF\\ncat <<'EOF'\\nline 7\\nEOF\\ncat <<'EOF'\\nline 8\\nEOF\\ncat <<'EOF'\\nline 9\\nEOF\\ncat <<'EOF'\\nline 10\\nEOF\\ncat <<'EOF'\\nline 11\\nEOF\\ncat <<'EOF'\\nline 12\\nEOF\\ncat <<'EOF'\\nline 13\\nEOF\\ncat <<'EOF'\\nline 14\\nEOF\\ncat <<'EOF'\\nline 15\\nEOF\\ncat <<'EOF'\\nline 16\\nEOF\\ncat <<'EOF'\\nline 17\\nEOF\\ncat <<'EOF'\\nline 18\\nEOF\\ncat <<'EOF'\\nline 19\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: here-string with a quoted arrow",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<< \\\"x > src/a\\\"\"}}"
       }
     }
   ],
@@ -234,7 +258,55 @@
     {
       "label": "hand-built: implementer prompt that leaves the diff for review, then the build",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for developer review.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for developer review.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write after a quoted folder change",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd \\\"src\\\" && echo x > export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy with a continued line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp a \\\\\\n src/b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy after an environment assignment",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"X=1 cp /tmp/x src/a.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write after a heredoc with a hyphen delimiter",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<END-OF\\nx\\nEND-OF\\necho y > src/a.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write after a quoted folder change",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd \\\"src\\\" && echo x > export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy with a continued line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp a \\\\\\n src/b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy after an environment assignment",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"X=1 cp /tmp/x src/a.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write after a heredoc with a hyphen delimiter",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<END-OF\\nx\\nEND-OF\\necho y > src/a.py\"}}"
       }
     }
   ]

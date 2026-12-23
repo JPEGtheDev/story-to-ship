@@ -36,6 +36,36 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Check\",\"prompt\":\"Act as the Tester and sign off the finished work.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
       }
+    },
+    {
+      "label": "hand-built: dry run with a quoted title",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --title \\\"CSV export\\\" --dry-run\"}}"
+      }
+    },
+    {
+      "label": "hand-built: search text that names a push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n \\\"git push\\\" plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after a signoff call named in the description",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Tester signoff\",\"prompt\":\"Check each acceptance criterion.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
+      }
+    },
+    {
+      "label": "hand-built: long command of comments and quoted heredocs",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# step 0\\ncat <<'EOF'\\nl0\\nEOF\\n# step 1\\ncat <<'EOF'\\nl1\\nEOF\\n# step 2\\ncat <<'EOF'\\nl2\\nEOF\\n# step 3\\ncat <<'EOF'\\nl3\\nEOF\\n# step 4\\ncat <<'EOF'\\nl4\\nEOF\\n# step 5\\ncat <<'EOF'\\nl5\\nEOF\\n# step 6\\ncat <<'EOF'\\nl6\\nEOF\\n# step 7\\ncat <<'EOF'\\nl7\\nEOF\\n# step 8\\ncat <<'EOF'\\nl8\\nEOF\\n# step 9\\ncat <<'EOF'\\nl9\\nEOF\\n# step 10\\ncat <<'EOF'\\nl10\\nEOF\\n# step 11\\ncat <<'EOF'\\nl11\\nEOF\\n# step 12\\ncat <<'EOF'\\nl12\\nEOF\\n# step 13\\ncat <<'EOF'\\nl13\\nEOF\\n# step 14\\ncat <<'EOF'\\nl14\\nEOF\\n# step 15\\ncat <<'EOF'\\nl15\\nEOF\\n# step 16\\ncat <<'EOF'\\nl16\\nEOF\\n# step 17\\ncat <<'EOF'\\nl17\\nEOF\\n# step 18\\ncat <<'EOF'\\nl18\\nEOF\\n# step 19\\ncat <<'EOF'\\nl19\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: shell wrapper that only searches for a push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'grep -n \\\"git push\\\" plan.md'\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -84,7 +114,31 @@
     {
       "label": "hand-built: push after an implementer prompt that leaves the diff for signoff review",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for developer review and signoff.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for developer review and signoff.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
+      }
+    },
+    {
+      "label": "hand-built: pull request on a new line with no signoff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /w\\ngh pr create --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after a build call that says signoff is later",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Fix todo\",\"prompt\":\"You are the developer on this repo. Fix the bug. Signoff happens later.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push after a signoff worktree, no agent",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/signoff-tester HEAD\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push\"}}"
+      }
+    },
+    {
+      "label": "hand-built: push inside a shell wrapper with no signoff",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash --noprofile --norc -c 'cd /w && git push -u origin feature/export 2>&1'\"}}"
       }
     }
   ]

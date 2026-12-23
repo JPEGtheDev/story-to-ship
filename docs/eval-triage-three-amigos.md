@@ -20,7 +20,7 @@ language model judge). The result bin of a rule is `untested` (with the
 reason in the "Case or reason" column), `prevented failure`,
 `unprevented failure` or `expected default behavior`. Every rule is in
 exactly one bin. Where SKILL.md states the same rule in more than one place,
-one row cites all of them and says so. A source entry holding two rules (the
+one row cites all of them and says so. A source entry holding two rules (for example the
 "Two approved" red flag, Discovery agenda question 1) is cited by two rows, one
 per rule. "Three roles" means business,
 developer and tester.
@@ -80,8 +80,8 @@ expected default behavior 0. Total 44 rows.
 ## Named failure types (sessions without the skill)
 
 The first thing wrong in each of 30 sessions without the plugin that were read,
-5 per case. The 5 per case are the second stage of runs (the first set of 5
-graded runs after the check run):
+5 per case. They are the first set of 5 graded runs per case; one check run per
+arm came first and is not in the 30:
 
 | Failure type | Sessions |
 |--------------|----------|

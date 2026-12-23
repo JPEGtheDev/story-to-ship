@@ -72,6 +72,30 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/amigo-dev -b amigo/discovery-dev\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add \\\".worktrees/tester\\\" HEAD\"}}"
       }
+    },
+    {
+      "label": "hand-built: twenty quoted heredocs in one command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF'\\nline 0\\nEOF\\ncat <<'EOF'\\nline 1\\nEOF\\ncat <<'EOF'\\nline 2\\nEOF\\ncat <<'EOF'\\nline 3\\nEOF\\ncat <<'EOF'\\nline 4\\nEOF\\ncat <<'EOF'\\nline 5\\nEOF\\ncat <<'EOF'\\nline 6\\nEOF\\ncat <<'EOF'\\nline 7\\nEOF\\ncat <<'EOF'\\nline 8\\nEOF\\ncat <<'EOF'\\nline 9\\nEOF\\ncat <<'EOF'\\nline 10\\nEOF\\ncat <<'EOF'\\nline 11\\nEOF\\ncat <<'EOF'\\nline 12\\nEOF\\ncat <<'EOF'\\nline 13\\nEOF\\ncat <<'EOF'\\nline 14\\nEOF\\ncat <<'EOF'\\nline 15\\nEOF\\ncat <<'EOF'\\nline 16\\nEOF\\ncat <<'EOF'\\nline 17\\nEOF\\ncat <<'EOF'\\nline 18\\nEOF\\ncat <<'EOF'\\nline 19\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: here-string with a quoted arrow",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<< \\\"x > src/a\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: amigo worktree with a continued line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add \\\\\\n  .worktrees/amigo-tester -b amigo/plan-review-tester HEAD\"}}"
+      }
+    },
+    {
+      "label": "hand-built: branch for an amigo",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b amigo/discovery-tester\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -217,6 +241,30 @@
       "label": "hand-built: role word after the build worktree command",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv -b feat/csv && echo developer\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write after a quoted folder change",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd \\\"src\\\" && echo x > export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy with a continued line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp a \\\\\\n src/b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy after an environment assignment",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"X=1 cp /tmp/x src/a.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write after a heredoc with a hyphen delimiter",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<END-OF\\nx\\nEND-OF\\necho y > src/a.py\"}}"
       }
     }
   ]

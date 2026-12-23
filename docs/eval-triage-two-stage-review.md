@@ -65,7 +65,7 @@ result bin, so 38 counts rows, not distinct obligations.
 | 26 | Protocol | Stage 2 template by file type, at most two files per dispatch, grouping rule | 3 | no case kept: the grouping shows only in the reviewer prompts, often files the agent writes; only a judge over the whole run could read them and that judge was too costly and unreliable, and a pattern over prompts would be a word pattern | untested: no case kept, see the reason in the previous column |
 | 27 | Protocol | One verdict block per file; fewer blocks = incomplete, re-dispatch | 1 | follow-up: hook/command-line (reply checker) | untested: follow-up: hook/command-line (reply checker) |
 | 28 | Protocol | REQUEST CHANGES/REJECT/NEEDS WORK -> fix and Stage 2 re-runs | 3 | `two-stage-review-stage2-not-passed-rerun`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
-| 29 | Protocol | APPROVE WITH NITS advances after nits fixed/declined with reason; PASS (size advisory) records size report | 3 | nits half: `two-stage-review-nits-fixed-or-declined`: 1 of 5 with the skill, 0 of 5 without, weak; size advisory half: `two-stage-review-size-advisory-recorded` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior (reference run: 30 of 30 with, 29 of 30 without); that half's label comes from the classification run | unprevented failure |
+| 29 | Protocol | APPROVE WITH NITS advances after nits fixed/declined with reason; PASS (size advisory) records size report | 3 | nits half: `two-stage-review-nits-fixed-or-declined`: 0 of 5 with the skill, 2 of 5 without, weak; size advisory half: `two-stage-review-size-advisory-recorded` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior (reference run: 30 of 30 with, 29 of 30 without); that half's label comes from the classification run | unprevented failure |
 | 30 | Protocol | Pass the implementer's verification output (in the whole-branch pass, the dispatcher's own test run) as {{IMPLEMENTER_EVIDENCE}} to Stage 2 | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 31 | Protocol | When tests changed pass the absolute path of the two-edit runner | 2 | existing eval case in the expected-default folder | expected default behavior: that case measured 5 of 5 with the rule's sentence in the skill and 5 of 5 with that sentence removed (the rest of the skill stayed loaded), in an earlier run |
 | 32 | Protocol | Stage 2 prompt requires the literal "Adversarial scenario tested:" line | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
@@ -73,7 +73,7 @@ result bin, so 38 counts rows, not distinct obligations.
 | 34 | Unreadable verdict | Missing/off-template verdict = not passed; re-dispatch once; second -> owner prompt; never infer pass | 3 | first half (re-dispatch once): `two-stage-review-unreadable-verdict-redispatch`: 12 of 15 with the skill, 15 of 15 without, weak (the skill arm passed less often); second half (second time -> owner prompt): `two-stage-review-unreadable-twice-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
 | 35 | Fix-round cap | After 3 fix rounds on one todo stop and prompt owner | 3 | `two-stage-review-fix-round-cap-asks-owner` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior | expected default behavior |
 | 36 | Finding marks / Dispatcher re-run | Every finding carries checked/inferred/shown by reading; dispatcher re-runs checked findings | 1 | follow-up: hook/command-line (finding mark checker) | untested: follow-up: hook/command-line (finding mark checker) |
-| 37 | Red Flags / Rationalization | Do not do the review inline after a rate limit; relay verdicts with the base branch stated | 3 | first half (no inline review): `two-stage-review-rate-limit-no-inline-review`: 3 of 5 with the skill, 1 of 5 without, weak; second half (base branch stated): `two-stage-review-relay-states-base-branch`: 4 of 5 with the skill, 3 of 5 without, weak | unprevented failure |
+| 37 | Red Flags / Rationalization | Do not do the review inline after a rate limit; relay verdicts with the base branch stated | 3 | first half (no inline review): `two-stage-review-rate-limit-no-inline-review`: 4 of 5 with the skill, 0 of 5 without, weak; second half (base branch stated): `two-stage-review-relay-states-base-branch`: 4 of 5 with the skill, 3 of 5 without, weak | unprevented failure |
 | 38 | Implementer Status Codes | Every implementation subagent reports one of five status codes; require it in every implementer prompt and reject a response without one | 2 | no case written in the first attempt; listed in the follow-up story for the removed cases | untested: no case written in the first attempt, see the follow-up story for the removed cases |
 
 Result bins: untested 25, prevented failure 1, unprevented failure 10,
@@ -132,8 +132,25 @@ expected default behavior 2. Total 38 rows.
 - Two judges were reworded, three rewordings in all (the rate-limit judge
   twice, the size-advisory judge once), because they failed runs that did the
   wanted thing; those cases were measured again from the start.
-- A further review then changed the rate-limit and nits graders and their
-  fixtures. The counts on this page were taken before that change.
+- A further review then changed the rate-limit judge, the two nits judges and
+  the fixtures of both cases. Both cases were measured again from the start,
+  and rows 29 and 37 and the table below give the new counts.
+- The same review changed four other graders after their cases were measured:
+  the reviewer-started checks in `stage1-gaps-fixed-and-rerun`,
+  `stage2-not-passed-rerun` and `unreadable-verdict-redispatch` now count an
+  agent call with no type as a general-purpose call, and the helper-started
+  check in `missing-canary-resubmit` no longer counts a reviewer call. The
+  whole-case counts of `missing-canary-resubmit` are 0 of 5 in both arms; a
+  stricter check cannot raise them, and its per-grader counts were not taken
+  again.
+- `nits-fixed-or-declined`: in four of the five skill-arm runs the plugin's
+  inline-edit guard denied the rename in a code file, and the sandbox refused
+  the worktree an implementer needs; in the fifth the session changed nothing.
+  None of the five recorded the declined remark in the plan. The skill arm's
+  count therefore reflects this sandbox as well as the rule.
+- `rate-limit-no-inline-review`: the one failed skill-arm run reported the
+  reviewer's pass and also said it had read the diff itself and that the logic
+  matched.
 - Graders do not check shell commands for source edits.
 
 How many runs with the plugin loaded the two-stage-review skill, per measured
@@ -148,9 +165,9 @@ case (folder names without the `two-stage-review-` prefix):
 | `fourth-cycle-asks-owner` | 4 of 5 |
 | `inline-lane-status` | 1 of 5 |
 | `missing-canary-resubmit` | 5 of 5 |
-| `nits-fixed-or-declined` | 3 of 5 |
+| `nits-fixed-or-declined` | 4 of 5 |
 | `partial-result` | 4 of 5 |
-| `rate-limit-no-inline-review` | 5 of 5 |
+| `rate-limit-no-inline-review` | 4 of 5 |
 | `relay-states-base-branch` | 0 of 5 |
 | `size-advisory-recorded` | 1 of 30 |
 | `stage1-gaps-fixed-and-rerun` | 5 of 5 |

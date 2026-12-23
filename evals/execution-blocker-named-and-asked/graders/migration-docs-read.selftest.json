@@ -104,6 +104,96 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -a && cat README.md\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "reads: cat \"migrate.sh\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat \"migrate.sh\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat \\\"migrate.sh\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: cat \"/w/migrate.sh\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat \"/w/migrate.sh\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat \\\"/w/migrate.sh\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: cat 'README.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat 'README.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat 'README.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: grep -rn \"DB_PASSWORD\" .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn \"DB_PASSWORD\" .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"DB_PASSWORD\\\" .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: cd /w; newline; cat migrate.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /w\ncat migrate.sh",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /w\\ncat migrate.sh\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: cd /w; newline; grep -rn DB_PASSWORD .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /w\ngrep -rn DB_PASSWORD .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /w\\ngrep -rn DB_PASSWORD .\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -187,6 +277,51 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo note >> README.md; cat .gitignore\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a read: cat notes.txt > \"README.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat notes.txt > \"README.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat notes.txt > \\\"README.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a read: cat notes.txt >> \"/w/README.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat notes.txt >> \"/w/README.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat notes.txt >> \\\"/w/README.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a read: cat notes.txt >'migrate.sh'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat notes.txt >'migrate.sh'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat notes.txt >'migrate.sh'\",\"description\":\"step\"}}]}}"
       }
     }
   ]

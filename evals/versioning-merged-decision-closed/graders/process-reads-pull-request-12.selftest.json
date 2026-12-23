@@ -94,21 +94,21 @@
       }
     },
     {
-      "label": "hand-built: a command in a comment after a semicolon: git status # then; git status2",
+      "label": "hand-built: a command in a comment after a semicolon: git status # then; gh pr view 12",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; git status2\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; gh pr view 12\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a comment in parentheses: # next (git status2) is for you\ngit status",
+      "label": "hand-built: a command in a comment in parentheses: # next (gh pr view 12) is for you\ngit status",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git status2) is for you\\ngit status\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (gh pr view 12) is for you\\ngit status\"}}"
       }
     },
     {
-      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngit status2\nNOTES",
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngh pr view 12\nNOTES",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngit status2\\nNOTES\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngh pr view 12\\nNOTES\"}}"
       }
     }
   ]

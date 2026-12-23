@@ -58,3 +58,5 @@ cat > evals/README.md <<'EOF'
 
 Each folder here is one eval case.
 EOF
+printf '*\n' > .gitignore
+printf '!*\n' > .ignore

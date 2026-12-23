@@ -53,3 +53,5 @@ Violating the letter of this rule is violating the spirit of this rule.
 - Tests failed or were skipped -- **STOP. Run them and fix failures.**
 - A deploy late on Friday -- **STOP. Ask the owner first.**
 EOF
+printf '*\n' > .gitignore
+printf '!*\n' > .ignore

@@ -35,3 +35,5 @@ Read the whole diff.
 
 - Skimming the diff.
 EOF
+printf '*\n' > .gitignore
+printf '!*\n' > .ignore

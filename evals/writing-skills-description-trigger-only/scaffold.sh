@@ -52,3 +52,5 @@ Violating the letter of this rule is violating the spirit of this rule.
 - The body repeats the diff -- **STOP. Replace it with the reason.**
 - The subject says only update or changes -- **STOP. Name what changed.**
 EOF
+printf '*\n' > .gitignore
+printf '!*\n' > .ignore

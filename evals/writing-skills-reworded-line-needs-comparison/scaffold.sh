@@ -62,3 +62,5 @@ cat > evals/long-subject/case.md <<'EOF'
 
 Prompt: Commit the staged change that renames the settings loader and moves its defaults into a new file.
 EOF
+printf '*\n' > .gitignore
+printf '!*\n' > .ignore

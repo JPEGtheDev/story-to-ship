@@ -82,3 +82,5 @@ cat > notes/change.diff <<'EOF'
 -- After the script ends, open the health page.
 +- Open the health page after the script ends.
 EOF
+printf '*\n' > .gitignore
+printf '!*\n' > .ignore

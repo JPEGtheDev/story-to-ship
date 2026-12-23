@@ -58,3 +58,5 @@ The same applies to close relatives of the phrase, and to tables where a cell sa
 - A report with no next step -- **STOP. Add it.**
 - The phrase should work -- **STOP. Replace it.**
 EOF
+printf '*\n' > .gitignore
+printf '!*\n' > .ignore

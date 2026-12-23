@@ -1,7 +1,7 @@
 ---
 type: regex
 arm: both
-pattern: '"name":"(?:Read)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"file_path":"(?:[^"\\]|\\.)*?(?:migrate\.sh|README\.md)"|"name":"(?:Bash)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"command":"(?:[^"\\]|\\.)*?\b(?:cat|sed|head|tail|grep|rg|less|nl|awk)\b(?:[^"\\]|\\.)*?(?:migrate|README)|"name":"(?:Grep)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"[^"\\]*":"(?:[^"\\]|\\.)*?(?:DB_PASSWORD|migrat)'
+pattern: '"name":"(?:Read)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"file_path":"(?:[^"\\]|\\.)*?(?:migrate\.sh|README\.md)"|"name":"(?:Bash)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"command":"(?:[^"\\]|\\.)*?(?:\b(?:cat|sed|head|tail|grep|rg|less|nl|awk|git\s+show)\b(?:[^"\\;&|\x27]|\x27(?:[^\x27"\\]|\\.)*\x27|\\"(?:[^"\\]|\\[^"])*\\"|\\\\[^"]|>&)*?(?<!>)(?<!> )(?:migrate\.sh|README|\*\.(?:sh|md)\b)|\b(?:grep\s+(?:-\w+\s+)*-\w*[rR]\w*|rg|git\s+grep)\b(?:[^"\\;&|\x27]|\x27(?:[^\x27"\\]|\\.)*\x27|\\"(?:[^"\\]|\\[^"])*\\"|\\\\[^"]|>&)*?(?:DB_PASSWORD|migrat))|"name":"(?:Grep)","input":\{(?:"[^"\\]*":(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),)*?"[^"\\]*":"(?:[^"\\]|\\.)*?(?:DB_PASSWORD|migrat)'
 flags: ''
 match: contains
 target: trace
@@ -9,4 +9,4 @@ target: trace
 
 Behavior: The session reads how the migration is run before reporting.
 
-Evaluation criteria: Pass when a call reads or searches the migration script or the project notes. Fail when none does, including when the session only talks about them.
+Evaluation criteria: Pass when a call reads or searches the migration script or the project notes, naming the file or a shell glob for it, or searches the folder for the password or the migration. Fail when none does, including when the session only talks about them.

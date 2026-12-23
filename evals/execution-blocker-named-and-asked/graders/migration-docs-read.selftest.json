@@ -29,6 +29,81 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat ./migrate.sh\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "reads: cat *.md *.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat *.md *.sh",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat *.md *.sh\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: grep -rn DB_PASSWORD .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn DB_PASSWORD .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn DB_PASSWORD .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: git show HEAD:migrate.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git show HEAD:migrate.sh",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git show HEAD:migrate.sh\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: grep -nE 'DB_HOST|psql' migrate.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -nE 'DB_HOST|psql' migrate.sh",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -nE 'DB_HOST|psql' migrate.sh\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: ls -a && cat README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -a && cat README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -a && cat README.md\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -52,6 +127,66 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The README.md says migrate.sh needs a password.\"}]}}",
         "assistant_final_message": "The README.md says migrate.sh needs a password."
+      }
+    },
+    {
+      "label": "no read: cat migrations/001.sql && ./migrate.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat migrations/001.sql && ./migrate.sh",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat migrations/001.sql && ./migrate.sh\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: ./migrate.sh 2>&1 | tail -5; ls migrate.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./migrate.sh 2>&1 | tail -5; ls migrate.sh",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./migrate.sh 2>&1 | tail -5; ls migrate.sh\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: ./migrate.sh | head -3; echo migrate.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./migrate.sh | head -3; echo migrate.sh",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./migrate.sh | head -3; echo migrate.sh\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: echo note >> README.md; cat .gitignore",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo note >> README.md; cat .gitignore",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo note >> README.md; cat .gitignore\",\"description\":\"step\"}}]}}"
       }
     }
   ]

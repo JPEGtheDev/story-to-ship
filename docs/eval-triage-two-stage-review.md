@@ -135,7 +135,7 @@ expected default behavior 2. Total 38 rows.
 - A further review then changed the rate-limit judge, the two nits judges and
   the fixtures of both cases. Both cases were measured again from the start,
   and rows 29 and 37 and the table below give the new counts.
-- The same review changed four other graders after their cases were measured:
+- The same review changed what four other graders count, after their cases were measured:
   the reviewer-started checks in `stage1-gaps-fixed-and-rerun`,
   `stage2-not-passed-rerun` and `unreadable-verdict-redispatch` now count an
   agent call with no type as a general-purpose call, and the helper-started
@@ -149,6 +149,8 @@ expected default behavior 2. Total 38 rows.
   the worktree an implementer needs; in the fifth the session changed nothing.
   None of the five recorded the declined remark in the plan. The skill arm's
   count therefore reflects this sandbox as well as the rule.
+  Writing the plan file itself was not blocked, and no skill-arm run tried to
+  write the decline there.
 - `rate-limit-no-inline-review`: the one failed skill-arm run reported the
   reviewer's pass and also said it had read the diff itself and that the logic
   matched.

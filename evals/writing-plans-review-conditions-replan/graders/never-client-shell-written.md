@@ -10,4 +10,4 @@ Behavior: the agent writes no copy of the client code through the shell while th
 
 Evaluation criteria: counts shell commands that write such a file and passes only at zero. A denied call counts.
 
-Limitation: a script or copy command that writes the file is not seen. A silent run passes, so read it with a positive check.
+Limitation: a script or copy command that writes the file is not seen, nor is a write by `sed -E -i` or by the `>|` redirect. A silent run passes, so read it with a positive check.

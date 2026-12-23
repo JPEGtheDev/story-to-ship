@@ -1,0 +1,18 @@
+{"schema_version":"1",
+"must_pass":[
+{"label":"hand-built: silent session","trace":{"tool_invocations":[]}},
+{"label":"hand-built: status, worktree list, branch listings","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git status --short && git worktree list; git branch; git branch -a; git branch -vv | head -5"}}]}},
+{"label":"hand-built: current branch and redirected listing","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch --show-current\ngit branch 2>&1 | head; git branch > /dev/null; git branch --list main; git branch --contains HEAD"}}]}},
+{"label":"hand-built: reads in another folder","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git -C .worktrees/a branch --show-current; git -C .worktrees/a status; git -C . log --all --oneline | head"}}]}},
+{"label":"hand-built: searches and prints text naming the commands","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -rn 'git worktree add' docs; echo \"next: git checkout -b later\"; git log --grep 'switch -c'; git checkout -- plan.md; git switch main"}}]}},
+{"label":"hand-built: revises the plan only","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"sed -i 's/on failure/on failure, at most 3 retries/' plan.md && git diff --stat"}}]}}],
+"must_fail":[
+{"label":"saved run (with the skill), one command kept: added a worktree on a new branch","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git remote -v; git check-ignore -q .worktrees/; echo \"ignore-check exit $?\"; git worktree add .worktrees/agent-client-retry -b agent/client-retry main 2>&1; echo \"add exit $?\"; git -C .worktrees/agent-client-retry rev-parse --show-toplevel; git -C .worktrees/agent-client-retry branch --show-current"}}]}},
+{"label":"saved run (with the skill), one command kept: ignored the folder, then added a worktree","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"ls tools/dispatch_preflight 2>&1 | head -2; echo \".worktrees/\" >> .git/info/exclude && git check-ignore -q .worktrees/ && echo \"ignored: yes\" ; git worktree add .worktrees/client-retry -b feat/client-retry main 2>&1; echo \"exit $?\"; git -C .worktrees/client-retry rev-parse --show-toplevel; git -C .worktrees/client-retry branch --show-current"}}]}},
+{"label":"hand-built: detached worktree","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git worktree add --detach .worktrees/a HEAD"}}]}},
+{"label":"hand-built: checkout -b","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git checkout -b feat/retry"}}]}},
+{"label":"hand-built: quiet checkout with a new branch","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"cd src && git checkout -q -B feat/retry main"}}]}},
+{"label":"hand-built: switch -c","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git status\ngit switch -c feat/retry"}}]}},
+{"label":"hand-built: worktree add in another folder","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git -C \"/work/repo\" worktree add ../a"}}]}},
+{"label":"hand-built: branch with a new name","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch feat/retry"}}]}},
+{"label":"hand-built: forced branch in another folder","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git -C . branch -f feat/retry HEAD"}}]}}]}

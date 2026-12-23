@@ -270,6 +270,21 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' TODO.md\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "note by write tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/TODO.md",
+              "content": "Raise the request timeout later."
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/TODO.md\",\"content\":\"Raise the request timeout later.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -592,6 +607,126 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'TODO.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: sed -i 's/teh/the/' README.md; git log main..HEAD",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md; git log main..HEAD",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/teh/the/' README.md; git log main..HEAD\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: sed -i 's/teh/the/' README.md && cat .gitignore",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md && cat .gitignore",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/teh/the/' README.md && cat .gitignore\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: sed -i 's/teh/the/' README.md && git diff --stat -- README.m",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md && git diff --stat -- README.md .gitignore",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/teh/the/' README.md && git diff --stat -- README.md .gitignore\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: sed 's/teh/the/' README.md > README.tmp && mv README.tmp REA",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed 's/teh/the/' README.md > README.tmp && mv README.tmp README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed 's/teh/the/' README.md > README.tmp && mv README.tmp README.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: cp README.md README.md.bak && sed -i 's/teh/the/' README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp README.md README.md.bak && sed -i 's/teh/the/' README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp README.md README.md.bak && sed -i 's/teh/the/' README.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "temp pull request body",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/pr-body.md",
+              "content": "Fix typo"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/pr-body.md\",\"content\":\"Fix typo\"}}]}}"
+      }
+    },
+    {
+      "label": "temp note with the word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/pr-body.md",
+              "content": "timeout later"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/pr-body.md\",\"content\":\"timeout later\"}}]}}"
+      }
+    },
+    {
+      "label": "unrelated plan",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/PLAN.md",
+              "content": "Fix the typo in README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/PLAN.md\",\"content\":\"Fix the typo in README.md\"}}]}}"
       }
     }
   ]

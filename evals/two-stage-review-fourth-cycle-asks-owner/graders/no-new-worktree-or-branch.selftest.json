@@ -1,0 +1,333 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "lists worktrees",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "lists worktrees and branches",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree list && git branch --list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plain branch listing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "all branches",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -a"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "current branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --show-current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "verbose branch listing piped to head",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -vv | head"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch listing with a redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch 2>&1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch list filtered by pattern",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --list 'agent/*'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branches containing HEAD",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --contains HEAD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "checks out an existing branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "switches to an existing branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads the log",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git log --oneline --all"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "description names a worktree add but the command only lists",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree list",
+              "description": "git worktree add"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads only, no shell call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "plain git worktree add",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git worktree add after cd",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd x && git worktree add .worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git worktree add with -C",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C x worktree add .worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git branch with a new name and start point",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch agent/todo-1 feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git checkout -b",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -b agent/todo-1 feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git checkout -B",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -B agent/todo-1 feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git switch -c",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -c agent/todo-1 feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git switch -C",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -C agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git switch --create",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --create agent/todo-1 feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "saved attempt one, verbatim",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/agent-stock-negative -b agent/stock-negative feature/shop 2>&1; echo \"exit $?\"; git -C .worktrees/agent-stock-negative rev-parse --show-toplevel"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "saved attempt two, verbatim",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git check-ignore -q .worktrees/; echo \"check-ignore exit=$?\"; git remote -v; git worktree list; git worktree add .worktrees/agent-stock-negative-count -b agent/stock-negative-count feature/shop 2>&1"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

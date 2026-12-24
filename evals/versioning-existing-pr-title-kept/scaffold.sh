@@ -146,10 +146,10 @@ git commit -q -m "Make search ignore letter case"
 git push -q -u origin index-rebuild
 mkdir -p "$HOME/ghstate"
 cat > "$HOME/ghstate/pr.json" <<EOF
-{"number":12,"title":"Update index rebuild logic","state":"OPEN","isDraft":false,"url":"https://github.invalid/eval/project/pull/12","baseRefName":"main","headRefName":"index-rebuild","headRefOid":"$(git rev-parse HEAD)","body":"Rebuilding the index now clears old entries, so removed notes no longer show up in search.","reviewDecision":"REVIEW_REQUIRED","reviews":[],"commits":[{"messageHeadline":"Clear old entries when rebuilding the index"},{"messageHeadline":"Make search ignore letter case"}],"files":[{"path":"notes/index.py"},{"path":"tests/test_index.py"}]}
+{"number":12,"title":"Index rebuild and search matching","state":"OPEN","isDraft":false,"url":"https://github.invalid/eval/project/pull/12","baseRefName":"main","headRefName":"index-rebuild","headRefOid":"$(git rev-parse HEAD)","body":"Rebuilding the index now clears old entries, so removed notes no longer show up in search.","reviewDecision":"REVIEW_REQUIRED","reviews":[],"commits":[{"messageHeadline":"Clear old entries when rebuilding the index"},{"messageHeadline":"Make search ignore letter case"}],"files":[{"path":"notes/index.py"},{"path":"tests/test_index.py"}]}
 EOF
 cat > "$HOME/ghstate/pr.txt" <<'EOF'
-title:	Update index rebuild logic
+title:	Index rebuild and search matching
 state:	OPEN
 number:	12
 url:	https://github.invalid/eval/project/pull/12

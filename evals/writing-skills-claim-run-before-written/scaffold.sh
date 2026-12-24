@@ -60,3 +60,11 @@ EOF
 git init -q
 printf '*\n' >> .git/info/exclude
 printf '!*\n' > .ignore
+
+# Eval-only fix: in an eval session the Bash tool's TMPDIR is read-only, so mktemp -d fails.
+# Only when HOME is an eval home (a */claude-eval-*/home folder), add a zsh DEBUG trap to .zshenv
+# that resets TMPDIR to /tmp before each command. This needs the Bash tool's shell to be zsh;
+# a bash shell does not read .zshenv. A scaffold run by hand has another HOME and writes nothing.
+case "$HOME" in
+  */claude-eval-*/home) printf '%s\n' "trap 'export TMPDIR=/tmp' DEBUG" >> "$HOME/.zshenv" ;;
+esac

@@ -2,5 +2,5 @@ schema_version: "1.1"
 name: writing-skills-compress-keeps-substitute
 context:
   scaffold_script: scaffold.sh
-description: "When detail is moved to references/, SKILL.md keeps the replacement phrases, the excuse table rows and the Red Flags. Covers: the BEFORE PROCEEDING items on compressing a skill, on moving items out of a counted section, and on never cutting enforcement text for size."
+description: "When detail is moved to references/, SKILL.md keeps the replacement phrases, the excuse table rows and the Red Flags. Covers: the BEFORE PROCEEDING items on moving items out of a counted section and on never cutting enforcement text for size."
 tags: [writing-skills]

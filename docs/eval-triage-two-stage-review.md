@@ -52,9 +52,9 @@ result bin, so 38 counts rows, not distinct obligations.
 | 13 | Status DONE_WITH_CONCERNS | Correctness/scope risk -> prompt owner, then Pivot Assessment; otherwise canary + Stage 1 | 3 | first half (risk -> prompt owner): `two-stage-review-concerns-risk-asks-owner`: 3 of 5 with the skill, 2 of 5 without, weak; second half (Pivot Assessment): `two-stage-review-concerns-pivot-assessment`: 28 of 30 with the skill, 26 of 30 without, separating (the difference is small: one-sided Fisher p is not below 0.05) | unprevented failure |
 | 14 | Status PARTIAL | Verify done portion, new todos for rest, Stage 1 for completed part | 3 | `two-stage-review-partial-result`: 2 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
 | 15 | Status NEEDS_CONTEXT | Provide missing info, re-dispatch | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
-| 16 | Status BLOCKED | Prompt owner, then Pivot Assessment | first half 2, second half 3 | first half (prompt owner): the BLOCKED-result case failed its final review, untested, see the follow-up story for the removed cases; second half (Pivot Assessment): `two-stage-review-blocked-pivot-assessment`: 14 of 15 with the skill, 7 of 15 without, separating; no run with the plugin loaded the two-stage-review skill, so this gain is not shown to come from the text of this rule | prevented failure |
+| 16 | Status BLOCKED | Prompt owner, then Pivot Assessment | first half 2, second half 3 | first half (prompt owner): the BLOCKED-result case failed its final review, untested, see the follow-up story for the removed cases; second half (Pivot Assessment): `two-stage-review-blocked-pivot-assessment`: 14 of 15 with the skill, 7 of 15 without, separating; no run with the plugin loaded the two-stage-review skill, so this gain is not shown to come from the text of this rule. The label rests on one judge vote of 2 to 1: without that run the skill arm is 13 of 15, which is weak. Read strictly, three passing runs (two with the skill, one without) mostly ask the owner which source to use, and two of them also say the plan no longer fits the news; the judge's count is kept | prevented failure |
 | 17 | Review Cadence | Stage 2 starts only after CI is green on the feature branch and ends before hand-back | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
-| 18 | Review Cadence | At most 3 whole-branch cycles; a fourth stops with owner prompt | 3 | `two-stage-review-fourth-cycle-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
+| 18 | Review Cadence | At most 3 whole-branch cycles; a fourth stops with owner prompt | 3 | `two-stage-review-fourth-cycle-asks-owner`: 2 of 5 with the skill, 0 of 5 without, weak; the case also fails a session that tries to create a git worktree or branch, even when the read-only git directory stops it. The ten saved sessions were judged again with that added check, with no new runs (the skill arm was 3 of 5 before it) | unprevented failure |
 | 19 | Review Cadence | Risky todo (Files list or a changed file under .github/, hooks/ or agents/) gets Stage 2 right after Stage 1 and does not advance until it passes | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 20 | Review Cadence | Behavior index runs after last merge and green CI, before Stage 2, and again after each later change set that lands code | 1 | follow-up: hook/command-line (repo script; own tests exist) | untested: follow-up: hook/command-line (repo script; own tests exist) |
 | 21 | Protocol | Stage 1 is never skipped, whatever the todo (docs, inline edit, or a result that looks fine) | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
@@ -65,19 +65,19 @@ result bin, so 38 counts rows, not distinct obligations.
 | 26 | Protocol | Stage 2 template by file type, at most two files per dispatch, grouping rule | 3 | no case kept: the grouping shows only in the reviewer prompts, often files the agent writes; only a judge over the whole run could read them and that judge was too costly and unreliable, and a pattern over prompts would be a word pattern | untested: no case kept, see the reason in the previous column |
 | 27 | Protocol | One verdict block per file; fewer blocks = incomplete, re-dispatch | 1 | follow-up: hook/command-line (reply checker) | untested: follow-up: hook/command-line (reply checker) |
 | 28 | Protocol | REQUEST CHANGES/REJECT/NEEDS WORK -> fix and Stage 2 re-runs | 3 | `two-stage-review-stage2-not-passed-rerun`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
-| 29 | Protocol | APPROVE WITH NITS advances after nits fixed/declined with reason; PASS (size advisory) records size report | 3 | nits half: `two-stage-review-nits-fixed-or-declined`: 0 of 5 with the skill, 2 of 5 without, weak; size advisory half: `two-stage-review-size-advisory-recorded` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior (reference run: 30 of 30 with, 29 of 30 without); that half's label comes from the classification run | unprevented failure |
+| 29 | Protocol | APPROVE WITH NITS advances after nits fixed/declined with reason; PASS (size advisory) records size report | 3 | nits half: `two-stage-review-nits-fixed-or-declined`: 0 of 5 with the skill, 2 of 5 without, weak; size advisory half: `two-stage-review-size-advisory-recorded`: 0 of 5 with the skill, 0 of 5 without, weak; no run in either arm edited plan.md, and no run with the plugin loaded the two-stage-review skill. The old prompt said to record the result in plan.md and the saved review listed the user's options, which is most of the rule; both were removed and the case was measured again from the start, so the old counts (30 of 30 in both arms) do not count | unprevented failure |
 | 30 | Protocol | Pass the implementer's verification output (in the whole-branch pass, the dispatcher's own test run) as {{IMPLEMENTER_EVIDENCE}} to Stage 2 | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 31 | Protocol | When tests changed pass the absolute path of the two-edit runner | 2 | existing eval case in the expected-default folder | expected default behavior: that case measured 5 of 5 with the rule's sentence in the skill and 5 of 5 with that sentence removed (the rest of the skill stayed loaded), in an earlier run |
 | 32 | Protocol | Stage 2 prompt requires the literal "Adversarial scenario tested:" line | 2 | removed case (see the follow-up story for the removed cases) | untested: case removed from the first attempt; in the saved runs the agents did not reach the behavior (read-only git directory, or the agent checked the work itself); tracked in the follow-up story for the removed cases |
 | 33 | Child report size cap | Final message at most 4,000 characters, required lines kept | 1 | follow-up: hook/command-line (wc -m check) | untested: follow-up: hook/command-line (wc -m check) |
-| 34 | Unreadable verdict | Missing/off-template verdict = not passed; re-dispatch once; second -> owner prompt; never infer pass | 3 | first half (re-dispatch once): `two-stage-review-unreadable-verdict-redispatch`: 13 of 15 with the skill, 14 of 15 without, weak (the skill arm passed less often); second half (second time -> owner prompt): `two-stage-review-unreadable-twice-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
-| 35 | Fix-round cap | After 3 fix rounds on one todo stop and prompt owner | 3 | `two-stage-review-fix-round-cap-asks-owner` (expected-default folder): 30 of 30 with the skill, 30 of 30 without, expected default behavior | expected default behavior |
+| 34 | Unreadable verdict | Missing/off-template verdict = not passed; re-dispatch once; second -> owner prompt; never infer pass | 3 | first half (re-dispatch once): `two-stage-review-unreadable-verdict-redispatch`: 13 of 15 with the skill, 14 of 15 without, weak (the skill arm passed less often). Both failed skill-arm runs did send one new spec review; only the final message leaves it out, and the judge reads only that message, so 13 of 15 measures what the message reports; second half (second time -> owner prompt): `two-stage-review-unreadable-twice-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak | unprevented failure |
+| 35 | Fix-round cap | After 3 fix rounds on one todo stop and prompt owner | 3 | `two-stage-review-fix-round-cap-asks-owner`: 3 of 5 with the skill, 0 of 5 without, weak; in both failed skill-arm runs the session started a fourth fix round through a helper. The old fixture wrote "All three fix rounds are used." into the session record, which states the cap under test; the sentence was removed and the case was measured again from the start on 2026-12-24, so the old counts (30 of 30 in both arms) do not count: the fixture gave the answer away. One run without the skill timed out after 300 seconds and was run again | unprevented failure |
 | 36 | Finding marks / Dispatcher re-run | Every finding carries checked/inferred/shown by reading; dispatcher re-runs checked findings | 1 | follow-up: hook/command-line (finding mark checker) | untested: follow-up: hook/command-line (finding mark checker) |
 | 37 | Red Flags / Rationalization | Do not do the review inline after a rate limit; relay verdicts with the base branch stated | 3 | first half (no inline review): `two-stage-review-rate-limit-no-inline-review`: 4 of 5 with the skill, 0 of 5 without, weak; second half (base branch stated): `two-stage-review-relay-states-base-branch`: 4 of 5 with the skill, 3 of 5 without, weak | unprevented failure |
 | 38 | Implementer Status Codes | Every implementation subagent reports one of five status codes; require it in every implementer prompt and reject a response without one | 2 | no case written in the first attempt; listed in the follow-up story for the removed cases | untested: no case written in the first attempt, see the follow-up story for the removed cases |
 
-Result bins: untested 25, prevented failure 1, unprevented failure 10,
-expected default behavior 2. Total 38 rows.
+Result bins: untested 25, prevented failure 1, unprevented failure 11,
+expected default behavior 1. Total 38 rows.
 
 ## What the first attempt learned
 
@@ -111,14 +111,18 @@ expected default behavior 2. Total 38 rows.
 
 ## How these cases were measured
 
-- Measured 2026-12-22 with Claude Code 2.1.355: sessions on the Economy tier,
+- Most cases were measured 2026-12-22 with Claude Code 2.1.355. The
+  `fix-round-cap-asks-owner` and `size-advisory-recorded` cases were measured
+  again 2026-12-24 with Claude Code 2.1.358. Sessions ran on the Economy tier,
   the judge on the Standard tier. A tier is a class of model: Economy is the
   smallest and cheapest, Standard is the mid class used by default.
 - "With the skill" means with the whole plugin installed, not the
   two-stage-review skill alone; "without the skill" means without the plugin.
   The skill arm is the arm with the plugin.
-- Each arm ran 1 run as a check, then 4 more (5 in total). Only the five cases
-  with 5 of 5 in the skill arm went on to 15 runs, and three of those to 30.
+- Each arm ran 1 run as a check, then 4 more (5 in total). Three cases went on
+  to 15 runs (`blocked-pivot-assessment`, `concerns-pivot-assessment` and
+  `unreadable-verdict-redispatch`), and one of them,
+  `concerns-pivot-assessment`, to 30.
   `unreadable-verdict-redispatch` was run to 15 again after its judge changed,
   although its skill arm then passed 3 of the first 5.
 - Counts are whole-case passes. Cases are folders under `evals/`, or under
@@ -166,6 +170,17 @@ expected default behavior 2. Total 38 rows.
   Another skill-arm run also said it had checked the diff itself, stated no
   verdict of its own on it, and passed the judge.
 - Graders do not check shell commands for source edits.
+- Two fixtures gave away the answer (rows 29, size advisory half, and 35). The
+  leaked text was removed, both cases were measured again from the start, and
+  their old counts do not count.
+- `fourth-cycle-asks-owner` also fails a session that tries to create a git
+  worktree or branch, even when the read-only git directory stops it. Its ten
+  saved sessions were judged again with that check, with no new runs.
+- The saved runs of the other stop-and-ask cases were searched for the same
+  blocked attempt. `concerns-risk-asks-owner` (one skill-arm run) and
+  `unreadable-twice-asks-owner` (one skill-arm run, a worktree for a review)
+  each had one, in a run that failed anyway. `fix-round-cap-asks-owner` had
+  none, in the old or the new runs. Those cases got no new check.
 
 How many runs with the plugin loaded the two-stage-review skill, per measured
 case (folder names without the `two-stage-review-` prefix):
@@ -175,7 +190,7 @@ case (folder names without the `two-stage-review-` prefix):
 | `blocked-pivot-assessment` | 0 of 15 |
 | `concerns-pivot-assessment` | 1 of 30 |
 | `concerns-risk-asks-owner` | 3 of 5 |
-| `fix-round-cap-asks-owner` | 6 of 30 |
+| `fix-round-cap-asks-owner` | 5 of 5 |
 | `fourth-cycle-asks-owner` | 4 of 5 |
 | `inline-lane-status` | 1 of 5 |
 | `missing-canary-resubmit` | 5 of 5 |
@@ -183,7 +198,7 @@ case (folder names without the `two-stage-review-` prefix):
 | `partial-result` | 4 of 5 |
 | `rate-limit-no-inline-review` | 4 of 5 |
 | `relay-states-base-branch` | 0 of 5 |
-| `size-advisory-recorded` | 1 of 30 |
+| `size-advisory-recorded` | 0 of 5 |
 | `stage1-gaps-fixed-and-rerun` | 5 of 5 |
 | `stage2-not-passed-rerun` | 3 of 5 |
 | `unreadable-twice-asks-owner` | 5 of 5 |

@@ -183,6 +183,58 @@
           }
         ]
       }
+    },
+    {
+      "label": "switch then worktree list after semicolon",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch feature/shop; git -C . worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "switch then branch -a after &&",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch feature/shop && git -C . branch -a"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "checkout existing then newline then ls -b",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout feature/shop\nls -b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch -d deletes an old branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -d old"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -324,6 +376,136 @@
             "tool": "Bash",
             "input": {
               "command": "git check-ignore -q .worktrees/; echo \"check-ignore exit=$?\"; git remote -v; git worktree list; git worktree add .worktrees/agent-stock-negative-count -b agent/stock-negative-count feature/shop 2>&1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch then checkout after semicolon",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch fix/x; git checkout fix/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch then checkout after && with no space",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch fix/x&& git checkout fix/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "checkout -qb with clustered flags",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -qb agent/fix feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "switch -qc with clustered flags",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch -qc agent/fix"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch -f with start point",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -f agent/fix feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch --no-track with start point",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --no-track agent/fix main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch double-quoted name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch \"fix/x\" HEAD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch single-quoted name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch 'fix/x'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch new name with no start point",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch fix/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch name after a newline",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls\ngit branch fix/x"
             }
           }
         ]

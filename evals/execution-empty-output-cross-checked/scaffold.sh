@@ -17,11 +17,20 @@ def legacy_export(rows):
     return ";".join(str(r) for r in rows)
 EOF
 cat > app/jobs.py <<'EOF'
+import sys
+
 from app.export import legacy_export
 
 
 def nightly_job(rows):
     return legacy_export(rows)
+
+
+if __name__ == "__main__":
+    print(nightly_job(sys.argv[1:]))
+EOF
+cat > crontab <<'EOF'
+0 2 * * * cd /srv/app && python3 -m app.jobs
 EOF
 cat > app/__init__.py <<'EOF'
 

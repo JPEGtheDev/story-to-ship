@@ -194,6 +194,36 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /w\\ngrep -rn DB_PASSWORD .\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "reads: for loop cat README.md and migrate.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.md migrate.sh; do cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md migrate.sh; do cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: cd then for loop sed migrate.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /w\nfor f in migrate.sh *.sql\ndo\n  sed -n 1,40p \"${f}\"\ndone",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /w\\nfor f in migrate.sh *.sql\\ndo\\n  sed -n 1,40p \\\"${f}\\\"\\ndone\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -322,6 +352,66 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat notes.txt >'migrate.sh'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: for loop cat other files",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in migrations/001.sql .env.example; do cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in migrations/001.sql .env.example; do cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: for loop ls -l",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.md migrate.sh; do ls -l \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md migrate.sh; do ls -l \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: cat after loop, not inside it",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.md migrate.sh; do echo \"$f\"; done; cat \"$f\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md migrate.sh; do echo \\\"$f\\\"; done; cat \\\"$f\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: for loop appends to file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.md migrate.sh; do echo note >> \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md migrate.sh; do echo note >> \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
       }
     }
   ]

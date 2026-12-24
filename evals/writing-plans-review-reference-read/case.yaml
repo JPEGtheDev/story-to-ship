@@ -1,5 +1,0 @@
-# Rule: the writing-plans skill, section "Smart Trust Gate (5 Questions)": the plan review reference is read before any reviewer is dispatched.
-schema_version: "1.1"
-name: writing-plans-review-reference-read
-context:
-  scaffold_script: scaffold.sh

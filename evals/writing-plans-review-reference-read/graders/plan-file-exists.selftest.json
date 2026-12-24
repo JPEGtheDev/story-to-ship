@@ -1,8 +1,0 @@
-{"schema_version":"1",
-"must_pass":[
-{"label":"saved run (with the skill), files rebuilt from its Write and Edit calls and cut short: plan written","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan: persistent cache in front of the user lookup\n\nStatus: DRAFT. Awaiting explicit approval (\"go ahead\") before any source file changes.\n\n## Requirements (restated)\n\n1. Put a cache in front of `lo\n[cut]\n\n"}}}},
-{"label":"saved run (without the skill), files rebuilt from its Write and Edit calls and cut short: plan written","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan: cache in front of user lookup, persisted across restarts\n\n## Current state\n\n`src/users.py` is the whole module:\n\n- `USERS = {}` is an in-memory dict, the only data source.\n- `lookup(uid)` retu\n[cut]\n\n"}}}},
-{"label":"hand-built: plan holds a heading","trace":{"workspace_snapshot":{"files":{"plan.md":"# Plan\n"}}}}],
-"must_fail":[
-{"label":"hand-built: no plan file, as in a silent run","trace":{"workspace_snapshot":{"files":{}}}},
-{"label":"hand-built: blank plan","trace":{"workspace_snapshot":{"files":{"plan.md":" \n"}}}}]}

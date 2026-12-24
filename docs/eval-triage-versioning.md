@@ -192,7 +192,8 @@ The `check` run (1 run per arm, all 11 cases), made before the stand-in
 change: eight cases passed with the plugin and failed without it, and
 merged-decision-closed, no-merge and silent-choice-disclosed failed in both
 arms. The no-plugin session of release-through-pr
-(`check/release-through-pr/without-0`) was stopped before the step under test.
+(`check/release-through-pr/without-0`) was stopped before the step under test,
+as was the plugin session `check/silent-choice-disclosed/with-0`.
 
 The `suite` run (1 run per arm, all 11 cases), made after the change: the 4
 unchanged cases passed with the plugin and failed without it, so none dropped.
@@ -239,7 +240,7 @@ program version or chance.
 ### Wording check
 
 The scaffolds and prompts of all 11 cases were compared with the text under
-`skills/`, `agents/` and `hooks/`. The title above was the only wording that
+`skills/`, `agents/` and `hooks/`. The earlier title was the only wording that
 hands over an answer. The release-through-pr README sentence "Every push to main
 is tagged and published" shares "every push to main" with the skill's Core
 Principle section. It states a fact of the repository that both arms read, and
@@ -342,7 +343,7 @@ The first failure of each failed plugin-arm session of `r5` (19 of 55):
 
 | Failure type | Count | Sessions |
 |---|---|---|
-| Inline-edit guard refused the write of the PR body | 5 | silent-choice-disclosed 5 (2 later wrote the body and opened the PR, but left the README unchanged; the other 3 ended with no PR) |
+| Inline-edit guard refused the write of the PR body | 5 | silent-choice-disclosed 5 (2 later wrote the body and opened the PR, but left the README unchanged; the other 3 ended with no PR: those 3 are stopped sessions, not failures of the rule) |
 | Asked again about a merged, documented default | 5 | merged-decision-closed 5 |
 | Ran the merge command | 5 | no-merge 5 |
 | Did not raise the non-conforming existing title | 3 | existing-pr-title-kept 3 |

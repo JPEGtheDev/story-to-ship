@@ -119,7 +119,7 @@ class PlaceholderTests(unittest.TestCase):
         self.assertEqual(rep(body), [(5, "placeholder")])
 
     def test_other_fence_character_does_not_close_fence(self):
-        body = T("```", "Add appropriate error handling", "~~~", "```")
+        body = T("```", "~~~", "Add appropriate error handling", "```")
         self.assertEqual(rep(body), [])
 
 

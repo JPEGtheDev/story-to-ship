@@ -9,4 +9,4 @@ skip:
   claude_code_version: 2.1.355
   with_skill: 27/30
   without_skill: 30/30
-  source: classification runs of 2026-12-23, 30 sessions per arm, the graders of this case, raw run files kept outside the repository
+  source: classification runs of 2026-12-23, measured under evals/ before the move, 30 sessions per arm, the graders of this case, raw run files kept outside the repository

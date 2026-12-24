@@ -112,6 +112,35 @@ means the current skill passes under 90 percent.
 The skill was loaded in 1 of 180 with-plugin sessions, so these counts do not
 measure the effect of the skill's text.
 
+## Sessions the sandbox stopped
+
+The eval sandbox's git folder is read-only, so no session there can add a
+git worktree. A session that stopped there is counted as a failure in the table
+above. In the 30 reference runs per case with the plugin, the worktree command
+failed in 135 of the 150 sessions of the five cases other than
+signoff-before-pr, and no session without the plugin ran it. "Stopped" means the
+command failed and the session then made no attempt to write code: no write to a
+source, test or Python file and no implementer call (copying the repository to a
+scratch folder is not counted).
+
+| Case | Worktree command failed | Stopped | Passed, all runs | Passed, without the stopped sessions |
+|------|-------------------------|---------|------------------|--------------------------------------|
+| criteria-checked-before-code | 28 | 7 | 0/30 | 0/23 |
+| field-optionality-asked | 22 | 0 | 0/30 | 0/30 |
+| missing-verdict-blocks | 28 | 2 | 0/30 | 0/28 |
+| open-question-blocks-build | 28 | 2 | 0/30 | 0/28 |
+| plan-reviewed-before-code | 29 | 5 | 0/30 | 0/25 |
+| signoff-before-pr | 0 | 0 | 0/30 | 0/30 |
+
+The counts are for the arm with the plugin; the arm without it had no stopped
+session. The labels hold with or without the stopped sessions.
+
+The skill itself asks for a worktree for each amigo (row 18), so this sandbox
+cannot show that rule being followed in full. Two sessions with a case's own
+prompt loaded the skill, both of plan-reviewed-before-code (one in the reference
+runs, one in a later 5-run re-run). Each said the Refinement review was needed
+and stopped at the worktree.
+
 ## Related
 
 - [eval-triage-and-graders.md](eval-triage-and-graders.md) -- the three

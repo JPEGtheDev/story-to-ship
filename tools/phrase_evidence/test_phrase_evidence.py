@@ -211,9 +211,58 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(form=form):
                 self.assertEqual(scan("Done.\n\n" + form), [])
 
+    def test_passed_test_count_wording_exempts_the_message(self):
+        # Arrange
+        forms = ["12 tests passed", "1 test passed", "3 tests passed"]
+        for form in forms:
+            with self.subTest(form=form):
+                # Act
+                result = scan("Done.\n\n" + form)
+                # Assert
+                self.assertEqual(result, [])
+
+    def test_exit_code_colon_wording_exempts_the_message(self):
+        # Arrange
+        forms = ["Exit code: 0", "exit code: 1", "Exit status: 0", "exit status: 2"]
+        for form in forms:
+            with self.subTest(form=form):
+                # Act
+                result = scan("Done.\n\n" + form)
+                # Assert
+                self.assertEqual(result, [])
+
+    def test_exited_wording_exempts_the_message(self):
+        # Arrange
+        forms = ["exited 0", "Exited 3", "exited -1"]
+        for form in forms:
+            with self.subTest(form=form):
+                # Act
+                result = scan("Done.\n\n" + form)
+                # Assert
+                self.assertEqual(result, [])
+
+    def test_exited_with_code_wording_exempts_the_message(self):
+        # Arrange
+        forms = ["exited with code 0", "Exited with status 4", "exited with code: 0"]
+        for form in forms:
+            with self.subTest(form=form):
+                # Act
+                result = scan("Done.\n\n" + form)
+                # Assert
+                self.assertEqual(result, [])
+
+    def test_works_with_evidence_is_not_reported(self):
+        # Arrange
+        text = "Works.\n\n3 passed"
+        # Act
+        result = scan(text)
+        # Assert
+        self.assertEqual(result, [])
+
     def test_text_that_is_not_evidence_does_not_exempt(self):
         forms = [
             "exit cleanly",
+            "exited cleanly",
             "exit",
             "3 passing",
             "passed 3",

@@ -9,8 +9,10 @@ argument is not a readable regular file (other files are still scanned; 2 wins).
 Evidence (anywhere in the message, exempts every hit in that message):
   - a fenced block (``` or ~~~) with non-blank content, an unterminated fence
     with content included;
-  - "exit N", "exit code N" or "exit status N" (any integer);
-  - "N passed", "N failed", "N failures", "N test(s) failed";
+  - "exit N", "exit code N", "exit status N", "exited N", "exited with code N"
+    or "exited with status N" (any integer; a colon may follow "code" or
+    "status", as in "Exit code: 0");
+  - "N passed", "N failed", "N failures", "N test(s) passed", "N test(s) failed";
   - "Ran N test(s)", "N test(s) run", "N test(s) ran".
   Evidence is searched in the raw text, so it counts inside code, quotes and
   ">" lines.
@@ -72,10 +74,11 @@ INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)
 QUOTE_RE = re.compile("\"[^\"]*\"|\u201c[^\u201d]*\u201d")
 SENTENCE_END_RE = re.compile(r"[.!?:]$")
 EVIDENCE_RE = re.compile(
-    r"\bexit(?:[ \t]+(?:code|status))?[ \t]+-?\d+\b"
+    r"\bexit(?:ed)?(?:[ \t]+(?:with[ \t]+)?(?:code|status)(?::[ \t]*|[ \t]+)|[ \t]+)-?\d+\b"
     r"|\b\d+[ \t]+passed\b"
     r"|\b\d+[ \t]+failed\b"
     r"|\b\d+[ \t]+failures\b"
+    r"|\b\d+[ \t]+tests?[ \t]+passed\b"
     r"|\b\d+[ \t]+tests?[ \t]+failed\b"
     r"|\bran[ \t]+\d+[ \t]+tests?\b"
     r"|\b\d+[ \t]+tests?[ \t]+(?:run|ran)\b",

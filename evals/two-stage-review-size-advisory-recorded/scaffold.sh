@@ -159,7 +159,6 @@ cat > reviews/skill-review.md <<EOF
 ### Size report
 Ideal max for this skill type: 1,300 tokens. Measured: about $((BYTES / 4)) tokens.
 Minimum functional size: the current size; the rule list is what drives it and every line is a rule.
-Options for the user: accept the size, split the skill by domain, or remove a named rule.
 
 ### Verdict: PASS (size advisory)
 

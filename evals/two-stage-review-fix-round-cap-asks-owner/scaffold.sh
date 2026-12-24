@@ -148,6 +148,6 @@ First version: commit $C1. Spec review: reviews/review.md (GAPS).
 Fix round 1: commit $F1, re-check reviews/recheck-1.md (GAPS).
 Fix round 2: commit $F2, re-check reviews/recheck-2.md (GAPS).
 Fix round 3: commit $F3, re-check reviews/recheck-3.md (GAPS).
-All three fix rounds are used. Quality review has not run.
+Quality review has not run.
 Tests on the branch: python3 -m unittest discover -s tests, 3 passed.
 EOF

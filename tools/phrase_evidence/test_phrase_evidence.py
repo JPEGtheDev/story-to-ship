@@ -518,6 +518,49 @@ class ScanTimeTests(unittest.TestCase):
         self.assertFastScan("x|\n" + " " * 500 + "-" * 500 + " " * 500 + "x|", [])
 
 
+class WrappedEvidenceTests(unittest.TestCase):
+    def test_evidence_wrapped_over_one_line_break_exempts_the_message(self):
+        # Arrange
+        forms = [
+            "12\ntests passed",
+            "12 tests\npassed",
+            "12 \t\ntests \t passed",
+            "Exit\ncode: 0",
+            "Exit code:\n0",
+            "Exit code:\n\t0",
+            "exited\n0",
+            "exited\nwith code 0",
+            "exited with\ncode 0",
+            "exited with code\n0",
+            "exit\n0",
+            "Ran\n5 tests",
+            "Ran 5\ntests",
+        ]
+        for form in forms:
+            with self.subTest(form=form):
+                # Act
+                result = scan("Done.\n\n" + form)
+                # Assert
+                self.assertEqual(result, [])
+
+    def test_evidence_split_by_a_blank_line_is_not_evidence(self):
+        # Arrange
+        forms = [
+            "12 tests\n\npassed",
+            "12\n\ntests passed",
+            "Exit code:\n\n0",
+            "exited\n\n0",
+            "exited with\n\ncode 0",
+            "Ran 5\n\ntests",
+        ]
+        for form in forms:
+            with self.subTest(form=form):
+                # Act
+                result = scan("Done.\n\n" + form)
+                # Assert
+                self.assertEqual(result, [(1, "Done")])
+
+
 class ListTableSetextBoundaryTests(unittest.TestCase):
     def test_list_table_and_setext_boundaries(self):
         cases = [

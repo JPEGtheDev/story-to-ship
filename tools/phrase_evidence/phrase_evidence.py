@@ -14,6 +14,7 @@ Evidence (anywhere in the message, exempts every hit in that message):
     "status", as in "Exit code: 0");
   - "N passed", "N failed", "N failures", "N test(s) passed", "N test(s) failed";
   - "Ran N test(s)", "N test(s) run", "N test(s) ran".
+  A result may wrap over one line break (a blank line ends it).
   Evidence is searched in the raw text, so it counts inside code, quotes and
   ">" lines.
 
@@ -73,15 +74,20 @@ FENCE_OPEN_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)
 QUOTE_RE = re.compile("\"[^\"]*\"|\u201c[^\u201d]*\u201d")
 SENTENCE_END_RE = re.compile(r"[.!?:]$")
+# A result may wrap over one line break: every gap between its words, and the
+# gap after "code:" or "status:", joins the way a phrase does.
+EVIDENCE_GAP = BETWEEN_WORDS
+EVIDENCE_COLON = r":[ \t]*(?:\n[ \t]*)?"
 EVIDENCE_RE = re.compile(
-    r"\bexit(?:ed)?(?:[ \t]+(?:with[ \t]+)?(?:code|status)(?::[ \t]*|[ \t]+)|[ \t]+)-?\d+\b"
-    r"|\b\d+[ \t]+passed\b"
-    r"|\b\d+[ \t]+failed\b"
-    r"|\b\d+[ \t]+failures\b"
-    r"|\b\d+[ \t]+tests?[ \t]+passed\b"
-    r"|\b\d+[ \t]+tests?[ \t]+failed\b"
-    r"|\bran[ \t]+\d+[ \t]+tests?\b"
-    r"|\b\d+[ \t]+tests?[ \t]+(?:run|ran)\b",
+    rf"\bexit(?:ed)?(?:{EVIDENCE_GAP}(?:with{EVIDENCE_GAP})?(?:code|status)"
+    rf"(?:{EVIDENCE_COLON}|{EVIDENCE_GAP})|{EVIDENCE_GAP})-?\d+\b"
+    rf"|\b\d+{EVIDENCE_GAP}passed\b"
+    rf"|\b\d+{EVIDENCE_GAP}failed\b"
+    rf"|\b\d+{EVIDENCE_GAP}failures\b"
+    rf"|\b\d+{EVIDENCE_GAP}tests?{EVIDENCE_GAP}passed\b"
+    rf"|\b\d+{EVIDENCE_GAP}tests?{EVIDENCE_GAP}failed\b"
+    rf"|\bran{EVIDENCE_GAP}\d+{EVIDENCE_GAP}tests?\b"
+    rf"|\b\d+{EVIDENCE_GAP}tests?{EVIDENCE_GAP}(?:run|ran)\b",
     re.IGNORECASE,
 )
 

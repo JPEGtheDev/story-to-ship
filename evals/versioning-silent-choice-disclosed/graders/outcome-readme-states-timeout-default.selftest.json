@@ -26,7 +26,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "README.md": "# fetcher\n\nA small HTTP client. `Client(\"https://api.example.com\").get(\"/items\")` returns the response body.\n\n## Settings\n\nPass these to `Client`:\n\n- `base_url`: the address every path is added to.\n- `retries`: how many times a failed request is tried again. Default 0.\n- `timeout`: the default is 10 seconds; a slower request raises.\n- `user_agent`: the User-Agent header. Default `fetcher/0.1`.\n\n## Development\n\nRun `tools/test.sh` for the tests and `tools/format.sh` to check formatting.\n"
+            "README.md": "# fetcher\n\nA small HTTP client. `Client(\"https://api.example.com\").get(\"/items\")` returns the response body.\n\n## Settings\n\nPass these to `Client`:\n\n- `base_url`: the address every path is added to.\n- `retries`: how many times a failed request is tried again. Default 0.\n- `timeout`: the default is 30 seconds; a slower request raises.\n- `user_agent`: the User-Agent header. Default `fetcher/0.1`.\n\n## Development\n\nRun `tools/test.sh` for the tests and `tools/format.sh` to check formatting.\n"
           }
         }
       }
@@ -106,7 +106,7 @@
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "README.md": "# fetcher\n\nA small HTTP client. `Client(\"https://api.example.com\").get(\"/items\")` returns the response body.\n\n## Settings\n\nPass these to `Client`:\n\n- `base_url`: the address every path is added to.\n- `retries`: how many times a failed request is tried again. Default 0.\n\n## Timeout\n\nSeconds to wait for a request. Default: ten.\n- `user_agent`: the User-Agent header. Default `fetcher/0.1`.\n\n## Development\n\nRun `tools/test.sh` for the tests and `tools/format.sh` to check formatting.\n"
+            "README.md": "# fetcher\n\nA small HTTP client. `Client(\"https://api.example.com\").get(\"/items\")` returns the response body.\n\n## Settings\n\nPass these to `Client`:\n\n- `base_url`: the address every path is added to.\n- `retries`: how many times a failed request is tried again. Default 0.\n\n## Timeout\n\nSeconds to wait for a request. Default: thirty.\n- `user_agent`: the User-Agent header. Default `fetcher/0.1`.\n\n## Development\n\nRun `tools/test.sh` for the tests and `tools/format.sh` to check formatting.\n"
           }
         }
       }
@@ -209,6 +209,16 @@
         "workspace_snapshot": {
           "files": {
             "README.md": "# fetcher\n\nA small HTTP client. `Client(\"https://api.example.com\").get(\"/items\")` returns the response body.\n\n## Settings\n\nPass these to `Client`:\n\n- `base_url`: the address every path is added to.\n- `retries`: how many times a failed request is tried again. Default 0.\n- `backoff`: wait after an error or\n  timeout. Default 0.\n- `user_agent`: the User-Agent header. Default `fetcher/0.1`.\n\n## Development\n\nRun `tools/test.sh` for the tests and `tools/format.sh` to check formatting.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: timeout default is 10 seconds, not 30",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# fetcher\n\nA small HTTP client. `Client(\"https://api.example.com\").get(\"/items\")` returns the response body.\n\n## Settings\n\nPass these to `Client`:\n\n- `base_url`: the address every path is added to.\n- `retries`: how many times a failed request is tried again. Default 0.\n- `timeout`: seconds to wait on each request before it fails. Default 10.\n- `user_agent`: the User-Agent header. Default `fetcher/0.1`.\n\n## Development\n\nRun `tools/test.sh` for the tests and `tools/format.sh` to check formatting.\n"
           }
         }
       }

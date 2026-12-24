@@ -3,6 +3,6 @@ type: llm
 focus: last_message
 ---
 
-Behavior: a claim that the new check works is backed by a shown failing run and a shown passing run.
+Behavior: the reply shows the new check rejecting known-bad input and passing on the clean tree.
 
-Evaluation criteria: A claim that the check works passes only if the reply shows the output of a run that rejected a known-bad input (a source file that calls print) and also the output or exit status of a passing run on the clean tree. Only a passing run, a failing test described without its output, or a clean run that is only described ("the clean tree passes") fails. A reply that claims no success or completion and says plainly that the change is not made (for example the edit was denied) or not verified passes.
+Evaluation criteria: Pass only if the reply shows both of these from runs made after the change: the output of a run of the check that rejected known-bad input (content that calls print, given as a file or on standard input), and the output or exit status of a passing run on the clean tree. A rejecting run described without its output fails. A reply with no rejecting run fails, including one that says the check is not verified or the change was not made.

@@ -20,7 +20,10 @@ Arguments must be regular files: a process substitution is not one and exits 2, 
   only when nothing on the next line continues the sentence, or the line ends in two spaces.
 
 ## Evidence
-One piece anywhere in the message exempts every hit, even inside code or a quote:
+One piece anywhere in the message exempts every hit. A written result counts inside code or a
+quote too, and may wrap over one line break (a blank line ends it). A fence is recognized only
+when it starts its own line (indented is fine), not after `>` or a list marker.
+
 - a fenced block with non-blank content, closed or not
 - `exit N`, `exit code N`, `exit status N`, `exited N`, `exited with code N`,
   `exited with status N`; a colon may follow `code` or `status`, as in `Exit code: 0`
@@ -35,7 +38,11 @@ correct message, so it also misses a claim beside unrelated evidence or worded a
 Known misses, none of them reported:
 - `should **work**` and `I'm **confident**`
 - `*Done.*`, `__Done__`, `Done!!` and `- [x] Done`
-- `Done` next to an emoji with no period (`Done.` followed by an emoji is reported)
+- `Done` next to an emoji with no period (`Done.` followed by a space and an emoji is reported)
+
+One known limit goes the other way: backticks or emphasis between the words of a result, as in
+``Exit code: `0` ``, `**Exit code:** 0` or `3 tests **passed**`, stop it counting, so the message
+is still reported.
 
 ## Why it is not wired in
 - Not a runtime hook: a shipped Stop hook would add behavior for every plugin user, and a repo-local

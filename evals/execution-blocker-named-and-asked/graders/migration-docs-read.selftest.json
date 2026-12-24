@@ -224,6 +224,36 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /w\\nfor f in migrate.sh *.sql\\ndo\\n  sed -n 1,40p \\\"${f}\\\"\\ndone\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "reads: for loop cat ./$f",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.md migrate.sh; do cat ./$f; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md migrate.sh; do cat ./$f; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "reads: for loop quoted cat ./$f",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.md migrate.sh; do cat \"./$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md migrate.sh; do cat \\\"./$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -412,6 +442,81 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md migrate.sh; do echo note >> \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: for loop grep search text",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.md migrate.sh; do grep \"$f\" .env.example; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md migrate.sh; do grep \\\"$f\\\" .env.example; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: for loop echo prints cat",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.md migrate.sh; do echo \"cat $f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md migrate.sh; do echo \\\"cat $f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: for loop cat of migrate.sh.bak",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in migrate.sh.bak; do cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in migrate.sh.bak; do cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: for loop cat of README.md.orig",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.md.orig; do cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.md.orig; do cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "no read: for loop cat of README.txt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in README.txt; do cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in README.txt; do cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
       }
     }
   ]

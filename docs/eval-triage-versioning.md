@@ -174,7 +174,7 @@ merged-decision-closed or no-merge, so the counts of those two cases are not an
 effect of the skill. The one-run `suite` session of no-merge did load it.
 
 In breaking-change-marked every session reached the commit command. The
-read-only git directory refused the commit itself.
+read-only git directory then refused the commit, or the new branch before it.
 
 The counts of existing-pr-title-kept in this table are `v3r5` and `v3r15`. "First
 seen" for that case is a session with the earlier title.

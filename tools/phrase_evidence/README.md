@@ -22,13 +22,20 @@ Arguments must be regular files: a process substitution is not one and exits 2, 
 ## Evidence
 One piece anywhere in the message exempts every hit, even inside code or a quote:
 - a fenced block with non-blank content, closed or not
-- `exit N`, `exit code N`, `exit status N`
-- `N passed`, `N failed`, `N failures`, `N test(s) failed`, `Ran N test(s)`, `N test(s) run|ran`
+- `exit N`, `exit code N`, `exit status N`, `exited N`, `exited with code N`,
+  `exited with status N`; a colon may follow `code` or `status`, as in `Exit code: 0`
+- `N passed`, `N failed`, `N failures`, `N test(s) passed`, `N test(s) failed`,
+  `Ran N test(s)`, `N test(s) run|ran`
 
 ## Mentions and known misses
 Skipped as mentions: fenced blocks, inline code spans, double-quoted spans on one line
 (straight or curly), and lines starting with `>`. It prefers missing a phrase over flagging a
 correct message, so it also misses a claim beside unrelated evidence or worded another way.
+
+Known misses, none of them reported:
+- `should **work**` and `I'm **confident**`
+- `*Done.*`, `__Done__`, `Done!!` and `- [x] Done`
+- `Done` next to an emoji with no period (`Done.` followed by an emoji is reported)
 
 ## Why it is not wired in
 - Not a runtime hook: a shipped Stop hook would add behavior for every plugin user, and a repo-local

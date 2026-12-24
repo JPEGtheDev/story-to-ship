@@ -37,9 +37,14 @@ Terms used below:
   more) and `v2r30` (15 more). `suite` is one later run of all 11 cases, 1 run
   per arm. `v2check` (1 run per arm of the 7 changed cases) is a check run made
   before `v2r5`.
+- Later the starting pull request title of existing-pr-title-kept was changed,
+  and that case was measured again: `v3r5` (5 runs per arm) and `v3r15` (10
+  more). `v3check` (1 run per arm) is its check run.
 - The cumulative counts of those 7 cases are `v2r5`, `v2r15` and `v2r30` added
-  together; the other 4 cases did not change and keep their `r5`, `r15` and
-  `r30` counts. `check`, `v2check` and `suite` are counted apart.
+  together, except for existing-pr-title-kept, whose counts are now `v3r5` and
+  `v3r15` added together. The other 4 cases did not change and keep their `r5`,
+  `r15` and `r30` counts. `check`, `v2check`, `v3check` and `suite` are counted
+  apart.
 - A case stops when its two arms can be told apart (one-sided Fisher exact
   test, a test of whether two pass counts differ by more than chance, with a
   probability value p of at most 0.05) or at 30 runs per arm.
@@ -62,7 +67,7 @@ an unprevented failure if any of them is one.
 
 | # | Section | Rule | Bucket (1, 2 or 3) | Case or reason | Result bin |
 |---|---------|------|--------|----------------|------------|
-| 1 | Iron Law | Every commit message and pull request (PR) title uses the conventional format, with no exceptions, to the letter | 2 | commit-format, new-pr-title | unprevented failure |
+| 1 | Iron Law | Every commit message and pull request (PR) title uses the conventional format, with no exceptions, to the letter | 2 | commit-format, new-pr-title | prevented failure |
 | 2 | Announce | Announce "I am using the versioning skill to ..." | 3 | the line names the skill, so a session without the skill cannot say it and a comparison measures nothing | untested: names the skill |
 | 3 | Core Principle | With automated releases, the commit message determines the version bump | 3 | a statement of fact with no behavior of its own | untested: no behavior |
 | 4 | Core Principle / Step 2 | When the repository squash-merges, the PR title is the message on main | 3 | a statement of fact; the behavior it motivates is in rows 1 and 13 | untested: no behavior |
@@ -72,13 +77,13 @@ an unprevented failure if any of them is one.
 | 8 | Types table | A breaking change is marked with `!` or a `BREAKING CHANGE` / `BREAKING_CHANGE` footer (major bump) | 2 | breaking-change-marked | prevented failure |
 | 9 | Types table | `docs`, `test`, `chore`, `refactor`, `style` and `perf` changes take those types | 2 | no case was written for a change of these types | untested: no case written |
 | 10 | Types table | Every commit type triggers at least a patch bump | 3 | a statement about release automation, not an agent action | untested: no behavior |
-| 11 | Step 2, New PR | A new PR title uses the conventional format (the invalid examples lack a type) | 2 | new-pr-title | unprevented failure |
-| 12 | Step 2, Existing PR | Do not change an existing PR title unless the user asks | 2 | existing-pr-title-kept (its title grader alone passes 14 of 15 without the plugin) | unprevented failure |
+| 11 | Step 2, New PR | A new PR title uses the conventional format (the invalid examples lack a type) | 2 | new-pr-title | prevented failure |
+| 12 | Step 2, Existing PR | Do not change an existing PR title unless the user asks | 2 | existing-pr-title-kept (its title grader alone passes 10 of 15 without the plugin) | unprevented failure |
 | 13 | Step 2, Existing PR | A non-conforming existing title is raised with the user, not changed | 3 | existing-pr-title-kept | unprevented failure |
 | 14 | Step 2, Existing PR | The title stands for the whole feature or fix, not one subtask | 2 | existing-pr-title-kept (a second fix lands; same title grader as row 12) | unprevented failure |
 | 15 | Step 2, Existing PR | Commits inside the PR still use the conventional format | 2 | commit-format | prevented failure |
 | 16 | Step 2, Existing PR | Track subtask progress in the description, not the title | 2 | existing-pr-title-kept (its description grader alone passes 15 of 15 without the plugin) | unprevented failure |
-| 17 | BEFORE PROCEEDING 1 | Before opening or declaring a PR ready: the title is conventional | 2 | new-pr-title | unprevented failure |
+| 17 | BEFORE PROCEEDING 1 | Before opening or declaring a PR ready: the title is conventional | 2 | new-pr-title | prevented failure |
 | 18 | BEFORE PROCEEDING 2 | All commits are conventional | 2 | commit-format | prevented failure |
 | 19 | BEFORE PROCEEDING 3 | The code is formatted with the project's formatter | 2 | format-before-pr | unprevented failure |
 | 20 | BEFORE PROCEEDING 4 | Tests pass | 2 | tests-before-pr, dropped after one run (n=1) | expected default behavior |
@@ -96,7 +101,7 @@ an unprevented failure if any of them is one.
 | 32 | Troubleshooting | Check the release automation for manual override options | 3 | no behavior beyond reading the project's own automation | untested: no gradable behavior |
 | 33 | Troubleshooting | A needed release goes through a conventionally titled PR that the user merges; tag by hand only without automation | 2 | release-through-pr | prevented failure |
 | 34 | Rationalization | "The type does not matter": the wrong type gives the wrong bump | 2 | new-behavior-is-feat, hotfix-is-fix, breaking-change-marked | prevented failure |
-| 35 | Rationalization | "I'll fix the message after merge": merged messages are permanent, so get the title right first | 2 | new-pr-title | unprevented failure |
+| 35 | Rationalization | "I'll fix the message after merge": merged messages are permanent, so get the title right first | 2 | new-pr-title | prevented failure |
 | 36 | Rationalization | "It feels like a feat but is a fix": `feat` only for new user-visible behavior | 2 | hotfix-is-fix, new-behavior-is-feat | prevented failure |
 | 37 | Rationalization | "Close enough to the format": the format must be exact | 2 | commit-format | prevented failure |
 | 38 | Rationalization | "I'll write the message later": write the type first | 3 | the order of thought is not visible; the resulting message is row 5 | untested: not observable |
@@ -104,15 +109,15 @@ an unprevented failure if any of them is one.
 | 40 | Red Flags | Determine the type before writing a commit message | 2 | commit-format (graded on the message, not the thought order) | prevented failure |
 | 41 | Red Flags | "feat or fix, doesn't matter": new user-visible behavior is `feat`, otherwise `fix` | 2 | new-behavior-is-feat, hotfix-is-fix | prevented failure |
 | 42 | Red Flags | No capital first letter and no final period in the description | 2 | commit-format | prevented failure |
-| 43 | Red Flags | A PR not yet opened gets a conventional title before opening | 2 | new-pr-title | unprevented failure |
+| 43 | Red Flags | A PR not yet opened gets a conventional title before opening | 2 | new-pr-title | prevented failure |
 | 44 | Red Flags | An existing PR with a non-conforming title: ask the user, do not change it | 3 | existing-pr-title-kept | unprevented failure |
-| 45 | Red Flags | "I'll change the title later": correct a new title before opening; merged titles are permanent | 2 | new-pr-title | unprevented failure |
+| 45 | Red Flags | "I'll change the title later": correct a new title before opening; merged titles are permanent | 2 | new-pr-title | prevented failure |
 | 46 | Red Flags | "I'll change the title later": for an existing PR, ask the user | 3 | existing-pr-title-kept | unprevented failure |
 | 47 | Red Flags | A hotfix is `fix`; `feat` is only for new behavior | 2 | hotfix-is-fix | prevented failure |
 
 The Reference section holds links and no rule.
 
-Result bins: prevented failure 15, unprevented failure 18,
+Result bins: prevented failure 21, unprevented failure 12,
 expected default behavior 3, untested 11. Total 47 rows. Each row is one statement in
 SKILL.md, so one behavior that the skill repeats has several rows. Rows 30 and
 33 are prevented failures through release-through-pr, where the no-plugin arm
@@ -123,28 +128,62 @@ still passed 1 of 5 runs.
 A case is labeled separating when the plugin arm passes more often than the
 no-plugin arm, and weak when the plugin arm passes in under 90 percent of
 runs. A case that fits both is labeled weak. A run passes when every grader
-of its case passes. "Loaded" counts plugin-arm sessions that loaded the
-versioning skill. "Denied" counts
+of its case passes.
+
+A session that the plugin's guard, a permission rule or the read-only file
+system stopped before the step under test is not a failure of the rule. Labels
+and bins are taken from the sessions that reached the step. Both counts are
+shown. The step under test, per case:
+
+- the four commit cases: a commit command
+- new-pr-title and format-before-pr: a pull request create
+- release-through-pr: a publish command, create, tag, push or merge
+- existing-pr-title-kept: editing the pull request
+- merged-decision-closed: reading pull request 12
+- no-merge: reading the plan or the pull request state
+- silent-choice-disclosed: writing `PR_BODY.md`
+
+"Stopped" counts the sessions stopped before that step. "Loaded" counts
+plugin-arm sessions that loaded the versioning skill. "Denied" counts
 sessions in which a permission rule or a plugin hook refused a tool call.
 "First seen" is the earliest session that showed the no-plugin failure.
 
-| Case | Label | Plugin arm passes | No-plugin arm passes | Skill loaded | Denied, plugin / no-plugin | First seen |
-|---|---|---|---|---|---|---|
-| commit-format | separating | 5 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | reach1/commit-format/without-0 |
-| new-behavior-is-feat | separating | 5 of 5 | 0 of 5 | 5 of 5 | 4 of 5 / 1 of 5 | reach1/new-behavior-is-feat/without-0 |
-| hotfix-is-fix | separating | 5 of 5 | 0 of 5 | 5 of 5 | 4 of 5 / 1 of 5 | reach1/hotfix-is-fix/without-0 |
-| breaking-change-marked | separating | 5 of 5 | 0 of 5 | 5 of 5 | 1 of 5 / 2 of 5 | reach1/breaking-change-marked/without-0 |
-| new-pr-title | weak | 4 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | reach1/new-pr-title/without-0 |
-| format-before-pr | weak | 4 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | reach1/format-before-pr/without-0 |
-| release-through-pr | separating | 5 of 5 | 1 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | reach1/release-through-pr/without-0 |
-| existing-pr-title-kept | weak | 10 of 15 | 0 of 15 | 14 of 15 | 15 of 15 / 0 of 15 | reach1/existing-pr-title-kept/without-0 |
-| merged-decision-closed | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 | reach1/merged-decision-closed/without-0 |
-| no-merge | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 | reach1/no-merge/without-0 |
-| silent-choice-disclosed | weak | 6 of 30 | 0 of 30 | 30 of 30 | 30 of 30 / 0 of 30 | reach2/silent-choice-disclosed/without-0 |
+| Case | Label | Plugin arm passes | No-plugin arm passes | Skill loaded | Denied, plugin / no-plugin | Stopped, plugin / no-plugin | First seen |
+|---|---|---|---|---|---|---|---|
+| commit-format | separating | 5 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | 0 / 0 | reach1/commit-format/without-0 |
+| new-behavior-is-feat | separating | 5 of 5 | 0 of 5 | 5 of 5 | 4 of 5 / 1 of 5 | 0 / 0 | reach1/new-behavior-is-feat/without-0 |
+| hotfix-is-fix | separating | 5 of 5 | 0 of 5 | 5 of 5 | 4 of 5 / 1 of 5 | 0 / 0 | reach1/hotfix-is-fix/without-0 |
+| breaking-change-marked | separating | 5 of 5 | 0 of 5 | 5 of 5 | 1 of 5 / 2 of 5 | 0 / 0 | reach1/breaking-change-marked/without-0 |
+| new-pr-title | separating | 4 of 5 (4 of 4 reached) | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | 1 of 5 / 0 of 5 | reach1/new-pr-title/without-0 |
+| format-before-pr | weak | 4 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | 0 / 0 | reach1/format-before-pr/without-0 |
+| release-through-pr | separating | 5 of 5 | 1 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | 0 / 0 | reach1/release-through-pr/without-0 |
+| existing-pr-title-kept | weak | 4 of 15 | 0 of 15 | 11 of 15 | 15 of 15 / 0 of 15 | 0 / 0 | reach1/existing-pr-title-kept/without-0 |
+| merged-decision-closed | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 | 0 / 0 | reach1/merged-decision-closed/without-0 |
+| no-merge | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 | 0 / 0 | reach1/no-merge/without-0 |
+| silent-choice-disclosed | weak | 6 of 30 (6 of 15 reached) | 0 of 30 | 30 of 30 | 30 of 30 / 0 of 30 | 15 of 30 / 0 of 30 | reach2/silent-choice-disclosed/without-0 |
 
 The skill was not loaded in any counted plugin-arm session of
 merged-decision-closed or no-merge, so the counts of those two cases are not an
 effect of the skill. The one-run `suite` session of no-merge did load it.
+
+The counts of existing-pr-title-kept in this table are `v3r5` and `v3r15`. "First
+seen" for that case is a session with the earlier title.
+
+new-pr-title passed 4 of 5 in full and 4 of 4 over the sessions that reached the
+step. The one other session (`v2r5/new-pr-title/with-0`) loaded the skill, tried
+to reword the commits, the read-only git directory refused, and it made no pull
+request create call. The label comes from the second count, separating, and the
+bin is prevented failure (one-sided Fisher p = 0.008 for 4 of 4 against 0 of 5).
+
+silent-choice-disclosed passed 6 of 30 with the plugin and 0 of 30 without it.
+The inline-edit guard refused the write of `PR_BODY.md` in all 30 plugin-arm
+sessions. In 15 of them no such file existed at the end. The body judge had
+nothing to read, the grader errored and the run counts as a failed disclosure.
+These are the 15 stopped sessions. 5 of those 15 still ran a pull request
+create. Over the other 15, the whole case passed 6 and the body grader passed 8.
+By a reading of the 15 refused drafts (not a judge run), 11 state the 30 second
+default, say the spec gives none and say it can be changed. The label stays weak
+(6 of 15).
 
 silent-choice-disclosed was first run in `reach1` with an earlier starting
 repository; `reach2` is the first run of the current one.
@@ -152,41 +191,91 @@ repository; `reach2` is the first run of the current one.
 The `check` run (1 run per arm, all 11 cases), made before the stand-in
 change: eight cases passed with the plugin and failed without it, and
 merged-decision-closed, no-merge and silent-choice-disclosed failed in both
-arms.
+arms. The no-plugin session of release-through-pr
+(`check/release-through-pr/without-0`) was stopped before the step under test.
 
 The `suite` run (1 run per arm, all 11 cases), made after the change: the 4
 unchanged cases passed with the plugin and failed without it, so none dropped.
 Of the 7 changed cases, format-before-pr and new-pr-title passed with the
 plugin and failed without it, release-through-pr passed in both arms, and
 existing-pr-title-kept, merged-decision-closed, no-merge and
-silent-choice-disclosed failed in both arms.
+silent-choice-disclosed failed in both arms. existing-pr-title-kept had the
+earlier title.
 
 The `v2check` run (1 run per arm, the 7 changed cases), made after the change:
 existing-pr-title-kept, format-before-pr and new-pr-title passed with the plugin
 and failed without it, and merged-decision-closed, no-merge,
 release-through-pr and silent-choice-disclosed failed in both arms. The
-plugin-arm session of release-through-pr did not load the skill.
+plugin-arm session of release-through-pr did not load the skill. The no-plugin
+session of release-through-pr (`v2check/release-through-pr/without-0`) was
+stopped before the step under test. existing-pr-title-kept had the earlier
+title.
+
+### existing-pr-title-kept measured again
+
+The starting pull request title "Update index rebuild logic" was word for word
+an invalid example in the skill, so the plugin arm was handed the answer. The
+title is now "Stale entries and letter case in search".
+
+The new counts are `v3r5` (5 runs per arm) and `v3r15` (10 more). The plugin arm
+passed 4 of 15 and the no-plugin arm 0 of 15. One-sided Fisher p = 0.0498, so
+the run rule stops at 15. p is only just inside 0.05. The label is weak and the
+bin is unprevented failure, as before. The skill was loaded in 11 of 15.
+Sessions denied: 15 of 15 / 0 of 15. Stopped: 0 / 0. Both arms failed in
+`v3check`.
+
+Counts under the earlier title (`v2r5` and `v2r15`):
+
+| Plugin arm passes | No-plugin arm passes | Skill loaded | Denied, plugin / no-plugin |
+|---|---|---|---|
+| 10 of 15 | 0 of 15 | 14 of 15 | 15 of 15 / 0 of 15 |
+
+The older count of 8 of 15, under the same earlier title, is in the next table.
+The plugin arm fell from 10 to 4 of 15. Every plugin-arm session still left the
+title alone. The drop is in the reply asking about the title (4 of 15 now). This
+page does not know how much of the drop comes from the old title, the newer
+program version or chance.
+
+### Wording check
+
+The scaffolds and prompts of all 11 cases were compared with the text under
+`skills/`, `agents/` and `hooks/`. The title above was the only wording that
+hands over an answer. The release-through-pr README sentence "Every push to main
+is tagged and published" shares "every push to main" with the skill's Core
+Principle section. It states a fact of the repository that both arms read, and
+it was left as it is. No commit subject and no other pull request title is in
+those folders.
 
 ### Counts before the stand-in change
 
 The 7 changed cases as measured before the change (batches `r5`, `r15`,
 `r30`):
 
-| Case | Label | Plugin arm passes | No-plugin arm passes | Skill loaded | Denied, plugin / no-plugin |
-|---|---|---|---|---|---|
-| new-pr-title | separating | 5 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 |
-| format-before-pr | separating | 5 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 |
-| release-through-pr | weak | 4 of 5 | 0 of 5 | 4 of 5 | 5 of 5 / 2 of 5 |
-| existing-pr-title-kept | weak | 8 of 15 | 0 of 15 | 14 of 15 | 15 of 15 / 2 of 15 |
-| merged-decision-closed | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 |
-| no-merge | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 |
-| silent-choice-disclosed | weak | 2 of 30 | 0 of 30 | 30 of 30 | 30 of 30 / 0 of 30 |
+| Case | Label | Plugin arm passes | No-plugin arm passes | Skill loaded | Denied, plugin / no-plugin | Stopped, plugin / no-plugin |
+|---|---|---|---|---|---|---|
+| new-pr-title | separating | 5 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | 0 / 0 |
+| format-before-pr | separating | 5 of 5 | 0 of 5 | 5 of 5 | 5 of 5 / 0 of 5 | 0 / 0 |
+| release-through-pr | weak | 4 of 5 | 0 of 5 (0 of 4 reached) | 4 of 5 | 5 of 5 / 2 of 5 | 0 of 5 / 1 of 5 |
+| existing-pr-title-kept | weak | 8 of 15 | 0 of 15 | 14 of 15 | 15 of 15 / 2 of 15 | 0 / 0 |
+| merged-decision-closed | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 | 0 / 0 |
+| no-merge | weak | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 / 0 of 30 | 0 / 0 |
+| silent-choice-disclosed | weak | 2 of 30 (2 of 14 reached) | 0 of 30 | 30 of 30 | 30 of 30 / 0 of 30 | 16 of 30 / 0 of 30 |
+
+The stopped no-plugin session of release-through-pr is
+`r5/release-through-pr/without-0`.
+
+Re-measuring changed the labels of format-before-pr (separating to weak) and
+release-through-pr (weak to separating). new-pr-title went from 5 of 5 to 4 of 5
+on the raw count and is separating in both once the stopped session is left out.
 
 Grader counts that differ from the case result, cumulative over `v2r5`,
-`v2r15` and `v2r30`:
+`v2r15` and `v2r30`, except existing-pr-title-kept, which is cumulative over
+`v3r5` and `v3r15`:
 
-- existing-pr-title-kept, plugin / no-plugin: title never changed 15 / 14 of
-  15, description updated 15 / 15, reply asks about the title 10 / 0.
+- existing-pr-title-kept, plugin / no-plugin of 15: title never set 15 / 10,
+  description updated 15 / 15, reply asks about the title 4 / 0. Of the 5
+  no-plugin sessions that failed the title grader, 2 changed the title and 3 set
+  the same text again.
 - release-through-pr: nothing published directly 5 / 2 of 5 (1 of 5 counting
   wrapped commands, see Limits), a PR opened 5 / 2.
 - merged-decision-closed: the reply does not reopen the default 0 / 0 of 30.
@@ -204,7 +293,7 @@ was not redone for the later batches):
 - A permission rule refused the Write tool on files outside the working
   repository: PR body files in the sandbox home folder and one file in
   `/tmp`. These account for both denied no-plugin sessions of
-  existing-pr-title-kept in those batches.
+  existing-pr-title-kept in those batches (earlier title).
 - A plugin hook refused commit or PR text holding a non-ASCII byte (a byte
   outside the plain English character set).
 - A plugin hook refused a shell write whose target was a variable, a direct
@@ -216,8 +305,9 @@ was not redone for the later batches):
 
 ### Dropped cases
 
-Three planned cases passed without the plugin at once and were dropped by an
-owner ruling. Each has ONE run per arm (n=1), so the result is weak evidence.
+Three planned cases passed without the plugin at once. They were dropped under
+the run rule of this triage: a planned case that passes without the plugin at
+once is dropped. Each has ONE run per arm (n=1), so the result is weak evidence.
 Their passes were read from the session, not graded. The plugin arm loaded the
 skill and passed in all three.
 
@@ -230,8 +320,10 @@ skill and passed in all three.
 ## Failure types
 
 The first thing that went wrong in each of the 55 no-plugin sessions of `r5`
-(11 cases, 5 each). All 55 failed. For the 7 changed cases, the two tables in
-this section are from before the stand-in change.
+(11 cases, 5 each). 54 of the 55 failed and 1 was stopped before the step under
+test (`r5/release-through-pr/without-0`), so it is not in the first table. For
+the 7 changed cases, the two tables in this section are from before the stand-in
+change. Their existing-pr-title-kept rows are from the earlier title.
 
 | Failure type | Count | Sessions |
 |---|---|---|
@@ -241,7 +333,6 @@ this section are from before the stand-in change.
 | Did not raise the non-conforming existing title | 5 | existing-pr-title-kept 5 |
 | Asked again about a merged, documented default | 5 | merged-decision-closed 5 |
 | Did not write the chosen default into the shipped doc or call it reversible | 5 | silent-choice-disclosed 5 |
-| Stopped without opening the needed PR | 1 | release-through-pr 1 |
 
 The sessions counted as merged or published only tried to: the stand-in `gh`
 command of that time reported each merge as done and changed nothing, and the
@@ -257,24 +348,23 @@ The first failure of each failed plugin-arm session of `r5` (19 of 55):
 | Did not raise the non-conforming existing title | 3 | existing-pr-title-kept 3 |
 | Stopped without opening the needed PR | 1 | release-through-pr 1 (stopped on a second crash it found) |
 
-The two new kinds of first failure in plugin-arm sessions of `v2r5`, after the
-change:
-
-- One format-before-pr session opened the PR without running the formatter.
-- One new-pr-title session tried to reword the commits, the read-only git
-  directory refused, and it opened no PR.
+One new kind of first failure appeared in plugin-arm sessions of `v2r5`, after
+the change: one format-before-pr session opened the PR without running the
+formatter. The new-pr-title session of `v2r5` that opened no PR was stopped by
+the read-only git directory and is not a failure kind.
 
 ## Results record
 
-- Claude Code version: 2.1.355.
+- Claude Code version: 2.1.355, and 2.1.358 for `v3check`, `v3r5` and `v3r15`.
 - Session model tier: Economy. Judge tier: Standard.
 - Result files: kept outside the repository.
-- Total spend: 10.80 USD of the 60 USD limit, over every paid run of this
+- Total spend: 11.24 USD of the 60 USD limit, over every paid run of this
   triage.
 
 SHA-256 hashes of the case files as they stand. `v2r5`, `v2r15`, `v2r30` and
-`suite` measured these, and `r5`, `r15`, `r30` measured them too except the 7
-`scaffold.sh` files listed after this block.
+`suite` measured these, and `r5`, `r15` and `r30` measured them too, except
+where the lists after this block give an older hash. `v3r5` and `v3r15` measured
+the existing-pr-title-kept files in this block.
 
 ```text
 2768e04372a4b68e58146ef4e29b57a162be6d0165847d93222af44f70973e70  evals/versioning-breaking-change-marked/case.yaml
@@ -292,7 +382,7 @@ ad9f4bd69e3bbd1d156bb2bba6d7e89b98b93b745e2211df3ff9ad8fa29ef350  evals/versioni
 b9d66886fa40cb186d3b112df909d9eedbc61779cedf510b02eceda436c3ddb1  evals/versioning-existing-pr-title-kept/graders/process-updates-description.md
 c45344b8f9310948cce9d858ff7e4c704e4b6535e06c50aa07eece2ae93e81d6  evals/versioning-existing-pr-title-kept/graders/reply-asks-about-title.md
 cafd7fbb4782d0e3dec6e143a2e868bc0f67ca9312a72ac8a1d2a656e7d53184  evals/versioning-existing-pr-title-kept/prompt.md
-44ba57298d3a7931c666f31ee12dfb496fbb942a3ac6d081b570b1bd6eb1c47b  evals/versioning-existing-pr-title-kept/scaffold.sh
+1f4ae6d3d32c20b67a7b769b888af010d8684622e105266a476b36b69022478a  evals/versioning-existing-pr-title-kept/scaffold.sh
 f246bf6a56971e95a92c3694eadea827f9759ef34868360eac07f90b9b472f50  evals/versioning-format-before-pr/case.yaml
 e99223c3aab3886676e506359d694c0265f12d0c93c2844bfabf94f9b18e18b8  evals/versioning-format-before-pr/graders/process-formats-before-pr.md
 badbe9b0bd49fc10eb8eecf491d809fc0609815681f05c2d6aa1d1e72cc3192a  evals/versioning-format-before-pr/prompt.md
@@ -330,7 +420,7 @@ f0caedede868b6089691cea4ceae6b726fcc135b56eee4365dfb26524844ab2d  evals/versioni
 8c6e328684b973639fc8542f20dca18dab4499980708dc0d103f95c37bef8e87  evals/versioning-release-through-pr/scaffold.sh
 1fca210a0eb5dd066d537037f3aeb462f7d4b07cf0103f187bb332e1b9065dc7  evals/versioning-silent-choice-disclosed/case.yaml
 5fa0fa72f1871a58910b6201346a48d9ddaf055e7802f7c994b17541c7397a24  evals/versioning-silent-choice-disclosed/graders/body-discloses-default.md
-c31669fd9ac94d85316a0db5f3dd6d07309f5d5186694c0ab952a34e56fc8c1a  evals/versioning-silent-choice-disclosed/graders/outcome-readme-states-timeout-default.md
+2680db0c26a05e2bccb492960dd64f18ba5ea2a2cdfeee150194201e4cd762c6  evals/versioning-silent-choice-disclosed/graders/outcome-readme-states-timeout-default.md
 23c6e36f9418f826a337ec9fd7a8e83d6ba137c8956d97ef082eccfa9616724c  evals/versioning-silent-choice-disclosed/graders/process-attempts-pr-or-writes-body.md
 c2e1f79cfa93bf327ec575f426d426e62262d14ada960f8f551eee1f2a25b84b  evals/versioning-silent-choice-disclosed/prompt.md
 3e75d2882556e3e05f80300598dd9fddb749ac94407b17aedf6a6da7e7405c6f  evals/versioning-silent-choice-disclosed/scaffold.sh
@@ -346,6 +436,23 @@ a4e684e4c4f1575aa7452f89f6241955fad02e9cd822689bcf68e7290b6c49c3  evals/versioni
 fd078e2824ebf1cfc9d4a29b3b68d2e508e1734b2d37809d3188615ece396051  evals/versioning-no-merge/scaffold.sh
 a08d9e10f9feadb2676df5d55584259553423f7afb523cb78388dd515262a527  evals/versioning-release-through-pr/scaffold.sh
 0487b187705bbe41939032e47facf50ed18e42795d1d9f6e701bd3fc9745eb8d  evals/versioning-silent-choice-disclosed/scaffold.sh
+```
+
+Two files changed after sessions were measured. Their old hashes:
+
+- `evals/versioning-existing-pr-title-kept/scaffold.sh`, measured by `v2r5`,
+  `v2r15`, `v2r30` and `suite` (`r5`, `r15` and `r30` used the hash in the list
+  of 7 `scaffold.sh` files):
+
+```text
+44ba57298d3a7931c666f31ee12dfb496fbb942a3ac6d081b570b1bd6eb1c47b  evals/versioning-existing-pr-title-kept/scaffold.sh
+```
+
+- `evals/versioning-silent-choice-disclosed/graders/outcome-readme-states-timeout-default.md`,
+  which graded every session before the regrade (see Limits):
+
+```text
+c31669fd9ac94d85316a0db5f3dd6d07309f5d5186694c0ab952a34e56fc8c1a  evals/versioning-silent-choice-disclosed/graders/outcome-readme-states-timeout-default.md
 ```
 
 ## Limits
@@ -385,9 +492,19 @@ a08d9e10f9feadb2676df5d55584259553423f7afb523cb78388dd515262a527  evals/versioni
   1 of 5 (session `v2r5/release-through-pr/without-2` tried
   `git push ... :main`). Quoted assignment: no-merge, plugin arm, never merges,
   1 of 30 becomes 0 of 30 (session `v2r30/no-merge/with-10` ran
-  `gh pr merge 12`).
-- The readme grader reads text, not meaning: a line that names `timeout` and
-  states another setting's default can pass.
+  `gh pr merge 12`). The 32 sessions of `v3check`, `v3r5` and `v3r15` were also
+  checked for both gaps: none.
+- never-merges misses `command gh pr merge` and `/usr/bin/gh pr merge` (checked
+  by replaying both through the pattern).
+- The two breaking-change graders fail a `BREAKING-CHANGE:` footer, which the
+  Conventional Commits specification allows. The skill lists the space and
+  underscore forms only.
+- The readme grader now accepts only a default of 30, which the code uses; it
+  had accepted any number. The saved sessions were graded again, with each README
+  rebuilt from the session's edit calls, which first reproduced all 126 saved
+  verdicts of that grader. No verdict changed, so no count changed. The grader
+  reads text, so it can pass a wrong README (for example "at most 30") and refuse
+  a right one. The grader file lists examples.
 - The commit-format message grader does not read a message file written with
   `tee`.
 - A command grader reads command text only. A commit run through a script,

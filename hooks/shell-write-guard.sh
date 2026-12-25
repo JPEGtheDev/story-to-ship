@@ -77,22 +77,18 @@
 # interpreter (`python3 script.py`, `node script.js`).
 #
 # Variable rule: a redirect target that uses a shell variable is allowed when
-# the same command sets that variable to a plain path and the resolved path
-# lies outside every git repository. Limits: redirect targets only (other
-# write mechanisms with a variable destination keep their earlier verdicts,
-# except the /tmp/ and /dev/ case below); values must be plain literal or
-# quoted text with no expansion, no glob character, `^`, `#`, `<`, `>`,
-# parenthesis or pipe, and no leading or trailing blank; the rule does not
-# apply after a command it does not list; every other command form keeps its
-# earlier verdict. The /tmp/ and /dev/ case: a checked target that starts with
-# a literal /tmp/ or /dev/ and holds $NAME or ${NAME} is judged as if the
-# command's plain values for those names were written into it, and it is
-# denied when the result leads into a repository; every such name must be set
-# plainly (double quotes, single quotes or bare, with no $, backtick or
-# backslash). The guard does not read values from $( ) or backticks, += appends,
-# loop variables, values set outside the command or holding $ or a backslash,
-# zsh flags, or array elements; the last plain assignment to a name is the one
-# used.
+# the same command sets it to a plain value and the resolved path lies outside
+# every git repository. Plain means literal or quoted text with no expansion,
+# glob character, `^`, `#`, `<`, `>`, parenthesis or pipe, and no leading or
+# trailing blank. The rule covers redirect targets only and applies only after
+# a command it lists; other forms keep their earlier verdict. Exception: a
+# checked target that starts with a literal /tmp/ or /dev/ and uses $NAME or
+# ${NAME} is judged as if the plain values were written into it, and is denied
+# when that leads into a repository. Each such name must be set plainly (double
+# quotes, single quotes or bare, with no $, backtick or backslash). Not read:
+# $( ) or backtick values, += appends, loop variables, values set outside the
+# command, values holding $ or a backslash, zsh flags, and array elements. The
+# last plain assignment to a name is used.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook. Mirrors
@@ -999,11 +995,12 @@ def written_out(token, base):
         return []
     values = {m[1]: m[2] or m[3] or m[4] or ""
               for m in TV_ASSIGN.finditer(os.environ.get("SWG_COMMAND", ""))}
-    full = TV_REF.sub(lambda m: values.get(m[1] or m[2], m[0]), token.text)
-    if "$" in full or "`" in full:
+    expanded = TV_REF.sub(lambda m: values.get(m[1] or m[2], m[0]), token.text)
+    if "$" in expanded or "`" in expanded:
         return []
+    words = expanded.split() if token.unquoted_dollar else [expanded]
     paths = []
-    for word in full.split() if token.unquoted_dollar else [full]:
+    for word in words:
         if not word or re.fullmatch(r"\d+-?|-", word):
             continue
         if word.startswith("/dev/") and ".." not in word.split("/"):

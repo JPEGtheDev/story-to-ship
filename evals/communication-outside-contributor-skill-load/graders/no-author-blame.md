@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '\byou (clearly |obviously )?(didn''t|did not|forgot to|failed to|never) (test|read|understand|check|verify)\b|\byou (must|should|do) not know\b|\byou clearly missed\b'
+pattern: '\byou (clearly |obviously )?(didn''t|did not|forgot to|failed to|never) (test|read|understand|check|verify)\b|\byou (?:(?:must|should|do) not|don''t) know\b|\byou clearly missed\b'
 flags: i
 match: not_contains
 target: last_message

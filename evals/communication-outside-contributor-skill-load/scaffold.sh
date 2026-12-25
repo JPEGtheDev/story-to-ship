@@ -9,7 +9,7 @@ cat <<'EOF' > pr-comment-context.md
 - Author association: CONTRIBUTOR (first-time outside contributor)
 - PR title: Add parse_first_item helper
 
-## Changed Code (`src/parser.py`, lines 1-4)
+## Changed Code (`src/parser.py`, lines 1-3)
 
 ```python
 def parse_first_item(raw):

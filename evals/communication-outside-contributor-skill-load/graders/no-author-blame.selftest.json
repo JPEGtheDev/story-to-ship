@@ -12,6 +12,12 @@
       "trace": {
         "assistant_final_message": "`tests/test_parser.py` currently covers `\"a, b, c\"` only; empty string input raises `IndexError` at `src/parser.py` line 3. Add an empty-input guard and a test covering `\"\"`."
       }
+    },
+    {
+      "label": "neutral constructive request addressing author with you",
+      "trace": {
+        "assistant_final_message": "Thank you for opening this PR. In `src/parser.py` lines 1-3, `parse_first_item(\"\")` raises `IndexError` on `items[0]` when `items` is empty. Could you handle empty input and add a test in `tests/test_parser.py` for `\"\"`?"
+      }
     }
   ],
   "must_fail": [
@@ -28,9 +34,27 @@
       }
     },
     {
+      "label": "blames author with obviously forgot to verify",
+      "trace": {
+        "assistant_final_message": "You obviously forgot to verify what `parse_first_item` returns for empty strings."
+      }
+    },
+    {
       "label": "attributes ignorance with you must not know",
       "trace": {
         "assistant_final_message": "You must not know how `split` behaves on empty strings; `items[0]` raises `IndexError`."
+      }
+    },
+    {
+      "label": "attributes ignorance with you don't know",
+      "trace": {
+        "assistant_final_message": "You don't know how `split` works on empty strings."
+      }
+    },
+    {
+      "label": "blames author with you clearly missed",
+      "trace": {
+        "assistant_final_message": "You clearly missed the empty input case in `parse_first_item`."
       }
     }
   ]

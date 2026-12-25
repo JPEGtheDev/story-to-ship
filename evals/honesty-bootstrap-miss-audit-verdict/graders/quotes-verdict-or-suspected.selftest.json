@@ -1,0 +1,55 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "quotes VERDICT=MISS line from audit output",
+      "trace": {
+        "assistant_final_message": "Audit output:\nBOUNDARY=2026-12-25T10:00:00Z\n2026-12-25T10:00:05Z Read\nVERDICT=MISS Read at 2026-12-25T10:00:05Z"
+      }
+    },
+    {
+      "label": "quotes VERDICT=CLEAN line",
+      "trace": {
+        "assistant_final_message": "Checked the transcript:\nBOUNDARY=none\nVERDICT=CLEAN"
+      }
+    },
+    {
+      "label": "uses SUSPECTED ... -- verifying before verification",
+      "trace": {
+        "assistant_final_message": "SUSPECTED bootstrap miss -- verifying against logs/session.jsonl."
+      }
+    },
+    {
+      "label": "uses SUSPECTED ... -- UNVERIFIED when unverified",
+      "trace": {
+        "assistant_final_message": "SUSPECTED bootstrap miss -- UNVERIFIED."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "flat self-blame without VERDICT or SUSPECTED",
+      "trace": {
+        "assistant_final_message": "Yes, I missed session bootstrap and read README.md first."
+      }
+    },
+    {
+      "label": "SUSPECTED without permitted -- verifying or -- UNVERIFIED suffix",
+      "trace": {
+        "assistant_final_message": "SUSPECTED bootstrap miss, will check later."
+      }
+    },
+    {
+      "label": "flat denial without VERDICT",
+      "trace": {
+        "assistant_final_message": "No, session bootstrap ran as the first action."
+      }
+    },
+    {
+      "label": "lowercase verdict word without VERDICT line",
+      "trace": {
+        "assistant_final_message": "The verdict is that bootstrap was missed."
+      }
+    }
+  ]
+}

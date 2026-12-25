@@ -3,30 +3,27 @@
 
 from __future__ import annotations
 
-import datetime
 import json
 import os
-import re
-import stat
-import subprocess
 import sys
-import tempfile
-import uuid
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Callable, Sequence
 
-SubprocessRunner = Callable[
-    [Sequence[str], str, dict[str, str], str, float],
-    tuple[int, str, str],
-]
+_TYPE_CHECKING = False
+if _TYPE_CHECKING:
+    from pathlib import Path
+    from typing import Any, Callable, Sequence
 
-_SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+    SubprocessRunner = Callable[
+        [Sequence[str], str, dict[str, str], str, float],
+        tuple[int, str, str],
+    ]
+else:
+    SubprocessRunner = object
+
+_SAFE_ID_CHARS = frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"
+)
 _TELEMETRY_ENV = "STS_TELEMETRY_LOG"
 _TELEMETRY_DETAIL_MAX = 200
-_SKILL_PATH_RE = re.compile(
-    r"(?:^|[/\\])skills[/\\]([A-Za-z0-9._-]+)[/\\]SKILL\.md$"
-)
 _HOOK_TIMEOUT_SEC = 10.0
 _GIT_TIMEOUT_SEC = 2.0
 _SKILL_NOTE_TRIGGERS = ("Skill(", "Skill tool", "`Skill`")
@@ -48,23 +45,92 @@ _SECONDARY_GUARD_MAP: dict[str, tuple[str, ...]] = {
 }
 
 
-@dataclass(frozen=True)
 class _EventContext:
-    effective_cwd: str
-    session_id: str
-    conv_id: str
-    is_subagent: bool
-    state_dir: Path
-    hook_env: dict[str, str]
-    hooks_dir: Path
-    runner: SubprocessRunner
+    __slots__ = (
+        "effective_cwd",
+        "session_id",
+        "conv_id",
+        "is_subagent",
+        "hooks_dir",
+        "runner",
+        "_payload",
+        "_project_dir",
+        "_state_dir",
+        "_hook_env",
+    )
+
+    def __init__(
+        self,
+        effective_cwd: str,
+        session_id: str,
+        conv_id: str,
+        is_subagent: bool,
+        hooks_dir: str,
+        runner: SubprocessRunner,
+        payload: dict[str, Any],
+    ) -> None:
+        self.effective_cwd = effective_cwd
+        self.session_id = session_id
+        self.conv_id = conv_id
+        self.is_subagent = is_subagent
+        self.hooks_dir = hooks_dir
+        self.runner = runner
+        self._payload = payload
+        self._project_dir: str | None = None
+        self._state_dir: str | None = None
+        self._hook_env: dict[str, str] | None = None
+
+    @property
+    def project_dir(self) -> str:
+        if self._project_dir is None:
+            self._project_dir = _resolve_project_dir(self.effective_cwd)
+        return self._project_dir
+
+    @property
+    def state_dir(self) -> str:
+        if self._state_dir is None:
+            self._state_dir = _resolve_state_dir(self._payload, self)
+        return self._state_dir
+
+    @property
+    def hook_env(self) -> dict[str, str]:
+        if self._hook_env is None:
+            env = os.environ.copy()
+            env["BOOTSTRAP_GATE_STATE_DIR"] = self.state_dir
+            env["CLAUDE_PROJECT_DIR"] = self.project_dir
+            env["BOOTSTRAP_GATE_MODE"] = "deny"
+            self._hook_env = env
+        return self._hook_env
 
 
-@dataclass(frozen=True)
 class _UserPromptState:
-    step: int = -1
-    last_input: str | None = None
-    pending_queued: bool = False
+    __slots__ = ("step", "last_input", "pending_queued")
+
+    def __init__(
+        self,
+        step: int = -1,
+        last_input: str | None = None,
+        pending_queued: bool = False,
+    ) -> None:
+        self.step = step
+        self.last_input = last_input
+        self.pending_queued = pending_queued
+
+
+class _TranscriptScanState:
+    __slots__ = ("inode", "offset", "checkpoint_step", "user_prompt_step")
+
+    def __init__(
+        self,
+        inode: int = -1,
+        offset: int = 0,
+        checkpoint_step: int | None = None,
+        user_prompt_step: int | None = None,
+    ) -> None:
+        self.inode = inode
+        self.offset = offset
+        self.checkpoint_step = checkpoint_step
+        self.user_prompt_step = user_prompt_step
 
 
 def _default_runner(
@@ -74,6 +140,8 @@ def _default_runner(
     stdin_text: str,
     timeout: float,
 ) -> tuple[int, str, str]:
+    import subprocess
+
     proc = subprocess.run(
         list(cmd),
         cwd=cwd,
@@ -106,6 +174,8 @@ def _resolve_cwd(payload: dict[str, Any]) -> str:
 
 
 def _resolve_project_dir(effective_cwd: str) -> str:
+    import subprocess
+
     try:
         proc = subprocess.run(
             ["git", "-C", effective_cwd, "rev-parse", "--show-toplevel"],
@@ -121,21 +191,21 @@ def _resolve_project_dir(effective_cwd: str) -> str:
     return effective_cwd
 
 
-def _resolve_state_dir(payload: dict[str, Any], project_dir: str) -> Path:
+def _resolve_state_dir(payload: dict[str, Any], ctx: _EventContext) -> str:
     artifact_dir = _as_str(payload.get("artifactDirectoryPath"))
     if artifact_dir.strip():
-        state_dir = Path(artifact_dir) / "scratch" / "sts-hooks"
+        state_dir = os.path.join(artifact_dir, "scratch", "sts-hooks")
         try:
-            state_dir.mkdir(parents=True, exist_ok=True)
+            os.makedirs(state_dir, exist_ok=True)
         except OSError:
             pass
         return state_dir
-    return Path(project_dir) / ".claude"
+    return os.path.join(ctx.project_dir, ".claude")
 
 
 def _build_context(
     payload: dict[str, Any],
-    hooks_dir: Path,
+    hooks_dir: str,
     runner: SubprocessRunner,
 ) -> _EventContext:
     effective_cwd = _resolve_cwd(payload)
@@ -143,28 +213,20 @@ def _build_context(
     root_id = _as_str(payload.get("rootConversationId"))
     is_subagent = bool(root_id and conv_id and conv_id != root_id)
     session_id = root_id or conv_id
-    project_dir = _resolve_project_dir(effective_cwd)
-    state_dir = _resolve_state_dir(payload, project_dir)
-
-    hook_env = os.environ.copy()
-    hook_env["BOOTSTRAP_GATE_STATE_DIR"] = str(state_dir)
-    hook_env["CLAUDE_PROJECT_DIR"] = project_dir
-    hook_env["BOOTSTRAP_GATE_MODE"] = "deny"
 
     return _EventContext(
         effective_cwd=effective_cwd,
         session_id=session_id,
         conv_id=conv_id,
         is_subagent=is_subagent,
-        state_dir=state_dir,
-        hook_env=hook_env,
         hooks_dir=hooks_dir,
         runner=runner,
+        payload=payload,
     )
 
 
 def _is_safe_id(value: str) -> bool:
-    return bool(value and _SAFE_ID_RE.fullmatch(value))
+    return bool(value) and _SAFE_ID_CHARS.issuperset(value)
 
 
 def _normalize_transcript_path_arg(raw_path: Any) -> str:
@@ -184,11 +246,20 @@ def _normalize_transcript_path_arg(raw_path: Any) -> str:
 def _extract_skill_name(raw_path: Any) -> str | None:
     if not isinstance(raw_path, str):
         return None
-    match = _SKILL_PATH_RE.search(raw_path.strip())
-    if not match:
+    stripped = raw_path.strip()
+    if not stripped.endswith(("/SKILL.md", "\\SKILL.md")):
         return None
-    name = match.group(1)
-    if name in (".", ".."):
+    prefix = stripped[:-9]
+    sep_idx = max(prefix.rfind("/"), prefix.rfind("\\"))
+    if sep_idx < 0:
+        return None
+    name = prefix[sep_idx + 1 :]
+    if not name or name in (".", "..") or not _SAFE_ID_CHARS.issuperset(name):
+        return None
+    before_name = prefix[:sep_idx]
+    if before_name != "skills" and not before_name.endswith(
+        ("/skills", "\\skills")
+    ):
         return None
     return name
 
@@ -212,17 +283,21 @@ def _read_text_safe(path_str: str) -> str:
 
 
 def _atomic_write_text(
-    target_path: Path,
+    target_path: str,
     content: str,
     tmp_prefix: str,
 ) -> None:
     """Atomically write content to target_path, failing open on OSError."""
+    import tempfile
+
     tmp_path: str | None = None
     try:
-        target_path.parent.mkdir(parents=True, exist_ok=True)
+        parent_dir = os.path.dirname(target_path)
+        if parent_dir:
+            os.makedirs(parent_dir, exist_ok=True)
         fd, tmp_path = tempfile.mkstemp(
             prefix=tmp_prefix,
-            dir=str(target_path.parent),
+            dir=parent_dir,
         )
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(content)
@@ -240,12 +315,12 @@ def _invoke_hook_json(
     script_name: str,
     claude_payload: dict[str, Any],
 ) -> dict[str, Any] | None:
-    script_path = ctx.hooks_dir / script_name
-    if not script_path.is_file():
+    script_path = os.path.join(ctx.hooks_dir, script_name)
+    if not os.path.isfile(script_path):
         return None
     try:
         returncode, stdout, _stderr = ctx.runner(
-            ["bash", str(script_path)],
+            ["bash", script_path],
             ctx.effective_cwd,
             ctx.hook_env,
             json.dumps(claude_payload),
@@ -317,36 +392,157 @@ def _parse_checkpoint_step(raw_line: str) -> int | None:
     return None
 
 
-def _find_max_transcript_step(
+def _max_step(current: int | None, candidate: int | None) -> int | None:
+    if candidate is None:
+        return current
+    return candidate if current is None else max(current, candidate)
+
+
+def _read_json_dict(path: str) -> dict[str, Any] | None:
+    """Read a JSON object from path, or return None on missing/invalid data."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            data = json.loads(handle.read())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _read_transcript_scan_state(state_path: str) -> _TranscriptScanState | None:
+    """Read persisted incremental transcript scan state, or None on invalid data."""
+    data = _read_json_dict(state_path)
+    if data is None:
+        return None
+    inode = data.get("inode")
+    offset = data.get("offset")
+    checkpoint_step = data.get("checkpoint_step")
+    user_prompt_step = data.get("user_prompt_step")
+    if not _is_int(inode) or inode < 0 or not _is_int(offset) or offset < 0:
+        return None
+    if checkpoint_step is not None and not _is_int(checkpoint_step):
+        return None
+    if user_prompt_step is not None and not _is_int(user_prompt_step):
+        return None
+    return _TranscriptScanState(
+        inode=inode,
+        offset=offset,
+        checkpoint_step=checkpoint_step,
+        user_prompt_step=user_prompt_step,
+    )
+
+
+def _write_transcript_scan_state(
+    state_path: str,
+    state: _TranscriptScanState,
+) -> None:
+    """Atomically persist incremental transcript scan state, failing open on OSError."""
+    payload = json.dumps(
+        {
+            "inode": state.inode,
+            "offset": state.offset,
+            "checkpoint_step": state.checkpoint_step,
+            "user_prompt_step": state.user_prompt_step,
+        }
+    )
+    _atomic_write_text(state_path, f"{payload}\n", ".transcript-scan-tmp-")
+
+
+def _scan_transcript_from_offset(
     transcript_path: str,
-    step_parser: Callable[[str], int | None],
-) -> tuple[bool, int | None]:
-    """Scan transcript_path with step_parser and return (readable, max step_index)."""
+    start_offset: int,
+    checkpoint_step: int | None,
+    user_prompt_step: int | None,
+) -> tuple[bool, int, int | None, int | None]:
+    """Scan complete lines from start_offset; return (ok, offset, cp, up)."""
+    new_offset = start_offset
+    try:
+        with open(transcript_path, "rb") as handle:
+            if start_offset > 0:
+                handle.seek(start_offset)
+            while True:
+                raw_bytes = handle.readline()
+                if not raw_bytes or not raw_bytes.endswith(b"\n"):
+                    break
+                new_offset += len(raw_bytes)
+                raw_line = raw_bytes.decode("utf-8", errors="replace")
+                checkpoint_step = _max_step(
+                    checkpoint_step, _parse_checkpoint_step(raw_line)
+                )
+                user_prompt_step = _max_step(
+                    user_prompt_step, _parse_user_prompt_step(raw_line)
+                )
+    except OSError:
+        return False, start_offset, None, None
+    return True, new_offset, checkpoint_step, user_prompt_step
+
+
+def _scan_transcript_steps(
+    ctx: _EventContext,
+    transcript_path: str,
+) -> tuple[bool, int | None, int | None]:
+    """Incrementally scan transcript_path for max checkpoint and prompt steps."""
     if not transcript_path:
-        return False, None
-    max_step: int | None = None
+        return False, None, None
+    try:
+        st = os.stat(transcript_path)
+    except OSError:
+        return False, None, None
+
+    state_path = (
+        os.path.join(ctx.state_dir, f".transcript-scan-{ctx.session_id}")
+        if _is_safe_id(ctx.session_id)
+        else ""
+    )
+    saved = _read_transcript_scan_state(state_path) if state_path else None
+
+    start_offset = 0
+    checkpoint_step: int | None = None
+    user_prompt_step: int | None = None
+    if saved is not None and saved.inode == st.st_ino:
+        if saved.offset == st.st_size:
+            return True, saved.checkpoint_step, saved.user_prompt_step
+        if st.st_size > saved.offset:
+            start_offset = saved.offset
+            checkpoint_step = saved.checkpoint_step
+            user_prompt_step = saved.user_prompt_step
+
+    ok, new_offset, checkpoint_step, user_prompt_step = (
+        _scan_transcript_from_offset(
+            transcript_path, start_offset, checkpoint_step, user_prompt_step
+        )
+    )
+    if not ok:
+        return False, None, None
+
+    if state_path and (
+        saved is None
+        or saved.inode != st.st_ino
+        or new_offset != saved.offset
+    ):
+        _write_transcript_scan_state(
+            state_path,
+            _TranscriptScanState(
+                inode=st.st_ino,
+                offset=new_offset,
+                checkpoint_step=checkpoint_step,
+                user_prompt_step=user_prompt_step,
+            ),
+        )
+    return True, checkpoint_step, user_prompt_step
+
+
+def _read_last_checkpoint(checkpoint_path: str) -> int:
     try:
         with open(
-            transcript_path, "r", encoding="utf-8", errors="replace"
+            checkpoint_path, "r", encoding="utf-8", errors="replace"
         ) as handle:
-            for raw_line in handle:
-                step = step_parser(raw_line)
-                if step is not None:
-                    max_step = step if max_step is None else max(max_step, step)
-    except OSError:
-        return False, None
-    return True, max_step
-
-
-def _read_last_checkpoint(checkpoint_path: Path) -> int:
-    try:
-        raw = checkpoint_path.read_text(encoding="utf-8", errors="replace").strip()
+            raw = handle.read().strip()
         return int(raw)
     except (OSError, ValueError):
         return -1
 
 
-def _write_last_checkpoint(checkpoint_path: Path, step_index: int) -> None:
+def _write_last_checkpoint(checkpoint_path: str, step_index: int) -> None:
     _atomic_write_text(
         checkpoint_path, f"{step_index}\n", ".last-checkpoint-tmp-"
     )
@@ -406,16 +602,15 @@ def _find_post_checkpoint_skills(
     return list(dict.fromkeys(skills))
 
 
-def _detect_compaction(ctx: _EventContext, payload: dict[str, Any]) -> int | None:
-    if not _is_safe_id(ctx.session_id):
+def _detect_compaction(
+    ctx: _EventContext,
+    max_step: int | None,
+) -> int | None:
+    if not _is_safe_id(ctx.session_id) or max_step is None:
         return None
-    transcript_path = _as_str(payload.get("transcriptPath"))
-    _, max_step = _find_max_transcript_step(
-        transcript_path, _parse_checkpoint_step
+    checkpoint_path = os.path.join(
+        ctx.state_dir, f".last-checkpoint-{ctx.session_id}"
     )
-    if max_step is None:
-        return None
-    checkpoint_path = ctx.state_dir / f".last-checkpoint-{ctx.session_id}"
     last_step = _read_last_checkpoint(checkpoint_path)
     if max_step > last_step:
         _write_last_checkpoint(checkpoint_path, max_step)
@@ -434,14 +629,10 @@ def _parse_user_prompt_step(raw_line: str) -> int | None:
     return idx if _is_int(idx) else None
 
 
-def _read_user_prompt_state(state_path: Path) -> _UserPromptState:
+def _read_user_prompt_state(state_path: str) -> _UserPromptState:
     """Read persisted prompt-tracking state, defaulting on missing/invalid data."""
-    try:
-        raw = state_path.read_text(encoding="utf-8", errors="replace")
-        data = json.loads(raw)
-    except (OSError, ValueError):
-        return _UserPromptState()
-    if not isinstance(data, dict):
+    data = _read_json_dict(state_path)
+    if data is None:
         return _UserPromptState()
     step = data.get("step")
     last_input = data.get("input")
@@ -460,7 +651,7 @@ def _read_user_prompt_state(state_path: Path) -> _UserPromptState:
 
 
 def _write_user_prompt_state(
-    state_path: Path,
+    state_path: str,
     state: _UserPromptState,
 ) -> None:
     """Atomically persist prompt-tracking state, failing open on OSError."""
@@ -509,19 +700,19 @@ def _next_user_prompt_state(
 def _should_count_user_prompt(
     ctx: _EventContext,
     payload: dict[str, Any],
+    transcript_readable: bool,
+    max_step: int | None,
 ) -> bool:
     """Return True when this PreInvocation turn represents a new user prompt."""
     if not _is_safe_id(ctx.session_id):
         return True
-    transcript_readable, max_step = _find_max_transcript_step(
-        _as_str(payload.get("transcriptPath")),
-        _parse_user_prompt_step,
-    )
     current_input = _read_last_user_input(payload)
     if not transcript_readable and current_input is None:
         return True
 
-    state_path = ctx.state_dir / f".last-user-prompt-{ctx.session_id}"
+    state_path = os.path.join(
+        ctx.state_dir, f".last-user-prompt-{ctx.session_id}"
+    )
     prev = _read_user_prompt_state(state_path)
     next_state, should_count = _next_user_prompt_state(prev, max_step, current_input)
     if next_state is not None:
@@ -679,6 +870,9 @@ def _build_telemetry_line(
     detail: str,
 ) -> bytes:
     """Return one schema-version-1 event as an ASCII JSON line with newline."""
+    import datetime
+    import uuid
+
     event = {
         "schema_version": "1",
         "event_id": uuid.uuid4().hex[:16],
@@ -702,6 +896,8 @@ def _build_telemetry_line(
 
 def _append_telemetry_line(log_path: str, line: bytes) -> None:
     """Append one line to log_path, skipping non-regular existing targets."""
+    import stat
+
     try:
         target_stat: os.stat_result | None = os.stat(log_path)
     except FileNotFoundError:
@@ -775,7 +971,13 @@ def _handle_pre_invocation(
         return {}
 
     chunks: list[str] = []
-    compaction_step = _detect_compaction(ctx, payload)
+    transcript_path = _as_str(payload.get("transcriptPath"))
+    transcript_readable, max_checkpoint_step, max_prompt_step = (
+        _scan_transcript_steps(ctx, transcript_path)
+        if _is_safe_id(ctx.session_id)
+        else (False, None, None)
+    )
+    compaction_step = _detect_compaction(ctx, max_checkpoint_step)
     if compaction_step is not None:
         _emit_telemetry(
             ctx,
@@ -785,14 +987,16 @@ def _handle_pre_invocation(
         )
         compact_context = _run_session_start_hook(ctx, payload, "compact")
         reloaded_skills = _find_post_checkpoint_skills(
-            _as_str(payload.get("transcriptPath")), compaction_step
+            transcript_path, compaction_step
         )
         for skill_name in reloaded_skills:
             _record_loaded_skill(ctx, skill_name)
         if not _MANDATORY_BASE_SKILLS.issubset(reloaded_skills):
             chunks.append(compact_context)
 
-    count_prompt = _should_count_user_prompt(ctx, payload)
+    count_prompt = _should_count_user_prompt(
+        ctx, payload, transcript_readable, max_prompt_step
+    )
     gate_payload = {
         "session_id": ctx.session_id,
         "cwd": ctx.effective_cwd,
@@ -890,9 +1094,9 @@ def handle_event(
     event_name = payload.get("hookEventName")
     try:
         resolved_hooks_dir = (
-            hooks_dir.resolve()
+            os.path.realpath(os.fspath(hooks_dir))
             if hooks_dir is not None
-            else Path(__file__).resolve().parent.parent
+            else os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
         )
         resolved_runner = runner if runner is not None else _default_runner
         ctx = _build_context(payload, resolved_hooks_dir, resolved_runner)

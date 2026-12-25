@@ -97,20 +97,42 @@ fi
 # No jq, no gate: fail open.
 command -v jq &>/dev/null || exit 0
 [[ -z "$RAW" ]] && exit 0
-printf '%s' "$RAW" | jq empty 2>/dev/null || exit 0
 
-TOOL="$(printf '%s' "$RAW" | jq -r '.tool_name // empty' 2>/dev/null)"
+# Single jq invocation validates JSON and extracts tool_name,
+# tool_input.command, cwd, and agent_id as NUL-delimited fields so embedded
+# newlines, tabs, quotes, and backslashes pass through intact.
+TOOL=""
+CMD=""
+CWD=""
+AGENT_ID=""
+JQ_OK=""
+{
+  IFS= read -r -d '' TOOL
+  IFS= read -r -d '' CMD
+  IFS= read -r -d '' CWD
+  IFS= read -r -d '' AGENT_ID
+  IFS= read -r -d '' JQ_OK
+} < <(printf '%s' "$RAW" | jq -s -j '
+  def s: (. // "" | tostring | gsub("\u0000"; ""));
+  if length == 1 then
+    .[0] | select(type == "object") |
+    (.tool_name | s), "\u0000",
+    (if (.tool_input | type) == "object" then (.tool_input.command | s) else "" end), "\u0000",
+    (.cwd | s), "\u0000",
+    (.agent_id | s), "\u0000",
+    "1\u0000"
+  else
+    empty
+  end
+' 2>/dev/null)
+
+[[ "$JQ_OK" == "1" ]] || exit 0
 [[ "$TOOL" == "Bash" ]] || exit 0
-
-CMD="$(printf '%s' "$RAW" | jq -r '.tool_input.command // empty' 2>/dev/null)"
 [[ -z "$CMD" ]] && exit 0
-
-CWD="$(printf '%s' "$RAW" | jq -r '.cwd // empty' 2>/dev/null)"
 [[ -z "$CWD" ]] && CWD="$PWD"
 
 # Subagents identify themselves via agent_id; the main-thread-only rules
 # below apply only when this is empty.
-AGENT_ID="$(printf '%s' "$RAW" | jq -r '.agent_id // empty' 2>/dev/null)"
 if [[ -n "$AGENT_ID" ]]; then
   SWG_MAIN_THREAD=0
 else
@@ -120,7 +142,7 @@ fi
 # No python3, no scanner: fail open (disclosed above).
 command -v python3 &>/dev/null || exit 0
 
-REASON="$(SWG_COMMAND="$CMD" SWG_CWD="$CWD" SWG_MAIN_THREAD="$SWG_MAIN_THREAD" python3 - <<'PY'
+REASON="$(SWG_COMMAND="$CMD" SWG_CWD="$CWD" SWG_MAIN_THREAD="$SWG_MAIN_THREAD" python3 -S -I - <<'PY'
 import os
 import re
 import subprocess

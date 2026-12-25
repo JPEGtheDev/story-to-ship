@@ -547,6 +547,113 @@ class CorpusTests(AuditTestCase):
         code, out, err = run_main(["--repo-root", str(root), "--audit-dir", str(root / AUDIT_REL)])
         self.assertEqual(code, 0, err)
 
+    def test_non_grader_without_frontmatter_and_later_invalid_utf8_is_other(self):
+        variants = (
+            ("evals/a/notes.md", b"# Heading\nbody \xff\n"),
+            ("evals/a/graders/g.selftest.json", b'{"ok": true}\n\xff\n'),
+            ("evals/a/empty.txt", b""),
+        )
+        for rel, data in variants:
+            with self.subTest(rel=rel):
+                # Arrange
+                root = self.new_root()
+                path = root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+                put_tsv(root, "a.tsv", "")
+                # Act
+                report = eval_audit.verify_audit(root, root / AUDIT_REL)
+                # Assert
+                self.assertEqual(report.findings, ())
+                self.assertEqual(report.graders, 0)
+
+    def test_non_grader_with_frontmatter_llm_is_still_classified_as_llm(self):
+        for rel in ("evals/a/stray.md", "evals/a/fixtures/stray.md"):
+            with self.subTest(rel=rel):
+                # Arrange
+                root = self.new_root()
+                put(root, rel, LLM_MD)
+                put_tsv(root, "a.tsv", "")
+                # Act
+                report = eval_audit.verify_audit(root, root / AUDIT_REL)
+                # Assert
+                self.assertEqual(report.findings, (f"FINDING unclassified: {rel}",))
+                self.assertEqual(report.graders, 1)
+
+    def test_non_grader_with_long_first_line(self):
+        padding = " " * 140
+        variants = (
+            ("non-frontmatter", f"# {'x' * 140}\ntype: llm\n---\n", (), 0),
+            ("padded fence", f"{padding}---\ntype: llm\n---\n", ("FINDING unclassified: evals/a/notes.md",), 1),
+        )
+        for name, text, expected_findings, expected_graders in variants:
+            with self.subTest(variant=name):
+                # Arrange
+                root = self.new_root()
+                put(root, "evals/a/notes.md", text)
+                put_tsv(root, "a.tsv", "")
+                # Act
+                report = eval_audit.verify_audit(root, root / AUDIT_REL)
+                # Assert
+                self.assertEqual(report.findings, expected_findings)
+                self.assertEqual(report.graders, expected_graders)
+
+    def test_non_grader_with_non_lf_ascii_frontmatter_separators(self):
+        separators = (
+            ("cr", b"\r"),
+            ("crlf", b"\r\n"),
+            ("vt", b"\x0b"),
+            ("ff", b"\x0c"),
+            ("fs", b"\x1c"),
+            ("gs", b"\x1d"),
+            ("rs", b"\x1e"),
+        )
+        for name, sep in separators:
+            with self.subTest(separator=name):
+                # Arrange
+                root = self.new_root()
+                path = root / "evals/a/notes.md"
+                path.parent.mkdir(parents=True)
+                path.write_bytes(sep.join((b"---", b"type: llm", b"---", b"")))
+                put_tsv(root, "a.tsv", "")
+                # Act
+                report = eval_audit.verify_audit(root, root / AUDIT_REL)
+                # Assert
+                self.assertEqual(report.findings, ("FINDING unclassified: evals/a/notes.md",))
+                self.assertEqual(report.graders, 1)
+
+    def test_non_grader_with_non_ascii_first_line(self):
+        variants = (
+            ("valid non-ascii heading", "# Caf\u00e9\n".encode("utf-8"), (), 0),
+            ("unicode nel separator", b"---\xc2\x85type: llm\xc2\x85---\n", ("FINDING unclassified: evals/a/notes.md",), 1),
+            ("invalid utf-8 prefix", b"\xff---\ntype: llm\n---\n", (), 0),
+        )
+        for name, data, expected_findings, expected_graders in variants:
+            with self.subTest(variant=name):
+                # Arrange
+                root = self.new_root()
+                path = root / "evals/a/notes.md"
+                path.parent.mkdir(parents=True)
+                path.write_bytes(data)
+                put_tsv(root, "a.tsv", "")
+                # Act
+                report = eval_audit.verify_audit(root, root / AUDIT_REL)
+                # Assert
+                self.assertEqual(report.findings, expected_findings)
+                self.assertEqual(report.graders, expected_graders)
+
+    def test_non_grader_with_frontmatter_spanning_past_prefix_is_classified_as_llm(self):
+        # Arrange
+        root = self.new_root()
+        padding = "a" * 160
+        put(root, "evals/a/note.txt", f"---\nnote: {padding}\ntype: llm\n---\nbody\n")
+        put_tsv(root, "a.tsv", "")
+        # Act
+        report = eval_audit.verify_audit(root, root / AUDIT_REL)
+        # Assert
+        self.assertEqual(report.findings, ("FINDING unclassified: evals/a/note.txt",))
+        self.assertEqual(report.graders, 1)
+
     def test_valid_non_ascii_grader_stays_clean(self):
         # Boundary guard: may already pass.
         accent = "\u00e9".encode("utf-8")

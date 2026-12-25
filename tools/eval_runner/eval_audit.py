@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import stat
 import sys
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -44,9 +44,10 @@ class AuditReport:
 
 @dataclass
 class _Corpus:
-    """Repo-relative paths the scan found: llm graders, unparseable graders and unreadable entries."""
+    """Repo-relative paths the scan found: llm graders, trace llm graders, unparseable and unreadable."""
 
     llm: set[str] = field(default_factory=set)
+    trace_llm: set[str] = field(default_factory=set)
     unparseable: set[str] = field(default_factory=set)
     unreadable: set[str] = field(default_factory=set)
 
@@ -57,6 +58,7 @@ class _Row:
     category: int
     area: str
     status: str
+    decided: bool = False
 
 
 def _printable(char: str) -> bool:
@@ -99,6 +101,88 @@ def _default_repo_root() -> Path:
     return Path(os.path.abspath(__file__)).parents[2]
 
 
+_PREFIX_READ_SIZE = 128
+_REST_READ_SIZE = 65536
+_ASCII_LINE_BREAK_RE = re.compile(rb"\r\n|[\n\r\x0b\x0c\x1c\x1d\x1e]")
+
+
+def _read_rest(fd: int, head: bytes) -> bytes:
+    """Read the remainder of an open file descriptor and return head + remainder."""
+    chunks = [head] if head else []
+    while True:
+        more = os.read(fd, _REST_READ_SIZE)
+        if not more:
+            if not chunks:
+                return b""
+            return chunks[0] if len(chunks) == 1 else b"".join(chunks)
+        chunks.append(more)
+
+
+def _read_prefix(fd: int) -> tuple[bytes, bool]:
+    """Read up to _PREFIX_READ_SIZE bytes from fd and return (data, reached_eof)."""
+    chunks: list[bytes] = []
+    remaining = _PREFIX_READ_SIZE
+    while remaining > 0:
+        more = os.read(fd, remaining)
+        if not more:
+            data = b"".join(chunks) if len(chunks) > 1 else (chunks[0] if chunks else b"")
+            return data, True
+        chunks.append(more)
+        remaining -= len(more)
+    return (b"".join(chunks) if len(chunks) > 1 else chunks[0]), False
+
+
+def _non_grader_might_have_frontmatter(first_line: bytes) -> bool:
+    """Return True when a non-grader's first line could open frontmatter or is non-ASCII."""
+    return not first_line.isascii() or first_line.strip(b" \t\n\r\x0b\x0c\x1c\x1d\x1e\x1f") == b"---"
+
+
+def _read_candidate(path_str: str, is_grader_md: bool) -> bytes | None:
+    """Read file bytes for _classify, returning None when a non-grader cannot have frontmatter."""
+    fd = os.open(path_str, os.O_RDONLY)
+    try:
+        if is_grader_md:
+            return _read_rest(fd, b"")
+        chunk, eof = _read_prefix(fd)
+        if not chunk:
+            return None
+        match = _ASCII_LINE_BREAK_RE.search(chunk)
+        if match is None and not eof:
+            chunk = _read_rest(fd, chunk)
+            eof = True
+            match = _ASCII_LINE_BREAK_RE.search(chunk)
+        first_line = chunk if match is None else chunk[: match.start()]
+        if not _non_grader_might_have_frontmatter(first_line):
+            return None
+        return chunk if eof else _read_rest(fd, chunk)
+    finally:
+        os.close(fd)
+
+
+def _classify_impl(path_str: str, path_obj: Path | None, rel: str) -> tuple[str, bool]:
+    """Return (kind, is_trace) for the file at path_str with repo-relative path rel."""
+    is_grader_md = rel.endswith(".md") and "graders" in rel.split("/")[2:-1]
+    raw = _read_candidate(path_str, is_grader_md)
+    if raw is None:
+        return "other", False
+    try:
+        text = raw.decode("utf-8")
+        metadata, _body = _split_frontmatter(text, path_obj or Path(path_str))
+    except (ValueError, RecursionError):
+        # CaseLoadError and UnicodeDecodeError are both ValueError subclasses.
+        metadata = {}
+    kind = metadata.get("type")
+    if isinstance(kind, str) and kind in _GRADER_VALIDATORS:
+        if kind == "llm":
+            focus = metadata.get("focus")
+            is_trace = isinstance(focus, str) and _strip_comment(focus).strip() == "trace"
+            return "llm", is_trace
+        return "other", False
+    if is_grader_md:
+        return "unparseable", False
+    return "other", False
+
+
 def _classify(path: Path, rel: str) -> str:
     """Return "llm", "unparseable" or "other" for the file at path with repo-relative path rel.
 
@@ -107,120 +191,132 @@ def _classify(path: Path, rel: str) -> str:
     the runner does not support its type. An invalid UTF-8 byte anywhere counts, as the runner reads
     strict UTF-8. Raises OSError when the file is unreadable.
     """
+    return _classify_impl(os.fspath(path), path, rel)[0]
+
+
+def _entry_is_dir(entry: os.DirEntry[str]) -> bool:
+    """Return True when a directory entry is (or links to) a directory."""
     try:
-        text = path.read_bytes().decode("utf-8")
-        metadata, _body = _split_frontmatter(text, path)
-    except (ValueError, RecursionError):
-        # CaseLoadError and UnicodeDecodeError are both ValueError subclasses.
-        metadata = {}
-    kind = metadata.get("type")
-    if isinstance(kind, str) and kind in _GRADER_VALIDATORS:
-        return "llm" if kind == "llm" else "other"
-    if rel.endswith(".md") and "graders" in rel.split("/")[2:-1]:
-        return "unparseable"
-    return "other"
+        return entry.is_dir()
+    except OSError:
+        return False
 
 
-def _logical(repo_root: Path, path: str | Path) -> str:
-    """Return the repo-relative path of path as written; symbolic links are not resolved."""
-    return os.path.relpath(str(path), repo_root).replace(os.sep, "/")
+def _entry_is_file(entry: os.DirEntry[str]) -> bool:
+    """Return True when a directory entry is (or links to) a regular file."""
+    try:
+        return entry.is_file()
+    except OSError:
+        return False
 
 
-def _on_error(repo_root: Path, corpus: _Corpus) -> Callable[[OSError], None]:
-    """Return an os.walk error handler that records the folder that cannot be listed."""
-
-    def record(error: OSError) -> None:
-        """Record a folder that cannot be listed."""
-        corpus.unreadable.add(_logical(repo_root, error.filename))
-
-    return record
-
-
-def _classify_into(path: Path, rel: str, corpus: _Corpus) -> None:
+def _classify_into(path_str: str, rel: str, corpus: _Corpus) -> None:
     """Sort one regular file into the corpus, or record it as unreadable."""
     try:
-        kind = _classify(path, rel)
+        kind, is_trace = _classify_impl(path_str, None, rel)
     except OSError:
         corpus.unreadable.add(rel)
         return
     if kind == "llm":
         corpus.llm.add(rel)
+        if is_trace:
+            corpus.trace_llm.add(rel)
     elif kind == "unparseable":
         corpus.unparseable.add(rel)
 
 
-def _scan_graders(repo_root: Path, rel: str, corpus: _Corpus) -> None:
+def _scan_graders(folder_str: str, rel: str, corpus: _Corpus) -> None:
     """Scan the *.md entries directly inside one <case>/graders folder, as the runner's loader does."""
-    folder = repo_root / rel
     try:
-        names = os.listdir(folder)
+        with os.scandir(folder_str) as it:
+            for entry in it:
+                name = entry.name
+                if not name.endswith(".md"):
+                    continue
+                entry_rel = f"{rel}/{name}"
+                # Anything that is not a regular file is never opened: a folder, a dangling link, a named pipe
+                # (FIFO), or an entry the folder does not let us stat.
+                if _entry_is_file(entry):
+                    _classify_into(entry.path, entry_rel, corpus)
+                else:
+                    corpus.unreadable.add(entry_rel)
     except OSError:
         corpus.unreadable.add(rel)
+
+
+def _walk_case_dir(dir_str: str, dir_rel: str, corpus: _Corpus, is_case_root: bool) -> None:
+    """Walk one non-symlinked case directory tree, dispatching its root graders folder to _scan_graders."""
+    try:
+        with os.scandir(dir_str) as it:
+            entries = list(it)
+    except OSError:
+        corpus.unreadable.add(dir_rel)
         return
-    for name in names:
-        if not name.endswith(".md"):
+    for entry in entries:
+        name = entry.name
+        entry_rel = f"{dir_rel}/{name}"
+        if is_case_root and name == "graders":
+            if _entry_is_dir(entry):
+                _scan_graders(entry.path, entry_rel, corpus)
+            else:
+                corpus.unreadable.add(entry_rel)
             continue
-        entry = f"{rel}/{name}"
-        # Anything that is not a regular file is never opened: a folder, a dangling link, a named pipe (FIFO),
-        # or an entry the folder does not let us stat.
-        if _is_file(folder / name):
-            _classify_into(folder / name, entry, corpus)
-        else:
-            corpus.unreadable.add(entry)
+        if _entry_is_dir(entry):
+            if not entry.is_symlink():
+                _walk_case_dir(entry.path, entry_rel, corpus, False)
+        elif _entry_is_file(entry):
+            _classify_into(entry.path, entry_rel, corpus)
 
 
-def _take_graders(repo_root: Path, rel: str, dirs: list[str], names: list[str], corpus: _Corpus) -> None:
-    """Scan the graders entry of one case folder under the graders rules and remove it from the walk."""
-    if "graders" in dirs:
-        dirs.remove("graders")
-        _scan_graders(repo_root, f"{rel}/graders", corpus)
-    if "graders" in names:
-        names.remove("graders")
-        corpus.unreadable.add(f"{rel}/graders")
-
-
-def _scan_case(repo_root: Path, rel: str, corpus: _Corpus) -> None:
+def _scan_case(case_str: str, rel: str, corpus: _Corpus) -> None:
     """Scan one case folder with its graders folder under the graders rules.
 
     A case folder that is a link is scanned through its graders entry only, as the runner loads it;
     the rest of the linked folder is not searched.
     """
-    case_path = repo_root / rel
-    linked = os.path.islink(case_path)
-    for dirpath, dirs, names in os.walk(case_path, onerror=_on_error(repo_root, corpus)):
-        here = Path(dirpath)
-        if here == case_path:
-            _take_graders(repo_root, rel, dirs, names, corpus)
-            if linked:
-                dirs.clear()
-                names.clear()
-        for name in names:
-            if _is_file(here / name):
-                _classify_into(here / name, _logical(repo_root, here / name), corpus)
-
-
-def _scan_eval_dir(repo_root: Path, eval_dir: str, corpus: _Corpus) -> None:
-    """Scan the top-level files of one eval directory, and each case folder through _scan_case."""
-    top = repo_root / eval_dir
-    if not _is_dir(top):
+    if os.path.islink(case_str):
+        try:
+            with os.scandir(case_str) as it:
+                for entry in it:
+                    if entry.name == "graders":
+                        entry_rel = f"{rel}/graders"
+                        if _entry_is_dir(entry):
+                            _scan_graders(entry.path, entry_rel, corpus)
+                        else:
+                            corpus.unreadable.add(entry_rel)
+                        break
+        except OSError:
+            corpus.unreadable.add(rel)
         return
-    for _dirpath, dirs, names in os.walk(top, onerror=_on_error(repo_root, corpus)):
-        # Only the top folder is walked here: each case folder is scanned by _scan_case, so the
-        # walk never follows a link to a case folder.
-        cases = sorted(dirs)
-        dirs.clear()
-        for name in names:
-            if _is_file(top / name):
-                _classify_into(top / name, f"{eval_dir}/{name}", corpus)
-        for case in cases:
-            _scan_case(repo_root, f"{eval_dir}/{case}", corpus)
+    _walk_case_dir(case_str, rel, corpus, True)
+
+
+def _scan_eval_dir(repo_root_str: str, eval_dir: str, corpus: _Corpus) -> None:
+    """Scan the top-level files of one eval directory, and each case folder through _scan_case."""
+    top = os.path.join(repo_root_str, eval_dir)
+    if not _is_dir(Path(top)):
+        return
+    cases: list[tuple[str, str]] = []
+    try:
+        with os.scandir(top) as it:
+            for entry in it:
+                if _entry_is_dir(entry):
+                    cases.append((entry.name, entry.path))
+                elif _entry_is_file(entry):
+                    _classify_into(entry.path, f"{eval_dir}/{entry.name}", corpus)
+    except OSError:
+        corpus.unreadable.add(eval_dir)
+        return
+    for name, case_path in sorted(cases):
+        _scan_case(case_path, f"{eval_dir}/{name}", corpus)
 
 
 def _scan_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> _Corpus:
     """Return what the scan found under every eval directory."""
     corpus = _Corpus()
+    repo_root_str = os.fspath(repo_root)
     for eval_dir in eval_dirs:
-        _scan_eval_dir(repo_root, eval_dir, corpus)
+        _scan_eval_dir(repo_root_str, eval_dir, corpus)
     return corpus
 
 
@@ -273,10 +369,11 @@ def _parse_line(raw: bytes, eval_dirs: tuple[str, ...]) -> _Row | str:
         return "leading BOM"
     if not raw:
         return "blank line"
-    if any(byte >= 0x80 for byte in raw):
+    if not raw.isascii():
         return "non-ASCII byte"
-    fields = raw.decode("ascii").split("\t")
-    fields = fields[:6] if len(fields) == 10 else fields
+    all_fields = raw.decode("ascii").split("\t")
+    decided = len(all_fields) == 10 and _decision_ok(all_fields[6], all_fields[7], all_fields[8])
+    fields = all_fields[:6] if len(all_fields) == 10 else all_fields
     if len(fields) != 6:
         return "wrong column count"
     path, category_text, area, replacement, reason, status = fields
@@ -303,7 +400,7 @@ def _parse_line(raw: bytes, eval_dirs: tuple[str, ...]) -> _Row | str:
         return "replacement required"
     if category == 3 and reason in PLACEHOLDERS:
         return "reason required"
-    return _Row(path, category, area, status)
+    return _Row(path, category, area, status, decided)
 
 
 def _read_rows(tsv: Path, eval_dirs: tuple[str, ...]) -> list[tuple[int, _Row | str]]:
@@ -325,10 +422,23 @@ def _empty_counts() -> dict[int, int]:
     return {category: 0 for category in CATEGORIES}
 
 
-def _crosses_symlink(repo_root: Path, path: str) -> bool:
+def _crosses_symlink(repo_root: Path, path: str, cache: dict[str, bool] | None = None) -> bool:
     """Return True when the row path or any folder above it below the repo root is a symbolic link."""
+    repo_root_str = os.fspath(repo_root)
     parts = path.split("/")
-    return any(os.path.islink(repo_root.joinpath(*parts[:depth])) for depth in range(1, len(parts) + 1))
+    prefix = ""
+    for part in parts:
+        prefix = part if not prefix else f"{prefix}/{part}"
+        if cache is not None and prefix in cache:
+            if cache[prefix]:
+                return True
+            continue
+        linked = os.path.islink(os.path.join(repo_root_str, prefix))
+        if cache is not None:
+            cache[prefix] = linked
+        if linked:
+            return True
+    return False
 
 
 def _collect_rows(
@@ -339,12 +449,13 @@ def _collect_rows(
     seen: dict[str, str] = {}
     rows: list[_Row] = []
     linked: set[str] = set()
+    link_cache: dict[str, bool] = {}
     for tsv in _tsv_files(audit_dir):
         for number, parsed in _read_rows(tsv, eval_dirs):
             where = f"{tsv.name}:{number}"
             if isinstance(parsed, str):
                 findings.append(_finding("bad-row", f"{where}: {parsed}"))
-            elif _crosses_symlink(repo_root, parsed.path):
+            elif _crosses_symlink(repo_root, parsed.path, link_cache):
                 linked.add(parsed.path)
                 findings.append(_finding("bad-row", f"{where}: path crosses a symlink"))
             elif _below_graders(parsed.path, eval_dirs):
@@ -369,6 +480,13 @@ def _check_rows(repo_root: Path, rows: list[_Row], corpus: _Corpus) -> tuple[lis
     for row in rows:
         if _under(row.path, corpus.unreadable):
             continue
+        if row.path in corpus.unparseable:
+            continue
+        if row.path in corpus.llm:
+            if row.status == "converted":
+                findings.append(_finding("still-llm", row.path))
+            classified.append(row)
+            continue
         target = repo_root / row.path
         if not _is_file(target):
             findings.append(_finding("missing-file", row.path))
@@ -385,7 +503,7 @@ def _check_rows(repo_root: Path, rows: list[_Row], corpus: _Corpus) -> tuple[lis
             continue
         if row.status == "converted" and is_llm:
             findings.append(_finding("still-llm", row.path))
-        if row.path in corpus.llm or (row.status == "converted" and not is_llm):
+        if row.status == "converted" and not is_llm:
             classified.append(row)
     return findings, classified
 
@@ -443,41 +561,10 @@ def _strip_comment(text: str) -> str:
     return text
 
 
-def _is_trace_grader(path: Path) -> bool:
-    """Return True when the llm grader at path has a string focus of trace, ignoring a trailing comment."""
-    metadata, _body = _split_frontmatter(path.read_bytes().decode("utf-8"), path)
-    focus = metadata.get("focus")
-    return isinstance(focus, str) and _strip_comment(focus).strip() == "trace"
-
-
-def _no_decision_findings(
-    repo_root: Path, audit_dir: Path, rows: list[_Row], eval_dirs: tuple[str, ...], llm: set[str]
-) -> list[str]:
+def _no_decision_findings(rows: list[_Row], trace_llm: set[str]) -> list[str]:
     """Return a no-decision finding for each llm trace grader that no accepted 10-field row decides."""
-    accepted = {row.path for row in rows}
-    decided: set[str] = set()
-    seen: set[str] = set()
-    for tsv in _tsv_files(audit_dir):
-        try:
-            lines = tsv.read_bytes().split(b"\n")[1:]
-        except OSError as exc:
-            raise AuditInputError(f"cannot read {tsv.name}: {exc}") from exc
-        for raw in lines:
-            parsed = _parse_line(raw, eval_dirs)
-            # Only the accepted (first valid) line of a path can decide it; a later duplicate cannot.
-            if not isinstance(parsed, _Row) or parsed.path not in accepted or parsed.path in seen:
-                continue
-            seen.add(parsed.path)
-            fields = raw.split(b"\t")
-            if len(fields) == 10:
-                step, decision, detail = (field.decode("ascii") for field in fields[6:9])
-                if _decision_ok(step, decision, detail):
-                    decided.add(parsed.path)
-    return [
-        _finding("no-decision", rel)
-        for rel in sorted(llm)
-        if rel not in decided and _is_trace_grader(repo_root / rel)
-    ]
+    decided = {row.path for row in rows if row.decided}
+    return [_finding("no-decision", rel) for rel in sorted(trace_llm - decided)]
 
 
 def verify_audit(
@@ -503,7 +590,7 @@ def verify_audit(
 
     by_category, by_area = _tally(classified)
     return AuditReport(
-        findings=tuple(findings + _no_decision_findings(repo_root, audit_dir, rows, eval_dirs, llm)),
+        findings=tuple(findings + _no_decision_findings(rows, corpus.trace_llm - linked)),
         graders=graders,
         classified=len(classified),
         unclassified=graders - len(classified),

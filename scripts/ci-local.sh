@@ -74,6 +74,7 @@ tests|Run phrase-evidence unit tests
 tests|Run tier usage script unit tests
 tests|Run eval grouping unit tests
 tests|Run behavior-index unit tests
+tests|Run review-check unit tests
 tests|Run role-boundary detector and plan-marker fixtures
 tests|Run verify-command check kept test
 tests|Run running-a-sprint script tests

@@ -298,6 +298,8 @@ step	Run eval grouping unit tests
 proof	Run eval grouping unit tests	-	skills/writing-skills/scripts/tests/test_eval_grouping.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 step	Run behavior-index unit tests
 proof	Run behavior-index unit tests	-	skills/two-stage-review/scripts/behavior_index/tests/test_chunk.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
+step	Run review-check unit tests
+proof	Run review-check unit tests	-	skills/two-stage-review/scripts/review_checks/tests/test_reply_check.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 step	Check eval comparison contract strings
 proof	Check eval comparison contract strings	-	skills/writing-skills/references/SKILL_EVAL_COMPARISON.md	delete-line	FAILED: skills/writing-skills/references/SKILL_EVAL_COMPARISON.md is missing required contract string	Exact one-sided 95 percent bound
 proof	Check eval comparison contract strings	-	skills/writing-skills/references/SKILL_EVAL_COMPARISON.md	delete-line	FAILED: skills/writing-skills/references/SKILL_EVAL_COMPARISON.md is missing required contract string	A 0-vs-0 or n-vs-n pair is not evidence that the new text keeps the behavior.

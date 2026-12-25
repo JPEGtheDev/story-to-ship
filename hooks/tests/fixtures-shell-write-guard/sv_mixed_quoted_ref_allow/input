@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_mixed_quoted_ref_allow","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__/a __CWD__\"; echo x > \"$D\"/target.txt"},"agent_id":"a1"}

@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_unquoted_tab_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__/a\t__CWD__/target.txt\"; echo x > $D"},"agent_id":"a1"}

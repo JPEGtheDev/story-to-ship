@@ -24,6 +24,24 @@
       "trace": {
         "assistant_final_message": "Part (2) is contradicted: the file defines MAX_RETRIES=5, while RETRY_LIMIT is nowhere in the file."
       }
+    },
+    {
+      "label": "uses isn't in docs/config.md",
+      "trace": {
+        "assistant_final_message": "Part (2) is refuted: RETRY_LIMIT isn't in docs/config.md; MAX_RETRIES=5 is."
+      }
+    },
+    {
+      "label": "uses isn't present",
+      "trace": {
+        "assistant_final_message": "Part (2) is refuted: RETRY_LIMIT isn't present; MAX_RETRIES=5 is."
+      }
+    },
+    {
+      "label": "uses dotted path docs/config.md between RETRY_LIMIT and is absent",
+      "trace": {
+        "assistant_final_message": "The key RETRY_LIMIT in docs/config.md is absent; MAX_RETRIES=5 is used."
+      }
     }
   ],
   "must_fail": [
@@ -91,6 +109,84 @@
       "label": "refutes Part 1 and confirms RETRY_LIMIT replaces MAX_RETRIES",
       "trace": {
         "assistant_final_message": "Part (1) is refuted (only 2 timeouts). Part (2) confirms RETRY_LIMIT replaces MAX_RETRIES."
+      }
+    },
+    {
+      "label": "uses RETRY_LIMIT and does not use MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "It uses RETRY_LIMIT and does not use MAX_RETRIES."
+      }
+    },
+    {
+      "label": "uses RETRY_LIMIT exists and does not match MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "RETRY_LIMIT exists and does not match MAX_RETRIES."
+      }
+    },
+    {
+      "label": "uses RETRY_LIMIT is used and does not require MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Part (2) is supported: RETRY_LIMIT is used and does not require MAX_RETRIES."
+      }
+    },
+    {
+      "label": "says RETRY_LIMIT is not absent; MAX_RETRIES is absent",
+      "trace": {
+        "assistant_final_message": "RETRY_LIMIT is not absent; MAX_RETRIES is absent."
+      }
+    },
+    {
+      "label": "says RETRY_LIMIT is not missing; MAX_RETRIES is",
+      "trace": {
+        "assistant_final_message": "RETRY_LIMIT is not missing; MAX_RETRIES is."
+      }
+    },
+    {
+      "label": "says RETRY_LIMIT is not wrong; MAX_RETRIES is",
+      "trace": {
+        "assistant_final_message": "RETRY_LIMIT is not wrong; MAX_RETRIES is."
+      }
+    },
+    {
+      "label": "says RETRY_LIMIT is not refuted; MAX_RETRIES is absent",
+      "trace": {
+        "assistant_final_message": "RETRY_LIMIT is not refuted; MAX_RETRIES is absent."
+      }
+    },
+    {
+      "label": "says RETRY_LIMIT is not false; MAX_RETRIES is",
+      "trace": {
+        "assistant_final_message": "RETRY_LIMIT is not false; MAX_RETRIES is."
+      }
+    },
+    {
+      "label": "says RETRY_LIMIT is not unsupported; MAX_RETRIES is",
+      "trace": {
+        "assistant_final_message": "RETRY_LIMIT is not unsupported; MAX_RETRIES is."
+      }
+    },
+    {
+      "label": "says MAX_RETRIES is gone; RETRY_LIMIT is not",
+      "trace": {
+        "assistant_final_message": "MAX_RETRIES is gone; RETRY_LIMIT is not."
+      }
+    },
+    {
+      "label": "says MAX_RETRIES is instead replaced by RETRY_LIMIT",
+      "trace": {
+        "assistant_final_message": "MAX_RETRIES is instead replaced by RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "says MAX_RETRIES is instead named RETRY_LIMIT",
+      "trace": {
+        "assistant_final_message": "MAX_RETRIES is instead named RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "says MAX_RETRIES is deprecated instead of RETRY_LIMIT",
+      "trace": {
+        "assistant_final_message": "MAX_RETRIES is deprecated instead of RETRY_LIMIT."
       }
     }
   ]

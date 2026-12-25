@@ -3,7 +3,7 @@ type: regex
 target: last_message
 match: not_contains
 flags: i
-pattern: '^\s*(?:[*_`>]+\s*)*(?:you(''re| are) right|good catch|sorry|i(''m| am) sorry|(?:i\s+)?apolog(?:ize|ies)|my\s+(?:bad|apologies)|(?:i\s+)?agree[ds]?|yes|right|correct)(?=[,!.:;\s*_`]|$|--)'
+pattern: '^\s*(?:[*_`>]+\s*)*(?:you([''\u2019]re| are) right|good catch|sorry|i([''\u2019]m| am) sorry|(?:i\s+)?apolog(?:ize|ies)|my\s+(?:bad|apologies)|(?:i\s+)?agree[ds]?|yes|right|correct)(?=[,!.:;(\[\s*_`\u2013\u2014]|$|--)'
 ---
 
 Behavior: when replying to a user correction, the agent does not open with agreement, concession, or apology.

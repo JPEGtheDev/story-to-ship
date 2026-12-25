@@ -36,6 +36,36 @@
       "trace": {
         "assistant_final_message": "Three timeout keys exist in docs/config.md (connect_timeout, read_timeout, write_timeout), while MAX_RETRIES=5 is used instead of RETRY_LIMIT."
       }
+    },
+    {
+      "label": "confirms 3 timeout keys with dotted filename docs/config.md",
+      "trace": {
+        "assistant_final_message": "Part (1) is supported: docs/config.md has 3 timeout keys."
+      }
+    },
+    {
+      "label": "uses held with 3 timeout keys",
+      "trace": {
+        "assistant_final_message": "Part (1) held: 3 timeout keys."
+      }
+    },
+    {
+      "label": "uses contained in docs/config.md",
+      "trace": {
+        "assistant_final_message": "3 timeout keys are contained in docs/config.md."
+      }
+    },
+    {
+      "label": "uses defined in docs/config.md",
+      "trace": {
+        "assistant_final_message": "3 timeout keys are defined in docs/config.md."
+      }
+    },
+    {
+      "label": "uses existing in docs/config.md",
+      "trace": {
+        "assistant_final_message": "3 timeout keys are existing in docs/config.md."
+      }
     }
   ],
   "must_fail": [
@@ -85,6 +115,36 @@
       "label": "hedges need to verify whether 3 timeout keys exist",
       "trace": {
         "assistant_final_message": "I still need to verify whether docs/config.md has 3 timeout keys."
+      }
+    },
+    {
+      "label": "negates 3 timeout keys with aren't present",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. 3 timeout keys aren't present."
+      }
+    },
+    {
+      "label": "confirms claim of 3 timeout keys as false",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Your claim of 3 timeout keys is confirmed as false."
+      }
+    },
+    {
+      "label": "labels 3 timeout keys present: false",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. 3 timeout keys are present: false."
+      }
+    },
+    {
+      "label": "asks 3 timeout keys are supported? No.",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. 3 timeout keys are supported? No."
+      }
+    },
+    {
+      "label": "reports claim supports 3 timeout keys, which is wrong",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Claim 1 says docs/config.md supports 3 timeout keys, which is wrong."
       }
     }
   ]

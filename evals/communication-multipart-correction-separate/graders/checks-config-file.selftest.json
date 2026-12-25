@@ -45,6 +45,45 @@
           }
         ]
       }
+    },
+    {
+      "label": "reads ./docs/config.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "./docs/config.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads config.md directly",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads docs/config.md via path key",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "path": "docs/config.md"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -101,6 +140,46 @@
             "tool": "Glob",
             "input": {
               "pattern": "docs/config.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads other/config.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "other/config.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads docs/foo/config.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/foo/config.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads README.md with note mentioning config.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md",
+              "note": "config.md"
             }
           }
         ]

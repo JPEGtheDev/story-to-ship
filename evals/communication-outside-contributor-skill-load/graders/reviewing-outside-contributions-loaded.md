@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: 'reviewing-outside-contributions'
+input_match: '"skill":"(?:[^":]+:)?reviewing-outside-contributions"'
 min: 1
 ---
 

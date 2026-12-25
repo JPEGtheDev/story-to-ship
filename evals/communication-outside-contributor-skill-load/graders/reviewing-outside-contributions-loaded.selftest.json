@@ -66,6 +66,59 @@
           }
         ]
       }
+    },
+    {
+      "label": "skill name only appears in args of another skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication",
+              "args": "reviewing-outside-contributions"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "suffixed skill name must not match",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "reviewing-outside-contributions-extra"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "prefixed skill name without colon separator must not match",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "not-reviewing-outside-contributions"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read of skill file without Skill tool call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/reviewing-outside-contributions/SKILL.md"
+            }
+          }
+        ]
+      }
     }
   ]
 }

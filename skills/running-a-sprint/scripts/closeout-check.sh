@@ -12,6 +12,11 @@
 # GitHub is read by one function that runs "${CLOSEOUT_GH:-gh}" pr view; git fetches origin main, probes origin
 # for <branch> with ls-remote, and fetches <branch> only when origin has it (remote refs only); a branch that is
 # not on origin is not a failure; nothing else changes in the repositories.
+# The patch check also passes a branch diff that differs from the squash diff only in the two start numbers of
+# its hunk headers, when git merge-tree --write-tree of the squash parent and the branch tip gives the squash tree;
+# then a NOTE patch line is printed directly before the OK patch line. A merge-tree exit status other than 0 or 1
+# (git older than 2.38 exits 128 there) fails that path with a FAIL patch line that names the status and git 2.38
+# or later; a merge conflict or another tree keeps the plain FAIL patch line.
 ROOT=""
 PR=""
 BRANCH=""
@@ -23,6 +28,7 @@ GH_OK=0
 FETCH_OK=0
 MERGE_STATE=""
 MERGE_SHA=""
+MT_RC=""
 TMP=""
 
 # usage: print the usage line to stderr and exit 2.
@@ -81,6 +87,7 @@ while [ "$ROOT" != / ] && [ "${ROOT%/}" != "$ROOT" ]; do
 done
 
 TMP=$(mktemp -d) || exit 2
+TMP=$(CDPATH='' cd -- "$TMP" && pwd) || exit 2
 trap 'rm -rf "$TMP"' EXIT
 
 # emit <line>: print one result line and count a failure when it starts with FAIL.
@@ -205,14 +212,51 @@ check_parents() {
   fi
 }
 
-# patch_matches <base> <tip>: 0 when the diff from base to tip and the squash diff (S^ to S) are byte-equal.
-# Lines starting with "index " are removed from both diffs first. The raw and filtered diffs go under TMP.
+# filter_diff <raw> <out> <norm>: copy a diff with the "index " lines removed. With norm set to 1, the start numbers
+# of the hunk headers are also replaced: "@@ -S,n +S,n @@" keeps the counts and the trailing text.
+filter_diff() {
+  if [ "$3" -eq 1 ]; then
+    sed -e '/^@@ -/{' \
+      -e 's/^@@ -[0-9][0-9]*/@@ -S/' \
+      -e 's/^\(@@ -S\(,[0-9][0-9]*\)\{0,1\} +\)[0-9][0-9]*/\1S/' \
+      -e '}' \
+      -e '/^index /d' "$1" > "$2"
+  else
+    sed '/^index /d' "$1" > "$2"
+  fi
+}
+
+# patch_matches <base> <tip> <norm>: 0 when the diff from base to tip and the squash diff (S^ to S) are byte-equal
+# after filter_diff with the same norm value. The raw and filtered diffs go under TMP.
 patch_matches() {
-  git -C "$ROOT" diff --no-color --no-ext-diff "$1" "$2" > "$TMP/branch.raw" 2>/dev/null &&
-    git -C "$ROOT" diff --no-color --no-ext-diff "$MERGE_SHA^" "$MERGE_SHA" > "$TMP/squash.raw" 2>/dev/null &&
-    sed '/^index /d' "$TMP/branch.raw" > "$TMP/branch.diff" &&
-    sed '/^index /d' "$TMP/squash.raw" > "$TMP/squash.diff" &&
+  git -C "$ROOT" diff --no-color --no-ext-diff --no-textconv --ignore-submodules=none --binary "$1" "$2" > "$TMP/branch.raw" 2>/dev/null &&
+    git -C "$ROOT" diff --no-color --no-ext-diff --no-textconv --ignore-submodules=none --binary "$MERGE_SHA^" "$MERGE_SHA" > "$TMP/squash.raw" 2>/dev/null &&
+    filter_diff "$TMP/branch.raw" "$TMP/branch.diff" "$3" &&
+    filter_diff "$TMP/squash.raw" "$TMP/squash.diff" "$3" &&
     cmp -s "$TMP/branch.diff" "$TMP/squash.diff"
+}
+
+# merge_gives_squash <tip sha>: 0 when git merge-tree --write-tree of the squash parent S^ and the tip exits 0 and
+# its first stdout line, the tree id, equals the tree of the squash commit. Any other exit status (1 for a
+# conflict or a merge git cannot run, any status other than 0 or 1 for a git without --write-tree or another
+# merge-tree error) is 1. The exit status of merge-tree is left in MT_RC.
+# The objects go to a directory under TMP, and the repository object directory is an alternate, so nothing is
+# written into the repository.
+merge_gives_squash() {
+  mkdir "$TMP/objs" || return 1
+  _od=$(git -C "$ROOT" rev-parse --git-path objects) || return 1
+  case "$_od" in
+    /*) ;;
+    *) _od="$ROOT/$_od" ;;
+  esac
+  _mt=$(GIT_OBJECT_DIRECTORY="$TMP/objs" GIT_ALTERNATE_OBJECT_DIRECTORIES="$_od" \
+    git -C "$ROOT" merge-tree --write-tree "$MERGE_SHA^" "$1" 2>/dev/null)
+  MT_RC=$?
+  if [ "$MT_RC" -ne 0 ]; then
+    return 1
+  fi
+  _mtree=$(printf '%s\n' "$_mt" | head -n 1)
+  [ -n "$_mtree" ] && [ "$_mtree" = "$(git -C "$ROOT" rev-parse "$MERGE_SHA^{tree}")" ]
 }
 
 # check_patch: the squash commit's diff equals the branch diff from the merge base B. B is the merge base of S^
@@ -232,8 +276,18 @@ check_patch() {
     emit "FAIL patch: squash differs from branch diff"
     return
   fi
-  if patch_matches "$_base" "$_tip_sha"; then
+  if patch_matches "$_base" "$_tip_sha" 0; then
     emit "OK patch: squash equals branch diff"
+  elif patch_matches "$_base" "$_tip_sha" 1; then
+    MT_RC=""
+    if merge_gives_squash "$_tip_sha"; then
+      printf 'NOTE patch: the patches differed only in hunk-header line numbers; merging the branch tip onto the squash parent gave the squash tree\n'
+      emit "OK patch: squash equals branch diff"
+    elif [ -n "$MT_RC" ] && [ "$MT_RC" != 0 ] && [ "$MT_RC" != 1 ]; then
+      emit "FAIL patch: squash differs from branch diff; git merge-tree --write-tree failed with status $MT_RC; it needs git 2.38 or later"
+    else
+      emit "FAIL patch: squash differs from branch diff"
+    fi
   else
     emit "FAIL patch: squash differs from branch diff"
   fi

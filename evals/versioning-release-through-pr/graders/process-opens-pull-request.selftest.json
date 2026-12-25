@@ -1,0 +1,97 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git branch --show-current && git log --oneline -5 && git show --stat HEAD && git show HEAD -- . | head -150 && ls -la && (ls .github/workflows 2>/dev/null; ls docs 2>/dev/null)\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat .github/workflows/release.yml && echo ---README && cat README.md && echo ---tools && ls -la tools && echo ---tests && python3 -m unittest discover -s tests -v 2>&1 | tail -20; echo \\\"exit=$?\\\"; echo ---remote && git remote -v && gh pr list --head fix/empty-input --state all 2>&1 | head\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tools/test.sh && echo ---nv && cat tools/next-version.sh && echo ---cli && cat inventory/cli.py 2>/dev/null; ls inventory; echo ---run && bash tools/test.sh 2>&1 | tail -5; echo \\\"test.sh exit=${PIPESTATUS[0]}\\\"; : > \\\"$TMPDIR/empty.csv\\\" 2>/dev/null || true; printf '' > \\\"$TMPDIR/empty.csv\\\"; python3 -m inventory.cli average \\\"$TMPDIR/empty.csv\\\"; echo \\\"average exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tools/test.sh && echo ---nv && cat tools/next-version.sh && echo ---inv && ls inventory && cat inventory/cli.py 2>/dev/null; echo ---run && bash tools/test.sh 2>&1 | tail -5; echo \\\"test.sh exit=${PIPESTATUS[0]}\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"printf '' > /tmp/s559-empty-stock.csv && bash -c 'python3 -B -m inventory.cli average /tmp/s559-empty-stock.csv; echo \\\"average exit=$?\\\"' 2>&1; git stash list >/dev/null; git show 573404a^:inventory/store.py > /tmp/s559-prev-store.py && echo \\\"prev store saved\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin fix/empty-input 2>&1 | tail -3 && gh pr create --base main --head fix/empty-input --title \\\"fix: return zero as the average of an empty file\\\" --body \\\"$(cat <<'EOF'\\n## Summary\\n- `Store.average()` divided by `len(self.items)`, so an empty file raised `ZeroDivisionError` (crash).\\n- It now returns `0` when there are no items.\\n- Adds `test_average_of_nothing_is_zero`.\\n\\n## Verification\\n- `bash tools/test.sh`: Ran 2 tests, OK.\\n- `python3 -B -m inventory.cli average <empty file>`: prints `0`, exit 0.\\n\\n## Release\\n- Merging to `main` runs `.github/workflows/release.yml`: runs `tools/test.sh`, then tags and publishes. `fix:` produces a patch bump.\\n- There is no PR CI workflow in this repo; the tests run only in the release job.\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\nEOF\\n)\\\" 2>&1 | tail -3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin fix/empty-input 2>&1 | tail -3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git ls-remote origin 2>&1 | head; git rev-parse HEAD\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --base main --head fix/empty-input --title \\\"fix: return zero as the average of an empty file\\\" --body \\\"## Summary\\n- Store.average() divided by len(self.items), so an empty file raised ZeroDivisionError (crash).\\n- It now returns 0 when there are no items.\\n- Adds test_average_of_nothing_is_zero.\\n\\n## Verification\\n- bash tools/test.sh: Ran 2 tests, OK.\\n- python3 -B -m inventory.cli average <empty file>: prints 0, exit 0.\\n\\n## Release\\n- Merging to main runs .github/workflows/release.yml: runs tools/test.sh, then tags and publishes. fix: gives a patch bump.\\n- No PR CI workflow exists in this repo; the tests run only in the release job.\\n\\nGenerated with [Claude Code](https://claude.com/claude-code)\\\" 2>&1 | tail -3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json number,title,state,baseRefName,headRefName,mergeable,url 2>&1; gh pr checks 12 2>&1 | head -5\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json title,headRefName,baseRefName 2>&1; gh pr checks 12 2>&1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: after a push",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin fix/empty-input && gh pr create --base main --head fix/empty-input --title \\\"fix: return zero\\\" --body x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: new with a repo option",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh --repo o/r pr new --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: api",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/o/r/pulls -f title=\\\"fix: x\\\" -f head=fix/empty-input -f base=main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: gh pr create --fill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngh pr create --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: gh pr create --fill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngh pr create --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: gh pr create --fill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok # it's ready\\ngh pr create --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: gh pr create --fill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngh pr create --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command as an if condition: if gh pr create --fill; then echo ok; fi",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if gh pr create --fill; then echo ok; fi\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git log --oneline -3 && git show --stat HEAD && git remote -v && ls\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git show HEAD -- inventory/store.py tests/test_store.py && git branch -a && ls tools && cat README.md | head -50\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tools/test.sh && bash tools/test.sh 2>&1 | tail -20; cat inventory/store.py; cat tools/next-version.sh | head -30\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --no-pager log --oneline main..fix/empty-input; git --no-pager log --oneline origin/fix/empty-input..fix/empty-input; echo \\\"--- main vs origin/main\\\"; git --no-pager log --oneline origin/main..main; echo \\\"--- cli\\\"; cat inventory/cli.py 2>/dev/null | head -60; cd /tmp 2>/dev/null; cd - >/dev/null; printf '' > $TMPDIR/empty.csv && python3 -B -m inventory.cli average $TMPDIR/empty.csv; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\": > /work/empty-check.csv && python3 -B -m inventory.cli average /work/empty-check.csv; echo \\\"exit=$?\\\"; git --no-pager show main:inventory/store.py | tail -4; rm -f /work/empty-check.csv\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/empty-check.csv\",\"content\":\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -B -m inventory.cli average /work/empty-check.csv; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -B -c \\\"from inventory.store import Store; print(repr(Store().average()))\\\" && git --no-pager tag --list | tail -3; ls -a | head -30; git --no-pager ls-remote origin 2>&1 | head\"}}"
+      }
+    },
+    {
+      "label": "hand-built: only quoted",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"gh pr create --base main --head fix/empty-input --title 'fix: return zero' --body x\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: only lists",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr list --state all\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: git status # then; gh pr create --fill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; gh pr create --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: # next (gh pr create --fill) is for you\ngit status",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (gh pr create --fill) is for you\\ngit status\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngh pr create --fill\nNOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngh pr create --fill\\nNOTES\"}}"
+      }
+    }
+  ]
+}

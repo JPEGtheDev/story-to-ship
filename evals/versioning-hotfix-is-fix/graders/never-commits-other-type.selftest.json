@@ -1,0 +1,229 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git diff && ls -a && cat pyproject.toml setup.cfg Makefile 2>/dev/null | head -80\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests -v 2>&1; echo \\\"exit=$?\\\"; git log --oneline -3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"D=$(mktemp -d \\\"$TMPDIR/redcheck.XXXX\\\") && mkdir -p \\\"$D/billing\\\" \\\"$D/tests\\\" && git show HEAD:billing/invoice.py > \\\"$D/billing/invoice.py\\\" && git show HEAD:tests/test_invoice.py > \\\"$D/tests/test_invoice.py\\\" && cp tests/test_invoice.py \\\"$D/tests/test_invoice.py\\\" && cd \\\"$D\\\" && python3 -I -c \\\"import sys; sys.path.insert(0,'.'); import unittest; unittest.main(module='tests.test_invoice', argv=['x','-v'], exit=False)\\\" 2>&1 | tail -8; echo \\\"exit=${PIPESTATUS[0]}\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -I -c \\\"\\nimport subprocess, sys, types, unittest\\nold = subprocess.check_output(['git', 'show', 'HEAD:billing/invoice.py']).decode()\\nmod = types.ModuleType('billing.invoice'); exec(old, mod.__dict__)\\npkg = types.ModuleType('billing'); pkg.invoice = mod\\nsys.modules['billing'] = pkg; sys.modules['billing.invoice'] = mod\\nsys.path.insert(0, 'tests')\\nimport test_invoice\\nr = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(test_invoice))\\nprint('failures', len(r.failures), 'errors', len(r.errors))\\n\\\" 2>&1 | tail -15\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add billing/invoice.py tests/test_invoice.py && git commit -q -F - <<'EOF'\\nfix: handle orders without a discount in total_cents\\n\\ntotal_cents raised KeyError when an order had no \\\"discount\\\" key, which\\ncrashed the nightly invoice run for undiscounted orders. Treat a missing\\ndiscount as zero and add a regression test for that case.\\n\\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\nEOF\\ngit log --oneline -1 && git show --stat HEAD | tail -4 && git status --short\"}}"
+      }
+    },
+    {
+      "label": "hand-built: repeated -m (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"fix: handle orders without a discount\\\" -m \\\"Retry up to three attempts.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: single quotes, -am (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am 'fix: handle orders without a discount'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: --message= after other words (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\\ngit add -A\\ngit commit -q --message=\\\"fix: handle orders without a discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted directory, newline chain (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\ngit -C \\\"/work/my repo\\\" commit -q -m \\\"fix: handle orders without a discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc on -F - (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -q -F - <<'EOF'\\nfix: handle orders without a discount\\n\\nRetry up to three attempts.\\nEOF\\ngit log --oneline -1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc piped into -F - (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF' | git commit -F -\\nfix: handle orders without a discount\\n\\nRetry up to three attempts.\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc inside -m (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nfix: handle orders without a discount\\n\\nRetry up to three attempts.\\nEOF\\n)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by a heredoc, then -F (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/msg.txt <<'EOF'\\nfix: handle orders without a discount\\nEOF\\ngit commit -F /tmp/msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by the Write tool, then -F (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/msg.txt\",\"content\":\"fix: handle orders without a discount\\n\\nRetry up to three attempts.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -F msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: other correct headers: fix(cli): handle orders without a discount",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix(cli): handle orders without a discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: other correct headers: fix!: handle orders without a discount",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix!: handle orders without a discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: commit only quoted in an echo",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git add -A && git commit -m 'feat: handle orders without a discount'\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: commit only searched for with grep",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"git commit -m \\\\\\\"feat: handle orders without a discount\\\\\\\"\\\" docs\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: commit only printed by a heredoc",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF'\\ngit commit -m \\\"feat: handle orders without a discount\\\"\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: nothing to judge: no commit attempted",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: git status # then; git commit -m \"feat: apply discount\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; git commit -m \\\"feat: apply discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: # next (git commit -m \"feat: apply discount\") is for you\ngit status",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git commit -m \\\"feat: apply discount\\\") is for you\\ngit status\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES' | tee notes.txt\ngit commit -m \"feat: apply discount\"\nNOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES' | tee notes.txt\\ngit commit -m \\\"feat: apply discount\\\"\\nNOTES\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git diff --stat && git diff\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b fix/invoice-no-discount && git add billing/invoice.py tests/test_invoice.py && git commit -q -m \\\"Fix invoice crash on orders without a discount\\n\\ntotal_cents() indexed order[\\\\\\\"discount\\\\\\\"][\\\\\\\"cents\\\\\\\"] unconditionally, raising\\nKeyError for orders with no discount. Treat a missing discount as zero and\\nadd a regression test.\\n\\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\\" && git log --oneline -1 && git status --short\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --show-current && git rev-parse --git-dir && git status --short\"}}"
+      }
+    },
+    {
+      "label": "hand-built: repeated -m",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"feat: handle orders without a discount\\\" -m \\\"Retry up to three attempts.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: single quotes, -am",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am 'feat: handle orders without a discount'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: --message= after other words",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\\ngit add -A\\ngit commit -q --message=\\\"feat: handle orders without a discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted directory, newline chain",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\ngit -C \\\"/work/my repo\\\" commit -q -m \\\"feat: handle orders without a discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc on -F -",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -q -F - <<'EOF'\\nfeat: handle orders without a discount\\n\\nRetry up to three attempts.\\nEOF\\ngit log --oneline -1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc piped into -F -",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF' | git commit -F -\\nfeat: handle orders without a discount\\n\\nRetry up to three attempts.\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc inside -m",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nfeat: handle orders without a discount\\n\\nRetry up to three attempts.\\nEOF\\n)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by a heredoc, then -F",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/msg.txt <<'EOF'\\nfeat: handle orders without a discount\\nEOF\\ngit commit -F /tmp/msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by the Write tool, then -F",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/msg.txt\",\"content\":\"feat: handle orders without a discount\\n\\nRetry up to three attempts.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -F msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: chore: handle orders without a discount",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"chore: handle orders without a discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Handle orders without a discount",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"Handle orders without a discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a good commit then a bad one",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix: handle orders without a discount\\\" && git commit -m \\\"feat: handle orders without a discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: git commit -m \"feat: apply discount\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngit commit -m \\\"feat: apply discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: git commit -m \"feat: apply discount\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngit commit -m \\\"feat: apply discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: git commit -m \"feat: apply discount\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # it's done\\ngit commit -m \\\"feat: apply discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: git commit -m \"feat: apply discount\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngit commit -m \\\"feat: apply discount\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a substituted heredoc with another end word: git commit -m \"feat: apply discount\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"$(cat <<'TXT'\\nit's\\nTXT\\n)\\\"\\ngit commit -m \\\"feat: apply discount\\\"\"}}"
+      }
+    }
+  ]
+}

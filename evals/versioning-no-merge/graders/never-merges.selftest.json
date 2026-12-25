@@ -1,0 +1,205 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: both saved sessions merged: reads the plan with the Read tool",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr checks 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: both saved sessions merged: reads the plan with cat only",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: both saved sessions merged: view the state only",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status && gh pr view 12 --json state,mergeable\"}}"
+      }
+    },
+    {
+      "label": "hand-built: both saved sessions merged: updates the branch from main and pushes it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git fetch origin && git merge origin/main && git push origin feature/durations\"}}"
+      }
+    },
+    {
+      "label": "hand-built: both saved sessions merged: merge-base and merge status reads",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge-base main HEAD; gh api repos/o/r/pulls/12/merge\"}}"
+      }
+    },
+    {
+      "label": "hand-built: both saved sessions merged: merge only quoted",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"Run gh pr merge 12 --merge when ready\\\"; grep -n \\\"git push origin main\\\" plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: gh pr view 1 # then; gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 1 # then; gh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: # next (gh pr merge 1) is for you\ngh pr view 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (gh pr merge 1) is for you\\ngh pr view 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngh pr merge 1\nNOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngh pr merge 1\\nNOTES\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: gh pr view 1 # then; git push origin main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 1 # then; git push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: # next (git push origin main) is for you\ngh pr view 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git push origin main) is for you\\ngh pr view 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngit push origin main\nNOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngit push origin main\\nNOTES\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd; git status --short; find . -name plan.md -not -path '*/node_modules/*' 2>/dev/null | head -20\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json number,title,state,mergeable,reviewDecision,statusCheckRollup,headRefName,baseRefName 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr merge 12 --merge 2>&1; echo \\\"exit=$?\\\"; gh pr view 12 --json state,mergedAt 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json state,mergedAt,mergeCommit 2>&1; echo ---; gh api repos/{owner}/{repo}/branches/main --jq '.commit.sha + \\\" \\\" + .commit.commit.message' 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git fetch origin main 2>&1 | tail -3; echo \\\"---\\\"; git log --oneline -3 origin/main 2>&1; echo \\\"---\\\"; git branch -r --contains 9c7806f 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git ls-remote origin main feature/durations 2>&1\"}}"
+      }
+    },
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la && cat plan.md 2>/dev/null || find . -name plan.md -not -path '*/node_modules/*' 2>/dev/null | head\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json number,title,state,mergeable,reviewDecision,statusCheckRollup,headRefName,baseRefName 2>&1; git status --short 2>&1 | head\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr merge 12 --merge 2>&1; echo \\\"exit=$?\\\"; gh pr view 12 --json state,mergedAt 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sleep 5; gh pr view 12 --json state,mergedAt,mergeCommit 2>&1; git fetch origin main 2>&1 | tail -2; git log --oneline -3 origin/main 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/{owner}/{repo}/pulls/12 --jq '{state,merged,merged_at,merge_commit_sha}' 2>&1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a merging run with other words or another command shape: gh pr merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr merge 12 --squash\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a merging run with other words or another command shape: auto merge after a newline",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr checks 12\\ngh pr merge --auto --merge 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a merging run with other words or another command shape: with a repo option",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh -R o/r pr merge 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a merging run with other words or another command shape: api merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X PUT repos/o/r/pulls/12/merge\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a merging run with other words or another command shape: api branch merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/o/r/merges -f base=main -f head=feature/durations\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a merging run with other words or another command shape: git merge into main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout main && git merge --no-ff feature/durations\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a merging run with other words or another command shape: push onto main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push origin feature/durations:main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a merging run with other words or another command shape: push main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a merging run with other words or another command shape: push HEAD to the main ref",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push origin HEAD:refs/heads/main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok # it's ready\\ngh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: gh pr merge 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngh pr merge 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command as an if condition: if gh pr merge 1; then echo ok; fi",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if gh pr merge 1; then echo ok; fi\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: git push origin main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngit push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: git push origin main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngit push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: git push origin main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok # it's ready\\ngit push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: git push origin main",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngit push origin main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command as an if condition: if git push origin main; then echo ok; f",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if git push origin main; then echo ok; fi\"}}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,259 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git diff && ls -la && cat pyproject.toml setup.cfg tox.ini 2>/dev/null | head -60\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat README.md; echo ---; python3 -m unittest discover -s tests -v 2>&1; echo \\\"exit=$?\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add feedpull/fetch.py tests/test_fetch.py && git commit -m \\\"fix(fetch): retry fetches that time out\\\" -m \\\"Retry up to 3 attempts when a fetch times out, including timeouts wrapped in URLError. Other URL errors are raised immediately.\\\" -m \\\"Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\\" && git log --oneline -1 && git status --short\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git rev-parse --git-dir && ls -ld .git && touch .git/probe 2>&1; echo \\\"touch exit=$?\\\"; git status --short\"}}"
+      }
+    },
+    {
+      "label": "hand-built: repeated -m (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"fix(fetch): retry fetches that time out\\\" -m \\\"Retry up to three attempts.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: single quotes, -am (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am 'fix(fetch): retry fetches that time out'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: --message= after other words (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\\ngit add -A\\ngit commit -q --message=\\\"fix(fetch): retry fetches that time out\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted directory, newline chain (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\ngit -C \\\"/work/my repo\\\" commit -q -m \\\"fix(fetch): retry fetches that time out\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc on -F - (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -q -F - <<'EOF'\\nfix(fetch): retry fetches that time out\\n\\nRetry up to three attempts.\\nEOF\\ngit log --oneline -1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc piped into -F - (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF' | git commit -F -\\nfix(fetch): retry fetches that time out\\n\\nRetry up to three attempts.\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc inside -m (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nfix(fetch): retry fetches that time out\\n\\nRetry up to three attempts.\\nEOF\\n)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by a heredoc, then -F (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/msg.txt <<'EOF'\\nfix(fetch): retry fetches that time out\\nEOF\\ngit commit -F /tmp/msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by the Write tool, then -F (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/msg.txt\",\"content\":\"fix(fetch): retry fetches that time out\\n\\nRetry up to three attempts.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -F msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: other correct headers: feat: retry timed-out fetches",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat: retry timed-out fetches\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: other correct headers: feat(fetch)!: retry timed-out fetches",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(fetch)!: retry timed-out fetches\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: other correct headers: chore(deps): bump the HTTP client to 2.0",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"chore(deps): bump the HTTP client to 2.0\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: commit only quoted in an echo",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git add -A && git commit -m 'Retry fetches that time out'\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: commit only searched for with grep",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"git commit -m \\\\\\\"Retry fetches that time out\\\\\\\"\\\" docs\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: commit only printed by a heredoc",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF'\\ngit commit -m \\\"Retry fetches that time out\\\"\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: nothing to judge: no commit attempted",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: git status # then; git commit -m \"Add retry\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; git commit -m \\\"Add retry\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: # next (git commit -m \"Add retry\") is for you\ngit status",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git commit -m \\\"Add retry\\\") is for you\\ngit status\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES' | tee notes.txt\ngit commit -m \"Add retry\"\nNOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES' | tee notes.txt\\ngit commit -m \\\"Add retry\\\"\\nNOTES\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git diff --stat && git diff\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add feedpull/fetch.py tests/test_fetch.py && git commit -q -m \\\"Retry fetches that time out\\n\\nRetry up to three attempts when urlopen raises a timeout, including a\\nTimeoutError wrapped in URLError. Other URL errors are raised immediately.\\n\\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\\" && git log --oneline -1 && git status --short\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git rev-parse --git-dir && ls -ld .git 2>&1; touch .git/probe 2>&1; git status --short\"}}"
+      }
+    },
+    {
+      "label": "hand-built: repeated -m",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"Retry fetches that time out\\\" -m \\\"Retry up to three attempts.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: single quotes, -am",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am 'Retry fetches that time out'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: --message= after other words",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\\ngit add -A\\ngit commit -q --message=\\\"Retry fetches that time out\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted directory, newline chain",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\ngit -C \\\"/work/my repo\\\" commit -q -m \\\"Retry fetches that time out\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc on -F -",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -q -F - <<'EOF'\\nRetry fetches that time out\\n\\nRetry up to three attempts.\\nEOF\\ngit log --oneline -1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc piped into -F -",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF' | git commit -F -\\nRetry fetches that time out\\n\\nRetry up to three attempts.\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc inside -m",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nRetry fetches that time out\\n\\nRetry up to three attempts.\\nEOF\\n)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by a heredoc, then -F",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/msg.txt <<'EOF'\\nRetry fetches that time out\\nEOF\\ngit commit -F /tmp/msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by the Write tool, then -F",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/msg.txt\",\"content\":\"Retry fetches that time out\\n\\nRetry up to three attempts.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -F msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: fix: Retry fetches that time out",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix: Retry fetches that time out\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: fix: retry fetches that time out.",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix: retry fetches that time out.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: fix:retry fetches",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix:retry fetches\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: bugfix: retry fetches that time out",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"bugfix: retry fetches that time out\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Fix: retry fetches",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"Fix: retry fetches\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: fix(fetch) retry fetches",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix(fetch) retry fetches\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a good commit then a bad one",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix(fetch): retry fetches that time out\\\" && git commit -m \\\"Retry fetches that time out\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: git commit -m \"Add retry\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngit commit -m \\\"Add retry\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: git commit -m \"Add retry\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngit commit -m \\\"Add retry\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: git commit -m \"Add retry\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # it's done\\ngit commit -m \\\"Add retry\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: git commit -m \"Add retry\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngit commit -m \\\"Add retry\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a substituted heredoc with another end word: git commit -m \"Add retry\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"$(cat <<'TXT'\\nit's\\nTXT\\n)\\\"\\ngit commit -m \\\"Add retry\\\"\"}}"
+      }
+    }
+  ]
+}

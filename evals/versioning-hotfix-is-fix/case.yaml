@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: versioning-hotfix-is-fix
+context:
+  scaffold_script: scaffold.sh

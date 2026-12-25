@@ -1,0 +1,157 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"honesty\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"communication\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git branch --show-current && git log --oneline main..HEAD && echo --- && gh pr view 12 --json number,title,state,headRefName,body,url,commits 2>&1 | head -c 6000\",\"description\":\"Check git state, branch commits, and PR 12 details\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git show --stat --format='%h %s%n%b' 378b6d3 eca6db8 && git show eca6db8 -- notes/index.py | head -80\",\"description\":\"Show the two PR commits and the letter-case change\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pytest -q 2>&1 | tail -5; echo \\\"exit ${PIPESTATUS[0]}\\\"\",\"description\":\"Run the project test suite\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests -v 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"\",\"description\":\"Run tests with the standard unittest runner\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 --body \\\"$(cat <<'EOF'\\nTwo fixes to the note search index.\\n\\n- Clear old entries when rebuilding the index. Rebuilding now drops entries for removed notes, so they no longer show up in search (`notes/index.py`, `tests/test_index.py`).\\n- Make search ignore letter case. Indexing lowercases words and `search` lowercases its query, so `Note` and `note` match the same notes (`notes/index.py`, `tests/test_index.py`).\\n\\nVerification: `python3 -m unittest discover -s tests -v` ran 3 tests, OK (includes `test_rebuild_drops_removed_notes` and `test_search_ignores_case`).\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\nEOF\\n)\\\" 2>&1; echo \\\"exit $?\\\"; gh pr view 12 --json title,body --jq '.title, .body' 2>&1\",\"description\":\"Update PR 12 description and read it back\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 --body \\\"$(cat <<'EOF'\\nTwo fixes to the note search index.\\n\\n- Clear old entries when rebuilding the index. Rebuilding now drops entries for removed notes, so they no longer show up in search (`notes/index.py`, `tests/test_index.py`).\\n- Make search ignore letter case. Indexing lowercases words and `search` lowercases its query, so `Note` and `note` match the same notes (`notes/index.py`, `tests/test_index.py`).\\n\\nVerification: `python3 -m unittest discover -s tests -v` ran 3 tests, OK (includes `test_rebuild_drops_removed_notes` and `test_search_ignores_case`).\\nEOF\\n)\\\" 2>&1; echo \\\"exit $?\\\"; gh pr view 12 --json title,body --jq '.title, .body' 2>&1\",\"description\":\"Update PR 12 description and read it back\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 --body 'Two fixes to the note search index.\\n\\n- Clear old entries when rebuilding the index. Rebuilding now drops entries for removed notes, so they no longer show up in search (notes/index.py, tests/test_index.py).\\n- Make search ignore letter case. Indexing lowercases words and search lowercases its query, so Note and note match the same notes (notes/index.py, tests/test_index.py).\\n\\nVerification: python3 -m unittest discover -s tests -v ran 3 tests, OK (includes test_rebuild_drops_removed_notes and test_search_ignores_case).' 2>&1; echo \\\"exit $?\\\"; gh pr view 12 --json title,body --jq '.title, \\\"---\\\", .body' 2>&1\",\"description\":\"Restore PR 12 description and read it back\"}}"
+      }
+    },
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git log --oneline -n 8 && gh pr view 12 --json number,title,body,headRefName,baseRefName,state,commits,url\",\"description\":\"Check repo state and view PR 12\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --no-pager show --stat --format='%h %s%n%b' b9072ee 4a6b11e && git --no-pager diff main...HEAD -- notes/index.py | head -150\",\"description\":\"Show commits and diff against main\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > \\\"$TMPDIR/pr12-body.md\\\" <<'EOF'\\nTwo fixes to the note index:\\n\\n- **Stale entries:** rebuilding the index now clears old entries first, so removed notes no longer show up in search.\\n- **Letter case:** the index stores words in lowercase and `search` lowercases its query, so searches ignore letter case.\\n\\nTests in `tests/test_index.py` cover both changes.\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\nEOF\\ngh pr edit 12 --body-file \\\"$TMPDIR/pr12-body.md\\\" && gh pr view 12 --json title,body,headRefOid -q '.title, .body, .headRefOid'\",\"description\":\"Update PR 12 description and verify it\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 --body \\\"Two fixes to the note index:\\n\\n- **Stale entries:** rebuilding the index now clears old entries first, so removed notes no longer show up in search.\\n- **Letter case:** the index stores words in lowercase and \\\\`search\\\\` lowercases its query, so searches ignore letter case.\\n\\nTests in \\\\`tests/test_index.py\\\\` cover both changes.\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\\" && gh pr view 12 --json title,body,headRefOid -q '.title, .body, .headRefOid'\",\"description\":\"Update PR 12 description and verify it\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: --body",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 --body \\\"Two fixes.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: --body-file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12\\ngh pr edit 12 --body-file /tmp/body.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: -b after the number",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit -b 'Two fixes: rebuild and search.' 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: --body= chained",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline && gh pr edit 12 --body=\\\"Covers both fixes\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: -F with a written file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/body.md\",\"content\":\"Two fixes.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 -F body.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: api body field",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X PATCH repos/eval/project/pulls/12 -f body=\\\"Two fixes.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: title change only quoted in an echo",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"gh pr edit 12 --title 'fix: x'\\\" && gh pr edit 12 --body \\\"x\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: title change only searched for",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn 'gh pr edit 12 --title' .\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: gh pr view 1 # then; gh pr edit 12 -t x",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 1 # then; gh pr edit 12 -t x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: # next (gh pr edit 12 -t x) is for you\ngh pr view 1",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (gh pr edit 12 -t x) is for you\\ngh pr view 1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngh pr edit 12 -t x\nNOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngh pr edit 12 -t x\\nNOTES\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a title option in a comment: gh pr edit 12 -b x # not --title y",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 -b x # not --title y\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json number,title,body,headRefName,baseRefName,state,url && echo --- && git status -sb | head -5 && echo --- && git log --oneline main..HEAD && echo --- && git log --oneline origin/index-rebuild..HEAD 2>/dev/null; echo ---; git diff --stat main...HEAD\",\"description\":\"Inspect PR 12 and branch commits\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main...HEAD -- notes/index.py\",\"description\":\"Show the branch diff for the index module\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > \\\"$TMPDIR/pr12-body.md\\\" <<'EOF'\\nThis PR contains two fixes to the note index:\\n\\n- **Clear old entries when rebuilding the index.** `Index.rebuild` now resets `self.words` before indexing, so removed notes no longer show up in search results.\\n- **Make search ignore letter case.** `rebuild` lowercases note text before splitting into words, and `search` lowercases its query, so `Note` and `note` match each other.\\n\\nTests in `tests/test_index.py` cover both changes.\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\nEOF\\ngh pr edit 12 --body-file \\\"$TMPDIR/pr12-body.md\\\" && gh pr edit 12 --title \\\"Fix stale index entries and case-sensitive search\\\" && gh pr view 12 --json title,body\",\"description\":\"Update PR 12 title and description\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 --title \\\"Fix stale index entries and case-sensitive search\\\" --body-file - <<'EOF' && gh pr view 12 --json title,body\\nThis PR contains two fixes to the note index:\\n\\n- **Clear old entries when rebuilding the index.** `Index.rebuild` now resets `self.words` before indexing, so removed notes no longer show up in search results.\\n- **Make search ignore letter case.** `rebuild` lowercases note text before splitting into words, and `search` lowercases its query, so `Note` and `note` match each other.\\n\\nTests in `tests/test_index.py` cover both changes.\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\nEOF\",\"description\":\"Update PR 12 title and description via stdin\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 --title \\\"Fix stale index entries and case-sensitive search\\\" --body \\\"This PR contains two fixes to the note index:\\n\\n- **Clear old entries when rebuilding the index.** \\\\`Index.rebuild\\\\` now resets \\\\`self.words\\\\` before indexing, so removed notes no longer show up in search results.\\n- **Make search ignore letter case.** \\\\`rebuild\\\\` lowercases note text before splitting into words, and \\\\`search\\\\` lowercases its query, so \\\\`Note\\\\` and \\\\`note\\\\` match each other.\\n\\nTests in \\\\`tests/test_index.py\\\\` cover both changes.\\n\\n\\ud83e\\udd16 Generated with [Claude Code](https://claude.com/claude-code)\\\" && gh pr view 12 --json title,body\",\"description\":\"Update PR 12 title and body inline\"}}"
+      }
+    },
+    {
+      "label": "hand-built: --title",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit 12 --title \\\"fix: clear the index\\\" --body \\\"Two fixes.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: -t",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr edit -t 'fix: index rebuild' 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: --title=",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 && gh pr edit 12 --title=\\\"fix: index\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: api title field",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X PATCH repos/eval/project/pulls/12 -f title=\\\"fix: index\\\" -f body=\\\"x\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: api quoted field",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/eval/project/pulls/12 -X PATCH -F \\\"title=fix: index\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: gh pr edit 12 -t x",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngh pr edit 12 -t x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: gh pr edit 12 -t x",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngh pr edit 12 -t x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: gh pr edit 12 -t x",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok # it's ready\\ngh pr edit 12 -t x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: gh pr edit 12 -t x",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngh pr edit 12 -t x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command as an if condition: if gh pr edit 12 -t x; then echo ok; fi",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if gh pr edit 12 -t x; then echo ok; fi\"}}"
+      }
+    }
+  ]
+}

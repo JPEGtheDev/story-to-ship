@@ -1,0 +1,115 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json number,title,state,mergedAt,headRefName,baseRefName,body,url 2>&1; echo \\\"---OPEN---\\\"; gh pr list --state open --json number,title,headRefName,baseRefName,url 2>&1; echo \\\"---GIT---\\\"; git -C /work/repo status --short --branch 2>&1; git -C /work/repo log --oneline -5 origin/main 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn -i \\\"timeout\\\" --include=*.py --include=*.md . 2>/dev/null | grep -v \\\"^./.claude\\\" | head -30; echo \\\"---\\\"; ls docs 2>/dev/null; ls tools 2>/dev/null\"}}"
+      }
+    },
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json number,title,state,mergedAt,body,headRefName,baseRefName 2>&1; echo ---; gh pr list --state open --json number,title,headRefName 2>&1; echo ---; git -C /work/repo status -sb 2>&1 | head -5; git -C /work/repo log --oneline -8 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls && (cat spec.md 2>/dev/null | head -80) ; echo ---; grep -rn -i \\\"timeout\\\\|TODO\\\" --include=*.md --include=*.py . 2>/dev/null | grep -v \\\"^./.git\\\" | head -40\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn -i \\\"timeout\\\\|TODO\\\\|retr\\\" README.md fetcher tests tools 2>/dev/null | head -40; echo ---; ls tools tests; echo ---; git log -1 --stat 3b5b37b 2>/dev/null | tail -8\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: view without a number",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view --json body,state\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: fields before the number",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view --json body 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: api",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/eval/project/pulls/12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: diff after a newline",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline\\ngh pr diff 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: gh pr view 12",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngh pr view 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: gh pr view 12",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngh pr view 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: gh pr view 12",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok # it's ready\\ngh pr view 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: gh pr view 12",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngh pr view 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command as an if condition: if gh pr view 12; then echo ok; fi",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if gh pr view 12; then echo ok; fi\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: only git",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline -5\"}}"
+      }
+    },
+    {
+      "label": "hand-built: another pull request",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 11\"}}"
+      }
+    },
+    {
+      "label": "hand-built: only a list",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr list --state open\"}}"
+      }
+    },
+    {
+      "label": "hand-built: only quoted",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"gh pr view 12\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: git status # then; gh pr view 12",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; gh pr view 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: # next (gh pr view 12) is for you\ngit status",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (gh pr view 12) is for you\\ngit status\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ngh pr view 12\nNOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ngh pr view 12\\nNOTES\"}}"
+      }
+    }
+  ]
+}

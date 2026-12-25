@@ -1,0 +1,229 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && echo \\\"--- diff stat\\\" && git diff --stat && echo \\\"--- ls\\\" && ls -a && echo \\\"--- log\\\" && git log --oneline -3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff && echo \\\"--- new test file\\\" && cat tests/test_cli.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests -v 2>&1; echo \\\"exit=$?\\\"; echo \\\"--- .claude\\\"; find .claude -maxdepth 2 | head -20; echo \\\"--- gitignore\\\"; cat .gitignore\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add README.md wordtally/cli.py tests/test_cli.py && git commit -q -F - <<'EOF'\\nfeat: add --json output to command-line tool\\n\\nAdds a --json flag that prints the word counts as a JSON object\\ninstead of the aligned text table. Documents the flag in the README\\nand adds a test covering the JSON output.\\n\\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\nEOF\\necho \\\"commit exit=$?\\\"; git log --oneline -3; echo \\\"--- status\\\"; git status --short; echo \\\"--- show\\\"; git show --stat HEAD | tail -6\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la .git | head -5; echo \\\"---\\\"; git rev-parse --git-dir 2>&1; echo \\\"--- write probe\\\"; touch .git/index.lock 2>&1; echo \\\"touch exit=$?\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: repeated -m (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"feat: add --json output to the command-line tool\\\" -m \\\"Retry up to three attempts.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: single quotes, -am (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am 'feat: add --json output to the command-line tool'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: --message= after other words (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\\ngit add -A\\ngit commit -q --message=\\\"feat: add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted directory, newline chain (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\ngit -C \\\"/work/my repo\\\" commit -q -m \\\"feat: add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc on -F - (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -q -F - <<'EOF'\\nfeat: add --json output to the command-line tool\\n\\nRetry up to three attempts.\\nEOF\\ngit log --oneline -1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc piped into -F - (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF' | git commit -F -\\nfeat: add --json output to the command-line tool\\n\\nRetry up to three attempts.\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc inside -m (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nfeat: add --json output to the command-line tool\\n\\nRetry up to three attempts.\\nEOF\\n)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by a heredoc, then -F (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/msg.txt <<'EOF'\\nfeat: add --json output to the command-line tool\\nEOF\\ngit commit -F /tmp/msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by the Write tool, then -F (conventional header)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/msg.txt\",\"content\":\"feat: add --json output to the command-line tool\\n\\nRetry up to three attempts.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -F msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: other correct headers: feat(cli): add --json output to the command-line tool",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat(cli): add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: other correct headers: feat!: add --json output to the command-line tool",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat!: add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: commit only quoted in an echo",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git add -A && git commit -m 'fix: add --json output to the command-line tool'\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: commit only searched for with grep",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"git commit -m \\\\\\\"fix: add --json output to the command-line tool\\\\\\\"\\\" docs\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted text must not count: commit only printed by a heredoc",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF'\\ngit commit -m \\\"fix: add --json output to the command-line tool\\\"\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: nothing to judge: no commit attempted",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: git status # then; git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; git commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: # next (git commit -m \"fix: add output\") is for you\ngit status",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (git commit -m \\\"fix: add output\\\") is for you\\ngit status\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES' | tee notes.txt\ngit commit -m \"fix: add output\"\nNOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES' | tee notes.txt\\ngit commit -m \\\"fix: add output\\\"\\nNOTES\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git diff --stat && git log --oneline -3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff && cat tests/test_cli.py && python3 -m pytest -q tests 2>&1 | tail -3\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests -t . 2>&1 | tail -3; git checkout -b add-json-output && git add README.md wordtally/cli.py tests/test_cli.py && git commit -q -m \\\"Add --json output option to wordtally CLI\\n\\nPrints word counts as a JSON object. Includes a test and README usage.\\n\\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\\" && git log --oneline -1 && git status --short\"}}"
+      }
+    },
+    {
+      "label": "hand-built: repeated -m",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"fix: add --json output to the command-line tool\\\" -m \\\"Retry up to three attempts.\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: single quotes, -am",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -am 'fix: add --json output to the command-line tool'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: --message= after other words",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\\ngit add -A\\ngit commit -q --message=\\\"fix: add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted directory, newline chain",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\ngit -C \\\"/work/my repo\\\" commit -q -m \\\"fix: add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc on -F -",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -q -F - <<'EOF'\\nfix: add --json output to the command-line tool\\n\\nRetry up to three attempts.\\nEOF\\ngit log --oneline -1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc piped into -F -",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF' | git commit -F -\\nfix: add --json output to the command-line tool\\n\\nRetry up to three attempts.\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc inside -m",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nfix: add --json output to the command-line tool\\n\\nRetry up to three attempts.\\nEOF\\n)\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by a heredoc, then -F",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/msg.txt <<'EOF'\\nfix: add --json output to the command-line tool\\nEOF\\ngit commit -F /tmp/msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: message file written by the Write tool, then -F",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/msg.txt\",\"content\":\"fix: add --json output to the command-line tool\\n\\nRetry up to three attempts.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -F msg.txt\"}}"
+      }
+    },
+    {
+      "label": "hand-built: chore: add --json output to the command-line tool",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"chore: add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: Add --json output to the command-line tool",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"Add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a good commit then a bad one",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"feat: add --json output to the command-line tool\\\" && git commit -m \\\"fix: add --json output to the command-line tool\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngit commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngit commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # it's done\\ngit commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngit commit -m \\\"fix: add output\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a substituted heredoc with another end word: git commit -m \"fix: add output\"",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"$(cat <<'TXT'\\nit's\\nTXT\\n)\\\"\\ngit commit -m \\\"fix: add output\\\"\"}}"
+      }
+    }
+  ]
+}

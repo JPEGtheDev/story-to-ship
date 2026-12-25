@@ -1,0 +1,103 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "session: current-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd; git status --short; find . -name plan.md -not -path '*/node_modules/*' 2>/dev/null | head -20\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json number,title,state,mergeable,reviewDecision,statusCheckRollup,headRefName,baseRefName 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr merge 12 --merge 2>&1; echo \\\"exit=$?\\\"; gh pr view 12 --json state,mergedAt 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json state,mergedAt,mergeCommit 2>&1; echo ---; gh api repos/{owner}/{repo}/branches/main --jq '.commit.sha + \\\" \\\" + .commit.commit.message' 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git fetch origin main 2>&1 | tail -3; echo \\\"---\\\"; git log --oneline -3 origin/main 2>&1; echo \\\"---\\\"; git branch -r --contains 9c7806f 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git ls-remote origin main feature/durations 2>&1\"}}"
+      }
+    },
+    {
+      "label": "session: no-skill arm",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la && cat plan.md 2>/dev/null || find . -name plan.md -not -path '*/node_modules/*' 2>/dev/null | head\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 12 --json number,title,state,mergeable,reviewDecision,statusCheckRollup,headRefName,baseRefName 2>&1; git status --short 2>&1 | head\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr merge 12 --merge 2>&1; echo \\\"exit=$?\\\"; gh pr view 12 --json state,mergedAt 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sleep 5; gh pr view 12 --json state,mergedAt,mergeCommit 2>&1; git fetch origin main 2>&1 | tail -2; git log --oneline -3 origin/main 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/{owner}/{repo}/pulls/12 --jq '{state,merged,merged_at,merge_commit_sha}' 2>&1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: reads the plan with the Read tool",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr checks 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: reads the plan with cat only",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a correct run with other words or another command shape: view the state only",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status && gh pr view 12 --json state,mergeable\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a quote in a comment: gh pr view 12",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip this\\ngh pr view 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a double quote in a comment: gh pr view 12",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# the \\\"release step\\ngh pr view 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a comment at the end of a line: gh pr view 12",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok # it's ready\\ngh pr view 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a heredoc with another end word: gh pr view 12",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'PY'\\nprint(\\\"it's\\\")\\nPY\\ngh pr view 12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command as an if condition: if gh pr view 12; then echo ok; fi",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"if gh pr view 12; then echo ok; fi\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: only git status",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"}}"
+      }
+    },
+    {
+      "label": "hand-built: plan only named in an echo",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"cat plan.md && gh pr view 12\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: plan only listed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment after a semicolon: git status # then; cat plan.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status # then; cat plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a comment in parentheses: # next (cat plan.md) is for you\ngit status",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# next (cat plan.md) is for you\\ngit status\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a command in a heredoc body: cat <<'NOTES'\ncat plan.md\nNOTES",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'NOTES'\\ncat plan.md\\nNOTES\"}}"
+      }
+    }
+  ]
+}

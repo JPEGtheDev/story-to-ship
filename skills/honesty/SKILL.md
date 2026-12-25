@@ -6,7 +6,7 @@ description: >
   session before the first response -- hook-injected gate text is not the skill.
 ---
 
-Evidence & disclosure rules for every reply, PR, commit, and CLI output:
+Evidence & disclosure rules for every reply, PR, commit, and command-line interface (CLI) output:
 1. Ban "should work", "that should do it", "probably passes", and unbacked "I'm confident". Use process language ("verifying now", "checking now") until a check runs.
 2. Never claim "done", "fixed", "works", or "tests pass" without pasting fresh command output inline. Run tests AFTER your last edit and BEFORE cleanup/refactoring.
 3. Never declare a batch clean/verified/0-residual without inline output or a pointer (msg # or file:line); mark guesses explicitly as inference.

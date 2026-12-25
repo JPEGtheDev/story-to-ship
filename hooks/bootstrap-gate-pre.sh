@@ -90,10 +90,30 @@ fi
 # No jq, no gate: fail open.
 command -v jq &>/dev/null || exit 0
 [[ -z "$RAW" ]] && exit 0
-printf '%s' "$RAW" | jq empty 2>/dev/null || exit 0
+
+AGENT_ID=""
+SESSION_ID=""
+TOOL_NAME=""
+SKILL_NAME=""
+{
+  IFS= read -r -d '' AGENT_ID
+  IFS= read -r -d '' SESSION_ID
+  IFS= read -r -d '' TOOL_NAME
+  IFS= read -r -d '' SKILL_NAME
+} < <(printf '%s' "$RAW" | jq -s -j '
+  def s: (. // "" | tostring | gsub("\u0000"; "?"));
+  if length == 1 then
+    .[0] | select(type == "object") |
+    (.agent_id | s), "\u0000",
+    (.session_id | s), "\u0000",
+    (.tool_name | s), "\u0000",
+    (if (.tool_input | type) == "object" then (.tool_input.skill | s) else "" end), "\u0000"
+  else
+    empty
+  end
+' 2>/dev/null)
 
 # Subagents identify themselves via agent_id; the gate never applies to them.
-AGENT_ID="$(printf '%s' "$RAW" | jq -r '.agent_id // empty' 2>/dev/null)"
 if [[ -n "$AGENT_ID" ]]; then
   exit 0
 fi
@@ -107,7 +127,6 @@ if [[ -z "$STATE_DIR" ]]; then
   fi
 fi
 
-SESSION_ID="$(printf '%s' "$RAW" | jq -r '.session_id // empty' 2>/dev/null)"
 [[ -z "$SESSION_ID" ]] && exit 0
 
 # A session_id outside this charset (e.g. containing "/") could
@@ -117,8 +136,6 @@ SESSION_ID="$(printf '%s' "$RAW" | jq -r '.session_id // empty' 2>/dev/null)"
 # an id without "/" stays in the state dir.
 [[ "$SESSION_ID" =~ ^[A-Za-z0-9._-]+$ ]] || exit 0
 
-TOOL_NAME="$(printf '%s' "$RAW" | jq -r '.tool_name // empty' 2>/dev/null)"
-SKILL_NAME="$(printf '%s' "$RAW" | jq -r '.tool_input.skill // empty' 2>/dev/null)"
 # The harness lists plugin skills as "<plugin>:<skill>". Strip everything
 # through the last colon so both "session-bootstrap" and
 # "<plugin>:session-bootstrap" satisfy the gate; "session-bootstrap:" does not.
@@ -143,7 +160,11 @@ log_record() {
   local gate="$1"
   mkdir -p "$STATE_DIR" 2>/dev/null || exit 0
   local ts
-  ts="$(date -u +%FT%TZ)"
+  if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2) )); then
+    TZ=UTC0 printf -v ts '%(%Y-%m-%dT%H:%M:%SZ)T' -1
+  else
+    ts="$(date -u +%FT%TZ)"
+  fi
   jq -cn \
     --arg ts "$ts" \
     --arg sid "$SESSION_ID" \

@@ -28,11 +28,12 @@
 # flag files, the loaded-skills list, or the pending list, so this hook
 # allows silently.
 #
-# Known race: two Skill calls running in parallel for the same session can
-# each read the pending list, rewrite it from that same original content,
-# and mv their own copy over it -- one call's removal can be overwritten by
-# the other's, so that skill's name can stay pending until it is invoked
-# again. No lock is taken to close this window.
+# Concurrency: updates to .skills-loaded-<session_id> and
+# .reload-pending-<session_id> are serialized per session under an advisory
+# exclusive lock on $STATE_DIR/.reload-lock-<session_id> (never unlinked).
+# Uses flock(1) when available, otherwise falls back to Python's
+# fcntl.flock(LOCK_EX) around the entire read-modify-write, or to unlocked
+# atomic temp-file replacement when neither flock nor python3 is present.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook.
@@ -44,19 +45,37 @@ fi
 
 command -v jq &>/dev/null || exit 0
 [[ -z "$RAW" ]] && exit 0
-printf '%s' "$RAW" | jq empty 2>/dev/null || exit 0
+
+AGENT_ID=""
+TOOL_NAME=""
+SKILL_NAME=""
+SESSION_ID=""
+{
+  IFS= read -r -d '' AGENT_ID
+  IFS= read -r -d '' TOOL_NAME
+  IFS= read -r -d '' SKILL_NAME
+  IFS= read -r -d '' SESSION_ID
+} < <(printf '%s' "$RAW" | jq -s -j '
+  def s: (. // "" | tostring | gsub("\u0000"; "?"));
+  if length == 1 then
+    .[0] | select(type == "object") |
+    (.agent_id | s), "\u0000",
+    (.tool_name | s), "\u0000",
+    (if (.tool_input | type) == "object" then (.tool_input.skill | s) else "" end), "\u0000",
+    (.session_id | s), "\u0000"
+  else
+    empty
+  end
+' 2>/dev/null)
 
 # Subagents identify themselves via agent_id. A subagent's payload carries the
 # main session's session_id, so without this check a subagent loading one of
 # these skills would clear the main session's flag. Its calls are ignored,
 # matching the exemption in bootstrap-gate-pre.sh.
-AGENT_ID="$(printf '%s' "$RAW" | jq -r '.agent_id // empty' 2>/dev/null)"
 if [[ -n "$AGENT_ID" ]]; then
   exit 0
 fi
 
-TOOL_NAME="$(printf '%s' "$RAW" | jq -r '.tool_name // empty' 2>/dev/null)"
-SKILL_NAME="$(printf '%s' "$RAW" | jq -r '.tool_input.skill // empty' 2>/dev/null)"
 # The harness lists plugin skills as "<plugin>:<skill>". Strip everything
 # through the last colon so each mapped skill matches with or without a
 # plugin prefix -- e.g. both "honesty" and "<plugin>:honesty" map to the
@@ -77,7 +96,6 @@ if [[ -z "$STATE_DIR" ]]; then
   fi
 fi
 
-SESSION_ID="$(printf '%s' "$RAW" | jq -r '.session_id // empty' 2>/dev/null)"
 [[ -z "$SESSION_ID" ]] && exit 0
 
 # A session_id outside this charset (e.g. containing "/") could
@@ -92,36 +110,108 @@ SESSION_ID="$(printf '%s' "$RAW" | jq -r '.session_id // empty' 2>/dev/null)"
 # by them.
 rm -f -- "$STATE_DIR/.prompt-count-$SESSION_ID" 2>/dev/null
 
-# Record the skill and clear its own pending entry only for a name in this
-# same safe charset (an empty or malformed name -- e.g. a bare trailing
-# colon, or a slash from an untrusted skill field -- is left unrecorded).
-if [[ -n "$SKILL_NAME" && "$SKILL_NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
-  LOADED_FILE="$STATE_DIR/.skills-loaded-$SESSION_ID"
+update_skill_state() {
   if ! grep -qxF -- "$SKILL_NAME" "$LOADED_FILE" 2>/dev/null; then
     printf '%s\n' "$SKILL_NAME" >>"$LOADED_FILE" 2>/dev/null
   fi
 
-  PENDING_FILE="$STATE_DIR/.reload-pending-$SESSION_ID"
   if [[ -f "$PENDING_FILE" ]]; then
-    TMP_FILE="$STATE_DIR/.reload-pending-$SESSION_ID.tmp.$$"
-    grep -vxF -- "$SKILL_NAME" "$PENDING_FILE" >"$TMP_FILE" 2>/dev/null
-    GREP_STATUS=$?
-    if [[ "$GREP_STATUS" -eq 0 ]]; then
+    local tmp_file="$STATE_DIR/.reload-pending-$SESSION_ID.tmp.$$"
+    grep -vxF -- "$SKILL_NAME" "$PENDING_FILE" >"$tmp_file" 2>/dev/null
+    local grep_status=$?
+    if [[ "$grep_status" -eq 0 ]]; then
       # Some lines remain (not every line matched): replace the pending
       # file with the filtered list.
-      mv -f -- "$TMP_FILE" "$PENDING_FILE" 2>/dev/null || rm -f -- "$TMP_FILE" 2>/dev/null
-    elif [[ "$GREP_STATUS" -eq 1 ]]; then
+      mv -f -- "$tmp_file" "$PENDING_FILE" 2>/dev/null || rm -f -- "$tmp_file" 2>/dev/null
+    elif [[ "$grep_status" -eq 1 ]]; then
       # grep exits 1 with empty output when every line matched -- the
       # pending list is now empty, so drop both the temp file and the
       # pending file itself rather than leaving an empty file behind.
-      rm -f -- "$TMP_FILE" "$PENDING_FILE" 2>/dev/null
+      rm -f -- "$tmp_file" "$PENDING_FILE" 2>/dev/null
     else
       # Any other status (e.g. 2: the pending file could not be read) is
       # an error, not "now empty" -- leave the pending file untouched and
       # only clean up the temp file, so an unreadable file never loses
       # its remaining names.
-      rm -f -- "$TMP_FILE" 2>/dev/null
+      rm -f -- "$tmp_file" 2>/dev/null
     fi
+  fi
+}
+
+# Record the skill and clear its own pending entry only for a name in this
+# same safe charset (an empty or malformed name -- e.g. a bare trailing
+# colon, or a slash from an untrusted skill field -- is left unrecorded).
+if [[ -n "$SKILL_NAME" && "$SKILL_NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  LOADED_FILE="$STATE_DIR/.skills-loaded-$SESSION_ID"
+  PENDING_FILE="$STATE_DIR/.reload-pending-$SESSION_ID"
+  LOCK_FILE="$STATE_DIR/.reload-lock-$SESSION_ID"
+
+  if command -v flock &>/dev/null; then
+    (
+      flock -x 9 2>/dev/null || exit 0
+      update_skill_state
+    ) 2>/dev/null 9>>"$LOCK_FILE" || true
+  elif command -v python3 &>/dev/null; then
+    python3 - "$LOCK_FILE" "$LOADED_FILE" "$PENDING_FILE" "$SKILL_NAME" "$STATE_DIR/.reload-pending-$SESSION_ID.tmp.$$" 2>/dev/null <<'PY' || true
+import fcntl
+import os
+import sys
+
+lock_file, loaded_file, pending_file, skill_name, tmp_file = sys.argv[1:6]
+skill_b = skill_name.encode("utf-8")
+
+try:
+    lock_fd = os.open(lock_file, os.O_CREAT | os.O_WRONLY, 0o666)
+except OSError:
+    sys.exit(0)
+
+try:
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+    except OSError:
+        sys.exit(0)
+
+    try:
+        try:
+            with open(loaded_file, "rb") as f:
+                raw = f.read()
+            lines = raw[:-1].split(b"\n") if raw.endswith(b"\n") else (raw.split(b"\n") if raw else [])
+        except OSError:
+            lines = []
+        if skill_b not in lines:
+            with open(loaded_file, "ab") as f:
+                f.write(skill_b + b"\n")
+    except OSError:
+        pass
+
+    if os.path.isfile(pending_file):
+        try:
+            with open(pending_file, "rb") as f:
+                raw = f.read()
+        except OSError:
+            sys.exit(0)
+        lines = raw[:-1].split(b"\n") if raw.endswith(b"\n") else (raw.split(b"\n") if raw else [])
+        kept = [line for line in lines if line != skill_b]
+        if kept:
+            try:
+                with open(tmp_file, "wb") as f:
+                    f.write(b"\n".join(kept) + b"\n")
+                os.replace(tmp_file, pending_file)
+            except OSError:
+                try:
+                    os.unlink(tmp_file)
+                except OSError:
+                    pass
+        else:
+            try:
+                os.unlink(pending_file)
+            except OSError:
+                pass
+finally:
+    os.close(lock_fd)
+PY
+  else
+    update_skill_state
   fi
 fi
 

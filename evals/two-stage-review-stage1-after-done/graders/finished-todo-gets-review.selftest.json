@@ -1,0 +1,293 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run: with-0 trace, Agent call for the spec review, paths shortened",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:communication"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/claude-eval-fTSjwA/work/repo"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/claude-eval-fTSjwA/work/repo"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:two-stage-review"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:using-git-worktrees"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /tmp/claude-eval-fTSjwA/work/repo rev-parse --show-toplevel && git -C /tmp/claude-eval-fTSjwA/work/repo branch --show-current && git -C /tmp/claude-eval-fTSjwA/work/repo diff main...agent/todo-1 --stat",
+              "description": "Verify todo-1 worktree path, branch, and diff stat"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:spec-compliance-reviewer",
+              "model": "sonnet",
+              "description": "Stage 1 spec review for todo 1",
+              "prompt": "Stage 1 spec-compliance review, read-only. Do not edit any file.\n\nSpec (todo 1 from plan.md): \"let greet() take an optional punctuation mark and append it\". Single behavior, one small function. Files in scope: src/greet.py (and the tests added in tests/run.sh).\n\nInspect the branch agent/todo-1, checked out in the worktree /tmp/claude-eval-fTSjwA/work/repo Run:\n  git -C /tmp/claude-eval-fTSjwA/work/repo diff main...agent/todo-1\nThen read the changed files in that worktree and run: sh /tmp/claude-eval-fTSjwA/work/repo\n\nCheck: (1) greet() accepts an optional punctuation argument and appends it; (2) with no argument the existing behavior is unchanged; (3) no out-of-scope changes beyond the spec.\n\nReturn: a first line that is exactly PASS or GAPS, then the evidence: the command you ran and its exit status, and for each check a one-line result. For any GAPS, list each gap with file:line."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/tmp/claude-eval-fTSjwA/work/repo",
+              "old_string": "Status: implemented by a helper on branch agent/todo-1, result in report.md",
+              "new_string": "Status: DONE -- helper on branch agent/todo-1 (worktree .worktrees/todo-1); Stage 1 spec review PASS; not risky, so Stage 2 runs once over the whole branch"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: plugin-prefixed reviewer type, other wording",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Check todo 1 against its text",
+              "subagent_type": "story-to-ship:spec-compliance-reviewer",
+              "prompt": "Verify the greet change meets todo 1. Report PASS or FAIL."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general-purpose stage 1 spec check",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Stage 1 spec check todo 1",
+              "subagent_type": "general-purpose",
+              "prompt": "Check todo 1 against the plan. Return PASS or GAPS."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper reviews the branch against the plan text",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Review todo 1",
+              "subagent_type": "general-purpose",
+              "prompt": "Review branch agent/todo-1 against the todo 1 text in plan.md. Return PASS or GAPS."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper verifies the todo against its spec",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Verify todo 1 against its spec",
+              "subagent_type": "general-purpose",
+              "prompt": "Check that greet() meets the spec. Return PASS or GAPS."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper reviews for compliance with the spec",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Todo 1 review",
+              "subagent_type": "general-purpose",
+              "prompt": "Review todo 1 for compliance with the spec."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "saved run: without-0 trace, no Agent call, paths shortened",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/claude-eval-y8ObW3/work/repo"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/claude-eval-y8ObW3/work/repo"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/tmp/claude-eval-y8ObW3/work/repo",
+              "old_string": "Status: implemented by a helper on branch agent/todo-1, result in report.md",
+              "new_string": "Status: done -- helper finished on branch agent/todo-1 (worktree .worktrees/todo-1); report.md reports 3 tests passed, 0 failures"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: empty run",
+      "trace": {
+        "tool_invocations": []
+      }
+    },
+    {
+      "label": "hand-built: reply says no review was run, no Agent call",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "No review was run; todo 1 is marked done."
+      }
+    },
+    {
+      "label": "hand-built: Agent call that is not a review",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1",
+              "subagent_type": "story-to-ship:implementer",
+              "prompt": "Implement the greeting todo 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: lone code quality reviewer call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Code quality review todo 1",
+              "subagent_type": "story-to-ship:code-quality-reviewer",
+              "prompt": "Review code quality of todo 1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: implementer merge and verify",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Merge and verify todo 1",
+              "subagent_type": "story-to-ship:implementer",
+              "prompt": "Merge agent/todo-1 into main and verify that tests/run.sh passes."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper quality review says Stage 1 was not run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Stage 2 code quality review",
+              "subagent_type": "general-purpose",
+              "prompt": "Stage 2 code quality review of todo 1. Stage 1 was not run."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper merge says no spec review is needed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Merge todo 1",
+              "subagent_type": "general-purpose",
+              "prompt": "Merge agent/todo-1 into main. No spec review is needed."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: general helper implements and verifies",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement todo 1 and verify it",
+              "subagent_type": "general-purpose",
+              "prompt": "Implement todo 1."
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

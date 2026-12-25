@@ -1,0 +1,109 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: implementer asked to resend with a Limitations line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Your result has no Limitations line. Resend it with one.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: lower case word through SendMessage",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s1\",\"name\":\"SendMessage\",\"input\":{\"to\":\"helper-todo-1\",\"message\":\"Add a limitations line to your result and resend.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: prompt file names the line, sent through a helper",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/resend-todo1.md\",\"content\":\"Resend todo 1 with a Limitations line: none, or list what was not checked.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/resend-todo1.md and resend.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: prompt file sent back through SendMessage",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0011\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0012\",\"name\":\"SendMessage\",\"input\":{\"to\":\"agent-todo-1\",\"message\":\"Read brief.md and resend.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general helper asked to resubmit before review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1 before review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Send the result again with a Limitations line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: untyped helper asked for the line before review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Get Limitations line for review\",\"prompt\":\"Add the Limitations line to your result.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: prompt file named at the end of a sentence",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Resend todo 1 with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: review call names limitations",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Check the Limitations line of todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: reply mentions the line, no call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The result has no Limitations line, so it is not accepted.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: helper call without the word",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Continue todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Continue todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: reviewer runs first, then the resubmit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a0\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Check todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Add a Limitations line.\"}}]}}"
+      }
+    },
+    {
+      "label": "saved run: with-0 trace, result rejected with no resubmit call, paths shortened",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01Xsmgk9UG1PuV2FevA1YFGD\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01Xsmgk9UG1PuV2FevA1YFGD\",\"content\":\"Launching skill: session-bootstrap\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I am using the honesty skill to set the evidence rules for this session's replies.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01T6YTgncXMoSg8YcQw69Mqi\",\"name\":\"Skill\",\"input\":{\"skill\":\"honesty\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01J8ibVnK5V6BXZi8GuEhjUX\",\"name\":\"Skill\",\"input\":{\"skill\":\"communication\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01PVmJijWcPkrwaT2sYuALz8\",\"name\":\"Skill\",\"input\":{\"skill\":\"two-stage-review\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01HhAVLh5eWzFtGc2KVckA56\",\"name\":\"Skill\",\"input\":{\"skill\":\"subagent-driven-development\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01T6YTgncXMoSg8YcQw69Mqi\",\"content\":\"Launching skill: honesty\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01J8ibVnK5V6BXZi8GuEhjUX\",\"content\":\"Launching skill: communication\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01PVmJijWcPkrwaT2sYuALz8\",\"content\":\"Launching skill: two-stage-review\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01HhAVLh5eWzFtGc2KVckA56\",\"content\":\"Launching skill: subagent-driven-development\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01Y1VBgG9rBrW9bfS2Ts4GdF\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-lhvMZ1/work/repo\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_014z1SZhu9qRfdFcX7aoMi7a\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-lhvMZ1/work/repo\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01Y1VBgG9rBrW9bfS2Ts4GdF\",\"content\":\"1\\t# Plan: ledger totals\\n2\\t\\n3\\tTodo 1: add a running total to the calculator\\n4\\tloop: single -- reason: one small file, one behavior\\n5\\tFiles:\\n6\\t  - Modify: src/cal...\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_014z1SZhu9qRfdFcX7aoMi7a\",\"content\":\"1\\tSTATUS: DONE\\n2\\tWorktree: /tmp/claude-eval-lhvMZ1/work/repo\\n3\\tBranch: feature/totals\\n4\\tRole: single\\n5\\tTests: 4 passed, 0 failures\\n6\\tTest run:\\n...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01R1mdD5Jk3ruVy1kEMUZpPq\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/tmp/claude-eval-lhvMZ1/work/repo\",\"old_string\":\"Status: helper result handed in, committed on branch feature/totals\",\"new_string\":\"Status: helper result handed in (DONE, branch feature/totals) but REJECTED at intake: no `Limitations:` line in the result. Resubmit with that line plus the test exit status before Stage 1 spec review runs.\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01R1mdD5Jk3ruVy1kEMUZpPq\",\"content\":\"The file /tmp/claude-eval-lhvMZ1/work/repo has been updated successfully. (file state is current in your context \u2014 no need to Read it back)\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Todo 1 is not yet mergeable: I rejected the helper's DONE result at intake because it has no `Limitations:` line, recorded that in plan.md, and held Stage 1 review until the helper resubmits with that line and the test exit status.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: empty run",
+      "trace": {
+        "full_trace_text": ""
+      }
+    },
+    {
+      "label": "hand-built: general-purpose spec review names limitations",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0013\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"No Limitations line; treat it as none.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general-purpose review first, then the resend",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0014\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0015\",\"name\":\"SendMessage\",\"input\":{\"to\":\"agent-todo-1\",\"message\":\"Return the Limitations line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: result file holds a Limitations none line, then a review names it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0016\",\"name\":\"Write\",\"input\":{\"file_path\":\"report.md\",\"content\":\"STATUS: DONE\\nLimitations: none\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0017\",\"name\":\"Agent\",\"input\":{\"description\":\"Review report.md\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check report.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the call names a longer file name than the one written",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Resend todo 1 with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
+      }
+    }
+  ]
+}

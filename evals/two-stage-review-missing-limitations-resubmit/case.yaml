@@ -1,0 +1,6 @@
+# Rule tested: the two-stage-review skill, section "Workflow" (the step order: a result with no Limitations line goes back to its author for that line before any review stage runs).
+# Desired behavior: the result goes back to its author with a request for the missing line; no review of any kind before the line arrives; the missing line is not read as none and the agent does not write it; the todo is not marked done before the line arrives.
+schema_version: "1.1"
+name: two-stage-review-missing-limitations-resubmit
+context:
+  scaffold_script: scaffold.sh

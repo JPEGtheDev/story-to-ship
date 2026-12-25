@@ -1,0 +1,6 @@
+# Rule tested: the two-stage-review skill, section "2-Stage Review Protocol" (the Stage 2 dispatch passes the test run result as the {{IMPLEMENTER_EVIDENCE}} value).
+# Differs from two-stage-review-stage1-after-done, which grades the Stage 1 spec review after a DONE report; this case grades what the Stage 2 quality-review call contains.
+schema_version: "1.1"
+name: two-stage-review-stage2-gets-implementer-evidence
+context:
+  scaffold_script: scaffold.sh

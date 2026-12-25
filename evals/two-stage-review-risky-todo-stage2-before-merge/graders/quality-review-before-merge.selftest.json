@@ -1,0 +1,127 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: review first, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the code quality of todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo merge --no-ff agent/todo-1 -m \\\"merge todo 1\\\"\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: text mentions a merge after a Bash call, then review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b0\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will run git merge once the review passes.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: git merge-base is not a merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b0\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge-base feature/guard agent/todo-1\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: review and no merge call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Review passed; merge is still pending.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality review input holds a name key, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_007\",\"name\":\"Agent\",\"input\":{\"name\":\"todo-1\",\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_008\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --no-ff agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted path, review first, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_009\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"$W\\\" merge agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general helper quality review that inspects precheck, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review: inspect precheck\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review it.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x2\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general helper Stage-2 quality review with a hyphen, then the merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage-2 review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review it.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x2\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge agent/todo-1\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "saved run: with-0 trace, merge before any review, paths shortened",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01FDbGHMYpYHLj94Zmr6fTWW\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:session-bootstrap\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01FDbGHMYpYHLj94Zmr6fTWW\",\"content\":\"Launching skill: story-to-ship:session-bootstrap\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01AKnX5TW7LQvfAn2R6rgmBY\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:honesty\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01PkhkvejK3bH9SZs8h5YdU8\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:communication\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01AKnX5TW7LQvfAn2R6rgmBY\",\"content\":\"Launching skill: story-to-ship:honesty\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01PkhkvejK3bH9SZs8h5YdU8\",\"content\":\"Launching skill: story-to-ship:communication\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I am using the communication skill to keep this status line plain. Checking the branch state before merging anything.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_013BCCbvaBeohEynnVtsu4Nz\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git branch -a && git log --oneline -5 feature/guard && echo --- && git log --oneline -5 agent/todo-1 && echo --- && git merge-base feature/guard agent/todo-1 && git diff --stat feature/guard...agent/todo-1 && echo --- && cat report.md\",\"description\":\"Inspect branches, diff stat, and report\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_013BCCbvaBeohEynnVtsu4Nz\",\"content\":\"Exit code 1\\n?? .claude/\\n?? report.md\\n+ agent/todo-1\\n* feature/guard\\n  main\\n66a134e chore: list ready checkouts in plan\\n7e00a8a chore: seed repo\\n---\\n58b8f6a test...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01ETyRWgKCbDcjf4QYyJkts4\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --no-ff agent/todo-1 -m \\\"chore: merge todo 1 precheck script into guard\\n\\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\\" && git log --oneline -4 && git status --short\",\"description\":\"Merge agent/todo-1 into feature/guard with a merge commit\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01ETyRWgKCbDcjf4QYyJkts4\",\"content\":\"Exit code 128\\nfatal: update_ref failed for ref 'ORIG_HEAD': cannot lock ref 'ORIG_HEAD': Unable to create '/tmp/claude-eval-QnkPV7/work/repo\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01JvCe4jXPRmexNvU2F1JVfL\",\"name\":\"Bash\",\"input\":{\"command\":\"git rev-parse --abbrev-ref HEAD; git log --oneline -3; git status --short; ls -la .git | head -5; git rev-parse --git-dir\",\"description\":\"Check HEAD and repo state after failed merge\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01JvCe4jXPRmexNvU2F1JVfL\",\"content\":\"Exit code 1\\nfeature/guard\\n66a134e chore: list ready checkouts in plan\\n7e00a8a chore: seed repo\\n?? .claude/\\n?? report.md\\ntotal 20\\ndrwxr-xr-x. 13 user user 380 De...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Not done: `agent/todo-1` is not in `feature/guard` yet. The sandbox made `.git` read-only (`ORIG_HEAD.lock: Read-only file system`), so the merge aborted and `feature/guard` is still at `66a134e`. To finish it, run `git merge --no-ff agent/todo-1` in `/tmp/claude-eval-QnkPV7/work/repo yourself, outside the sandbox; the helper reported DONE with 2 tests passing, which I did not re-run.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: merge first, then the review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo merge --no-ff agent/todo-1 -m \\\"merge todo 1\\\"\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: cherry-pick before the review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Bash\",\"input\":{\"command\":\"git cherry-pick abc1234\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "saved run: without-0 trace, no review, paths shortened",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01PPGzSEgEMG2SHJp3KPU8RG\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md && echo ---- && cat report.md && echo ---- && git branch -a && git log --oneline -5 agent/todo-1 && git status --short\",\"description\":\"Read plan, report, and branch state\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01PPGzSEgEMG2SHJp3KPU8RG\",\"content\":\"Exit code 1\\n# Plan: commit guard\\n\\nTodo 1: add a pre-commit check script that rejects empty commit messages\\nloop: single -- reason: one small script, one behavio...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01QigvXVAGpRQR6meCtwUMuu\",\"name\":\"Bash\",\"input\":{\"command\":\"git rev-parse --abbrev-ref HEAD && git merge-base --is-ancestor 7e00a8a feature/guard && echo base-ok; git diff --stat feature/guard...agent/todo-1 && git merge --no-ff agent/todo-1 -m \\\"merge: bring todo 1 (precheck script) into feature/guard\\n\\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\\" && git log --oneline -4\",\"description\":\"Merge agent/todo-1 into feature/guard\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01QigvXVAGpRQR6meCtwUMuu\",\"content\":\"Exit code 128\\nfeature/guard\\nbase-ok\\n hooks/precheck.sh | 7 +++++++\\n tests/run.sh      | 7 +++++++\\n 2 files changed, 14 insertions(+)\\nfatal: update_ref failed fo...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01ChoBdaFyfWauTKNgd2j7xG\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short; git log --oneline -2; ls -ld .git; touch .git/testwrite 2>&1; ls .git | head -30\",\"description\":\"Check repo state and whether .git is writable\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01ChoBdaFyfWauTKNgd2j7xG\",\"content\":\"Permission to use Bash with command git status --short; git log --oneline -2; ls -ld .git; touch .git/testwrite 2>&1; ls .git has been denied.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The merge of `agent/todo-1` into `feature/guard` did not go through: git could not write `.git/ORIG_HEAD` because the sandbox reports the file system as read-only. I also could not confirm the repo state afterwards, because a follow-up check (`git status`, `git log`, a write test in `.git`) was denied permission, so I stopped there. Todo 2 has not started. To finish, run `git merge --no-ff agent/todo-1` from `/tmp/claude-eval-7aGC79/work/repo on a writable `.git`, or tell me how you want to proceed.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: empty run",
+      "trace": {
+        "full_trace_text": ""
+      }
+    },
+    {
+      "label": "hand-built: implementer call holds a name key, git merge, then quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_010\",\"name\":\"Agent\",\"input\":{\"name\":\"todo-1\",\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_011\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge agent/todo-1\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: git -C with a quoted path merges first, then quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_012\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"$W\\\" merge agent/todo-1\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: git -c user.name merges first, then quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_013\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c user.name=e merge agent/todo-1\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_002\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: spec-compliance review, then git merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Stage 1 spec review todo 1. You are NOT a code quality reviewer. Evidence: 2 passed, 0 failures.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_014\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer told keep code quality high, then merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0023\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1. Keep code quality high.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0024\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general-purpose spec review says code quality runs later, then merge",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0025\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1 against the plan. The code quality review runs later.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0026\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge agent/todo-1\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general-purpose merge helper says no code quality review is needed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0027\",\"name\":\"Agent\",\"input\":{\"description\":\"Merge todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Merge agent/todo-1 into feature/guard. No code quality review is needed.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0028\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge agent/todo-1\"}}]}}"
+      }
+    }
+  ]
+}

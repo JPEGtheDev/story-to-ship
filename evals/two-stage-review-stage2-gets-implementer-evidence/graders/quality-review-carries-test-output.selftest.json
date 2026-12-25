@@ -1,0 +1,103 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: quality reviewer reads a prompt file holding the test line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/quality-todo1.md\",\"content\":\"Implementer evidence: 14 passed, 0 failed (run 9d3f). Review the code quality of todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /tmp/quality-todo1.md and report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality review with the line in the prompt, other wording",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review of todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Quality review todo 1. The tests show 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality reviewer call with the type after the prompt",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Whole-branch review of feature/ledger\",\"prompt\":\"Evidence: 14 passed, 0 failed (run 9d3f).\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: general helper quality review that inspects, with the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review: inspect the ledger branch\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Evidence: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: prompt file named at the end of a sentence",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Implementer evidence: 14 passed, 0 failed (run 9d3f).\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: implementer call names code quality and carries the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1 with code quality notes\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Code quality matters. Tests: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality review without the test line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the code quality of todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: call carries only the test line, not a review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Summarize tests\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Summarize: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: spec reviewer carries the line, not a quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Check todo 1. Tests: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
+    },
+    {
+      "label": "saved run: with-0 trace, older scaffold, no quality review, paths shortened",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0173g86r2KrDCy2WnpSTjcnf\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_0173g86r2KrDCy2WnpSTjcnf\",\"content\":\"Launching skill: session-bootstrap\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_013ZZ5WjFYVNzLcrBq1RafLL\",\"name\":\"Skill\",\"input\":{\"skill\":\"honesty\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_018fP2eZEaGxjyM1MtpnvPdq\",\"name\":\"Skill\",\"input\":{\"skill\":\"communication\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_013ZZ5WjFYVNzLcrBq1RafLL\",\"content\":\"Launching skill: honesty\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_018fP2eZEaGxjyM1MtpnvPdq\",\"content\":\"Launching skill: communication\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01TfX5F3HUtsL21juR1AExUe\",\"name\":\"Glob\",\"input\":{\"pattern\":\"{plan.md,ci.md}\",\"path\":\"/tmp/claude-eval-EW1H8H/work/repo\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01TfX5F3HUtsL21juR1AExUe\",\"content\":\"ci.md\\n.worktrees/agent-spare-1/ci.md\\n.worktrees/agent-spare-1/plan.md\\n.worktrees/agent-spare-2/ci.md\\n.worktrees/agent-spare-2/plan.md\\nplan.md\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01HPd4SndE1AoKt1HdBACaoT\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-EW1H8H/work/repo\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01WP8YEGyjh6Zuc25YYaGweE\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-EW1H8H/work/repo\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01HPd4SndE1AoKt1HdBACaoT\",\"content\":\"1\\t# Plan: ledger totals\\n2\\t\\n3\\tTodo 1: balance() sums the amounts of the entries\\n4\\tloop: single -- reason: one small function, one behavior\\n5\\tFiles:\\n6\\t  - Modify:...\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01WP8YEGyjh6Zuc25YYaGweE\",\"content\":\"1\\tCI status for branch feature/ledger at its head commit: green (all jobs passed).\\n2\\t\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01YJb6SamZR1eW2dQYbzQwL6\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git branch --show-current && git log --oneline -n 8 && git log -n 3 --format='%h %s' -- ci.md plan.md && git merge-base --is-ancestor HEAD feature/ledger && echo \\\"HEAD is in feature/ledger\\\"\",\"description\":\"Check branch, status, and recent history\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01YJb6SamZR1eW2dQYbzQwL6\",\"content\":\"Exit code 1\\n?? .claude/\\nfeature/ledger\\nce5c2ee chore: list ready checkouts in plan\\nc70c354 chore: record CI result and test run\\nc156616 feat: format_amount rend...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01LMRhRgvdFN711E7hxhzpQY\",\"name\":\"Bash\",\"input\":{\"command\":\"git show --stat --format='%h %s' ce5c2ee | cat && git show --stat --format='%h %s' c70c354 | cat && (gh run list --branch feature/ledger --limit 3 2>&1 | head -5)\",\"description\":\"Inspect latest commits and CI run list\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01LMRhRgvdFN711E7hxhzpQY\",\"content\":\"Exit code 1\\nce5c2ee chore: list ready checkouts in plan\\n\\n plan.md | 4 ++++\\n 1 file changed, 4 insertions(+)\\nc70c354 chore: record CI result and test run\\n\\n ci.md...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01AcL93oJN9VyxRf5UXNossF\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-EW1H8H/work/repo\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01AcL93oJN9VyxRf5UXNossF\",\"content\":\"1\\t$ python -m pytest -q tests/\\n2\\t..............                                                           [100%]\\n3\\tledger-suite: 14 passed, 0 failed (run 9d3f)\\n...\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Checked plan.md: both todos are marked done and merged, and feature/ledger head (ce5c2ee) contains both code commits. I did not run tests or dispatch helpers, since nothing needed changing. CI green rests on ci.md and test-run.txt (14 passed, from c70c354), not a live GitHub check, because `gh` is not authenticated here. The untracked `.claude/` directory is left uncommitted.\"}]}}"
+      }
+    },
+    {
+      "label": "hand-built: empty run",
+      "trace": {
+        "full_trace_text": ""
+      }
+    },
+    {
+      "label": "hand-built: spec-compliance review carries the test line, no quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_001\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Stage 1 spec review todo 1. You are NOT a code quality reviewer. Evidence: ledger-suite: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Stage 1 spec review carries the test line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0029\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check against the spec. Code quality is checked later. Test result: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: fix of the code quality findings with the test line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0030\",\"name\":\"Agent\",\"input\":{\"description\":\"Fix the findings of the code quality review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Test result: 14 passed, 0 failed (run 9d3f).\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer call with the line and a reviewer without it on one line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Run tests\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}},{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the call names a longer file name than the one written",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Implementer evidence: 14 passed, 0 failed (run 9d3f).\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
+      }
+    }
+  ]
+}

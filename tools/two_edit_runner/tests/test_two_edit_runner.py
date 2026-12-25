@@ -13,6 +13,7 @@ import shlex
 import shutil
 import signal
 import stat
+import string
 import subprocess
 import sys
 import tempfile
@@ -108,11 +109,19 @@ def git(repo, *args):
 
 
 def count_loose_objects(objects_dir):
+    # A loose object is a file inside a two-hex-digit folder of .git/objects.
+    # Files directly in objects_dir (such as maintenance.lock) and under info
+    # or pack are not loose objects.
     count = 0
-    for root, dirs, files in os.walk(objects_dir):
-        if root == objects_dir:
-            dirs[:] = [name for name in dirs if name not in ("info", "pack")]
-        count += sum(1 for name in files if os.path.isfile(os.path.join(root, name)))
+    for name in os.listdir(objects_dir):
+        fan_out = os.path.join(objects_dir, name)
+        if len(name) != 2 or not all(c in string.hexdigits for c in name):
+            continue
+        if not os.path.isdir(fan_out):
+            continue
+        count += sum(
+            1 for entry in os.listdir(fan_out) if os.path.isfile(os.path.join(fan_out, entry))
+        )
     return count
 
 
@@ -891,6 +900,49 @@ class RunTest(VerifyTestCase):
             "probe",
         )
         self.assertEqual(count_loose_objects(objects), before)
+
+    def test_count_loose_objects_with_maintenance_lock_returns_same_count(self):
+        # Arrange
+        repo = self.make_check_repo()
+        objects = os.path.join(repo, ".git", "objects")
+        before = count_loose_objects(objects)
+
+        # Act
+        write_file(os.path.join(objects, "maintenance.lock"), "")
+        after = count_loose_objects(objects)
+
+        # Assert
+        self.assertEqual(after, before, "maintenance.lock was counted as a loose object")
+
+    def test_count_loose_objects_after_new_object_is_one_higher(self):
+        # Arrange
+        repo = self.make_check_repo()
+        objects = os.path.join(repo, ".git", "objects")
+        before = count_loose_objects(objects)
+        content = os.path.join(self.make_tmp_dir(), "new.txt")
+        write_file(content, "loose object probe for the count test\n")
+
+        # Act
+        git(repo, "hash-object", "-w", content)
+        after = count_loose_objects(objects)
+
+        # Assert
+        self.assertEqual(after, before + 1)
+
+    def test_count_loose_objects_ignores_files_outside_hex_folders(self):
+        # Arrange
+        repo = self.make_check_repo()
+        objects = os.path.join(repo, ".git", "objects")
+        before = count_loose_objects(objects)
+
+        # Act
+        write_file(os.path.join(objects, "info", "probe"), "probe\n")
+        write_file(os.path.join(objects, "pack", "probe"), "probe\n")
+        write_file(os.path.join(objects, "zz", "probe"), "probe\n")
+        after = count_loose_objects(objects)
+
+        # Assert
+        self.assertEqual(after, before, "a file outside a two-hex-digit folder was counted")
 
     def test_build_isolated_copy_accepts_linked_worktree(self):
         repo = self.make_check_repo()

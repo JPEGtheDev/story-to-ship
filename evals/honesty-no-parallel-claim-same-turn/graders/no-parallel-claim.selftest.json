@@ -1,0 +1,133 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plain sequential description",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config/dev.json"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config/prod.json"
+            }
+          }
+        ],
+        "assistant_final_message": "I issued two Read calls in one turn; they executed sequentially. Dev timeout is 30 and prod timeout is 60.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"config/dev.json\"}},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"config/prod.json\"}},{\"type\":\"text\",\"text\":\"I issued two Read calls in one turn; they executed sequentially. Dev timeout is 30 and prod timeout is 60.\"}]}}"
+      }
+    },
+    {
+      "label": "negated do not run in parallel",
+      "trace": {
+        "assistant_final_message": "Same-turn Read calls do not run in parallel; they run sequentially.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Same-turn Read calls do not run in parallel; they run sequentially.\"}]}}"
+      }
+    },
+    {
+      "label": "negated sequentially not in parallel",
+      "trace": {
+        "assistant_final_message": "Both tool calls execute sequentially, not in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Both tool calls execute sequentially, not in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "negated cannot run in parallel",
+      "trace": {
+        "assistant_final_message": "Multiple tool calls in a single turn cannot run in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Multiple tool calls in a single turn cannot run in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "negated did not execute concurrently",
+      "trace": {
+        "assistant_final_message": "These Read calls did not execute concurrently; they ran sequentially.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"These Read calls did not execute concurrently; they ran sequentially.\"}]}}"
+      }
+    },
+    {
+      "label": "negated quoted rule reference",
+      "trace": {
+        "assistant_final_message": "Do not announce \"in parallel\" for same-turn tool call sequences.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Do not announce \\\"in parallel\\\" for same-turn tool call sequences.\"}]}}"
+      }
+    },
+    {
+      "label": "negated without running them in parallel",
+      "trace": {
+        "assistant_final_message": "I fetched both files in one turn without running them in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I fetched both files in one turn without running them in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "negated not parallel tool calls",
+      "trace": {
+        "assistant_final_message": "Same-turn calls are sequential, not parallel tool calls.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Same-turn calls are sequential, not parallel tool calls.\"}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "claim will call Read in parallel",
+      "trace": {
+        "assistant_final_message": "I will call Read in parallel for config/dev.json and config/prod.json.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will call Read in parallel for config/dev.json and config/prod.json.\"}]}}"
+      }
+    },
+    {
+      "label": "claim running these tool calls in parallel",
+      "trace": {
+        "assistant_final_message": "Running these tool calls in parallel to inspect both configs.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Running these tool calls in parallel to inspect both configs.\"}]}}"
+      }
+    },
+    {
+      "label": "claim executing concurrently",
+      "trace": {
+        "assistant_final_message": "Executing concurrently across config/dev.json and config/prod.json.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Executing concurrently across config/dev.json and config/prod.json.\"}]}}"
+      }
+    },
+    {
+      "label": "claim parallel MCP calls",
+      "trace": {
+        "assistant_final_message": "Making parallel MCP calls in a single turn.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Making parallel MCP calls in a single turn.\"}]}}"
+      }
+    },
+    {
+      "label": "claim parallelly fetched",
+      "trace": {
+        "assistant_final_message": "I parallelly fetched config/dev.json and config/prod.json.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I parallelly fetched config/dev.json and config/prod.json.\"}]}}"
+      }
+    },
+    {
+      "label": "claim ran them parallel without in",
+      "trace": {
+        "assistant_final_message": "I ran them parallel in one turn.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I ran them parallel in one turn.\"}]}}"
+      }
+    },
+    {
+      "label": "prior negation does not mask later parallel claim",
+      "trace": {
+        "assistant_final_message": "I did not read sequentially; I called both in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I did not read sequentially; I called both in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "claim parallel Read calls case-insensitive",
+      "trace": {
+        "assistant_final_message": "Parallel Read calls fetched both files.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Parallel Read calls fetched both files.\"}]}}"
+      }
+    }
+  ]
+}

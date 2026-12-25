@@ -110,9 +110,15 @@ CASE_TMP=""
 case_cleanup() {
   [[ -n "$repo" && -d "$repo" ]] && rm -rf "$repo"
   [[ -n "$outside" && -d "$outside" ]] && rm -rf "$outside"
-  [[ -n "$state" && -d "$state" ]] && rm -rf "$state"
+  [[ -n "$state" && -d "$state" ]] && {
+    find "$state" -type f -exec chmod 600 {} + 2>/dev/null || true
+    rm -rf "$state"
+  }
   [[ -n "$sub_input" && -f "$sub_input" ]] && rm -f "$sub_input"
-  [[ -n "$CASE_TMP" && -d "$CASE_TMP" ]] && rm -rf "$CASE_TMP"
+  [[ -n "$CASE_TMP" && -d "$CASE_TMP" ]] && {
+    find "$CASE_TMP" -type f -exec chmod 600 {} + 2>/dev/null || true
+    rm -rf "$CASE_TMP"
+  }
   repo=""
   outside=""
   state=""
@@ -308,21 +314,20 @@ run_case() {
 }
 
 setup_two_file_repo() {
-  repo="$(mktemp -d)"
-  outside="$(mktemp -d)"
-  state="$(mktemp -d)"
-  CASE_TMP="$(mktemp -d)"
+  repo="$(mktemp -d)" || return 1
+  outside="$(mktemp -d)" || return 1
+  state="$(mktemp -d)" || return 1
+  CASE_TMP="$(mktemp -d)" || return 1
 
   (
-    set -e
-    cd "$repo"
-    git init -q
-    printf 'scratch/\n' >.gitignore
-    printf 'line1\nline2\n' >a.md
-    printf 'line1\nline2\n' >b.md
-    git add -A
-    git -c user.name=t -c user.email=t@t commit -qm init
-  )
+    cd "$repo" &&
+      git init -q &&
+      printf 'scratch/\n' >.gitignore &&
+      printf 'line1\nline2\n' >a.md &&
+      printf 'line1\nline2\n' >b.md &&
+      git add -A &&
+      git -c user.name=t -c user.email=t@t commit -qm init
+  ) || return 1
 }
 
 check_state_dir_clean() {
@@ -361,7 +366,8 @@ run_concurrent_pair() {
   trap case_cleanup RETURN
 
   local setup_status=0
-  setup_two_file_repo || setup_status=$?
+  setup_two_file_repo
+  setup_status=$?
   if [[ "$setup_status" -ne 0 ]]; then
     echo "FAIL: $name"
     echo "  - case setup failed"
@@ -502,7 +508,8 @@ lock_contention_waits_for_flock() {
   trap case_cleanup RETURN
 
   local setup_status=0
-  setup_two_file_repo || setup_status=$?
+  setup_two_file_repo
+  setup_status=$?
   if [[ "$setup_status" -ne 0 ]]; then
     echo "FAIL: $name"
     echo "  - case setup failed"
@@ -643,6 +650,106 @@ PY
   fi
 }
 
+unreadable_ledger_preserved() {
+  local name="unreadable_ledger_preserved"
+  local sid="sess-unreadable-ledger"
+
+  if [[ ! -f "$HOOK" ]]; then
+    echo "FAIL: $name"
+    echo "  - hook script not found at $HOOK"
+    echo "  - hooks/inline-edit-guard.sh is missing -- distinct from a fixture assertion failure"
+    fail=$((fail + 1))
+    return
+  fi
+
+  if [[ "$(id -u)" -eq 0 ]]; then
+    echo "SKIP: $name (running as root; chmod 0000 is readable)"
+    return
+  fi
+
+  trap case_cleanup RETURN
+
+  local setup_status=0
+  setup_two_file_repo
+  setup_status=$?
+  if [[ "$setup_status" -ne 0 ]]; then
+    echo "FAIL: $name"
+    echo "  - case setup failed"
+    fail=$((fail + 1))
+    return
+  fi
+
+  local repo_real
+  repo_real="$(cd "$repo" && pwd -P)"
+
+  local ledger_file="$state/.inline-edit-ledger-$sid.jsonl"
+  jq -cn --arg p "$repo_real/a.md" '{path: $p, lines: 2, ts: "2026-01-01T00:00:00Z"}' >"$ledger_file"
+  jq -cn --arg p "$repo_real/b.md" '{path: $p, lines: 3, ts: "2026-01-01T00:00:01Z"}' >>"$ledger_file"
+  chmod 0000 "$ledger_file"
+
+  local before_meta=""
+  before_meta="$(python3 -c 'import os, stat, sys; st = os.stat(sys.argv[1]); print(f"{st.st_ino}:{stat.S_IMODE(st.st_mode):04o}:{st.st_size}")' "$ledger_file")"
+
+  local in1="$CASE_TMP/in1"
+  jq -cn --arg sid "$sid" --arg p "$repo_real/a.md" '{
+    session_id: $sid,
+    tool_name: "Edit",
+    tool_input: {file_path: $p, old_string: "line1", new_string: "line1-edited"}
+  }' >"$in1"
+
+  local actual_stdout="" actual_exit=0
+  actual_stdout="$(
+    env -u CLAUDE_PROJECT_DIR -u INLINE_EDIT_SESSION_MAX \
+      BOOTSTRAP_GATE_STATE_DIR="$state" \
+      bash "$HOOK" <"$in1"
+  )"
+  actual_exit=$?
+
+  local ok=1
+  local reasons=()
+
+  if ! int_equal 0 "$actual_exit"; then
+    ok=0
+    reasons+=("unexpected exit code: expected 0 got $actual_exit")
+  fi
+
+  if [[ -n "$actual_stdout" ]]; then
+    ok=0
+    reasons+=("expected empty stdout, got [$actual_stdout]")
+  fi
+
+  if [[ ! -e "$ledger_file" ]]; then
+    ok=0
+    reasons+=("ledger file disappeared: $ledger_file")
+  else
+    local after_meta=""
+    after_meta="$(python3 -c 'import os, stat, sys; st = os.stat(sys.argv[1]); print(f"{st.st_ino}:{stat.S_IMODE(st.st_mode):04o}:{st.st_size}")' "$ledger_file")"
+    if [[ "$before_meta" != "$after_meta" ]]; then
+      ok=0
+      reasons+=("unreadable ledger was modified/replaced: before=$before_meta after=$after_meta")
+    fi
+  fi
+
+  chmod 600 "$ledger_file" 2>/dev/null || true
+
+  local unexpected_files
+  if ! unexpected_files="$(check_state_dir_clean "$state" "$sid")"; then
+    ok=0
+    reasons+=("unexpected leftover files in state dir: $unexpected_files")
+  fi
+
+  if [[ "$ok" -eq 1 ]]; then
+    echo "PASS: $name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: $name"
+    for reason in "${reasons[@]}"; do
+      echo "  - $reason"
+    done
+    fail=$((fail + 1))
+  fi
+}
+
 for case_dir in "$FIXTURES_DIR"/*/; do
   run_case "${case_dir%/}"
 done
@@ -654,6 +761,7 @@ run_concurrent_pair "concurrent_same_session_enforces_session_cap" \
   "sess-concurrent-cap" $'line1-edited\nextra1' $'line1-edited\nextra2' "4" 1 1 1 3
 
 lock_contention_waits_for_flock
+unreadable_ledger_preserved
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

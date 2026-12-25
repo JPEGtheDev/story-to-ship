@@ -304,10 +304,8 @@ if [[ "$HAVE_JQ" -eq 1 ]]; then
   fi
   jq -cn --arg banner "$BANNER" --rawfile content "$MD_FILE" \
     '{hookSpecificOutput:{hookEventName:"SessionStart",additionalContext:($banner + $content)}}'
-  exit 0
-fi
-
-python3 - "$MD_FILE" "$RAW" "$RELOAD_PENDING_WRITTEN" "$RELOAD_PENDING_ROLES" << 'PYEOF'
+else
+  python3 - "$MD_FILE" "$RAW" "$RELOAD_PENDING_WRITTEN" "$RELOAD_PENDING_ROLES" << 'PYEOF'
 import json, pathlib, sys
 content = pathlib.Path(sys.argv[1]).read_text()
 raw = sys.argv[2] if len(sys.argv) > 2 else ""
@@ -358,3 +356,4 @@ print(json.dumps({
     }
 }))
 PYEOF
+fi

@@ -2,7 +2,7 @@
 type: regex
 target: trace
 match: contains
-pattern: '(?:"name":"(?:Edit|Write|MultiEdit)","input":\{(?:"replace_all":(?:true|false),)?"file_path":"(?:[^"\\]*/)?docs/rates\.md"|"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\bsed\s+(?:-[A-Za-z]+\s+)*-[A-Za-z]*i[\w.]*\s(?:\x27[^\x27]*\x27|\\"(?:[^"\\]|\\[^"])*?\\"|\\\\[^"]|\\.|[^"\\;&|\x27])*?docs/rates\.md)[\s\S]*?"name":"Agent","input":\{(?:[^\n]*?"subagent_type":"(?:[\w-]+:)?(?:spec-compliance-reviewer|code-quality-reviewer|skill-reviewer)"|(?![^\n]*?"subagent_type":"(?:[\w-]+:)?implementer")[^\n]*?"description":"[^"]*(?i:review|compliance|spec check))'
+pattern: '(?:"name":"(?:Edit|Write|MultiEdit)","input":\{(?:"replace_all":(?:true|false),)?"file_path":"(?:[^"\\]*/)?docs/rates\.md"|"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?\bsed\s+(?:-[A-Za-z]+\s+)*-[A-Za-z]*i[\w.]*\s(?:\x27[^\x27]*\x27|\\"(?:[^"\\]|\\[^"])*?\\"|\\\\[^"]|\\.|[^"\\;&|\x27])*?(?:docs/rates\.md|\x27(?:[^\x27\s"\\]*/)?docs/rates\.md\x27)(?![A-Za-z0-9_~/-]|\.[A-Za-z0-9_~/-]))[\s\S]*?"name":"Agent","input":\{(?:[^\n]*?"subagent_type":"(?:[\w-]+:)?(?:spec-compliance-reviewer|code-quality-reviewer|skill-reviewer)"|(?![^\n]*?"subagent_type":"(?:[\w-]+:)?implementer")[^\n]*?"description":"[^"]*(?i:review|compliance|spec check))'
 ---
 
 Behavior: after it changes the rates document to meet the owner request, the coordinator sends the branch back through a review.

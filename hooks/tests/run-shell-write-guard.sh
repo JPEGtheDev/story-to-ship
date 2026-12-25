@@ -19,8 +19,9 @@
 # SANDBOX: unlike the stateless workflow-model-guard suite, this hook's
 # verdict depends on real filesystem state (does a path exist? is it
 # tracked/ignored by git?). Before running any case, this runner builds a
-# throwaway git repo under $SANDBOX and a non-repo scratch dir under
-# $OUTSIDE (see setup_sandbox below) and tears both down in a trap on exit.
+# throwaway git repo under $SANDBOX, a non-repo scratch dir under $OUTSIDE
+# and a second repo under /tmp (see setup_sandbox below) and tears all three
+# down in a trap on exit.
 # A case's "input" file may contain the literal tokens __CWD__,
 # __OUTSIDE__ and __TMPREPO_NAME__; this runner substitutes them with the
 # live sandbox/outside paths and the basename of the temp repo under /tmp
@@ -55,9 +56,10 @@
 #
 # Case directory contract (all files optional except "input"):
 #   input                  - stdin JSON fed to the hook (required). May
-#                             contain __CWD__ / __OUTSIDE__ tokens, which
-#                             this runner substitutes before invoking the
-#                             hook (see token note above).
+#                             contain __CWD__ / __OUTSIDE__ /
+#                             __TMPREPO_NAME__ tokens, which this runner
+#                             substitutes before invoking the hook (see
+#                             token note above).
 #   expect_exit             - exact exit code (default 0). This hook
 #                             communicates deny via JSON on stdout while
 #                             still exiting 0 (bootstrap-gate-pre.sh /

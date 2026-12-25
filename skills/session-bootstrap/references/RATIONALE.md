@@ -87,12 +87,12 @@ skill requires before acting).
 
 This section preserves the detailed tables, reload specification, checklist, Red Flags,
 Rationalization Prevention table, and historical Iron Law relocated from `../SKILL.md`
-when `../SKILL.md` moved to the School B pure-imperative format. This file is a
+when `../SKILL.md` moved to the pure-imperative format. This file is a
 reference for maintainers and reviewers; all rows and items are preserved verbatim.
 
 ### Iron Law (Historical Reference)
 
-Note: `../SKILL.md` now uses the School B pure-imperative format. The historical Iron
+Note: `../SKILL.md` now uses the pure-imperative format. The historical Iron
 Law from `SKILL.md` is preserved verbatim below as rationale context:
 
 ```
@@ -230,7 +230,7 @@ Row context and the greenfield chain: see `SKILL_DISPATCH_TABLE.md`.
 
 | Rationalization                                    | Why it fails                                       | Correct action                              |
 |----------------------------------------------------|----------------------------------------------------|---------------------------------------------|
-| "The test is trivial -- I don't need the skill"     | Simple tasks still violate iron laws when unskilled | Load the skill. Takes 5 seconds.           |
+| "This task is simple -- I don't need the skill"     | Simple tasks still violate iron laws when unskilled | Load the skill. Takes 5 seconds.           |
 | "I remember the skill from last session"           | Memory degrades; skills update; load fresh          | Load the skill now.                        |
 | "I'll self-evaluate if anything went wrong"        | Self-evaluation finds what you didn't notice wrong | Always self-evaluate. No conditional.      |
 | "Skipping announcement to save space"              | Announcement is the commitment mechanism           | State it. No skip.                         |

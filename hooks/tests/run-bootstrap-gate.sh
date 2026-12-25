@@ -511,6 +511,7 @@ run_case() {
 run_concurrent_post_helper() {
   local name="$1"
   local custom_path="${2:-}"
+  local run_path="${custom_path:-$PATH}"
   local sandbox state_dir
   sandbox="$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-gate-conc.XXXXXX")" || {
     echo "FAIL: $name"
@@ -540,22 +541,14 @@ run_concurrent_post_helper() {
     out2="$sandbox/out2"
     err2="$sandbox/err2"
 
-    (
-      export BOOTSTRAP_GATE_STATE_DIR="$state_dir"
-      unset CLAUDE_PROJECT_DIR
-      [[ -n "$custom_path" ]] && export PATH="$custom_path"
-      printf '{"session_id":"%s","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"versioning"}}' "$sid" |
-        bash "$POST_HOOK" >"$out1" 2>"$err1"
-    ) &
+    printf '{"session_id":"%s","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"versioning"}}' "$sid" |
+      env -u CLAUDE_PROJECT_DIR BOOTSTRAP_GATE_STATE_DIR="$state_dir" PATH="$run_path" \
+        bash "$POST_HOOK" >"$out1" 2>"$err1" &
     pid1=$!
 
-    (
-      export BOOTSTRAP_GATE_STATE_DIR="$state_dir"
-      unset CLAUDE_PROJECT_DIR
-      [[ -n "$custom_path" ]] && export PATH="$custom_path"
-      printf '{"session_id":"%s","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"story-to-ship:writing-skills"}}' "$sid" |
-        bash "$POST_HOOK" >"$out2" 2>"$err2"
-    ) &
+    printf '{"session_id":"%s","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"story-to-ship:writing-skills"}}' "$sid" |
+      env -u CLAUDE_PROJECT_DIR BOOTSTRAP_GATE_STATE_DIR="$state_dir" PATH="$run_path" \
+        bash "$POST_HOOK" >"$out2" 2>"$err2" &
     pid2=$!
 
     wait "$pid1"
@@ -674,13 +667,9 @@ run_concurrent_post_cases() {
       [[ "$dir_label" == "readonly" ]] && test_dir="$fo_ro"
       fo_out="$bin_sandbox/fo.out"
       fo_err="$bin_sandbox/fo.err"
-      (
-        export BOOTSTRAP_GATE_STATE_DIR="$test_dir"
-        unset CLAUDE_PROJECT_DIR
-        export PATH="$test_path"
-        printf '{"session_id":"fo-1","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"versioning"}}' |
+      printf '{"session_id":"fo-1","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"versioning"}}' |
+        env -u CLAUDE_PROJECT_DIR BOOTSTRAP_GATE_STATE_DIR="$test_dir" PATH="$test_path" \
           bash "$POST_HOOK" >"$fo_out" 2>"$fo_err"
-      )
       fo_rc=$?
       if [[ "$fo_rc" -ne 0 ]] || [[ -s "$fo_out" ]] || [[ -s "$fo_err" ]]; then
         fo_ok=0

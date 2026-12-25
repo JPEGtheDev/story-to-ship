@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -1407,6 +1408,488 @@ class TestRenderComparisonTable(unittest.TestCase):
 
         # Assert
         self.assertIn(expected_claude_row, table.splitlines())
+
+
+
+class _OutcomeReportMixin(_ReportFixtureMixin):
+    """Builders for records whose trace shape places a run in an outcome category."""
+
+    def _make_shaped_record(
+        self,
+        *,
+        case_id: str = "case-alpha",
+        harness: str = "claude",
+        arm: str = "with",
+        run_index: int = 0,
+        exit_status: int = 0,
+        timed_out: bool = False,
+        rate_limited: bool = False,
+        tool_calls: int = 1,
+        final_message: str = "ok",
+        score: float | None = 1.0,
+        passed: bool | None = True,
+        unscored: bool = False,
+        grader_passes: tuple[bool, ...] = (True,),
+    ) -> CheckpointRecord:
+        run_key = RunKey(
+            case_id=case_id,
+            harness=harness,
+            arm=arm,
+            run_index=run_index,
+            judge="none",
+        )
+        trace = CanonicalTrace(
+            case_id=case_id,
+            harness=harness,
+            arm=arm,
+            exit_status=exit_status,
+            tool_invocations=tuple(
+                ToolInvocation(tool="Read", input={"file_path": "README.md"})
+                for _ in range(tool_calls)
+            ),
+            assistant_final_message=final_message,
+            full_trace_text=final_message,
+            rate_limited=rate_limited,
+            timed_out=timed_out,
+            workspace_snapshot=None,
+            duration_seconds=1.0,
+            schema_version=SCHEMA_VERSION,
+        )
+        grader_results = tuple(
+            GraderResult(
+                name=f"check-{idx}",
+                grader_type="regex",
+                passed=passed_flag,
+                skipped=False,
+                details="",
+                votes=(),
+            )
+            for idx, passed_flag in enumerate(grader_passes)
+        )
+        return CheckpointRecord(
+            run_key=run_key,
+            trace=trace,
+            grader_results=grader_results,
+            score=score,
+            passed=passed,
+            unscored=unscored,
+            timestamp="2026-12-25T05:00:00Z",
+            schema_version=SCHEMA_VERSION,
+        )
+
+    def _make_full_record(self, **overrides: object) -> CheckpointRecord:
+        return self._make_shaped_record(**overrides)  # type: ignore[arg-type]
+
+    def _make_failing_record(self, **overrides: object) -> CheckpointRecord:
+        settings: dict[str, object] = {
+            "final_message": "nope",
+            "score": 0.0,
+            "passed": False,
+            "grader_passes": (False,),
+        }
+        settings.update(overrides)
+        return self._make_shaped_record(**settings)  # type: ignore[arg-type]
+
+    def _make_infrastructure_record(self, **overrides: object) -> CheckpointRecord:
+        settings: dict[str, object] = {
+            "exit_status": -1,
+            "timed_out": True,
+            "tool_calls": 0,
+            "final_message": "",
+            "score": 0.0,
+            "passed": False,
+            "grader_passes": (False,),
+        }
+        settings.update(overrides)
+        return self._make_shaped_record(**settings)  # type: ignore[arg-type]
+
+    def _make_mismatch_record(self, **overrides: object) -> CheckpointRecord:
+        settings: dict[str, object] = {
+            "exit_status": 0,
+            "tool_calls": 0,
+            "final_message": "",
+            "score": 1.0,
+            "passed": True,
+            "grader_passes": (True,),
+        }
+        settings.update(overrides)
+        return self._make_shaped_record(**settings)  # type: ignore[arg-type]
+
+
+class TestBuildAggregateReportOutcomes(_OutcomeReportMixin, unittest.TestCase):
+    """Verify summary outcomes, pass rate, threshold, delta and blocked_runs rules."""
+
+    def test_BuildAggregateReport_AnyRecords_SummaryHasOutcomesWithFourCategories(self) -> None:
+        # Arrange
+        records = [self._make_full_record()]
+        expected_outcome_keys = {
+            "agent_failures",
+            "infrastructure_blocks",
+            "harness_format_mismatches",
+            "passes",
+        }
+        expected_pass_keys = {"full", "partial"}
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        outcomes = report.summary.get("outcomes")
+        self.assertIsInstance(outcomes, dict)
+        self.assertEqual(set(outcomes or {}), expected_outcome_keys)
+        self.assertEqual(set((outcomes or {}).get("passes", {})), expected_pass_keys)
+
+    def test_BuildAggregateReport_InfraAndMismatchRuns_ExcludedFromScoredRunsAndPassRate(
+        self,
+    ) -> None:
+        # Arrange
+        records = [
+            self._make_full_record(run_index=0),
+            self._make_failing_record(run_index=1),
+            self._make_infrastructure_record(run_index=2),
+            self._make_mismatch_record(run_index=3),
+        ]
+        expected_total_runs = 4
+        expected_scored_runs = 2
+        expected_unscored_runs = 2
+        expected_passed_runs = 1
+        expected_pass_rate = 0.5
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.0)
+
+        # Assert
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertEqual(report.summary.get("scored_runs"), expected_scored_runs)
+        self.assertEqual(report.summary.get("unscored_runs"), expected_unscored_runs)
+        self.assertEqual(report.summary.get("passed_runs"), expected_passed_runs)
+        self.assertAlmostEqual(report.summary.get("pass_rate"), expected_pass_rate)
+
+    def test_BuildAggregateReport_MismatchAndFailingRuns_MeanScoreExcludesMismatch(self) -> None:
+        # Arrange
+        records = [
+            self._make_full_record(run_index=0),
+            self._make_failing_record(run_index=1),
+            self._make_mismatch_record(run_index=2),
+        ]
+        expected_mean_score = 0.5
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.0)
+
+        # Assert
+        self.assertAlmostEqual(report.summary.get("mean_score"), expected_mean_score)
+
+    def test_BuildAggregateReport_MismatchOnly_ThresholdCountsMismatchAsNotPassed(self) -> None:
+        # Arrange
+        records = [self._make_mismatch_record()]
+        expected_meets_threshold = False
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_InfrastructureBlockOnly_ThresholdCountsBlockAsNotPassed(
+        self,
+    ) -> None:
+        # Arrange
+        records = [self._make_infrastructure_record()]
+        expected_meets_threshold = False
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_FullPassPlusMismatch_ThresholdDenominatorKeepsMismatch(
+        self,
+    ) -> None:
+        # Arrange
+        records = [
+            self._make_full_record(run_index=0),
+            self._make_mismatch_record(run_index=1),
+        ]
+        expected_meets_threshold = False
+        expected_pass_rate = 1.0
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+        self.assertAlmostEqual(report.summary.get("pass_rate"), expected_pass_rate)
+
+    def test_BuildAggregateReport_MismatchInWithoutArm_AblationDeltaExcludesMismatch(self) -> None:
+        # Arrange
+        records = [
+            self._make_full_record(arm="with", run_index=0),
+            self._make_failing_record(arm="without", run_index=0),
+            self._make_mismatch_record(arm="without", run_index=1),
+        ]
+        expected_delta = 1.0
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.0)
+
+        # Assert
+        harness_entry = report.cases.get("case-alpha", {}).get("claude", {})
+        self.assertAlmostEqual(harness_entry.get("ablation_delta"), expected_delta)
+
+    def test_BuildAggregateReport_BlockedRunKeys_ListedAsRateLimitedAndNotInTotalRuns(self) -> None:
+        # Arrange
+        records = [self._make_full_record(case_id="case-alpha", run_index=0)]
+        blocked = (
+            RunKey(
+                case_id="case-beta",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                judge="none",
+            ),
+        )
+        expected_blocks = [{"run": "case-beta/claude/with#0", "reason": "rate_limited"}]
+        expected_total_runs = 1
+
+        # Act
+        report = build_aggregate_report(records, threshold=1.0, blocked_runs=blocked)
+
+        # Assert
+        outcomes = report.summary.get("outcomes") or {}
+        self.assertEqual(outcomes.get("infrastructure_blocks"), expected_blocks)
+        self.assertEqual(report.total_runs, expected_total_runs)
+
+    def test_BuildAggregateReport_BlockedRunKeys_DoNotChangePassRateOrTotalRuns(self) -> None:
+        # Arrange
+        records = [
+            self._make_full_record(run_index=0),
+            self._make_failing_record(run_index=1),
+        ]
+        blocked = (
+            RunKey(
+                case_id="case-beta",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                judge="none",
+            ),
+        )
+        expected_total_runs = 2
+        expected_pass_rate = 0.5
+
+        # Act
+        report = build_aggregate_report(records, threshold=0.0, blocked_runs=blocked)
+
+        # Assert
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertAlmostEqual(report.summary.get("pass_rate"), expected_pass_rate)
+
+    def test_BuildAggregateReport_BlockedWithKeyAmongPasses_ThresholdCountsBlockInRatio(
+        self,
+    ) -> None:
+        # Arrange
+        records = [
+            self._make_full_record(arm="with", run_index=0),
+            self._make_full_record(arm="with", run_index=1),
+            self._make_full_record(arm="with", run_index=2),
+        ]
+        blocked = (
+            RunKey(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=3,
+                judge="none",
+            ),
+        )
+        threshold = 0.5
+        expected_meets_threshold = True
+
+        # Act
+        report = build_aggregate_report(records, threshold=threshold, blocked_runs=blocked)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_BlockedWithoutKeyWithWithRecords_ThresholdIgnoresBlock(
+        self,
+    ) -> None:
+        # Arrange
+        records = [
+            self._make_full_record(arm="with", run_index=0),
+            self._make_full_record(arm="with", run_index=1),
+            self._make_full_record(arm="with", run_index=2),
+        ]
+        blocked = (
+            RunKey(
+                case_id="case-alpha",
+                harness="claude",
+                arm="without",
+                run_index=0,
+                judge="none",
+            ),
+        )
+        threshold = 1.0
+        expected_meets_threshold = True
+
+        # Act
+        report = build_aggregate_report(records, threshold=threshold, blocked_runs=blocked)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_OneFullPassAndBlockedWithKey_ThresholdBelowRatioFails(
+        self,
+    ) -> None:
+        # Arrange
+        records = [self._make_full_record(arm="with", run_index=0)]
+        blocked = (
+            RunKey(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=1,
+                judge="none",
+            ),
+        )
+        threshold = 0.75
+        expected_meets_threshold = False
+
+        # Act
+        report = build_aggregate_report(records, threshold=threshold, blocked_runs=blocked)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_NoRecordsAndBlockedWithKey_ThresholdCountsBlockAsNotPassed(
+        self,
+    ) -> None:
+        # Arrange
+        records: list[CheckpointRecord] = []
+        blocked = (
+            RunKey(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                judge="none",
+            ),
+        )
+        threshold = 1.0
+        expected_meets_threshold = False
+
+        # Act
+        report = build_aggregate_report(records, threshold=threshold, blocked_runs=blocked)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+
+class TestRenderComparisonTableOutcomes(_OutcomeReportMixin, unittest.TestCase):
+    """Verify the text Outcomes section: counts, listed runs and the no-outcomes layout."""
+
+    def _outcomes_section(self, table: str) -> list[str]:
+        lines = table.splitlines()
+        for index, line in enumerate(lines):
+            if line.strip().startswith("Outcomes"):
+                return lines[index:]
+        return []
+
+    def _category_count(self, section: list[str], label_pattern: str) -> int | None:
+        """Return the first integer on the first section line matching the label.
+
+        Run labels (case/harness/arm#index) are removed from the line first.
+        """
+        for line in section:
+            if re.search(label_pattern, line, re.IGNORECASE) is None:
+                continue
+            without_labels = re.sub(r"\S+/\S+#\d+", "", line)
+            number = re.search(r"\b(\d+)\b", without_labels)
+            if number is not None:
+                return int(number.group(1))
+        return None
+
+    def test_RenderComparisonTable_OutcomesPresent_RendersCountsAndRunsExceptFullPasses(
+        self,
+    ) -> None:
+        # Arrange
+        records = [
+            self._make_full_record(case_id="case-a", run_index=0),
+            self._make_record_partial(case_id="case-b"),
+            self._make_failing_record(case_id="case-c", run_index=0),
+            self._make_mismatch_record(case_id="case-d", run_index=0),
+        ]
+        blocked = (
+            RunKey(
+                case_id="case-e",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                judge="none",
+            ),
+        )
+        report = build_aggregate_report(records, threshold=0.0, blocked_runs=blocked)
+        expected_counts = {
+            r"agent[ _]failure": 1,
+            r"infrastructure": 1,
+            r"mismatch": 1,
+            r"\bfull\b": 1,
+            r"\bpartial\b": 1,
+        }
+        listed_runs = (
+            "case-b/claude/with#0",
+            "case-c/claude/with#0",
+            "case-d/claude/with#0",
+            "case-e/claude/with#0",
+        )
+        full_run = "case-a/claude/with#0"
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        section = self._outcomes_section(table)
+        self.assertTrue(section, "expected an Outcomes section in the rendered table")
+        section_text = "\n".join(section)
+        for label_pattern, expected_count in expected_counts.items():
+            with self.subTest(category=label_pattern):
+                self.assertEqual(self._category_count(section, label_pattern), expected_count)
+        for run_label in listed_runs:
+            with self.subTest(run=run_label):
+                self.assertIn(run_label, section_text)
+        self.assertNotIn(full_run, section_text)
+
+    def test_RenderComparisonTable_SummaryWithoutOutcomesKey_RendersNoOutcomesSection(self) -> None:
+        # Arrange
+        report = AggregateReport(
+            schema_version=SCHEMA_VERSION,
+            timestamp="2026-12-25T06:00:00Z",
+            threshold=1.0,
+            meets_threshold=True,
+            total_runs=1,
+            cases={},
+            summary={"by_harness": {}},
+            skipped_cases=(),
+        )
+        unexpected_label = "Outcomes"
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        self.assertNotIn(unexpected_label, table)
+        self.assertIn("Meets threshold: PASS", table)
+
+    def _make_record_partial(self, *, case_id: str) -> CheckpointRecord:
+        return self._make_shaped_record(
+            case_id=case_id,
+            run_index=0,
+            score=0.5,
+            passed=False,
+            grader_passes=(True, False),
+        )
 
 
 if __name__ == "__main__":

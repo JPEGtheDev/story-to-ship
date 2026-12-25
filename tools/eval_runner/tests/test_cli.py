@@ -20,6 +20,7 @@ from unittest import mock
 
 from tools.eval_runner.adapters import (
     AdapterError,
+    ClaudeAdapter,
     HarnessAdapter,
     MissingBinaryError,
     RunOptions,
@@ -4602,6 +4603,390 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(exit_code, expected_exit, msg=stderr)
         self.assertNotIn("in use by another process", stderr)
+
+
+FAKE_CLAUDE_TEMPLATE = """#!__PYTHON__
+import sys
+
+OUTPUTS = __OUTPUTS__
+
+
+def main():
+    argv = sys.argv[1:]
+    prompt = argv[argv.index("-p") + 1] if "-p" in argv else ""
+    for token, spec in OUTPUTS.items():
+        if token in prompt:
+            for line in spec["lines"]:
+                sys.stdout.write(line + "\\n")
+            sys.stdout.flush()
+            sys.stderr.write(spec["stderr"])
+            sys.stderr.flush()
+            return spec["exit"]
+    sys.stderr.write("fake claude: no output configured for this prompt\\n")
+    return 2
+
+
+sys.exit(main())
+"""
+
+GREP_OK_GRADER = (
+    "---\n"
+    "type: regex\n"
+    "arm: both\n"
+    "target: last_message\n"
+    "pattern: 'ok'\n"
+    "flags: ''\n"
+    "match: contains\n"
+    "---\n"
+    "Final message must contain ok.\n"
+)
+GREP_ABSENT_GRADER = (
+    "---\n"
+    "type: regex\n"
+    "arm: both\n"
+    "target: last_message\n"
+    "pattern: 'absent-token'\n"
+    "flags: ''\n"
+    "match: contains\n"
+    "---\n"
+    "Final message must contain absent-token.\n"
+)
+NOT_CONTAINS_GRADER = (
+    "---\n"
+    "type: regex\n"
+    "arm: both\n"
+    "target: last_message\n"
+    "pattern: 'error'\n"
+    "flags: ''\n"
+    "match: not_contains\n"
+    "---\n"
+    "Final message must not contain error.\n"
+)
+
+
+class TestCliOutcomeCategories(_CliFixtureMixin, unittest.TestCase):
+    """Verify the outcome categories: end to end, not_contains, judge and concurrency."""
+
+    def _write_fake_claude(self, path: Path, outputs: dict[str, dict[str, Any]]) -> Path:
+        script = FAKE_CLAUDE_TEMPLATE.replace("__PYTHON__", sys.executable).replace(
+            "__OUTPUTS__", json.dumps(outputs)
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(script, encoding="utf-8")
+        path.chmod(0o755)
+        return path
+
+    def _assistant_line(self, text: str) -> str:
+        return json.dumps(
+            {
+                "type": "assistant",
+                "message": {
+                    "id": "msg_1",
+                    "role": "assistant",
+                    "content": [{"type": "text", "text": text}],
+                },
+            }
+        )
+
+    def _outcome_runs(self, items: Any) -> list[str]:
+        return [item["run"] for item in items]
+
+    def test_Main_ClaudeAdapterFakeBinaryFiveOutcomes_ReportListsEachCategory(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        bin_dir = root / "bin"
+        token_full = "outcome-full"
+        token_partial = "outcome-partial"
+        token_failing = "outcome-failing"
+        token_malformed = "outcome-malformed"
+        token_rate = "outcome-rate"
+        ok_line = self._assistant_line("ok")
+        nope_line = self._assistant_line("nope")
+        outputs = {
+            token_full: {"lines": [ok_line], "stderr": "", "exit": 0},
+            token_partial: {"lines": [ok_line], "stderr": "", "exit": 0},
+            token_failing: {"lines": [nope_line], "stderr": "", "exit": 0},
+            token_malformed: {"lines": ["this line is not stream json"], "stderr": "", "exit": 0},
+            token_rate: {
+                "lines": [
+                    json.dumps(
+                        {
+                            "type": "result",
+                            "is_error": True,
+                            "api_error_status": 429,
+                            "result": "Request failed",
+                        }
+                    )
+                ],
+                "stderr": "HTTP 429 rate limit exceeded\n",
+                "exit": 1,
+            },
+        }
+        self._write_fake_claude(bin_dir / "claude", outputs)
+        self._write_case(
+            eval_dir,
+            "e2e-a-full",
+            prompt_text=f"Outcome token: {token_full}\n",
+        )
+        self._write_case(
+            eval_dir,
+            "e2e-b-partial",
+            prompt_text=f"Outcome token: {token_partial}\n",
+            graders={"check-ok.md": GREP_OK_GRADER, "check-absent.md": GREP_ABSENT_GRADER},
+        )
+        self._write_case(
+            eval_dir,
+            "e2e-c-failing",
+            prompt_text=f"Outcome token: {token_failing}\n",
+        )
+        self._write_case(
+            eval_dir,
+            "e2e-d-malformed",
+            prompt_text=f"Outcome token: {token_malformed}\n",
+        )
+        self._write_case(
+            eval_dir,
+            "e2e-e-rate",
+            prompt_text=f"Outcome token: {token_rate}\n",
+        )
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_RATE_LIMITED
+        expected_total_runs = 4
+        expected_agent_failures = [
+            {"run": "e2e-c-failing/claude/with#0", "reason": "graders_failed"}
+        ]
+        expected_format_mismatch_runs = ["e2e-d-malformed/claude/with#0"]
+        expected_infrastructure_blocks = [
+            {"run": "e2e-e-rate/claude/with#0", "reason": "rate_limited"}
+        ]
+        expected_full_runs = ["e2e-a-full/claude/with#0"]
+        expected_partial_runs = ["e2e-b-partial/claude/with#0"]
+        expected_section_word = "Outcomes"
+
+        # Act
+        with mock.patch.dict(
+            os.environ,
+            {"PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"},
+        ):
+            exit_code = main(
+                [
+                    "--eval-dir",
+                    str(eval_dir),
+                    "--harness",
+                    "claude",
+                    "--output-dir",
+                    str(output_dir),
+                ],
+                adapter_resolver=lambda name: ClaudeAdapter(),
+                judge_resolver=self._make_judge_resolver(),
+                stage_fn=stage_fn,
+                repo_root=root,
+                stdout=stdout,
+                stderr=stderr,
+            )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        outcomes = report.summary.get("outcomes") or {}
+        self.assertEqual(outcomes.get("agent_failures"), expected_agent_failures)
+        self.assertEqual(
+            self._outcome_runs(outcomes.get("harness_format_mismatches", [])),
+            expected_format_mismatch_runs,
+        )
+        self.assertEqual(outcomes.get("infrastructure_blocks"), expected_infrastructure_blocks)
+        passes = outcomes.get("passes") or {}
+        self.assertEqual(passes.get("full"), expected_full_runs)
+        self.assertEqual(passes.get("partial"), expected_partial_runs)
+        self.assertIn(expected_section_word, stdout.getvalue())
+
+    def test_Main_NotContainsGraderPassesOnEmptyOutput_StaysMismatchAndFailsThreshold(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        case_name = "case-empty"
+        self._write_case(
+            eval_dir,
+            case_name,
+            graders={"check-absent.md": NOT_CONTAINS_GRADER},
+        )
+        adapter = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message="",
+            ),
+        )
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_mismatch_runs = [f"{case_name}/claude/with#0"]
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        self.assertFalse(report.meets_threshold)
+        outcomes = report.summary.get("outcomes") or {}
+        self.assertEqual(
+            self._outcome_runs(outcomes.get("harness_format_mismatches", [])),
+            expected_mismatch_runs,
+        )
+        self.assertEqual((outcomes.get("passes") or {}).get("full"), [])
+
+    def test_Main_JudgeRateLimitDuringLlmGrading_ListsBlockedRunAsRateLimited(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        llm_grader = {
+            "check-llm.md": (
+                "---\n"
+                "type: llm\n"
+                "arm: both\n"
+                "focus: last_message\n"
+                "---\n"
+                "Evaluate output.\n"
+            )
+        }
+        self._write_case(eval_dir, "case-01", graders=llm_grader)
+        self._write_case(eval_dir, "case-02", graders=llm_grader)
+        adapter = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message=case.name,
+            ),
+        )
+
+        def _judge_vote(criteria: str, subject: str) -> JudgeVote:
+            del criteria
+            if subject == "case-02":
+                raise RateLimitError("judge 429 rate limit")
+            return JudgeVote(passed=True, raw_output="PASS")
+
+        judge = _FakeJudge("claude", vote_handler=_judge_vote)
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_RATE_LIMITED
+        expected_blocks = [{"run": "case-02/claude/with#0", "reason": "rate_limited"}]
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                "claude",
+                "--concurrency",
+                "1",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(judge=judge),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        outcomes = report.summary.get("outcomes") or {}
+        self.assertEqual(outcomes.get("infrastructure_blocks"), expected_blocks)
+        self.assertEqual(report.total_runs, 1)
+
+    def test_Main_TwoInFlightRateLimitedRunsAtConcurrencyTwo_ListsBothAsRateLimited(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-01")
+        self._write_case(eval_dir, "case-02")
+        barrier = threading.Barrier(2, timeout=10.0)
+
+        def _both_rate_limited(
+            case: CaseSpec,
+            staged: StagedWorkspace,
+            arm: str,
+            opts: RunOptions,
+        ) -> CanonicalTrace:
+            del case, staged, arm, opts
+            try:
+                barrier.wait()
+            except threading.BrokenBarrierError:
+                pass
+            raise RateLimitError("concurrent 429")
+
+        adapter = _FakeAdapter("claude", run_handler=_both_rate_limited)
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_RATE_LIMITED
+        expected_blocked_runs = [
+            {"run": "case-01/claude/with#0", "reason": "rate_limited"},
+            {"run": "case-02/claude/with#0", "reason": "rate_limited"},
+        ]
+        expected_total_runs = 0
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--concurrency",
+                "2",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        outcomes = report.summary.get("outcomes") or {}
+        blocks = sorted(outcomes.get("infrastructure_blocks") or [], key=lambda item: item["run"])
+        self.assertEqual(blocks, expected_blocked_runs)
 
 
 if __name__ == "__main__":

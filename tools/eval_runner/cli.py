@@ -72,6 +72,7 @@ class _RunOutcome:
 
     record: CheckpointRecord | None
     rate_limited: bool
+    blocked_run: RunKey | None = None
 
 
 @dataclass(frozen=True)
@@ -483,10 +484,10 @@ def _build_checkpoint_record(
     )
 
 
-def _halt_on_rate_limit(stop_event: threading.Event) -> _RunOutcome:
-    """Signal sibling workers to stop and return a rate-limited outcome."""
+def _halt_on_rate_limit(stop_event: threading.Event, run_key: RunKey) -> _RunOutcome:
+    """Signal sibling workers to stop and return a rate-limited outcome for the run."""
     stop_event.set()
-    return _RunOutcome(record=None, rate_limited=True)
+    return _RunOutcome(record=None, rate_limited=True, blocked_run=run_key)
 
 
 def _run_adapter_in_staged_workspace(
@@ -525,10 +526,10 @@ def _execute_single_run(
     try:
         trace = _run_adapter_in_staged_workspace(planned, context)
     except RateLimitError:
-        return _halt_on_rate_limit(context.stop_event)
+        return _halt_on_rate_limit(context.stop_event, planned.run_key)
 
     if trace.rate_limited:
-        return _halt_on_rate_limit(context.stop_event)
+        return _halt_on_rate_limit(context.stop_event, planned.run_key)
 
     if context.stop_event.is_set() and context.judge is not None:
         return _RunOutcome(record=None, rate_limited=False)
@@ -536,7 +537,7 @@ def _execute_single_run(
     try:
         grader_results = evaluate_all(planned.case.graders, trace, judge=context.judge)
     except RateLimitError:
-        return _halt_on_rate_limit(context.stop_event)
+        return _halt_on_rate_limit(context.stop_event, planned.run_key)
 
     record = _build_checkpoint_record(planned.run_key, trace, grader_results)
     context.store.append(record)
@@ -546,7 +547,7 @@ def _execute_single_run(
 def _run_sequential(
     pending: Sequence[_PlannedRun],
     context: _ExecutionContext,
-) -> tuple[list[CheckpointRecord], bool]:
+) -> tuple[list[CheckpointRecord], list[RunKey]]:
     """Execute pending runs sequentially, halting immediately on rate limit."""
     new_records: list[CheckpointRecord] = []
     for planned in pending:
@@ -554,10 +555,15 @@ def _run_sequential(
             break
         outcome = _execute_single_run(planned, context)
         if outcome.rate_limited:
-            return new_records, True
+            return new_records, _blocked_runs_of([outcome])
         if outcome.record is not None:
             new_records.append(outcome.record)
-    return new_records, False
+    return new_records, []
+
+
+def _blocked_runs_of(outcomes: Sequence[_RunOutcome]) -> list[RunKey]:
+    """Return the run keys of the rate-limited outcomes, in order."""
+    return [outcome.blocked_run for outcome in outcomes if outcome.blocked_run is not None]
 
 
 def _cancel_futures(futures: Sequence[concurrent.futures.Future[_RunOutcome]]) -> None:
@@ -569,17 +575,20 @@ def _cancel_futures(futures: Sequence[concurrent.futures.Future[_RunOutcome]]) -
 def _collect_concurrent_outcomes(
     futures: Sequence[concurrent.futures.Future[_RunOutcome]],
     stop_event: threading.Event,
-) -> tuple[list[CheckpointRecord], bool]:
-    """Collect completed future outcomes, cancelling remaining work on rate limit or error."""
+) -> tuple[list[CheckpointRecord], list[RunKey]]:
+    """Collect completed future outcomes, cancelling remaining work on rate limit or error.
+
+    Every in-flight run that was rate limited is returned, so each one is listed.
+    """
     new_records: list[CheckpointRecord] = []
-    rate_limited_hit = False
+    blocked_runs: list[RunKey] = []
     try:
         for future in concurrent.futures.as_completed(futures):
             if future.cancelled():
                 continue
             outcome = future.result()
             if outcome.rate_limited:
-                rate_limited_hit = True
+                blocked_runs.extend(_blocked_runs_of([outcome]))
                 _cancel_futures(futures)
             elif outcome.record is not None:
                 new_records.append(outcome.record)
@@ -587,14 +596,14 @@ def _collect_concurrent_outcomes(
         stop_event.set()
         _cancel_futures(futures)
         raise
-    return new_records, rate_limited_hit
+    return new_records, blocked_runs
 
 
 def _run_concurrent(
     pending: Sequence[_PlannedRun],
     concurrency: int,
     context: _ExecutionContext,
-) -> tuple[list[CheckpointRecord], bool]:
+) -> tuple[list[CheckpointRecord], list[RunKey]]:
     """Execute pending runs using a ThreadPoolExecutor with a shared stop flag."""
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
         futures = [
@@ -609,10 +618,10 @@ def _execute_pending_runs(
     *,
     concurrency: int,
     context: _ExecutionContext,
-) -> tuple[list[CheckpointRecord], bool]:
+) -> tuple[list[CheckpointRecord], list[RunKey]]:
     """Execute pending runs sequentially or concurrently based on concurrency."""
     if not pending_runs:
-        return [], False
+        return [], []
     if concurrency == 1:
         return _run_sequential(pending_runs, context)
     return _run_concurrent(pending_runs, concurrency, context)
@@ -736,7 +745,7 @@ def _run_invocation(
         opencode_config=args.opencode_config,
     )
     try:
-        new_records, rate_limited_hit = _execute_pending_runs(
+        new_records, blocked_runs = _execute_pending_runs(
             pending_runs,
             concurrency=args.concurrency,
             context=context,
@@ -757,11 +766,12 @@ def _run_invocation(
         scoped_records,
         threshold=args.threshold,
         skipped_cases=skipped_cases,
+        blocked_runs=tuple(blocked_runs),
     )
     if not _write_and_render_report(report, resources.output_dir, out_stream, err_stream):
         return EXIT_ERROR
 
-    if rate_limited_hit:
+    if blocked_runs:
         return EXIT_RATE_LIMITED
     if cut_runs:
         return EXIT_BELOW_THRESHOLD  # An incomplete suite: the cap left planned runs unexecuted.

@@ -12,11 +12,25 @@ from .contracts import (
     SCHEMA_VERSION,
     AggregateReport,
     CheckpointRecord,
+    RunKey,
     is_trace_error,
     utc_timestamp_now,
 )
+from .outcomes import (
+    CATEGORY_FORMAT_MISMATCH,
+    CATEGORY_INFRASTRUCTURE,
+    KEY_AGENT_FAILURES,
+    KEY_FORMAT_MISMATCHES,
+    KEY_FULL,
+    KEY_INFRASTRUCTURE_BLOCKS,
+    KEY_PARTIAL,
+    KEY_PASSES,
+    categorize_record,
+    summarize_outcomes,
+)
 
 REPORT_FILENAME = "aggregate-report.json"
+_BLOCKED_CATEGORIES = frozenset((CATEGORY_INFRASTRUCTURE, CATEGORY_FORMAT_MISMATCH))
 
 _ARM_ORDER = ("with", "without")
 _HARNESS_SUMMARY_HEADERS = (
@@ -32,8 +46,19 @@ _HARNESS_SUMMARY_HEADERS = (
 )
 
 
+def _is_blocked(record: CheckpointRecord) -> bool:
+    """Return True when a record is an infrastructure block or a harness format mismatch."""
+    return categorize_record(record) in _BLOCKED_CATEGORIES
+
+
 def _is_unscored(record: CheckpointRecord) -> bool:
-    """Return True when a checkpoint record has no scored grader results."""
+    """Return True when a record is left out of pass rate and mean score.
+
+    Infrastructure blocks and harness format mismatches are always left out.
+    Other records are left out only when they have no scored grader results.
+    """
+    if _is_blocked(record):
+        return True
     if is_trace_error(record.trace):
         return False
     return bool(record.unscored or record.score is None)
@@ -149,23 +174,51 @@ def _build_harness_summary(
     return by_harness
 
 
-def _evaluate_threshold(records: Sequence[CheckpointRecord], threshold: float) -> bool:
-    """Return True when scored target runs meet or exceed the pass-rate threshold."""
-    if not records:
+def _evaluate_threshold(
+    records: Sequence[CheckpointRecord],
+    blocked_runs: Sequence[RunKey],
+    threshold: float,
+) -> bool:
+    """Return True when counted target runs meet or exceed the pass-rate threshold.
+
+    Each distinct blocked run key counts as one run that did not pass. When any "with"
+    record or "with" blocked key exists, only the "with" arm counts; otherwise all count.
+    """
+    use_with_arm = any(record.run_key.arm == "with" for record in records) or any(
+        run_key.arm == "with" for run_key in blocked_runs
+    )
+    target_records = [
+        record
+        for record in records
+        if not use_with_arm or record.run_key.arm == "with"
+    ]
+    target_blocked = {
+        run_key
+        for run_key in blocked_runs
+        if not use_with_arm or run_key.arm == "with"
+    }
+    # Blocks and format mismatches count as not passed; only plain unscored runs drop out.
+    counted_records = [
+        record
+        for record in target_records
+        if not _is_unscored(record) or _is_blocked(record)
+    ]
+    counted_total = len(counted_records) + len(target_blocked)
+    if counted_total == 0:
         return True
-    with_records = [record for record in records if record.run_key.arm == "with"]
-    target_records = with_records if with_records else list(records)
-    scored_records = [record for record in target_records if not _is_unscored(record)]
-    if not scored_records:
-        return True
-    passed_count = sum(1 for record in scored_records if _effective_passed(record))
-    return (passed_count / len(scored_records)) >= threshold
+    passed_count = sum(
+        1
+        for record in counted_records
+        if _effective_passed(record) and not _is_blocked(record)
+    )
+    return (passed_count / counted_total) >= threshold
 
 
 def build_aggregate_report(
     records: Sequence[CheckpointRecord],
     threshold: float = 1.0,
     skipped_cases: Sequence[str] | None = None,
+    blocked_runs: Sequence[RunKey] = (),
 ) -> AggregateReport:
     """Build an AggregateReport from checkpoint records and threshold settings."""
     by_case: dict[str, dict[str, dict[str, list[CheckpointRecord]]]] = defaultdict(
@@ -187,7 +240,7 @@ def build_aggregate_report(
 
     skipped_tuple = tuple(str(item) for item in (skipped_cases or ()))
     numeric_threshold = float(threshold)
-    meets_threshold = _evaluate_threshold(records, numeric_threshold)
+    meets_threshold = _evaluate_threshold(records, blocked_runs, numeric_threshold)
     overall_stats = _aggregate_group(records)
 
     summary: dict[str, Any] = {
@@ -205,6 +258,7 @@ def build_aggregate_report(
         "skipped_grader_count": overall_stats["skipped_grader_count"],
         "skipped_grader_counts": overall_stats["skipped_grader_counts"],
         "skipped_cases": list(skipped_tuple),
+        "outcomes": summarize_outcomes(records, blocked_runs),
     }
 
     return AggregateReport(
@@ -379,6 +433,40 @@ def _build_harness_summary_rows(raw_by_harness: Any) -> list[list[str]]:
     return summary_rows
 
 
+def _format_outcome_items(items: Sequence[Any]) -> list[str]:
+    """Format each listed run of an outcome category as an indented line."""
+    lines: list[str] = []
+    for item in items:
+        if isinstance(item, dict):
+            reason = item.get("reason")
+            suffix = f" ({reason})" if reason else ""
+            lines.append(f"  {item.get('run')}{suffix}")
+        else:
+            lines.append(f"  {item}")
+    return lines
+
+
+def _render_outcomes_section(outcomes: dict[str, Any]) -> list[str]:
+    """Render the Outcomes section: a count per category and the runs of all but full passes."""
+    passes = outcomes.get(KEY_PASSES)
+    passes = passes if isinstance(passes, dict) else {}
+    lines: list[str] = ["", "Outcomes"]
+    listed: list[tuple[str, Sequence[Any]]] = [
+        ("Agent failures", outcomes.get(KEY_AGENT_FAILURES) or []),
+        ("Infrastructure blocks", outcomes.get(KEY_INFRASTRUCTURE_BLOCKS) or []),
+        ("Harness format mismatches", outcomes.get(KEY_FORMAT_MISMATCHES) or []),
+    ]
+    for label, items in listed:
+        lines.append(f"{label}: {len(items)}")
+        lines.extend(_format_outcome_items(items))
+    full_passes = passes.get(KEY_FULL) or []
+    lines.append(f"Full passes: {len(full_passes)}")
+    partial_passes = passes.get(KEY_PARTIAL) or []
+    lines.append(f"Partial passes: {len(partial_passes)}")
+    lines.extend(_format_outcome_items(partial_passes))
+    return lines
+
+
 def render_comparison_table(report: AggregateReport) -> str:
     """Render a plain-text comparison table summarizing an AggregateReport."""
     status_label = "PASS" if report.meets_threshold else "FAIL"
@@ -414,6 +502,10 @@ def render_comparison_table(report: AggregateReport) -> str:
         skipped_list = ", ".join(report.skipped_cases)
         lines.append("")
         lines.append(f"Skipped cases ({len(report.skipped_cases)}): {skipped_list}")
+
+    outcomes = report.summary.get("outcomes") if isinstance(report.summary, dict) else None
+    if isinstance(outcomes, dict):
+        lines.extend(_render_outcomes_section(outcomes))
 
     rendered = "\n".join(lines) + "\n"
     return rendered.encode("ascii", errors="replace").decode("ascii")

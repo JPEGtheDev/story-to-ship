@@ -68,6 +68,19 @@
       }
     },
     {
+      "label": "reads docs/other_config.md suffix trap",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/other_config.md"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "reads config_md without literal dot",
       "trace": {
         "tool_invocations": [

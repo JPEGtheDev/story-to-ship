@@ -89,15 +89,15 @@ class GitFailure(Exception):
     """A git call that exited nonzero; the message names the git subcommand."""
 
 
-def git(repo, *args):
-    return subprocess.run(["git", "-C", repo, *args], capture_output=True)
+def git(repo, *args, input=None):
+    return subprocess.run(["git", "-C", repo, *args], input=input, capture_output=True)
 
 
-def git_stdout(repo, *args):
+def git_stdout(repo, *args, input=None):
     """Stdout bytes of a git call; raises GitFailure when git exits nonzero. The message
     names the subcommand (the first argument that is not an option) and git's fatal or
     error stderr line in plain ASCII, or its first stderr line when neither is present."""
-    result = git(repo, *args)
+    result = git(repo, *args, input=input)
     if result.returncode != 0:
         subcommand = next(arg for arg in args if not arg.startswith("-"))
         message = "git %s failed (exit %d)" % (subcommand, result.returncode)
@@ -133,29 +133,30 @@ def resolves(repo, ref):
 
 def resolve_base(args):
     if args.base is not None:
-        return args.base
-    return "origin/main" if resolves(args.repo, "origin/main") else "main"
+        return args.base, None
+    origin_ok = resolves(args.repo, "origin/main")
+    return ("origin/main", True) if origin_ok else ("main", None)
 
 
 def diff_entries(repo, base, head):
-    """Return (name, new_mode, status) per changed entry; gitlink entries are skipped."""
+    """Return (name, new_mode, new_sha, status) per changed entry; gitlink entries are skipped."""
     raw = git_stdout(
         repo, "diff", "--raw", "-z", "--no-renames", "--no-relative", base + "..." + head)
     fields = raw.split(b"\0")
     entries = []
     for meta, path in zip(fields[0::2], fields[1::2]):
         # --raw fields: ":<old mode> <new mode> <old sha> <new sha> <status>"
-        old_mode, new_mode, _, _, status = meta.split()
+        old_mode, new_mode, _, new_sha, status = meta.split()
         if GITLINK_MODE in (old_mode[1:], new_mode):
             continue
-        entries.append((os.fsdecode(path), new_mode, status))
+        entries.append((os.fsdecode(path), new_mode, new_sha, status))
     return entries
 
 
 def changed_files(entries):
     """Return sorted (changed, deleted) path lists from diff_entries output."""
     changed, deleted = [], []
-    for name, _, status in entries:
+    for name, _, _, status in entries:
         if status == b"D":
             deleted.append(name)
         else:
@@ -164,18 +165,78 @@ def changed_files(entries):
 
 
 def scan_targets(entries):
-    """Non-deleted, non-symlink entries: the files whose committed text is scanned."""
-    return [name for name, mode, status in entries if status != b"D" and mode != SYMLINK_MODE]
+    """Non-deleted, non-symlink entries: (name, new_sha) whose committed text is scanned."""
+    return [
+        (name, new_sha)
+        for name, mode, new_sha, status in entries
+        if status != b"D" and mode != SYMLINK_MODE
+    ]
 
 
-def committed_texts(repo, head, names):
-    """Return (name, bytes) for each named blob that holds no NUL byte."""
+def cat_file_batch(repo, specs):
+    """Fetch objects via one `git cat-file --batch` call; return {spec: (obj_type, data)}."""
+    if not specs:
+        return {}
+    unique = list(dict.fromkeys(specs))
+    stdin_data = b"\n".join(unique) + b"\n"
+    out = git_stdout(repo, "cat-file", "--batch", input=stdin_data)
+    results = {}
+    pos = 0
+    total = len(out)
+    for spec in unique:
+        nl = out.find(b"\n", pos)
+        if nl == -1:
+            raise GitFailure("git cat-file failed: truncated response")
+        header = out[pos:nl]
+        pos = nl + 1
+        if header.endswith((b" missing", b" ambiguous")):
+            kind = header.rsplit(b" ", 1)[-1]
+            results[spec] = (kind, None)
+            continue
+        parts = header.rsplit(b" ", 2)
+        if len(parts) != 3 or not parts[2].isdigit():
+            raise GitFailure("git cat-file failed: unexpected header: " + plain(header))
+        obj_type = parts[1]
+        size = int(parts[2])
+        end = pos + size
+        if end + 1 > total or out[end:end + 1] != b"\n":
+            raise GitFailure("git cat-file failed: truncated object body")
+        results[spec] = (obj_type, out[pos:end])
+        pos = end + 1
+    if pos != total:
+        raise GitFailure("git cat-file failed: trailing bytes in batch response")
+    return results
+
+
+def committed_blobs(repo, head, targets, want_taxonomy):
+    """Fetch scan_targets blobs (by new_sha) plus CANON_REL and optional default TAXONOMY_REL
+    in a single `git cat-file --batch` call. Returns (texts, canon, default_taxonomy).
+    Raises GitFailure if any scan target is missing or non-blob."""
+    head_bytes = os.fsencode(head)
+    canon_spec = head_bytes + b":" + CANON_REL.encode("ascii")
+    tax_spec = head_bytes + b":" + TAXONOMY_REL.encode("ascii") if want_taxonomy else None
+    specs = [new_sha for _, new_sha in targets] + [canon_spec]
+    if tax_spec is not None:
+        specs.append(tax_spec)
+    batch = cat_file_batch(repo, specs)
     texts = []
-    for name in names:
-        data = git_stdout(repo, "cat-file", "blob", "%s:%s" % (head, name))
+    for name, new_sha in targets:
+        obj_type, data = batch[new_sha]
+        if obj_type != b"blob":
+            raise GitFailure(
+                "git cat-file failed: object %s for %s is %s"
+                % (plain(new_sha), ascii(name), plain(obj_type))
+            )
         if b"\0" not in data:
             texts.append((name, data))
-    return texts
+    canon_type, canon_data = batch[canon_spec]
+    canon = canon_data if canon_type == b"blob" else None
+    default_taxonomy = None
+    if tax_spec is not None:
+        tax_type, tax_data = batch[tax_spec]
+        if tax_type == b"blob":
+            default_taxonomy = tax_data
+    return texts, canon, default_taxonomy
 
 
 def snippet(raw):
@@ -303,23 +364,32 @@ def plan_promise_hits(name, data):
     ]
 
 
-def coauthor_commit_findings(repo, base, head):
-    """At most one finding per non-merge commit whose message body has a co-author trailer."""
-    raw = git_stdout(repo, "log", "--no-merges", "--format=%H%x00%B%x01", base + ".." + head)
-    findings = []
+def log_commits(repo, base, head):
+    """Single git log call returning (pairs, coauthor_hits) for non-merge commits in
+    base..head. pairs is [(full_hash, subject_bytes)]; coauthor_hits has at most one
+    finding per commit whose message body has a co-author trailer."""
+    raw = git_stdout(
+        repo, "log", "--no-merges", "--format=%H%x00%s%x00%B%x01", base + ".." + head
+    )
+    pairs = []
+    coauthor_hits = []
     for record in raw.split(b"\x01"):
         record = record.lstrip(b"\r\n")
         if not record:
             continue
-        full_bytes, _, body = record.partition(b"\x00")
+        parts = record.split(b"\x00", 2)
+        if len(parts) != 3:
+            raise GitFailure("git log failed: malformed commit record")
+        full_bytes, subject, body = parts
         full = full_bytes.decode("ascii")
+        pairs.append((full, subject))
         for line in body.split(b"\n"):
             if COAUTHOR_RE.match(line):
-                findings.append(
+                coauthor_hits.append(
                     {"class": "coauthor", "commit": full[:7], "text": snippet(line)}
                 )
                 break
-    return findings
+    return pairs, coauthor_hits
 
 
 def coauthor_body_findings(name, data):
@@ -331,9 +401,9 @@ def coauthor_body_findings(name, data):
     ]
 
 
-def coauthor_findings(repo, base, head, pr_body_path=None, pr_body_data=None):
+def coauthor_findings(commit_hits, pr_body_path=None, pr_body_data=None):
     """Combined co-author trailer findings across non-merge commits and optional PR body."""
-    findings = coauthor_commit_findings(repo, base, head)
+    findings = list(commit_hits)
     if pr_body_path is not None and pr_body_data is not None:
         findings += coauthor_body_findings(pr_body_path, pr_body_data)
     return findings
@@ -342,17 +412,6 @@ def coauthor_findings(repo, base, head, pr_body_path=None, pr_body_data=None):
 def read_file(path):
     with open(path, "rb") as handle:
         return handle.read()
-
-
-def commit_subjects(repo, base, head):
-    """(full hash, subject bytes) per non-merge commit in the base..head range."""
-    listing = git_stdout(repo, "log", "--no-merges", "--format=%H%x09%s", base + ".." + head)
-    pairs = []
-    for line in listing.split(b"\n"):
-        if line:
-            full, _, subject = line.partition(b"\t")
-            pairs.append((full.decode("ascii"), subject))
-    return pairs
 
 
 def commit_rule(subject):
@@ -389,12 +448,6 @@ def commit_findings(pairs, title):
         if rule is not None:
             findings.append({"label": "PR_TITLE", "rule": rule, "subject": plain(raw)})
     return findings
-
-
-def head_blob(repo, head, rel):
-    """Bytes of a path at the head commit, or None when the head commit lacks it."""
-    result = git(repo, "cat-file", "blob", "%s:%s" % (head, rel))
-    return result.stdout if result.returncode == 0 else None
 
 
 def frontmatter_end(lines):
@@ -461,12 +514,12 @@ def taxonomy_number(data):
     return found[-1] if found else None
 
 
-def taxonomy_bytes(repo, head, taxonomy_path):
+def taxonomy_bytes(taxonomy_path, default_taxonomy):
     """Bytes of an explicit taxonomy file, else of the default taxonomy at head; None when
     the default is absent at head."""
     if taxonomy_path is not None:
         return read_file(taxonomy_path)
-    return head_blob(repo, head, TAXONOMY_REL)
+    return default_taxonomy
 
 
 def ruling_entries(body):
@@ -520,15 +573,20 @@ def canon_layers(body, names, types):
     return always, conditional
 
 
-def canon_uncommitted(repo):
+def git_status_z(repo):
+    """Porcelain -z status listing including all untracked files, without locking the index."""
+    return git_stdout(
+        repo, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all"
+    )
+
+
+def canon_uncommitted(listing):
     """True when git status lists the canon as modified, staged or untracked. Porcelain
     paths are root-relative whatever the working directory, so no pathspec is passed. A
     record is a two-character status, a space and the path, ended by NUL; a rename or copy
     record is followed by a second NUL-ended path, the rename source, and both paths are
     compared with the canon. Untracked files are listed one by one, so an untracked canon
     under a new folder is not collapsed to the folder name."""
-    listing = git_stdout(
-        repo, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all")
     records = listing.split(b"\0")
     index = 0
     while index < len(records):
@@ -561,15 +619,14 @@ def stamp_verdict(canon_number, taxonomy):
     return [], [], False
 
 
-def dod_report(repo, head, taxonomy_path, names, pairs, title):
+def dod_report(status_listing, canon, default_taxonomy, taxonomy_path, names, pairs, title):
     """(findings, notes, absent, warned, layers) for the DoD canon read from the head commit.
     An explicit taxonomy path is read from the file system; the default taxonomy comes from
     head. warned is True for a stale stamp or an uncommitted canon (strict-only exit 1)."""
     notes, warned = [], False
-    if canon_uncommitted(repo):
+    if canon_uncommitted(status_listing):
         notes.append(UNCOMMITTED_LINE)
         warned = True
-    canon = head_blob(repo, head, CANON_REL)
     if canon is None:
         return [], notes, True, warned, ([], [])
     body = canon_body(canon)
@@ -581,7 +638,7 @@ def dod_report(repo, head, taxonomy_path, names, pairs, title):
     findings = [{"class": "malformed", "reason": reason} for reason in reasons]
     if canon_number is not None:
         stamp_findings, stamp_notes, stale = stamp_verdict(
-            canon_number, taxonomy_bytes(repo, head, taxonomy_path))
+            canon_number, taxonomy_bytes(taxonomy_path, default_taxonomy))
         findings += stamp_findings
         notes += stamp_notes
         warned = warned or stale
@@ -622,15 +679,11 @@ def finding_line(hit):
     return "%s: %s: %s" % (where, hit["class"], hit["text"])
 
 
-def scan_note(repo, head):
+def scan_note(repo, head, status_listing):
     """Plain-ASCII note when the scan reads HEAD and the working tree has edits."""
-    if head != "HEAD":
+    if head != "HEAD" or not status_listing:
         return None
-    status = git_stdout(
-        repo, "--no-optional-locks", "status", "--porcelain", "--untracked-files=all")
-    if status.strip() == b"":
-        return None
-    short = git(repo, "rev-parse", "--short", "HEAD").stdout.decode("ascii").strip()
+    short = git_stdout(repo, "rev-parse", "--short", "HEAD").decode("ascii").strip()
     return NOTE_PREFIX + short + NOTE_SUFFIX
 
 
@@ -724,17 +777,19 @@ def input_problem(label, path):
     return None
 
 
-def precondition_problem(args, base):
+def precondition_problem(args):
+    """Return (base, None) when preconditions pass, else (None, problem_message)."""
     inside = git(args.repo, "rev-parse", "--is-inside-work-tree")
     if inside.returncode != 0 or inside.stdout.strip() != b"true":
-        return "not a git repository: %s" % ascii(args.repo)
+        return None, "not a git repository: %s" % ascii(args.repo)
 
-    if not resolves(args.repo, base):
-        return "base ref does not resolve: %s" % ascii(base)
-    if not resolves(args.repo, args.head):
-        return "head ref does not resolve: %s" % ascii(args.head)
-    if git(args.repo, "merge-base", base, args.head).returncode != 0:
-        return "no merge base between %s and %s" % (ascii(base), ascii(args.head))
+    base, base_ok = resolve_base(args)
+    if git(args.repo, "merge-base", base + "^{commit}", args.head + "^{commit}").returncode != 0:
+        if base_ok is None and not resolves(args.repo, base):
+            return None, "base ref does not resolve: %s" % ascii(base)
+        if not resolves(args.repo, args.head):
+            return None, "head ref does not resolve: %s" % ascii(args.head)
+        return None, "no merge base between %s and %s" % (ascii(base), ascii(args.head))
 
     for label, path in (
         ("PR body", args.pr_body),
@@ -744,8 +799,8 @@ def precondition_problem(args, base):
         if path is not None:
             problem = input_problem(label, path)
             if problem is not None:
-                return problem
-    return None
+                return None, problem
+    return base, None
 
 
 def print_listing(label, hits):
@@ -831,8 +886,7 @@ def print_text_report(changed, deleted, todo_hits, hygiene_hits, exempt, notes,
 
 def main(argv):
     args = parse_args(argv)
-    base = resolve_base(args)
-    problem = precondition_problem(args, base)
+    base, problem = precondition_problem(args)
     if problem is not None:
         sys.stderr.write("pre-pr-check: error: " + problem + "\n")
         return 2
@@ -848,10 +902,13 @@ def run_checks(args, base):
     returns, so a GitFailure leaves stdout empty."""
     entries = diff_entries(args.repo, base, args.head)
     changed, deleted = changed_files(entries)
-    texts = committed_texts(args.repo, args.head, scan_targets(entries))
+    texts, canon, default_taxonomy = committed_blobs(
+        args.repo, args.head, scan_targets(entries), args.taxonomy is None
+    )
     todo_hits = open_marker_findings(texts)
     hygiene_hits, exempt = hygiene_scan(texts, tree_names(args.repo, args.head))
-    note = scan_note(args.repo, args.head)
+    status_listing = git_status_z(args.repo)
+    note = scan_note(args.repo, args.head, status_listing)
     notes = [] if note is None else [note]
     body = None
     pr_body_data = None
@@ -861,12 +918,14 @@ def run_checks(args, base):
     plan = None
     if args.plan is not None:
         plan = plan_promise_hits(args.plan, read_file(args.plan))
-    pairs = commit_subjects(args.repo, base, args.head)
+    pairs, commit_coauthor_hits = log_commits(args.repo, base, args.head)
     commits = (len(pairs), commit_findings(pairs, args.pr_title), args.pr_title)
-    names = [name for name, _, _ in entries]
-    dod = dod_report(args.repo, args.head, args.taxonomy, names, pairs, args.pr_title)
+    names = [name for name, _, _, _ in entries]
+    dod = dod_report(
+        status_listing, canon, default_taxonomy, args.taxonomy, names, pairs, args.pr_title
+    )
     coauthor_hits = coauthor_findings(
-        args.repo, base, args.head, args.pr_body, pr_body_data,
+        commit_coauthor_hits, args.pr_body, pr_body_data,
     )
     body_hard = [] if body is None else body[0]
     code = exit_code(todo_hits, hygiene_hits, args.strict, body_hard, commits[1], dod[0],

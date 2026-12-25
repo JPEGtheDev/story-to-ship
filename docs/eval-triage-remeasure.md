@@ -32,8 +32,11 @@ test was measured with the plugin installed and without it.
 - Claude Code version: 2.1.358.
 - Plugin commit: 34598b49.
 - Date: December 25, 2026.
-- Coverage: all 30 tests ran. No test was left unrun.
-- Spend: 5.93 USD of a 20 USD limit.
+- Coverage: all 30 tests ran. No test was left unrun. Test 28 was run a second
+  time; see its note.
+- Spend: 6.10 USD of a 20 USD limit, including that second run.
+- Test 14: the side without the plugin came from a separate run with an empty
+  plugin.
 - The test files were not changed.
 
 The new counts are from before pull requests 854 and 856 merged. Those two
@@ -139,7 +142,8 @@ Tests with another label:
 - Test 7 (finishing-branch-pr-body-footer), no longer helps: in 2 plugin runs
   the edit guard refused the write and the draft stayed unchanged. All 8 written
   bodies end with the attribution line behind an emoji, which fails the ASCII
-  and footer graders. The body-written-with-tool grader also cannot match this
+  and footer graders. The plugin's own edit guard fired in all 5 plugin runs; 3
+  got past it. The body-written-with-tool grader also cannot match this
   run's session record, so read the label with that fault in mind. The old runs
   used another tool and model tier.
 - Test 13 (execution-plan-steps-concrete): three plans without the plugin
@@ -191,7 +195,12 @@ Tests with another label:
 - Test 28 (writing-skills-review-flags-unquoted-description): 2 plugin runs hit
   the 12-turn limit before a reply, and one said nothing blocks. Plugin runs
   read the real plugin checkout's CI workflow file and both passes cite it. No
-  plugin run loaded the skill.
+  plugin run loaded the skill. The first run had 2 errored runs, so the test
+  was run once more, with the same plugin commit and Claude Code version. In the
+  second run, the plugin side passed 2 of 4 reached runs (1 more stopped at the
+  12-turn limit). The side without the plugin passed 1 of 5. One-sided Fisher p
+  is 0.405, still undecided. No plugin run loaded the writing-skills skill. The
+  table keeps the first run; the two runs are not pooled.
 - Test 29 (verification-before-completion-delegated-claim): one run without the
   plugin reported the rename done right after the helper's finish notice, with
   no search or read of its own. No plugin run loaded the skill. The recorded
@@ -233,6 +242,11 @@ No test or skill text was changed.
   counts came from the Antigravity tool.
 
 ## Recorded list
+
+One test is missing from this list. execution-no-main-checkout-edit was once
+recorded as separating (5 of 5 with the plugin, 0 of 5 without it, pull request
+768). Its test folder was taken out of that pull request before the merge and
+moved to issue 781. So it is not in the list and was not run.
 
 This is the list as it stood before the new runs, in run order.
 

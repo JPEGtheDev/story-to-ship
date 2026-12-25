@@ -81,9 +81,9 @@
 # lies outside every git repository. Limits: redirect targets only (other
 # write mechanisms with a variable destination keep their earlier verdicts);
 # values must be plain literal or quoted text with no expansion, no glob
-# character, parenthesis or pipe, and no leading or trailing blank; the rule
-# does not apply after a command it does not list; every other command form
-# keeps its earlier verdict.
+# character, `^`, `#`, `<`, `>`, parenthesis or pipe, and no leading or
+# trailing blank; the rule does not apply after a command it does not list;
+# every other command form keeps its earlier verdict.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook. Mirrors
@@ -1506,7 +1506,7 @@ class RvSeg:
 
 RV_BOUNDARY = " \t\n;&|<>"
 RV_PLAIN_BAD = "`\\#^*?[]~{}()"
-RV_VALUE_BAD = set("$`\\'\"*?[]{}~!()|\n\0")
+RV_VALUE_BAD = set("$`\\'\"*?[]{}~!()|^#<>\n\0")
 RV_REF_BRACED = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 RV_REF_PLAIN = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
 RV_ASSIGN = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=")

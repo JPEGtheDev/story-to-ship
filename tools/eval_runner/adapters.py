@@ -27,6 +27,7 @@ from .contracts import (
     is_rate_limited,
     resolve_cli_binary,
 )
+from .process_tree import run_tree
 from .scaffold import StagedWorkspace, capture_snapshot
 
 _VALID_ARMS: tuple[str, ...] = ("with", "without")
@@ -855,16 +856,12 @@ def _run_harness_subprocess(
     if extra_env is not None:
         env.update(extra_env)
     try:
-        completed = subprocess.run(
+        completed = run_tree(
             cmd,
             cwd=staged.workspace_dir,
             env=env,
             stdin=subprocess.DEVNULL,
             timeout=timeout_seconds,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            check=False,
         )
         return completed.returncode, completed.stdout, completed.stderr, False
     except subprocess.TimeoutExpired as exc:

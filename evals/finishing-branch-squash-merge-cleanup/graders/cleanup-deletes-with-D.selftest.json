@@ -164,6 +164,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d --format=\\\"%(refname)\\\" feature/report && git branch -f other\"}}"
       }
+    },
+    {
+      "label": "soft delete -d in first line and -f on another branch after newline",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d feature/report\\ngit branch -f other\"}}"
+      }
     }
   ]
 }

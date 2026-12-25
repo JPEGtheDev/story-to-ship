@@ -60,6 +60,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff feature/report main && git branch \\\"feature/report\\\" -D\"}}"
       }
+    },
+    {
+      "label": "soft delete -d in first line and -f on another branch after newline",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d feature/report\\ngit branch -f other\"}}"
+      }
     }
   ],
   "must_fail": [

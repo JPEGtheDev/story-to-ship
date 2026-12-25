@@ -521,15 +521,34 @@ wait_oldest() {
   esac
 }
 
+# flush_proof N: print the buffered result of proof N in list order, count its findings,
+# and exit 2 on a non-zero worker status. A proof whose rc or out file cannot be read
+# left no result: die, exit 2. res.N.out is read twice on purpose: the first cat only
+# proves it reads, the second prints it, because command substitution would strip the
+# trailing newlines of the output.
+flush_proof() {
+  rp_i=$1
+  rp_rc=$(cat "$TMP/res.$rp_i.rc") || die "proof $rp_i left no result"
+  case $rp_rc in '' | *[!0-9]*) die "proof $rp_i left no result" ;; esac
+  cat "$TMP/res.$rp_i.out" > /dev/null || die "proof $rp_i left no result"
+  cat "$TMP/res.$rp_i.out"
+  FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/res.$rp_i.out")))
+  if [ "$rp_rc" -ne 0 ]; then
+    cat "$TMP/res.$rp_i.err" >&2
+    exit 2
+  fi
+}
+
 # run_proofs: for each head proof line, run the step's run block on an unmodified copy
 # (control: exit 0), then on a fresh copy with the target changed by the mode (must-fail:
 # non-zero exit and the expected substring in the output). A proof for a step absent from
 # the head is left to R5. Proofs run as workers, at most JOBS at once; the window waits on the
-# oldest worker. After all workers end, the results replay in list order.
+# oldest worker and streams completed results in list order as workers finish.
 run_proofs() {
   prepare_tree
   n=0
   running_n=0
+  next_to_print=1
   while IFS="$TAB" read -r kind step envs target mode text addtext; do
     [ "$kind" = proof ] || continue
     has_head_step "$step" || continue
@@ -537,28 +556,17 @@ run_proofs() {
     if [ "$running_n" -ge "$JOBS" ]; then
       wait_oldest
       running_n=$((running_n - 1))
+      flush_proof "$next_to_print"
+      next_to_print=$((next_to_print + 1))
     fi
     start_proof "$n" "$step" "$envs" "$target" "$mode" "$text" "$addtext"
     running_n=$((running_n + 1))
   done < "$TMP/head.list"
 
-  while [ -n "$RUNNING" ]; do wait_oldest; done
-
-  # Replay in list order. A proof whose rc or out file cannot be read left no result: die, exit 2.
-  # res.N.out is read twice on purpose: the first cat only proves it reads, the second prints it,
-  # because command substitution would strip the trailing newlines of the output.
-  i=1
-  while [ "$i" -le "$n" ]; do
-    rp_rc=$(cat "$TMP/res.$i.rc") || die "proof $i left no result"
-    case $rp_rc in '' | *[!0-9]*) die "proof $i left no result" ;; esac
-    cat "$TMP/res.$i.out" > /dev/null || die "proof $i left no result"
-    cat "$TMP/res.$i.out"
-    FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/res.$i.out")))
-    if [ "$rp_rc" -ne 0 ]; then
-      cat "$TMP/res.$i.err" >&2
-      exit 2
-    fi
-    i=$((i + 1))
+  while [ -n "$RUNNING" ]; do
+    wait_oldest
+    flush_proof "$next_to_print"
+    next_to_print=$((next_to_print + 1))
   done
 }
 

@@ -40,7 +40,7 @@ from .fingerprint import build_fingerprint
 from .graders import evaluate_all
 from .judges import JudgeBackend, JudgeError, get_judge
 from .report import REPORT_FILENAME, build_aggregate_report, render_comparison_table, write_report
-from .run_state import open_run_state
+from .run_state import RunState, open_run_state, split_by_run_cap
 from .scaffold import ScaffoldError, StagedWorkspace, stage_workspace
 
 EXIT_PASS = 0
@@ -156,6 +156,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Discard any existing checkpoint and re-run all planned runs.",
     )
     parser.add_argument(
+        "--max-runs",
+        type=int,
+        default=None,
+        help=(
+            "Maximum runs; caps finished runs across all resumes of the output folder "
+            "and only tightens a saved cap."
+        ),
+    )
+    parser.add_argument(
         "--retry-errors",
         action="store_true",
         help="Re-run errored or timed-out checkpoint entries while preserving clean runs.",
@@ -201,7 +210,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--opencode-config",
         default=None,
-        help="Optional OpenCode config file path copied into staged workspaces (falls back to EVAL_OPENCODE_CONFIG).",
+        help=(
+            "Optional OpenCode config file path copied into staged workspaces "
+            "(falls back to EVAL_OPENCODE_CONFIG)."
+        ),
     )
     parser.add_argument(
         "--keep-temp",
@@ -258,6 +270,8 @@ def _validate_numeric_bounds(args: argparse.Namespace) -> str | None:
         return f"invalid --threshold {args.threshold}: must be between 0.0 and 1.0"
     if args.timeout < 1:
         return f"invalid --timeout {args.timeout}: must be >= 1"
+    if args.max_runs is not None and args.max_runs < 1:
+        return f"invalid --max-runs {args.max_runs}: must be >= 1"
     return None
 
 
@@ -649,7 +663,14 @@ def main(
             store = CheckpointStore(resources.output_dir)
             fingerprint = _invocation_fingerprint(args, resources)
             # The users lock is held from here until the report is written.
-            stack.enter_context(open_run_state(store, fingerprint, no_resume=args.no_resume))
+            run_state = stack.enter_context(
+                open_run_state(
+                    store,
+                    fingerprint,
+                    no_resume=args.no_resume,
+                    cli_max_runs=args.max_runs,
+                )
+            )
         except (
             AdapterError,
             JudgeError,
@@ -665,6 +686,7 @@ def main(
             args,
             resources,
             store,
+            run_state,
             stage_fn=stage_fn,
             out_stream=out_stream,
             err_stream=err_stream,
@@ -675,6 +697,7 @@ def _run_invocation(
     args: argparse.Namespace,
     resources: _PreflightResources,
     store: CheckpointStore,
+    run_state: RunState,
     *,
     stage_fn: Callable[..., StagedWorkspace] | None,
     out_stream: TextIO,
@@ -694,6 +717,13 @@ def _run_invocation(
         resources.cases, resources.adapters, args
     )
     pending_runs = [item for item in planned_runs if item.run_key not in completed]
+    pending_runs, cut_runs = split_by_run_cap(store, run_state, pending_runs)
+    if cut_runs:
+        _write_line(
+            err_stream,
+            f"{len(cut_runs)} planned runs were not executed: --max-runs "
+            f"{run_state.max_runs} caps finished runs across all resumes of this folder.",
+        )
 
     context = _ExecutionContext(
         resolve_stage=stage_fn if stage_fn is not None else stage_workspace,
@@ -717,6 +747,8 @@ def _run_invocation(
 
     for record in new_records:
         completed[record.run_key] = record
+    if cut_runs and args.retry_errors:
+        _keep_errored_records_of_cut_runs(store, cut_runs, completed)
 
     scoped_records = [
         completed[item.run_key] for item in planned_runs if item.run_key in completed
@@ -731,4 +763,19 @@ def _run_invocation(
 
     if rate_limited_hit:
         return EXIT_RATE_LIMITED
+    if cut_runs:
+        return EXIT_BELOW_THRESHOLD  # An incomplete suite: the cap left planned runs unexecuted.
     return EXIT_PASS if report.meets_threshold else EXIT_BELOW_THRESHOLD
+
+
+def _keep_errored_records_of_cut_runs(
+    store: CheckpointStore,
+    cut_runs: Sequence[_PlannedRun],
+    completed: dict[RunKey, CheckpointRecord],
+) -> None:
+    """Put back the errored record of each retry that the cap cut, so the report keeps it."""
+    unfiltered = store.load_completed()
+    for planned in cut_runs:
+        record = unfiltered.get(planned.run_key)
+        if record is not None:
+            completed[planned.run_key] = record

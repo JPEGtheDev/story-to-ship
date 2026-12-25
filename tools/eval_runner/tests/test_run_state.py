@@ -37,7 +37,8 @@ CHILD_OK = "OK"
 CHILD_ERROR_PREFIX = "ERROR"
 
 # A child process tries to open the run folder and reports OK or the error type.
-# argv: output folder, "resume" or "no_resume", path to a JSON fingerprint file.
+# argv: output folder, "resume" or "no_resume", path to a JSON fingerprint file,
+# and an optional CLI run cap (an integer; absent means no cap).
 CHILD_SCRIPT = """
 import json
 import sys
@@ -47,10 +48,14 @@ from tools.eval_runner.checkpoint import CheckpointStore
 from tools.eval_runner.run_state import open_run_state
 
 output_dir, mode, fingerprint_path = sys.argv[1], sys.argv[2], sys.argv[3]
+cli_max_runs = int(sys.argv[4]) if len(sys.argv) > 4 else None
 fingerprint = json.loads(Path(fingerprint_path).read_text(encoding="utf-8"))
 try:
     with open_run_state(
-        CheckpointStore(Path(output_dir)), fingerprint, no_resume=mode == "no_resume"
+        CheckpointStore(Path(output_dir)),
+        fingerprint,
+        no_resume=mode == "no_resume",
+        cli_max_runs=cli_max_runs,
     ):
         print("OK")
 except Exception as exc:
@@ -198,10 +203,16 @@ class TestOpenRunState(unittest.TestCase):
             return exc
         return None
 
-    def _run_child(self, mode: str, fingerprint: dict[str, Any]) -> tuple[str, str]:
+    def _run_child(
+        self,
+        mode: str,
+        fingerprint: dict[str, Any],
+        cli_max_runs: int | None = None,
+    ) -> tuple[str, str]:
         """Run a child process that opens the folder; return its stdout and stderr."""
         fingerprint_path = self.root / f"child-fingerprint-{uuid.uuid4().hex}.json"
         fingerprint_path.write_text(json.dumps(fingerprint), encoding="utf-8")
+        cap_args = [] if cli_max_runs is None else [str(cli_max_runs)]
         child = subprocess.Popen(
             [
                 sys.executable,
@@ -211,6 +222,7 @@ class TestOpenRunState(unittest.TestCase):
                 str(self.output_dir),
                 mode,
                 str(fingerprint_path),
+                *cap_args,
             ],
             cwd=str(REPO_ROOT),
             stdout=subprocess.PIPE,
@@ -548,6 +560,171 @@ class TestOpenRunState(unittest.TestCase):
             f"stdout={refused_stdout!r} stderr={refused_stderr!r}",
         )
         self.assertEqual(allowed_stdout, expected_allowed, msg=allowed_stderr)
+
+    # ----- run cap (max_runs) and its users lock ---------------------------
+
+    def test_OpenRunState_CliCapOnFreshFolder_YieldsCapAndSavesIt(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        cli_max_runs = 5
+        expected_max_runs = 5
+
+        # Act
+        with open_run_state(
+            CheckpointStore(self.output_dir), fingerprint, no_resume=False, cli_max_runs=cli_max_runs
+        ) as state:
+            yielded_max_runs = state.max_runs
+
+        # Assert
+        self.assertEqual(yielded_max_runs, expected_max_runs)
+        self.assertEqual(self._read_meta()["max_runs"], expected_max_runs)
+
+    def test_OpenRunState_SavedCapTighterThanCli_YieldsSavedCapAndKeepsIt(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        self._write_meta(fingerprint, max_runs=3)
+        cli_max_runs = 10
+        expected_max_runs = 3
+
+        # Act
+        with open_run_state(
+            CheckpointStore(self.output_dir), fingerprint, no_resume=False, cli_max_runs=cli_max_runs
+        ) as state:
+            yielded_max_runs = state.max_runs
+
+        # Assert
+        self.assertEqual(yielded_max_runs, expected_max_runs)
+        self.assertEqual(self._read_meta()["max_runs"], expected_max_runs)
+
+    def test_OpenRunState_CliCapTighterThanSaved_YieldsCliCapAndSavesIt(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        self._write_meta(fingerprint, max_runs=10)
+        cli_max_runs = 5
+        expected_max_runs = 5
+
+        # Act
+        with open_run_state(
+            CheckpointStore(self.output_dir), fingerprint, no_resume=False, cli_max_runs=cli_max_runs
+        ) as state:
+            yielded_max_runs = state.max_runs
+
+        # Assert
+        self.assertEqual(yielded_max_runs, expected_max_runs)
+        self.assertEqual(self._read_meta()["max_runs"], expected_max_runs)
+
+    def test_OpenRunState_CliCapTighterThanSavedWithFinishedRuns_YieldsCliCapAndSavesIt(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        self._write_meta(fingerprint, max_runs=10)
+        CheckpointStore(self.output_dir).append(self._finished_record())
+        cli_max_runs = 4
+        expected_max_runs = 4
+
+        # Act
+        with open_run_state(
+            CheckpointStore(self.output_dir), fingerprint, no_resume=False, cli_max_runs=cli_max_runs
+        ) as state:
+            yielded_max_runs = state.max_runs
+
+        # Assert
+        self.assertEqual(yielded_max_runs, expected_max_runs)
+        self.assertEqual(self._read_meta()["max_runs"], expected_max_runs)
+
+    def test_OpenRunState_LooserCliCapWithFinishedRuns_KeepsSavedCap(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        self._write_meta(fingerprint, max_runs=2)
+        CheckpointStore(self.output_dir).append(self._finished_record())
+        cli_max_runs = 10
+        expected_max_runs = 2
+
+        # Act
+        with open_run_state(
+            CheckpointStore(self.output_dir), fingerprint, no_resume=False, cli_max_runs=cli_max_runs
+        ) as state:
+            yielded_max_runs = state.max_runs
+
+        # Assert
+        self.assertEqual(yielded_max_runs, expected_max_runs)
+        self.assertEqual(self._read_meta()["max_runs"], expected_max_runs)
+
+    def test_OpenRunState_NoResumeWithSavedCapAndCli_IgnoresSavedCapAndYieldsCli(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        self._write_meta(fingerprint, max_runs=3)
+        cli_max_runs = 7
+        expected_max_runs = 7
+
+        # Act
+        with open_run_state(
+            CheckpointStore(self.output_dir), fingerprint, no_resume=True, cli_max_runs=cli_max_runs
+        ) as state:
+            yielded_max_runs = state.max_runs
+
+        # Assert
+        self.assertEqual(yielded_max_runs, expected_max_runs)
+        self.assertEqual(self._read_meta()["max_runs"], expected_max_runs)
+
+    def test_OpenRunState_NoResumeWithSavedCapAndNoCli_YieldsNoCap(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        self._write_meta(fingerprint, max_runs=3)
+        expected_max_runs = None
+
+        # Act
+        with open_run_state(CheckpointStore(self.output_dir), fingerprint, no_resume=True) as state:
+            yielded_max_runs = state.max_runs
+
+        # Assert
+        self.assertEqual(yielded_max_runs, expected_max_runs)
+        self.assertIsNone(self._read_meta()["max_runs"])
+
+    def test_OpenRunState_SavedCapWithoutCli_TakesExclusiveUsersLock(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        self._write_meta(fingerprint, max_runs=5)
+        expected_child_prefix = f"{CHILD_ERROR_PREFIX} CheckpointError"
+
+        # Act
+        with open_run_state(CheckpointStore(self.output_dir), fingerprint, no_resume=False):
+            child_stdout, child_stderr = self._run_child("resume", fingerprint)
+
+        # Assert
+        self.assertTrue(
+            child_stdout.startswith(expected_child_prefix),
+            f"stdout={child_stdout!r} stderr={child_stderr!r}",
+        )
+
+    def test_OpenRunState_CliCapOnFreshFolder_TakesExclusiveUsersLock(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        cli_max_runs = 5
+        expected_child_prefix = f"{CHILD_ERROR_PREFIX} CheckpointError"
+
+        # Act
+        with open_run_state(
+            CheckpointStore(self.output_dir), fingerprint, no_resume=False, cli_max_runs=cli_max_runs
+        ):
+            child_stdout, child_stderr = self._run_child("resume", fingerprint)
+
+        # Assert
+        self.assertTrue(
+            child_stdout.startswith(expected_child_prefix),
+            f"stdout={child_stdout!r} stderr={child_stderr!r}",
+        )
+
+    def test_OpenRunState_NoCapOnEitherSide_OtherUncappedProcessShares(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        expected_allowed = "OK"
+
+        # Act
+        with open_run_state(CheckpointStore(self.output_dir), fingerprint, no_resume=False):
+            child_stdout, child_stderr = self._run_child("resume", fingerprint)
+
+        # Assert
+        self.assertEqual(child_stdout, expected_allowed, msg=child_stderr)
 
 
 if __name__ == "__main__":

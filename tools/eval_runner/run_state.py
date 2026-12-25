@@ -6,10 +6,10 @@ import contextlib
 import json
 import os
 import tempfile
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from .checkpoint import CheckpointError, CheckpointStore
 from .fingerprint import diff_fingerprints, merge_fingerprints
@@ -27,9 +27,9 @@ _META_TEMP_SUFFIX = ".tmp"
 _FINGERPRINT_SECTIONS = ("global", "harnesses", "cases")
 _NESTED_SECTIONS = ("harnesses", "cases")
 _START_OVER_HINT = (
-    "Use a new --output-dir, or --no-resume to start over, "
-    "which deletes the finished runs."
+    "Use a new --output-dir, or --no-resume to start over, which deletes the finished runs."
 )
+_RunT = TypeVar("_RunT")
 
 
 @dataclass(frozen=True)
@@ -103,11 +103,16 @@ def _exclusive_users_lock_or_refuse(
     store: CheckpointStore,
     changed: tuple[str, ...],
 ) -> Iterator[None]:
-    """Hold the exclusive users lock; refuse with the changed-fields error if it is taken."""
+    """Hold the exclusive users lock; refuse if it is taken.
+
+    The refusal names the changed fields, or is the lock error itself when nothing changed.
+    """
     try:
         fd = _acquire_users_lock(store.output_dir, exclusive=True)
     except CheckpointError:
-        raise _configuration_differs(store, changed) from None
+        if changed:
+            raise _configuration_differs(store, changed) from None
+        raise
     try:
         yield
     finally:
@@ -198,7 +203,17 @@ def _checkpoint_has_content(store: CheckpointStore) -> bool:
         ) from exc
 
 
-def _start_over(store: CheckpointStore, fingerprint: Mapping[str, Any]) -> None:
+def _effective_cap(saved_max_runs: int | None, cli_max_runs: int | None) -> int | None:
+    """Return the tighter of the set saved and CLI run caps, or None when neither is set."""
+    values = [value for value in (saved_max_runs, cli_max_runs) if value is not None]
+    return min(values) if values else None
+
+
+def _start_over(
+    store: CheckpointStore,
+    fingerprint: Mapping[str, Any],
+    max_runs: int | None,
+) -> None:
     """Remove the old meta and finished runs, then save the new configuration (no-resume)."""
     with store.locked():
         store.reset()
@@ -209,10 +224,14 @@ def _start_over(store: CheckpointStore, fingerprint: Mapping[str, Any]) -> None:
             raise CheckpointError(
                 f"Failed to remove {store.output_dir / META_FILENAME}: {exc}"
             ) from exc
-        _write_meta(store.output_dir, fingerprint, None)
+        _write_meta(store.output_dir, fingerprint, max_runs)
 
 
-def _adopt_without_meta(store: CheckpointStore, fingerprint: Mapping[str, Any]) -> None:
+def _adopt_without_meta(
+    store: CheckpointStore,
+    fingerprint: Mapping[str, Any],
+    cli_max_runs: int | None,
+) -> None:
     """Save the configuration into a folder with no meta file; refuse a checkpoint without one."""
     if _checkpoint_has_content(store):
         raise CheckpointError(
@@ -220,7 +239,7 @@ def _adopt_without_meta(store: CheckpointStore, fingerprint: Mapping[str, Any]) 
             "and cannot be compared: use a new --output-dir, or --no-resume to start "
             "over, which deletes the finished runs."
         )
-    _write_meta(store.output_dir, fingerprint, None)
+    _write_meta(store.output_dir, fingerprint, cli_max_runs)
 
 
 def _compare_with_meta(
@@ -228,46 +247,60 @@ def _compare_with_meta(
     fingerprint: Mapping[str, Any],
     saved: Mapping[str, Any],
     saved_max_runs: int | None,
+    cli_max_runs: int | None,
     *,
     may_replace: bool,
 ) -> int | None | _NeedsExclusive:
     """Compare a saved fingerprint with the current one; the caller holds the store lock."""
     changed = tuple(diff_fingerprints(saved, fingerprint))
+    max_runs = _effective_cap(saved_max_runs, cli_max_runs)
     if not changed:
         merged = merge_fingerprints(saved, fingerprint)
-        if merged != saved:
-            _write_meta(store.output_dir, merged, saved_max_runs)
-        return saved_max_runs
+        if merged != saved or max_runs != saved_max_runs:
+            _write_meta(store.output_dir, merged, max_runs)
+        return max_runs
     if store.count_finished_runs() > 0:
         raise _configuration_differs(store, changed)
     if not may_replace:
         return _NeedsExclusive(changed=changed)
-    _write_meta(store.output_dir, fingerprint, saved_max_runs)
-    return saved_max_runs
+    _write_meta(store.output_dir, fingerprint, max_runs)
+    return max_runs
 
 
 def _check_under_lock(
     store: CheckpointStore,
     fingerprint: Mapping[str, Any],
+    cli_max_runs: int | None,
     *,
     may_replace: bool,
 ) -> int | None | _NeedsExclusive:
-    """Compare the saved configuration with the current one and return the saved run cap.
+    """Compare the saved configuration with the current one and return the run cap in force.
 
-    Returns _NeedsExclusive when the configuration differs with zero finished runs and
-    this caller does not hold the exclusive users lock. Raises CheckpointError on refusal.
+    Returns _NeedsExclusive when this caller does not hold the exclusive users lock and
+    the run would write (a difference with zero finished runs, or a cap in force).
+    Raises CheckpointError on refusal.
     """
     meta_path = store.output_dir / META_FILENAME
     with store.locked():
         if not meta_path.exists():
-            _adopt_without_meta(store, fingerprint)
+            if not may_replace and cli_max_runs is not None:
+                return _NeedsExclusive(changed=())
+            _adopt_without_meta(store, fingerprint, cli_max_runs)
             _remove_meta_temp_files(store.output_dir)
-            return None
+            return cli_max_runs
         try:
             saved, saved_max_runs = _read_meta(store.output_dir)
             store.count_finished_runs()  # Reads every line before any write or delete.
+            if not may_replace and _effective_cap(saved_max_runs, cli_max_runs) is not None:
+                # A capped run holds the folder exclusively; nothing is written here.
+                return _NeedsExclusive(changed=tuple(diff_fingerprints(saved, fingerprint)))
             outcome = _compare_with_meta(
-                store, fingerprint, saved, saved_max_runs, may_replace=may_replace
+                store,
+                fingerprint,
+                saved,
+                saved_max_runs,
+                cli_max_runs,
+                may_replace=may_replace,
             )
         except RecursionError as exc:
             raise _unreadable_meta(meta_path, exc) from exc
@@ -282,6 +315,7 @@ def open_run_state(
     fingerprint: Mapping[str, Any],
     *,
     no_resume: bool,
+    cli_max_runs: int | None = None,
 ) -> Iterator[RunState]:
     """Check or save the run configuration and hold the users lock until the block exits.
 
@@ -291,13 +325,40 @@ def open_run_state(
     _ensure_folder(store.output_dir)
     if no_resume:
         with _users_lock(store.output_dir, exclusive=True):
-            _start_over(store, fingerprint)
-            yield RunState()
+            _start_over(store, fingerprint, cli_max_runs)
+            yield RunState(max_runs=cli_max_runs)
         return
     with _users_lock(store.output_dir, exclusive=False):
-        outcome = _check_under_lock(store, fingerprint, may_replace=False)
+        outcome = _check_under_lock(store, fingerprint, cli_max_runs, may_replace=False)
         if not isinstance(outcome, _NeedsExclusive):
             yield RunState(max_runs=outcome)
             return
     with _exclusive_users_lock_or_refuse(store, outcome.changed):
-        yield RunState(max_runs=_check_under_lock(store, fingerprint, may_replace=True))
+        max_runs = _check_under_lock(store, fingerprint, cli_max_runs, may_replace=True)
+        yield RunState(max_runs=max_runs)
+
+
+def remaining_runs(store: CheckpointStore, state: RunState) -> int | None:
+    """Return the finished runs the cap still allows, or None when no cap is in force.
+
+    Call only while the run folder is held exclusively, which open_run_state ensures
+    whenever a cap is in force.
+    """
+    if state.max_runs is None:
+        return None
+    return max(0, state.max_runs - store.count_finished_runs())
+
+
+def split_by_run_cap(
+    store: CheckpointStore,
+    state: RunState,
+    pending: Sequence[_RunT],
+) -> tuple[list[_RunT], list[_RunT]]:
+    """Split pending runs into those the cap still allows and those it cuts.
+
+    Without a cap in force nothing is cut. Call under the same conditions as remaining_runs.
+    """
+    budget = remaining_runs(store, state)
+    if budget is None:
+        return list(pending), []
+    return list(pending[:budget]), list(pending[budget:])

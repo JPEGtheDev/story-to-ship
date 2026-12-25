@@ -4098,5 +4098,511 @@ class TestCliConfigurationCheck(_CliFixtureMixin, unittest.TestCase):
         self.assertIn(expected_phrase, help_text)
 
 
+class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
+    """Verify the --max-runs cap: bounds, saved cap, exit codes, retries, rate limits and locks."""
+
+    def setUp(self) -> None:
+        home_dir = self._create_temp_dir() / "home"
+        env_patch = mock.patch.dict(os.environ, {"HOME": str(home_dir)})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+
+    # ----- helpers -------------------------------------------------------
+
+    def _setup_run(self) -> tuple[Path, Path, Path]:
+        """Create a temp root with one eval case; return (root, eval_dir, output_dir)."""
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        return root, eval_dir, output_dir
+
+    def _argv(self, eval_dir: Path, output_dir: Path, *extra: str) -> list[str]:
+        return [
+            "--eval-dir",
+            str(eval_dir),
+            "--harness",
+            "claude",
+            "--output-dir",
+            str(output_dir),
+            *extra,
+        ]
+
+    def _invoke(
+        self,
+        argv: list[str],
+        adapters: dict[str, HarnessAdapter],
+        root: Path,
+    ) -> tuple[int, str, str]:
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        exit_code = main(
+            argv,
+            adapter_resolver=self._make_adapter_resolver(adapters),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+        return exit_code, stdout.getvalue(), stderr.getvalue()
+
+    def _seed_finished_runs(self, output_dir: Path, run_indexes: tuple[int, ...]) -> None:
+        store = CheckpointStore(output_dir)
+        for run_index in run_indexes:
+            store.append(self._make_checkpoint_record(case_id="case-alpha", run_index=run_index))
+
+    def _read_saved_max_runs(self, output_dir: Path) -> int | None:
+        meta_path = output_dir / META_FILENAME
+        self.assertTrue(meta_path.is_file(), f"expected {META_FILENAME} in {output_dir}")
+        payload = json.loads(meta_path.read_text(encoding="utf-8"))
+        return payload["max_runs"]
+
+    def _start_blocking_child(self, argv: list[str], root: Path) -> subprocess.Popen[str]:
+        """Start a CLI child that blocks inside its adapter; return it while it still runs."""
+        marker = root / "child-started.marker"
+        env = dict(
+            os.environ,
+            CHILD_MARKER=str(marker),
+            CHILD_TMP=str(root / "child-tmp"),
+            CHILD_REPO_ROOT=str(root),
+        )
+        child = subprocess.Popen(
+            [sys.executable, "-B", "-c", BLOCKING_CHILD_SCRIPT, *argv],
+            cwd=str(REPO_ROOT),
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.addCleanup(self._stop_child, child)
+        deadline = time.monotonic() + MARKER_WAIT_SECONDS
+        while not marker.exists() and child.poll() is None and time.monotonic() < deadline:
+            time.sleep(CHILD_POLL_SECONDS)
+        self.assertTrue(marker.exists(), "child never reached the adapter")
+        return child
+
+    def _stop_child(self, child: subprocess.Popen[str]) -> None:
+        if child.poll() is None:
+            child.kill()
+            child.communicate(timeout=CHILD_TIMEOUT_SECONDS)
+
+    # ----- flag bounds and help text -------------------------------------
+
+    def test_Main_HelpText_SaysCapCountsFinishedRunsAcrossAllResumes(self) -> None:
+        # Arrange
+        expected_flag = "--max-runs"
+        expected_phrase = "caps finished runs across all resumes"
+
+        # Act
+        help_text = " ".join(build_parser().format_help().split())
+
+        # Assert
+        self.assertIn(expected_flag, help_text)
+        self.assertIn(expected_phrase, help_text)
+
+    def test_Main_MaxRunsBelowOne_ExitsErrorWithoutAdapterRuns(self) -> None:
+        for value in ("0", "-1"):
+            with self.subTest(value=value):
+                # Arrange
+                root, eval_dir, output_dir = self._setup_run()
+                adapter = _FakeAdapter("claude")
+                expected_exit = EXIT_ERROR
+                expected_message = f"invalid --max-runs {value}: must be >= 1"
+
+                # Act
+                exit_code, _, stderr = self._invoke(
+                    self._argv(eval_dir, output_dir, "--max-runs", value),
+                    {"claude": adapter},
+                    root,
+                )
+
+                # Assert
+                self.assertEqual(exit_code, expected_exit)
+                self.assertEqual(adapter.recorded_runs, [])
+                self.assertIn(expected_message, stderr)
+
+    def test_Main_MaxRunsNotAnInteger_ExitsErrorWithoutAdapterRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        adapter = _FakeAdapter("claude")
+        expected_exit = EXIT_ERROR
+        expected_message = "invalid int value: 'abc'"
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--max-runs", "abc"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(adapter.recorded_runs, [])
+        self.assertIn(expected_message, stderr)
+
+    # ----- saved cap and effective minimum -------------------------------
+
+    def test_Main_SavedCapTenCliFive_ExecutesFiveTotalRunsAndExitsOne(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=10
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 5
+        expected_saved_cap = 5
+        expected_exit = EXIT_BELOW_THRESHOLD  # a cap that leaves planned runs gives 1
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "8", "--max-runs", "5"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_saved_max_runs(output_dir), expected_saved_cap)
+        self.assertIn("3", stderr)
+        self.assertIn("not executed", stderr)
+        self.assertEqual(self._read_report(output_dir).total_runs, expected_runs)
+
+    def test_Main_SavedCapThreeCliTen_ExecutesThreeTotalRunsAndExitsOne(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=3
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 3
+        expected_saved_cap = 3
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "6", "--max-runs", "10"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_saved_max_runs(output_dir), expected_saved_cap)
+
+    def test_Main_LaterLooserMaxRuns_DoesNotLoosenSavedCap(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        adapter = _FakeAdapter("claude")
+        expected_runs_after_first = 2
+        expected_runs_after_second = 2
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        first_exit, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5", "--max-runs", "2"),
+            {"claude": adapter},
+            root,
+        )
+        self.assertEqual(len(adapter.recorded_runs), expected_runs_after_first, "first invocation")
+        second_exit, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5", "--max-runs", "10"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(first_exit, expected_exit)
+        self.assertEqual(second_exit, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs_after_second)
+        self.assertEqual(self._read_saved_max_runs(output_dir), expected_runs_after_first)
+
+    def test_Main_OmittedMaxRuns_KeepsSavedCap(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=2
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 2
+        expected_saved_cap = 2
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_saved_max_runs(output_dir), expected_saved_cap)
+
+    def test_Main_NoResumeIgnoresSavedCap_ExecutesAllPlannedRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=2
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 5
+        expected_exit = EXIT_PASS
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5", "--no-resume"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+
+    def test_Main_NoResumeWithCliCap_ExecutesOnlyCliCapRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=4
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 2
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5", "--no-resume", "--max-runs", "2"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_saved_max_runs(output_dir), 2)
+
+    # ----- cap used up by finished runs ----------------------------------
+
+    def test_Main_CapUsedUpByFinishedRuns_ExecutesNothingAndExitsOne(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=2
+        )
+        self._seed_finished_runs(output_dir, run_indexes=(0, 1))
+        adapter = _FakeAdapter("claude")
+        expected_runs = 0
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_total = 2
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "4"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertIn("2", stderr)
+        self.assertIn("not executed", stderr)
+        self.assertEqual(self._read_report(output_dir).total_runs, expected_total)
+
+    def test_Main_CapBelowFinishedRuns_NeverExecutesNegativeRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        self._seed_finished_runs(output_dir, run_indexes=(0, 1))
+        adapter = _FakeAdapter("claude")
+        expected_runs = 0
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_total = 2
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "4", "--max-runs", "1"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_report(output_dir).total_runs, expected_total)
+
+    # ----- retries, rate limits and concurrency --------------------------
+
+    def test_Main_RetryErrorsUnderCap_RetriesWithinRemainingRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        CheckpointStore(output_dir).append(
+            self._make_checkpoint_record(case_id="case-alpha", run_index=0, exit_status=1, passed=False, score=0.0)
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 1
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_total = 1
+        expected_errored = 0
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "2", "--retry-errors"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total)
+        self.assertEqual(report.summary["errored_runs"], expected_errored)
+
+    def test_Main_RetryErrorsCutByCap_KeepsErroredRecordInReport(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        CheckpointStore(output_dir).append(
+            self._make_checkpoint_record(case_id="case-alpha", run_index=0, exit_status=1, passed=False, score=0.0)
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 0
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_total = 1
+        expected_errored = 1
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "1", "--retry-errors"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total)
+        self.assertEqual(report.summary["errored_runs"], expected_errored)
+
+    def test_Main_RateLimitedRunsDoNotUseCap_LaterResumeExecutesFullCap(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        limited = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message="429 rate limit exceeded",
+                rate_limited=True,
+            ),
+        )
+        expected_first_exit = EXIT_RATE_LIMITED
+        first_exit, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "3", "--max-runs", "2"),
+            {"claude": limited},
+            root,
+        )
+        self.assertEqual(first_exit, expected_first_exit)
+        self.assertEqual(CheckpointStore(output_dir).count_finished_runs(), 0)
+        adapter = _FakeAdapter("claude")
+        expected_runs = 2
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        second_exit, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "3", "--max-runs", "2"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(second_exit, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+
+    def test_Main_ConcurrencyFourWithCap_ExecutesExactlyCapRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        adapter = _FakeAdapter("claude")
+        expected_runs = 3
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_finished = 3
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(
+                eval_dir, output_dir, "--runs", "8", "--concurrency", "4", "--max-runs", "3"
+            ),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(CheckpointStore(output_dir).count_finished_runs(), expected_finished)
+
+    # ----- two processes on one run folder -------------------------------
+
+    def test_Main_CappedRunFolder_RefusesSecondProcess(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        child = self._start_blocking_child(
+            self._argv(eval_dir, output_dir, "--runs", "1", "--max-runs", "2"),
+            root,
+        )
+        self.assertIsNone(child.poll(), "capped child must still hold the folder")
+        adapter = _FakeAdapter("claude")
+        expected_exit = EXIT_ERROR
+        expected_message = "in use by another process"
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "1"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(adapter.recorded_runs, [])
+        self.assertIn(expected_message, stderr)
+
+    def test_Main_UncappedRunFolder_AllowsSecondUncappedProcess(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        child = self._start_blocking_child(
+            self._argv(eval_dir, output_dir, "--runs", "1"),
+            root,
+        )
+        self.assertIsNone(child.poll(), "uncapped child must still hold the folder")
+        adapter = _FakeAdapter("claude")
+        expected_exit = EXIT_PASS
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "1"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertNotIn("in use by another process", stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

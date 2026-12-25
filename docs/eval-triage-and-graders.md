@@ -157,7 +157,9 @@ A result folder name in a `cut` note, such as `eval-archive` or
 `s555-results`, is a local folder of past runs that is not in this repository.
 
 An `llm` grader with `focus: trace` needs such a decision in its row. Without
-one the audit prints `FINDING no-decision: <path>` and exits 1. An `llm` grader
+one the audit prints `FINDING no-decision: <path>` and exits 1. The exception is
+a grader that has a row and is reached through a symbolic link: that row is a
+`bad-row`, the audit reports only the `bad-row`, and it exits 1. An `llm` grader
 on the reply or a file gets no such finding, nor does a regex with
 `target: trace`. The rules for `step`, `decision` and `detail` are enforced
 only for `llm` trace graders.

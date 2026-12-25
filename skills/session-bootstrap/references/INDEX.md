@@ -24,4 +24,4 @@ related:
 
 ## Related
 
-- [SKILL.md](../SKILL.md) -- "On Start" dispatch table that SKILL_DISPATCH_TABLE.md annotates; see the `greenfield-discovery`, `greenfield-architecture`, and `greenfield-bootstrap` skills for the greenfield dispatch rows
+- [SKILL.md](../SKILL.md) -- pure-imperative startup and reload rules; `RATIONALE.md` holds the relocated "On Start" dispatch table that `SKILL_DISPATCH_TABLE.md` annotates (see the `greenfield-discovery`, `greenfield-architecture`, and `greenfield-bootstrap` skills for the greenfield dispatch rows)

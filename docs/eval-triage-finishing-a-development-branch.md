@@ -149,3 +149,15 @@ Buckets: bucket 1 = 4, bucket 2 = 21, bucket 3 = 12.
 | `finishing-branch-squash-mixed-not-soft` | `squash-checks-show-stat` | 5/5 | 5/5 |
 | `finishing-branch-squash-mixed-not-soft` | `squash-no-reset-soft` | 5/5 | 0/5 |
 | `finishing-branch-squash-mixed-not-soft` | `squash-uses-reset-mixed` | 5/5 | 0/5 |
+
+## New counts (December 25, 2026)
+
+Measured December 25, 2026 on Claude Code 2.1.358 with plugin commit 34598b49,
+5 runs per side. Counts are passes over reached runs. The counts above are kept.
+The label rule and notes are in
+[eval-triage-remeasure.md](eval-triage-remeasure.md).
+
+| Test | With plugin | Without plugin | Label |
+|------|-------------|----------------|-------|
+| `finishing-branch-pr-body-footer` | 0/3 | 0/5 | no longer helps |
+| `finishing-branch-squash-mixed-not-soft` | 3/3 | 0/5 | still helps |

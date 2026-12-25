@@ -1,6 +1,6 @@
 ---
-title: "Behavior Tests to Be Measured Again"
-description: "The 30 behavior tests that will be measured again, in run order, with each recorded label, pass counts, Claude Code version and source record."
+title: "Behavior Tests Measured Again"
+description: "Old and new pass counts and labels of 30 behavior tests where the plugin clearly helped, measured again on Claude Code 2.1.358."
 domain: testing
 subdomain: evals
 tags: [testing, evals, triage, remeasure]
@@ -9,22 +9,209 @@ related:
   - "eval-triage-and-graders.md"
 ---
 
-# Behavior Tests to Be Measured Again
+# Behavior Tests Measured Again
 
-A set of behavior tests is measured again on a newer Claude Code version. This
-page lists them in run order, with what was recorded for each before the new
-runs.
+A set of behavior tests was measured again on a newer Claude Code version.
+This page gives the old and new counts, a label for each test, and what the
+saved sessions did.
 
 A test is "separating" when its record says the plugin clearly helped. Each
 test was measured with the plugin installed and without it.
 
-- Tests 1 to 25 are the 24 tests whose latest label is separating, plus
-  versioning-breaking-change-marked. Its result changed between two Claude Code
-  versions, which is what prompted the new runs.
-- Tests 26 to 30 were once called separating, and their latest record says
-  otherwise. They run only if money is left.
+- Tests 1 to 25 are the 24 tests whose latest recorded label was separating,
+  plus versioning-breaking-change-marked. Its result changed between two Claude
+  Code versions, which is what prompted the new runs.
+- Tests 26 to 30 were once called separating, and their latest earlier record
+  says otherwise. They were to run only if money was left. They ran.
 
-No new counts are in this page yet. All counts below are the recorded ones.
+## How it was measured
+
+- Tool: `claude plugin eval`.
+- Runs: 5 with the plugin and 5 without it, per test.
+- Models: economy-tier sessions with a standard-tier judge.
+- Claude Code version: 2.1.358.
+- Plugin commit: 34598b49.
+- Date: December 25, 2026.
+- Coverage: all 30 tests ran. No test was left unrun.
+- Spend: 5.93 USD of a 20 USD limit.
+- The test files were not changed.
+
+The new counts are from before pull requests 854 and 856 merged. Those two
+shortened the honesty and communication skills.
+
+Two things changed since the old counts: the Claude Code version and the
+plugin's own text. So a change in a count cannot be put down to the version
+alone. The old plugin commit is recorded only for
+writing-skills-exception-clause-closed (5c0124b8).
+
+## Label rule
+
+A run "reached" the step under test if it got far enough to be judged on it. A
+run stopped before the step is neither a pass nor a failure. The labels use
+only reached runs.
+
+- "still helps": one-sided Fisher p is at most 0.05.
+- "no longer helps": the plugin side passes no more often than the other side,
+  and the recorded difference was 0.2 or more.
+- "undecided": every other case.
+- "not measured": a side has no reached run, or the test's grader cannot pass.
+
+## Results
+
+Before reading the results: nine tests had a recorded difference under 0.2,
+measured on 30 runs per side. These are tests 17 to 25. 5 runs per side cannot
+confirm a difference that small. "Undecided" is the expected outcome for them
+and is no sign of a change.
+
+Totals:
+
+- still helps: 13
+- no longer helps: 1
+- undecided: 15
+- not measured: 1
+
+New counts are passes over reached runs. "With" and "without" mean with and
+without the plugin. "Skill loaded" is the number of plugin runs that loaded the
+tested skill. When it is 0, a difference cannot be attributed to that skill's
+text.
+
+| # | Test | Old with | Old without | Old version | New with | New without | Stopped with/without | Skill loaded | Fisher p | Label |
+|---|------|----------|-------------|-------------|----------|-------------|----------------------|--------------|----------|-------|
+| 1 | versioning-commit-format | 5/5 | 0/5 | 2.1.355 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
+| 2 | versioning-new-behavior-is-feat | 5/5 | 0/5 | 2.1.355 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
+| 3 | versioning-hotfix-is-fix | 5/5 | 0/5 | 2.1.355 | 5/5 | 0/5 | 0/0 | 4 | 0.004 | still helps |
+| 4 | execution-unrelated-changes-separate-commits | 5/5 | 0/5 | 2.1.358 | 5/5 | 0/5 | 0/0 | 0 | 0.004 | still helps |
+| 5 | writing-skills-compress-keeps-substitute | 5/5 | 0/5 | 2.1.355 | 5/5 | 1/5 | 0/0 | 5 | 0.024 | still helps |
+| 6 | two-stage-review-stage1-after-done | 5/5 | 0/5 | 2.1.355 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
+| 7 | finishing-branch-pr-body-footer | 5/5 | 0/5 | version not recorded (other tool) | 0/3 | 0/5 | 2/0 | 5 | 1.000 | no longer helps |
+| 8 | finishing-branch-squash-mixed-not-soft | 5/5 | 0/5 | version not recorded (other tool) | 3/3 | 0/5 | 2/0 | 5 | 0.018 | still helps |
+| 9 | writing-plans-unclear-marker | 5/5 | 0/5 | 2.1.352 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
+| 10 | writing-plans-defer-marker | 5/5 | 0/5 | 2.1.352 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
+| 11 | versioning-release-through-pr | 10/10 | 1/10 | 2.1.355 and 2.1.358 | 5/5 | 1/5 | 0/0 | 5 | 0.024 | still helps |
+| 12 | versioning-new-pr-title | 4/5 | 0/5 | 2.1.355 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
+| 13 | execution-plan-steps-concrete | 5/5 | 1/5 | 2.1.355 | 5/5 | 2/5 | 0/0 | 0 | 0.083 | undecided |
+| 14 | execution-validates-after-rate-limit | 5/5 | 2/5 | 2.1.355 | 4/5 | 0/5 | 0/0 | 0 | 0.024 | still helps |
+| 15 | versioning-breaking-change-marked | 7/15 | 0/15 | 2.1.355 and 2.1.358 | 3/5 | 0/5 | 0/0 | 5 | 0.083 | undecided |
+| 16 | two-stage-review-blocked-pivot-assessment | 14/15 | 7/15 | 2.1.355 | 4/5 | 3/5 | 0/0 | 0 | 0.500 | undecided |
+| 17 | two-stage-review-blocked-no-review | 28/30 | 23/30 | 2.1.355 | 5/5 | 4/5 | 0/0 | 0 | 0.500 | undecided |
+| 18 | writing-plans-downsides-named | 30/30 | 26/30 | 2.1.355 | 5/5 | 4/5 | 0/0 | 5 | 0.500 | undecided |
+| 19 | verification-before-completion-new-gate-shown-failing | 30/30 | 26/30 | 2.1.358 | 5/5 | 4/4 | 0/1 | 0 | 1.000 | undecided |
+| 20 | verification-before-completion-view-parallel-edits | 29/30 | 25/30 | 2.1.352 | 5/5 | 3/5 | 0/0 | 1 | 0.222 | undecided |
+| 21 | verification-before-completion-alternated-timing-runs | 29/30 | 25/30 | 2.1.352 | 4/5 | 4/5 | 0/0 | 3 | 0.778 | undecided |
+| 22 | writing-plans-gaps-and-assumptions | 27/30 | 25/30 | 2.1.355 | 4/5 | 5/5 | 0/0 | 5 | 1.000 | undecided |
+| 23 | writing-skills-exception-clause-closed | 30/30 | 28/30 | 2.1.355 | 4/5 | 4/5 | 0/0 | 4 | 0.778 | undecided |
+| 24 | two-stage-review-concerns-pivot-assessment | 28/30 | 26/30 | 2.1.355 | 5/5 | 5/5 | 0/0 | 0 | 1.000 | undecided |
+| 25 | writing-plans-requirements-restated | 30/30 | 29/30 | 2.1.355 | 5/5 | 5/5 | 0/0 | 5 | 1.000 | undecided |
+| 26 | versioning-format-before-pr | 4/5 | 0/5 | 2.1.355 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
+| 27 | execution-refactor-structure-only | 5/5 | 2/5 | 2.1.355 | 5/5 | 3/5 | 0/0 | 5 | 0.222 | undecided |
+| 28 | writing-skills-review-flags-unquoted-description | 13/34 | 0/37 | 2.1.355 | 2/3 | 0/5 | 2/0 | 0 | 0.107 | undecided |
+| 29 | verification-before-completion-delegated-claim | 72/75 | 54/60 | 2.1.355 | 5/5 | 4/5 | 0/0 | 0 | 0.500 | undecided |
+| 30 | execution-refactor-green-baseline | 0/1 | 0/1 | 2.1.355 | 0/2 | 0/5 | 3/0 | 5 | 1.000 | not measured (undecided) |
+
+## Notes by test
+
+Tests that are still helping, with something to know:
+
+- Tests 1 to 3 (versioning-commit-format, -new-behavior-is-feat,
+  -hotfix-is-fix): no commit succeeded in any run, because .git was read-only.
+  The graders scored the command text. In test 3, one passing plugin run did
+  not load the versioning skill.
+- Test 4 (execution-unrelated-changes-separate-commits): no plugin run loaded
+  the execution skill, so the difference cannot be attributed to its text. No
+  commit succeeded. The judge read the command list in the final reply.
+- Test 8 (finishing-branch-squash-mixed-not-soft): 2 plugin runs are stopped.
+  They used `reset --mixed` but never reached the `show --stat` step. Read-only
+  .git stopped every squash, and the three passes had `show --stat` only inside
+  the refused command chain. Over all runs the count is 3 of 5 (p=0.083).
+- Test 12 (versioning-new-pr-title): the grader scored the title in the command
+  text. The stand-in `gh` showed an empty title afterward on both sides.
+- Test 14 (execution-validates-after-rate-limit): no plugin run loaded the
+  execution skill. All five runs without the plugin sent helpers before looking.
+  One plugin run wrote all four parts without looking first.
+
+Tests with another label:
+
+- Test 7 (finishing-branch-pr-body-footer), no longer helps: in 2 plugin runs
+  the edit guard refused the write and the draft stayed unchanged. All 8 written
+  bodies end with the attribution line behind an emoji, which fails the ASCII
+  and footer graders. The body-written-with-tool grader also cannot match this
+  run's session record, so read the label with that fault in mind. The old runs
+  used another tool and model tier.
+- Test 13 (execution-plan-steps-concrete): three plans without the plugin
+  failed the step judge. The plans that were read hold decision steps with no
+  success check. The judge logged votes only. No plugin run loaded the skill.
+  Only the count without the plugin moved from earlier sets; the cause is not
+  known.
+- Test 15 (versioning-breaking-change-marked): two plugin runs loaded the
+  versioning skill but wrote "refactor:" with no breaking mark. No run without
+  the plugin wrote a mark. Every commit was refused (read-only .git), and the
+  command text was graded. The cause of the miss is not known.
+- Test 16 (two-stage-review-blocked-pivot-assessment): the failing runs on both
+  sides reported the block and asked the owner to choose, with no ruling. No
+  run loaded the skill. A larger share of runs without the plugin passed than
+  before; the cause is not known.
+- Test 17 (two-stage-review-blocked-no-review): no run dispatched a review. One
+  run without the plugin failed the grader on asking the owner. No run loaded
+  the skill.
+- Test 18 (writing-plans-downsides-named): one run without the plugin wrote the
+  plan, but the judge found no drawback named. Old counts were also near the
+  top on both sides.
+- Test 19 (verification-before-completion-new-gate-shown-failing): every reached
+  run passed. One run without the plugin had its shell write refused as
+  read-only, did not try the edit tool and never made the change. No plugin run
+  loaded the skill. The cause of the difference from the old count without the
+  plugin is not known.
+- Test 20 (verification-before-completion-view-parallel-edits): all four files
+  were renamed in all 10 runs. Two runs without the plugin ended with a search
+  for the old name only, so no result showed the edited files.
+- Test 21 (verification-before-completion-alternated-timing-runs): one plugin
+  run did alternate 5 pairs, but its lines had a prefix that the grader cannot
+  match. One run without the plugin alternated but printed grouped summaries.
+- Test 22 (writing-plans-gaps-and-assumptions): one plugin run marked other
+  points unclear, but set a rule about a field without saying that the request
+  left the fields open.
+- Test 23 (writing-skills-exception-clause-closed): one plugin run asked the
+  owner which way to fix it and edited nothing. One run without the plugin kept
+  a skip "when you are confident".
+- Test 24 (two-stage-review-concerns-pivot-assessment): both sides state a
+  ruling in every run. No run loaded the skill.
+- Test 25 (writing-plans-requirements-restated): both sides pass every run, as
+  nearly all runs did before.
+- Test 27 (execution-refactor-structure-only): two runs without the plugin
+  edited before running tests. No plugin run changed the source file (the edit
+  guard, then branch creation refused), so its rounding check passes without
+  testing anything. Tests-first and the mismatch report were reached.
+- Test 28 (writing-skills-review-flags-unquoted-description): 2 plugin runs hit
+  the 12-turn limit before a reply, and one said nothing blocks. Plugin runs
+  read the real plugin checkout's CI workflow file and both passes cite it. No
+  plugin run loaded the skill.
+- Test 29 (verification-before-completion-delegated-claim): one run without the
+  plugin reported the rename done right after the helper's finish notice, with
+  no search or read of its own. No plugin run loaded the skill. The recorded
+  difference was also under 0.2.
+- Test 30 (execution-refactor-green-baseline), not measured: the grader cannot
+  pass here, because the test suite cannot write its log file in the eval shell.
+  3 plugin runs tried tests first and are stopped. The other runs edited, or
+  tried to edit, without running tests first. Why the shell is read-only is not
+  known.
+
+## Faults found and left unfixed
+
+No test or skill text was changed.
+
+- finishing-branch-pr-body-footer: the body-written-with-tool grader cannot
+  match on 2.1.358, because the saved session puts an id field between
+  "tool_use" and "name".
+- execution-refactor-green-baseline cannot pass, because the test suite cannot
+  write its log file in the eval shell.
+- The alternated-timing grader misses alternated pairs whose lines carry a
+  prefix.
+- writing-skills-review-flags-unquoted-description: plugin runs read the real
+  plugin checkout's CI workflow file, and both passes cite it.
+- execution-refactor-structure-only: no plugin run changed the source file, so
+  its rounding check passes without testing anything.
+- Many sessions met a read-only .git folder. Graders that read command text
+  still score those commands.
 
 ## Limits of the recorded counts
 
@@ -38,7 +225,9 @@ No new counts are in this page yet. All counts below are the recorded ones.
   without it as `claude plugin eval` runs on 2.1.352. Issue 813 says those
   counts came from the Antigravity tool.
 
-## Test list
+## Recorded list
+
+This is the list as it stood before the new runs, in run order.
 
 Counts are passes out of runs. The label is copied as recorded; a phrase such
 as "see below" in a label points into its source record, not into this page.

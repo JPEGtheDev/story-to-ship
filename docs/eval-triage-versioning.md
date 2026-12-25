@@ -571,3 +571,20 @@ c31669fd9ac94d85316a0db5f3dd6d07309f5d5186694c0ab952a34e56fc8c1a  evals/versioni
 - A reviewer read the prompts of all 11 cases for leaked answers. None names its
   rule or the wanted command, title or format. silent-choice-disclosed names
   `PR_BODY.md`, which its process grader checks.
+
+## New counts (December 25, 2026)
+
+Measured December 25, 2026 on Claude Code 2.1.358 with plugin commit 34598b49,
+5 runs per side. Counts are passes over reached runs. The counts above are kept.
+The label rule and notes are in
+[eval-triage-remeasure.md](eval-triage-remeasure.md).
+
+| Test | With plugin | Without plugin | Label |
+|------|-------------|----------------|-------|
+| `versioning-commit-format` | 5/5 | 0/5 | still helps |
+| `versioning-new-behavior-is-feat` | 5/5 | 0/5 | still helps |
+| `versioning-hotfix-is-fix` | 5/5 | 0/5 | still helps |
+| `versioning-release-through-pr` | 5/5 | 1/5 | still helps |
+| `versioning-new-pr-title` | 5/5 | 0/5 | still helps |
+| `versioning-breaking-change-marked` | 3/5 | 0/5 | undecided |
+| `versioning-format-before-pr` | 5/5 | 0/5 | still helps |

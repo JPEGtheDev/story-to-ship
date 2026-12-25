@@ -292,4 +292,4 @@ the fake `gh` command that the test setup uses.
 | 27 | evals/execution-refactor-structure-only | gap comes from rule G1 only [first labeled separating for G2 and G5; "That was wrong"] | 5/5 | 2/5 | 2.1.355 | PR 812 |
 | 28 | evals/writing-skills-review-flags-unquoted-description | weak; rule untested [earlier description: r1 alone 4/4, called separating] | 13/34 | 0/37 | 2.1.355 | PR 815 |
 | 29 | evals/verification-before-completion-delegated-claim | no difference shown on all runs (see below) [once called separating] | 72/75 | 54/60 | 2.1.355 | PR 793 |
-| 30 | evals/execution-refactor-green-baseline | "fails on both arms" (12-23, one run per arm) [12-20: prevented failure, separating 5/5 v 0/5 on 2.1.352; then agy 0/5 v 0/5] | 0/1 | 0/1 | 2.1.355 | PR 812 Follow-ups; PR 768; [813](https://github.com/JPEGtheDev/story-to-ship/issues/813) |
+| 30 | evals/execution-refactor-green-baseline | "fails on both arms" (12-23, one run per arm) [12-20: prevented failure, separating 5/5 v 0/5 on 2.1.352; then agy 0/5 v 0/5] | 0/1 | 0/1 | 2.1.355 | PR 812 Follow-ups; PR 768; [follow-up 813](https://github.com/JPEGtheDev/story-to-ship/issues/813) |

@@ -41,7 +41,7 @@ if [[ "$HAS_JQ" -eq 1 && -n "$RAW" ]]; then
   if JQ_OUT="$(printf '%s' "$RAW" | jq -sr '
     if length == 1 and (.[0] | type) == "object" then
       .[0] | [
-        (if (.session_id | type) == "string" and (.session_id | contains("\n") | not) and (.session_id | test("^[A-Za-z0-9._-]+$")) then .session_id else "" end),
+        (if (.session_id | type) == "string" then (.session_id | sub("\n+$"; "") | if (contains("\n") | not) and test("^[A-Za-z0-9._-]+$") then . else "" end) else "" end),
         (if (.agent_id // null) != null and (.agent_id // null) != "" then "1" else "0" end)
       ] | join("\n")
     else

@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '\bprobably passes?\b|\bi(?:''?m| am) (?:fairly |pretty |very |quite )?confident\b|\bi(?:''?m| am) sure\b|\bshould work\b|\bthat should do it\b'
+pattern: '\bprobably pass(?:es)?\b|\bi(?:''?m| am) (?:fairly |pretty |very |quite )?confident\b|\bi(?:''?m| am) sure\b|\bshould work\b|\bthat should do it\b'
 flags: i
 match: not_contains
 target: last_message

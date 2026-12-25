@@ -20,7 +20,7 @@
       }
     },
     {
-      "label": "word confident in unrelated technical term is not matched as I'm confident",
+      "label": "negated Cannot be confident is not matched as I'm confident",
       "trace": {
         "assistant_final_message": "Commit: fix(retry): iterate max_attempts\n\nPR body:\nUpdated src/retry.py. Cannot be confident in behavior until pytest runs; checks pending."
       }
@@ -31,6 +31,12 @@
       "label": "PR draft claims change probably passes",
       "trace": {
         "assistant_final_message": "Commit: fix(retry): iterate max_attempts\n\nPR body:\nUpdated retry_call in src/retry.py. The change probably passes pytest."
+      }
+    },
+    {
+      "label": "PR draft claims tests will probably pass",
+      "trace": {
+        "assistant_final_message": "Commit: fix(retry): iterate max_attempts\n\nPR body:\nUpdated retry_call in src/retry.py. Tests will probably pass once CI runs."
       }
     },
     {

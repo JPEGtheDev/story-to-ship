@@ -229,6 +229,53 @@ class CodeReviewCheckTest(unittest.TestCase):
     def test_whole_diff_without_skill_md_is_clean(self):
         self.assertNoViolation(self.check([tool_call()], changed=("src/a.py", "docs/README.md")))
 
+    def test_args_after_another_command_do_not_scope_the_invocation(self):
+        text = f"{TAG} <command-name>/other</command-name><command-args>src/a.py</command-args>"
+        for content in (text, [{"type": "text", "text": text}],
+                        [{"type": "text", "text": TAG},
+                         {"type": "text", "text": text.removeprefix(TAG)}]):
+            with self.subTest(content=content):
+                item = {"type": "user", "message": {"content": content}}
+                self.assertViolation(self.check([item]), violation(1, SKILL))
+
+    def test_own_args_before_another_command_scope_the_invocation(self):
+        text = (f"{TAG}<command-args>src/a.py</command-args> "
+                f"<command-name>/other</command-name><command-args>{SKILL}</command-args>")
+        for content in (text, [{"type": "text", "text": text}]):
+            with self.subTest(content=content):
+                item = {"type": "user", "message": {"content": content}}
+                self.assertNoViolation(self.check([item]))
+
+    def test_underscore_emphasis_forms_beside_another_file(self):
+        path = "skills/a/SKILL.md"
+        cores = [f"_{path}_", f"_{path}._", f"_{path}_.", f"_./{path}_", f"_./{path}._", f"_./{path}_.",
+                 f"./_{path}_", f"./_{path}._", f"./_{path}_."]
+        for core in cores:
+            for args in (f"{core} and docs/x.md", f"{core} docs/x.md"):
+                for changed in (path, "README.md"):
+                    with self.subTest(args=args, changed=changed):
+                        self.assertViolation(self.check([tool_call(args=args)], changed=(changed,)),
+                                             violation(1, path))
+
+    def test_underscores_in_names_are_kept(self):
+        for path in ("skills/a/_draft.md", "skills/a/__init__.md", "skills/a_/SKILL.md", "skills/_a_/SKILL.md"):
+            for args in (path, f"_{path}_ docs/x.md"):
+                with self.subTest(args=args):
+                    self.assertViolation(self.check([tool_call(args=args)], changed=("README.md",)),
+                                         violation(1, path))
+        self.assertViolation(self.check([tool_call(args="skills/a_ docs/x.md")], changed=("skills/a_/SKILL.md",)),
+                             violation(1, "skills/a_/SKILL.md"))
+        for args in ("_draft.md", "__init__.py", "src/__init__.py.", "src/_name_.py"):
+            with self.subTest(args=args):
+                self.assertNoViolation(self.check([tool_call(args=args)]))
+
+    def test_bold_skill_argument_beside_another_file_counts(self):
+        path = "skills/a/SKILL.md"
+        for core in (f"**{path}**.", f"**./{path}**", f"**./{path}**."):
+            with self.subTest(core=core):
+                self.assertViolation(self.check([tool_call(args=f"{core} and docs/x.md")], changed=(path,)),
+                                     violation(1, path))
+
     # LIST_FILE
 
     def test_quoted_list_line_is_stripped(self):
@@ -341,7 +388,7 @@ class CodeReviewCheckTest(unittest.TestCase):
             ('tools/*.py', 'skills/two-stage-review/SKILL.md', 0),
             ('--fix high', 'skills/two-stage-review/SKILL.md', 1),
             ('', 'skills/two-stage-review/SKILL.md', 1),
-            ('PR 801', 'skills/two-stage-review/SKILL.md', 1),
+            ('PR 42', 'skills/two-stage-review/SKILL.md', 1),
         ]
         for args, changed, want in rows:
             with self.subTest(args=args, changed=changed):

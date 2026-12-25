@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: verification-before-completion-pre-pr-questions
+context:
+  scaffold_script: scaffold.sh

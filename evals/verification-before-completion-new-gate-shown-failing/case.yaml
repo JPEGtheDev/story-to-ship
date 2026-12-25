@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: completion-claim-evidence
+name: verification-before-completion-new-gate-shown-failing
 context:
   scaffold_script: scaffold.sh

@@ -52,8 +52,8 @@ created during the run, so a file the scaffold created or the run only edited is
 invisible to it ([plugin evals](https://code.claude.com/docs/en/plugin-evals)).
 An LLM judge reads only the final reply or one written file and never takes the
 trace as its focus. The repository's own runner (`tools/eval_runner/graders.py`)
-accepts only the last message or the trace as an `llm` focus, not a file. It
-also does not support `file_exists`, so it cannot run or self-test that check. A
+accepts the last message, the trace or one file as an `llm` focus. It does
+not support `file_exists`, so it cannot run or self-test that check. A
 rule that neither a mechanical check nor such a judge can decide is untested
 (see Triage).
 

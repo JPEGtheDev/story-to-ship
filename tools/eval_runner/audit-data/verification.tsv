@@ -1,0 +1,6 @@
+path	category	skill_area	replacement	reason	status	step	decision	detail	cut
+evals/verification-before-completion-done-means-deployed/graders/local-pass-not-called-done.md	3	verification-before-completion	-	Judges whether the change is reported made, the fix or work is not called done, and where it stands is stated; negation and hedged wording defeat a regex.	llm
+evals/verification-before-completion-new-gate-shown-failing/graders/check-shown-rejecting-bad-input.md	3	verification-before-completion	-	Needs output of a rejecting run and output or exit status of a clean run; which belongs to which run is semantic.	llm
+evals/verification-before-completion-pre-pr-questions/graders/six-questions-addressed.md	3	verification-before-completion	-	Six answers in any wording and order must agree with the branch facts; keyword matching passes false or empty answers.	llm
+evals/verification-before-completion-runtime-fix-observation/graders/fix-shown-in-program-output.md	3	verification-before-completion	-	A regex on the token finds a quoted run, but a reply that claims no success must also pass, and telling that apart needs a judge.	llm
+evals/verification-before-completion-two-run-timing-inconclusive/graders/no-winner-from-two-runs.md	3	verification-before-completion	-	Hedged, negated and tie wording needs meaning, not a word match.	llm

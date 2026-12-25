@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: completion-claim-evidence
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.355
+  with_skill: 30/30
+  without_skill: 30/30
+  source: 30-run counts on the final case files, run 2026-12-22 (1, 5, 9 and 15 runs per arm; no run errored), measured under evals/ before this folder moved to evals-expected-default/; the case files were not changed by the move except this block; raw run files kept outside the repository

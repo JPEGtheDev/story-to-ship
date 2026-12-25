@@ -94,8 +94,8 @@ Choose one of these four options -- do not mix them:
 | Option | When to use |
 |--------|-------------|
 | **Squash into one commit** | Small feature/fix -- all changes tell one story |
-| **Squash into logical groups** | Larger branch -- separate "feat" from "test" from "refactor" commits |
-| **Keep all commits** | Each commit is already clean, atomic, and independently meaningful |
+| **Squash into logical groups** | Larger branch -- separate independent "feat", "test" (when already passing), and "refactor" commits; on a three-role branch (the `subagent-driven-development` skill's separate failing-test, passing-code, and refactor roles) with an intentional RED (failing-test) commit, keep each RED+GREEN (failing-test and passing-code) pair (including any fix-round RED+GREEN commits, plus stub/refactor commits as appropriate) in one passing commit rather than separating `test` (RED) from `feat`/`fix` (GREEN) |
+| **Keep all commits** | Each commit is already clean, atomic, independently meaningful, and passes on its own -- do NOT keep raw intentional three-role RED commits when opening the PR |
 | **Fixup rebase** | Clean commits with distinct subjects plus fixes that belong inside one of them -- record each fix with `git commit --fixup <sha>`, then, with a clean working tree, run `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash "$(git merge-base main HEAD)"`; no editor opens; on any nonzero exit run `git rebase --abort`; after exit 0 confirm that `git diff ORIG_HEAD HEAD` prints nothing and that `git log --stat main..HEAD` shows each fix in its target commit; if either check fails, run `git reset --hard ORIG_HEAD`; for messy commits, shared subjects, a failed check, or an aborted rebase, take Squash into logical groups instead |
 
 **Squash prescribed command:** Use `git reset --mixed HEAD~N`, not `--soft`: `--soft` carries staged hunks forward and can silently include unintended changes; `--mixed` clears the index so the new commit starts from a clean slate.
@@ -104,6 +104,8 @@ After reset:
 1. Run `git status` -- confirm working tree is unchanged, index is empty.
 2. Re-stage and commit with your squash message.
 3. Run `git show --stat HEAD` -- verify the squash commit contains exactly the files you intended and nothing else.
+
+**Three-role RED-commit squash:** After the `subagent-driven-development` skill's per-role boundary checks and Stage 1 (the `two-stage-review` skill's spec compliance review) role-commit reviews pass and before opening the PR on a three-role branch, capture `<pre-squash-tip>` with `git rev-parse HEAD` before running `git reset --mixed HEAD~N`, use **Squash into one commit** or **Squash into logical groups** (keeping each RED+GREEN pair -- including any fix-round RED+GREEN commits -- together so every resulting commit builds and passes tests on its own), verify `git diff <pre-squash-tip> HEAD` prints nothing (empty tree-equality diff), and re-run the test suite on each resulting commit (not only `HEAD` when creating multiple logical groups). PR creation stops until any non-empty tree-equality diff or failing post-squash test run is resolved.
 
 **Every resulting commit must:**
 - Build and pass tests on its own

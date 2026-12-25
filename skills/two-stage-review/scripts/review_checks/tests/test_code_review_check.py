@@ -309,7 +309,7 @@ class CodeReviewCheckTest(unittest.TestCase):
         both = f"{near}, {other}"
         rows = (("**/SKILL.md", both), ("**/skills/**", both), ("**/*.md", both), ("skills/**", both),
                 ("*/a/*", near), ("*skills*", both), ("**/skills/a/**", near), ("skills/*/SKILL.md", both),
-                ("**", both), ("*skills/a*", both))
+                ("**", both), ("*skills/a*", both), ("**/a/**", near))
         lst = f"{near}\n{other}\n"
         proc = self.check([tool_call(args=f"{glob} docs/x.md") for glob, _ in rows], list_text=lst)
         self.assertEqual(proc.stdout.splitlines(), [violation(n, want) for n, (_, want) in enumerate(rows, start=1)])

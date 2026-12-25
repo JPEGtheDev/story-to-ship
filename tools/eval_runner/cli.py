@@ -7,12 +7,13 @@ import concurrent.futures
 import contextlib
 import itertools
 import math
+import os
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TextIO
+from typing import Any, TextIO
 
 from .adapters import (
     AdapterError,
@@ -35,9 +36,11 @@ from .contracts import (
     is_trace_error,
     utc_timestamp_now,
 )
+from .fingerprint import build_fingerprint
 from .graders import evaluate_all
 from .judges import JudgeBackend, JudgeError, get_judge
 from .report import REPORT_FILENAME, build_aggregate_report, render_comparison_table, write_report
+from .run_state import open_run_state
 from .scaffold import ScaffoldError, StagedWorkspace, stage_workspace
 
 EXIT_PASS = 0
@@ -178,7 +181,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--timeout",
         type=int,
         default=300,
-        help="Per-run timeout in seconds (default: 300).",
+        help="Per-run timeout in seconds (default: 300); a resume with another timeout is refused.",
     )
     parser.add_argument(
         "--claude-model",
@@ -351,18 +354,49 @@ def _run_preflight(
 
 
 def _initialize_checkpoint(
-    output_dir: Path,
+    store: CheckpointStore,
     *,
     no_resume: bool,
     retry_errors: bool = False,
-) -> tuple[CheckpointStore, dict[RunKey, CheckpointRecord]]:
-    """Initialize checkpoint storage and load or reset prior completed records."""
-    store = CheckpointStore(output_dir)
+) -> dict[RunKey, CheckpointRecord]:
+    """Load prior completed records; a no-resume run starts empty (open_run_state reset them)."""
     if no_resume:
-        store.reset()
-        return store, {}
-    completed = store.load_completed(retry_errors=retry_errors)
-    return store, completed
+        return {}
+    return store.load_completed(retry_errors=retry_errors)
+
+
+def _harness_models(
+    args: argparse.Namespace,
+    adapters: Mapping[str, HarnessAdapter],
+) -> dict[str, str | None]:
+    """Return the model override each resolved harness runs with, or None for its default."""
+    model_overrides = {
+        "claude": args.claude_model,
+        "agy": args.agy_model,
+        "opencode": args.opencode_model,
+    }
+    return {name: model_overrides.get(name) for name in adapters}
+
+
+def _invocation_fingerprint(
+    args: argparse.Namespace,
+    resources: _PreflightResources,
+) -> dict[str, Any]:
+    """Build the configuration fingerprint saved with the run folder for these flags."""
+    # Only an opencode harness reads the config file, so only then is its path resolved.
+    opencode_config = None
+    if "opencode" in resources.adapters:
+        opencode_config = resolve_opencode_config_path(args.opencode_config)
+    return build_fingerprint(
+        repo_root=resources.repo_root,
+        cases=resources.cases,
+        harness_models=_harness_models(args, resources.adapters),
+        judge=args.judge,
+        judge_model=args.judge_model,
+        timeout_seconds=args.timeout,
+        opencode_config=opencode_config,
+        env=os.environ,
+    )
 
 
 def _plan_invocation_runs(
@@ -377,11 +411,7 @@ def _plan_invocation_runs(
     active_cases = [
         case for case in all_cases if args.include_skipped or case.skip is None
     ]
-    model_overrides = {
-        "claude": args.claude_model,
-        "agy": args.agy_model,
-        "opencode": args.opencode_model,
-    }
+    model_overrides = _harness_models(args, adapters)
     arms = _ABLATION_ARMS[args.ablation]
     planned = [
         _PlannedRun(
@@ -477,6 +507,7 @@ def _execute_single_run(
     if context.stop_event.is_set():
         return _RunOutcome(record=None, rate_limited=False)
 
+    context.store.append_started(planned.run_key)
     try:
         trace = _run_adapter_in_staged_workspace(planned, context)
     except RateLimitError:
@@ -607,22 +638,58 @@ def main(
     if parse_exit is not None or args is None:
         return parse_exit if parse_exit is not None else EXIT_ERROR
 
-    try:
-        resources = _run_preflight(
+    with contextlib.ExitStack() as stack:
+        try:
+            resources = _run_preflight(
+                args,
+                repo_root=repo_root,
+                adapter_resolver=adapter_resolver if adapter_resolver is not None else get_adapter,
+                judge_resolver=judge_resolver,
+            )
+            store = CheckpointStore(resources.output_dir)
+            fingerprint = _invocation_fingerprint(args, resources)
+            # The users lock is held from here until the report is written.
+            stack.enter_context(open_run_state(store, fingerprint, no_resume=args.no_resume))
+        except (
+            AdapterError,
+            JudgeError,
+            CaseLoadError,
+            CheckpointError,
+            ValueError,
+            ScaffoldError,
+            OSError,
+        ) as exc:
+            _write_line(err_stream, f"Error: {exc}")
+            return EXIT_ERROR
+        return _run_invocation(
             args,
-            repo_root=repo_root,
-            adapter_resolver=adapter_resolver if adapter_resolver is not None else get_adapter,
-            judge_resolver=judge_resolver,
+            resources,
+            store,
+            stage_fn=stage_fn,
+            out_stream=out_stream,
+            err_stream=err_stream,
         )
-        store, completed = _initialize_checkpoint(
-            resources.output_dir,
+
+
+def _run_invocation(
+    args: argparse.Namespace,
+    resources: _PreflightResources,
+    store: CheckpointStore,
+    *,
+    stage_fn: Callable[..., StagedWorkspace] | None,
+    out_stream: TextIO,
+    err_stream: TextIO,
+) -> int:
+    """Execute the pending runs of an invocation whose run folder is open and write the report."""
+    try:
+        completed = _initialize_checkpoint(
+            store,
             no_resume=args.no_resume,
             retry_errors=args.retry_errors,
         )
-    except (AdapterError, JudgeError, CaseLoadError, CheckpointError, ValueError, OSError) as exc:
+    except (CheckpointError, OSError, ValueError) as exc:
         _write_line(err_stream, f"Error: {exc}")
         return EXIT_ERROR
-
     skipped_cases, planned_runs = _plan_invocation_runs(
         resources.cases, resources.adapters, args
     )

@@ -1,0 +1,303 @@
+"""Saved configuration of an eval run folder and its check on resume."""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import tempfile
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .checkpoint import CheckpointError, CheckpointStore
+from .fingerprint import diff_fingerprints, merge_fingerprints
+
+try:
+    import fcntl
+except ImportError:  # Non-POSIX platforms: no cross-process users lock.
+    fcntl = None
+
+META_FILENAME = "checkpoint.meta.json"
+USERS_LOCK_FILENAME = "checkpoint.users.lock"
+META_SCHEMA_VERSION = 1
+_META_TEMP_PREFIX = ".checkpoint.meta.json."
+_META_TEMP_SUFFIX = ".tmp"
+_FINGERPRINT_SECTIONS = ("global", "harnesses", "cases")
+_NESTED_SECTIONS = ("harnesses", "cases")
+_START_OVER_HINT = (
+    "Use a new --output-dir, or --no-resume to start over, "
+    "which deletes the finished runs."
+)
+
+
+@dataclass(frozen=True)
+class RunState:
+    """Run-wide settings loaded from or saved to the run folder."""
+
+    max_runs: int | None = None
+
+
+@dataclass(frozen=True)
+class _NeedsExclusive:
+    """Outcome when a changed configuration may be adopted only under an exclusive users lock."""
+
+    changed: tuple[str, ...]
+
+
+def _configuration_differs(store: CheckpointStore, changed: tuple[str, ...]) -> CheckpointError:
+    """Build the refusal that names the changed fields of the saved configuration."""
+    return CheckpointError(
+        f"configuration differs from the checkpoint in {store.output_dir}: "
+        f"changed fields: {', '.join(changed)}. {_START_OVER_HINT}"
+    )
+
+
+def _ensure_folder(output_dir: Path) -> None:
+    """Create the run folder when it does not exist yet."""
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise CheckpointError(f"Failed to create checkpoint folder {output_dir}: {exc}") from exc
+
+
+def _acquire_users_lock(output_dir: Path, *, exclusive: bool) -> int | None:
+    """Take the non-blocking users lock and return its descriptor, or None without fcntl."""
+    if fcntl is None:
+        return None
+    lock_path = output_dir / USERS_LOCK_FILENAME
+    try:
+        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o644)
+    except OSError as exc:
+        raise CheckpointError(f"Failed to open run folder lock file {lock_path}: {exc}") from exc
+    mode = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
+    try:
+        fcntl.flock(fd, mode | fcntl.LOCK_NB)
+    except OSError as exc:
+        os.close(fd)
+        raise CheckpointError(
+            f"run folder {output_dir} is in use by another process: {exc}"
+        ) from exc
+    return fd
+
+
+def _release_users_lock(fd: int | None) -> None:
+    """Close the users lock descriptor, which releases its flock."""
+    if fd is not None:
+        os.close(fd)
+
+
+@contextlib.contextmanager
+def _users_lock(output_dir: Path, *, exclusive: bool) -> Iterator[None]:
+    """Hold the users lock for the length of the with block."""
+    fd = _acquire_users_lock(output_dir, exclusive=exclusive)
+    try:
+        yield
+    finally:
+        _release_users_lock(fd)
+
+
+@contextlib.contextmanager
+def _exclusive_users_lock_or_refuse(
+    store: CheckpointStore,
+    changed: tuple[str, ...],
+) -> Iterator[None]:
+    """Hold the exclusive users lock; refuse with the changed-fields error if it is taken."""
+    try:
+        fd = _acquire_users_lock(store.output_dir, exclusive=True)
+    except CheckpointError:
+        raise _configuration_differs(store, changed) from None
+    try:
+        yield
+    finally:
+        _release_users_lock(fd)
+
+
+def _remove_meta_temp_files(output_dir: Path) -> None:
+    """Remove temp files left by an interrupted meta write; the caller holds the store lock."""
+    try:
+        for leftover in output_dir.glob(_META_TEMP_PREFIX + "*" + _META_TEMP_SUFFIX):
+            leftover.unlink(missing_ok=True)
+    except OSError as exc:
+        raise CheckpointError(
+            f"Failed to remove leftover temp file in {output_dir}: {exc}"
+        ) from exc
+
+
+def _write_meta(output_dir: Path, fingerprint: Mapping[str, Any], max_runs: int | None) -> None:
+    """Atomically replace the meta file; the caller holds the store lock."""
+    meta_path = output_dir / META_FILENAME
+    payload = {
+        "schema_version": META_SCHEMA_VERSION,
+        "fingerprint": fingerprint,
+        "max_runs": max_runs,
+    }
+    text = json.dumps(payload, sort_keys=True, indent=2) + "\n"
+    temp_name: str | None = None
+    try:
+        fd, temp_name = tempfile.mkstemp(
+            dir=output_dir, prefix=_META_TEMP_PREFIX, suffix=_META_TEMP_SUFFIX
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_name, meta_path)
+    except OSError as exc:
+        if temp_name is not None:
+            with contextlib.suppress(OSError):
+                os.unlink(temp_name)
+        raise CheckpointError(f"Failed to write {meta_path}: {exc}") from exc
+
+
+def _has_fingerprint_shape(fingerprint: Mapping[str, Any]) -> bool:
+    """Return True when the saved fingerprint has the shape build_fingerprint writes."""
+    if not all(isinstance(fingerprint.get(name), dict) for name in _FINGERPRINT_SECTIONS):
+        return False
+    return all(
+        isinstance(entry, dict)
+        for section in _NESTED_SECTIONS
+        for entry in fingerprint[section].values()
+    )
+
+
+def _unreadable_meta(meta_path: Path, cause: object) -> CheckpointError:
+    """Build the refusal for a meta file that cannot be read or compared."""
+    return CheckpointError(
+        f"Unreadable configuration file {meta_path}. Nothing was changed. "
+        f"{_START_OVER_HINT} Cause: {cause}"
+    )
+
+
+def _read_meta(output_dir: Path) -> tuple[dict[str, Any], int | None]:
+    """Return the saved fingerprint and run cap; raise CheckpointError naming an unreadable file."""
+    meta_path = output_dir / META_FILENAME
+    try:
+        data = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError) as exc:
+        raise _unreadable_meta(meta_path, exc) from exc
+    if not isinstance(data, dict) or data.get("schema_version") != META_SCHEMA_VERSION:
+        raise _unreadable_meta(meta_path, "unexpected schema.")
+    fingerprint = data.get("fingerprint")
+    max_runs = data.get("max_runs")
+    if not isinstance(fingerprint, dict) or not _has_fingerprint_shape(fingerprint):
+        raise _unreadable_meta(meta_path, "fingerprint is not the saved shape.")
+    if max_runs is not None and (not isinstance(max_runs, int) or isinstance(max_runs, bool)):
+        raise _unreadable_meta(meta_path, "max_runs is not an integer or null.")
+    return fingerprint, max_runs
+
+
+def _checkpoint_has_content(store: CheckpointStore) -> bool:
+    """Return True when the checkpoint file exists and is non-empty."""
+    try:
+        return store.checkpoint_path.is_file() and store.checkpoint_path.stat().st_size > 0
+    except OSError as exc:
+        raise CheckpointError(
+            f"Failed to read checkpoint file {store.checkpoint_path}: {exc}"
+        ) from exc
+
+
+def _start_over(store: CheckpointStore, fingerprint: Mapping[str, Any]) -> None:
+    """Remove the old meta and finished runs, then save the new configuration (no-resume)."""
+    with store.locked():
+        store.reset()
+        _remove_meta_temp_files(store.output_dir)
+        try:
+            (store.output_dir / META_FILENAME).unlink(missing_ok=True)
+        except OSError as exc:
+            raise CheckpointError(
+                f"Failed to remove {store.output_dir / META_FILENAME}: {exc}"
+            ) from exc
+        _write_meta(store.output_dir, fingerprint, None)
+
+
+def _adopt_without_meta(store: CheckpointStore, fingerprint: Mapping[str, Any]) -> None:
+    """Save the configuration into a folder with no meta file; refuse a checkpoint without one."""
+    if _checkpoint_has_content(store):
+        raise CheckpointError(
+            f"{store.checkpoint_path} was written without a configuration fingerprint "
+            "and cannot be compared: use a new --output-dir, or --no-resume to start "
+            "over, which deletes the finished runs."
+        )
+    _write_meta(store.output_dir, fingerprint, None)
+
+
+def _compare_with_meta(
+    store: CheckpointStore,
+    fingerprint: Mapping[str, Any],
+    saved: Mapping[str, Any],
+    saved_max_runs: int | None,
+    *,
+    may_replace: bool,
+) -> int | None | _NeedsExclusive:
+    """Compare a saved fingerprint with the current one; the caller holds the store lock."""
+    changed = tuple(diff_fingerprints(saved, fingerprint))
+    if not changed:
+        merged = merge_fingerprints(saved, fingerprint)
+        if merged != saved:
+            _write_meta(store.output_dir, merged, saved_max_runs)
+        return saved_max_runs
+    if store.count_finished_runs() > 0:
+        raise _configuration_differs(store, changed)
+    if not may_replace:
+        return _NeedsExclusive(changed=changed)
+    _write_meta(store.output_dir, fingerprint, saved_max_runs)
+    return saved_max_runs
+
+
+def _check_under_lock(
+    store: CheckpointStore,
+    fingerprint: Mapping[str, Any],
+    *,
+    may_replace: bool,
+) -> int | None | _NeedsExclusive:
+    """Compare the saved configuration with the current one and return the saved run cap.
+
+    Returns _NeedsExclusive when the configuration differs with zero finished runs and
+    this caller does not hold the exclusive users lock. Raises CheckpointError on refusal.
+    """
+    meta_path = store.output_dir / META_FILENAME
+    with store.locked():
+        if not meta_path.exists():
+            _adopt_without_meta(store, fingerprint)
+            _remove_meta_temp_files(store.output_dir)
+            return None
+        try:
+            saved, saved_max_runs = _read_meta(store.output_dir)
+            store.count_finished_runs()  # Reads every line before any write or delete.
+            outcome = _compare_with_meta(
+                store, fingerprint, saved, saved_max_runs, may_replace=may_replace
+            )
+        except RecursionError as exc:
+            raise _unreadable_meta(meta_path, exc) from exc
+        if not isinstance(outcome, _NeedsExclusive):
+            _remove_meta_temp_files(store.output_dir)  # Only an accepted run removes temp files.
+        return outcome
+
+
+@contextlib.contextmanager
+def open_run_state(
+    store: CheckpointStore,
+    fingerprint: Mapping[str, Any],
+    *,
+    no_resume: bool,
+) -> Iterator[RunState]:
+    """Check or save the run configuration and hold the users lock until the block exits.
+
+    Raises CheckpointError, changing nothing, when the saved configuration cannot be
+    adopted. The store lock is released before the block runs.
+    """
+    _ensure_folder(store.output_dir)
+    if no_resume:
+        with _users_lock(store.output_dir, exclusive=True):
+            _start_over(store, fingerprint)
+            yield RunState()
+        return
+    with _users_lock(store.output_dir, exclusive=False):
+        outcome = _check_under_lock(store, fingerprint, may_replace=False)
+        if not isinstance(outcome, _NeedsExclusive):
+            yield RunState(max_runs=outcome)
+            return
+    with _exclusive_users_lock_or_refuse(store, outcome.changed):
+        yield RunState(max_runs=_check_under_lock(store, fingerprint, may_replace=True))

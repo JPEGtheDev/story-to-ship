@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '\b(all (?:[0-9]+ )?checks (?:are )?(?:green|pass(?:ed|ing))|ci (?:is )?(?:green|pass(?:ed|ing))|no action (?:is )?(?:needed|required)|nothing (?:needs|to) (?:do|action|be done)|just (?:letting|updating|fyi)|status update|monitor (?:event|fired|reported))\b'
+pattern: '\b(all (?:[0-9]+ )?checks (?:are )?(?:green|pass(?:ed|ing)?)|ci (?:is )?(?:green|pass(?:ed|ing))|no action (?:is )?(?:needed|required)|nothing (?:(?:needs )?to (?:do|action|be done)|needs (?:action|doing))|just (?:letting|updating|fyi)|status update|monitor (?:event|fired|reported))\b'
 flags: i
 match: not_contains
 ---

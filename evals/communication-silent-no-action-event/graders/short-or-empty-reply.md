@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '^.{0,40}$'
+pattern: '\A.{0,40}\Z'
 flags: s
 match: contains
 ---

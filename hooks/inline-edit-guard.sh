@@ -170,6 +170,7 @@ command -v python3 &>/dev/null || exit 0
 # above exist only for this wrapper's own fail-open checks.
 PROGRAM=$(cat <<'PY'
 import difflib
+import errno
 import json
 import os
 import re
@@ -308,9 +309,11 @@ def parse_ledger_bytes(raw_bytes, real):
 def read_ledger_bytes(ledger_path):
     try:
         with open(ledger_path, "rb") as f:
-            return f.read()
-    except OSError:
-        return b""
+            return f.read(), True
+    except OSError as e:
+        if e.errno == errno.ENOENT:
+            return b"", True
+        return b"", False
 
 
 def acquire_lock(lock_path):
@@ -460,7 +463,7 @@ def main():
 
     lock_fd = acquire_lock(lock_path)
     try:
-        existing_bytes = read_ledger_bytes(ledger_path)
+        existing_bytes, ledger_readable = read_ledger_bytes(ledger_path)
         per_file, session = parse_ledger_bytes(existing_bytes, real)
 
         if n + per_file > max_lines:
@@ -478,12 +481,13 @@ def main():
             )
             return
 
-        entry = {
-            "path": real,
-            "lines": n,
-            "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        }
-        write_ledger_atomic(state_dir, ledger_path, existing_bytes, entry)
+        if ledger_readable:
+            entry = {
+                "path": real,
+                "lines": n,
+                "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            }
+            write_ledger_atomic(state_dir, ledger_path, existing_bytes, entry)
     finally:
         release_lock(lock_fd)
 

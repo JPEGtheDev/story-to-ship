@@ -38,11 +38,15 @@ if command -v jq &>/dev/null; then
 fi
 
 if [[ "$HAS_JQ" -eq 1 && -n "$RAW" ]]; then
-  if JQ_OUT="$(printf '%s' "$RAW" | jq -r '
-    [
-      (if (.session_id | type) == "string" and (.session_id | contains("\n") | not) and (.session_id | test("^[A-Za-z0-9._-]+$")) then .session_id else "" end),
-      (if (.agent_id // null) != null and (.agent_id // null) != "" then "1" else "0" end)
-    ] | join("\n")
+  if JQ_OUT="$(printf '%s' "$RAW" | jq -sr '
+    if length == 1 and (.[0] | type) == "object" then
+      .[0] | [
+        (if (.session_id | type) == "string" and (.session_id | contains("\n") | not) and (.session_id | test("^[A-Za-z0-9._-]+$")) then .session_id else "" end),
+        (if (.agent_id // null) != null and (.agent_id // null) != "" then "1" else "0" end)
+      ] | join("\n")
+    else
+      error("not single object")
+    end
   ' 2>/dev/null)"; then
     SESSION_ID="${JQ_OUT%%$'\n'*}"
     if [[ "${JQ_OUT#*$'\n'}" == "1" ]]; then
@@ -101,8 +105,8 @@ update_prompt_count() {
   fi
 }
 
-# Count main-session prompts before the python3 check, so the count does not
-# depend on python3. A subagent payload (agent_id set) is not counted.
+# Count main-session prompts before the jq/python3 output check, so the count
+# does not depend on python3. A subagent payload (agent_id set) is not counted.
 ADVISORY=""
 if [[ "$PENDING" -eq 0 && -z "$AGENT_ID" ]]; then
   update_prompt_count

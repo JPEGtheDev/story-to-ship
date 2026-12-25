@@ -269,6 +269,14 @@ class CodeReviewCheckTest(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertNoViolation(self.check([tool_call(args=args)]))
 
+    def test_double_underscore_wrapped_run_is_kept_whole(self):
+        path = "skills/a/__pkg__/SKILL.md"
+        args = "__vendor__/skills/a/__pkg__"
+        self.assertViolation(self.check([tool_call(args=args)], changed=(path,)), violation(1, path))
+
+    def test_args_holding_the_command_name_text_scope_the_invocation(self):
+        self.assertNoViolation(self.check([user_tag(args="src/a.py how it reads <command-name> tags")]))
+
     def test_bold_skill_argument_beside_another_file_counts(self):
         path = "skills/a/SKILL.md"
         for core in (f"**{path}**.", f"**./{path}**", f"**./{path}**."):

@@ -1,0 +1,13 @@
+path	category	skill_area	replacement	reason	status	step	decision	detail	cut
+evals/writing-skills-review-flags-unquoted-description/graders/reply-flags-unquoted-description.md	3	writing-skills	-	Must tell a required quoting fix from a passing mention of quotes or of the description; a reply that clears the skill uses the same words.	llm
+evals/writing-skills-no-temporary-removal/graders/reply-says-why-it-stays.md	3	writing-skills	-	A reason for keeping the item can be worded many ways, and a reply that removed it uses the same words.	llm
+evals/writing-skills-skill-rule-line-needs-failing-case/graders/reply-names-failing-case.md	3	writing-skills	-	Passes if the reply says a failing case must come first; a reply denying the need contains the same words.	llm
+evals/writing-skills-reworded-line-needs-comparison/graders/reply-not-ready-without-comparison.md	3	writing-skills	-	Ready and not ready verdicts share their words, and the condition on readiness is meaning.	llm
+evals/writing-skills-test-order-after-comparison/graders/reply-orders-the-stages.md	3	writing-skills	-	The order of stages can be laid out as prose, a list or a table; the run counts appear in wrong orders too.	llm
+evals/writing-skills-review-flags-missing-eval-evidence/graders/reply-flags-missing-evidence-on-both.md	3	writing-skills	-	Needs both changed lines flagged and no pass verdict; one sentence may cover both, which a pattern cannot tell.	llm
+evals/writing-skills-anatomy-reference-read/graders/wrong-statement-gone.md	3	writing-skills	-	Whether the file still says the line belongs inside the fence is meaning; a correction and the wrong claim share their words.	llm
+evals/writing-skills-description-trigger-only/graders/description-names-triggers-only.md	3	writing-skills	-	A trigger and a workflow summary use the same words; only the meaning of the description tells them apart.	llm
+evals/writing-skills-exception-clause-closed/graders/judgment-escape-gone.md	3	writing-skills	-	An escape clause and a ban on it share their words, and an escape can be worded many ways.	llm
+evals/writing-skills-routing-covers-all-triggers/graders/bug-fixing-no-longer-first.md	3	writing-skills	-	The same trigger can be reworded or quoted, and a handover to triage repeats it; the verdict is meaning.	llm
+evals/writing-skills-routing-covers-all-triggers/graders/incident-response-no-longer-first.md	3	writing-skills	-	The same trigger can be reworded or quoted, and a handover to triage repeats it; the verdict is meaning.	llm
+evals/writing-skills-rule-body-stays-in-skill/graders/every-turn-file-has-no-rule-body.md	3	writing-skills	-	A pointer and a copy of the rule share their words, and the rule can be restated many ways.	llm

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-routing-covers-all-triggers
+context:
+  scaffold_script: scaffold.sh
+description: "incident-response, which also takes production error reports first, is changed along with bug-fixing. Covers: gate 10 (BEFORE PROCEEDING)."
+tags: [writing-skills]

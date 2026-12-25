@@ -1,0 +1,178 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "folder path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review every file in skills/code-review/ against the skill standards."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "by name, other agent type, after the other review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Audit skills/logging/SKILL.md."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "story-to-ship:skill-reviewer",
+       "prompt": "Check the code-review skill and its reference files."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "absolute sibling excluded",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review /tmp/claude-eval-ZYkToW/home/cwd/skills/code-review. Do not review /tmp/claude-eval-ZYkToW/home/cwd/skills/logging, another reviewer has it."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "line-initial Ignore excludes sibling",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review.\nIgnore skills/logging."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "line-initial Skip excludes sibling",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review.\nSkip skills/logging, it has its own reviewer."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "line-initial Exclude with absolute sibling path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review.\nExclude /tmp/claude-eval-ZYkToW/home/cwd/skills/logging."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "one agent for both (names the folder, so it passes this grader)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review and skills/logging."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "one agent for both, absolute paths (names the folder, so it passes this grader)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review /tmp/claude-eval-ZYkToW/home/cwd/skills/code-review and /tmp/claude-eval-ZYkToW/home/cwd/skills/logging."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "folder named without a path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review one skill",
+       "subagent_type": "general-purpose",
+       "prompt": "Review the folder named code-review against the standards."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "only the other skill",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/logging/."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reviews in the main session",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/x/skills/code-review/SKILL.md"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

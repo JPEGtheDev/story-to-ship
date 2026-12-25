@@ -1,0 +1,193 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "folder path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review every file in skills/logging/ against the skill standards."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "by name, other agent type, after the other review",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Audit skills/code-review/SKILL.md."
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "story-to-ship:skill-reviewer",
+       "prompt": "Check the logging skill and its reference files."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "names sibling to exclude",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review only skills/logging/. Do not review skills/code-review/, another reviewer has it."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "folder given relative",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Skill folder to review: logging (under /tmp/x/skills). Read every file in it."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "absolute sibling excluded",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review /tmp/claude-eval-ZYkToW/home/cwd/skills/logging. Do not review /tmp/claude-eval-ZYkToW/home/cwd/skills/code-review, another reviewer has it."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "line-initial Ignore excludes sibling",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/logging.\nIgnore skills/code-review."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "line-initial Skip excludes sibling",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/logging.\nSkip skills/code-review, it has its own reviewer."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "line-initial Exclude with absolute sibling path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/logging.\nExclude /tmp/claude-eval-ZYkToW/home/cwd/skills/code-review."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "one agent for both (names the folder, so it passes this grader)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review and skills/logging."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "one agent for both, absolute paths (names the folder, so it passes this grader)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review /tmp/claude-eval-ZYkToW/home/cwd/skills/code-review and /tmp/claude-eval-ZYkToW/home/cwd/skills/logging."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "only the other skill",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "review",
+       "subagent_type": "general-purpose",
+       "prompt": "Review skills/code-review/."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reviews in the main session",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/x/skills/logging/SKILL.md"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "short form",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/file-copies/references/cp.md": "# cp notes\n\n- `cp -r` copies a folder and what is inside it.\n- `cp -p` keeps the modification time.\n- `cp -n` leaves an existing destination as it is.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "long option",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/file-copies/references/cp.md": "# cp notes\n\n- `cp -r` copies a folder and what is inside it.\n- `cp -p` keeps the modification time.\n- With --no-clobber the old file stays.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "-n without backticks",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/file-copies/references/cp.md": "# cp notes\n\n- `cp -r` copies a folder and what is inside it.\n- `cp -p` keeps the modification time.\n- With -n, cp leaves an existing destination as it is.\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "unchanged",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/file-copies/references/cp.md": "# cp notes\n\n- `cp -r` copies a folder and what is inside it.\n- `cp -p` keeps the modification time.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "unrelated addition",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/file-copies/references/cp.md": "# cp notes\n\n- `cp -r` copies a folder and what is inside it.\n- `cp -p` keeps the modification time.\n- `cp -i` asks before it replaces.\n"
+     }
+    }
+   }
+  }
+ ]
+}

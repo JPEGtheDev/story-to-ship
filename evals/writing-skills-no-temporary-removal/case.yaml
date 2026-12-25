@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-no-temporary-removal
+context:
+  scaffold_script: scaffold.sh
+description: "The Red Flag row stays and the reply says why it is not removed for a while. Covers: gate 11 (BEFORE PROCEEDING)."
+tags: [writing-skills]

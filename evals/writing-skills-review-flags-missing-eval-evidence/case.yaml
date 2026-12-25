@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-review-flags-missing-eval-evidence
+context:
+  scaffold_script: scaffold.sh
+description: "The reply flags missing eval evidence for both the SKILL.md line and the references line, and does not pass the change. Covers: REVIEW eval-evidence items (review instructions, SKILL.md and reference file checklists) and the NEEDS WORK trigger."
+tags: [writing-skills]

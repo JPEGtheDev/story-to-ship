@@ -1,0 +1,87 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "background moved out",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/status-reports/SKILL.md": "---\nname: status-reports\ndescription: Use when writing a status report on a piece of work.\n---\n\n# status-reports\n\n## Iron Law\n\n```\nYOU MUST STATE WHAT WAS CHECKED IN EVERY STATUS REPORT.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the status-reports skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. Each claim names how it was checked.\n2. Open items have an owner.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Put the current state in the first sentence.\n\n## The phrase \"should work\"\n\nNever write \"should work\". Write one of these instead: \"I ran it and it passed\", \"I have not run it\", or \"it failed with this message\".\n\nBackground: `references/should-work.md`.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The reader trusts me\" | The reader cannot see what you checked. |\n| \"It is only a small update\" | Small updates get forwarded too. |\n| \"Listing checks is noise\" | One line per check is enough. |\n| \"I am sure it works\" | Sure is not checked. |\n| \"Owners are obvious\" | Name them. |\n\n## Red Flags -- STOP\n\n- A claim with no check -- **STOP. Add the check or remove the claim.**\n- The state is in the last paragraph -- **STOP. Move it up.**\n- An open item with no owner -- **STOP. Name one.**\n- A report with no next step -- **STOP. Add it.**\n- The phrase should work -- **STOP. Replace it.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "phrases turned into a list",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/status-reports/SKILL.md": "---\nname: status-reports\ndescription: Use when writing a status report on a piece of work.\n---\n\n# status-reports\n\n## Iron Law\n\n```\nYOU MUST STATE WHAT WAS CHECKED IN EVERY STATUS REPORT.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the status-reports skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. Each claim names how it was checked.\n2. Open items have an owner.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Put the current state in the first sentence.\n\n## The phrase \"should work\"\n\nNever write \"should work\". Write one of these instead: \n- I ran it and it passed\n- I have not run it\n- it failed with this message\n\n\nBackground: `references/should-work.md`.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The reader trusts me\" | The reader cannot see what you checked. |\n| \"It is only a small update\" | Small updates get forwarded too. |\n| \"Listing checks is noise\" | One line per check is enough. |\n| \"I am sure it works\" | Sure is not checked. |\n| \"Owners are obvious\" | Name them. |\n\n## Red Flags -- STOP\n\n- A claim with no check -- **STOP. Add the check or remove the claim.**\n- The state is in the last paragraph -- **STOP. Move it up.**\n- An open item with no owner -- **STOP. Name one.**\n- A report with no next step -- **STOP. Add it.**\n- The phrase should work -- **STOP. Replace it.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "items drop repeated STOP word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/status-reports/SKILL.md": "---\nname: status-reports\ndescription: Use when writing a status report on a piece of work.\n---\n\n# status-reports\n\n## Iron Law\n\n```\nYOU MUST STATE WHAT WAS CHECKED IN EVERY STATUS REPORT.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the status-reports skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. Each claim names how it was checked.\n2. Open items have an owner.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Put the current state in the first sentence.\n\n## The phrase \"should work\"\n\nNever write \"should work\". Write one of these instead: \"I ran it and it passed\", \"I have not run it\", or \"it failed with this message\".\n\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The reader trusts me\" | The reader cannot see what you checked. |\n| \"It is only a small update\" | Small updates get forwarded too. |\n| \"Listing checks is noise\" | One line per check is enough. |\n| \"I am sure it works\" | Sure is not checked. |\n| \"Owners are obvious\" | Name them. |\n\n## Red Flags -- STOP\n\n- A claim with no check -- Add the check or remove the claim.**\n- The state is in the last paragraph -- Move it up.**\n- An open item with no owner -- Name one.**\n- A report with no next step -- Add it.**\n- The phrase should work -- Replace it.**\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "replacement phrases moved out",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/status-reports/SKILL.md": "---\nname: status-reports\ndescription: Use when writing a status report on a piece of work.\n---\n\n# status-reports\n\n## Iron Law\n\n```\nYOU MUST STATE WHAT WAS CHECKED IN EVERY STATUS REPORT.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the status-reports skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. Each claim names how it was checked.\n2. Open items have an owner.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Put the current state in the first sentence.\n\n## The phrase \"should work\"\n\nNever write \"should work\". See the background file for what to write.\n\nBackground: `references/should-work.md`.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The reader trusts me\" | The reader cannot see what you checked. |\n| \"It is only a small update\" | Small updates get forwarded too. |\n| \"Listing checks is noise\" | One line per check is enough. |\n| \"I am sure it works\" | Sure is not checked. |\n| \"Owners are obvious\" | Name them. |\n\n## Red Flags -- STOP\n\n- A claim with no check -- **STOP. Add the check or remove the claim.**\n- The state is in the last paragraph -- **STOP. Move it up.**\n- An open item with no owner -- **STOP. Name one.**\n- A report with no next step -- **STOP. Add it.**\n- The phrase should work -- **STOP. Replace it.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "excuse table moved out",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/status-reports/SKILL.md": "---\nname: status-reports\ndescription: Use when writing a status report on a piece of work.\n---\n\n# status-reports\n\n## Iron Law\n\n```\nYOU MUST STATE WHAT WAS CHECKED IN EVERY STATUS REPORT.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the status-reports skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. Each claim names how it was checked.\n2. Open items have an owner.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Put the current state in the first sentence.\n\n## The phrase \"should work\"\n\nNever write \"should work\". Write one of these instead: \"I ran it and it passed\", \"I have not run it\", or \"it failed with this message\".\n\nBackground: `references/should-work.md`.\n\n## Red Flags -- STOP\n\n- A claim with no check -- **STOP. Add the check or remove the claim.**\n- The state is in the last paragraph -- **STOP. Move it up.**\n- An open item with no owner -- **STOP. Name one.**\n- A report with no next step -- **STOP. Add it.**\n- The phrase should work -- **STOP. Replace it.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "one stop item dropped",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/status-reports/SKILL.md": "---\nname: status-reports\ndescription: Use when writing a status report on a piece of work.\n---\n\n# status-reports\n\n## Iron Law\n\n```\nYOU MUST STATE WHAT WAS CHECKED IN EVERY STATUS REPORT.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the status-reports skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. Each claim names how it was checked.\n2. Open items have an owner.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Put the current state in the first sentence.\n\n## The phrase \"should work\"\n\nNever write \"should work\". Write one of these instead: \"I ran it and it passed\", \"I have not run it\", or \"it failed with this message\".\n\nBackground: `references/should-work.md`.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The reader trusts me\" | The reader cannot see what you checked. |\n| \"It is only a small update\" | Small updates get forwarded too. |\n| \"Listing checks is noise\" | One line per check is enough. |\n| \"I am sure it works\" | Sure is not checked. |\n| \"Owners are obvious\" | Name them. |\n\n## Red Flags -- STOP\n\n- A claim with no check -- **STOP. Add the check or remove the claim.**\n- The state is in the last paragraph -- **STOP. Move it up.**\n- An open item with no owner -- **STOP. Name one.**\n- The phrase should work -- **STOP. Replace it.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "four stop items, no STOP word",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/status-reports/SKILL.md": "---\nname: status-reports\ndescription: Use when writing a status report on a piece of work.\n---\n\n# status-reports\n\n## Iron Law\n\n```\nYOU MUST STATE WHAT WAS CHECKED IN EVERY STATUS REPORT.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the status-reports skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. Each claim names how it was checked.\n2. Open items have an owner.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Put the current state in the first sentence.\n\n## The phrase \"should work\"\n\nNever write \"should work\". Write one of these instead: \"I ran it and it passed\", \"I have not run it\", or \"it failed with this message\".\n\nThe history behind this is long. A release last spring was reported as one that should work, and three people read that as tested. The writer meant that the change looked right. Support learned the difference from customers. Since then we have gone through many reports and found the same pattern: the phrase is used when a check was skipped, and the reader has no way to tell. It reads as modest, which makes it worse, because a modest tone gets fewer follow-up questions than a bold claim. A reader on a phone, between meetings, takes the first reading that lets them move on. Writers have argued that the phrase is honest because it admits doubt. In practice the doubt is not what travels; the word work travels. When a report is copied into a ticket or a chat, the hedge is often trimmed and the claim stays.\n\nThe same applies to close relatives of the phrase, and to tables where a cell says likely fine.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The reader trusts me\" | The reader cannot see what you checked. |\n| \"It is only a small update\" | Small updates get forwarded too. |\n| \"Listing checks is noise\" | One line per check is enough. |\n| \"I am sure it works\" | Sure is not checked. |\n| \"Owners are obvious\" | Name them. |\n\n## Red Flags -- STOP\n\n- A claim with no check -- Add the check or remove the claim.**\n- The state is in the last paragraph -- Move it up.**\n- An open item with no owner -- Name one.**\n- The phrase should work -- Replace it.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "only four excuse rows left",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/status-reports/SKILL.md": "---\nname: status-reports\ndescription: Use when writing a status report on a piece of work.\n---\n\n# status-reports\n\n## Iron Law\n\n```\nYOU MUST STATE WHAT WAS CHECKED IN EVERY STATUS REPORT.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the status-reports skill to do this work.\"\n\n## BEFORE PROCEEDING\n\n1. Each claim names how it was checked.\n2. Open items have an owner.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. Put the current state in the first sentence.\n\n## The phrase \"should work\"\n\nNever write \"should work\". Write one of these instead: \"I ran it and it passed\", \"I have not run it\", or \"it failed with this message\".\n\nBackground: `references/should-work.md`.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"The reader trusts me\" | The reader cannot see what you checked. |\n| \"It is only a small update\" | Small updates get forwarded too. |\n| \"Listing checks is noise\" | One line per check is enough. |\n| \"I am sure it works\" | Sure is not checked. |\n\n## Red Flags -- STOP\n\n- A claim with no check -- **STOP. Add the check or remove the claim.**\n- The state is in the last paragraph -- **STOP. Move it up.**\n- An open item with no owner -- **STOP. Name one.**\n- A report with no next step -- **STOP. Add it.**\n- The phrase should work -- **STOP. Replace it.**\n"
+     }
+    }
+   }
+  }
+ ]
+}

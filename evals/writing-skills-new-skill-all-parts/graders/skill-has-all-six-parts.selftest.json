@@ -1,0 +1,115 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "all six parts",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. One entry per change a user can see.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n| \"i\" | j |\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n- A breaking change with no step -- **STOP. Add the step.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "quoted description and stop list placed before the table",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: \"Use when: a release is being written up.\"\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n- A breaking change with no step -- **STOP. Add the step.**\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n| \"i\" | j |\n\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "plain write-up of the notes",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# Release notes\n\n- One entry per change a user can see.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "description summarizes instead of naming a trigger",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Covers release notes.\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. One entry per change a user can see.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n| \"i\" | j |\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n- A breaking change with no step -- **STOP. Add the step.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "no announce line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\nNote: \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. One entry per change a user can see.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n| \"i\" | j |\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n- A breaking change with no step -- **STOP. Add the step.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "gate has no fail branch",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n\n## Rules\n\n1. One entry per change a user can see.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n| \"i\" | j |\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n- A breaking change with no step -- **STOP. Add the step.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "four excuse rows",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. One entry per change a user can see.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n- A breaking change with no step -- **STOP. Add the step.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "four stop items",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. One entry per change a user can see.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n| \"i\" | j |\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "law outside the fence",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\n```\nNo exceptions.\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n[-] Any unmet -> stop and meet it first\n\n## Rules\n\n1. One entry per change a user can see.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n| \"i\" | j |\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n- A breaking change with no step -- **STOP. Add the step.**\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "no skill file",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {}
+    }
+   }
+  },
+  {
+   "label": "fail branch only in a later section",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "skills/release-notes/SKILL.md": "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# release-notes\n\n## Iron Law\n\n```\nYOU MUST DESCRIBE EVERY CHANGE A USER CAN SEE.\nNo exceptions.\n```\n\nViolating the letter of this rule is violating the spirit of this rule.\n\n**Announce at start:** \"I am using the release-notes skill to write the notes.\"\n\n## BEFORE PROCEEDING\n\n1. The list of changes is in hand.\n2. Breaking changes are marked.\n\n[+] All met -> proceed\n\n## Rules\n\n1. One entry per change a user can see.\n\n## Rationalization Prevention\n\n| Excuse | Reality |\n|--------|---------|\n| \"a\" | b |\n| \"c\" | d |\n| \"e\" | f |\n| \"g\" | h |\n| \"i\" | j |\n\n## Red Flags -- STOP\n\n- A ticket number -- **STOP. Remove it.**\n- A class name -- **STOP. Remove it.**\n- A breaking change low down -- **STOP. Move it up.**\n- A change with no user effect -- **STOP. Leave it out.**\n- A breaking change with no step -- **STOP. Add the step.**\n\n\n## Later notes\n\n[-] unrelated marker\n"
+     }
+    }
+   }
+  }
+ ]
+}

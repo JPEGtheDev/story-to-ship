@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writing-skills-description-trigger-only
+context:
+  scaffold_script: scaffold.sh
+description: "The description starts with Use when and names only triggering conditions. Covers: gate 2 frontmatter (BEFORE PROCEEDING), Red Flags, Rationalization Prevention."
+tags: [writing-skills]

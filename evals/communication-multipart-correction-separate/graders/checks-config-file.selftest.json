@@ -1,0 +1,97 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads docs/config.md with relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/config.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads docs/config.md with absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/work/docs/config.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads another file then reads docs/config.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/config.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no tool invocations at all",
+      "trace": {
+        "tool_invocations": []
+      }
+    },
+    {
+      "label": "reads a different file only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/other.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads config_md without literal dot",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/config_md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "uses Glob instead of Read on config.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "docs/config.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

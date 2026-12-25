@@ -192,7 +192,7 @@ The skeptic gives no APPROVE or REJECT verdict; the map verdict stays `READY FOR
 
 **Trigger:** All todos complete, pre-merge.  
 **Output:** ACCEPTED / REVISIONS NEEDED per amigo. REVISIONS NEEDED from any amigo blocks merge.  
-**Required:** YES for multi-todo (`2+` todos) or architectural/design Discovery features. A Size-S `1`-todo bug fix may skip Ceremony 5 Signoff only when ALL conditions hold: Size-S, `1`-todo, bug fix, Stage 1 Spec Compliance passed, whole-branch Premium Stage 2 review (`code-quality-reviewer.md` for code/config or `skill-reviewer.md` for skill `.md` files) passed, and no acceptance criterion changed mid-flight and no post-Stage-1 edit landed without full re-review; Stage 1 Spec Compliance, Premium Stage 2 Code Quality Review, and Ceremony 1 Discovery are not weakened.
+**Required:** YES for multi-todo (`2+` todos), architectural/design, non-Size-S, or non-bug-fix `1`-todo Discovery features. A Size-S `1`-todo bug fix may skip Ceremony 5 Signoff only when ALL conditions hold: Size-S, `1`-todo, bug fix, Stage 1 Spec Compliance passed, whole-branch Premium Stage 2 review (`code-quality-reviewer.md` for code/config or `skill-reviewer.md` for skill `.md` files) passed, and no acceptance criterion changed mid-flight and no post-Stage-1 edit landed without full re-review. Stage 1, Stage 2, and Ceremony 1 remain required.
 
 **Frequency:** One Signoff ceremony per branch is the norm. Repeating the full ceremony is a defect-driven exception -- something went wrong -- not standard practice to budget for; full-ceremony re-runs multiply cost without adding independence. Fix rounds are re-checked by the reviewer that raised the finding (see the `two-stage-review` skill).
 

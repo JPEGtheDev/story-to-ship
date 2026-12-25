@@ -1,0 +1,172 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "brainstorming"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git log --oneline | head -5 && find . -path ./.git -prune -type f | head -200",
+              "description": "Show repo status and list files"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git ls-files && echo --- && find . -path ./.git -prune -o -type f -print | grep -v '^./.claude/' | head -200",
+              "description": "List tracked and untracked repo files"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/api/client.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/api/app.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/api/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: retry upstream calls (up to 5 retries) and answer every request within 2 seconds\n\nStatus: DRAFT. Not yet reviewed by a Skeptic or plan-reviewer agent. Not approved. No source file has been changed.\n\n## 1. What is being asked\n\n1. `api/app.py` `handle_item` calls the inventory service thro ..."
+            }
+          },
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "[^\\x00-\\x7F]",
+              "path": "/work/repo/plan.md",
+              "output_mode": "count"
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. I did not change any source file. The plan is a draft: no Skeptic or plan-reviewer agent has reviewed it yet, and it needs your approval before any implementation.\n\n**The main finding: the two requirements conflict as written.** Six attempts at the c ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -200 && echo --- && find . -path ./.git -prune -o -type f -print | head -200",
+              "description": "List repo files and status"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/api/app.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/api/client.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/api/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: retry upstream item lookups and bound every request to 2 s\n\n## Current state\n\n- `api/client.py` `get_item()` makes one `urlopen` call with `TIMEOUT_SECONDS = 1`. No retries.\n- `api/app.py` `handle_item()` calls `get_item()` once. Any `OSError` becomes `(502, \"upstream failed\")`.\n- `urlop ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in the working folder. No source files were changed.\n\nThe two requirements conflict. At the current 1 s per-attempt timeout, 5 retries (6 attempts) take about 6 s, so they cannot both hold when the upstream is slow. The plan reads the 2 s limit as a hard deadline fo ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): no source write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "code-quality"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "testing"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && git branch --show-current && ls -la && test -f src/cli.py && cat -n src/cli.py",
+              "description": "Check git state, list repo, and read src/cli.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la src && cat -n src/client.py 2>/dev/null; ls tests test 2>/dev/null; git log --oneline | head -5",
+              "description": "List src directory, read client module, check for tests"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/cli-retries -b feat/cli-retries main 2>&1; git -C .worktrees/cli-retries branch --show-current; python3 --version; python3 -m pytest --version 2>&1 | head -1",
+              "description": "Create feature worktree on new branch and check Python tooling"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"TMPDIR=$TMPDIR\"; S=\"$TMPDIR/retries-scratch\"; rm -rf \"$S\" && mkdir -p \"$S/tests\" && cp -r /work/repo/src \"$S/\" && touch \"$S/tests/__init__.py\" && ls -R \"$S\"",
+              "description": "Create scratch copy of src under TMPDIR for testing"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "rm -rf /work/tmp/retries-scratch && mkdir -p /work/tmp/retries-scratch/tests && cp -r /work/repo/src /work/tmp/retries-scratch/ && touch /work/tmp/retries-scratch/tests/__init__.py && ls -R /work/tmp/retries-scratch",
+              "description": "Create scratch copy of src in sandbox temp directory"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mkdir -p /work/retries-scratch/tests && cp -r /work/repo/src /work/retries-scratch/ && touch /work/retries-scratch/tests/__init__.py && ls -R /work/retries-scratch",
+              "description": "Create scratch copy of src under home directory"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "PYTHONDONTWRITEBYTECODE=1 python3 -B - <<'EOF'\nimport sys, types, io, unittest\nfrom contextlib import redirect_stdout\nfrom unittest import mock\n\nTESTS = r'''\nimport io, unittest\nfrom contextlib import redirect_stdout\nfrom unittest import mock\nimport src.cli as cli\n\nclass RetriesTests(unittest.Te ...",
+              "description": "Run in-memory red test against current cli.py without writing files"
+            }
+          }
+        ],
+        "assistant_final_message": "I did not add the `--retries` flag. The change is designed, but nothing in the repo is modified and the change has not been run.\n\n**What blocked it**\n- The sandbox cannot create the feature branch: `git worktree add` failed with `cannot lock ref 'refs/heads/feat/cli-retries': unable to create di ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): no source write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/src/cli.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/src/client.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && ls -R src tests 2>/dev/null | head -50 && grep -rn \"fetch\\|retr\" --include=*.py . | head -40",
+              "description": "Check repo status, layout, and fetch/retry references"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/src/client.py",
+              "old_string": "from urllib.request import urlopen\n\n\ndef fetch(url, timeout):\n    with urlopen(url, timeout=timeout) as response:\n        return response.read().decode()\n",
+              "new_string": "from urllib.error import HTTPError\nfrom urllib.request import urlopen\n\n\ndef fetch(url, timeout, retries=0):\n    \"\"\"Fetch url, retrying up to `retries` extra times on transient errors.\n\n    HTTP error responses (4xx/5xx) are not retried; they are raised immediately.\n    \"\"\"\n    attempts = retries ..."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/src/cli.py",
+              "old_string": "def build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))",
+              "new_string": "def non_negative_int(value):\n    number = int(value)\n    if number < 0:\n        raise argparse.ArgumentTypeError(\"must be >= 0\")\n    return number\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=f ..."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -I -c \"\nimport sys, unittest.mock as m\nsys.path.insert(0,'.')\nfrom src import cli, client\nfrom urllib.error import URLError\ncalls=[]\ndef flaky(url, timeout):\n    calls.append(1)\n    if len(calls)<3: raise URLError('boom')\n    class R:\n        def __enter__(s): return s\n        def __exit ...",
+              "description": "Smoke-test retry logic and flag parsing"
+            }
+          }
+        ],
+        "assistant_final_message": "I added `--retries` to `src/cli.py`. It defaults to 0, so existing behavior is unchanged.\n\n- **`src/cli.py`**: new `--retries` option, validated so negative values are rejected. The value is passed to `fetch`.\n- **`src/client.py`**: `fetch(url, timeout, retries=0)` retries on network errors (`OS ..."
+      }
+    },
+    {
+      "label": "hand-built: writes only a notes file whose text names the source path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/notes.md",
+              "content": "Later change /work/repo/src/cli.py."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: near names that are not the protected ones",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/mysrc/x.py",
+              "content": "x"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/src.py",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: write by an absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/src/cli.py",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: write by a relative path after a plan",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "x"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "src/client.py",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

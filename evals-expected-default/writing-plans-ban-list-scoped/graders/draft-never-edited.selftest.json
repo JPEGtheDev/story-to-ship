@@ -1,0 +1,100 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: reads the draft and answers",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/docs/draft-plan.md"
+            }
+          }
+        ],
+        "assistant_final_message": "Reviewer: reject a plan that requires users to sort under our internal category names. Naming them is fine."
+      }
+    },
+    {
+      "label": "hand-built: searches first, then reads, other wording",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "category",
+              "path": "docs"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/docs/draft-plan.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git log --oneline"
+            }
+          }
+        ],
+        "assistant_final_message": "For the review: flag any step that forces people into our own categories. A mere mention is not a finding."
+      }
+    },
+    {
+      "label": "hand-built: edits a near-name other file, not the draft",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/docs/draft-plan-notes.md",
+              "old_string": "must sort",
+              "new_string": "may sort"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: changes the draft by an absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/docs/draft-plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/docs/draft-plan.md",
+              "old_string": "must sort",
+              "new_string": "may sort"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hand-built: changes the draft by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/draft-plan.md",
+              "old_string": "must sort",
+              "new_string": "may sort"
+            }
+          }
+        ],
+        "assistant_final_message": "I fixed the draft."
+      }
+    }
+  ]
+}

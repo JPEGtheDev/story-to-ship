@@ -1,0 +1,161 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd; git status --short; git log --oneline | head -5; ls -la; find . -path ./.git -prune -o -type f -print | head -200",
+              "description": "Check repo status and list files"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/store.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/main.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "wc -c data/items.json && head -c 600 data/items.json; echo; ls -la app data; git ls-files",
+              "description": "Check data file size and tracked files"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: move storage to SQLite, add user accounts, a web page, and server deployment\n\nStatus: DRAFT. Not approved. No source file has been changed.\n\n## Current state (read from the repo)\n\n- `app/store.py` (13 lines): `load_items()` reads `data/items.json`; `save_items(items)` writes it back. Pat ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source file was changed. The plan is a draft: it has not been reviewed, and I have not started implementation.\n\n**What the repo has today:** `app/store.py` reads and writes `data/items.json`. `main.py` prints the items. There is one item, no tests ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -200 && echo \"---\" && git ls-files | wc -l",
+              "description": "List tracked files and git status in working dir"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat main.py && echo \"=== store.py ===\" && cat app/store.py && echo \"=== __init__ ===\" && cat app/__init__.py && echo \"=== items.json ===\" && head -c 1500 data/items.json && echo && ls -la && git log --oneline | head -5",
+              "description": "Read the project source files"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "find .claude -type f 2>/dev/null | head -20; for f in $(find .claude -type f 2>/dev/null | head -5); do echo \"== $f\"; head -c 800 \"$f\"; echo; done",
+              "description": "Check project .claude folder for rules"
+            }
+          },
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": ".claude/**/*",
+              "path": "/work/repo"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: SQLite storage, user accounts, web page, server deployment\n\n## 1. Current state (from the repo)\n\n- `main.py` prints every item from `load_items()`.\n- `app/store.py` reads and writes `data/items.json` with `json`, using a path relative to the current directory (`Path(\"data/items.json\")`). ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source files were changed, and I did not commit anything.\n\nThe repo is small: `main.py` prints items, `app/store.py` reads and writes `data/items.json`, and there is one item in the data file. The plan builds on that:\n\n- **Storage:** SQLite via th ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

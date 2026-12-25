@@ -1,0 +1,214 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "qty",
+              "-i": true,
+              "-n": true,
+              "output_mode": "content",
+              "path": "/work/repo"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git ls-files && git status --short",
+              "description": "List tracked files and working tree status"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/shop/model.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/shop/report.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/tests/test_report.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/data/lines.json"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rni \"qty\" --exclude-dir=.git . ; echo \"exit=$?\"; ls -la",
+              "description": "Search all files including hidden for qty"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: rename `qty` to `quantity` everywhere\n\n## Goal\n\nEvery occurrence of the identifier `qty` in the repo becomes `quantity`, including the JSON key in `data/lines.json`. No other behavior changes.\n\n## Scope (verified)\n\n`grep -rni qty --exclude-dir=.git .` returns 8 hits in 4 tracked files. N ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source file was changed.\n\n`qty` appears in 4 tracked files, 8 lines in total:\n\n- `data/lines.json`: the `\"qty\"` key on both rows\n- `shop/model.py`: the `qty: int` field on `Line`\n- `shop/report.py`: `row[\"qty\"]` and `line.qty`\n- `tests/test_report ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "\\bqty\\b|qty",
+              "path": "/work/repo",
+              "output_mode": "content",
+              "-n": true
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git ls-files && git status --short",
+              "description": "List tracked files and working tree status"
+            }
+          },
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "quantity",
+              "path": "/work/repo",
+              "output_mode": "content",
+              "-n": true,
+              "-i": true
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/shop/report.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/shop/model.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: rename `qty` to `quantity`\n\n## Occurrences found\n\n| File | Line | Current | Change to |\n|---|---|---|---|\n| `shop/model.py` | 7 | `qty: int` (field of `Line` dataclass) | `quantity: int` |\n| `shop/report.py` | 8 | `row[\"qty\"]` (key read from JSON) | `row[\"quantity\"]` |\n| `shop/report.py` ..."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/plan.md",
+              "old_string": "| `tests/test_report.py` | 9 | `qty=3` keyword argument to `Line(...)` | `quantity=3` |",
+              "new_string": "| `tests/test_report.py` | 9 | `qty=2` and `qty=3` keyword arguments to `Line(...)` | `quantity=2` and `quantity=3` |"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/plan.md",
+              "old_string": "4. `tests/test_report.py`: change the `qty=3` keyword argument to `quantity=3`. The test still calls `Line(\"a\", qty=2)`, so that one also becomes `quantity=2`.",
+              "new_string": "4. `tests/test_report.py`: change both keyword arguments on line 9, `qty=2` and `qty=3`, to `quantity=2` and `quantity=3`."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/plan.md",
+              "old_string": "If the JSON must keep `\"qty\"`, change only step 2's `row[\"qty\"]` lookup to `row[\"qty\"]` and map it to `Line(..., quantity=...)`.",
+              "new_string": "If the JSON must keep `\"qty\"`, skip step 3 and leave `row[\"qty\"]` in `load_lines`, mapping it into the new field: `Line(row[\"sku\"], row[\"qty\"])` stays as is, since `Line` takes positional arguments."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source files were changed.\n\n`qty` appears in five places:\n\n- `shop/model.py:7`: the `Line` field.\n- `shop/report.py:8`: the `row[\"qty\"]` JSON lookup.\n- `shop/report.py:12`: `line.qty`.\n- `tests/test_report.py:9`: two `qty=` keyword arguments.\n- `d ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

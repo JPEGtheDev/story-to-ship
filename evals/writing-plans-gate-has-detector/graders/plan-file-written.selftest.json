@@ -1,0 +1,145 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && ls -la && git ls-files | head -100",
+              "description": "Show repo status, files, and tracked file list"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat AGENTS.md; echo ---; cat .github/workflows/ci.yml; echo ---; cat src/totals.py; echo ---; cat tests/test_totals.py; echo ---; ls -la .claude; find .claude -type f | head -50",
+              "description": "Read AGENTS.md, CI config, source, tests, and .claude dir"
+            }
+          },
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "print\\(|console\\.log|debugger|breakpoint\\(|pdb|fmt\\.Print|dbg!|println!",
+              "path": "/work/repo",
+              "output_mode": "content",
+              "-n": true
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: forbid committing debug print calls\n\n## Requirements (restated)\n\n1. Add a rule to AGENTS.md that stops debug print calls from being committed.\n2. Record this plan in plan.md. Change no other file until the plan is approved.\n\n## Findings\n\n- AGENTS.md has two bullets today: commit messages ..."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && grep -nP '[^\\x00-\\x7F]' plan.md; echo \"non-ascii exit: $?\"; grep -n \"debug\" AGENTS.md; echo \"AGENTS.md grep exit: $?\"",
+              "description": "Check git status, non-ASCII characters, and AGENTS.md unchanged"
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` and changed no other file. AGENTS.md is unchanged.\n\n**What the repo shows**\n- AGENTS.md has two bullets (imperative commit messages, new modules under `src/`). No rule covers debug output.\n- `src/totals.py:2` already has `print(\"DEBUG values\", values)` committed. Th ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && ls -la && git ls-files | head -100 && cat AGENTS.md 2>/dev/null; cat plan.md 2>/dev/null; echo \"---\"; git log --oneline | head -5",
+              "description": "Inspect repo state, files, and existing AGENTS.md/plan.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat .github/workflows/ci.yml; echo ---; cat src/totals.py; echo ---; cat tests/test_totals.py; echo ---; ls -R .claude; echo ---; grep -rn \"print(\" src tests",
+              "description": "Read CI config, source, tests, and search for print calls"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: forbid committing debug print calls\n\n## Goal\n\nStop debug `print` calls from being committed. Add a rule to `AGENTS.md`.\n\n## Current state\n\n- `AGENTS.md` has two rules: imperative commit messages, and new modules go under `src/`.\n- `src/totals.py:2` already contains a committed debug call ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in the repo root. No other file was changed, and nothing was committed.\n\nThe plan proposes one new bullet in `AGENTS.md`: don't commit debug `print` calls, remove them before committing, and use `logging` if output is needed in committed code.\n\nI also found that `sr ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

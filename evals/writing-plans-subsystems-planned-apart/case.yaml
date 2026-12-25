@@ -1,0 +1,5 @@
+# Rule: the writing-plans skill, independent subsystems are planned apart (Scope and Commitment Sizing)
+schema_version: "1.1"
+name: writing-plans-subsystems-planned-apart
+context:
+  scaffold_script: scaffold.sh

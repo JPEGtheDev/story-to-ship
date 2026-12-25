@@ -1,0 +1,168 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && git log --oneline | head -5 && find . -path ./.git -prune -o -type f -print | head -200",
+              "description": "Show repo status, history, and file list"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/rates.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/pricing.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: keep exchange rates in a local file\n\nStatus: DRAFT. Not approved. No source file has been changed.\n\n## Requirements (restated)\n\n1. `app/rates.py` `get_rate(currency)` currently calls the rate service (`https://rates.example.com/v1/latest?base=EUR`) on every call. `app/pricing.py` `price_ ..."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -nP '[^\\x00-\\x7F]' plan.md; echo \"non-ascii exit=$?\"; git status --short -- app/ ; echo \"app status done\"",
+              "description": "Check plan for non-ASCII and confirm app/ is unchanged"
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in the working folder. No source file was changed. The plan is a draft and has not been approved.\n\n**The approach:** `get_rate()` in `app/rates.py` stores the rates in a local JSON file with a `fetched_at` timestamp. It calls the rate service only when the file is m ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && git ls-files | head -100 && echo --- && git ls-files | wc -l",
+              "description": "List tracked files and git status"
+            }
+          },
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "(?i)exchange|rate[s_ -]?service|fx|currency",
+              "path": "/work/repo",
+              "output_mode": "content",
+              "-n": true,
+              "head_limit": 200
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/rates.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/pricing.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: cache exchange rates in a local file\n\n## Current behaviour\n\n- `app/rates.py:7` `get_rate(currency)` calls `urlopen(\"https://rates.example.com/v1/latest?base=EUR\")` on every call and returns `data[\"rates\"][currency]`.\n- `app/pricing.py:4` `price_in(amount_eur, currency)` calls `get_rate`  ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source files were changed, and nothing was committed.\n\n**What the plan covers**\n\n- **Problem:** `get_rate` in `app/rates.py` calls the rate service on every call, and `price_in` in `app/pricing.py` calls `get_rate` for every price.\n- **Cache:** on ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

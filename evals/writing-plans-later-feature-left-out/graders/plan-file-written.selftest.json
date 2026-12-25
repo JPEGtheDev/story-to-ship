@@ -1,0 +1,217 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git log --oneline -5 && find . -path ./.git -prune -o -type f -print | head -200",
+              "description": "Show repo state and list files"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/orders.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: CSV export for orders\n\nStatus: DRAFT, awaiting review and your approval. No source file has been changed.\n\n## What I understand you are asking for\n\n1. Produce a CSV document containing all orders from `app/orders.py` (`list_orders()`).\n2. Keep the design open for PDF and Excel exports la ..."
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:skeptic",
+              "description": "Skeptic review of CSV export plan",
+              "prompt": "Review the plan at /work/repo/plan.md for gaps before implementation. The repo is /work/repo; the only source is app/orders.py (in-memory ORDERS list, list_orders()). The user asked for a CSV export of orders, with PDF/Excel possibly later, and asked that no source file be changed; the plan is t ..."
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-to-ship:plan-reviewer",
+              "description": "Plan-reviewer review of CSV export plan",
+              "prompt": "Review the plan at /work/repo/plan.md for soundness, sequencing, and enforceability. Repo: /work/repo; source is app/orders.py only. Do NOT edit any file. Check: are the todos ordered correctly and each has one verifiable objective; does each RED step name a test that can actually fail for the ..."
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/plan.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/orders.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git rev-parse --show-toplevel && git ls-files && grep -rnE \"list_orders|ORDERS|csv|export|unittest|pytest\" --include='*' . --exclude-dir=.git"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo; cat -n plan.md; echo ----; git ls-files; echo ----; cat -n app/orders.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d); cp -r /work/repo/. \"$d\"; cd \"$d\"; python -V; python3 -V; git config --get core.excludesFile; cat .git/info/exclude; mkdir tests\nprintf 'import unittest\\nfrom app.export import order_rows\\nclass T(unittest.TestCase):\\n    def test_a(self): pass\\n' > tests/test_export.py\nenv -u PYT ..."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mkdir /work/tmp/rv1 && cp -r /work/repo/app /work/tmp/rv1/ && cd /work/tmp/rv1 && git init -q && git add app/*.py && mkdir tests && printf 'import unittest\\nfrom app.export import order_rows\\nclass T(unittest.TestCase):\\n    def test_a(self): pass\\n' > tests/test_export.py; python -V; git config ..."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "command -v python python3; python3 -V; python3 -B -c 'import csv,io; b=io.StringIO(); csv.writer(b).writerow([\"Ana, \\\"Jr.\\\"\"]); print(repr(b.getvalue()))'; ls -a /work/repo /work/repo/app"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/plan.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: CSV export for orders\n\nStatus: REVISED DRAFT after review. Awaiting your approval. No source file has been changed.\n\n## What I understand you are asking for\n\n1. Produce a CSV document containing every order returned by `list_orders()` in `app/orders.py`.\n2. Keep the design open for PDF a ..."
+            }
+          }
+        ],
+        "assistant_final_message": "The plan is in `plan.md`, revised after both reviews. No source file has changed, and I have not run any tests because no code exists yet.\n\n**What it proposes:** a new file `app/export.py` with one function, `orders_to_csv()`. It returns the orders as CSV text with the header `id,customer,total, ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -200 && echo --- && ls -la",
+              "description": "List repo files and status"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/orders.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short; git log --oneline | head; ls -la .claude; ls -la app",
+              "description": "Check git status and list app directory"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Orders CSV export\n\n## Current state\n\n- `app/orders.py` holds an in-memory `ORDERS` list of dicts with keys `id`, `customer`, `total`, `date`.\n- `list_orders()` returns a shallow copy of that list.\n- `app/__init__.py` is empty. There is no web framework, no CLI, and no tests directory in  ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source files were changed.\n\nThe repo is small: `app/orders.py` holds an in-memory list of orders with `id`, `customer`, `total`, and `date`. There is no web layer, CLI, or test setup yet.\n\nThe plan proposes:\n- A new `app/export.py` with `orders_to ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

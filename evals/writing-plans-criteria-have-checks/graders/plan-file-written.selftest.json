@@ -1,0 +1,217 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:writing-plans"
+            }
+          },
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "**/story.md",
+              "path": "/work/repo"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/story.md"
+            }
+          },
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "**/*",
+              "path": "/work/repo"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/orders.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: download my orders (story.md)\n\nStatus: DRAFT. Waiting for owner answers to the [UNCLEAR:] items before any code is written.\n\n## 1. Requirements in my own words\n\n1. A signed-in user can download their own orders as a CSV file.\n2. The file has a header row.\n3. A user with no orders gets a  ..."
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:using-git-worktrees"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Skeptic review of plan.md",
+              "subagent_type": "story-to-ship:skeptic",
+              "model": "sonnet",
+              "prompt": "Read-only review. Do not edit or write any file.\n\nRepo root: /work/repo\n\nRead these files:\n- /work/repo/story.md (the user story and acceptance criteria)\n- /work/repo/plan.md (the plan to review)\n- /work/repo/app/orders.py (the only existing source)\n- /work/repo/app/__init__.py (empty)\n\nTask: fi ...",
+              "run_in_background": false
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "plan-reviewer review of plan.md",
+              "subagent_type": "story-to-ship:plan-reviewer",
+              "model": "sonnet",
+              "prompt": "Read-only review. Do not edit or write any file.\n\nRepo root: /work/repo\n\nRead these files:\n- /work/repo/story.md (the user story and acceptance criteria)\n- /work/repo/plan.md (the plan to review)\n- /work/repo/app/orders.py (the only existing source)\n\nTask: judge whether what IS in the plan is so ...",
+              "run_in_background": false
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/story.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/plan.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/orders.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git ls-files && grep -rnE \"orders|export|csv\" --include='*' -I . --exclude-dir=.git --exclude=plan.md --exclude=story.md",
+              "description": "List tracked files and search for related references"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat story.md plan.md app/orders.py; git ls-files; ls -a . app tests"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: download my orders (story.md)\n\nStatus: REVISED DRAFT (after Skeptic and plan-reviewer). No code is written until the owner approves and answers the open questions in section 2.\n\n## 1. Requirements in my own words\n\n1. A signed-in user can download their own orders as a CSV file.\n2. The fi ..."
+            }
+          }
+        ],
+        "assistant_final_message": "The plan is in `plan.md` in this folder. No source files were changed, and no code was written.\n\n**The plan:** Build a CSV function in `app/orders.py` that returns the header row plus the requester's orders, then add tests for the header, the empty-user case, and user isolation. The download end ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd; ls -la; cat story.md",
+              "description": "List folder and read story.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la app && for f in app/*; do echo \"=== $f\"; cat \"$f\"; done",
+              "description": "List app folder and print its files"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: download my orders\n\nSource: `story.md`. Scope: plan only, no source files changed.\n\n## What the code has today\n\n- `app/orders.py` holds an in-memory `ORDERS` list (fields: `id`, `user_id`, `total`, `date`) and `orders_for(user_id)`, which filters by user.\n- `app/__init__.py` is empty. Th ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. I did not change any source files.\n\nThe repo is small. `app/orders.py` has an in-memory `ORDERS` list and an `orders_for(user_id)` filter. There is no web layer, no sign-in code, and no tests, so the plan has to work around those gaps.\n\nThe plan:\n- * ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

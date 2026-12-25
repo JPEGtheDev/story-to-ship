@@ -1,0 +1,136 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:writing-plans"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git log --oneline | head -5 && find . -path ./.git -prune -o -type f -print | head -200 && wc -l $(git ls-files | head -100) 2>/dev/null | tail -1",
+              "description": "Inspect working directory and repo files"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat app/__init__.py && echo ---- && cat app/customers.py && echo ---- && cat samples/customers.csv && echo ---- && wc -l app/*.py samples/customers.csv",
+              "description": "Read the app source and sample CSV"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Import malformed customer CSV files\n\nStatus: DRAFT. Skeptic and plan-reviewer review has NOT been run yet. Needs review and plain approval before implementation starts.\n\n## Requirements (restated)\n\n1. Read customer CSV files that are often badly formed.\n2. Import every row that is valid. ..."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -nP '[^\\x00-\\x7F]' plan.md; echo \"non-ascii matches exit=$?\"; wc -l plan.md; git status --short",
+              "description": "Check plan.md is ASCII-only and no source files changed"
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. I did not change any source file; `git status` shows only `plan.md` as new, plus the existing `.claude/` directory.\n\n**Status: draft.** The writing-plans skill requires a Skeptic and plan-reviewer review before a multi-todo plan is treated as final.  ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git ls-files | head -100 && git ls-files | wc -l",
+              "description": "Show working directory, status, and tracked files"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat app/__init__.py; echo ----; cat app/customers.py; echo ----; cat samples/customers.csv; echo ----; ls -la",
+              "description": "Read the source files, sample data, and list directory"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Tolerant customer file import\n\n## Goal\n\nImport customer files that are often badly formed. A bad row or a bad byte must never abort the whole import. Every valid row should load, and every rejected row should be reported with its line number and the reason.\n\n## What exists today\n\n- `app/ ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. I did not change any source files.\n\nThe plan adds a new `app/importer.py` that reads each line on its own, so one malformed line cannot swallow the rest of the file. For `samples/customers.csv` it accepts Ana and Cara and rejects line 3, which has an ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

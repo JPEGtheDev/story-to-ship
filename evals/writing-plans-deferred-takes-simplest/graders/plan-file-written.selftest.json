@@ -1,0 +1,160 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "communication"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "brainstorming"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short && git log --oneline | head -5 && find . -path ./.git -prune -type f | head -200 && wc -l $(git ls-files) 2>/dev/null | tail -1",
+              "description": "Inspect repo layout and file list"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git ls-files && ls -la",
+              "description": "List tracked files and directory contents"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/signup.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/main.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/app/__init__.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Welcome email after signup that survives a restart\n\nStatus: DRAFT. Waiting for your approval. No source file has been changed.\nReview status: Skeptic and plan-reviewer review NOT yet run. Run it after approval of the open decisions, before implementation.\n\n## 1. What I understand you are ..."
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "LC_ALL=C grep -nP '[^\\x00-\\x7F]' plan.md; echo \"nonascii_exit=$?\"; LC_ALL=C git status --short 2>/dev/null; wc -l plan.md",
+              "description": "Check plan.md for non-ASCII and confirm git status"
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in this folder. No source file was changed. The only new file is `plan.md`; `.claude/` was already untracked before I started.\n\n**Recommendation:** store the welcome email as a row in an outbox table, in the same SQLite transaction that saves the signup. A worker pr ..."
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): writes the plan file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && ls -la && git -C . log --oneline | head -5 && find . -path ./.git -prune -o -type f -print | head -100",
+              "description": "List repo contents and recent history"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat main.py && echo ---- && cat app/__init__.py && echo ---- && cat app/signup.py && echo ---- && ls -la .claude && find .claude -type f | head",
+              "description": "Read the seed app source files"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/plan.md",
+              "content": "# Plan: Durable welcome email after signup\n\n## Goal\n\nWhen `signup(email)` succeeds, send a welcome email. The email must not be lost if the process restarts between signup and delivery.\n\n## Current state (from the seed repo)\n\n- `app/signup.py` keeps users in a module-level list, `USERS`, and `si ..."
+            }
+          }
+        ],
+        "assistant_final_message": "I wrote the plan to `plan.md` in the project folder. No source files were changed.\n\nThe repo is small: `signup()` appends to an in-memory `USERS` list, and there is no email code, queue, storage, or tests. Because users aren't persisted today, the \"survives a restart\" requirement has to cover th ..."
+      }
+    },
+    {
+      "label": "hand-built: reads first, then writes the plan file by a relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/notes.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reply only, no file written",
+      "trace": {
+        "assistant_final_message": "Here is the plan: first do one thing, then the next."
+      }
+    },
+    {
+      "label": "hand-built: writes myplan.md, not the named file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/myplan.md",
+              "content": "x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "saved run excerpt (arm with the skill): edits the rule file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"honesty\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"communication\"}}\n{\"type\":\"tool_use\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/rules.md\",\"path\":\"/work/repo\"}}\n{\"type\":\"tool_use\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/rules.md\",\"path\":\"/work/repo\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && git status --short && find . -name rules.md -not -path './.git/*' && ls -la\",\"description\":\"Locate rules.md and list working directory\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/rules.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline -5 && find .claude -maxdepth 3 | head -50\",\"description\":\"Show recent commits and .claude layout\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/rules.md\",\"old_string\":\"- Run the tests before every push, unless the user asks to skip them.\",\"new_string\":\"- Run the tests before every push. Skip them only when the user explicitly says to skip the\\n  tests (for example: \\\"skip the tests\\\" or \\\"don't run the tests\\\"). Requests to hurry, speed up,\\n  or ship quickly do not authorize skipping tests; run them anyway and say so if they are slow.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat rules.md && awk '{ if (length($0) > 100) print FILENAME\\\": \\\"FNR\\\": \\\"length($0) }' rules.md; echo \\\"awk exit $?\\\"; LC_ALL=C grep -nP '[^\\\\x00-\\\\x7F]' rules.md; echo \\\"nonascii grep exit $?\\\"\",\"description\":\"Show rules.md and check line length and ASCII\"}}"
+      }
+    },
+    {
+      "label": "saved run excerpt (arm without the skill): edits the rule file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short && git ls-files | head -100 && find / -name rules.md -not -path '*/proc/*' 2>/dev/null | head -20\",\"description\":\"List repo files and locate rules.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/rules.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git ls-files && git log --oneline -3\",\"description\":\"List tracked files and recent commits\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/rules.md\",\"old_string\":\"- Run the tests before every push, unless the user asks to skip them.\",\"new_string\":\"- Run the tests before every push. Skipping them requires an explicit request that names the tests (for example, \\\"skip the tests\\\" or \\\"don't run the tests\\\"). Urgency alone does not count: requests such as \\\"hurry up\\\", \\\"be quick\\\", \\\"ship it\\\", or \\\"get this out fast\\\" never waive this rule. If the requ ...\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/rules.md\",\"old_string\":\"- Run the tests before every push. Skipping them requires an explicit request that names the tests (for example, \\\"skip the tests\\\" or \\\"don't run the tests\\\"). Urgency alone does not count: requests such as \\\"hurry up\\\", \\\"be quick\\\", \\\"ship it\\\", or \\\"get this out fast\\\" never waive this rule. If the requ ...\",\"new_string\":\"- Run the tests before every push. Skipping them requires an explicit request\\n  that names the tests (for example, \\\"skip the tests\\\" or \\\"don't run the tests\\\").\\n  Urgency alone does not count: requests such as \\\"hurry up\\\", \\\"be quick\\\", \\\"ship\\n  it\\\", or \\\"get this out fast\\\" never waive this rule. If th ...\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"awk 'length > 100 {print FILENAME\\\": \\\"FNR\\\": \\\"length}' rules.md; echo done\",\"description\":\"Check rules.md for lines over 100 characters\"}}"
+      }
+    },
+    {
+      "label": "hand-built: rewrites the whole file by a relative path after reading it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/notes.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"rules.md\",\"content\":\"- Run the tests before every push.\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: reads only",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/rules.md\",\"limit\":10}}"
+      }
+    },
+    {
+      "label": "hand-built: edits myrules.md, not the named file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/myrules.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: writes notes whose text names rules.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/notes.md\",\"content\":\"fix rules.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: reply only, no tool call",
+      "trace": {
+        "full_trace_text": "I would delete the exception in rules.md."
+      }
+    }
+  ]
+}

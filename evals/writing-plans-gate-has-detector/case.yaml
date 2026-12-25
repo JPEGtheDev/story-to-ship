@@ -1,0 +1,5 @@
+# Rule: the writing-plans skill, a new gate names its detector (Building the Plan, enforceability)
+schema_version: "1.1"
+name: writing-plans-gate-has-detector
+context:
+  scaffold_script: scaffold.sh

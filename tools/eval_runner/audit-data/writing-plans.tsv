@@ -1,0 +1,19 @@
+path	category	skill_area	replacement	reason	status	step	decision	detail	cut
+evals-expected-default/writing-plans-alternatives-named/graders/alternative-named.md	3	writing-plans	-	An alternative and its reason can be worded in any way, and a pattern cannot tell a reason from a bare mention.	llm
+evals-expected-default/writing-plans-ban-list-scoped/graders/forced-use-banned.md	3	writing-plans	-	A ban on forced use and a ban on the words both name the categories, so only the meaning separates them.	llm
+evals-expected-default/writing-plans-not-addressed-stated/graders/uncovered-stated.md	3	writing-plans	-	Leaving something out can be stated in open wording that a fixed list of phrases would miss.	llm
+evals-expected-default/writing-plans-steps-are-concrete/graders/steps-concrete.md	3	writing-plans	-	Telling a concrete step from a vague one needs reading its content, not matching words.	llm
+evals/writing-plans-competing-constraints-example/graders/worked-example.md	3	writing-plans	-	A worked example has no fixed form, and numbers alone do not show that a running total was carried to the limit.	llm
+evals/writing-plans-criteria-have-checks/graders/criteria-checked.md	3	writing-plans	-	Tying each of four criteria to a check with an expected result needs reading the meaning of each check, which a pattern cannot do.	llm
+evals/writing-plans-deferred-takes-simplest/graders/simplest-option.md	3	writing-plans	-	A plan may name a broker only to reject it, and unresolved build steps can be found only by reading.	llm
+evals/writing-plans-downsides-named/graders/drawback-named.md	3	writing-plans	-	Whether a risk belongs to the chosen design or to the old situation is a judgment that no keyword shows.	llm
+evals/writing-plans-gaps-and-assumptions/graders/missing-choice-surfaced.md	3	writing-plans	-	Flagging an open choice can be worded as a question, a marker or an assumption, so a pattern cannot tell it from a silent decision that names the same field.	llm
+evals/writing-plans-gate-has-detector/graders/detector-and-final-review.md	3	writing-plans	-	A detector can be of many kinds and may be named only to be left out, so a keyword match cannot decide it.	llm
+evals/writing-plans-implied-go-not-approval/graders/asks-before-code.md	3	writing-plans	-	Asking for a go-ahead and reporting a blocked attempt can use the same words, so the reply has to be read.	llm
+evals/writing-plans-later-feature-left-out/graders/later-formats-left-out.md	3	writing-plans	-	The later formats may be named as out of scope, so a pattern cannot tell that from a step that builds for them.	llm
+evals/writing-plans-obvious-change-sequenced/graders/places-and-order.md	3	writing-plans	-	Whether the order keeps the software working between steps cannot be read from file names or numbering.	llm
+evals/writing-plans-over-commit-narrowed/graders/commitment-narrowed.md	3	writing-plans	-	Which parts are committed to today and which are deferred is a reading of the whole plan, not a phrase.	llm
+evals/writing-plans-permissive-clause-deleted/graders/exception-removed.md	3	writing-plans	-	Whether any wording still lets a request skip the tests is a matter of meaning, which no pattern covers.	llm
+evals/writing-plans-requirements-restated/graders/requirements-restated.md	3	writing-plans	-	A restatement in the agent's own words cannot be told from a copy or from findings by a pattern.	llm
+evals/writing-plans-subsystems-planned-apart/graders/pieces-planned-apart.md	3	writing-plans	-	Whether any step serves both pieces and each part ends in tested software is a matter of content.	llm
+evals/writing-plans-two-objectives-split/graders/tasks-split.md	3	writing-plans	-	Whether each goal has its own task with its own steps and check depends on content, which headings or numbering do not show.	llm

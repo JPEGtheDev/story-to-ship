@@ -2653,6 +2653,276 @@ describe("OpenCode v2 plugin lifecycle", () => {
     }
   })
 
+  test("ExecuteBefore_PeerSkillsBothPending_DeniesReadAndNonPeerSkill", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-peer-both-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionID = "ses-peer-both-1"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedHonestyMarker = "honesty"
+      const expectedCommunicationMarker = "communication"
+      const expectedInstructionMarker = "Invoke each with the Skill tool, then retry."
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+
+      const readErr = await runToolBefore(mockCtx, sessionID, "read", {
+        path: "README.md",
+      })
+      const nonPeerSkillErr = await runToolBefore(mockCtx, sessionID, "skill", {
+        id: "brainstorming",
+      })
+
+      // Assert
+      expect(readErr).toBeInstanceOf(HookDenyError)
+      expect((readErr as Error).message).toContain(expectedHonestyMarker)
+      expect((readErr as Error).message).toContain(expectedCommunicationMarker)
+      expect((readErr as Error).message).toContain(expectedInstructionMarker)
+
+      expect(nonPeerSkillErr).toBeInstanceOf(HookDenyError)
+      expect((nonPeerSkillErr as Error).message).toContain(expectedHonestyMarker)
+      expect((nonPeerSkillErr as Error).message).toContain(expectedCommunicationMarker)
+      expect((nonPeerSkillErr as Error).message).toContain(expectedInstructionMarker)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteBefore_SinglePeerSkillPending_DeniesReadNamingOnlyMissingSkill", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-peer-single-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const sessionMissingComm = "ses-peer-comm"
+    const sessionMissingHonesty = "ses-peer-honesty"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedHonestyMarker = "honesty"
+      const expectedCommunicationMarker = "communication"
+      const expectedSingleInstruction = "Invoke it with the Skill tool, then retry."
+      const expectedFalse = false
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID: sessionMissingComm })
+      await completeSkillTool(mockCtx, sessionMissingComm, "session-bootstrap")
+      await completeSkillTool(mockCtx, sessionMissingComm, "honesty")
+      const readMissingCommErr = await runToolBefore(mockCtx, sessionMissingComm, "read", {
+        path: "README.md",
+      })
+
+      await mockCtx.triggerSessionHook("prompt", { sessionID: sessionMissingHonesty })
+      await completeSkillTool(mockCtx, sessionMissingHonesty, "session-bootstrap")
+      await completeSkillTool(mockCtx, sessionMissingHonesty, "communication")
+      const readMissingHonestyErr = await runToolBefore(
+        mockCtx,
+        sessionMissingHonesty,
+        "read",
+        { path: "README.md" },
+      )
+
+      // Assert
+      expect(readMissingCommErr).toBeInstanceOf(HookDenyError)
+      const missingCommMsg = (readMissingCommErr as Error).message
+      expect(missingCommMsg).toContain(expectedCommunicationMarker)
+      expect(missingCommMsg.includes(expectedHonestyMarker)).toBe(expectedFalse)
+      expect(missingCommMsg).toContain(expectedSingleInstruction)
+
+      expect(readMissingHonestyErr).toBeInstanceOf(HookDenyError)
+      const missingHonestyMsg = (readMissingHonestyErr as Error).message
+      expect(missingHonestyMsg).toContain(expectedHonestyMarker)
+      expect(missingHonestyMsg.includes(expectedCommunicationMarker)).toBe(expectedFalse)
+      expect(missingHonestyMsg).toContain(expectedSingleInstruction)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ExecuteBefore_PeerSkillsPending_AllowsBareAndPrefixedPeerSkillsInEitherOrder", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-peer-order-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const bareSessionID = "ses-peer-bare"
+    const prefixedSessionID = "ses-peer-prefixed"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedNull = null
+      const expectedFalse = false
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+
+      await mockCtx.triggerSessionHook("prompt", { sessionID: bareSessionID })
+      await completeSkillTool(mockCtx, bareSessionID, "session-bootstrap")
+      const bareHonestyBeforeErr = await runToolBefore(mockCtx, bareSessionID, "skill", {
+        id: "honesty",
+      })
+      const bareCommBeforeErr = await runToolBefore(mockCtx, bareSessionID, "skill", {
+        id: "communication",
+      })
+      await completeSkillTool(mockCtx, bareSessionID, "honesty")
+      const bareCommAfterHonestyErr = await runToolBefore(mockCtx, bareSessionID, "skill", {
+        id: "communication",
+      })
+      await completeSkillTool(mockCtx, bareSessionID, "communication")
+      const bareReadAfterBothErr = await runToolBefore(mockCtx, bareSessionID, "read", {
+        path: "README.md",
+      })
+
+      await mockCtx.triggerSessionHook("prompt", { sessionID: prefixedSessionID })
+      await completeSkillTool(mockCtx, prefixedSessionID, "session-bootstrap")
+      const prefixedCommBeforeErr = await runToolBefore(
+        mockCtx,
+        prefixedSessionID,
+        "skill",
+        { id: "story-to-ship:communication" },
+      )
+      await completeSkillTool(mockCtx, prefixedSessionID, "story-to-ship:communication")
+      const prefixedHonestyAfterCommErr = await runToolBefore(
+        mockCtx,
+        prefixedSessionID,
+        "skill",
+        { id: "story-to-ship:honesty" },
+      )
+      await completeSkillTool(mockCtx, prefixedSessionID, "story-to-ship:honesty")
+      const prefixedReadAfterBothErr = await runToolBefore(
+        mockCtx,
+        prefixedSessionID,
+        "read",
+        { path: "README.md" },
+      )
+      const prefixedHonestyPendingExists = fs.existsSync(
+        path.join(stateDir, `.honesty-pending-${prefixedSessionID}`),
+      )
+      const prefixedCommPendingExists = fs.existsSync(
+        path.join(stateDir, `.communication-pending-${prefixedSessionID}`),
+      )
+
+      // Assert
+      expect(bareHonestyBeforeErr).toBe(expectedNull)
+      expect(bareCommBeforeErr).toBe(expectedNull)
+      expect(bareCommAfterHonestyErr).toBe(expectedNull)
+      expect(bareReadAfterBothErr).toBe(expectedNull)
+
+      expect(prefixedCommBeforeErr).toBe(expectedNull)
+      expect(prefixedHonestyAfterCommErr).toBe(expectedNull)
+      expect(prefixedReadAfterBothErr).toBe(expectedNull)
+      expect(prefixedHonestyPendingExists).toBe(expectedFalse)
+      expect(prefixedCommPendingExists).toBe(expectedFalse)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("ToolHooks_SubagentSession_ExemptWhenMainSessionPeerFlagsPending", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-subpeer-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const mainSessionID = "ses-main-peer"
+    const subagentSessionID = "ses-sub-peer"
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      sessionGetImpl: async (sid) =>
+        sid === subagentSessionID ? { id: sid, parentID: mainSessionID } : { id: sid },
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedNull = null
+      const expectedTrue = true
+      const expectedHonestyMarker = "honesty"
+      const expectedCommunicationMarker = "communication"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID: mainSessionID })
+      await completeSkillTool(mockCtx, mainSessionID, "session-bootstrap")
+
+      const subagentReadErr = await runToolBefore(mockCtx, subagentSessionID, "read", {
+        path: "README.md",
+      })
+      const subagentSkillErr = await runToolBefore(mockCtx, subagentSessionID, "skill", {
+        id: "brainstorming",
+      })
+      await completeSkillTool(mockCtx, subagentSessionID, "honesty")
+      await completeSkillTool(mockCtx, subagentSessionID, "communication")
+
+      const mainHonestyStillPending = fs.existsSync(
+        path.join(stateDir, `.honesty-pending-${mainSessionID}`),
+      )
+      const mainCommStillPending = fs.existsSync(
+        path.join(stateDir, `.communication-pending-${mainSessionID}`),
+      )
+      const mainReadErr = await runToolBefore(mockCtx, mainSessionID, "read", {
+        path: "README.md",
+      })
+
+      // Assert
+      expect(subagentReadErr).toBe(expectedNull)
+      expect(subagentSkillErr).toBe(expectedNull)
+      expect(mainHonestyStillPending).toBe(expectedTrue)
+      expect(mainCommStillPending).toBe(expectedTrue)
+      expect(mainReadErr).toBeInstanceOf(HookDenyError)
+      expect((mainReadErr as Error).message).toContain(expectedHonestyMarker)
+      expect((mainReadErr as Error).message).toContain(expectedCommunicationMarker)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
   test("ExecuteAfter_CompletedVsErroredSkill_ClearsGateOnlyOnCompletedAndRemovesStsGates", async () => {
     // Arrange
     const tmpDir = createTempDir("sts-oc-after-")
@@ -2671,6 +2941,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
       const expectedNull = null
       const expectedGatesId = "sts-gates"
       const expectedBootstrapMarker = "session-bootstrap"
+      const expectedPeerMarker = "honesty and communication"
 
       const setup = createPluginSetup({
         hooksDir: REAL_HOOKS_DIR,
@@ -2714,11 +2985,11 @@ describe("OpenCode v2 plugin lifecycle", () => {
         status: "completed",
       })
       const bootstrapExistsAfterComplete = fs.existsSync(bootstrapFlag)
-      const shellErrAfterComplete = await mockCtx
+      const shellErrAfterBootstrap = await mockCtx
         .triggerToolHook("execute.before", {
           sessionID,
           tool: "shell",
-          input: { command: "echo ok" },
+          input: { command: "echo blocked-by-peer" },
         })
         .then(
           () => null,
@@ -2740,6 +3011,16 @@ describe("OpenCode v2 plugin lifecycle", () => {
 
       const honestyExistsAfterComplete = fs.existsSync(honestyFlag)
       const communicationExistsAfterComplete = fs.existsSync(communicationFlag)
+      const shellErrAfterComplete = await mockCtx
+        .triggerToolHook("execute.before", {
+          sessionID,
+          tool: "shell",
+          input: { command: "echo ok" },
+        })
+        .then(
+          () => null,
+          (err) => err,
+        )
       const removeCalls = mockCtx.getRemoveCalls()
       const gatesPresentAfterAllCleared = mockCtx
         .getInstructions(sessionID)
@@ -2752,6 +3033,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       expect((shellErrAfterError as Error).message).toContain(expectedBootstrapMarker)
 
       expect(bootstrapExistsAfterComplete).toBe(expectedFalse)
+      expect(shellErrAfterBootstrap).toBeInstanceOf(HookDenyError)
+      expect((shellErrAfterBootstrap as Error).message).toContain(expectedPeerMarker)
       expect(shellErrAfterComplete).toBe(expectedNull)
 
       expect(honestyExistsAfterComplete).toBe(expectedFalse)
@@ -3545,7 +3828,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
       const expectedNull = null
 
       // Act
-      await reloadSkills(fx, ["session-bootstrap"])
+      await reloadSkills(fx, RELOAD_HOLD_SKILLS)
       const executeErr = await runHeldExecute(fx)
       const subagentErr = await runHeldBefore(fx, {
         tool: "subagent",
@@ -3599,7 +3882,7 @@ describe("OpenCode v2 plugin lifecycle", () => {
         tool: "skill",
         input: { id: "session-bootstrap" },
       })
-      await reloadSkills(fx, ["session-bootstrap"])
+      await reloadSkills(fx, RELOAD_HOLD_SKILLS)
       const readErr = await runHeldBefore(fx, {
         tool: "read",
         input: { path: "README.md" },
@@ -3731,6 +4014,18 @@ describe("OpenCode v2 plugin lifecycle", () => {
         input: { id: "session-bootstrap" },
         status: "completed",
       })
+      await mockCtx.triggerToolHook("execute.after", {
+        sessionID,
+        tool: "skill",
+        input: { id: "honesty" },
+        status: "completed",
+      })
+      await mockCtx.triggerToolHook("execute.after", {
+        sessionID,
+        tool: "skill",
+        input: { id: "communication" },
+        status: "completed",
+      })
 
       const unpinnedErr = await mockCtx
         .triggerToolHook("execute.before", {
@@ -3791,6 +4086,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       await setup(mockCtx.ctx)
       await mockCtx.triggerSessionHook("prompt", { sessionID })
       await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+      await completeSkillTool(mockCtx, sessionID, "honesty")
+      await completeSkillTool(mockCtx, sessionID, "communication")
 
       const translated = translateToolCall(
         "Workflow",
@@ -3845,6 +4142,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       await concurrentCtx.triggerSessionHook("prompt", { sessionID: sessionA })
       await concurrentCtx.triggerSessionHook("prompt", { sessionID: sessionB })
       await completeSkillTool(concurrentCtx, sessionA, "session-bootstrap")
+      await completeSkillTool(concurrentCtx, sessionA, "honesty")
+      await completeSkillTool(concurrentCtx, sessionA, "communication")
 
       const sessionAFlagExists = fs.existsSync(
         path.join(stateDir, `.bootstrap-pending-${sessionA}`),
@@ -4169,6 +4468,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       await setup(mockCtx.ctx)
       await mockCtx.triggerSessionHook("prompt", { sessionID })
       await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+      await completeSkillTool(mockCtx, sessionID, "honesty")
+      await completeSkillTool(mockCtx, sessionID, "communication")
 
       const cwdDiffers = fs.realpathSync(process.cwd()) !== projectDir
       const editCodeErr = await runToolBefore(mockCtx, sessionID, "edit", {
@@ -4331,6 +4632,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       await setup(mockCtx.ctx)
       await mockCtx.triggerSessionHook("prompt", { sessionID })
       await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+      await completeSkillTool(mockCtx, sessionID, "honesty")
+      await completeSkillTool(mockCtx, sessionID, "communication")
 
       const updateCodeErr = await runToolBefore(mockCtx, sessionID, "patch", updateCodePatch)
       const addCodeErr = await runToolBefore(mockCtx, sessionID, "patch", {
@@ -4528,6 +4831,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       await setup(mockCtx.ctx)
       await mockCtx.triggerSessionHook("prompt", { sessionID })
       await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+      await completeSkillTool(mockCtx, sessionID, "honesty")
+      await completeSkillTool(mockCtx, sessionID, "communication")
 
       const patchErr = await runToolBefore(mockCtx, sessionID, "patch", {
         patchText: proseOverCapPatch,
@@ -4605,6 +4910,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       await setup(mockCtx.ctx)
       await mockCtx.triggerSessionHook("prompt", { sessionID })
       await completeSkillTool(mockCtx, sessionID, "session-bootstrap")
+      await completeSkillTool(mockCtx, sessionID, "honesty")
+      await completeSkillTool(mockCtx, sessionID, "communication")
       await runToolBefore(mockCtx, sessionID, "edit", {
         path: "seed.md",
         oldString: "seed 1",
@@ -4665,6 +4972,8 @@ describe("OpenCode v2 plugin lifecycle", () => {
       await setup(mockCtx.ctx)
       await mockCtx.triggerSessionHook("prompt", { sessionID: mainSessionID })
       await completeSkillTool(mockCtx, mainSessionID, "session-bootstrap")
+      await completeSkillTool(mockCtx, mainSessionID, "honesty")
+      await completeSkillTool(mockCtx, mainSessionID, "communication")
 
       const cwdDiffers = fs.realpathSync(process.cwd()) !== projectDir
       const mainWriteErr = await runToolBefore(mockCtx, mainSessionID, "shell", {

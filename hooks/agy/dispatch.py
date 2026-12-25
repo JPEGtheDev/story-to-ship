@@ -816,6 +816,14 @@ def _rewrite_deny_reason(reason: str) -> str:
         "Skill(session-bootstrap)",
         "session-bootstrap (via read_file)",
     )
+    for skill_name in ("honesty", "communication"):
+        rewritten = rewritten.replace(
+            f"required peer skill ({skill_name}) yet. "
+            "Invoke it with the Skill tool, then retry.",
+            f"required peer skill ({skill_name}) yet. Call read_file on the "
+            f"{skill_name} SKILL.md path listed in <skills> (falling back to "
+            f"skills/{skill_name}/SKILL.md inside this repo), then retry.",
+        )
     rewritten = rewritten.replace(
         "Invoke each with the Skill tool, then retry.",
         "Call read_file on each skill's SKILL.md path listed in <skills> "

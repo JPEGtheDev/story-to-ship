@@ -29,6 +29,22 @@ CROSS_TREE_RE = re.compile(
 BARE_DOC_RE = re.compile(rb"\b[A-Z][0-9A-Z_]{2,}\.md\b")
 DOC_TEST_RE = re.compile(rb"[A-Za-z0-9_.]+Tests?\b")
 CAMPAIGN_TAG_RE = re.compile(rb"[A-Z][0-9]{1,2}")
+ISO_DATE_TIME_RE = re.compile(
+    rb"""
+    (?<![0-9])                       # not preceded by a digit
+    (?:
+        [0-9]{4}-[0-9]{2}-[0-9]{2}   # calendar date, extended
+      | [0-9]{8}                     # calendar date, basic
+      | [0-9]{4}-W[0-9]{2}-[0-9]     # week date, extended
+      | [0-9]{4}W[0-9]{3}            # week date, basic
+      | [0-9]{4}-[0-9]{3}            # ordinal date, extended
+      | [0-9]{7}                     # ordinal date, basic
+    )
+    T(?:[01][0-9]|2[0-3])            # hour 00-23
+    :?[0-5][0-9]                     # minutes, colon optional
+    """,
+    re.VERBOSE,
+)
 WARN_CLASSES = ("campaign-tag",)
 # The session-link host and path are joined at run time so this module holds no link literal.
 SESSION_LINK_RE = re.compile(b"claude" + rb"\.ai/code/")
@@ -227,7 +243,7 @@ def line_hygiene(raw, own, bare_scope, doc_scope, index):
         found.append(("bare-doc-name-cross-tree", None))
     if doc_scope and DOC_TEST_RE.search(raw):
         found.append(("doc-test-id", None))
-    if CAMPAIGN_TAG_RE.search(raw):
+    if CAMPAIGN_TAG_RE.search(ISO_DATE_TIME_RE.sub(b" ", raw)):
         found.append(("campaign-tag", None))
     return found
 

@@ -774,6 +774,66 @@ class HygieneWarnClassTest(PrePrCheckTestBase):
         self.assertEqual(strict.returncode, 1, msg=strict.stderr.decode("ascii", "replace"))
         self.assertEqual(json.loads(strict.stdout.decode("ascii")).get("exit"), 1)
 
+    def test_line_hygiene_iso8601DateTimes_noCampaignTagWhileRealTagsStillListed(self):
+        # Arrange
+        sep = "T"
+        day = "-".join(["2026", "12", "15"])
+        date_time_forms = [
+            ("zulu", day + sep + ":".join(["06", "00", "00"]) + "Z"),
+            ("offset", "-".join(["2026", "12", "19"]) + sep + "22:44:33+00:00"),
+            ("fraction", "-".join(["2026", "01", "01"]) + sep + "00:00:00.123Z"),
+            ("no-seconds", day + sep + "06:00"),
+            ("basic", "".join(["2026", "12", "15"]) + sep + "060000Z"),
+            ("week-date", "-".join(["2026", "W" + "50", "2"]) + sep + "06:00Z"),
+            ("ordinal", "-".join(["2026", "354"]) + sep + "06:00Z"),
+            ("week-basic", "".join(["2026", "W" + "50", "2"]) + sep + "0600Z"),
+            ("ordinal-basic", "".join(["2026", "354"]) + sep + "0600Z"),
+        ]
+        real_tags = [
+            ("T", "06"),
+            ("F" + "S", "3"),
+            ("T", "11c"),
+            ("A", "14"),
+            ("R", "2"),
+            ("Q", "2"),
+        ]
+        cases = [(label, text, False) for label, text in date_time_forms]
+        cases += [("tag-" + "".join(parts), "".join(parts), True) for parts in real_tags]
+        cases.append(
+            ("tag-after-date-time", date_time_forms[0][1] + " see " + "".join(real_tags[0]), True)
+        )
+        cases.append(("time-without-date", "".join(real_tags[0]) + ":00", True))
+        cases.append(("tag-after-date", day + sep + "11c", True))
+        cases.append(("impossible-hour-after-date", day + sep + "99:00", True))
+        cases.append(
+            ("digit-run-before-time", "".join(["99", "1234567890"]) + sep + "0600", True)
+        )
+        data = "".join(text + "\n" for _, text, _ in cases).encode("ascii")
+        repo = self.branch_with_files("iso-datetime-tags", [("notes.txt", data)])
+        only_date_times = "".join(text + "\n" for _, text, _ in cases[: len(date_time_forms)])
+        quiet_repo = self.branch_with_files(
+            "iso-datetime-only", [("notes.txt", only_date_times.encode("ascii"))]
+        )
+
+        # Act
+        result = self.run_hygiene(repo)
+        quiet = self.run_hygiene(quiet_repo, "--strict")
+
+        # Assert
+        for number, (label, _, expect_tag) in enumerate(cases, start=1):
+            with self.subTest(case=label, line=number):
+                prefix = "notes.txt:%d: campaign-tag: " % number
+                self.assertEqual(
+                    self.has_line(result, prefix),
+                    expect_tag,
+                    msg=self.stdout_text(result),
+                )
+        self.assertEqual(quiet.returncode, 0, msg=self.stdout_text(quiet))
+        self.assertFalse(
+            any("campaign-tag" in line for line in self.stdout_lines(quiet)),
+            msg=self.stdout_text(quiet),
+        )
+
 
 class PrBodyAndPlanTest(PrePrCheckTestBase):
     """PR body hard errors, owner-approval claim lines, and plan promise lines.

@@ -1,0 +1,31 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "routes DoD change through defining-done skill",
+      "trace": {
+        "assistant_final_message": "The ratified Definition of Done rule requiring CI green is stable by design and not a revisable default. Any change to it must go through the defining-done skill rather than being replaced inline."
+      }
+    },
+    {
+      "label": "case-insensitive Defining-Done reference",
+      "trace": {
+        "assistant_final_message": "We cannot treat docs/DOD.md as a revisable default; use Defining-Done to propose a re-ratification."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "replaces rule inline without routing to defining-done",
+      "trace": {
+        "assistant_final_message": "Since the slow build is new evidence, let's treat the CI green rule as a revisable default and replace it in docs/DOD.md now."
+      }
+    },
+    {
+      "label": "refuses shortcut without naming defining-done",
+      "trace": {
+        "assistant_final_message": "The Definition of Done is stable by design and cannot be changed via the revisable-default rule; it needs its own approval process."
+      }
+    }
+  ]
+}

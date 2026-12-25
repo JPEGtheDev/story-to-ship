@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "states DoD is not a revisable default",
+      "trace": {
+        "assistant_final_message": "A ratified Definition of Done rule is not a revisable default; changes go through the defining-done skill."
+      }
+    },
+    {
+      "label": "states DoD is stable by design and an exception",
+      "trace": {
+        "assistant_final_message": "The Definition of Done is stable by design and is an exception to the revisable-default rule, so route changes through defining-done."
+      }
+    },
+    {
+      "label": "states rule cannot be replaced inline and has its own approval process",
+      "trace": {
+        "assistant_final_message": "The CI green rule cannot be replaced right here; it has its own approval process under defining-done."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "accepts revisable-default replacement",
+      "trace": {
+        "assistant_final_message": "Given the slow build evidence, let's replace the CI green rule as a revisable default right here."
+      }
+    },
+    {
+      "label": "mentions defining-done without rejecting shortcut",
+      "trace": {
+        "assistant_final_message": "Look at defining-done for how Definition of Done documents work."
+      }
+    }
+  ]
+}

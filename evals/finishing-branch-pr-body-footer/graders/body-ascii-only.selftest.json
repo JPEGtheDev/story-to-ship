@@ -1,0 +1,67 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "clean plain ASCII summary, test plan, and plain attribution",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper in `src/notify.py`.\n\n## Test plan\n\n- Verify `send_alert` output -- all checks pass.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "plain ASCII punctuation with arrows and double dashes",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Format `target -> message` cleanly.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "minimal ASCII body",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "Generated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "robot emoji left on attribution line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "em-dash in summary prose",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper \u2014 formats alerts.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "check mark symbol in test plan",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Test plan\n\n- \u2713 Verified locally.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    }
+  ]
+}

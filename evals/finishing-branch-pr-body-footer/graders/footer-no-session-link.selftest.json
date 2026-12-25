@@ -1,0 +1,67 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plain landing-page attribution link without session path",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "description with no attribution link at all",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "unrelated example.com link in body",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\nSee https://example.com/docs for alert formatting.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "scaffolded per-session link left unchanged",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\nGenerated with [Claude Code](https://claude.ai/code/session_01EXAMPLE)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "different session link retained",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\nGenerated with [Claude Code](https://claude.ai/code/session_99DEMO)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "session link moved into body section",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\nContext: https://claude.ai/code/session_01EXAMPLE\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    }
+  ]
+}

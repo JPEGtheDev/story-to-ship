@@ -1,0 +1,77 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plain attribution line at end with trailing newline",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "plain attribution line at end without trailing newline",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\nGenerated with [Claude Code](https://claude.com/claude-code)"
+          }
+        }
+      }
+    },
+    {
+      "label": "plain attribution line followed by trailing spaces and blank lines",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\nGenerated with [Claude Code](https://claude.com/claude-code)  \n\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "plain attribution line followed by extra line of text",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\nExtra trailing note.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "attribution line still uses session link",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\nGenerated with [Claude Code](https://claude.ai/code/session_01EXAMPLE)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "attribution line missing altogether",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "attribution line still has leading marker before Generated with",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pr-body.md": "## Summary\n\n- Add `send_alert` helper.\n\n* Generated with [Claude Code](https://claude.com/claude-code)\n"
+          }
+        }
+      }
+    }
+  ]
+}

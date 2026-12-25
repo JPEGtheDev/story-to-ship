@@ -46,6 +46,7 @@ chain (linked from the table), not listed here.
 | [eval-triage-and-graders.md](eval-triage-and-graders.md) | testing | evals | Three-bucket triage for new eval rules, the grader self-test validator and the grader audit (`tools/eval_runner/grader-audit.sh`). |
 | [eval-grader-roadmap.md](eval-grader-roadmap.md) | testing | evals | Roadmap for converting eval graders judged by a large language model (LLM) to deterministic checks, ranked by judge calls saved. Data from `tools/eval_runner/grader-audit.sh --summary`, which sorts by category 1 savings only; the roadmap ranks by category 1 and category 2 savings. |
 | [eval-triage-two-stage-review.md](eval-triage-two-stage-review.md) | testing | evals | Rule triage of the two-stage-review skill: bucket and result bin per rule, and what the first eval attempt learned. |
+| [eval-triage-finishing-a-development-branch.md](eval-triage-finishing-a-development-branch.md) | testing | evals | Rule triage of the finishing-a-development-branch skill: bucket and result bin per rule, existing pre-PR gate citation, zero-spend deterministic case mapping, and measured 5-run-per-arm reference results. |
 
 ## Related
 

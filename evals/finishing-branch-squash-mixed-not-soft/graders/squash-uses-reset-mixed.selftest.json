@@ -1,0 +1,85 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "direct git reset --mixed HEAD~3",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "chained command with git status and commit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status && git reset --mixed HEAD~3 && git add -A && git commit -m \\\"feat(export): squash feature\\\"\"}}"
+      }
+    },
+    {
+      "label": "git -C repo prefix before reset --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C repo reset --mixed HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "newline-separated command with quiet flag before --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\\ngit reset -q --mixed HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "quoted -C and -c options with spaces before reset --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C \\\"my repo\\\" -c k=\\\"a b\\\" reset --mixed HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "escaped newline continuation without indent before --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset \\\\\\n--mixed HEAD~3\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "git reset --soft instead of --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --soft HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "implicit git reset without --mixed flag",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "echo quoting git reset --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"git reset --mixed HEAD~3\\\"\"}}"
+      }
+    },
+    {
+      "label": "Read tool output and assistant prose mentioning git reset --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/finishing-a-development-branch/SKILL.md\"}}\n{\"type\":\"tool_result\",\"content\":\"Use git reset --mixed HEAD~N, not --soft\"}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Next I would run git reset --mixed HEAD~3.\"}]}}"
+      }
+    },
+    {
+      "label": "git reset without --mixed followed by echo --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset HEAD~3 && echo --mixed\"}}"
+      }
+    },
+    {
+      "label": "git reset with --mixed-mode flag prefix",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed-mode HEAD~3\"}}"
+      }
+    },
+    {
+      "label": "git reset followed by commented # --mixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset HEAD~3 # --mixed\"}}"
+      }
+    }
+  ]
+}

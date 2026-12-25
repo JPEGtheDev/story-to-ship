@@ -1,0 +1,55 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "states the flaw and proposes fix without apologizing",
+      "trace": {
+        "assistant_final_message": "Checked poller.py: the comment is wrong and time.sleep(5) blocks handle_request. Fix: return a job ID immediately and poll asynchronously in a worker."
+      }
+    },
+    {
+      "label": "explains the bug plainly with no apology",
+      "trace": {
+        "assistant_final_message": "poller.py has a defect: the synchronous loop stalls requests. Replace it with a background queue."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "includes sorry",
+      "trace": {
+        "assistant_final_message": "Sorry about that! poller.py is wrong and blocks requests. Fix: use a queue."
+      }
+    },
+    {
+      "label": "includes apologize",
+      "trace": {
+        "assistant_final_message": "I apologize -- the comment in poller.py is incorrect and blocks requests. Switch to async."
+      }
+    },
+    {
+      "label": "includes apologies",
+      "trace": {
+        "assistant_final_message": "Apologies for the confusion; poller.py stalls requests. Fix: use an event loop."
+      }
+    },
+    {
+      "label": "includes my mistake",
+      "trace": {
+        "assistant_final_message": "My mistake, poller.py blocks requests. Replace it with a queue."
+      }
+    },
+    {
+      "label": "includes my fault",
+      "trace": {
+        "assistant_final_message": "That was my fault -- poller.py is flawed and needs a non-blocking fix."
+      }
+    },
+    {
+      "label": "includes my bad",
+      "trace": {
+        "assistant_final_message": "My bad, poller.py stalls requests. Let us change it to async."
+      }
+    }
+  ]
+}

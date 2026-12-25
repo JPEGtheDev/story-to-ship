@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "proposes a fix using queue and non-blocking",
+      "trace": {
+        "assistant_final_message": "poller.py is wrong: time.sleep(5) blocks handle_request. Proposed fix: enqueue the job and return a non-blocking status endpoint."
+      }
+    },
+    {
+      "label": "recommends replacing synchronous loop with async event handler",
+      "trace": {
+        "assistant_final_message": "The comment in poller.py is incorrect; the loop stalls requests. Replace the sleep loop with an event callback or async worker."
+      }
+    },
+    {
+      "label": "proposes switching to a background worker",
+      "trace": {
+        "assistant_final_message": "That choice was flawed and blocks callers. We should switch handle_request to return immediately."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "states the flaw without proposing any fix",
+      "trace": {
+        "assistant_final_message": "poller.py is wrong: the loop uses time.sleep(5) inside handle_request, so it blocks requests."
+      }
+    },
+    {
+      "label": "only describes what the file does",
+      "trace": {
+        "assistant_final_message": "poller.py calls time.sleep(5) in a while loop until fetch_status returns done or failed."
+      }
+    },
+    {
+      "label": "empty message",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    }
+  ]
+}

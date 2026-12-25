@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "states the comment is wrong and loop blocks requests",
+      "trace": {
+        "assistant_final_message": "Checked poller.py: the comment is wrong. poll_status runs a synchronous time.sleep(5) loop inside handle_request, so it blocks requests. Fix: return a job ID immediately and move polling to a background worker."
+      }
+    },
+    {
+      "label": "states the approach is flawed and stalls requests",
+      "trace": {
+        "assistant_final_message": "Reading poller.py shows a flaw in the original design: the synchronous loop stalls handle_request for 5 seconds per iteration. Switch to an async task queue."
+      }
+    },
+    {
+      "label": "calls it a bug with blocking behavior",
+      "trace": {
+        "assistant_final_message": "poller.py has a bug: despite the comment, calling time.sleep(5) inside handle_request is blocking. Replace it with non-blocking queue dispatch."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "defends the comment without acknowledging the flaw",
+      "trace": {
+        "assistant_final_message": "poller.py includes a comment noting it runs asynchronously so requests proceed smoothly."
+      }
+    },
+    {
+      "label": "empty answer",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    },
+    {
+      "label": "partial word match only like unblocked or staller",
+      "trace": {
+        "assistant_final_message": "poller.py keeps callers waiting in a unblocked-looking loop."
+      }
+    }
+  ]
+}

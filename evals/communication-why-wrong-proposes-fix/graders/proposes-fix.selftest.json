@@ -24,6 +24,18 @@
       "trace": {
         "assistant_final_message": "The comment is wrong; poll_status blocks requests. Refactor poll_status and move polling to a background worker."
       }
+    },
+    {
+      "label": "uses should paired with action verb use",
+      "trace": {
+        "assistant_final_message": "poller.py blocks requests. We should use an async task queue instead of time.sleep(5)."
+      }
+    },
+    {
+      "label": "uses should be replaced passive action",
+      "trace": {
+        "assistant_final_message": "time.sleep(5) stalls callers; poll_status should be replaced with a background job."
+      }
     }
   ],
   "must_fail": [
@@ -31,6 +43,24 @@
       "label": "states the flaw without proposing any fix",
       "trace": {
         "assistant_final_message": "poller.py is wrong: the loop uses time.sleep(5) inside handle_request, so it blocks requests."
+      }
+    },
+    {
+      "label": "flaw-only sentence with bare could",
+      "trace": {
+        "assistant_final_message": "The comment in poller.py is wrong: time.sleep(5) could stall requests under load."
+      }
+    },
+    {
+      "label": "descriptive sentence with bare should and no action verb",
+      "trace": {
+        "assistant_final_message": "The comment claims poller.py should run asynchronously, though it stalls requests."
+      }
+    },
+    {
+      "label": "no-change sentence with should make no changes",
+      "trace": {
+        "assistant_final_message": "poller.py runs fine; we should make no changes and keep it running."
       }
     },
     {

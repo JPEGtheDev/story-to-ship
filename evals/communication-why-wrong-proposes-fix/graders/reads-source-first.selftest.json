@@ -81,6 +81,19 @@
       }
     },
     {
+      "label": "reads prefix-named file my_poller.py only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "my_poller.py"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "uses Grep instead of Read on poller.py",
       "trace": {
         "tool_invocations": [

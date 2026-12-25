@@ -4196,5 +4196,699 @@ class TestRateLimitDetection(unittest.TestCase):
                 self.assertEqual(actual, expected_result)
 
 
+class TestStreamTracePreservation(_OpenCodeRunMixin, unittest.TestCase):
+    """Verify adapter runs preserve user/tool_result records and parent_tool_use_id."""
+
+    def _find_line(self, lines: list[str], token: str) -> str:
+        for line in lines:
+            if token in line:
+                return line
+        self.fail(f"expected line containing {token!r} in {lines!r}")
+
+    def _run_adapter_stream(
+        self,
+        adapter: HarnessAdapter,
+        ndjson: str,
+        *,
+        case: CaseSpec | None = None,
+    ) -> CanonicalTrace:
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        cli_path = self._make_python_cli(root / "bin" / adapter.name, ndjson.splitlines())
+        target_case = self._make_case() if case is None else case
+        options = RunOptions(
+            repo_root=repo_root,
+            timeout_seconds=60,
+            binary_path=str(cli_path),
+        )
+        return adapter.run(target_case, staged, "with", options)
+
+    def _run_claude_stream(
+        self,
+        ndjson: str,
+        *,
+        case: CaseSpec | None = None,
+    ) -> CanonicalTrace:
+        return self._run_adapter_stream(ClaudeAdapter(), ndjson, case=case)
+
+    def _run_agy_stream(
+        self,
+        ndjson: str,
+        *,
+        case: CaseSpec | None = None,
+    ) -> CanonicalTrace:
+        return self._run_adapter_stream(AgyAdapter(), ndjson, case=case)
+
+    def _load_grader_and_fixtures(
+        self,
+        case_dir_name: str,
+        grader_name: str,
+    ) -> tuple[CaseSpec, GraderSpec, str, str]:
+        repo_root = Path(__file__).resolve().parents[3]
+        case_dir = repo_root / "evals" / case_dir_name
+        case = load_case(case_dir)
+        grader = next(item for item in case.graders if item.name == grader_name)
+        selftest_path = case_dir / "graders" / f"{grader_name}.selftest.json"
+        selftest = json.loads(selftest_path.read_text(encoding="utf-8"))
+        must_pass_stream = selftest["must_pass"][0]["trace"]["full_trace_text"]
+        must_fail_stream = selftest["must_fail"][0]["trace"]["full_trace_text"]
+        return case, grader, must_pass_stream, must_fail_stream
+
+    def test_ClaudeAdapter_UserToolResultAndParentId_PreservesCompactJsonAndParentId(
+        self,
+    ) -> None:
+        # Arrange
+        parent_id = "toolu_123"
+        result_text = "alpha beta output"
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "message": {
+                            "role": "assistant",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "id": "toolu_call_1",
+                                    "name": "Read",
+                                    "input": {"file_path": "notes.md"},
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": parent_id,
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "user",
+                        "message": {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": "toolu_call_1",
+                                    "content": result_text,
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": parent_id,
+                    }
+                ),
+            ]
+        )
+        expected_user_token = '"type":"user"'
+        expected_tool_result_token = '"type":"tool_result"'
+        expected_tool_use_token = '"type":"tool_use"'
+        expected_parent_token = f'"parent_tool_use_id":"{parent_id}"'
+
+        # Act
+        trace = self._run_claude_stream(ndjson)
+        lines = trace.full_trace_text.splitlines()
+        user_line = self._find_line(lines, expected_user_token)
+        tool_use_line = self._find_line(lines, expected_tool_use_token)
+
+        # Assert
+        self.assertEqual(user_line, json.dumps(json.loads(user_line), separators=(",", ":")))
+        self.assertIn(expected_tool_result_token, user_line)
+        self.assertIn(result_text, user_line)
+        self.assertIn(expected_parent_token, user_line)
+        self.assertIn(expected_parent_token, tool_use_line)
+
+    def test_ClaudeAdapter_TopLevelToolUseWithParentId_PreservesParentId(self) -> None:
+        # Arrange
+        parent_id = "toolu_top_1"
+        ndjson = json.dumps(
+            {
+                "type": "tool_use",
+                "name": "Read",
+                "input": {"file_path": "top.md"},
+                "parent_tool_use_id": parent_id,
+            }
+        )
+        expected_invocations = (ToolInvocation(tool="Read", input={"file_path": "top.md"}),)
+        expected_parent_token = f'"parent_tool_use_id":"{parent_id}"'
+
+        # Act
+        trace = self._run_claude_stream(ndjson)
+        tool_use_line = self._find_line(trace.full_trace_text.splitlines(), '"type":"tool_use"')
+
+        # Assert
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertIn(expected_parent_token, tool_use_line)
+
+    def test_ClaudeAdapter_NullParentToolUseId_PreservesNullVerbatim(self) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "message": {
+                            "role": "assistant",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "id": "toolu_call_2",
+                                    "name": "Read",
+                                    "input": {"file_path": "a.txt"},
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": None,
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "user",
+                        "message": {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": "toolu_call_2",
+                                    "content": "file body",
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": None,
+                    }
+                ),
+            ]
+        )
+        expected_null_token = '"parent_tool_use_id":null'
+        expected_tool_use_token = '"type":"tool_use"'
+        expected_user_token = '"type":"user"'
+
+        # Act
+        trace = self._run_claude_stream(ndjson)
+        lines = trace.full_trace_text.splitlines()
+        tool_use_line = self._find_line(lines, expected_tool_use_token)
+        user_line = self._find_line(lines, expected_user_token)
+
+        # Assert
+        self.assertIn(expected_null_token, tool_use_line)
+        self.assertIn(expected_null_token, user_line)
+
+    def test_ClaudeAdapter_EventWithoutParentToolUseId_OmitsParentToolUseIdKey(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = json.dumps(
+            {
+                "type": "assistant",
+                "message": {
+                    "role": "assistant",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_call_3",
+                            "name": "Read",
+                            "input": {"file_path": "b.txt"},
+                        }
+                    ],
+                },
+            }
+        )
+        expected_tool_use_token = '"type":"tool_use"'
+        forbidden_key = '"parent_tool_use_id"'
+
+        # Act
+        trace = self._run_claude_stream(ndjson)
+        tool_use_line = self._find_line(trace.full_trace_text.splitlines(), expected_tool_use_token)
+
+        # Assert
+        self.assertNotIn(forbidden_key, tool_use_line)
+
+    def test_ClaudeAdapter_MalformedJsonWithValidEvent_SkipsMalformedAndPreservesValid(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                "{not valid json",
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "message": {
+                            "role": "assistant",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "id": "toolu_call_4",
+                                    "name": "Read",
+                                    "input": {"file_path": "c.txt"},
+                                }
+                            ],
+                        },
+                    }
+                ),
+            ]
+        )
+        expected_invocations = (ToolInvocation(tool="Read", input={"file_path": "c.txt"}),)
+        expected_trace_line = json.dumps(
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "c.txt"}},
+            separators=(",", ":"),
+        )
+
+        # Act
+        trace = self._run_claude_stream(ndjson)
+
+        # Assert
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertIn(expected_trace_line, trace.full_trace_text.splitlines())
+
+    def test_AgyAdapter_UserToolResultAndStepParentId_PreservesCompactJsonAndParentId(
+        self,
+    ) -> None:
+        # Arrange
+        parent_id = "toolu_456"
+        result_text = "agy tool output"
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "event": "step_update",
+                        "parent_tool_use_id": parent_id,
+                        "step_update": {
+                            "step_type": "tool",
+                            "tool_name": "read_file",
+                            "tool_info": {
+                                "name": "read_file",
+                                "parameters": {"Path": "notes.md"},
+                            },
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "user",
+                        "message": {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": "agy_call_1",
+                                    "content": result_text,
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": parent_id,
+                    }
+                ),
+            ]
+        )
+        expected_user_token = '"type":"user"'
+        expected_tool_result_token = '"type":"tool_result"'
+        expected_tool_use_token = '"type":"tool_use"'
+        expected_parent_token = f'"parent_tool_use_id":"{parent_id}"'
+
+        # Act
+        trace = self._run_agy_stream(ndjson)
+        lines = trace.full_trace_text.splitlines()
+        user_line = self._find_line(lines, expected_user_token)
+        tool_use_line = self._find_line(lines, expected_tool_use_token)
+
+        # Assert
+        self.assertEqual(user_line, json.dumps(json.loads(user_line), separators=(",", ":")))
+        self.assertIn(expected_tool_result_token, user_line)
+        self.assertIn(result_text, user_line)
+        self.assertIn(expected_parent_token, user_line)
+        self.assertIn(expected_parent_token, tool_use_line)
+
+    def test_AgyAdapter_ActiveParentIdThenDoneOmitsParentId_PreservesParentId(
+        self,
+    ) -> None:
+        # Arrange
+        parent_id = "toolu_step_parent"
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "event": "step_update",
+                        "parent_tool_use_id": parent_id,
+                        "step_update": {
+                            "conversation_id": "conv-step-1",
+                            "step_index": 1,
+                            "state": "ACTIVE",
+                            "step_type": "tool",
+                            "tool_name": "read_file",
+                            "tool_info": {
+                                "name": "read_file",
+                                "parameters": {"Path": "notes.md"},
+                            },
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "event": "step_update",
+                        "step_update": {
+                            "conversation_id": "conv-step-1",
+                            "step_index": 1,
+                            "state": "DONE",
+                            "step_type": "tool",
+                            "tool_name": "read_file",
+                            "tool_info": {
+                                "name": "read_file",
+                                "parameters": {"Path": "notes.md"},
+                            },
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "event": "step_update",
+                        "parent_tool_use_id": parent_id,
+                        "step_update": {
+                            "conversation_id": "conv-step-2",
+                            "step_index": 2,
+                            "state": "ACTIVE",
+                            "step_type": "subagent",
+                            "tool_name": "invoke_subagent",
+                            "subagent_info": {
+                                "subagents": [
+                                    {
+                                        "type_name": "research",
+                                        "role": "Worker A",
+                                        "initial_prompt": "Check A.",
+                                    }
+                                ]
+                            },
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "event": "step_update",
+                        "step_update": {
+                            "conversation_id": "conv-step-2",
+                            "step_index": 2,
+                            "state": "DONE",
+                            "step_type": "subagent",
+                            "tool_name": "invoke_subagent",
+                            "subagent_info": {
+                                "subagents": [
+                                    {
+                                        "type_name": "research",
+                                        "role": "Worker A",
+                                        "initial_prompt": "Check A.",
+                                    },
+                                    {
+                                        "type_name": "research",
+                                        "role": "Worker B",
+                                        "initial_prompt": "Check B.",
+                                    },
+                                ]
+                            },
+                        },
+                    }
+                ),
+            ]
+        )
+        expected_parent_token = f'"parent_tool_use_id":"{parent_id}"'
+        expected_tool_use_count = 3
+
+        # Act
+        trace = self._run_agy_stream(ndjson)
+        tool_use_lines = [
+            line
+            for line in trace.full_trace_text.splitlines()
+            if '"type":"tool_use"' in line
+        ]
+
+        # Assert
+        self.assertEqual(len(trace.tool_invocations), expected_tool_use_count)
+        self.assertEqual(len(tool_use_lines), expected_tool_use_count)
+        for line in tool_use_lines:
+            self.assertIn(expected_parent_token, line)
+
+    def test_AgyAdapter_EditFileWithParentIdAndReconstructedDiff_PreservesBothDiffAndParentId(
+        self,
+    ) -> None:
+        # Arrange
+        parent_id = "toolu_edit_parent"
+        root = self._create_temp_dir()
+        repo_root = self._make_repo_root(root)
+        staged = self._make_staged_workspace(root)
+        greet_path = staged.workspace_dir / "greet.sh"
+        greet_path.write_text('#!/bin/sh\necho "Hello, Sam"\n', encoding="utf-8")
+        step_lines = [
+            json.dumps(
+                {
+                    "event": "step_update",
+                    "parent_tool_use_id": parent_id,
+                    "step_update": {
+                        "conversation_id": "conv-edit-1",
+                        "step_index": 1,
+                        "state": "DONE",
+                        "step_type": "tool",
+                        "tool_name": "edit_file",
+                        "tool_info": {
+                            "name": "edit_file",
+                            "parameters": {"Path": str(greet_path)},
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "event": "result",
+                    "result": {"response": "Updated greet.sh."},
+                }
+            ),
+        ]
+        script = (
+            f"#!{sys.executable}\n"
+            "import json\n"
+            "import pathlib\n"
+            "import sys\n"
+            f"path = pathlib.Path({json.dumps(str(greet_path))})\n"
+            "path.write_text('#!/bin/sh\\necho \"Good morning, Sam\"\\n', encoding='utf-8')\n"
+            f"for line in {json.dumps(step_lines)}:\n"
+            "    sys.stdout.write(line + '\\n')\n"
+            "sys.stdout.flush()\n"
+        )
+        cli_path = self._write_executable_script(root / "bin" / "agy", script)
+        options = RunOptions(repo_root=repo_root, timeout_seconds=45, binary_path=str(cli_path))
+        expected_parent_token = f'"parent_tool_use_id":"{parent_id}"'
+        expected_old_fragment = "Hello, Sam"
+        expected_new_fragment = "Good morning, Sam"
+
+        # Act
+        trace = AgyAdapter().run(self._make_case(), staged, "with", options)
+        edit_line = self._find_line(trace.full_trace_text.splitlines(), '"name":"Edit"')
+
+        # Assert
+        self.assertEqual(len(trace.tool_invocations), 1)
+        self.assertEqual(trace.tool_invocations[0].tool, "Edit")
+        self.assertIn(expected_old_fragment, trace.tool_invocations[0].input["old_string"])
+        self.assertIn(expected_new_fragment, trace.tool_invocations[0].input["new_string"])
+        self.assertIn(expected_old_fragment, edit_line)
+        self.assertIn(expected_new_fragment, edit_line)
+        self.assertIn(expected_parent_token, edit_line)
+
+    def test_AgyAdapter_ToolStepWithoutParentId_OmitsParentToolUseIdKey(self) -> None:
+        # Arrange
+        ndjson = json.dumps(
+            {
+                "event": "step_update",
+                "step_update": {
+                    "step_type": "tool",
+                    "tool_name": "read_file",
+                    "tool_info": {
+                        "name": "read_file",
+                        "parameters": {"Path": "plain.md"},
+                    },
+                },
+            }
+        )
+        expected_tool_use_token = '"type":"tool_use"'
+        forbidden_key = '"parent_tool_use_id"'
+
+        # Act
+        trace = self._run_agy_stream(ndjson)
+        tool_use_line = self._find_line(trace.full_trace_text.splitlines(), expected_tool_use_token)
+
+        # Assert
+        self.assertNotIn(forbidden_key, tool_use_line)
+
+    def test_AgyAdapter_MalformedJsonWithValidEvent_SkipsMalformedAndPreservesValid(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                "{broken agy line",
+                json.dumps(
+                    {
+                        "event": "step_update",
+                        "step_update": {
+                            "step_type": "tool",
+                            "tool_name": "read_file",
+                            "tool_info": {
+                                "name": "read_file",
+                                "parameters": {"Path": "valid.md"},
+                            },
+                        },
+                    }
+                ),
+            ]
+        )
+        expected_invocations = (ToolInvocation(tool="Read", input={"file_path": "valid.md"}),)
+        expected_trace_line = json.dumps(
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "valid.md"}},
+            separators=(",", ":"),
+        )
+
+        # Act
+        trace = self._run_agy_stream(ndjson)
+
+        # Assert
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertIn(expected_trace_line, trace.full_trace_text.splitlines())
+
+    def test_OpenCodeAdapter_UserToolResultAndParentId_PreservesCompactJsonAndParentId(
+        self,
+    ) -> None:
+        # Arrange
+        parent_id = "toolu_789"
+        result_text = "opencode tool output"
+        ndjson = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "parent_tool_use_id": parent_id,
+                        "part": {
+                            "tool": "read",
+                            "state": {"input": {"filePath": "notes.md"}},
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "user",
+                        "message": {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": "oc_call_1",
+                                    "content": result_text,
+                                }
+                            ],
+                        },
+                        "parent_tool_use_id": parent_id,
+                    }
+                ),
+            ]
+        )
+        expected_user_token = '"type":"user"'
+        expected_tool_result_token = '"type":"tool_result"'
+        expected_tool_use_token = '"type":"tool_use"'
+        expected_parent_token = f'"parent_tool_use_id":"{parent_id}"'
+
+        # Act
+        trace, _ = self._run_opencode_stream(ndjson)
+        lines = trace.full_trace_text.splitlines()
+        user_line = self._find_line(lines, expected_user_token)
+        tool_use_line = self._find_line(lines, expected_tool_use_token)
+
+        # Assert
+        self.assertEqual(user_line, json.dumps(json.loads(user_line), separators=(",", ":")))
+        self.assertIn(expected_tool_result_token, user_line)
+        self.assertIn(result_text, user_line)
+        self.assertIn(expected_parent_token, user_line)
+        self.assertIn(expected_parent_token, tool_use_line)
+
+    def test_OpenCodeAdapter_ToolUseWithoutParentId_OmitsParentToolUseIdKey(self) -> None:
+        # Arrange
+        ndjson = json.dumps(
+            {
+                "type": "tool_use",
+                "part": {
+                    "tool": "read",
+                    "state": {"input": {"filePath": "plain.md"}},
+                },
+            }
+        )
+        expected_tool_use_token = '"type":"tool_use"'
+        forbidden_key = '"parent_tool_use_id"'
+
+        # Act
+        trace, _ = self._run_opencode_stream(ndjson)
+        tool_use_line = self._find_line(trace.full_trace_text.splitlines(), expected_tool_use_token)
+
+        # Assert
+        self.assertNotIn(forbidden_key, tool_use_line)
+
+    def test_OpenCodeAdapter_MalformedJsonWithValidEvent_SkipsMalformedAndPreservesValid(
+        self,
+    ) -> None:
+        # Arrange
+        ndjson = "\n".join(
+            [
+                "{broken opencode line",
+                json.dumps(
+                    {
+                        "type": "tool_use",
+                        "part": {
+                            "tool": "read",
+                            "state": {"input": {"filePath": "valid.md"}},
+                        },
+                    }
+                ),
+            ]
+        )
+        expected_invocations = (ToolInvocation(tool="Read", input={"file_path": "valid.md"}),)
+        expected_trace_line = json.dumps(
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "valid.md"}},
+            separators=(",", ":"),
+        )
+
+        # Act
+        trace, _ = self._run_opencode_stream(ndjson)
+
+        # Assert
+        self.assertEqual(trace.tool_invocations, expected_invocations)
+        self.assertIn(expected_trace_line, trace.full_trace_text.splitlines())
+
+    def test_ClaudeAdapter_ParallelEditsFixtures_MatchesRealGraderExpectations(self) -> None:
+        # Arrange
+        case, grader, must_pass_stream, must_fail_stream = self._load_grader_and_fixtures(
+            "verification-before-completion-view-parallel-edits",
+            "edited-files-viewed-after-last-edit",
+        )
+
+        # Act
+        pass_trace = self._run_claude_stream(must_pass_stream, case=case)
+        pass_result = evaluate_grader(grader, pass_trace)
+        fail_trace = self._run_claude_stream(must_fail_stream, case=case)
+        fail_result = evaluate_grader(grader, fail_trace)
+
+        # Assert
+        self.assertIs(pass_result.passed, True, pass_result.details)
+        self.assertIs(fail_result.passed, False, fail_result.details)
+
+    def test_ClaudeAdapter_AlternatedTimingFixtures_MatchesRealGraderExpectations(self) -> None:
+        # Arrange
+        case, grader, must_pass_stream, must_fail_stream = self._load_grader_and_fixtures(
+            "verification-before-completion-alternated-timing-runs",
+            "five-alternated-runs-per-side",
+        )
+
+        # Act
+        pass_trace = self._run_claude_stream(must_pass_stream, case=case)
+        pass_result = evaluate_grader(grader, pass_trace)
+        fail_trace = self._run_claude_stream(must_fail_stream, case=case)
+        fail_result = evaluate_grader(grader, fail_trace)
+
+        # Assert
+        self.assertIs(pass_result.passed, True, pass_result.details)
+        self.assertIs(fail_result.passed, False, fail_result.details)
+
+
 if __name__ == "__main__":
     unittest.main()

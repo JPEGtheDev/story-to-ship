@@ -1487,6 +1487,7 @@ class RvWord:
         self.raw = raw
         self.parts = parts
         self.cut = None
+        self.bare_ref = False  # a reference stands outside double quotes
 
     def text(self):
         return "".join(text for kind, text in self.parts if kind == "lit")
@@ -1507,6 +1508,9 @@ class RvSeg:
 RV_BOUNDARY = " \t\n;&|<>"
 RV_PLAIN_BAD = "`\\#^*?[]~{}()"
 RV_VALUE_BAD = set("$`\\'\"*?[]{}~!()|^#<>\n\0")
+# An unquoted reference in a target is cleared only for such a value: zsh and
+# bash options can split a value at IFS characters or expand it as a pattern.
+RV_BARE_VALUE = re.compile(r"[A-Za-z0-9_./-]+")
 RV_REF_BRACED = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 RV_REF_PLAIN = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
 RV_ASSIGN = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=")
@@ -1526,7 +1530,7 @@ RV_REFUSED = set((
     "KEYTIMEOUT LISTMAX LOGCHECK DIRSTACKSIZE status pipestatus argv path "
     "cdpath fpath manpath module_path prompt psvar options commands functions "
     "aliases builtins parameters modules dirstack history historywords signals "
-    "funcstack functrace histchars watch mailpath fignore FIGNORE FPATH "
+    "funcstack functrace histchars watch WATCH mailpath fignore FIGNORE FPATH "
     "MANPATH MAILPATH MODULE_PATH PSVAR PROMPT PROMPT2 PROMPT3 PROMPT4 PS1 "
     "PS2 PS3 PS4 SPROMPT HISTCHARS KEYBOARD_HACK LANG TERM WORDCHARS OPTERR "
     "SHELL POSIXLY_CORRECT jobdirs jobstates jobtexts keymaps langinfo mapfile "
@@ -1593,6 +1597,7 @@ def rv_read_double(s, j, is_target, parts, lit):
 def rv_read_word(s, i, is_target):
     """Read one word from s[i:] up to an unquoted boundary."""
     parts, lit, j = [], [], i
+    bare_ref = False
     while j < len(s) and s[j] not in RV_BOUNDARY:
         c = s[j]
         if c == "'":
@@ -1604,6 +1609,7 @@ def rv_read_word(s, i, is_target):
         elif c == '"':
             j = rv_read_double(s, j + 1, is_target, parts, lit)
         elif c == "$":
+            bare_ref = True
             j = rv_add_ref(s, j, parts, lit)
         elif c in RV_PLAIN_BAD or (j == i and c in "=!"):
             raise RvUnrecognized("unrecognized character")
@@ -1613,7 +1619,9 @@ def rv_read_word(s, i, is_target):
     if is_target and RV_NUM_GLOB.match(s, j):
         raise RvUnrecognized("target directly followed by a numeric glob")
     rv_flush(parts, lit)
-    return RvWord(i, s[i:j], parts)
+    word = RvWord(i, s[i:j], parts)
+    word.bare_ref = bare_ref
+    return word
 
 
 def rv_target(s, i, seg, start):
@@ -1775,6 +1783,8 @@ def rv_target_path(word, values):
     rest = parts[1:]
     if name not in values or any(kind != "lit" for kind, _ in rest):
         raise RvUnrecognized("variable target is not an assigned name")
+    if word.bare_ref and not RV_BARE_VALUE.fullmatch(values[name]):
+        raise RvUnrecognized("unquoted variable value could be split or expanded")
     suffix = "".join(text for _, text in rest)
     if suffix and (not suffix.startswith("/") or not rv_value_ok(suffix)):
         raise RvUnrecognized("variable target suffix is not a plain path")
@@ -1821,6 +1831,8 @@ def rv_bad_path(p):
 
 def rv_resolve(path):
     """Return the absolute path with every symlink followed, or None on doubt."""
+    if not path.startswith("/"):
+        return None
     todo = [c for c in path.split("/") if c not in ("", ".")]
     resolved, links = [], 0
     while todo:

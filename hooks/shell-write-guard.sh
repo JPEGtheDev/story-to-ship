@@ -97,14 +97,16 @@
 # This is a narrow extra check, not a complete one. A value is plain when it is
 # set as NAME=value, in double quotes, single quotes or bare, and holds no $,
 # backtick or backslash. NAME=value text in an argument (`make NAME=value`), a
-# comment or quoted text counts too when a blank, `;`, `&`, `|`, `)` or the end
-# follows it, and the last one is used. The path check is the one used above,
-# so it also refuses /proc and hard-linked files. Not judged: a resulting /dev/
-# path without "..", a value from $( ) or backticks, the part a += appends, a
-# loop variable, a name written right after `=`, a name set outside the command
-# or as `export "NAME=value"`, a zsh flag or array element, a relative second
-# word of a value with a space, and the directory given with -t or
-# --target-directory when it is double-quoted or no source is a literal path.
+# comment, a heredoc body or quoted text counts too when a blank, `;`, `&`, `|`,
+# `)` or the end follows it, and the last one is used. The path check is the one
+# used above, so it also refuses /proc and hard-linked files. Not judged: a
+# resulting /dev/ path without "..", a value from $( ) or backticks, the part a
+# += appends, a loop variable, a name written right after `=`, a bare empty value
+# (`S=`), a name set outside the command or as `export "NAME=value"`, a zsh flag
+# or array element, a ".." after a symlink (resolved as text, as for a path typed
+# literally), a relative second word of a value with a space when no base
+# directory is passed (the whole value is judged), and the directory given with
+# -t or --target-directory when it is double-quoted or no source is a literal path.
 # A single-quoted $NAME beside an unquoted one is written into as well.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
@@ -1026,7 +1028,8 @@ def written_out(token, base):
     expanded = TV_REF.sub(lambda m: values.get(m[1] or m[2], m[0]), token.text)
     if "$" in expanded or "`" in expanded:
         return []
-    words = expanded.split() if token.unquoted_dollar else [expanded]
+    # An unquoted value is also judged whole, so a value with a space is one path.
+    words = (expanded.split() + [expanded]) if token.unquoted_dollar else [expanded]
     paths = []
     for word in words:
         if not word or re.fullmatch(r"\d+-?|-", word):
@@ -1042,14 +1045,16 @@ def written_out(token, base):
     return paths
 
 
-def check_candidate(raw_token, mechanism, base, top_cwd):
+def check_candidate(raw_token, mechanism, base, top_cwd, reads_only=False):
     """raw_token: Token. Denies via DenyFound, or returns (allow).
 
     A non-literal token passes only the /dev/ and safe /tmp/ rules. An
     unquoted_dollar token (unquoted "$") must pass the same rules, then still
     goes through the literal path below, so a /tmp/ target is not returned early.
+    A /tmp/ or /dev/ token is also denied when its written-out values lead into a repository.
     """
-    if raw_token.text.startswith(("/tmp/", "/dev/")):
+    # reads_only marks a source the command only reads, so the written-out check is skipped.
+    if not reads_only and raw_token.text.startswith(("/tmp/", "/dev/")):
         for path in written_out(raw_token, None):
             if not rv_outside_every_repo(path):
                 deny_not_literal(raw_token.text)
@@ -1299,7 +1304,7 @@ def check_cp_family(cmd_word, args, base, top_cwd):
     if target_dir is not None:
         for src in non_flags:
             if not src.literal:
-                check_candidate(src, cmd_word, base, top_cwd)
+                check_candidate(src, cmd_word, base, top_cwd, reads_only=True)
                 continue
             # target_unquoted_dollar stays: a source whose basename is ".." still
             # yields a dest_text that the dollar rule must see.
@@ -1327,7 +1332,7 @@ def check_cp_family(cmd_word, args, base, top_cwd):
     if is_dir and sources:
         for src in sources:
             if not src.literal:
-                check_candidate(src, cmd_word, base, top_cwd)
+                check_candidate(src, cmd_word, base, top_cwd, reads_only=True)
                 continue
             dest_text = dest_path.rstrip("/") + "/" + os.path.basename(src.text)
             check_candidate(Token(dest_text, True, dest.unquoted_dollar), cmd_word, base, top_cwd)

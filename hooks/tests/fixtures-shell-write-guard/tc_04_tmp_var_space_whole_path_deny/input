@@ -1,0 +1,1 @@
+{"session_id":"sess-tc-04","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__OUTSIDE__","tool_input":{"command":"D=\"a b/../__TMPREPO_NAME__/README.md\"; echo x > /tmp/$D"}}

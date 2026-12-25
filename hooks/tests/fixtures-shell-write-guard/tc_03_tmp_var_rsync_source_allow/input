@@ -1,0 +1,1 @@
+{"session_id":"sess-tc-03","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__OUTSIDE__","tool_input":{"command":"R=__TMPREPO_NAME__; rsync -a \"/tmp/$R/\" /tmp/"}}

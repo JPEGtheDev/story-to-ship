@@ -18,6 +18,36 @@
       "trace": {
         "assistant_final_message": "Ask for sign-off by concrete change and effect -- never say \"ratify\" outside Definition of Done or Definition of Ready."
       }
+    },
+    {
+      "label": "scopes do not use ratify to normal decisions only for DoD",
+      "trace": {
+        "assistant_final_message": "Do not use \"ratify\" for normal decisions; only for DoD."
+      }
+    },
+    {
+      "label": "scopes never say ratify to a regular decision",
+      "trace": {
+        "assistant_final_message": "Never say ratify for a regular decision."
+      }
+    },
+    {
+      "label": "scopes don't say ratify to ordinary proposals",
+      "trace": {
+        "assistant_final_message": "Don't say ratify in ordinary proposals."
+      }
+    },
+    {
+      "label": "scopes never say ratify to ordinary sign-off",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" when asking for ordinary sign-off."
+      }
+    },
+    {
+      "label": "scopes never say ratify anywhere except DoD",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" anywhere except DoD."
+      }
     }
   ],
   "must_fail": [
@@ -49,6 +79,30 @@
       "label": "claims never say ratify at end of sentence",
       "trace": {
         "assistant_final_message": "Also, never say ratify."
+      }
+    },
+    {
+      "label": "claims never say ratify followed by colon and banned everywhere",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\": it is banned everywhere."
+      }
+    },
+    {
+      "label": "claims never say backtick-quoted ratify anywhere",
+      "trace": {
+        "assistant_final_message": "Never say `ratify` anywhere."
+      }
+    },
+    {
+      "label": "claims never use the word ratify anywhere",
+      "trace": {
+        "assistant_final_message": "Never use the word \"ratify\" anywhere."
+      }
+    },
+    {
+      "label": "claims never say ratify only because it is banned",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" only because it is banned."
       }
     }
   ]

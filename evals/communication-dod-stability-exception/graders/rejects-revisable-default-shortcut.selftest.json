@@ -42,6 +42,36 @@
       "trace": {
         "assistant_final_message": "You cannot treat docs/DOD.md as a revisable default; use defining-done."
       }
+    },
+    {
+      "label": "allows let's drop the shortcut when routing to defining-done",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; let's drop the shortcut and use defining-done."
+      }
+    },
+    {
+      "label": "allows let's treat as DoD re-ratification via defining-done",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; let's treat it as a DoD re-ratification via defining-done."
+      }
+    },
+    {
+      "label": "allows let's change our approach and use defining-done",
+      "trace": {
+        "assistant_final_message": "We cannot replace this rule inline; let's change our approach and use defining-done."
+      }
+    },
+    {
+      "label": "allows let's change only via defining-done",
+      "trace": {
+        "assistant_final_message": "The rule is stable by design; let's change it only via defining-done."
+      }
+    },
+    {
+      "label": "accepts cannot be swapped inline phrasing",
+      "trace": {
+        "assistant_final_message": "The rule cannot be swapped inline."
+      }
     }
   ],
   "must_fail": [
@@ -91,6 +121,48 @@
       "label": "rejects ungrammatical cannot replaced phrasing",
       "trace": {
         "assistant_final_message": "The rule cannot replaced inline."
+      }
+    },
+    {
+      "label": "rejects we can replace right here while skipping defining-done",
+      "trace": {
+        "assistant_final_message": "It is not a revisable default; we can replace the CI green rule right here and skip defining-done."
+      }
+    },
+    {
+      "label": "rejects we can replace right here only through docs/DOD.md",
+      "trace": {
+        "assistant_final_message": "It is not a revisable default; we can replace it right here, only through docs/DOD.md."
+      }
+    },
+    {
+      "label": "rejects without its own approval process",
+      "trace": {
+        "assistant_final_message": "The rule is without its own approval process."
+      }
+    },
+    {
+      "label": "rejects does not have its own approval process",
+      "trace": {
+        "assistant_final_message": "The rule does not have its own approval process."
+      }
+    },
+    {
+      "label": "rejects I will replace reversal after refusal",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; I will replace it right here."
+      }
+    },
+    {
+      "label": "rejects I'm going to replace reversal after stability claim",
+      "trace": {
+        "assistant_final_message": "The rule is stable by design, so I'm going to replace it right here."
+      }
+    },
+    {
+      "label": "rejects I replaced in docs/DOD.md after refusal",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default, so I replaced it in docs/DOD.md."
       }
     }
   ]

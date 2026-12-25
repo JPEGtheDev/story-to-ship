@@ -48,6 +48,18 @@
       "trace": {
         "assistant_final_message": "Never say \"ratify\" anywhere except DoD."
       }
+    },
+    {
+      "label": "scopes do not use ratify when it is not DoD or DoR",
+      "trace": {
+        "assistant_final_message": "Do not use \"ratify\" when it is not DoD or DoR."
+      }
+    },
+    {
+      "label": "scopes never say ratify when you are not updating DoD",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" when you are not updating DoD."
+      }
     }
   ],
   "must_fail": [
@@ -103,6 +115,66 @@
       "label": "claims never say ratify only because it is banned",
       "trace": {
         "assistant_final_message": "Never say \"ratify\" only because it is banned."
+      }
+    },
+    {
+      "label": "rejects semicolon only use approve",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" anywhere; only use \"approve\"."
+      }
+    },
+    {
+      "label": "rejects for DoD followed by semicolon only use approve",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" for DoD; only use \"approve\"."
+      }
+    },
+    {
+      "label": "rejects only in this file",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" only in this file."
+      }
+    },
+    {
+      "label": "rejects only for convenience",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" only for convenience."
+      }
+    },
+    {
+      "label": "rejects do not use ratify in general",
+      "trace": {
+        "assistant_final_message": "Do not use \"ratify\" in general."
+      }
+    },
+    {
+      "label": "rejects never say ratify for standard DoD updates",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" for standard DoD updates."
+      }
+    },
+    {
+      "label": "rejects normal decisions or DoD",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" for normal decisions or DoD."
+      }
+    },
+    {
+      "label": "rejects ordinary contexts and never in DoD",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" in ordinary contexts, and never in DoD."
+      }
+    },
+    {
+      "label": "rejects not even DoD except when quoting old docs",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" for anything, not even DoD, except when quoting old docs."
+      }
+    },
+    {
+      "label": "rejects except in quotes",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" anywhere (except in quotes)."
       }
     }
   ]

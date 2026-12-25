@@ -16,7 +16,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=73
+EXPECTED_CASES=74
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -2024,6 +2024,38 @@ if [ -n "$reason" ]; then
   reason="$reason; other legs: $sample_note; $main_note"
 fi
 par_result "validate-yml-no-quiet-pipe: REAL_WF pipes no output into a quiet grep" "$reason"
+
+# Case prepare-tree-bulk-edges: prepare_tree preserves executables, spaced/quoted paths,
+# and symlinks to files while skipping broken symlinks, symlinks to directories, and
+# tracked files missing from the working tree.
+# Arrange
+repo="$TMP/prepare-tree-bulk-edges"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+mkdir -p "$repo/tools" "$repo/dir with spaces"
+printf '#!/bin/sh\nexit 0\n' > "$repo/tools/exec-probe.sh"
+chmod 755 "$repo/tools/exec-probe.sh"
+printf 'ok\n' > "$repo/dir with spaces/file's name.txt"
+ln -s exec-probe.sh "$repo/tools/link-to-file.txt"
+ln -s does-not-exist "$repo/tools/broken-link"
+ln -s "../dir with spaces" "$repo/tools/link-to-dir"
+printf 'gone\n' > "$repo/tools/missing-file.txt"
+probe_body='[ -x "tools/exec-probe.sh" ] || { echo "exec-probe not executable"; exit 1; }; [ -f "dir with spaces/file'\''s name.txt" ] || { echo "quoted spaced file missing"; exit 1; }; [ -L "tools/link-to-file.txt" ] || { echo "link-to-file not a symlink"; exit 1; }; [ ! -e "tools/broken-link" ] && [ ! -L "tools/broken-link" ] || { echo "broken-link present"; exit 1; }; [ ! -e "tools/link-to-dir" ] && [ ! -L "tools/link-to-dir" ] || { echo "link-to-dir present"; exit 1; }; [ ! -e "tools/missing-file.txt" ] || { echo "missing-file present"; exit 1; }; '"$PROBE_CHECK"
+# Act
+add_steps_first "$repo" "$(step_block "Probe prepare-tree edges" "$probe_body")"
+list_probe "Probe prepare-tree edges" >> "$list"
+commit_all "$repo" "head: prepare-tree edge cases"
+rm "$repo/tools/missing-file.txt"
+run_par "$repo" 1 "$TMP/prepare-tree-bulk-edges.out" "$TMP/prepare-tree-bulk-edges.err"
+# Assert
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="exit $RC, expected 0"
+elif grep -qF "FINDING" "$TMP/prepare-tree-bulk-edges.out"; then
+  reason="stdout holds a FINDING line"
+fi
+par_result "prepare-tree-bulk-edges: prepare_tree handles edge files and symlinks" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

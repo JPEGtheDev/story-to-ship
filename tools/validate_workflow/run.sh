@@ -331,12 +331,37 @@ copy_git_dir() {
 # tree also gets a private git dir (copy_git_dir).
 prepare_tree() {
   mkdir "$TMP/tree" || die "cannot make the proof tree"
-  git -C "$ROOT" ls-files > "$TMP/tracked" || die "cannot list the tracked files"
-  while IFS= read -r f; do
-    [ -f "$ROOT/$f" ] || continue
-    mkdir -p "$TMP/tree/$(dirname -- "$f")" || die "cannot make a directory in the proof tree"
-    cp -P "$ROOT/$f" "$TMP/tree/$f" || die "cannot copy $f into the proof tree"
-  done < "$TMP/tracked"
+  command -v python3 > /dev/null 2>&1 || die "python3 is required to prepare the proof tree"
+  git -C "$ROOT" ls-files -z > "$TMP/tracked" || die "cannot list the tracked files"
+  python3 - "$ROOT" "$TMP/tree" "$TMP/tracked" <<'PY' || die "cannot copy tracked files into the proof tree"
+import os
+import shutil
+import sys
+
+root, tree, tracked_path = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(tracked_path, "rb") as fh:
+    raw = fh.read()
+if not raw:
+    sys.exit(0)
+
+seen = set()
+for entry in raw.split(b"\0"):
+    if not entry or entry in seen:
+        continue
+    seen.add(entry)
+    rel = os.fsdecode(entry)
+    src = os.path.join(root, rel)
+    if not os.path.isfile(src):
+        continue
+    dst = os.path.join(tree, rel)
+    parent = os.path.dirname(dst)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    if os.path.islink(src):
+        os.symlink(os.readlink(src), dst)
+    else:
+        shutil.copy2(src, dst)
+PY
   if [ -e "$ROOT/.git" ] && pt_gitdir=$(git -C "$ROOT" rev-parse --absolute-git-dir 2> /dev/null); then
     copy_git_dir "$pt_gitdir"
   fi

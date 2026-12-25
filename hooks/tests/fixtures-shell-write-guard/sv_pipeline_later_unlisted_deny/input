@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_pipeline_later_unlisted_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__\"; echo x > \"$D/f\" | git status"},"agent_id":"a1"}

@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_value_extglob_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__/@(repo-link)\"; echo x > $D/f.txt"}}

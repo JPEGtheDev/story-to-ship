@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_loop_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__\"; for D in .; do echo x > \"$D/f\"; done"}}

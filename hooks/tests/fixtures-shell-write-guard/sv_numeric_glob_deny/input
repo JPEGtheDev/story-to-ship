@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_numeric_glob_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__\"; echo x > $D/<1-5>/../../repo/f.txt"},"agent_id":"a1"}

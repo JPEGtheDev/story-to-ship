@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_two_vars_allow","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"A=\"__OUTSIDE__\"; B=\"__OUTSIDE__\"; echo x > \"$A/a\"; echo y > \"$B/b\""}}

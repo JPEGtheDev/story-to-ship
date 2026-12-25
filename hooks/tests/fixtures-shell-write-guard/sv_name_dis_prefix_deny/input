@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_name_dis_prefix_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"dis_x=\"__OUTSIDE__\"; echo x > \"$dis_x/f\""}}

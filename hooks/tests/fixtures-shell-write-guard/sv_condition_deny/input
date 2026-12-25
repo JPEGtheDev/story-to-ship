@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_condition_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"if true; then D=\"__OUTSIDE__\"; fi; echo x > \"$D/f\""}}

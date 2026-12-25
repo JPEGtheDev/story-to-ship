@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_name_lc_prefix_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"LC_ALL=\"__OUTSIDE__\"; echo x > \"$LC_ALL/f\""}}

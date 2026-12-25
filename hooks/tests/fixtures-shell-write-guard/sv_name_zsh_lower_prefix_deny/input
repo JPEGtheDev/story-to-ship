@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_name_zsh_lower_prefix_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"zsh_x=\"__OUTSIDE__\"; echo x > \"$zsh_x/f\""}}

@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_name_tied_rps2_rprompt2_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"RPS2=/usr/tmpx; RPROMPT2=\"__CWD__\"; echo x > \"$RPS2/f.txt\""},"agent_id":"a1"}

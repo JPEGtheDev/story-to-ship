@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_overwrite_outside_allow","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"F=\"__OUTSIDE__/outside.txt\"; echo x > \"$F\""}}

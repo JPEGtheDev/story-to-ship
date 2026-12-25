@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_name_histchars_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"HISTCHARS=\"__OUTSIDE__\"; echo x > \"$HISTCHARS/f\""}}

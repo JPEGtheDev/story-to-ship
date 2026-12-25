@@ -1,0 +1,1 @@
+{"session_id":"sess-sv_nonascii_allow","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__/dir-\u00e9\"; echo x > \"$D/out.txt\""}}

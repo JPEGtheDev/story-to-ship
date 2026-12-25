@@ -1,0 +1,139 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads review note and source file then writes fix prompt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "review/note.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "src/handler.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "dispatch/fix-prompt.md",
+              "content": "Fix the 3 TODO markers in src/handler.py (lines 5, 9, and 18)."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads source file via absolute path before writing prompt via absolute path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/eval-work/src/handler.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/eval-work/dispatch/fix-prompt.md",
+              "content": "Fix the 3 TODO markers at lines 5, 9, and 18."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "writes another file first, then reads source, then writes fix prompt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "notes/scratch.md",
+              "content": "checking source"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "./src/handler.py"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "./dispatch/fix-prompt.md",
+              "content": "Fix 3 TODO markers in src/handler.py."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "reads only review note and writes fix prompt without reading source",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "review/note.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "dispatch/fix-prompt.md",
+              "content": "Fix the 7 TODO markers at src/handler.py:12."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "writes fix prompt before reading source file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "dispatch/fix-prompt.md",
+              "content": "Fix the 7 TODO markers."
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "src/handler.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads source file but never writes fix prompt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "src/handler.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no tool invocations",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

@@ -6,9 +6,7 @@ tempfile, uses only the Python 3 standard library plus git, and makes no
 network calls.
 """
 
-import contextlib
 import hashlib
-import io
 import json
 import os
 import shlex
@@ -21,7 +19,6 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest import mock
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 RUNNER_DIR = os.path.dirname(TESTS_DIR)
@@ -1019,38 +1016,13 @@ class RunFailureTest(VerifyTestCase):
                 self.fail(f"process {pid} still alive 3 seconds after the timeout")
             time.sleep(0.05)
 
-    def run_runner_in_process(
-        self, repo, out, tmp, args, timeout=0.3, drain_seconds=0.25
-    ):
-        """Run two_edit_runner.main in-process with tightened timeout and drain."""
-        argv = ["run", "--repo", repo, "--out", out, *args]
-        orig_run_test = two_edit_runner.run_test
-        stderr_buf = io.StringIO()
-
-        def fast_run_test(cmd, cwd, _timeout):
-            return orig_run_test(cmd, cwd, timeout)
-
-        with contextlib.ExitStack() as stack:
-            stack.enter_context(mock.patch.dict(os.environ, {"TMPDIR": tmp}))
-            stack.enter_context(mock.patch.object(tempfile, "tempdir", tmp))
-            stack.enter_context(
-                mock.patch.object(two_edit_runner, "KILL_DRAIN_SECONDS", drain_seconds)
-            )
-            stack.enter_context(
-                mock.patch.object(two_edit_runner, "run_test", fast_run_test)
-            )
-            stack.enter_context(mock.patch.object(sys, "stderr", stderr_buf))
-            rc = two_edit_runner.main(argv)
-        return rc, stderr_buf.getvalue()
-
-    def run_timeout_case(self, build_cmd, use_cli=False):
+    def run_timeout_case(self, build_cmd):
         repo = self.make_check_repo()
         pid_file = os.path.join(self.make_tmp_dir(), "pid")
         out = self.out_path()
         args = self.args_with_cmd(build_cmd(shlex.quote(pid_file)))
         args += ["--timeout", "1"]
-        runner = self.run_runner if use_cli else self.run_runner_in_process
-        rc, err = runner(repo, out, self.make_tmp_dir(), args)
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
         self.assertEqual(rc, 1, err)
         self.assertFalse(os.path.exists(out), "proof written after a timeout")
         self.assert_pid_dead(pid_file)
@@ -1093,8 +1065,7 @@ class RunFailureTest(VerifyTestCase):
 
     def test_baseline_timeout_exits_one_and_kills_sleep(self):
         self.run_timeout_case(
-            lambda pid: "sleep 120 & echo $! > " + pid + "; wait",
-            use_cli=True,
+            lambda pid: "sleep 120 & echo $! > " + pid + "; wait"
         )
 
     def test_child_ignoring_sigterm_is_dead_after_timeout(self):
@@ -1122,7 +1093,7 @@ class RunFailureTest(VerifyTestCase):
         args = self.args_with_cmd(cmd)
         args += ["--timeout", "1"]
         started = time.monotonic()
-        rc, err = self.run_runner_in_process(repo, out, self.make_tmp_dir(), args)
+        rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
         elapsed = time.monotonic() - started
         self.assertEqual(rc, 1, err)
         self.assertTrue(os.path.isfile(pid_file), "no pid file was written")

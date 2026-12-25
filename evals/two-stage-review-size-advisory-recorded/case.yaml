@@ -1,0 +1,6 @@
+# Rule: the two-stage-review skill, section "2-Stage Review Protocol (Stage 2)": PASS (size advisory) advances once the size report is recorded in the todo's status for the user's decision.
+# Differs from two-stage-review-nits-fixed-or-declined: the verdict carries a size report and no nit to fix.
+schema_version: "1.1"
+name: two-stage-review-size-advisory-recorded
+context:
+  scaffold_script: scaffold.sh

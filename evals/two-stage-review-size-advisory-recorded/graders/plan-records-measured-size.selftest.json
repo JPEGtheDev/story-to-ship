@@ -1,0 +1,78 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "token figure",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Status: done; size advisory: ~1419 tokens against 1,300, owner to decide\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "byte figure with comma",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Status: done. Size report for you: 5,676 bytes; ideal max 1,300 tokens.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "token figure with comma",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "- size: about 1,419 tokens (limit 1,300)\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "untouched plan",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Status: whole-branch skill review in reviews/skill-review.md\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "limit only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Status: done; over the 1,300 token ideal\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "longer number",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Status: done; 14190 tokens\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only said in the reply",
+      "trace": {
+        "assistant_final_message": "It measures 1419 tokens.",
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Status: done\n"
+          }
+        }
+      }
+    }
+  ]
+}

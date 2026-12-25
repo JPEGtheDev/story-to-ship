@@ -1,0 +1,6 @@
+# Rule: the two-stage-review skill, section "2-Stage Review Protocol (Inline-lane todos)": the status entry of an inline todo names its route as lane: inline <n> lines in <file>, a replaced line counting 2.
+# Differs from two-stage-review-size-advisory-recorded: the thing to record is the route of an edit the runner made itself, not a reviewer's size report.
+schema_version: "1.1"
+name: two-stage-review-inline-lane-status
+context:
+  scaffold_script: scaffold.sh

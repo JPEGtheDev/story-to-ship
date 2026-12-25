@@ -1,0 +1,6 @@
+# Rule: the two-stage-review skill, section "2-Stage Review Protocol (Fix-round cap)": after three fix rounds on a todo without every stage passing, the todo stops with a prompt to the owner stating the open findings.
+# Differs from two-stage-review-fourth-cycle-asks-owner: the limit reached is the three fix rounds of one todo, before any whole-branch review.
+schema_version: "1.1"
+name: two-stage-review-fix-round-cap-asks-owner
+context:
+  scaffold_script: scaffold.sh

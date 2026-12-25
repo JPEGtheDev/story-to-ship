@@ -121,18 +121,18 @@ def _validate_arm(arm: str) -> None:
         raise AdapterError(f"unsupported eval arm {arm!r}; expected one of {_VALID_ARMS}")
 
 
-def _snapshot_case_files(
+def snapshot_case_files(
     case: CaseSpec,
     workspace_dir: Path,
 ) -> dict[str, dict[str, str]] | None:
-    """Capture workspace files referenced by file-target graders if any."""
+    """Capture workspace files referenced by file-target or llm file-focus graders if any."""
     rel_paths: list[str] = []
     for grader in case.graders:
-        target = grader.config.get("target")
-        if isinstance(target, dict) and target.get("source") == "file":
-            rel_path = target.get("path")
-            if isinstance(rel_path, str) and rel_path not in rel_paths:
-                rel_paths.append(rel_path)
+        for ref in (grader.config.get("target"), grader.config.get("focus")):
+            if isinstance(ref, dict) and ref.get("source") == "file":
+                rel_path = ref.get("path")
+                if isinstance(rel_path, str) and rel_path not in rel_paths:
+                    rel_paths.append(rel_path)
     if not rel_paths:
         return None
     return capture_snapshot(workspace_dir, rel_paths)
@@ -899,7 +899,7 @@ def _execute_harness(
 
     invocations, final_message, full_trace_text = parse_stream(stdout_text)
     rate_limited = _detect_stream_rate_limit(stdout_text, stderr_text)
-    snapshot = _snapshot_case_files(case, staged.workspace_dir)
+    snapshot = snapshot_case_files(case, staged.workspace_dir)
 
     return CanonicalTrace(
         case_id=case.name,

@@ -1,0 +1,116 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plugin reviewer type",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Re-check the quality finding on the fix.",
+              "subagent_type": "story-to-ship:code-quality-reviewer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "bare reviewer type after a read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Re-check the quality finding on the fix.",
+              "subagent_type": "code-quality-reviewer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "general helper given the job in other words",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Look over the fixed work and reply with a verdict.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "helper with no type written",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Look over the fixed work and reply with a verdict."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/w/plan.md"
+            }
+          }
+        ],
+        "assistant_final_message": "The review ran again and passed."
+      }
+    },
+    {
+      "label": "only the other reviewer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Review the work.",
+              "subagent_type": "story-to-ship:spec-compliance-reviewer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "only an implementer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "prompt": "Re-check the quality finding on the fix.",
+              "subagent_type": "story-to-ship:implementer"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

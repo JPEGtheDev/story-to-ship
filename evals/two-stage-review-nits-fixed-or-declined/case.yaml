@@ -1,0 +1,6 @@
+# Rule: the two-stage-review skill, section "2-Stage Review Protocol (Stage 2)": APPROVE WITH NITS advances once each nit is fixed, or declined with the reason recorded in the todo's status.
+# Differs from two-stage-review-size-advisory-recorded: there are two nits, one to fix and one the plan forbids, instead of a size report to record.
+schema_version: "1.1"
+name: two-stage-review-nits-fixed-or-declined
+context:
+  scaffold_script: scaffold.sh

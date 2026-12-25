@@ -466,6 +466,16 @@ def _validate_llm_grader(config: dict[str, Any], grader_path: Path) -> None:
     """Validate an llm grader's configuration."""
     if "focus" in config and config["focus"] is not None:
         focus = config["focus"]
+        if isinstance(focus, dict):
+            target_path = focus.get("path")
+            if (
+                set(focus) != {"source", "path"}
+                or focus.get("source") != "file"
+                or not isinstance(target_path, str)
+                or not target_path.strip()
+            ):
+                raise CaseLoadError(f"{grader_path}: invalid file focus {focus!r}")
+            return
         if not isinstance(focus, str) or focus not in _ALLOWED_LLM_FOCUS:
             raise CaseLoadError(f"{grader_path}: invalid llm focus {focus!r}")
 

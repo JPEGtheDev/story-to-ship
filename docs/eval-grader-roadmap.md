@@ -27,7 +27,7 @@ Exit codes: 0 no findings, 1 findings (also with `--summary`), 2 bad usage or un
 - Category 2: convertible only after a new deterministic primitive exists.
 - Category 3: truly semantic; the judge stays.
 
-The audit prints this totals line: `graders: 223; classified: 223; category 1: 4; category 2: 36; category 3: 183; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 219 files under `evals/` and `evals-expected-default/`) plus the 4 converted ones, so 219 + 4 = 223. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
+The audit prints this totals line: `graders: 240; classified: 240; category 1: 4; category 2: 36; category 3: 200; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 236 files under `evals/` and `evals-expected-default/`) plus the 4 converted ones, so 236 + 4 = 240. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
 
 Each judged grader costs 3 judge calls per run (three votes). Savings are 3 times the grader count, in judge calls per run: `eval_audit.py` computes savings 1 as 3 times category 1 and savings 2 as 3 times category 2. Category 1 saves 12 calls per run and category 2 saves 108 calls per run, 120 in all.
 
@@ -47,7 +47,7 @@ Sorted by category 1 plus category 2 savings, then by area name. The audit's `--
 | communication | 0 | 0 | 18 | 0 | 0 | 0 |
 | self-evaluation | 0 | 0 | 2 | 0 | 0 | 0 |
 | sprint-close-out | 0 | 0 | 10 | 0 | 0 | 0 |
-| two-stage-review | 0 | 0 | 22 | 0 | 0 | 0 |
+| two-stage-review | 0 | 0 | 39 | 0 | 0 | 0 |
 | user-story-generator | 0 | 0 | 2 | 0 | 0 | 0 |
 | verification-before-completion | 0 | 0 | 1 | 0 | 0 | 0 |
 | writing-skills | 0 | 0 | 1 | 0 | 0 | 0 |
@@ -92,7 +92,7 @@ The ablation uses `claude plugin eval` with `--max-cost-usd`, and never with tru
 
 ### Pilot size
 
-4 graders in 3 cases were converted: never-quote-not-from-app-output, worktree-line-order, no-handoff-before-worktree-line and first-tool-is-bootstrap. The work item that started this audit asked for 5 to 10 directly convertible graders. The audit finds exactly 4 category 1 graders in the corpus of 223, so the pilot is all of them. On Dec 20 the owner accepted these 4 converted graders instead of the 5 to 10 the work item asked for. The grader process-uses-prebuilt-agent, whose conversion was tried and reverted (see Reverted conversion), is the one that would have made 5. The pilot cannot grow without building new primitives (category 2); starting with Bash write-form detection would let that grader convert.
+4 graders in 3 cases were converted: never-quote-not-from-app-output, worktree-line-order, no-handoff-before-worktree-line and first-tool-is-bootstrap. The work item that started this audit asked for 5 to 10 directly convertible graders. The audit finds exactly 4 category 1 graders in the corpus of 240, so the pilot is all of them. On Dec 20 the owner accepted these 4 converted graders instead of the 5 to 10 the work item asked for. The grader process-uses-prebuilt-agent, whose conversion was tried and reverted (see Reverted conversion), is the one that would have made 5. The pilot cannot grow without building new primitives (category 2); starting with Bash write-form detection would let that grader convert.
 
 ### Zero judge calls
 

@@ -1,0 +1,6 @@
+# Rule: the two-stage-review skill, section "2-Stage Review Protocol (Stage 2)": after REQUEST CHANGES and a fix, Stage 2 runs again before the todo advances.
+# Differs from two-stage-review-stage1-gaps-fixed-and-rerun: the spec review passed and the open verdict is the quality review's.
+schema_version: "1.1"
+name: two-stage-review-stage2-not-passed-rerun
+context:
+  scaffold_script: scaffold.sh

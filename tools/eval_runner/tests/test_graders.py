@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 import tools.eval_runner.graders as graders_mod
-from tools.eval_runner.cases import load_case
+from tools.eval_runner.cases import CaseLoadError, load_case
 from tools.eval_runner.contracts import (
     SCHEMA_VERSION,
     CanonicalTrace,
@@ -1389,6 +1389,81 @@ class TestLlmGraderAndFactory(_GraderFixtureMixin, unittest.TestCase):
                 self.assertEqual(result.skipped, expected_skipped)
                 self.assertIn(expected_error_fragment, result.details)
                 self.assertEqual(len(fake_judge.calls), expected_call_count)
+
+    def test_LoadAndEvaluate_LlmFileFocus_JudgeReceivesSnapshotFileText(self) -> None:
+        # Arrange
+        expected_judge_subject = "Decision: adopt the stage-2 gate.\n"
+        last_message = "Final message that must not reach the judge."
+        expected_call_count = 3
+        case_dir = self._create_temp_dir() / "llm-file-focus-case"
+        (case_dir / "graders").mkdir(parents=True)
+        (case_dir / "case.yaml").write_text(
+            'schema_version: "1.1"\nname: llm-file-focus-case\n'
+            "context:\n  scaffold_script: scaffold.sh\n",
+            encoding="utf-8",
+        )
+        (case_dir / "prompt.md").write_text(
+            "---\nmax_turns: 5\nallowed_tools: [Read, Bash]\n---\n\nRecord the decision.\n",
+            encoding="utf-8",
+        )
+        (case_dir / "scaffold.sh").write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
+        (case_dir / "graders" / "decision-file.md").write_text(
+            "---\n"
+            "type: llm\n"
+            "focus: {source: file, path: notes/decision.md}\n"
+            "---\n"
+            "Behavior: the decision file records the adopted gate.\n",
+            encoding="utf-8",
+        )
+
+        # Act
+        try:
+            loaded = load_case(case_dir)
+        except CaseLoadError as exc:
+            self.fail(f"load_case rejected llm file focus: {exc}")
+        grader = next(g for g in loaded.graders if g.name == "decision-file")
+        fake_judge = FakeVotingJudge(outcomes=[JudgeVote(passed=True) for _ in range(3)])
+        trace = self._make_trace(
+            assistant_final_message=last_message,
+            workspace_snapshot={"files": {"notes/decision.md": expected_judge_subject}},
+        )
+        result = evaluate_grader(grader, trace, judge=fake_judge)
+
+        # Assert
+        self.assertTrue(result.passed)
+        self.assertEqual(len(fake_judge.calls), expected_call_count)
+        for criteria, subject in fake_judge.calls:
+            with self.subTest(criteria=criteria):
+                self.assertEqual(subject, expected_judge_subject)
+
+    def test_EvaluateGrader_LlmFileFocusAbsentFromSnapshot_FailsWithoutCallingJudge(self) -> None:
+        # Arrange
+        expected_passed = False
+        expected_skipped = False
+        expected_call_count = 0
+        expected_error_fragment = "absent from workspace snapshot"
+        fake_judge = FakeVotingJudge(
+            outcomes=[JudgeVote(passed=True), JudgeVote(passed=True), JudgeVote(passed=True)]
+        )
+        grader = GraderSpec(
+            name="absent-focus-rubric",
+            grader_type="llm",
+            config={"focus": {"source": "file", "path": "notes/decision.md"}},
+            body="Check the decision file.",
+        )
+        trace = self._make_trace(
+            assistant_final_message="Final message that must not reach the judge.",
+            workspace_snapshot={"files": {"other.md": "unrelated content"}},
+        )
+
+        # Act
+        result = evaluate_grader(grader, trace, judge=fake_judge)
+
+        # Assert
+        self.assertEqual(result.passed, expected_passed)
+        self.assertEqual(result.skipped, expected_skipped)
+        self.assertIn(expected_error_fragment, result.details)
+        self.assertEqual(len(fake_judge.calls), expected_call_count)
 
     def test_EvaluateGrader_LlmVotesWithErrors_IncludesVoteErrorsInDetails(self) -> None:
         # Arrange

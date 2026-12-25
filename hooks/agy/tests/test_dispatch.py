@@ -578,7 +578,7 @@ class _DispatchWorkspaceMixin:
         pre_inv["transcriptPath"] = str(transcript_path)
         dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner)
         cls._clear_skills(
-            ["session-bootstrap"],
+            ["session-bootstrap", "honesty", "communication"],
             cwd=cwd,
             artifact_dir=artifact_dir,
             conv_id=conv_id,
@@ -1797,14 +1797,24 @@ class TestBootstrapAndReloadGates(
         expected_post_result: dict[str, Any] = {}
         expected_pre_result = {"decision": "allow"}
         bootstrap_flag = state_dir / f".bootstrap-pending-{conv_id}"
+        honesty_flag = state_dir / f".honesty-pending-{conv_id}"
+        comm_flag = state_dir / f".communication-pending-{conv_id}"
 
         # Act
         post_result = dispatch.handle_event(post_payload, hooks_dir=HOOKS_DIR)
+        self._clear_skills(
+            ["honesty", "communication"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+        )
         pre_result = dispatch.handle_event(run_payload, hooks_dir=HOOKS_DIR)
 
         # Assert
         self.assertEqual(post_result, expected_post_result)
         self.assertFalse(bootstrap_flag.exists())
+        self.assertFalse(honesty_flag.exists())
+        self.assertFalse(comm_flag.exists())
         self.assertEqual(pre_result, expected_pre_result)
 
     def test_HandleEvent_PostToolUseSubagentReadSkill_PreservesMainSessionFlags(self) -> None:
@@ -1950,6 +1960,163 @@ class TestBootstrapAndReloadGates(
         self.assertIn(expected_second_skill, after_first_read["reason"])
         self.assertEqual(after_both_read, expected_allow)
 
+    def _assert_single_peer_deny(
+        self,
+        *,
+        missing_skill: str,
+        cleared_skill: str,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._clear_skills(
+            [cleared_skill],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            runner=_fake_hook_runner,
+        )
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["toolCall"] = {"name": "read_file", "args": {"Path": "notes.md"}}
+        expected_decision = "deny"
+        expected_path = f"skills/{missing_skill}/SKILL.md"
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result["decision"], expected_decision)
+        reason = result["reason"]
+        self.assertIn(missing_skill, reason)
+        self.assertIn("read_file", reason)
+        self.assertIn(expected_path, reason)
+        self.assertNotIn(cleared_skill, reason)
+        self.assertNotIn("Skill tool", reason)
+        self.assertNotIn("Skill(", reason)
+        self.assertNotIn("Invoke it", reason)
+
+    def test_HandleEvent_PreToolUseReadNonSkillWhileHonestyPending_DeniesWithExactSkillGuidance(
+        self,
+    ) -> None:
+        self._assert_single_peer_deny(
+            missing_skill="honesty",
+            cleared_skill="communication",
+        )
+
+    def test_HandleEvent_PreToolUseReadNonSkillWhileCommunicationPending_DeniesWithExactSkillGuidance(
+        self,
+    ) -> None:
+        self._assert_single_peer_deny(
+            missing_skill="communication",
+            cleared_skill="honesty",
+        )
+
+    def test_HandleEvent_PreToolUseReadNonSkillWhileBothPeerSkillsPending_DeniesWithReadFileGuidance(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
+        payload["toolCall"] = {"name": "read_file", "args": {"Path": "notes.md"}}
+        expected_decision = "deny"
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result["decision"], expected_decision)
+        reason = result["reason"]
+        self.assertIn("honesty", reason)
+        self.assertIn("communication", reason)
+        self.assertIn("read_file", reason)
+        self.assertIn("SKILL.md", reason)
+        has_fallback_path = (
+            "skills/<name>/SKILL.md" in reason
+            or (
+                "skills/honesty/SKILL.md" in reason
+                and "skills/communication/SKILL.md" in reason
+            )
+        )
+        self.assertTrue(has_fallback_path, f"Missing fallback path guidance in: {reason}")
+        self.assertNotIn("Skill tool", reason)
+        self.assertNotIn("Skill(", reason)
+        self.assertNotIn("Invoke each", reason)
+
+    def test_HandleEvent_PreToolUsePeerSkillReadsWhileBootstrapCleared_AllowsBothOrders(
+        self,
+    ) -> None:
+        expected_allow = {"decision": "allow"}
+        for order in (
+            ("honesty", "communication"),
+            ("communication", "honesty"),
+        ):
+            with self.subTest(order=order):
+                # Arrange
+                repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+                self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+                non_skill_pre = self._base_payload(
+                    "PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir
+                )
+                non_skill_pre["toolCall"] = {
+                    "name": "read_file",
+                    "args": {"Path": "notes.md"},
+                }
+
+                # Act & Assert
+                for skill in order:
+                    skill_path = f"skills/{skill}/SKILL.md"
+                    pre_call = self._base_payload(
+                        "PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir
+                    )
+                    pre_call["toolCall"] = {
+                        "name": "read_file",
+                        "args": {"Path": skill_path},
+                    }
+                    pre_result = dispatch.handle_event(pre_call, hooks_dir=HOOKS_DIR)
+                    self.assertEqual(pre_result, expected_allow)
+
+                    post_call = self._base_payload(
+                        "PostToolUse", cwd=repo_dir, artifact_dir=artifact_dir
+                    )
+                    post_call["toolCall"] = {
+                        "name": "read_file",
+                        "args": {"Path": skill_path},
+                    }
+                    post_call["error"] = ""
+                    dispatch.handle_event(post_call, hooks_dir=HOOKS_DIR)
+
+                after_result = dispatch.handle_event(non_skill_pre, hooks_dir=HOOKS_DIR)
+                self.assertEqual(after_result, expected_allow)
+
+    def test_HandleEvent_PreToolUseSubagentReadNonSkillWhilePeerPending_AllowsCall(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        root_id = "conv-main-alpha"
+        self._start_and_clear_bootstrap(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=root_id
+        )
+        honesty_flag = state_dir / f".honesty-pending-{root_id}"
+        comm_flag = state_dir / f".communication-pending-{root_id}"
+        payload = self._base_payload(
+            "PreToolUse",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id="conv-sub-beta",
+            root_id=root_id,
+        )
+        payload["toolCall"] = {"name": "read_file", "args": {"Path": "notes.md"}}
+        expected_result = {"decision": "allow"}
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+        self.assertTrue(honesty_flag.exists())
+        self.assertTrue(comm_flag.exists())
+
 
 class TestDelegatedWriteAndWorkflowGuards(
     _FastProjectDirMixin, _DispatchWorkspaceMixin, unittest.TestCase
@@ -1968,7 +2135,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         )
         agents_dir = repo_dir / ".agents"
         agents_dir.mkdir(parents=True, exist_ok=True)
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "edit_file",
@@ -1994,7 +2161,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace(
             files={"notes.md": "# Title\nold line\n"}
         )
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "edit_file",
@@ -2031,7 +2198,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace(
             files={"notes.md": many_lines}
         )
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "edit_file",
@@ -2052,7 +2219,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace(
             files={".gitignore": "*.pyc\n"}
         )
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "edit_file",
@@ -2093,7 +2260,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace(
             files={"notes.md": content}
         )
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
         payload = self._base_payload(
             "PreToolUse",
             cwd=repo_dir,
@@ -2141,7 +2308,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace(
             files={"notes.md": content}
         )
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
         payload = self._base_payload(
             "PreToolUse",
             cwd=repo_dir,
@@ -2180,7 +2347,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace(
             files={"notes.md": content}
         )
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
         payload = self._base_payload(
             "PreToolUse",
             cwd=repo_dir,
@@ -2216,7 +2383,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace(
             files={"notes.md": existing_lines}
         )
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "write_file",
@@ -2239,7 +2406,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace(
             files={"notes.md": "first line\nsecond line\n"}
         )
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         appended = "\n".join(
             [
                 "extra a",
@@ -2283,7 +2450,7 @@ class TestDelegatedWriteAndWorkflowGuards(
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace(
             files={"notes.md": existing_lines}
         )
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "write_file",
@@ -2308,7 +2475,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     ) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "edit_file",
@@ -2333,7 +2500,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     ) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "write_file",
@@ -2383,7 +2550,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     ) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "run_command",
@@ -2427,7 +2594,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     def test_HandleEvent_PreToolUseRunWorkflowUnpinnedAgent_DeniesCall(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "run_workflow",
@@ -2446,7 +2613,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     def test_HandleEvent_PreToolUseRunWorkflowPinnedAgent_AllowsCall(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "run_workflow",
@@ -2463,7 +2630,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     def test_HandleEvent_PreToolUseRunWorkflowInheritOkMarker_AllowsCall(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "run_workflow",
@@ -2480,7 +2647,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     def test_HandleEvent_PreToolUseRunCommandCleanGitCommit_AllowsCall(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "run_command",
@@ -2499,7 +2666,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     ) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         non_ascii_word = b"caf\xc3\xa9".decode("utf-8")
         payload["toolCall"] = {
@@ -2521,7 +2688,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     ) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         non_ascii_word = b"caf\xc3\xa9".decode("utf-8")
         payload["toolCall"] = {
@@ -2549,7 +2716,7 @@ class TestDelegatedWriteAndWorkflowGuards(
     ) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        self._start_and_clear_bootstrap(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
         cases = [
             (
                 "edit_file",

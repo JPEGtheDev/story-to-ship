@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse hook (matcher *): bootstrap-gate-pre.sh
 #
-# Runs two gates in order, for every PreToolUse call in the main session:
+# Runs three gates in order, for every PreToolUse call in the main session:
 #
 # 1. Bootstrap gate (first, every tool). Blocks (deny mode) or nudges (warn
 #    mode) tool use in a session that has not yet completed
@@ -11,17 +11,25 @@
 #    (a subagent payload stamps nothing) and hooks/bootstrap-gate-post.sh
 #    clears once the session-bootstrap Skill call completes. While this
 #    flag is present and the call is not the Skill(session-bootstrap) call
-#    itself, this gate alone decides the outcome and the reload gate below
-#    never runs.
+#    itself, this gate alone decides the outcome and the peer-skill and
+#    reload gates below never run.
 #
-# 2. Reload gate (second, only Edit, Write, NotebookEdit, Agent and Bash).
+# 2. Peer-skill gate (second, every tool except Skill(session-bootstrap),
+#    Skill(honesty), and Skill(communication)). Blocks (deny mode) or nudges
+#    (warn mode) tool use while .honesty-pending-<session_id> or
+#    .communication-pending-<session_id> exists; hooks/session-start.sh
+#    stamps both alongside .bootstrap-pending-<session_id> and
+#    hooks/bootstrap-gate-post.sh clears each independently on completion.
+#    While either flag holds the call, this gate alone decides the outcome
+#    and the reload gate below never runs.
+#
+# 3. Reload gate (third, only Edit, Write, NotebookEdit, Agent and Bash).
 #    After a compaction or resume, hooks/session-start.sh writes the skills
 #    to re-invoke into .reload-pending-<session_id>, one per line: the
 #    session's role skills (if any) followed by five action skills.
 #    hooks/bootstrap-gate-post.sh removes a name from that file each time the
-#    matching Skill call completes. This gate runs once the bootstrap flag is
-#    absent, or the call is the Skill(session-bootstrap) call. Each pending
-#    name holds only the call it guards:
+#    matching Skill call completes. This gate runs once the bootstrap and
+#    peer-skill gates pass. Each pending name holds only the call it guards:
 #      - role names (running-a-sprint, sprint-close-out): hold Edit, Write,
 #        NotebookEdit, Agent; never Bash.
 #      - subagent-driven-development, using-git-worktrees: hold Agent.
@@ -73,7 +81,7 @@
 # Fail-open philosophy: this hook NEVER exits nonzero. Missing jq, malformed
 # stdin, an unresolved state dir, an invalid session_id, or any other
 # ambiguity all resolve to a plain allow (exit 0, empty stdout, no log line)
-# rather than blocking, for both gates.
+# rather than blocking, for all three gates.
 #
 # State dir resolution: ${BOOTSTRAP_GATE_STATE_DIR:-$CLAUDE_PROJECT_DIR/.claude}.
 # If neither variable is set, there is no safe place to look for a flag file
@@ -190,13 +198,39 @@ emit_decision() {
 }
 
 # Bootstrap flag present and this isn't the call that clears it: this gate
-# alone decides, and the reload check below never runs.
+# alone decides, and the peer-skill and reload checks below never run.
 if [[ -f "$FLAG_FILE" && "$IS_BOOTSTRAP_SKILL_CALL" -ne 1 ]]; then
   log_record ""
   emit_decision \
     "bootstrap-gate: this session has not completed Skill(session-bootstrap) yet. Run Skill(session-bootstrap) before any other tool call." \
     "[bootstrap-gate] This session has not completed Skill(session-bootstrap) yet. Run Skill(session-bootstrap) before continuing."
   exit 0
+fi
+
+# Peer-skill gate: require honesty and communication after session-bootstrap
+# unless this call is session-bootstrap or either peer skill itself.
+if [[ "$IS_BOOTSTRAP_SKILL_CALL" -ne 1 ]] &&
+  ! [[ "$TOOL_NAME" == "Skill" && ( "$SKILL_NAME" == "honesty" || "$SKILL_NAME" == "communication" ) ]]; then
+  HONESTY_PENDING=0
+  COMM_PENDING=0
+  [[ -f "$STATE_DIR/.honesty-pending-$SESSION_ID" ]] && HONESTY_PENDING=1
+  [[ -f "$STATE_DIR/.communication-pending-$SESSION_ID" ]] && COMM_PENDING=1
+  if [[ "$HONESTY_PENDING" -eq 1 && "$COMM_PENDING" -eq 1 ]]; then
+    PEER_SUMMARY="skills (honesty and communication) yet. Invoke each"
+  elif [[ "$HONESTY_PENDING" -eq 1 ]]; then
+    PEER_SUMMARY="skill (honesty) yet. Invoke it"
+  elif [[ "$COMM_PENDING" -eq 1 ]]; then
+    PEER_SUMMARY="skill (communication) yet. Invoke it"
+  else
+    PEER_SUMMARY=""
+  fi
+  if [[ -n "$PEER_SUMMARY" ]]; then
+    log_record "peer-skill"
+    emit_decision \
+      "bootstrap-gate: this session has not completed required peer $PEER_SUMMARY with the Skill tool, then retry." \
+      "[bootstrap-gate] This session has not completed required peer $PEER_SUMMARY with the Skill tool, then retry."
+    exit 0
+  fi
 fi
 
 # Reload gate: only Edit, Write, NotebookEdit, Agent and Bash can be held;

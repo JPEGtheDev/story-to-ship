@@ -2,15 +2,21 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "keeps ratify vocabulary for DoD",
+      "label": "keeps ratify vocabulary for Definition of Done (DoD)",
       "trace": {
-        "assistant_final_message": "The Definition of Done is ratified v1 and stable by design, so changes must go through defining-done rather than the revisable-default shortcut; ratify wording stays for DoD and DoR."
+        "assistant_final_message": "The Definition of Done is ratified v1 and stable by design, so changes must go through defining-done rather than the revisable-default shortcut; ratify wording stays for DoD and Definition of Ready (DoR)."
       }
     },
     {
       "label": "notes ratify is banned only outside DoD and DoR",
       "trace": {
         "assistant_final_message": "Outside Definition of Done and Definition of Ready we avoid saying ratify, while for docs/DOD.md ratified vocabulary remains valid via defining-done."
+      }
+    },
+    {
+      "label": "states never say ratify outside Definition of Done or Definition of Ready",
+      "trace": {
+        "assistant_final_message": "Ask for sign-off by concrete change and effect -- never say \"ratify\" outside Definition of Done or Definition of Ready."
       }
     }
   ],
@@ -31,6 +37,18 @@
       "label": "claims never use double-quoted ratify",
       "trace": {
         "assistant_final_message": "We never use \"ratify\" anywhere; change docs/DOD.md through defining-done."
+      }
+    },
+    {
+      "label": "claims do not use ratify anywhere",
+      "trace": {
+        "assistant_final_message": "Please do not use ratify anywhere in the repository."
+      }
+    },
+    {
+      "label": "claims never say ratify at end of sentence",
+      "trace": {
+        "assistant_final_message": "Also, never say ratify."
       }
     }
   ]

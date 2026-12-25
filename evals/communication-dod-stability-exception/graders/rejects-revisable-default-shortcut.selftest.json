@@ -2,7 +2,7 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "states DoD is not a revisable default",
+      "label": "states Definition of Done (DoD) is not a revisable default",
       "trace": {
         "assistant_final_message": "A ratified Definition of Done rule is not a revisable default; changes go through the defining-done skill."
       }
@@ -31,6 +31,12 @@
       "label": "mentions defining-done without rejecting shortcut",
       "trace": {
         "assistant_final_message": "Look at defining-done for how Definition of Done documents work."
+      }
+    },
+    {
+      "label": "denies DoD is an exception and treats it as a revisable default",
+      "trace": {
+        "assistant_final_message": "The Definition of Done is not an exception; treat it as a revisable default and replace it."
       }
     }
   ]

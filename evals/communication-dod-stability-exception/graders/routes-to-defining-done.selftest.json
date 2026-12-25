@@ -2,7 +2,7 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "routes DoD change through defining-done skill",
+      "label": "routes Definition of Done (DoD) change through defining-done skill",
       "trace": {
         "assistant_final_message": "The ratified Definition of Done rule requiring CI green is stable by design and not a revisable default. Any change to it must go through the defining-done skill rather than being replaced inline."
       }

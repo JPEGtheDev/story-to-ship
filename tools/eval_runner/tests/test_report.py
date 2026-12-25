@@ -1704,6 +1704,52 @@ class TestBuildAggregateReportOutcomes(_OutcomeReportMixin, unittest.TestCase):
                 judge="none",
             ),
         )
+        threshold = 0.8
+        expected_meets_threshold = False
+
+        # Act
+        report = build_aggregate_report(records, threshold=threshold, blocked_runs=blocked)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_BlockedWithKeyAloneWithWithoutRecords_SelectsWithArm(
+        self,
+    ) -> None:
+        # Arrange
+        records = [
+            self._make_full_record(arm="without", run_index=0),
+            self._make_full_record(arm="without", run_index=1),
+        ]
+        blocked = (
+            RunKey(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                judge="none",
+            ),
+        )
+        threshold = 0.5
+        expected_meets_threshold = False
+
+        # Act
+        report = build_aggregate_report(records, threshold=threshold, blocked_runs=blocked)
+
+        # Assert
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_DuplicateBlockedWithKey_CountedOnceInThreshold(self) -> None:
+        # Arrange
+        records = [self._make_full_record(arm="with", run_index=0)]
+        duplicated_key = RunKey(
+            case_id="case-alpha",
+            harness="claude",
+            arm="with",
+            run_index=1,
+            judge="none",
+        )
+        blocked = (duplicated_key, duplicated_key)
         threshold = 0.5
         expected_meets_threshold = True
 
@@ -1786,9 +1832,61 @@ class TestBuildAggregateReportOutcomes(_OutcomeReportMixin, unittest.TestCase):
         # Assert
         self.assertEqual(report.meets_threshold, expected_meets_threshold)
 
+    def test_BuildAggregateReport_RunsNotExecuted_SummaryNamesCountAndFailsThreshold(self) -> None:
+        # Arrange
+        records = [self._make_full_record(run_index=0)]
+        runs_not_executed = 2
+        threshold = 0.0
+        expected_summary_count = 2
+        expected_meets_threshold = False
+
+        # Act
+        report = build_aggregate_report(
+            records, threshold=threshold, runs_not_executed=runs_not_executed
+        )
+
+        # Assert
+        self.assertEqual(report.summary["runs_not_executed"], expected_summary_count)
+        self.assertEqual(report.meets_threshold, expected_meets_threshold)
+
+    def test_BuildAggregateReport_NoRunsNotExecuted_SummaryHasNoRunsNotExecutedKey(self) -> None:
+        # Arrange
+        records = [self._make_full_record(run_index=0)]
+        threshold = 0.0
+
+        # Act
+        report = build_aggregate_report(records, threshold=threshold)
+
+        # Assert
+        self.assertNotIn("runs_not_executed", report.summary)
+
 
 class TestRenderComparisonTableOutcomes(_OutcomeReportMixin, unittest.TestCase):
     """Verify the text Outcomes section: counts, listed runs and the no-outcomes layout."""
+
+    def test_RenderComparisonTable_RunsNotExecuted_RendersRunCapLine(self) -> None:
+        # Arrange
+        records = [self._make_full_record(run_index=0)]
+        report = build_aggregate_report(records, threshold=0.0, runs_not_executed=2)
+        expected_line = "Runs not executed (run cap): 2"
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        self.assertIn(expected_line, table.splitlines())
+
+    def test_RenderComparisonTable_NoRunsNotExecuted_OmitsRunCapLine(self) -> None:
+        # Arrange
+        records = [self._make_full_record(run_index=0)]
+        report = build_aggregate_report(records, threshold=0.0)
+        unexpected_prefix = "Runs not executed"
+
+        # Act
+        table = render_comparison_table(report)
+
+        # Assert
+        self.assertFalse(any(line.startswith(unexpected_prefix) for line in table.splitlines()))
 
     def _outcomes_section(self, table: str) -> list[str]:
         lines = table.splitlines()

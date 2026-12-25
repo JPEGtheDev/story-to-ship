@@ -356,16 +356,11 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
         # Arrange
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
-        store.checkpoint_path.write_text("", encoding="utf-8")
+        store.checkpoint_path.mkdir()
 
         # Act & Assert
-        with mock.patch.object(
-            Path,
-            "open",
-            side_effect=OSError("permission denied"),
-        ):
-            with self.assertRaises(CheckpointError):
-                store.load_completed()
+        with self.assertRaises(CheckpointError):
+            store.load_completed()
 
     def test_LoadCompleted_TruncatedLastLineFailedLoad_WritesNoTempFile(self) -> None:
         # Arrange
@@ -376,7 +371,7 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
             json.dumps(first.to_dict()) + '\n{"bad\n',
             encoding="utf-8",
         )
-        expected_remaining_entries = sorted([CHECKPOINT_FILENAME, "checkpoint.lock"])
+        expected_remaining_entries = sorted([CHECKPOINT_FILENAME, LOCK_FILENAME])
         expected_replace_calls = 0
         original_bytes = store.checkpoint_path.read_bytes()
 
@@ -844,15 +839,11 @@ class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase)
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
         record = self._make_record(run_index=0)
+        store.checkpoint_path.mkdir()
 
         # Act & Assert
-        with mock.patch.object(
-            Path,
-            "open",
-            side_effect=OSError("disk full"),
-        ):
-            with self.assertRaises(CheckpointError):
-                store.append(record)
+        with self.assertRaises(CheckpointError):
+            store.append(record)
 
     def test_Reset_UnlinkRaisesOSError_RaisesCheckpointError(self) -> None:
         # Arrange
@@ -1011,15 +1002,11 @@ class TestCheckpointStoreStartRecords(_CheckpointFixtureMixin, unittest.TestCase
             run_index=0,
             judge="none",
         )
+        store.checkpoint_path.mkdir()
 
         # Act & Assert
-        with mock.patch.object(
-            Path,
-            "open",
-            side_effect=OSError("disk full"),
-        ):
-            with self.assertRaises(CheckpointError):
-                store.append_started(run_key)
+        with self.assertRaises(CheckpointError):
+            store.append_started(run_key)
 
     def test_LoadCompleted_StartRecordsAmongFinished_IgnoresStartRecordsWithRetryErrorsFalse(self) -> None:
         # Arrange
@@ -1086,7 +1073,11 @@ class TestCheckpointStoreStartRecords(_CheckpointFixtureMixin, unittest.TestCase
         store = CheckpointStore(output_dir)
         first = self._make_record(run_index=0)
         second = self._make_record(run_index=1)
-        second_line = {**second.to_dict(), "status": "finished"}
+        second_line = {
+            "run_key": second.run_key.to_dict(),
+            "timestamp": START_TIMESTAMP,
+            "status": "finished",
+        }
         store.checkpoint_path.write_text(
             "\n".join([json.dumps(first.to_dict()), json.dumps(second_line)]) + "\n",
             encoding="utf-8",
@@ -1147,6 +1138,60 @@ class TestCheckpointStoreStartRecords(_CheckpointFixtureMixin, unittest.TestCase
 
         # Assert
         self.assertIsNotNone(load_error, "a start record missing a key must be unreadable")
+        self.assertIn(expected_line_text, str(load_error))
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
+
+    def test_LoadCompleted_StartRecordEmptyTimestamp_RaisesCheckpointErrorNamingLineNumber(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        first = self._make_record(run_index=0)
+        empty_timestamp_line = json.dumps(
+            {
+                "run_key": RunKey("case-beta", "claude", "with", 1, "none").to_dict(),
+                "timestamp": "",
+                "status": START_STATUS,
+            }
+        )
+        store.checkpoint_path.write_text(
+            "\n".join([json.dumps(first.to_dict()), empty_timestamp_line]) + "\n",
+            encoding="utf-8",
+        )
+        original_bytes = store.checkpoint_path.read_bytes()
+        expected_line_text = "line 2"
+
+        # Act
+        actual_records, load_error = self._load_or_error(store)
+
+        # Assert
+        self.assertIsNotNone(load_error, "a start record with an empty timestamp must be unreadable")
+        self.assertIn(expected_line_text, str(load_error))
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
+
+    def test_LoadCompleted_StartRecordNonStringTimestamp_RaisesCheckpointErrorNamingLineNumber(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        first = self._make_record(run_index=0)
+        numeric_timestamp_line = json.dumps(
+            {
+                "run_key": RunKey("case-beta", "claude", "with", 1, "none").to_dict(),
+                "timestamp": 1767085200,
+                "status": START_STATUS,
+            }
+        )
+        store.checkpoint_path.write_text(
+            "\n".join([json.dumps(first.to_dict()), numeric_timestamp_line]) + "\n",
+            encoding="utf-8",
+        )
+        original_bytes = store.checkpoint_path.read_bytes()
+        expected_line_text = "line 2"
+
+        # Act
+        actual_records, load_error = self._load_or_error(store)
+
+        # Assert
+        self.assertIsNotNone(load_error, "a start record with a non-string timestamp must be unreadable")
         self.assertIn(expected_line_text, str(load_error))
         self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
 
@@ -1429,17 +1474,17 @@ class TestCheckpointStoreCrossProcess(_CheckpointFixtureMixin, unittest.TestCase
         store = CheckpointStore(output_dir)
         ready_path = temp_dir / "child-ready.flag"
         log_path = temp_dir / "child-stderr.log"
-        child = self._start_child(
-            _LOCKED_APPEND_CHILD_SCRIPT,
-            [str(output_dir), str(ready_path)],
-            log_path,
-        )
         expected_lines_while_locked = 0
         expected_lines_after_release = 1
         expected_exit_code = 0
 
         # Act
         with store.locked():
+            child = self._start_child(
+                _LOCKED_APPEND_CHILD_SCRIPT,
+                [str(output_dir), str(ready_path)],
+                log_path,
+            )
             deadline = time.monotonic() + CHILD_WAIT_SECONDS
             while not ready_path.exists() and child.poll() is None:
                 if time.monotonic() > deadline:

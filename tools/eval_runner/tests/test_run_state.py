@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,11 @@ import uuid
 from pathlib import Path
 from typing import Any
 from unittest import mock
+
+try:
+    import fcntl
+except ImportError:  # Non-POSIX platforms: the users lock is not taken.
+    fcntl = None
 
 from tools.eval_runner.checkpoint import (
     CHECKPOINT_FILENAME,
@@ -203,6 +209,17 @@ class TestOpenRunState(unittest.TestCase):
             return exc
         return None
 
+    def _shared_lock_refused(self, lock_path: Path) -> bool:
+        """Return True when a non-blocking shared flock on lock_path is refused."""
+        fd = os.open(lock_path, os.O_RDWR)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        finally:
+            os.close(fd)
+        return False
+
     def _run_child(
         self,
         mode: str,
@@ -275,6 +292,21 @@ class TestOpenRunState(unittest.TestCase):
         meta = self._read_meta()
         self.assertEqual(meta["fingerprint"], fingerprint)
         self.assertEqual(meta["max_runs"], expected_max_runs)
+
+    def test_OpenRunState_ResumeWithNullSavedMaxRuns_YieldsNoCap(self) -> None:
+        # Arrange
+        fingerprint = self._fingerprint()
+        self._write_meta(fingerprint, max_runs=None)
+        CheckpointStore(self.output_dir).append(self._finished_record())
+        expected_max_runs = None
+
+        # Act
+        with open_run_state(CheckpointStore(self.output_dir), fingerprint, no_resume=False) as state:
+            yielded_max_runs = state.max_runs
+
+        # Assert
+        self.assertEqual(yielded_max_runs, expected_max_runs)
+        self.assertIsNone(self._read_meta()["max_runs"])
 
     # ----- refusals with finished runs or without meta -------------------
 
@@ -475,6 +507,44 @@ class TestOpenRunState(unittest.TestCase):
     def test_OpenRunState_MetaWithNegativeMaxRuns_RaisesNamingMetaFileAndKeepsIt(self) -> None:
         # Arrange
         self._write_meta(self._fingerprint(), max_runs=-1)
+        meta_bytes = (self.output_dir / META_FILENAME).read_bytes()
+        expected_name = META_FILENAME
+
+        # Act
+        captured = self._open_capturing(self._fingerprint())
+
+        # Assert
+        self.assertIsInstance(captured, CheckpointError, msg=f"raised {captured!r}")
+        self.assertIn(expected_name, str(captured))
+        self.assertEqual((self.output_dir / META_FILENAME).read_bytes(), meta_bytes)
+
+    def test_OpenRunState_MetaWrongSchemaVersion_RaisesNamingMetaFileAndKeepsIt(self) -> None:
+        # Arrange
+        payload = {
+            "schema_version": META_SCHEMA_VERSION + 1,
+            "fingerprint": self._fingerprint(),
+            "max_runs": None,
+        }
+        self._write_meta(None, raw_text=json.dumps(payload, sort_keys=True, indent=2) + "\n")
+        meta_bytes = (self.output_dir / META_FILENAME).read_bytes()
+        expected_name = META_FILENAME
+
+        # Act
+        captured = self._open_capturing(self._fingerprint())
+
+        # Assert
+        self.assertIsInstance(captured, CheckpointError, msg=f"raised {captured!r}")
+        self.assertIn(expected_name, str(captured))
+        self.assertEqual((self.output_dir / META_FILENAME).read_bytes(), meta_bytes)
+
+    def test_OpenRunState_MetaWithStringMaxRuns_RaisesNamingMetaFileAndKeepsIt(self) -> None:
+        # Arrange
+        payload = {
+            "schema_version": META_SCHEMA_VERSION,
+            "fingerprint": self._fingerprint(),
+            "max_runs": "5",
+        }
+        self._write_meta(None, raw_text=json.dumps(payload, sort_keys=True, indent=2) + "\n")
         meta_bytes = (self.output_dir / META_FILENAME).read_bytes()
         expected_name = META_FILENAME
 
@@ -728,23 +798,22 @@ class TestOpenRunState(unittest.TestCase):
             f"stdout={child_stdout!r} stderr={child_stderr!r}",
         )
 
+    @unittest.skipUnless(fcntl is not None, "fcntl is POSIX-only")
     def test_OpenRunState_CliCapOnFreshFolder_TakesExclusiveUsersLock(self) -> None:
         # Arrange
         fingerprint = self._fingerprint()
         cli_max_runs = 5
-        expected_child_prefix = f"{CHILD_ERROR_PREFIX} CheckpointError"
+        users_lock_path = self.output_dir / USERS_LOCK_FILENAME
+        expected_shared_refused = True
 
         # Act
         with open_run_state(
             CheckpointStore(self.output_dir), fingerprint, no_resume=False, cli_max_runs=cli_max_runs
         ):
-            child_stdout, child_stderr = self._run_child("resume", fingerprint)
+            actual_shared_refused = self._shared_lock_refused(users_lock_path)
 
         # Assert
-        self.assertTrue(
-            child_stdout.startswith(expected_child_prefix),
-            f"stdout={child_stdout!r} stderr={child_stderr!r}",
-        )
+        self.assertEqual(actual_shared_refused, expected_shared_refused)
 
     def test_OpenRunState_NoCapOnEitherSide_OtherUncappedProcessShares(self) -> None:
         # Arrange

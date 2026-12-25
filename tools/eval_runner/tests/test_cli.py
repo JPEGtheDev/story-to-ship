@@ -485,6 +485,35 @@ class _CliFixtureMixin:
         lines = (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8").splitlines()
         return [line for line in lines if "status" not in json.loads(line)]
 
+    def _start_blocking_child(self, argv: list[str], root: Path) -> subprocess.Popen[str]:
+        """Start a CLI child that blocks inside its adapter; return it while it still runs."""
+        marker = root / "child-started.marker"
+        env = dict(
+            os.environ,
+            CHILD_MARKER=str(marker),
+            CHILD_TMP=str(root / "child-tmp"),
+            CHILD_REPO_ROOT=str(root),
+        )
+        child = subprocess.Popen(
+            [sys.executable, "-B", "-c", BLOCKING_CHILD_SCRIPT, *argv],
+            cwd=str(REPO_ROOT),
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.addCleanup(self._stop_child, child)
+        deadline = time.monotonic() + MARKER_WAIT_SECONDS
+        while not marker.exists() and child.poll() is None and time.monotonic() < deadline:
+            time.sleep(CHILD_POLL_SECONDS)
+        self.assertTrue(marker.exists(), "child never reached the adapter")
+        return child
+
+    def _stop_child(self, child: subprocess.Popen[str]) -> None:
+        if child.poll() is None:
+            child.kill()
+            child.communicate(timeout=CHILD_TIMEOUT_SECONDS)
+
 
 class TestCliParserContract(unittest.TestCase):
     """Verify CLI parser flags, defaults, and required option handling."""
@@ -3343,35 +3372,10 @@ class TestCliConfigurationCheck(_CliFixtureMixin, unittest.TestCase):
         return [entry for entry in parsed if "status" in entry]
 
     def _run_child_and_stop_it(self, argv: list[str], root: Path) -> subprocess.Popen[str]:
-        marker = root / "child-started.marker"
-        child_tmp = root / "child-tmp"
-        env = dict(
-            os.environ,
-            CHILD_MARKER=str(marker),
-            CHILD_TMP=str(child_tmp),
-            CHILD_REPO_ROOT=str(root),
-        )
-        child = subprocess.Popen(
-            [sys.executable, "-B", "-c", BLOCKING_CHILD_SCRIPT, *argv],
-            cwd=str(REPO_ROOT),
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
-        self.addCleanup(self._stop_child, child)
-        deadline = time.monotonic() + MARKER_WAIT_SECONDS
-        while not marker.exists() and child.poll() is None and time.monotonic() < deadline:
-            time.sleep(CHILD_POLL_SECONDS)
-        self.assertTrue(marker.exists(), "child never reached the adapter")
+        child = self._start_blocking_child(argv, root)
         child.kill()
         child.communicate(timeout=CHILD_TIMEOUT_SECONDS)
         return child
-
-    def _stop_child(self, child: subprocess.Popen[str]) -> None:
-        if child.poll() is None:
-            child.kill()
-            child.communicate(timeout=CHILD_TIMEOUT_SECONDS)
 
     # ----- fingerprint saved by a fresh run ------------------------------
 
@@ -4160,35 +4164,6 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         payload = json.loads(meta_path.read_text(encoding="utf-8"))
         return payload["max_runs"]
 
-    def _start_blocking_child(self, argv: list[str], root: Path) -> subprocess.Popen[str]:
-        """Start a CLI child that blocks inside its adapter; return it while it still runs."""
-        marker = root / "child-started.marker"
-        env = dict(
-            os.environ,
-            CHILD_MARKER=str(marker),
-            CHILD_TMP=str(root / "child-tmp"),
-            CHILD_REPO_ROOT=str(root),
-        )
-        child = subprocess.Popen(
-            [sys.executable, "-B", "-c", BLOCKING_CHILD_SCRIPT, *argv],
-            cwd=str(REPO_ROOT),
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
-        self.addCleanup(self._stop_child, child)
-        deadline = time.monotonic() + MARKER_WAIT_SECONDS
-        while not marker.exists() and child.poll() is None and time.monotonic() < deadline:
-            time.sleep(CHILD_POLL_SECONDS)
-        self.assertTrue(marker.exists(), "child never reached the adapter")
-        return child
-
-    def _stop_child(self, child: subprocess.Popen[str]) -> None:
-        if child.poll() is None:
-            child.kill()
-            child.communicate(timeout=CHILD_TIMEOUT_SECONDS)
-
     # ----- flag bounds and help text -------------------------------------
 
     def test_Main_HelpText_SaysCapCountsFinishedRunsAcrossAllResumes(self) -> None:
@@ -4255,6 +4230,7 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         expected_runs = 5
         expected_saved_cap = 5
         expected_exit = EXIT_BELOW_THRESHOLD  # a cap that leaves planned runs gives 1
+        expected_cut_text = "3 planned runs were not executed"
 
         # Act
         exit_code, _, stderr = self._invoke(
@@ -4267,8 +4243,7 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         self.assertEqual(exit_code, expected_exit)
         self.assertEqual(len(adapter.recorded_runs), expected_runs)
         self.assertEqual(self._read_saved_max_runs(output_dir), expected_saved_cap)
-        self.assertIn("3", stderr)
-        self.assertIn("not executed", stderr)
+        self.assertIn(expected_cut_text, stderr)
         self.assertEqual(self._read_report(output_dir).total_runs, expected_runs)
 
     def test_Main_SavedCapThreeCliTen_ExecutesThreeTotalRunsAndExitsOne(self) -> None:
@@ -4400,6 +4375,7 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         expected_runs = 0
         expected_exit = EXIT_BELOW_THRESHOLD
         expected_total = 2
+        expected_cut_text = "2 planned runs were not executed"
 
         # Act
         exit_code, _, stderr = self._invoke(
@@ -4411,8 +4387,7 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(exit_code, expected_exit)
         self.assertEqual(len(adapter.recorded_runs), expected_runs)
-        self.assertIn("2", stderr)
-        self.assertIn("not executed", stderr)
+        self.assertIn(expected_cut_text, stderr)
         self.assertEqual(self._read_report(output_dir).total_runs, expected_total)
 
     def test_Main_CapBelowFinishedRuns_NeverExecutesNegativeRuns(self) -> None:

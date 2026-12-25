@@ -133,7 +133,7 @@ class _TempFixtureMixin:
 class HashingTests(_TempFixtureMixin, unittest.TestCase):
     """Golden hashes and tree hashing rules."""
 
-    def test_digest_matches_golden_payload_literal(self) -> None:
+    def test_Digest_GoldenPayload_MatchesLiteral(self) -> None:
         # Arrange
         payload = {"b": 2, "a": "caf\u00e9"}
         # Act
@@ -141,7 +141,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, GOLDEN_PAYLOAD_DIGEST)
 
-    def test_digest_of_empty_mapping_matches_literal(self) -> None:
+    def test_Digest_EmptyMapping_MatchesLiteral(self) -> None:
         # Arrange
         payload: dict[str, str] = {}
         # Act
@@ -149,7 +149,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, EMPTY_MAPPING_DIGEST)
 
-    def test_hash_tree_matches_golden_tree_literal(self) -> None:
+    def test_HashTree_GoldenTree_MatchesLiteral(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "a.txt", b"one")
@@ -159,7 +159,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, GOLDEN_TREE_DIGEST)
 
-    def test_hash_tree_content_change_changes_digest(self) -> None:
+    def test_HashTree_ContentChanged_ChangesDigest(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "a.txt", b"one")
@@ -171,7 +171,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertNotEqual(after, before)
 
-    def test_hash_tree_rename_changes_digest(self) -> None:
+    def test_HashTree_FileRenamed_ChangesDigest(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "a.txt", b"one")
@@ -183,7 +183,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertNotEqual(after, before)
 
-    def test_hash_tree_ignores_pycache_pyc_ds_store_and_node_modules(self) -> None:
+    def test_HashTree_IgnoredNames_LeaveDigestUnchanged(self) -> None:
         # Arrange
         clean = self._create_temp_dir()
         noisy = self._create_temp_dir()
@@ -200,7 +200,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_hash_tree_follows_symlinked_file(self) -> None:
+    def test_HashTree_SymlinkedFile_HashesTargetBytes(self) -> None:
         # Arrange
         real_root = self._create_temp_dir()
         link_root = self._create_temp_dir()
@@ -215,7 +215,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_hash_tree_follows_symlinked_folder(self) -> None:
+    def test_HashTree_SymlinkedFolder_HashesTargetFiles(self) -> None:
         # Arrange
         real_root = self._create_temp_dir()
         link_root = self._create_temp_dir()
@@ -230,7 +230,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_hash_tree_symlink_loop_terminates(self) -> None:
+    def test_HashTree_SymlinkLoop_Terminates(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "a.txt", b"one")
@@ -242,7 +242,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         self._assert_digest(first)
         self.assertEqual(second, first)
 
-    def test_hash_tree_broken_symlink_recorded_as_link_target(self) -> None:
+    def test_HashTree_BrokenSymlink_RecordsLinkTarget(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         os.symlink("missing.txt", root / "dangling")
@@ -251,7 +251,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, DANGLING_LINK_DIGEST)
 
-    def test_hash_tree_missing_root_equals_empty_digest(self) -> None:
+    def test_HashTree_MissingRoot_EqualsEmptyDigest(self) -> None:
         # Arrange
         missing = self._create_temp_dir() / "does-not-exist"
         # Act
@@ -259,7 +259,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, EMPTY_MAPPING_DIGEST)
 
-    def test_hash_tree_names_with_spaces_and_non_ascii_match_literal(self) -> None:
+    def test_HashTree_SpacedAndNonAsciiNames_MatchLiteral(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         name = "caf\u00e9 file.txt"
@@ -269,7 +269,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, NON_ASCII_TREE_DIGEST)
 
-    def test_hash_tree_skips_non_regular_files(self) -> None:
+    def test_HashTree_NonRegularFiles_AreSkipped(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         plain = self._create_temp_dir()
@@ -285,7 +285,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_hash_tree_self_looping_link_recorded_as_link_target(self) -> None:
+    def test_HashTree_SelfLoopingLink_RecordsLinkTarget(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "a.txt", b"one")
@@ -299,7 +299,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_hash_tree_link_through_file_recorded_as_link_target(self) -> None:
+    def test_HashTree_LinkThroughFile_RecordsLinkTarget(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "f.txt", b"one")
@@ -313,7 +313,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_hash_tree_regular_file_named_node_modules_is_hashed(self) -> None:
+    def test_HashTree_FileNamedNodeModules_IsHashed(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "a.txt", b"one")
@@ -326,7 +326,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_hash_tree_regular_file_named_pycache_is_hashed(self) -> None:
+    def test_HashTree_FileNamedPycache_IsHashed(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "a.txt", b"one")
@@ -339,7 +339,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_hash_tree_folder_named_pyc_is_hashed_with_its_files(self) -> None:
+    def test_HashTree_FolderNamedPyc_IsHashedWithFiles(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "a.txt", b"one")
@@ -352,7 +352,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_hash_tree_folder_named_ds_store_is_hashed_with_its_files(self) -> None:
+    def test_HashTree_FolderNamedDsStore_IsHashedWithFiles(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         _write(root / "a.txt", b"one")
@@ -372,7 +372,7 @@ class HashingTests(_TempFixtureMixin, unittest.TestCase):
 class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
     """Shape, skill, case, grader, judge and harness fields of build_fingerprint."""
 
-    def test_build_exact_shape_for_judge_none(self) -> None:
+    def test_BuildFingerprint_JudgeNone_HasExactShape(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -386,7 +386,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         self.assertEqual(_at(fp, "harnesses"), {})
         self.assertEqual(_at(fp, "cases"), {})
 
-    def test_build_skill_changes_for_skills_file_and_two_edit_runner(self) -> None:
+    def test_BuildFingerprint_SkillsFileAndRunnerEdited_ChangesSkillDigest(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -405,7 +405,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
             _at(after_runner, "global", "skill"), _at(after_skill, "global", "skill")
         )
 
-    def test_build_skill_unchanged_when_unrelated_readme_changes(self) -> None:
+    def test_BuildFingerprint_UnrelatedReadmeEdited_KeepsSkillDigest(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -417,7 +417,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(_at(after, "global", "skill"), _at(before, "global", "skill"))
 
-    def test_build_grader_changes_alone_on_grader_edit(self) -> None:
+    def test_BuildFingerprint_GraderEdited_ChangesGraderOnly(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -438,7 +438,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
             _at(before, "cases", "alpha", "case"),
         )
 
-    def test_build_case_changes_alone_on_prompt_edit(self) -> None:
+    def test_BuildFingerprint_PromptEdited_ChangesCaseOnly(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -459,7 +459,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
             _at(before, "cases", "alpha", "grader"),
         )
 
-    def test_build_relative_case_dir_resolves_against_repo_root(self) -> None:
+    def test_BuildFingerprint_RelativeCaseDir_ResolvesAgainstRepoRoot(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -475,7 +475,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
             _at(absolute_fp, "cases", "alpha"),
         )
 
-    def test_build_judge_none_has_no_judge_model(self) -> None:
+    def test_BuildFingerprint_JudgeNone_HasNoJudgeModel(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -485,7 +485,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         self.assertEqual(_at(fp, "global", "judge"), "none")
         self.assertEqual(_keys(_at(fp, "global")), ["judge", "skill", "timeout"])
 
-    def test_build_judge_claude_without_model_records_default_haiku(self) -> None:
+    def test_BuildFingerprint_JudgeClaudeNoModel_RecordsDefaultHaiku(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -496,7 +496,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         self.assertEqual(_at(fp, "global", "judge"), "claude")
         self.assertEqual(_at(fp, "global", "judge_model"), expected_model)
 
-    def test_build_judge_agy_without_model_records_default_hydrogen(self) -> None:
+    def test_BuildFingerprint_JudgeAgyNoModel_RecordsDefaultHydrogen(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -507,7 +507,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         self.assertEqual(_at(fp, "global", "judge"), "agy")
         self.assertEqual(_at(fp, "global", "judge_model"), expected_model)
 
-    def test_build_harness_model_omitted_when_unset(self) -> None:
+    def test_BuildFingerprint_HarnessModelUnset_IsOmitted(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -517,7 +517,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         self.assertEqual(_at(fp, "harnesses", "claude"), {})
         self.assertEqual(_at(fp, "harnesses", "opencode"), {"model": "m-1"})
 
-    def test_build_claude_env_variables_each_recorded(self) -> None:
+    def test_BuildFingerprint_ClaudeEnvVariables_EachRecorded(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -548,7 +548,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(_at(fp, "harnesses", "claude"), expected_entry)
 
-    def test_build_empty_claude_env_variable_is_omitted(self) -> None:
+    def test_BuildFingerprint_EmptyClaudeEnvVariable_IsOmitted(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -562,7 +562,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(_at(fp, "harnesses", "claude"), {"model": "sonnet"})
 
-    def test_build_reads_allowlisted_settings_keys_only(self) -> None:
+    def test_BuildFingerprint_Settings_ReadsAllowlistedKeysOnly(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -598,7 +598,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         self.assertNotIn("helper-secret-0002", rendered)
         self.assertNotIn("apiKeyHelper", rendered)
 
-    def test_build_skips_absent_or_unreadable_settings_file(self) -> None:
+    def test_BuildFingerprint_SettingsAbsentOrUnreadable_IsSkipped(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -620,7 +620,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         self.assertEqual(_at(absent_fp, "harnesses", "claude"), {"model": "sonnet"})
         self.assertEqual(_at(broken_fp, "harnesses", "claude"), {"model": "sonnet"})
 
-    def test_build_opencode_config_hash_recorded(self) -> None:
+    def test_BuildFingerprint_OpencodeConfig_HashRecorded(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -640,7 +640,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         )
         self.assertEqual(_sha_hex(b"config-bytes"), OPENCODE_CONFIG_SHA256)
 
-    def test_build_claude_judge_records_judge_prefixed_claude_fields_in_global(self) -> None:
+    def test_BuildFingerprint_ClaudeJudge_RecordsJudgePrefixedFieldsInGlobal(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -659,7 +659,7 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
             with self.subTest(field=name):
                 self.assertEqual(_at(global_section, name), expected_value)
 
-    def test_build_claude_config_dir_settings_replace_home_settings(self) -> None:
+    def test_BuildFingerprint_ClaudeConfigDir_ReplacesHomeSettings(self) -> None:
         # Arrange
         repo = self._create_temp_dir()
         self._make_repo(repo)
@@ -674,11 +674,71 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(_at(fp, "harnesses", "claude", "settings_effort"), expected_effort)
 
+    def test_BuildFingerprint_EverySkillEntryEdited_ChangesSkillDigest(self) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        entry_edits = (
+            (".agents", ".agents/config.md"),
+            (".claude-plugin", ".claude-plugin/plugin.json"),
+            (".mcp.json", ".mcp.json"),
+            ("agents", "agents/reviewer.md"),
+            ("commands", "commands/run.md"),
+            ("hooks", "hooks/hooks.json"),
+            ("opencode", "opencode/config.json"),
+            ("package.json", "package.json"),
+            ("scripts", "scripts/build.sh"),
+            ("skills", "skills/demo/SKILL.md"),
+            ("tools/two_edit_runner", "tools/two_edit_runner/run.sh"),
+        )
+        for _entry, relative_path in entry_edits:
+            _write(repo / relative_path, b"v1\n")
+        previous = self._build(repo)
+
+        # Act & Assert
+        for entry, relative_path in entry_edits:
+            with self.subTest(entry=entry):
+                _write(repo / relative_path, b"v2\n")
+                current = self._build(repo)
+                previous_skill = _at(previous, "global", "skill")
+                previous = current
+                self.assertNotEqual(_at(current, "global", "skill"), previous_skill)
+
+    def test_BuildFingerprint_JudgeAgyWithClaudeSettings_HasNoJudgeSettingFields(self) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        home = self._create_temp_dir()
+        _write(home / ".claude" / "settings.json", json.dumps({"effortLevel": "high"}).encode("utf-8"))
+        env = {"HOME": str(home)}
+        expected_global_keys = ["judge", "judge_model", "skill", "timeout"]
+
+        # Act
+        fp = self._build(repo, judge="agy", judge_model=None, env=env)
+
+        # Assert
+        self.assertEqual(_keys(_at(fp, "global")), expected_global_keys)
+
+    def test_BuildFingerprint_EmptyClaudeConfigDir_FallsBackToHomeSettings(self) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        home = self._create_temp_dir()
+        _write(home / ".claude" / "settings.json", json.dumps({"effortLevel": "low"}).encode("utf-8"))
+        env = {"HOME": str(home), "CLAUDE_CONFIG_DIR": ""}
+        expected_effort = "low"
+
+        # Act
+        fp = self._build(repo, harness_models={"claude": "sonnet"}, env=env)
+
+        # Assert
+        self.assertEqual(_at(fp, "harnesses", "claude", "settings_effort"), expected_effort)
+
 
 class DiffFingerprintTests(unittest.TestCase):
     """Field naming and one-sided rules of diff_fingerprints."""
 
-    def test_diff_names_global_field(self) -> None:
+    def test_DiffFingerprint_GlobalField_IsNamed(self) -> None:
         # Arrange
         saved = {"global": {"skill": "s", "judge": "none", "timeout": 120}}
         current = {"global": {"skill": "s", "judge": "none", "timeout": 300}}
@@ -687,7 +747,7 @@ class DiffFingerprintTests(unittest.TestCase):
         # Assert
         self.assertEqual(result, ["timeout"])
 
-    def test_diff_names_harness_field_with_harness_name(self) -> None:
+    def test_DiffFingerprint_HarnessField_IsNamedWithHarness(self) -> None:
         # Arrange
         saved = {"harnesses": {"claude": {"model": "sonnet"}}}
         current = {"harnesses": {"claude": {"model": "opus"}}}
@@ -696,7 +756,7 @@ class DiffFingerprintTests(unittest.TestCase):
         # Assert
         self.assertEqual(result, ["model (claude)"])
 
-    def test_diff_names_case_field_with_case_name(self) -> None:
+    def test_DiffFingerprint_CaseField_IsNamedWithCase(self) -> None:
         # Arrange
         saved = {"cases": {"alpha": {"case": "h1", "grader": "h2"}}}
         current = {"cases": {"alpha": {"case": "h1", "grader": "h3"}}}
@@ -705,7 +765,7 @@ class DiffFingerprintTests(unittest.TestCase):
         # Assert
         self.assertEqual(result, ["grader (case alpha)"])
 
-    def test_diff_counts_field_present_on_one_side_only(self) -> None:
+    def test_DiffFingerprint_FieldOnOneSide_IsCounted(self) -> None:
         # Arrange
         saved = {
             "global": {"skill": "s", "timeout": 120, "judge_model": "m"},
@@ -720,7 +780,7 @@ class DiffFingerprintTests(unittest.TestCase):
         # Assert
         self.assertEqual(result, ["env_model (claude)", "judge_model"])
 
-    def test_diff_ignores_harness_and_case_names_present_on_one_side_only(self) -> None:
+    def test_DiffFingerprint_HarnessOrCaseOnOneSide_IsIgnored(self) -> None:
         # Arrange
         saved = {
             "harnesses": {
@@ -738,7 +798,7 @@ class DiffFingerprintTests(unittest.TestCase):
         # Assert
         self.assertEqual(result, ["model (claude)"])
 
-    def test_diff_temperature_unset_vs_set_names_temperature_claude(self) -> None:
+    def test_DiffFingerprint_TemperatureUnsetVsSet_NamesTemperatureClaude(self) -> None:
         # Arrange
         saved = {"harnesses": {"claude": {"model": "m"}}}
         current = {"harnesses": {"claude": {"model": "m", "temperature": 0.2}}}
@@ -751,7 +811,7 @@ class DiffFingerprintTests(unittest.TestCase):
 class MergeFingerprintTests(unittest.TestCase):
     """Name-adding rules and non-mutation of merge_fingerprints."""
 
-    def test_merge_adds_names_only_current_holds_and_keeps_saved_entries(self) -> None:
+    def test_MergeFingerprint_CurrentOnlyNames_AddedAndSavedKept(self) -> None:
         # Arrange
         saved = {
             "global": {"skill": "s", "timeout": 120},
@@ -785,7 +845,7 @@ class MergeFingerprintTests(unittest.TestCase):
         # Assert
         self.assertEqual(result, expected)
 
-    def test_merge_does_not_mutate_inputs(self) -> None:
+    def test_MergeFingerprint_Inputs_NotMutated(self) -> None:
         # Arrange
         saved = {
             "global": {"skill": "s"},

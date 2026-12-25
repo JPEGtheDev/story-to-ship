@@ -214,6 +214,7 @@ class TestSummarizeOutcomesCategories(_OutcomeFixtureMixin, unittest.TestCase):
             final_message="",
         )
         expected_run = self._run_label()
+        expected_reason = REASON_TIMED_OUT
 
         # Act
         result = summarize_outcomes([record])
@@ -221,8 +222,7 @@ class TestSummarizeOutcomesCategories(_OutcomeFixtureMixin, unittest.TestCase):
         # Assert
         blocks = result.get(KEY_INFRASTRUCTURE_BLOCKS, [])
         self.assertEqual(self._runs_of(blocks), [expected_run])
-        self.assertIsInstance(blocks[0].get("reason"), str)
-        self.assertTrue(blocks[0].get("reason"))
+        self.assertEqual(blocks[0].get("reason"), expected_reason)
         self.assertEqual(result.get(KEY_AGENT_FAILURES), [])
 
     def test_SummarizeOutcomes_NonZeroExitNoToolCallBlankMessage_ListsInfrastructureBlock(
@@ -235,6 +235,7 @@ class TestSummarizeOutcomesCategories(_OutcomeFixtureMixin, unittest.TestCase):
             final_message="",
         )
         expected_run = self._run_label()
+        expected_reason = REASON_EXIT_STATUS
 
         # Act
         result = summarize_outcomes([record])
@@ -242,7 +243,30 @@ class TestSummarizeOutcomesCategories(_OutcomeFixtureMixin, unittest.TestCase):
         # Assert
         blocks = result.get(KEY_INFRASTRUCTURE_BLOCKS, [])
         self.assertEqual(self._runs_of(blocks), [expected_run])
+        self.assertEqual(blocks[0].get("reason"), expected_reason)
         self.assertEqual(result.get(KEY_AGENT_FAILURES), [])
+
+    def test_SummarizeOutcomes_ZeroExitWhitespaceOnlyMessageNoToolCall_ListsHarnessFormatMismatch(
+        self,
+    ) -> None:
+        # Arrange
+        record = self._make_record(
+            exit_status=0,
+            tool_calls=0,
+            final_message=" \n",
+            score=1.0,
+            passed=True,
+            grader_passes=(True,),
+        )
+        expected_run = self._run_label()
+
+        # Act
+        result = summarize_outcomes([record])
+
+        # Assert
+        self.assertEqual(self._runs_of(result.get(KEY_FORMAT_MISMATCHES, [])), [expected_run])
+        self.assertEqual(result.get(KEY_INFRASTRUCTURE_BLOCKS), [])
+        self.assertEqual(result.get(KEY_PASSES, {}).get(KEY_FULL), [])
 
     def test_SummarizeOutcomes_ZeroExitNoToolCallBlankMessage_ListsHarnessFormatMismatch(
         self,
@@ -469,6 +493,24 @@ class TestSummarizeOutcomesBlockedRuns(_OutcomeFixtureMixin, unittest.TestCase):
         self.assertEqual(result.get(KEY_INFRASTRUCTURE_BLOCKS), expected_blocks)
         self.assertEqual(result.get(KEY_AGENT_FAILURES), [])
         self.assertEqual(result.get(KEY_FORMAT_MISMATCHES), [])
+
+    def test_SummarizeOutcomes_SameBlockedRunKeyTwice_ListsRunOnce(self) -> None:
+        # Arrange
+        repeated_key = RunKey(
+            case_id="case-b",
+            harness="opencode",
+            arm="without",
+            run_index=3,
+            judge="none",
+        )
+        blocked = (repeated_key, repeated_key)
+        expected_blocks = [{"run": "case-b/opencode/without#3", "reason": REASON_RATE_LIMITED}]
+
+        # Act
+        result = summarize_outcomes([], blocked)
+
+        # Assert
+        self.assertEqual(result.get(KEY_INFRASTRUCTURE_BLOCKS), expected_blocks)
 
 
 if __name__ == "__main__":

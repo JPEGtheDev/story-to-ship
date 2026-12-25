@@ -1,1 +1,1 @@
-{"session_id":"sess-sv_var_leading_cd_cp_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__\"; 2> \"$D/log\" cd sub && cp target.txt other.txt"},"agent_id":"a1"}
+{"session_id":"sess-sv_var_leading_cd_cp_deny","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"D=\"__OUTSIDE__\"; 2> \"$D/log\" cd sub && cp ../other.txt target.txt"},"agent_id":"a1"}

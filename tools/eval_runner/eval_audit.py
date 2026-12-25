@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import stat
 import sys
 from dataclasses import dataclass, field
@@ -100,16 +101,40 @@ def _default_repo_root() -> Path:
     return Path(os.path.abspath(__file__)).parents[2]
 
 
+_PREFIX_READ_SIZE = 128
+_REST_READ_SIZE = 65536
+_ASCII_LINE_BREAK_RE = re.compile(rb"\r\n|[\n\r\x0b\x0c\x1c\x1d\x1e]")
+
+
 def _read_rest(fd: int, head: bytes) -> bytes:
     """Read the remainder of an open file descriptor and return head + remainder."""
     chunks = [head] if head else []
     while True:
-        more = os.read(fd, 65536)
+        more = os.read(fd, _REST_READ_SIZE)
         if not more:
             if not chunks:
                 return b""
             return chunks[0] if len(chunks) == 1 else b"".join(chunks)
         chunks.append(more)
+
+
+def _read_prefix(fd: int) -> tuple[bytes, bool]:
+    """Read up to _PREFIX_READ_SIZE bytes from fd and return (data, reached_eof)."""
+    chunks: list[bytes] = []
+    remaining = _PREFIX_READ_SIZE
+    while remaining > 0:
+        more = os.read(fd, remaining)
+        if not more:
+            data = b"".join(chunks) if len(chunks) > 1 else (chunks[0] if chunks else b"")
+            return data, True
+        chunks.append(more)
+        remaining -= len(more)
+    return (b"".join(chunks) if len(chunks) > 1 else chunks[0]), False
+
+
+def _non_grader_might_have_frontmatter(first_line: bytes) -> bool:
+    """Return True when a non-grader's first line could open frontmatter or is non-ASCII."""
+    return not first_line.isascii() or first_line.strip(b" \t\n\r\x0b\x0c\x1c\x1d\x1e\x1f") == b"---"
 
 
 def _read_candidate(path_str: str, is_grader_md: bool) -> bytes | None:
@@ -118,25 +143,18 @@ def _read_candidate(path_str: str, is_grader_md: bool) -> bytes | None:
     try:
         if is_grader_md:
             return _read_rest(fd, b"")
-        chunk = os.read(fd, 128)
+        chunk, eof = _read_prefix(fd)
         if not chunk:
             return None
-        nl = chunk.find(b"\n")
-        if nl != -1:
-            first_line = chunk[: nl + 1]
-            if first_line.isascii() and first_line.strip() != b"---":
-                return None
-            return _read_rest(fd, chunk)
-        if len(chunk) < 128:
-            if chunk.isascii() and chunk.strip() != b"---":
-                return None
-            return chunk
-        raw = _read_rest(fd, chunk)
-        nl = raw.find(b"\n")
-        first_line = raw if nl == -1 else raw[: nl + 1]
-        if first_line.isascii() and first_line.strip() != b"---":
+        match = _ASCII_LINE_BREAK_RE.search(chunk)
+        if match is None and not eof:
+            chunk = _read_rest(fd, chunk)
+            eof = True
+            match = _ASCII_LINE_BREAK_RE.search(chunk)
+        first_line = chunk if match is None else chunk[: match.start()]
+        if not _non_grader_might_have_frontmatter(first_line):
             return None
-        return raw
+        return chunk if eof else _read_rest(fd, chunk)
     finally:
         os.close(fd)
 

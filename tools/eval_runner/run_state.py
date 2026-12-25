@@ -28,7 +28,7 @@ _FINGERPRINT_SECTIONS = ("global", "harnesses", "cases")
 _START_OVER_ACTION = (
     "use a new --output-dir, or --no-resume to start over, which deletes the finished runs."
 )
-_START_OVER_HINT = _START_OVER_ACTION.capitalize()
+_START_OVER_HINT = _START_OVER_ACTION[:1].upper() + _START_OVER_ACTION[1:]
 _RunT = TypeVar("_RunT")
 
 

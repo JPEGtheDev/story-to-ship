@@ -245,7 +245,7 @@ def build_aggregate_report(
 
     skipped_tuple = tuple(str(item) for item in (skipped_cases or ()))
     numeric_threshold = float(threshold)
-    meets_threshold = not runs_not_executed and _evaluate_threshold(
+    meets_threshold = runs_not_executed == 0 and _evaluate_threshold(
         records, blocked_runs, numeric_threshold
     )
     overall_stats = _aggregate_group(records)
@@ -502,9 +502,7 @@ def render_comparison_table(report: AggregateReport) -> str:
         lines.append("")
         lines.append("No runs recorded.")
 
-    raw_by_harness = (
-        report.summary.get("by_harness") if isinstance(report.summary, dict) else None
-    )
+    raw_by_harness = summary.get("by_harness")
     summary_rows = _build_harness_summary_rows(raw_by_harness)
     if summary_rows:
         lines.append("")
@@ -516,7 +514,7 @@ def render_comparison_table(report: AggregateReport) -> str:
         lines.append("")
         lines.append(f"Skipped cases ({len(report.skipped_cases)}): {skipped_list}")
 
-    outcomes = report.summary.get("outcomes") if isinstance(report.summary, dict) else None
+    outcomes = summary.get("outcomes")
     if isinstance(outcomes, dict):
         lines.extend(_render_outcomes_section(outcomes))
 

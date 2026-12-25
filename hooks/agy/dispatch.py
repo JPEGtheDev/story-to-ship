@@ -33,6 +33,7 @@ _SKILL_NOTE_TRIGGERS = ("Skill(", "Skill tool", "`Skill`")
 _MANDATORY_BASE_SKILLS = frozenset(
     {"session-bootstrap", "honesty", "communication"}
 )
+_NON_USER_WAKEUP_AGENT_ID = "non-user-wakeup"
 _AGY_SKILL_NOTE = (
     "[Antigravity runtime] Whenever a gate or instruction asks for "
     "Skill(<name>) or the `Skill` tool, call `read_file` on the exact "
@@ -57,6 +58,13 @@ class _EventContext:
     hook_env: dict[str, str]
     hooks_dir: Path
     runner: SubprocessRunner
+
+
+@dataclass(frozen=True)
+class _UserPromptState:
+    step: int = -1
+    last_input: str | None = None
+    pending_queued: bool = False
 
 
 def _default_runner(
@@ -203,6 +211,30 @@ def _read_text_safe(path_str: str) -> str:
         return ""
 
 
+def _atomic_write_text(
+    target_path: Path,
+    content: str,
+    tmp_prefix: str,
+) -> None:
+    """Atomically write content to target_path, failing open on OSError."""
+    tmp_path: str | None = None
+    try:
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(
+            prefix=tmp_prefix,
+            dir=str(target_path.parent),
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(content)
+        os.replace(tmp_path, target_path)
+    except OSError:
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
 def _invoke_hook_json(
     ctx: _EventContext,
     script_name: str,
@@ -285,21 +317,25 @@ def _parse_checkpoint_step(raw_line: str) -> int | None:
     return None
 
 
-def _find_max_checkpoint_step(transcript_path: str) -> int | None:
+def _find_max_transcript_step(
+    transcript_path: str,
+    step_parser: Callable[[str], int | None],
+) -> tuple[bool, int | None]:
+    """Scan transcript_path with step_parser and return (readable, max step_index)."""
     if not transcript_path:
-        return None
+        return False, None
     max_step: int | None = None
     try:
         with open(
             transcript_path, "r", encoding="utf-8", errors="replace"
         ) as handle:
             for raw_line in handle:
-                step = _parse_checkpoint_step(raw_line)
+                step = step_parser(raw_line)
                 if step is not None:
                     max_step = step if max_step is None else max(max_step, step)
     except OSError:
-        return None
-    return max_step
+        return False, None
+    return True, max_step
 
 
 def _read_last_checkpoint(checkpoint_path: Path) -> int:
@@ -311,22 +347,9 @@ def _read_last_checkpoint(checkpoint_path: Path) -> int:
 
 
 def _write_last_checkpoint(checkpoint_path: Path, step_index: int) -> None:
-    tmp_path: str | None = None
-    try:
-        checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp_path = tempfile.mkstemp(
-            prefix=".last-checkpoint-tmp-",
-            dir=str(checkpoint_path.parent),
-        )
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(f"{step_index}\n")
-        os.replace(tmp_path, checkpoint_path)
-    except OSError:
-        if tmp_path:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
+    _atomic_write_text(
+        checkpoint_path, f"{step_index}\n", ".last-checkpoint-tmp-"
+    )
 
 
 def _extract_post_checkpoint_line_skills(
@@ -387,7 +410,9 @@ def _detect_compaction(ctx: _EventContext, payload: dict[str, Any]) -> int | Non
     if not _is_safe_id(ctx.session_id):
         return None
     transcript_path = _as_str(payload.get("transcriptPath"))
-    max_step = _find_max_checkpoint_step(transcript_path)
+    _, max_step = _find_max_transcript_step(
+        transcript_path, _parse_checkpoint_step
+    )
     if max_step is None:
         return None
     checkpoint_path = ctx.state_dir / f".last-checkpoint-{ctx.session_id}"
@@ -396,6 +421,112 @@ def _detect_compaction(ctx: _EventContext, payload: dict[str, Any]) -> int | Non
         _write_last_checkpoint(checkpoint_path, max_step)
         return max_step
     return None
+
+
+def _parse_user_prompt_step(raw_line: str) -> int | None:
+    """Return step_index from a USER_EXPLICIT USER_INPUT transcript line."""
+    entry = _parse_transcript_entry(raw_line)
+    if entry is None:
+        return None
+    if entry.get("source") != "USER_EXPLICIT" or entry.get("type") != "USER_INPUT":
+        return None
+    idx = entry.get("step_index")
+    return idx if _is_int(idx) else None
+
+
+def _read_user_prompt_state(state_path: Path) -> _UserPromptState:
+    """Read persisted prompt-tracking state, defaulting on missing/invalid data."""
+    try:
+        raw = state_path.read_text(encoding="utf-8", errors="replace")
+        data = json.loads(raw)
+    except (OSError, ValueError):
+        return _UserPromptState()
+    if not isinstance(data, dict):
+        return _UserPromptState()
+    step = data.get("step")
+    last_input = data.get("input")
+    pending_queued = data.get("pending_queued")
+    if not _is_int(step):
+        return _UserPromptState()
+    if last_input is not None and not isinstance(last_input, str):
+        return _UserPromptState()
+    if not isinstance(pending_queued, bool):
+        return _UserPromptState()
+    return _UserPromptState(
+        step=step,
+        last_input=last_input,
+        pending_queued=pending_queued,
+    )
+
+
+def _write_user_prompt_state(
+    state_path: Path,
+    state: _UserPromptState,
+) -> None:
+    """Atomically persist prompt-tracking state, failing open on OSError."""
+    payload = json.dumps(
+        {
+            "step": state.step,
+            "input": state.last_input,
+            "pending_queued": state.pending_queued,
+        }
+    )
+    _atomic_write_text(state_path, f"{payload}\n", ".last-user-prompt-tmp-")
+
+
+def _read_last_user_input(payload: dict[str, Any]) -> str | None:
+    """Return non-empty lastUserInput string from payload, or None."""
+    raw_input = payload.get("lastUserInput")
+    return raw_input if isinstance(raw_input, str) and raw_input else None
+
+
+def _next_user_prompt_state(
+    prev: _UserPromptState,
+    max_step: int | None,
+    current_input: str | None,
+) -> tuple[_UserPromptState | None, bool]:
+    """Compute updated prompt state and whether the turn counts."""
+    if (
+        max_step is None
+        and current_input is None
+        and prev.step == -1
+        and prev.last_input is None
+    ):
+        return None, True
+    next_step = (
+        max_step if (max_step is not None and max_step > prev.step) else prev.step
+    )
+    step_advanced = next_step > prev.step
+    if current_input is not None and current_input != prev.last_input:
+        pending = (not step_advanced) or prev.pending_queued
+        return _UserPromptState(next_step, current_input, pending), True
+    if step_advanced:
+        next_state = _UserPromptState(next_step, prev.last_input, False)
+        return next_state, not prev.pending_queued
+    return None, False
+
+
+def _should_count_user_prompt(
+    ctx: _EventContext,
+    payload: dict[str, Any],
+) -> bool:
+    """Return True when this PreInvocation turn represents a new user prompt."""
+    if not _is_safe_id(ctx.session_id):
+        return True
+    transcript_readable, max_step = _find_max_transcript_step(
+        _as_str(payload.get("transcriptPath")),
+        _parse_user_prompt_step,
+    )
+    current_input = _read_last_user_input(payload)
+    if not transcript_readable and current_input is None:
+        return True
+
+    state_path = ctx.state_dir / f".last-user-prompt-{ctx.session_id}"
+    prev = _read_user_prompt_state(state_path)
+    next_state, should_count = _next_user_prompt_state(prev, max_step, current_input)
+    if next_state is not None:
+        _write_user_prompt_state(state_path, next_state)
+    return should_count
 
 
 def _apply_simulated_edits(content: str, edits: Sequence[Any]) -> str:
@@ -659,12 +790,21 @@ def _handle_pre_invocation(
         if not _MANDATORY_BASE_SKILLS.issubset(reloaded_skills):
             chunks.append(compact_context)
 
+    count_prompt = _should_count_user_prompt(ctx, payload)
     gate_payload = {
         "session_id": ctx.session_id,
         "cwd": ctx.effective_cwd,
     }
-    for script_name in ("pre-message-gates.sh", "pre-message.sh"):
-        output = _invoke_hook_json(ctx, script_name, gate_payload)
+    gates_input = (
+        gate_payload
+        if count_prompt
+        else dict(gate_payload, agent_id=_NON_USER_WAKEUP_AGENT_ID)
+    )
+    for script_name, script_payload in (
+        ("pre-message-gates.sh", gates_input),
+        ("pre-message.sh", gate_payload),
+    ):
+        output = _invoke_hook_json(ctx, script_name, script_payload)
         chunks.append(_extract_additional_context(output))
 
     return _inject_response(_format_injected_text(chunks))

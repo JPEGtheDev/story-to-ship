@@ -8,7 +8,7 @@ Startup & reload rules:
 1. Invoke `session-bootstrap` alone first, then invoke `honesty` and `communication` before any task skill or tool call. Hook reminders do not load skills.
 2. In the same turn you invoke a skill, announce: "I am using the [skill] skill to [purpose]."
 3. Reload active skills on: new todo, every 3 user prompts, user correction, or compaction/resume (`session-bootstrap` alone, then `honesty`, `communication`, active roles, and action skills).
-4. Load before acting: `execution`+`code-quality` (code); `testing` (tests); `writing-plans` (multi-step plan); `subagent-driven-development`+`using-git-worktrees` (dispatch); `two-stage-review` (implementer result); `systematic-debugging` (bug/failure); `versioning`+`verification-before-completion` (commit/PR); `writing-skills` (`skills/` or `agents/`); `three-amigos` (issue/ACs).
+4. Load before acting: `execution`+`code-quality` (code); `testing` (tests); `writing-plans` (multi-step plan); `subagent-driven-development`+`using-git-worktrees` (dispatch); `two-stage-review` (implementer result); `systematic-debugging` (bug/failure); `versioning`+`verification-before-completion` (commit/PR); `writing-skills` (`skills/` or `agents/`); `three-amigos` (issue/acceptance criteria).
 5. Before work: check `git status` in main tree (skip if not a git repo), read `docs/INDEX.md` if present, branch only from `origin/main` in `.worktrees/<name>`, and dispatch an explorer for 3+ file research/review.
 6. Load `self-evaluation` before your final session-end reply.
 

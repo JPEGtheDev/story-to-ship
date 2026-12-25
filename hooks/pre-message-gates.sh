@@ -32,20 +32,37 @@ fi
 # variant, and only once every check below succeeds.
 PENDING=1
 AGENT_ID=""
+HAS_JQ=0
+if command -v jq &>/dev/null; then
+  HAS_JQ=1
+fi
 
-if command -v jq &>/dev/null && [[ -n "$RAW" ]] && printf '%s' "$RAW" | jq empty 2>/dev/null; then
-  SESSION_ID="$(printf '%s' "$RAW" | jq -r '.session_id // empty' 2>/dev/null)"
-  AGENT_ID="$(printf '%s' "$RAW" | jq -r '.agent_id // empty' 2>/dev/null)"
-  if [[ -n "$SESSION_ID" && "$SESSION_ID" =~ ^[A-Za-z0-9._-]+$ ]]; then
-    STATE_DIR="${BOOTSTRAP_GATE_STATE_DIR:-}"
-    if [[ -z "$STATE_DIR" && -n "${CLAUDE_PROJECT_DIR:-}" ]]; then
-      STATE_DIR="$CLAUDE_PROJECT_DIR/.claude"
+if [[ "$HAS_JQ" -eq 1 && -n "$RAW" ]]; then
+  if JQ_OUT="$(printf '%s' "$RAW" | jq -sr '
+    if length == 1 and (.[0] | type) == "object" then
+      .[0] | [
+        (if (.session_id | type) == "string" then (.session_id | sub("\n+$"; "") | if (contains("\n") | not) and test("^[A-Za-z0-9._-]+$") then . else "" end) else "" end),
+        (if (.agent_id // null) != null and (.agent_id // null) != "" then "1" else "0" end)
+      ] | join("\n")
+    else
+      error("not single object")
+    end
+  ' 2>/dev/null)"; then
+    SESSION_ID="${JQ_OUT%%$'\n'*}"
+    if [[ "${JQ_OUT#*$'\n'}" == "1" ]]; then
+      AGENT_ID="1"
     fi
-    if [[ -n "$STATE_DIR" && -d "$STATE_DIR" ]]; then
-      if [[ -f "$STATE_DIR/.bootstrap-pending-$SESSION_ID" ]]; then
-        PENDING=1
-      else
-        PENDING=0
+    if [[ -n "$SESSION_ID" && "$SESSION_ID" =~ ^[A-Za-z0-9._-]+$ ]]; then
+      STATE_DIR="${BOOTSTRAP_GATE_STATE_DIR:-}"
+      if [[ -z "$STATE_DIR" && -n "${CLAUDE_PROJECT_DIR:-}" ]]; then
+        STATE_DIR="$CLAUDE_PROJECT_DIR/.claude"
+      fi
+      if [[ -n "$STATE_DIR" && -d "$STATE_DIR" ]]; then
+        if [[ -f "$STATE_DIR/.bootstrap-pending-$SESSION_ID" ]]; then
+          PENDING=1
+        else
+          PENDING=0
+        fi
       fi
     fi
   fi
@@ -88,14 +105,14 @@ update_prompt_count() {
   fi
 }
 
-# Count main-session prompts before the python3 check, so the count does not
-# depend on python3. A subagent payload (agent_id set) is not counted.
+# Count main-session prompts before the jq/python3 output check, so the count
+# does not depend on python3. A subagent payload (agent_id set) is not counted.
 ADVISORY=""
 if [[ "$PENDING" -eq 0 && -z "$AGENT_ID" ]]; then
   update_prompt_count
 fi
 
-if ! command -v python3 &>/dev/null; then
+if [[ "$HAS_JQ" -eq 0 ]] && ! command -v python3 &>/dev/null; then
   printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"[ERROR: python3 not found; hook content unavailable]"}}\n'
   exit 0
 fi
@@ -106,12 +123,26 @@ if [[ ! -f "$MD_FILE" ]]; then
 fi
 
 # The loaded text is empty or whitespace only: inject nothing, unless the
-# refresh advisory is due (then python3 emits the advisory alone).
+# refresh advisory is due (then jq/python3 emits the advisory alone).
 if [[ -z "$ADVISORY" && "$TARGET_FILE" == "$LOADED_FILE" && -r "$LOADED_FILE" ]] && ! grep -q '[^[:space:]]' "$LOADED_FILE"; then
   exit 0
 fi
 
-python3 - "$TARGET_FILE" "$ADVISORY" << 'PYEOF'
+if [[ "$HAS_JQ" -eq 1 ]]; then
+  jq -cn --rawfile c "$TARGET_FILE" --arg a "$ADVISORY" '{
+    hookSpecificOutput: {
+      hookEventName: "UserPromptSubmit",
+      additionalContext: (
+        if $a == "" then $c
+        elif ($c | test("[^[:space:]]")) then
+          (if ($c | endswith("\n")) then ($c + $a) else ($c + "\n" + $a) end)
+        else $a
+        end
+      )
+    }
+  }'
+else
+  python3 - "$TARGET_FILE" "$ADVISORY" << 'PYEOF'
 import json, pathlib, sys
 content = pathlib.Path(sys.argv[1]).read_text()
 advisory = sys.argv[2] if len(sys.argv) > 2 else ""
@@ -129,3 +160,4 @@ print(json.dumps({
     }
 }))
 PYEOF
+fi

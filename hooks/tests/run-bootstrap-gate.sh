@@ -502,6 +502,247 @@ run_case() {
   rm -rf "$sandbox"
 }
 
+# Helper for concurrent post-hook tests under a caller-supplied PATH.
+# Seeds .reload-pending-<sid> and .skills-loaded-<sid>, fires two Skill
+# completions in parallel across 15 iterations (10 leaving 1 pending entry, 5
+# removing the final two entries so the pending file must be deleted), and
+# asserts zero lost updates, zero torn lines, intact lockfile, and empty
+# stdout/stderr.
+run_concurrent_post_helper() {
+  local name="$1"
+  local custom_path="${2:-}"
+  local run_path="${custom_path:-$PATH}"
+  local sandbox state_dir
+  sandbox="$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-gate-conc.XXXXXX")" || {
+    echo "FAIL: $name"
+    echo "  - mktemp failed"
+    fail=$((fail + 1))
+    return
+  }
+  state_dir="$sandbox/state"
+  mkdir -p "$state_dir"
+
+  local ok=1
+  local reasons=()
+  local i sid pid1 pid2 rc1 rc2
+  local out1 err1 out2 err2 loaded_sorted pending_actual
+
+  for ((i = 1; i <= 15; i++)); do
+    sid="conc-$i"
+    printf 'session-bootstrap\n' >"$state_dir/.skills-loaded-$sid"
+    if [[ "$i" -le 10 ]]; then
+      printf 'versioning\nwriting-skills\nusing-git-worktrees\n' >"$state_dir/.reload-pending-$sid"
+    else
+      printf 'versioning\nwriting-skills\n' >"$state_dir/.reload-pending-$sid"
+    fi
+
+    out1="$sandbox/out1"
+    err1="$sandbox/err1"
+    out2="$sandbox/out2"
+    err2="$sandbox/err2"
+
+    printf '{"session_id":"%s","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"versioning"}}' "$sid" |
+      env -u CLAUDE_PROJECT_DIR BOOTSTRAP_GATE_STATE_DIR="$state_dir" PATH="$run_path" \
+        bash "$POST_HOOK" >"$out1" 2>"$err1" &
+    pid1=$!
+
+    printf '{"session_id":"%s","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"story-to-ship:writing-skills"}}' "$sid" |
+      env -u CLAUDE_PROJECT_DIR BOOTSTRAP_GATE_STATE_DIR="$state_dir" PATH="$run_path" \
+        bash "$POST_HOOK" >"$out2" 2>"$err2" &
+    pid2=$!
+
+    wait "$pid1"
+    rc1=$?
+    wait "$pid2"
+    rc2=$?
+
+    if [[ "$rc1" -ne 0 || "$rc2" -ne 0 ]]; then
+      ok=0
+      reasons+=("iter $i: nonzero exit ($rc1, $rc2)")
+      break
+    fi
+    if [[ -s "$out1" || -s "$err1" || -s "$out2" || -s "$err2" ]]; then
+      ok=0
+      reasons+=("iter $i: unexpected output (out1=$(cat "$out1") err1=$(cat "$err1") out2=$(cat "$out2") err2=$(cat "$err2"))")
+      break
+    fi
+    if [[ ! -f "$state_dir/.reload-lock-$sid" ]]; then
+      ok=0
+      reasons+=("iter $i: expected lockfile .reload-lock-$sid to persist")
+      break
+    fi
+
+    if [[ "$i" -le 10 ]]; then
+      if [[ ! -f "$state_dir/.reload-pending-$sid" ]]; then
+        ok=0
+        reasons+=("iter $i: .reload-pending-$sid unexpectedly missing")
+        break
+      fi
+      pending_actual="$(cat "$state_dir/.reload-pending-$sid")"
+      if [[ "$pending_actual" != "using-git-worktrees" ]]; then
+        ok=0
+        reasons+=("iter $i: pending mismatch: expected [using-git-worktrees] got [$pending_actual]")
+        break
+      fi
+    else
+      if [[ -e "$state_dir/.reload-pending-$sid" ]]; then
+        pending_actual="$(cat "$state_dir/.reload-pending-$sid")"
+        ok=0
+        reasons+=("iter $i: expected .reload-pending-$sid to be deleted, still exists with [$pending_actual]")
+        break
+      fi
+    fi
+
+    loaded_sorted="$(LC_ALL=C sort "$state_dir/.skills-loaded-$sid" | tr '\n' ',')"
+    if [[ "$loaded_sorted" != "session-bootstrap,versioning,writing-skills," ]]; then
+      ok=0
+      reasons+=("iter $i: loaded skills mismatch: got [$loaded_sorted]")
+      break
+    fi
+  done
+
+  rm -rf "$sandbox"
+  if [[ "$ok" -eq 1 ]]; then
+    echo "PASS: $name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: $name"
+    for reason in "${reasons[@]}"; do
+      echo "  - $reason"
+    done
+    fail=$((fail + 1))
+  fi
+}
+
+run_concurrent_post_cases() {
+  run_concurrent_post_helper "post_concurrent_reload_pending_preserves_all_removals" ""
+
+  local fallback_name="post_concurrent_reload_pending_flock_hidden_python_fallback"
+  local bin_sandbox bin_dir cmd cmd_path
+  bin_sandbox="$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-gate-noflock.XXXXXX")" || {
+    echo "FAIL: $fallback_name"
+    echo "  - mktemp failed"
+    fail=$((fail + 1))
+    return
+  }
+  bin_dir="$bin_sandbox/bin"
+  mkdir -p "$bin_dir"
+  for cmd in bash timeout cat jq rm grep mv python3 sort tr; do
+    cmd_path="$(command -v "$cmd" 2>/dev/null)"
+    if [[ -z "$cmd_path" ]]; then
+      rm -rf "$bin_sandbox"
+      echo "FAIL: $fallback_name"
+      echo "  - required command missing from PATH: $cmd"
+      fail=$((fail + 1))
+      return
+    fi
+    ln -s "$cmd_path" "$bin_dir/$cmd"
+  done
+
+  if PATH="$bin_dir" command -v flock &>/dev/null; then
+    rm -rf "$bin_sandbox"
+    echo "FAIL: $fallback_name"
+    echo "  - flock unexpectedly visible in $bin_dir"
+    fail=$((fail + 1))
+    return
+  fi
+
+  run_concurrent_post_helper "$fallback_name" "$bin_dir"
+
+  # Also verify fail-open on missing/unwritable state dir under both default and
+  # flock-hidden paths (exit 0, empty stdout, empty stderr).
+  local failopen_name="post_missing_and_unwritable_state_dir_fail_open"
+  local fo_ok=1 fo_reasons=() fo_out fo_err fo_rc fo_ro
+  local missing_dir="$bin_sandbox/does-not-exist"
+  fo_ro="$bin_sandbox/ro-state"
+  mkdir -p "$fo_ro"
+  chmod 555 "$fo_ro"
+
+  local path_label test_path dir_label test_dir
+  for path_label in default noflock; do
+    test_path="$PATH"
+    [[ "$path_label" == "noflock" ]] && test_path="$bin_dir"
+    for dir_label in missing readonly; do
+      test_dir="$missing_dir"
+      [[ "$dir_label" == "readonly" ]] && test_dir="$fo_ro"
+      fo_out="$bin_sandbox/fo.out"
+      fo_err="$bin_sandbox/fo.err"
+      printf '{"session_id":"fo-1","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"versioning"}}' |
+        env -u CLAUDE_PROJECT_DIR BOOTSTRAP_GATE_STATE_DIR="$test_dir" PATH="$test_path" \
+          bash "$POST_HOOK" >"$fo_out" 2>"$fo_err"
+      fo_rc=$?
+      if [[ "$fo_rc" -ne 0 ]] || [[ -s "$fo_out" ]] || [[ -s "$fo_err" ]]; then
+        fo_ok=0
+        fo_reasons+=("$path_label/$dir_label: rc=$fo_rc out=$(cat "$fo_out") err=$(cat "$fo_err")")
+      fi
+    done
+  done
+
+  chmod 755 "$fo_ro" 2>/dev/null || true
+  rm -rf "$bin_sandbox"
+  if [[ "$fo_ok" -eq 1 ]]; then
+    echo "PASS: $failopen_name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: $failopen_name"
+    for reason in "${fo_reasons[@]}"; do
+      echo "  - $reason"
+    done
+    fail=$((fail + 1))
+  fi
+}
+
+run_non_object_tool_input_case() {
+  local name="non_object_or_null_tool_input_preserves_session_and_tool"
+  local sandbox state_dir
+  sandbox="$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-gate-toolinput.XXXXXX")" || {
+    echo "FAIL: $name"
+    echo "  - mktemp failed"
+    fail=$((fail + 1))
+    return
+  }
+  state_dir="$sandbox/state"
+  mkdir -p "$state_dir"
+
+  local ok=1 reasons=()
+  local ti_val payload out err rc
+  for ti_val in 'null' '"not-an-object"' '123' '[]'; do
+    : >"$state_dir/.bootstrap-pending-ti1"
+    out="$sandbox/pre.out"
+    err="$sandbox/pre.err"
+    payload=$(printf '{"session_id":"ti1","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":%s}' "$ti_val")
+    BOOTSTRAP_GATE_STATE_DIR="$state_dir" BOOTSTRAP_GATE_MODE="deny" bash "$PRE_HOOK" <<<"$payload" >"$out" 2>"$err"
+    rc=$?
+    if [[ "$rc" -ne 0 ]] || [[ -s "$err" ]] || ! grep -qF '"permissionDecision":"deny"' "$out"; then
+      ok=0
+      reasons+=("pre tool_input=$ti_val: rc=$rc out=$(cat "$out") err=$(cat "$err")")
+    fi
+
+    printf '2\n' >"$state_dir/.prompt-count-ti1"
+    out="$sandbox/post.out"
+    err="$sandbox/post.err"
+    payload=$(printf '{"session_id":"ti1","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":%s}' "$ti_val")
+    BOOTSTRAP_GATE_STATE_DIR="$state_dir" bash "$POST_HOOK" <<<"$payload" >"$out" 2>"$err"
+    rc=$?
+    if [[ "$rc" -ne 0 ]] || [[ -s "$out" ]] || [[ -s "$err" ]] || [[ -e "$state_dir/.prompt-count-ti1" ]]; then
+      ok=0
+      reasons+=("post tool_input=$ti_val: rc=$rc out=$(cat "$out") err=$(cat "$err") count_exists=$([[ -e "$state_dir/.prompt-count-ti1" ]] && echo yes || echo no)")
+    fi
+  done
+
+  rm -rf "$sandbox"
+  if [[ "$ok" -eq 1 ]]; then
+    echo "PASS: $name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: $name"
+    for reason in "${reasons[@]}"; do
+      echo "  - $reason"
+    done
+    fail=$((fail + 1))
+  fi
+}
+
 # Mutation case: copies the hooks, drops sprint-close-out from the copy's
 # RELOAD_ROLE_NAMES array (one line or several), runs the two-roles case (a)
 # against the copy through the hook-path overrides, and passes only when that
@@ -586,6 +827,8 @@ if [[ -n "$RUN_ONLY" && $((pass + fail)) -eq 0 ]]; then
 fi
 
 if [[ -z "$RUN_ONLY" ]]; then
+  run_concurrent_post_cases
+  run_non_object_tool_input_case
   run_mutant_case
 fi
 

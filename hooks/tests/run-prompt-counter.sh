@@ -320,6 +320,29 @@ case_bad_stdin() {
   end_case
 }
 
+# case_rejected_stdin LABEL PAYLOAD: multi-object or non-object JSON stdin ->
+# exit 0, full bootstrap gate text, no SKILL-REFRESH line, no count file
+# created or existing count file modified.
+case_rejected_stdin() {
+  begin_case "$1"
+  local state="$CASE_TMP/state" existing
+  mkdir -p -- "$state"
+  run_prompt "$state" "$2"
+  expect_full "prompt (fresh state)"
+  no_refresh_line "prompt (fresh state)"
+  no_count_file_created
+  existing="$state/.prompt-count-s1"
+  printf '2\n' >"$existing"
+  run_prompt "$state" "$2"
+  expect_full "prompt (existing count)"
+  no_refresh_line "prompt (existing count)"
+  count_is "$existing" 2
+  if [[ -n "$(find "$state" -name '.prompt-count-*' ! -name '.prompt-count-s1' -print -quit 2>/dev/null)" ]]; then
+    note "unexpected .prompt-count-* file created alongside existing count"
+  fi
+  end_case
+}
+
 # ---- counter file contents -----------------------------------------------
 
 # case_counter_nul: a count file holding 3, a NUL byte and a newline is read
@@ -527,16 +550,40 @@ case_loaded_missing() {
 # ---- python3 missing ------------------------------------------------------
 
 case_no_python3() {
-  begin_case "python3 missing: exit 0, the existing ERROR output, no SKILL-REFRESH line"
+  begin_case "python3 missing (jq present): exit 0, emits SKILL-REFRESH N=3, no python3 ERROR line"
   local bin="$CASE_TMP/bin" state="$CASE_TMP/state" tool p
   mkdir -p -- "$bin" "$state"
   printf '2\n' >"$state/.prompt-count-sess-1"
+  make_hook_copy
   for tool in bash jq grep timeout cat dirname mv rm mkdir chmod cp sed tr head tail cut wc id ls mktemp date sort basename stat; do
     p="$(command -v "$tool")" || continue
     ln -s -- "$p" "$bin/$tool"
   done
   if [[ -n "$(PATH="$bin" command -v python3)" ]]; then
     CASE_SKIP="python3 cannot be hidden from PATH on this machine"
+  else
+    printf '%s' "$JSON_MAIN" | PATH="$bin" BOOTSTRAP_GATE_STATE_DIR="$state" "$BASH_BIN" "$COPY_HOOK" \
+      >"$CASE_TMP/stdout" 2>"$CASE_TMP/stderr"
+    RUN_EXIT=$?
+    expect_advisory 3 "prompt"
+    if grep -qF "$NO_PYTHON_LINE" "$CASE_TMP/stdout"; then
+      note "unexpected python3 ERROR line when jq is present"
+    fi
+  fi
+  end_case
+}
+
+case_no_jq_no_python3() {
+  begin_case "both jq and python3 missing: exit 0, the existing ERROR output, no SKILL-REFRESH line"
+  local bin="$CASE_TMP/bin" state="$CASE_TMP/state" tool p
+  mkdir -p -- "$bin" "$state"
+  printf '2\n' >"$state/.prompt-count-sess-1"
+  for tool in bash grep timeout cat dirname mv rm mkdir chmod cp sed tr head tail cut wc id ls mktemp date sort basename stat; do
+    p="$(command -v "$tool")" || continue
+    ln -s -- "$p" "$bin/$tool"
+  done
+  if [[ -n "$(PATH="$bin" command -v jq)" || -n "$(PATH="$bin" command -v python3)" ]]; then
+    CASE_SKIP="jq or python3 cannot be hidden from PATH on this machine"
   else
     printf '%s' "$JSON_MAIN" | PATH="$bin" BOOTSTRAP_GATE_STATE_DIR="$state" "$BASH_BIN" "$HOOK" \
       >"$CASE_TMP/stdout" 2>"$CASE_TMP/stderr"
@@ -837,6 +884,10 @@ case_state_dir_missing
 case_invalid_session
 case_bad_stdin "malformed stdin 'not json': exit 0, no SKILL-REFRESH line" "not json"
 case_bad_stdin "empty stdin: exit 0, no SKILL-REFRESH line" ""
+case_rejected_stdin "multi-object JSON stream (two sessions): exit 0, full text, no count file created/modified" '{"session_id":"s1"}{"session_id":"s2"}'
+case_rejected_stdin "multi-object JSON stream (session then agent_id): exit 0, full text, no count file created/modified" '{"session_id":"s1"}{"agent_id":"sub1"}'
+case_rejected_stdin "multi-object JSON stream (subagent then trailing object): exit 0, full text, no count file created/modified" '{"session_id":"s1","agent_id":"sub1"}{"foo":1}'
+case_rejected_stdin "non-object JSON array: exit 0, full text, no count file created/modified" '[{"session_id":"s1"}]'
 case_readonly "" "read-only state dir (no old count file): exit 0, silent, no tmp file left"
 case_readonly "2" "read-only state dir (old count file 2): exit 0, silent, no tmp file left"
 case_rename_fail
@@ -845,6 +896,7 @@ case_loaded_one_line
 case_loaded_whitespace
 case_loaded_missing
 case_no_python3
+case_no_jq_no_python3
 case_harness_cdpath
 case_harness_relative_cwd
 case_harness_space_nonascii

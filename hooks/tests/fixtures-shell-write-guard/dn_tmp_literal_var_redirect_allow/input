@@ -1,0 +1,1 @@
+{"session_id":"sess-dn","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__OUTSIDE__","tool_input":{"command":"X=o; echo x > /tmp/$X/a.txt"}}

@@ -1,0 +1,1 @@
+Pins that a computed f-string write target under /tmp/ whose name contains dots (a..b.txt, not a ".." path component) stays allowed. Guards against widening the climb check from path components to any ".." substring.

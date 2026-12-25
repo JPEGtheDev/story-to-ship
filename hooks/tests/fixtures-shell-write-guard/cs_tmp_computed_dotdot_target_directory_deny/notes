@@ -1,0 +1,1 @@
+Pins that a mv --target-directory= value computed from a shell variable under /tmp/ and climbing with ".." back into the repository is denied with the not-a-literal-path reason. The payload cwd is outside any repository; the target "/tmp/$X/../.." followed by the sandbox path resolves into the sandbox repo, so the computed long-option value must not be dropped.

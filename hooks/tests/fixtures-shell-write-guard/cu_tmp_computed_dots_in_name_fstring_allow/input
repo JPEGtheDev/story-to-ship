@@ -1,0 +1,1 @@
+{"session_id":"sess-cu","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"python3 -c 'x=1; open(f\"/tmp/{x}/a..b.txt\",\"w\")'"}}

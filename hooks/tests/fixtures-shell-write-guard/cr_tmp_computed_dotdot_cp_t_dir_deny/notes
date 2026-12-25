@@ -1,0 +1,1 @@
+Pins that a cp -t destination directory whose value is computed from a shell variable under /tmp/ and climbs with ".." back into the repository is denied with the not-a-literal-path reason. The payload cwd is outside any repository; the target "/tmp/$X/../.." followed by the sandbox path resolves into the sandbox repo, where the hook must not drop the computed -t value.

@@ -1,0 +1,1 @@
+Pins that a literal /tmp path outside any repository stays allowed. The target /tmp/guard-no-such-dir/a.txt is a literal path with no computed segment and no ".." component, and its directory does not exist, so no repository file is touched. Expected stdout is empty (allow).

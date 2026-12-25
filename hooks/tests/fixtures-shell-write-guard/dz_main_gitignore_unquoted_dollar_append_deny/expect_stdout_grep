@@ -1,0 +1,4 @@
+permissionDecision
+deny
+not a literal path
+the write target $D/../.gitignore is not a literal path

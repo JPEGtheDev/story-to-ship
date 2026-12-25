@@ -1,0 +1,1 @@
+Pins that a computed write target starting with /tmp/ and containing a ".." path component is denied, even when the climb lands in a repository file. The payload cwd is outside any repository; the target "/tmp/$X/../.." followed by the sandbox path climbs back into the sandbox repo at target.txt. The deny reason must be the not-a-literal-path reason.

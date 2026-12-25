@@ -1,0 +1,4 @@
+permissionDecision
+deny
+not a literal path
+/tmp/$X/../..

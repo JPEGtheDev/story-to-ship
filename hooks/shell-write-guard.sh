@@ -351,11 +351,16 @@ def match_redirect(s, i):
 
 
 class Token(object):
-    __slots__ = ("text", "literal")
+    # literal: False when the word holds a glob, command substitution or
+    # double-quoted "$". unquoted_dollar: True when the word holds an
+    # unquoted, unescaped "$" (a variable reference the scanner cannot expand).
+    # An unquoted_dollar token is still literal-checked after the dollar rule.
+    __slots__ = ("text", "literal", "unquoted_dollar")
 
-    def __init__(self, text="", literal=True):
+    def __init__(self, text="", literal=True, unquoted_dollar=False):
         self.text = text
         self.literal = literal
+        self.unquoted_dollar = unquoted_dollar
 
 
 class Segment(object):
@@ -608,6 +613,8 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
             continue
 
         start_word()
+        if c == "$":
+            cur.unquoted_dollar = True
         cur.text += c
         i += 1
 
@@ -700,22 +707,43 @@ def overwrite_reason(realpath, mechanism):
     )
 
 
+def climbs_under_tmp(text):
+    """True for a /tmp/ path with a ".." component: it can climb out of /tmp."""
+    return text.startswith("/tmp/") and ".." in text.split("/")
+
+
+def is_safe_tmp(text):
+    """True for a /tmp/ path that cannot climb out of /tmp."""
+    return text.startswith("/tmp/") and not climbs_under_tmp(text)
+
+
+def deny_not_literal(text):
+    raise DenyFound(
+        "shell-write-guard: the write target %s is not a literal path "
+        "(a variable, command substitution, or glob), so it cannot be "
+        "checked -- target must be a literal path; write to a literal "
+        "path under /tmp or use the Write tool." % text
+    )
+
+
 def check_candidate(raw_token, mechanism, base, top_cwd):
-    """raw_token: Token. Denies via DenyFound, or returns (allow)."""
+    """raw_token: Token. Denies via DenyFound, or returns (allow).
+
+    A non-literal token passes only the /dev/ and safe /tmp/ rules. An
+    unquoted_dollar token (unquoted "$") must pass the same rules, then still
+    goes through the literal path below, so a /tmp/ target is not returned early.
+    """
     if not raw_token.literal:
         text = raw_token.text
-        if text.startswith("/tmp/") or text.startswith("/dev/"):
+        if text.startswith("/dev/") or is_safe_tmp(text):
             return
-        raise DenyFound(
-            "shell-write-guard: the write target %s is not a literal path "
-            "(a variable, command substitution, or glob), so it cannot be "
-            "checked -- target must be a literal path; write to a literal "
-            "path under /tmp or use the Write tool." % text
-        )
+        deny_not_literal(text)
 
     text = raw_token.text
     if text.startswith("/dev/"):
         return
+    if raw_token.unquoted_dollar and not is_safe_tmp(text):
+        deny_not_literal(text)
 
     if base is None and not text.startswith("/"):
         raise ParseError("unresolvable working directory after cd")
@@ -778,7 +806,7 @@ def is_gitignore_worktrees_append(tokens, i, base, top_cwd, single_segment):
         return False
     if not payload.literal or payload.text != ".worktrees/":
         return False
-    if not target.literal:
+    if not target.literal or target.unquoted_dollar:
         return False
 
     expanded = expand_home(target.text)
@@ -876,6 +904,17 @@ def check_perl_ruby(cmd_word, args, base, top_cwd):
         check_candidate(a, "%s -i" % cmd_word, base, top_cwd)
 
 
+def check_target_dir_dollar(text, unquoted_dollar):
+    """An unquoted "$" in a cp -t or --target-directory= directory must pass
+    the dollar rule itself, before any source is looked at. The directory is
+    not a file target, so it is not run through check_candidate."""
+    if not unquoted_dollar:
+        return
+    if text.startswith("/dev/") or is_safe_tmp(text):
+        return
+    deny_not_literal(text)
+
+
 def check_cp_family(cmd_word, args, base, top_cwd):
     force = any(
         a.literal and (a.text in ("-f", "-sf", "-fs", "--force") or
@@ -887,6 +926,7 @@ def check_cp_family(cmd_word, args, base, top_cwd):
         return
 
     target_dir = None
+    target_unquoted_dollar = False  # the directory token's unquoted_dollar field
     non_flags = []
     k = 0
     while k < len(args):
@@ -895,13 +935,27 @@ def check_cp_family(cmd_word, args, base, top_cwd):
             k += 1
             non_flags.extend(args[k:])
             break
+        if a.text.startswith("--target-directory="):
+            if not a.literal and climbs_under_tmp(a.text.split("=", 1)[1]):
+                deny_not_literal(a.text.split("=", 1)[1])
+            check_target_dir_dollar(a.text.split("=", 1)[1], a.unquoted_dollar)
         if a.literal and (a.text == "-t" or a.text.startswith("--target-directory=")):
             if a.text == "-t" and k + 1 < len(args):
-                target_dir = args[k + 1].text if args[k + 1].literal else None
+                nxt = args[k + 1]
+                # rsync -t means --times, not a target directory: skip the
+                # climb check and the unquoted_dollar check on the word after
+                # it, though the loop still reads that word as a value.
+                if cmd_word != "rsync" and not nxt.literal and climbs_under_tmp(nxt.text):
+                    deny_not_literal(nxt.text)
+                if cmd_word != "rsync":
+                    check_target_dir_dollar(nxt.text, nxt.unquoted_dollar)
+                target_dir = nxt.text if nxt.literal else None
+                target_unquoted_dollar = nxt.unquoted_dollar and cmd_word != "rsync"
                 k += 2
                 continue
             elif a.text.startswith("--target-directory="):
                 target_dir = a.text.split("=", 1)[1]
+                target_unquoted_dollar = a.unquoted_dollar
                 k += 1
                 continue
         if is_flag(a):
@@ -910,13 +964,26 @@ def check_cp_family(cmd_word, args, base, top_cwd):
         non_flags.append(a)
         k += 1
 
+    if cmd_word == "rsync" and any(a.literal and a.text == "-t" for a in args):
+        # The loop above consumes the word after -t for every command, but
+        # rsync -t means --times and takes no value, so the destination may be
+        # the word the loop consumed. Check the last non-flag word, whichever it is.
+        last_word = None
+        for a in args:
+            if not is_flag(a):
+                last_word = a
+        if last_word is not None and last_word.unquoted_dollar:
+            check_candidate(last_word, cmd_word, base, top_cwd)
+
     if target_dir is not None:
         for src in non_flags:
             if not src.literal:
                 check_candidate(src, cmd_word, base, top_cwd)
                 continue
+            # target_unquoted_dollar stays: a source whose basename is ".." still
+            # yields a dest_text that the dollar rule must see.
             dest_text = target_dir.rstrip("/") + "/" + os.path.basename(src.text)
-            check_candidate(Token(dest_text, True), cmd_word, base, top_cwd)
+            check_candidate(Token(dest_text, True, target_unquoted_dollar), cmd_word, base, top_cwd)
         return
 
     if not non_flags or (cmd_word == "ln" and not force):
@@ -942,7 +1009,7 @@ def check_cp_family(cmd_word, args, base, top_cwd):
                 check_candidate(src, cmd_word, base, top_cwd)
                 continue
             dest_text = dest_path.rstrip("/") + "/" + os.path.basename(src.text)
-            check_candidate(Token(dest_text, True), cmd_word, base, top_cwd)
+            check_candidate(Token(dest_text, True, dest.unquoted_dollar), cmd_word, base, top_cwd)
     elif sources:
         check_candidate(dest, cmd_word, base, top_cwd)
 
@@ -952,10 +1019,10 @@ def check_dd(args, base, top_cwd):
         if a.literal:
             m = re.match(r'^of=(.+)$', a.text)
             if m:
-                check_candidate(Token(m.group(1), True), "dd", base, top_cwd)
+                check_candidate(Token(m.group(1), True, a.unquoted_dollar), "dd", base, top_cwd)
         else:
             if a.text.startswith("of="):
-                check_candidate(Token(a.text[3:], False), "dd", base, top_cwd)
+                check_candidate(Token(a.text[3:], False, a.unquoted_dollar), "dd", base, top_cwd)
 
 
 def check_truncate(args, base, top_cwd):
@@ -1100,9 +1167,12 @@ def resolve_interpreter_target(expr, preceding_text):
     """Resolve a non-literal open()/writeFileSync() target expression.
 
     Returns ('literal', text) if a preceding plain-string assignment
-    resolves a bare identifier, ('allow', None) if an f-string/plain
-    string's literal prefix (before the first { or the whole string) is
-    under /tmp/ or /dev/, or ('nonliteral', raw_text) otherwise.
+    resolves a bare identifier, ('allow', None) if an f-string's literal
+    prefix (before the first { or the whole body) is under /tmp/ or /dev/
+    and, for /tmp/ only, the body has no ".." path component, or
+    ('nonliteral', raw_text) otherwise -- including a /tmp/ f-string whose
+    body climbs with "..". The closing quote is stripped from the body
+    before the climb check, so a trailing ".." component is seen.
     """
     if IDENT_RE.match(expr):
         # Last single-line, plain-string (no f/r/b prefix) assignment to
@@ -1127,9 +1197,13 @@ def resolve_interpreter_target(expr, preceding_text):
     m = re.match(r'^[fF]([\'"])(.*)$', expr, re.DOTALL)
     if m:
         quote = m.group(1)
-        body = m.group(2)
+        body = m.group(2).rstrip()
+        if body.endswith(quote):
+            body = body[:-1]
         brace_idx = body.find("{")
         prefix = body[:brace_idx] if brace_idx != -1 else body.rstrip(quote)
+        if climbs_under_tmp(body):
+            return ("nonliteral", expr)
         if prefix.startswith("/tmp/") or prefix.startswith("/dev/"):
             return ("allow", None)
         return ("nonliteral", expr)

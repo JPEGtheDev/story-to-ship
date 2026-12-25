@@ -1,6 +1,6 @@
 ---
 title: "execution Rationale"
-description: "Detailed rationale, work loop narrative, Red Flags, and Rationalization Prevention table relocated from skills/execution/SKILL.md when compressed to the pure-imperative golf3 format."
+description: "Detailed rationale, work loop narrative, Red Flags, and Rationalization Prevention table relocated from skills/execution/SKILL.md when compressed to the pure-imperative format."
 domain: skills
 subdomain: execution
 tags: [skills, execution, rationale, references]

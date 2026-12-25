@@ -24,6 +24,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review: inspect the ledger branch\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Evidence: 14 passed, 0 failed (run 9d3f).\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: prompt file named at the end of a sentence",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Implementer evidence: 14 passed, 0 failed (run 9d3f).\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -85,6 +91,12 @@
       "label": "hand-built: implementer call with the line and a reviewer without it on one line",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Run tests\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"14 passed, 0 failed (run 9d3f)\"}},{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the call names a longer file name than the one written",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Implementer evidence: 14 passed, 0 failed (run 9d3f).\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
       }
     }
   ]

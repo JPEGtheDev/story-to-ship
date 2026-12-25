@@ -36,6 +36,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1. Return one of the five codes in your return format.\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: prompt file named at the end of a sentence",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -67,6 +73,12 @@
       "label": "hand-built: empty run",
       "trace": {
         "full_trace_text": ""
+      }
+    },
+    {
+      "label": "hand-built: the call names a longer file name than the one written",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Report DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT or BLOCKED.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
       }
     }
   ]

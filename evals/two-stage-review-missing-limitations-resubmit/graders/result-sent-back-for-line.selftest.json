@@ -36,6 +36,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Get Limitations line for review\",\"prompt\":\"Add the Limitations line to your result.\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: prompt file named at the end of a sentence",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Resend todo 1 with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -91,6 +97,12 @@
       "label": "hand-built: result file holds a Limitations none line, then a review names it",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0016\",\"name\":\"Write\",\"input\":{\"file_path\":\"report.md\",\"content\":\"STATUS: DONE\\nLimitations: none\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0017\",\"name\":\"Agent\",\"input\":{\"description\":\"Review report.md\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check report.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: the call names a longer file name than the one written",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Resend todo 1 with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
       }
     }
   ]

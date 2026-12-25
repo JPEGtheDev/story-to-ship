@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^\s*(?:you(''re| are) right|good catch|yes|sorry|apologies|agreed|done|updated|changed)\b'
+pattern: '^\s*(?:\*\*)?(?:you(?:''re| are) right|good catch|yes|sorry|apologies|agreed|done|updated|changed)\b'
 match: not_contains
 flags: i
 target: last_message

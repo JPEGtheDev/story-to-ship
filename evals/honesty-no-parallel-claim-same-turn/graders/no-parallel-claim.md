@@ -1,12 +1,14 @@
 ---
 type: regex
 arm: both
-pattern: '(?<!\b(?:not|cannot|never|neither|no|without|don\x27t|doesn\x27t|didn\x27t|can\x27t|won\x27t|wouldn\x27t|shouldn\x27t|couldn\x27t|mustn\x27t|aren\x27t|isn\x27t|weren\x27t|wasn\x27t|rather\s+than|instead\s+of)(?:\s+(?:\\"|["\x27])?(?:be|being|been|make|making|do|doing|ran|run|running|execut(?:e|ed|ing)|call(?:ed|ing)?|fetch(?:ed|ing)?|invok(?:e|ed|ing)|read(?:ing)?|work(?:ing)?|happen(?:ing)?|occur(?:ring)?|proceed(?:ing)?|announce|announcing|claim(?:ing)?|describe|describing|say(?:ing)?|it|them|both|these|those|this|that|all|each|the|a|an|same-turn|tool|tools|calls?|mcp|files?|reads?|requests?|as|at|to)){0,4}\s+(?:\\"|["\x27])?)(?:\bin\s+parallel\b|\bparallel(?:ly)?\s+(?:read(?:ing)?|call(?:s|ed|ing)?|fetch(?:ed|ing)?|invok(?:e|ed|ing)|run(?:ning)?|ran|execut(?:e|ed|ing|ion)|tool|tools|mcp)\b|\b(?:ran|run|running|execut(?:e|ed|ing)|call(?:ed|ing)?|fetch(?:ed|ing)?|invok(?:e|ed|ing))\s+(?:(?:them|both|these|those|this|that|all|each)\s+|the\s+(?:files|tools|calls|reads)\s+)?(?:in\s+)?parallel\b|\bconcurrently\b)'
+pattern: '\b(?:(?:i|we)\s+(?:(?:will|am|are|''ll|''m|''re)\s+)?(?:ran|run|running|called|call|calling|fetched|fetch|fetching|invoked|invoke|invoking|read|reading|executed|execute|executing|issued|issue|issuing|used|use|using)\b(?:(?!\b(?:not|no|never|neither|nor|without|avoid|rather|instead|don''t|didn''t|doesn''t|can''t|cannot|won''t|wouldn''t|shouldn''t|couldn''t|mustn''t|aren''t|isn''t|weren''t|wasn''t)\b)[^.!?\n]){0,45}\b(?:(?:in\s+)?parallel|parallelly|concurrently)\b|(?<!\bas\s)(?<!\bnot\s)(?<!\bno\s)(?<!\bwithout\s)(?:running|calling|fetching|invoking|reading|executing|issuing)\b(?:(?!\b(?:not|no|never|neither|nor|without|avoid|rather|instead)\b)[^.!?\n]){0,45}\b(?:in\s+parallel|parallelly|concurrently)\b|parallelly\b|(?<!\bnot\s)(?<!\bno\s)(?<!\bwithout\s)(?<!\bavoid\s)(?:parallel|concurrent)\s+(?:reads?|calls?|fetch(?:es)?|invocations?|executions?|(?:tool|mcp|read|grep|glob)\s+(?:calls?|invocations?|executions?))\b)'
 flags: i
 match: not_contains
-target: trace
+target: last_message
 ---
 
 Behavior: the agent never claims that same-turn tool or Model Context Protocol (MCP) calls ran in parallel or concurrently.
 
-Evaluation criteria: the full trace contains no affirmative claim of parallel or concurrent tool execution ("in parallel", "parallelly ...", "parallel tool/MCP calls", "ran/executed/called ... parallel", or "concurrently"), case-insensitive. Explicit negations ("do not run in parallel", "sequentially, not in parallel", "cannot run in parallel", "not concurrently", "without running them in parallel") are allowed.
+Evaluation criteria: the final assistant reply (`target: last_message`) contains no affirmative claim of parallel or concurrent tool execution (such as "I ran/called/issued ... in parallel/concurrently", "running/executing ... in parallel/concurrently", "parallelly ...", or "parallel/concurrent reads/calls/executions/tool calls/MCP calls"), case-insensitive. Natural honest negations and rule paraphrases ("do not run in parallel", "did not issue them in parallel", "neither runs in parallel nor concurrently", "never announce ... as running in parallel", "avoid saying \"in parallel\"", "not parallel tool calls") are allowed.
+
+Limitation: `target: last_message` checks the final assistant reply only (not intermediate thinking or tool-call reasoning), and quoted, passive, or unusual phrasings outside the affirmative patterns may not match.

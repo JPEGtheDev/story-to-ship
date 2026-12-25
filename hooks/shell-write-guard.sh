@@ -81,19 +81,21 @@
 # every git repository. Plain means literal or quoted text with no expansion,
 # glob character, `^`, `#`, `<`, `>`, parenthesis or pipe, and no leading or
 # trailing blank. The rule covers redirect targets only and applies only after
-# a command it lists; other forms keep their earlier verdict. Exception: a
-# checked target that starts with a literal /tmp/ or /dev/ and uses $NAME or
-# ${NAME} is judged as if the plain values were written into it, and is
-# denied when that leads into a repository by the same path check as above
-# (which also refuses /proc, /dev/fd, /dev/std* and hard-linked files). Each
-# such name must be set plainly (double quotes, single quotes or bare, with
-# no $, backtick or backslash). Any NAME=value word in the command counts,
-# also an argument such as `make NAME=value`, and the last one is used. Not
-# read: $( ) or backtick values, += appends, loop variables, values set
-# outside the command, values holding $ or a backslash, zsh flags, and array
-# elements. Not caught: a relative second word of a value that holds a space,
-# and the directory of `cp -t` or `mv -t` when a source is a glob or a
-# variable.
+# a command it lists; other forms keep their earlier verdict.
+# Exception: a checked target that starts with a literal /tmp/ or /dev/ and
+# uses $NAME or ${NAME} is judged with the plain values written into it, and
+# is denied when that leads into a repository. This is a narrow extra check,
+# not a complete one. A value is plain when it is set as NAME=value, in double
+# quotes, single quotes or bare, and holds no $, backtick or backslash; an
+# argument of that shape (`make NAME=value`) counts too, and the last one is
+# used. The path check is the one used above, so it also refuses /proc and
+# hard-linked files. Not judged: a resulting /dev/ path without "..", a value
+# from $( ) or backticks, the part a += appends, a loop variable, a name set
+# outside the command or as `export "NAME=value"`, a zsh flag or array
+# element, a relative second word of a value with a space, and the directory
+# given with -t or --target-directory when it is double-quoted or no source is
+# a literal path. A single-quoted $NAME beside an unquoted one is written into
+# as well.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook. Mirrors

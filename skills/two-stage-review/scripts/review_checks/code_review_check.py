@@ -66,15 +66,19 @@ def strip_dot_slash(token):
 
 
 def strip_emphasis(run):
-    """Remove bold or single-underscore emphasis, then trailing periods and a leading ./ from a run.
+    """Remove trailing periods, a leading ./ and bold or underscore emphasis from a run, in any nesting order.
 
-    A run wrapped in double underscores, such as __init__, is a name and keeps them.
+    A run wrapped in double underscores, such as __init__, is a name and keeps them. Stars directly before
+    a / (as in **/SKILL.md) or a single star at each end are a wildcard and stay.
     """
-    run = re.sub(r"^\*\*(?=\w)(.*)\*\*$", r"\1", run)
-    run = strip_dot_slash(run.rstrip("."))
-    if not (run.startswith("__") and run.endswith("__")):
-        run = re.sub(r"^_(?=[\w./])(.*)_$", r"\1", run)
-    return strip_dot_slash(run.rstrip("."))
+    while True:
+        before = run
+        run = strip_dot_slash(run.rstrip("."))
+        run = re.sub(r"^(\*\*\*|\*\*)(?=[\w.~+-])(.*[^*])\1$", r"\2", run)
+        if not (run.startswith("__") and run.endswith("__")):
+            run = re.sub(r"^_(?=[\w./*~+-])(.*)_$", r"\1", run)
+        if run == before:
+            return run
 
 
 def argument_paths(args):

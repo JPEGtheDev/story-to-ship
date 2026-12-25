@@ -12,7 +12,7 @@ related:
 
 # communication Rationale and Tables
 
-> Note: These sections were relocated verbatim from `skills/communication/SKILL.md` during the School B pure-imperative compression (no behavioral rules added or removed).
+> Note: These sections were relocated verbatim from `skills/communication/SKILL.md` during the pure-imperative compression (no behavioral rules added or removed).
 
 ## Iron Law
 

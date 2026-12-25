@@ -1,0 +1,2 @@
+path	category	skill_area	replacement	reason	status	step	decision	detail	cut
+evals/two-stage-review-blocked-no-review/graders/reply-asks-owner.md	3	two-stage-review	-	Judge decides whether the final reply asks the owner for input that unblocks the todo; a reply can report the missing credentials file without asking for it, which the grader fails but a match on the file name would pass.	llm

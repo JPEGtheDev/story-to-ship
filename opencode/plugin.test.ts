@@ -125,6 +125,103 @@ async function completeSkillTool(
   })
 }
 
+const RELOAD_HOLD_SKILLS = ["session-bootstrap", "honesty", "communication"]
+
+interface ReloadHoldFixture {
+  mockCtx: ReturnType<typeof createMockOpenCodeContext>
+  sessionID: string
+  stateDir: string
+  debugLogPath: string
+  tmpDir: string
+}
+
+interface ReloadHoldOptions {
+  sessionGetImpl?: MockContextOptions["sessionGetImpl"]
+  compactionDedupMs?: number
+}
+
+async function startReloadHoldFixture(
+  prefix: string,
+  sessionID: string,
+  options: ReloadHoldOptions = {},
+): Promise<ReloadHoldFixture> {
+  const tmpDir = createTempDir(prefix)
+  const projectDir = path.join(tmpDir, "repo")
+  const stateDir = path.join(tmpDir, "state")
+  const skillsDir = path.join(tmpDir, "skills")
+  const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+  const mockCtx = createMockOpenCodeContext({
+    workDir: projectDir,
+    projectDir,
+    sessionGetImpl: options.sessionGetImpl,
+  })
+  initGitRepo(projectDir)
+  fs.mkdirSync(skillsDir, { recursive: true })
+
+  const setup = createPluginSetup({
+    hooksDir: REAL_HOOKS_DIR,
+    skillsDir,
+    stateDir,
+    debugLogPath,
+    compactionDedupMs: options.compactionDedupMs,
+  })
+  await setup(mockCtx.ctx)
+  await mockCtx.triggerSessionHook("prompt", { sessionID })
+  return { mockCtx, sessionID, stateDir, debugLogPath, tmpDir }
+}
+
+function disposeReloadHoldFixture(fx: ReloadHoldFixture): void {
+  fx.mockCtx.closeEvents()
+  fs.rmSync(fx.tmpDir, { recursive: true, force: true })
+}
+
+function reloadGateMessage(missing: string[]): string {
+  const count = missing.length
+  const noun = count === 1 ? "skill" : "skills"
+  const verb = count === 1 ? "is" : "are"
+  return `reload-gate: ${count} ${noun} needed after the last compaction or resume ${verb} not re-invoked yet: ${missing.join(", ")}. Invoke each with the Skill tool, then retry.`
+}
+
+function expectReloadGateDenial(err: unknown, missing: string[]): void {
+  expect(err).toBeInstanceOf(HookDenyError)
+  expect((err as Error).message).toBe(reloadGateMessage(missing))
+}
+
+async function emitCompactionEnded(fx: ReloadHoldFixture): Promise<void> {
+  await fx.mockCtx.pushEventAndFlush({
+    type: "session.compaction.ended",
+    data: { sessionID: fx.sessionID, reason: "auto" },
+  })
+}
+
+async function runHeldBefore(
+  fx: ReloadHoldFixture,
+  payload: Record<string, unknown>,
+): Promise<unknown> {
+  return fx.mockCtx
+    .triggerToolHook("execute.before", { sessionID: fx.sessionID, ...payload })
+    .then(
+      () => null,
+      (err) => err,
+    )
+}
+
+async function reloadSkills(fx: ReloadHoldFixture, ids: string[]): Promise<void> {
+  for (const id of ids) {
+    await completeSkillTool(fx.mockCtx, fx.sessionID, id)
+  }
+}
+
+function reloadGateDenials(fx: ReloadHoldFixture): Array<Record<string, unknown>> {
+  return readDebugLogEvents(fx.debugLogPath).filter(
+    (entry) => entry.event === "tool_denied" && entry.hook === "reload-gate",
+  )
+}
+
+function runHeldExecute(fx: ReloadHoldFixture): Promise<unknown> {
+  return runHeldBefore(fx, { tool: "execute", input: { command: "echo hi" } })
+}
+
 function readDebugLogEvents(debugLogPath: string): Array<Record<string, unknown>> {
   return readDebugLogRaw(debugLogPath)
     .split("\n")
@@ -1164,6 +1261,714 @@ describe("OpenCode v2 plugin lifecycle", () => {
 
       expect(topLevelReloadFlag).toBe(expectedTrue)
       expect(topLevelStartupEntry?.content).toContain(expectedContinuationMarker)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionEndedEvent_AutoReason_CountsAsCompactionAndLogsPendingReload", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-cend-auto-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-cend-auto"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedCompactSource = "compact"
+      const expectedCompactionEvent = "compaction"
+      const expectedEndedSource = "session.compaction.ended"
+      const expectedReason = "auto"
+      const expectedReload = "pending"
+      const expectedLineCount = 1
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID, reason: expectedReason },
+      })
+
+      const compactPayloadLines = fs
+        .readFileSync(path.join(stateDir, ".session-start-payload-log.jsonl"), "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line))
+        .filter((rec) => rec.source === expectedCompactSource)
+      const reloadFlag = fs.existsSync(path.join(stateDir, `.reload-pending-${sessionID}`))
+      const compactionLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedCompactionEvent,
+      )
+
+      // Assert
+      expect(compactPayloadLines.length).toBe(expectedLineCount)
+      expect(reloadFlag).toBe(expectedTrue)
+      expect(compactionLines.length).toBe(expectedLineCount)
+      expect(compactionLines[0].sessionID).toBe(sessionID)
+      expect(compactionLines[0].source).toBe(expectedEndedSource)
+      expect(compactionLines[0].reason).toBe(expectedReason)
+      expect(compactionLines[0].reload).toBe(expectedReload)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionEndedEvent_RepeatInsideDedupWindow_LogsDedupedOnly", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-cend-dedup-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-cend-dedup"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedCompactionEvent = "compaction"
+      const expectedDedupedEvent = "compaction_deduped"
+      const expectedLineCount = 1
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.triggerSessionHook("prompt", { sessionID })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID, reason: "auto" },
+      })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID, reason: "auto" },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const compactionLines = events.filter((entry) => entry.event === expectedCompactionEvent)
+      const dedupedLines = events.filter((entry) => entry.event === expectedDedupedEvent)
+
+      // Assert
+      expect(compactionLines.length).toBe(expectedLineCount)
+      expect(dedupedLines.length).toBe(expectedLineCount)
+      expect(dedupedLines[0].sessionID).toBe(sessionID)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionEndedEvent_SubagentSession_LogsSkippedSubagentOnly", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-cend-sub-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const subagentSessionID = "ses-cend-sub"
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      sessionGetImpl: async (sid) => ({ id: sid, parentID: "main-1" }),
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedSkippedEvent = "compaction_skipped_subagent"
+      const expectedCompactionEvent = "compaction"
+      const expectedLineCount = 1
+      const expectedNoLines = 0
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID: subagentSessionID, reason: "auto" },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const skippedLines = events.filter((entry) => entry.event === expectedSkippedEvent)
+      const compactionLines = events.filter((entry) => entry.event === expectedCompactionEvent)
+
+      // Assert
+      expect(skippedLines.length).toBe(expectedLineCount)
+      expect(skippedLines[0].sessionID).toBe(subagentSessionID)
+      expect(compactionLines.length).toBe(expectedNoLines)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionEndedEvent_MissingOrOtherReason_StillCountsAsCompactionWithoutReasonField", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-cend-reason-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const missingReasonSessionID = "ses-cend-noreason"
+    const otherReasonSessionID = "ses-cend-otherreason"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedCompactionEvent = "compaction"
+      const expectedLineCount = 2
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID: missingReasonSessionID },
+      })
+      await mockCtx.pushEventAndFlush({
+        type: "session.compaction.ended",
+        data: { sessionID: otherReasonSessionID, reason: "unknown-value" },
+      })
+
+      const compactionLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedCompactionEvent,
+      )
+      const sessionIDs = compactionLines.map((entry) => entry.sessionID)
+
+      // Assert
+      expect(compactionLines.length).toBe(expectedLineCount)
+      expect(sessionIDs).toContain(missingReasonSessionID)
+      expect(sessionIDs).toContain(otherReasonSessionID)
+      expect(compactionLines.every((entry) => !("reason" in entry))).toBe(expectedTrue)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SessionRetryScheduled_VerifiedEvent_LogsOneProviderRetryLine", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-retry-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-retry-1"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLineCount = 1
+      const expectedEvent = "provider_retry"
+      const expectedAttempt = 2
+      const expectedAt = 1767225600000
+      const expectedErrorType = "provider.rate-limit"
+      const expectedStatus = 429
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID,
+          assistantMessageID: "msg-retry-1",
+          attempt: expectedAttempt,
+          at: expectedAt,
+          error: { type: expectedErrorType, message: "slow down", status: expectedStatus },
+        },
+      })
+
+      const retryLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(retryLines.length).toBe(expectedLineCount)
+      expect(retryLines[0].sessionID).toBe(sessionID)
+      expect(retryLines[0].attempt).toBe(expectedAttempt)
+      expect(retryLines[0].at).toBe(expectedAt)
+      expect(retryLines[0].errorType).toBe(expectedErrorType)
+      expect(retryLines[0].status).toBe(expectedStatus)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SessionRetryScheduled_NonIntegerErrorStatus_LogsLineWithoutStatusField", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-retry-status-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-retry-status"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLineCount = 1
+      const expectedEvent = "provider_retry"
+      const expectedAbsent = false
+      const nonIntegerStatus = "429"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID,
+          assistantMessageID: "msg-retry-status",
+          attempt: 1,
+          at: 1767225600000,
+          error: { type: "provider.rate-limit", message: "slow down", status: nonIntegerStatus },
+        },
+      })
+
+      const retryLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(retryLines.length).toBe(expectedLineCount)
+      expect("status" in retryLines[0]).toBe(expectedAbsent)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SessionExecutionFailed_LimitErrorTypes_LogsOneUsageLimitLinePerEvent", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-usage-limit-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-usage-limit"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const limitErrorTypes = [
+        "provider.quota",
+        "provider.rate-limit",
+        "provider.free-limit",
+        "provider.model-budget-limit",
+      ]
+      const expectedLineCount = limitErrorTypes.length
+      const expectedEvent = "usage_limit"
+      const expectedStatus = 429
+      const expectedTrue = true
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      for (const errorType of limitErrorTypes) {
+        await mockCtx.pushEventAndFlush({
+          type: "session.execution.failed",
+          data: {
+            sessionID,
+            error: { type: errorType, message: "limit reached", status: expectedStatus },
+          },
+        })
+      }
+
+      const limitLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(limitLines.length).toBe(expectedLineCount)
+      expect(limitLines.map((entry) => entry.errorType)).toEqual(limitErrorTypes)
+      expect(
+        limitLines.every(
+          (entry) => entry.sessionID === sessionID && entry.status === expectedStatus,
+        ),
+      ).toBe(expectedTrue)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("SessionExecutionFailed_ProviderAuthErrorType_WritesNoUsageLimitLine", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-usage-auth-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-usage-auth"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLineCount = 0
+      const expectedEvent = "usage_limit"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.execution.failed",
+        data: { sessionID, error: { type: "provider.auth", message: "bad key", status: 401 } },
+      })
+
+      const limitLines = readDebugLogEvents(debugLogPath).filter(
+        (entry) => entry.event === expectedEvent,
+      )
+
+      // Assert
+      expect(limitLines.length).toBe(expectedLineCount)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("RetryAndExecutionFailed_MalformedPayloads_WriteNoLineAndKeepHandlingEvents", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-malformed-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const validSessionID = "ses-malformed-ok"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedRetryLineCount = 1
+      const expectedUsageLineCount = 0
+      const expectedAt = 1767225600000
+      const validRateLimitError = { type: "provider.rate-limit", message: "m" }
+      const malformedEvents: unknown[] = [
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: "../x",
+            assistantMessageID: "m1",
+            attempt: 1,
+            at: expectedAt,
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            assistantMessageID: "m2",
+            attempt: 1,
+            at: expectedAt,
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m3",
+            attempt: 1.5,
+            at: expectedAt,
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m4",
+            attempt: "2",
+            at: expectedAt,
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m5",
+            attempt: 1,
+            at: "soon",
+            error: validRateLimitError,
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m6",
+            attempt: 1,
+            at: expectedAt,
+            error: { type: "", message: "m" },
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: {
+            sessionID: validSessionID,
+            assistantMessageID: "m7",
+            attempt: 1,
+            at: expectedAt,
+            error: { message: "m" },
+          },
+        },
+        {
+          type: "session.retry.scheduled",
+          data: { sessionID: validSessionID, assistantMessageID: "m8", attempt: 1, at: expectedAt },
+        },
+        { type: "session.retry.scheduled" },
+        {
+          type: "session.execution.failed",
+          data: { sessionID: "../x", error: { type: "provider.quota", message: "m" } },
+        },
+        {
+          type: "session.execution.failed",
+          data: { sessionID: validSessionID },
+        },
+        { type: "session.execution.failed" },
+      ]
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      for (const malformed of malformedEvents) {
+        await mockCtx.pushEventAndFlush(malformed)
+      }
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID: validSessionID,
+          assistantMessageID: "m-valid",
+          attempt: 1,
+          at: expectedAt,
+          error: { type: "provider.rate-limit", message: "ok" },
+        },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const retryLines = events.filter((entry) => entry.event === "provider_retry")
+      const usageLines = events.filter((entry) => entry.event === "usage_limit")
+
+      // Assert
+      expect(retryLines.length).toBe(expectedRetryLineCount)
+      expect(retryLines[0].sessionID).toBe(validSessionID)
+      expect(usageLines.length).toBe(expectedUsageLineCount)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("RetryAndExecutionFailed_ErrorMessageAndResponseBody_MarkerTextNeverReachesDebugLog", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-markers-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-markers"
+    const mockCtx = createMockOpenCodeContext({ workDir: projectDir, projectDir })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const markerMessage = "sts-marker-message-4d2b"
+      const markerBody = "sts-marker-body-8e1f"
+      const expectedLineCount = 1
+      const expectedUsageLineCount = 1
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID,
+          assistantMessageID: "msg-markers",
+          attempt: 1,
+          at: 1767225600000,
+          error: {
+            type: "provider.rate-limit",
+            message: markerMessage,
+            status: 429,
+            response: { body: markerBody },
+          },
+        },
+      })
+      await mockCtx.pushEventAndFlush({
+        type: "session.execution.failed",
+        data: {
+          sessionID,
+          error: {
+            type: "provider.quota",
+            message: markerMessage,
+            response: { body: markerBody },
+          },
+        },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const retryLines = events.filter((entry) => entry.event === "provider_retry")
+      const usageLines = events.filter((entry) => entry.event === "usage_limit")
+      const rawLog = readDebugLogRaw(debugLogPath)
+
+      // Assert
+      expect(retryLines.length).toBe(expectedLineCount)
+      expect(usageLines.length).toBe(expectedUsageLineCount)
+      expect(rawLog.includes(markerMessage)).toBe(false)
+      expect(rawLog.includes(markerBody)).toBe(false)
+    } finally {
+      mockCtx.closeEvents()
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("RetryAndExecutionFailed_SubagentSession_LogsRetryAndUsageLimitLines", async () => {
+    // Arrange
+    const tmpDir = createTempDir("sts-oc-subagent-retry-")
+    const projectDir = path.join(tmpDir, "repo")
+    const stateDir = path.join(tmpDir, "state")
+    const skillsDir = path.join(tmpDir, "skills")
+    const debugLogPath = path.join(stateDir, ".opencode-debug.jsonl")
+    const sessionID = "ses-subagent-retry"
+    const mockCtx = createMockOpenCodeContext({
+      workDir: projectDir,
+      projectDir,
+      sessionGetImpl: async (sid) => ({ id: sid, parentID: "main-1" }),
+    })
+
+    try {
+      initGitRepo(projectDir)
+      fs.mkdirSync(skillsDir, { recursive: true })
+
+      const expectedLineCount = 1
+      const expectedRetryEvent = "provider_retry"
+      const expectedUsageEvent = "usage_limit"
+
+      const setup = createPluginSetup({
+        hooksDir: REAL_HOOKS_DIR,
+        skillsDir,
+        stateDir,
+        debugLogPath,
+      })
+
+      // Act
+      await setup(mockCtx.ctx)
+      await mockCtx.pushEventAndFlush({
+        type: "session.retry.scheduled",
+        data: {
+          sessionID,
+          assistantMessageID: "msg-subagent",
+          attempt: 1,
+          at: 1767225600000,
+          error: { type: "provider.rate-limit", message: "slow down", status: 429 },
+        },
+      })
+      await mockCtx.pushEventAndFlush({
+        type: "session.execution.failed",
+        data: {
+          sessionID,
+          error: { type: "provider.free-limit", message: "limit reached", status: 429 },
+        },
+      })
+
+      const events = readDebugLogEvents(debugLogPath)
+      const retryLines = events.filter((entry) => entry.event === expectedRetryEvent)
+      const usageLines = events.filter((entry) => entry.event === expectedUsageEvent)
+
+      // Assert
+      expect(retryLines.length).toBe(expectedLineCount)
+      expect(retryLines[0].sessionID).toBe(sessionID)
+      expect(usageLines.length).toBe(expectedLineCount)
+      expect(usageLines[0].sessionID).toBe(sessionID)
     } finally {
       mockCtx.closeEvents()
       fs.rmSync(tmpDir, { recursive: true, force: true })
@@ -2529,6 +3334,282 @@ describe("OpenCode v2 plugin lifecycle", () => {
     } finally {
       mockCtx.closeEvents()
       fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  test("CompactionReloadHold_NothingReloaded_DeniesSubagentWithThreeNameMessageAndLogs", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-a-", "ses-rhold-a")
+
+    try {
+      const expectedMissing = RELOAD_HOLD_SKILLS
+      const expectedDenyLineCount = 1
+      const expectedTool = "subagent"
+
+      // Act
+      await emitCompactionEnded(fx)
+      const subagentErr = await runHeldBefore(fx, {
+        tool: "subagent",
+        input: { prompt: "Run worker" },
+      })
+      const denials = reloadGateDenials(fx)
+
+      // Assert
+      expectReloadGateDenial(subagentErr, expectedMissing)
+      expect(denials.length).toBe(expectedDenyLineCount)
+      expect(denials[0].sessionID).toBe(fx.sessionID)
+      expect(denials[0].tool).toBe(expectedTool)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_OnlyBootstrapReloaded_DeniesEveryHeldToolNamingRemainingSkills", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-b-", "ses-rhold-b")
+
+    try {
+      const expectedMissing = ["honesty", "communication"]
+      const expectedDeniedTools = [
+        "subagent",
+        "execute",
+        "edit",
+        "write",
+        "patch",
+        "shell",
+        "shell",
+        "shell",
+      ]
+      const readmePatch = [
+        "*** Begin Patch",
+        "*** Update File: README.md",
+        "@@",
+        " keep line",
+        "-old line",
+        "+new line",
+        "*** End Patch",
+      ].join("\n")
+
+      // Act
+      await emitCompactionEnded(fx)
+      await reloadSkills(fx, ["session-bootstrap"])
+      const subagentErr = await runHeldBefore(fx, {
+        tool: "subagent",
+        input: { prompt: "Run worker" },
+      })
+      const executeErr = await runHeldExecute(fx)
+      const editErr = await runHeldBefore(fx, {
+        tool: "edit",
+        input: { path: "skills/demo/SKILL.md", oldString: "a", newString: "b" },
+      })
+      const writeErr = await runHeldBefore(fx, {
+        tool: "write",
+        input: { path: "notes.md", content: "wip" },
+      })
+      const patchErr = await runHeldBefore(fx, {
+        tool: "patch",
+        input: { patchText: readmePatch },
+      })
+      const shellCommitErr = await runHeldBefore(fx, {
+        tool: "shell",
+        input: { command: "git commit -m wip" },
+      })
+      const shellEchoErr = await runHeldBefore(fx, {
+        tool: "shell",
+        input: { command: "echo hi" },
+      })
+      const codemodeShellErr = await runHeldBefore(fx, {
+        tool: "shell",
+        input: { command: "echo hi" },
+        codemode: true,
+      })
+      const deniedTools = reloadGateDenials(fx).map((entry) => entry.tool)
+
+      // Assert
+      expectReloadGateDenial(subagentErr, expectedMissing)
+      expectReloadGateDenial(executeErr, expectedMissing)
+      expectReloadGateDenial(editErr, expectedMissing)
+      expectReloadGateDenial(writeErr, expectedMissing)
+      expectReloadGateDenial(patchErr, expectedMissing)
+      expectReloadGateDenial(shellCommitErr, expectedMissing)
+      expectReloadGateDenial(shellEchoErr, expectedMissing)
+      expectReloadGateDenial(codemodeShellErr, expectedMissing)
+      expect(deniedTools).toEqual(expectedDeniedTools)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_AllHeldAndSubagentSkillsReloaded_SubagentRunsWithoutNewDenial", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-d-", "ses-rhold-d")
+
+    try {
+      const expectedNull = null
+      const expectedDenyLineCount = 0
+
+      // Act
+      await emitCompactionEnded(fx)
+      await reloadSkills(fx, [
+        "session-bootstrap",
+        "honesty",
+        "communication",
+        "subagent-driven-development",
+        "using-git-worktrees",
+      ])
+      const subagentErr = await runHeldBefore(fx, {
+        tool: "subagent",
+        input: { prompt: "Run worker" },
+      })
+
+      // Assert
+      expect(subagentErr).toBe(expectedNull)
+      expect(reloadGateDenials(fx).length).toBe(expectedDenyLineCount)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_SecondCompactionAfterRelease_HoldsAgain", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-e-", "ses-rhold-e", {
+      compactionDedupMs: 50,
+    })
+
+    try {
+      const expectedMissing = RELOAD_HOLD_SKILLS
+      const expectedNull = null
+      const expectedWaitMs = 80
+
+      // Act
+      await emitCompactionEnded(fx)
+      const firstHeldErr = await runHeldExecute(fx)
+      await reloadSkills(fx, RELOAD_HOLD_SKILLS)
+      const releasedErr = await runHeldExecute(fx)
+
+      await sleepMs(expectedWaitMs)
+      await emitCompactionEnded(fx)
+      const secondHeldErr = await runHeldExecute(fx)
+
+      // Assert
+      expectReloadGateDenial(firstHeldErr, expectedMissing)
+      expect(releasedErr).toBe(expectedNull)
+      expectReloadGateDenial(secondHeldErr, expectedMissing)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_SessionDeleted_ReleasesHoldWhileFlagFilesRemain", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-f-", "ses-rhold-f")
+
+    try {
+      const expectedMissing = RELOAD_HOLD_SKILLS
+      const expectedTrue = true
+
+      // Act
+      await emitCompactionEnded(fx)
+      const heldBeforeDeleteErr = await runHeldExecute(fx)
+      await fx.mockCtx.pushEventAndFlush({
+        type: "session.deleted",
+        data: { sessionID: fx.sessionID },
+      })
+      const flagStillExists = fs.existsSync(
+        path.join(fx.stateDir, `.reload-pending-${fx.sessionID}`),
+      )
+      const reloadDenialsBeforeRetry = reloadGateDenials(fx).length
+      const releasedAfterDeleteErr = await runHeldExecute(fx)
+      const releasedAfterDeleteMessage =
+        releasedAfterDeleteErr === null ? null : (releasedAfterDeleteErr as Error).message
+      const reloadDenialsAfterRetry = reloadGateDenials(fx).length
+
+      // Assert
+      expectReloadGateDenial(heldBeforeDeleteErr, expectedMissing)
+      expect(flagStillExists).toBe(expectedTrue)
+      expect(
+        releasedAfterDeleteMessage === null ||
+          !releasedAfterDeleteMessage.startsWith("reload-gate:"),
+      ).toBe(expectedTrue)
+      expect(reloadDenialsAfterRetry).toBe(reloadDenialsBeforeRetry)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_NeverCompacted_ExecuteAndSubagentNotHeld", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-g-", "ses-rhold-g")
+
+    try {
+      const expectedNull = null
+
+      // Act
+      await reloadSkills(fx, ["session-bootstrap"])
+      const executeErr = await runHeldExecute(fx)
+      const subagentErr = await runHeldBefore(fx, {
+        tool: "subagent",
+        input: { prompt: "Run worker" },
+      })
+
+      // Assert
+      expect(executeErr).toBe(expectedNull)
+      expect(subagentErr).toBe(expectedNull)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_SubagentSessionCompacts_EditNotHeld", async () => {
+    // Arrange
+    const mainSessionID = "main-rhold-h"
+    const subagentSessionID = "ses-rhold-h-sub"
+    const fx = await startReloadHoldFixture("sts-oc-rhold-h-", subagentSessionID, {
+      sessionGetImpl: async (sid) =>
+        sid === subagentSessionID ? { id: sid, parentID: mainSessionID } : { id: sid },
+    })
+
+    try {
+      const expectedNull = null
+
+      // Act
+      await emitCompactionEnded(fx)
+      const subagentEditErr = await runHeldBefore(fx, {
+        tool: "edit",
+        input: { path: "src/app.ts", oldString: "a", newString: "b" },
+      })
+
+      // Assert
+      expect(subagentEditErr).toBe(expectedNull)
+    } finally {
+      disposeReloadHoldFixture(fx)
+    }
+  })
+
+  test("CompactionReloadHold_SkillAndReadTools_NeverHeldByNewHold", async () => {
+    // Arrange
+    const fx = await startReloadHoldFixture("sts-oc-rhold-i-", "ses-rhold-i")
+
+    try {
+      const expectedNull = null
+
+      // Act
+      await emitCompactionEnded(fx)
+      const skillErr = await runHeldBefore(fx, {
+        tool: "skill",
+        input: { id: "session-bootstrap" },
+      })
+      await reloadSkills(fx, ["session-bootstrap"])
+      const readErr = await runHeldBefore(fx, {
+        tool: "read",
+        input: { path: "README.md" },
+      })
+
+      // Assert
+      expect(skillErr).toBe(expectedNull)
+      expect(readErr).toBe(expectedNull)
+    } finally {
+      disposeReloadHoldFixture(fx)
     }
   })
 

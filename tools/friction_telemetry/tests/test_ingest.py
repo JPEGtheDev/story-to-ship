@@ -42,6 +42,9 @@ UNMAPPED_EVENTS = (
     "setup",
     "idle",
     "shutdown",
+    "compaction",
+    "provider_retry",
+    "usage_limit",
 )
 
 

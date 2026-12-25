@@ -48,6 +48,9 @@ _UNMAPPED_EVENTS = frozenset(
         "setup",
         "idle",
         "shutdown",
+        "compaction",
+        "provider_retry",
+        "usage_limit",
     )
 )
 

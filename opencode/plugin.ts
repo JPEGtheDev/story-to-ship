@@ -114,8 +114,13 @@ const COMPACTION_EVENT_TYPES = new Set([
   "session.compacted",
   "session.compaction.completed",
   "session.compaction.succeeded",
+  "session.compaction.ended",
 ])
+const COMPACTION_REASONS = new Set(["auto", "manual"])
 const IDLE_EVENT_TYPES = new Set(["session.idle", "session.execution.succeeded"])
+const PROVIDER_RETRY_EVENT_TYPE = "session.retry.scheduled"
+const EXECUTION_FAILED_EVENT_TYPE = "session.execution.failed"
+const USAGE_LIMIT_ERROR_TYPE_RE = /^provider\.(quota|rate-limit|[a-z]+(-[a-z]+)*-limit)$/
 const SECONDARY_PRE_HOOK_BY_TOOL = new Map<string, string>([
   ["edit", "inline-edit-guard.sh"],
   ["write", "inline-edit-guard.sh"],
@@ -123,6 +128,12 @@ const SECONDARY_PRE_HOOK_BY_TOOL = new Map<string, string>([
   ["workflow", "workflow-model-guard.sh"],
   ["Workflow", "workflow-model-guard.sh"],
 ])
+const RELOAD_GATE_SKILLS = [
+  { name: "session-bootstrap", flagPrefix: ".bootstrap-pending-" },
+  { name: "honesty", flagPrefix: ".honesty-pending-" },
+  { name: "communication", flagPrefix: ".communication-pending-" },
+] as const
+const RELOAD_GATE_TOOLS = new Set(["subagent", "execute", "edit", "write", "patch", "shell"])
 
 function isValidSessionID(sessionID: unknown): sessionID is string {
   return typeof sessionID === "string" && SESSION_ID_RE.test(sessionID)
@@ -576,6 +587,12 @@ function extractSessionIDFromArg(arg: unknown): string {
   return typeof candidate === "string" ? candidate : ""
 }
 
+function extractCompactionReason(arg: unknown): string {
+  if (!arg || typeof arg !== "object") return ""
+  const data = (arg as Record<string, unknown>).data as Record<string, unknown> | undefined
+  return typeof data?.reason === "string" ? data.reason : ""
+}
+
 function extractPromptText(arg: unknown): string {
   if (!arg || typeof arg !== "object") return ""
   const obj = arg as Record<string, unknown>
@@ -763,7 +780,7 @@ function resolvePluginEnvironment(
 
 interface SessionLifecycle {
   handlePrompt: (arg: unknown) => Promise<void>
-  handleCompaction: (sessionID: string) => Promise<void>
+  handleCompaction: (sessionID: string, source: string, reason: string) => Promise<void>
   handleEvent: (rawEv: unknown) => Promise<boolean>
   handleToolBefore: (arg: unknown) => Promise<void>
   handleToolAfter: (arg: unknown) => Promise<void>
@@ -775,6 +792,7 @@ interface SessionRuntime {
   initializedSessions: Set<string>
   subagentCache: Map<string, boolean>
   lastCompactionAt: Map<string, number>
+  compactedSessions: Set<string>
   isSubagentSession: (sessionID: string) => Promise<boolean>
   refreshPromptGates: (sessionID: string, promptText: string) => Promise<number>
 }
@@ -1000,6 +1018,33 @@ async function handlePatchBefore(
   }
 }
 
+function pendingReloadSkillNames(stateDir: string, sessionID: string): string[] {
+  return RELOAD_GATE_SKILLS.filter((skill) =>
+    fs.existsSync(path.join(stateDir, `${skill.flagPrefix}${sessionID}`)),
+  ).map((skill) => skill.name)
+}
+
+function reloadGateMessage(missing: string[]): string {
+  const count = missing.length
+  const noun = count === 1 ? "skill" : "skills"
+  const verb = count === 1 ? "is" : "are"
+  return `reload-gate: ${count} ${noun} needed after the last compaction or resume ${verb} not re-invoked yet: ${missing.join(", ")}. Invoke each with the Skill tool, then retry.`
+}
+
+function enforceReloadGate(
+  runtime: SessionRuntime,
+  sessionID: string,
+  tool: string,
+  isSubagent: boolean,
+): void {
+  if (isSubagent || !runtime.compactedSessions.has(sessionID)) return
+  if (!RELOAD_GATE_TOOLS.has(tool) || !isValidSessionID(sessionID)) return
+  const missing = pendingReloadSkillNames(runtime.env.stateDir, sessionID)
+  if (missing.length === 0) return
+  runtime.env.debugLog("tool_denied", { sessionID, tool, hook: "reload-gate" })
+  throw new HookDenyError(reloadGateMessage(missing))
+}
+
 async function executeToolBefore(runtime: SessionRuntime, arg: unknown): Promise<void> {
   const { env, isSubagentSession } = runtime
   try {
@@ -1009,6 +1054,8 @@ async function executeToolBefore(runtime: SessionRuntime, arg: unknown): Promise
     const sessionID = extractSessionIDFromArg(arg)
     const isSubagent = await isSubagentSession(sessionID)
     const agentId = isSubagent ? sessionID : ""
+
+    enforceReloadGate(runtime, sessionID, tool, isSubagent)
 
     if (tool === "patch") {
       await handlePatchBefore(env, input, sessionID, agentId)
@@ -1096,10 +1143,16 @@ function deleteSessionState(runtime: SessionRuntime, sessionID: string): void {
   runtime.initializedSessions.delete(sessionID)
   runtime.subagentCache.delete(sessionID)
   runtime.lastCompactionAt.delete(sessionID)
+  runtime.compactedSessions.delete(sessionID)
   runtime.env.debugLog("session_deleted", { sessionID })
 }
 
-async function executeCompaction(runtime: SessionRuntime, sessionID: string): Promise<void> {
+async function executeCompaction(
+  runtime: SessionRuntime,
+  sessionID: string,
+  source: string,
+  reason: string,
+): Promise<void> {
   if (!isValidSessionID(sessionID)) return
   if (await runtime.isSubagentSession(sessionID)) {
     runtime.env.debugLog("compaction_skipped_subagent", { sessionID })
@@ -1114,8 +1167,57 @@ async function executeCompaction(runtime: SessionRuntime, sessionID: string): Pr
   }
   runtime.lastCompactionAt.set(sessionID, now)
   runtime.initializedSessions.add(sessionID)
+  runtime.compactedSessions.add(sessionID)
 
   await runSessionStartHook(runtime.ctx, runtime.env, sessionID, "compact")
+  const validReason = COMPACTION_REASONS.has(reason) ? { reason } : {}
+  runtime.env.debugLog("compaction", { sessionID, source, ...validReason, reload: "pending" })
+}
+
+function integerStatusField(status: unknown): Record<string, number> {
+  return Number.isInteger(status) ? { status: status as number } : {}
+}
+
+function logProviderRetry(env: PluginEnvironment, data: Record<string, unknown>): void {
+  const sessionID = data.sessionID
+  const attempt = data.attempt
+  const at = data.at
+  const error = asRecord(data.error)
+  const errorType = error.type
+  if (
+    !isValidSessionID(sessionID) ||
+    !Number.isInteger(attempt) ||
+    !Number.isFinite(at) ||
+    typeof errorType !== "string" ||
+    errorType === ""
+  ) {
+    return
+  }
+  env.debugLog("provider_retry", {
+    sessionID,
+    attempt,
+    at,
+    errorType,
+    ...integerStatusField(error.status),
+  })
+}
+
+function logUsageLimit(env: PluginEnvironment, data: Record<string, unknown>): void {
+  const sessionID = data.sessionID
+  const error = asRecord(data.error)
+  const errorType = error.type
+  if (
+    !isValidSessionID(sessionID) ||
+    typeof errorType !== "string" ||
+    !USAGE_LIMIT_ERROR_TYPE_RE.test(errorType)
+  ) {
+    return
+  }
+  env.debugLog("usage_limit", {
+    sessionID,
+    errorType,
+    ...integerStatusField(error.status),
+  })
 }
 
 async function executeIdleEvent(
@@ -1139,10 +1241,11 @@ async function executeIdleEvent(
 }
 
 function createEventHandlers(runtime: SessionRuntime): {
-  handleCompaction: (sessionID: string) => Promise<void>
+  handleCompaction: (sessionID: string, source: string, reason: string) => Promise<void>
   handleEvent: (rawEv: unknown) => Promise<boolean>
 } {
-  const handleCompaction = (sessionID: string) => executeCompaction(runtime, sessionID)
+  const handleCompaction = (sessionID: string, source: string, reason: string) =>
+    executeCompaction(runtime, sessionID, source, reason)
 
   const handleEvent = async (rawEv: unknown): Promise<boolean> => {
     if (!rawEv || typeof rawEv !== "object") return true
@@ -1159,8 +1262,16 @@ function createEventHandlers(runtime: SessionRuntime): {
       deleteSessionState(runtime, sessionID)
       return true
     }
+    if (evType === PROVIDER_RETRY_EVENT_TYPE) {
+      logProviderRetry(runtime.env, asRecord(ev.data))
+      return true
+    }
+    if (evType === EXECUTION_FAILED_EVENT_TYPE) {
+      logUsageLimit(runtime.env, asRecord(ev.data))
+      return true
+    }
     if (COMPACTION_EVENT_TYPES.has(evType)) {
-      await handleCompaction(sessionID)
+      await handleCompaction(sessionID, evType, extractCompactionReason(ev))
       return true
     }
     if (IDLE_EVENT_TYPES.has(evType)) {
@@ -1179,6 +1290,7 @@ function createSessionLifecycle(
   const initializedSessions = new Set<string>()
   const subagentCache = new Map<string, boolean>()
   const lastCompactionAt = new Map<string, number>()
+  const compactedSessions = new Set<string>()
 
   const runtime: SessionRuntime = {
     ctx,
@@ -1186,6 +1298,7 @@ function createSessionLifecycle(
     initializedSessions,
     subagentCache,
     lastCompactionAt,
+    compactedSessions,
     isSubagentSession: createSubagentLookup(ctx, subagentCache),
     refreshPromptGates: createPromptGateRefresher(ctx, env),
   }
@@ -1627,7 +1740,11 @@ export function createPluginSetup(
 
     registerSessionHook(ctx, "prompt", lifecycle.handlePrompt)
     registerSessionHook(ctx, "compacted", (arg) =>
-      lifecycle.handleCompaction(extractSessionIDFromArg(arg)),
+      lifecycle.handleCompaction(
+        extractSessionIDFromArg(arg),
+        "compacted",
+        extractCompactionReason(arg),
+      ),
     )
     registerToolHook(ctx, "execute.before", lifecycle.handleToolBefore, true)
     registerToolHook(ctx, "execute.after", lifecycle.handleToolAfter, false)

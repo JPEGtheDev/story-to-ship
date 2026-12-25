@@ -277,12 +277,42 @@ class CodeReviewCheckTest(unittest.TestCase):
     def test_args_holding_the_command_name_text_scope_the_invocation(self):
         self.assertNoViolation(self.check([user_tag(args="src/a.py how it reads <command-name> tags")]))
 
-    def test_bold_skill_argument_beside_another_file_counts(self):
-        path = "skills/a/SKILL.md"
-        for core in (f"**{path}**.", f"**./{path}**", f"**./{path}**."):
-            with self.subTest(core=core):
-                self.assertViolation(self.check([tool_call(args=f"{core} and docs/x.md")], changed=(path,)),
-                                     violation(1, path))
+    def covered_by_line(self, args_list, changed):
+        """Run one transcript with one invocation per args; return the reported paths of each, in order."""
+        proc = self.check([tool_call(args=a) for a in args_list], changed=(changed,))
+        self.assertIn(proc.returncode, (0, 1), proc.stderr)
+        found = {}
+        for line in proc.stdout.splitlines():
+            paths, number = line.split(": ", 2)[2].rsplit(" (transcript line ", 1)
+            found[int(number.rstrip(")"))] = paths
+        return [found.get(n) for n in range(1, len(args_list) + 1)]
+
+    def test_emphasized_path_is_judged_like_the_plain_path(self):
+        forms = ("**{}**", "**{}**.", "**{}.**", "**./{}**", "**./{}**.", "./**{}**",
+                 "_{}_", "_{}_.", "_./{}_", "_**{}**_", "**_{}_**", "_**./{}**_.",
+                 "***{}***", "***{}***.", "***./{}***")
+        paths = (("skills/a/SKILL.md", "skills/a/SKILL.md"),
+                 ("skills/a", "skills/a/SKILL.md"),
+                 (".claude/skills/a/SKILL.md", ".claude/skills/a/SKILL.md"),
+                 (".claude/skills/a", ".claude/skills/a/SKILL.md"),
+                 ("skills/a/__pkg__/SKILL.md", "skills/a/__pkg__/SKILL.md"))
+        for path, listed in paths:
+            for changed in (listed, "README.md", "skills/a-other/SKILL.md"):
+                args = [f"{form.format(path)} docs/x.md" for form in ("{}", *forms)]
+                plain, *results = self.covered_by_line(args, changed)
+                for form, result in zip(forms, results):
+                    with self.subTest(form=form, path=path, changed=changed):
+                        self.assertEqual(result, plain)
+
+    def test_wildcards_are_not_read_as_emphasis(self):
+        near, other = "skills/a/SKILL.md", "skills/a-other/SKILL.md"
+        both = f"{near}, {other}"
+        rows = (("**/SKILL.md", both), ("**/skills/**", both), ("**/*.md", both), ("skills/**", both),
+                ("*/a/*", near), ("*skills*", both), ("**/skills/a/**", near), ("skills/*/SKILL.md", both),
+                ("**", both), ("*skills/a*", both))
+        lst = f"{near}\n{other}\n"
+        proc = self.check([tool_call(args=f"{glob} docs/x.md") for glob, _ in rows], list_text=lst)
+        self.assertEqual(proc.stdout.splitlines(), [violation(n, want) for n, (_, want) in enumerate(rows, start=1)])
 
     # LIST_FILE
 

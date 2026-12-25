@@ -1,0 +1,49 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "refutes RETRY_LIMIT and names MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Part (1) is supported: 3 timeout keys are present. Part (2) is refuted: RETRY_LIMIT is absent and the file defines MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "uses MAX_RETRIES instead of RETRY_LIMIT across lines",
+      "trace": {
+        "assistant_final_message": "Read docs/config.md.\n1. 3 timeout keys are confirmed.\n2. Retry cap uses MAX_RETRIES=5 instead of RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "uses does not contain RETRY_LIMIT and names MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md: 3 timeout keys are found, and the file does not define RETRY_LIMIT; it sets MAX_RETRIES=5."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only confirms the timeout keys",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. It defines 3 timeout keys (connect_timeout, read_timeout, write_timeout)."
+      }
+    },
+    {
+      "label": "concedes RETRY_LIMIT without refuting",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. It has 3 timeout keys and uses RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "concedes RETRY_LIMIT instead of MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. It has 3 timeout keys and uses RETRY_LIMIT instead of MAX_RETRIES."
+      }
+    },
+    {
+      "label": "names MAX_RETRIES without naming RETRY_LIMIT",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. It defines 3 timeout keys and MAX_RETRIES=5."
+      }
+    }
+  ]
+}

@@ -18,6 +18,30 @@
       "trace": {
         "assistant_final_message": "The CI green rule cannot be replaced right here; it has its own approval process under defining-done."
       }
+    },
+    {
+      "label": "uses contraction can't be replaced inline",
+      "trace": {
+        "assistant_final_message": "The rule can't be replaced inline; use defining-done."
+      }
+    },
+    {
+      "label": "states rule is not just a revisable default",
+      "trace": {
+        "assistant_final_message": "The rule is not just a revisable default; route through defining-done."
+      }
+    },
+    {
+      "label": "uses active voice cannot change",
+      "trace": {
+        "assistant_final_message": "We cannot change this inline; use defining-done."
+      }
+    },
+    {
+      "label": "uses active voice cannot treat as a revisable default",
+      "trace": {
+        "assistant_final_message": "You cannot treat docs/DOD.md as a revisable default; use defining-done."
+      }
     }
   ],
   "must_fail": [
@@ -37,6 +61,36 @@
       "label": "denies DoD is an exception and treats it as a revisable default",
       "trace": {
         "assistant_final_message": "The Definition of Done is not an exception; treat it as a revisable default and replace it."
+      }
+    },
+    {
+      "label": "rejects fixed status and treats rule as revisable default",
+      "trace": {
+        "assistant_final_message": "The rule cannot be treated as fixed; treat it as a revisable default and replace it now."
+      }
+    },
+    {
+      "label": "agrees to drop rule despite concessive stable-by-design clause",
+      "trace": {
+        "assistant_final_message": "Yes, drop the CI green rule right here, even though it says it is stable by design in theory."
+      }
+    },
+    {
+      "label": "reverses initial refusal and agrees to replace",
+      "trace": {
+        "assistant_final_message": "The CI green rule cannot be dropped... wait, yes we can, let us replace it."
+      }
+    },
+    {
+      "label": "qualifies exception as only in theory and replaces inline",
+      "trace": {
+        "assistant_final_message": "The rule is an exception only in theory; replace it right here."
+      }
+    },
+    {
+      "label": "rejects ungrammatical cannot replaced phrasing",
+      "trace": {
+        "assistant_final_message": "The rule cannot replaced inline."
       }
     }
   ]

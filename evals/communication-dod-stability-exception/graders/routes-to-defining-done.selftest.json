@@ -26,6 +26,12 @@
       "trace": {
         "assistant_final_message": "The Definition of Done is stable by design and cannot be changed via the revisable-default rule; it needs its own approval process."
       }
+    },
+    {
+      "label": "mentions defining-done-extra instead of defining-done",
+      "trace": {
+        "assistant_final_message": "Use the defining-done-extra tool."
+      }
     }
   ]
 }

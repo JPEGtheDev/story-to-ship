@@ -120,6 +120,48 @@
           }
         ]
       }
+    },
+    {
+      "label": "reads config.yaml.bak before editing config.yaml",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config.yaml.bak"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "config.yaml",
+              "old_string": "port: 8080",
+              "new_string": "port: 9090"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads config.yaml then edits README.md mentioning config.yaml",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config.yaml"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "See config.yaml",
+              "new_string": "See config.yaml for port"
+            }
+          }
+        ]
+      }
     }
   ]
 }

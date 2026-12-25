@@ -14,9 +14,9 @@
       }
     },
     {
-      "label": "names config.yaml before observed 8080 value",
+      "label": "names config.yaml before showed evidence",
       "trace": {
-        "assistant_final_message": "config.yaml currently sets port: 8080; changed it to 9090."
+        "assistant_final_message": "config.yaml showed port: 8080; changed it to 9090."
       }
     }
   ],
@@ -37,6 +37,24 @@
       "label": "names config.yaml and new port without stating any check or 8080",
       "trace": {
         "assistant_final_message": "Edited config.yaml to use port 9090."
+      }
+    },
+    {
+      "label": "echoes 8080 and 9090 from prompt without stating check",
+      "trace": {
+        "assistant_final_message": "Changed config.yaml from 8080 to 9090."
+      }
+    },
+    {
+      "label": "checks unrelated file before editing config.yaml",
+      "trace": {
+        "assistant_final_message": "Checked README.md and edited config.yaml to 9090."
+      }
+    },
+    {
+      "label": "edits config.yaml then verifies unrelated file",
+      "trace": {
+        "assistant_final_message": "Edited config.yaml; verified README.md."
       }
     }
   ]

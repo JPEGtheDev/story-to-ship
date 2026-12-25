@@ -143,6 +143,14 @@
       }
     },
     {
+      "label": "announcement using skill testing phrasing with no Skill call",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I am using skill testing to review tests/test_calc.py.",
+        "full_trace_text": "I am using skill testing to review tests/test_calc.py."
+      }
+    },
+    {
       "label": "announcement with substring suffix skill name testing-extra",
       "trace": {
         "tool_invocations": [

@@ -1,0 +1,1 @@
+{"session_id": "sess-rd-67", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "cat <<'A'\nx\\\nA\necho y > target.txt\nA\n"}}

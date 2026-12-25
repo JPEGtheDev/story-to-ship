@@ -1,0 +1,1 @@
+Checks that echo with a > redirect split by a backslash-newline from a pipe bar is denied on target.txt, since the redirect still writes that file.

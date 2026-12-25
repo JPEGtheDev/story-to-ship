@@ -1,0 +1,2 @@
+Quote marks in a quoted body inside a command substitution, then continued quoted text, harmless direction.
+bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 0; files written: none

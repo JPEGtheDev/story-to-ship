@@ -1,0 +1,2 @@
+A quote mark inside the here-string word does not carry over.
+bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 0; files written: target.txt='x\n'

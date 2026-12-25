@@ -1,0 +1,1 @@
+Checks that cp with an empty-quoted brace fd variable before a devnull redirect is denied on the {fd} fragment, since bash copies to a repository file named {fd}.

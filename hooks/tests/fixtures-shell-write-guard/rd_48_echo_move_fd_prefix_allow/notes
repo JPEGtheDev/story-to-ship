@@ -1,0 +1,1 @@
+Pins that echo with a 2>&1- move-descriptor redirect is allowed, since it writes no repository file.

@@ -1,0 +1,2 @@
+The <<- operator with a single-quoted delimiter and a body that ends in a backslash, harmless direction.
+bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 0; files written: none

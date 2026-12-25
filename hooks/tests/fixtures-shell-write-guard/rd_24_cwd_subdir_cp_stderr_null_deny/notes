@@ -1,0 +1,1 @@
+Pins that a cp from the sub/ working directory onto its target.txt with a stderr redirect is denied, naming sub/target.txt.

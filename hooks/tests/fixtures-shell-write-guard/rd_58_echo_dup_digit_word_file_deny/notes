@@ -1,0 +1,1 @@
+Checks that echo with a >&2-x redirect is denied on the 2-x fragment, since 2-x names a file.

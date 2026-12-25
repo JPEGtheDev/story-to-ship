@@ -1,0 +1,1 @@
+Checks that an agent-originated cp over target.txt with a backslash-newline continuation is denied, since subagents are not exempt.

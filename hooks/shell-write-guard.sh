@@ -65,10 +65,12 @@
 # check-ignore match frees it, and any other check-ignore result or error
 # leaves it protected. For the main thread, the scanner denies only the
 # write mechanisms it recognizes -- confirmed to get through: `touch`,
-# `ln -s` to a new link, `curl -o` and other download-to-file tools, a
-# read-write redirect `<>`, node `fs.appendFileSync` / `fs.openSync(...,
-# 'a')`, and `>&` followed by a file name (which also bypasses the
-# overwrite rule for every caller, not just the main thread). Commands
+# `ln -s` to a new link, `curl -o` and other download-to-file tools, node
+# `fs.appendFileSync` / `fs.openSync(..., 'a')`, and a `>&` word that is not
+# a literal or holds `$` (it stays an ordinary command word, so it is checked
+# only when a checked command takes it as a destination; this also bypasses
+# the overwrite rule for every caller, not just the main thread). A literal
+# `>&` word and a `<>` target are checked like `>`. Commands
 # the scanner does not model get past both rules, for every caller:
 # `git apply`, `git am`, and `patch`; the in-place editors `ed`,
 # `vim -es`, `awk -i inplace`, and `sponge`; and a script file run by an
@@ -140,17 +142,35 @@ INTERPRETERS = {"python", "python2", "python3", "node", "nodejs"}
 # for the two rules this flag switches between.
 MAIN_THREAD = os.environ.get("SWG_MAIN_THREAD", "0") == "1"
 
-# Longest-match-first redirect operator table. Each entry maps the operator
-# text to whether it is a *candidate* write redirect (per rule C) and
-# whether it consumes a following target word at all (heredocs and
-# here-strings do not target a file the way > family operators do, but the
-# tokenizer still needs to know how many following tokens to treat as
-# operator-adjacent).
+# Redirect operator texts. Each operator stands before any shorter operator
+# that is its prefix, so "<<<" matches before "<<" and "<<" before "<".
+# Which of them write is decided by WRITE_REDIRECT_OPS and MAIN_THREAD_APPEND_OPS.
+# '&>' and '&>>' are not listed: tokenize_and_scan reads them at the '&', so a
+# digit before them stays an ordinary word.
 REDIRECT_OPS = [
-    "<<<", "<<-", "&>>",
-    "<<", ">>", ">|", "<>", "&>", ">&", "<(", ">(",
-    ">", "<",
+    "<<<", "<<-",
+    "<<", ">>", ">|", "<>", ">&", "<(", ">(",
+    ">", "<&", "<",
 ]
+
+# Redirect operators whose target word is a write destination, checked on
+# every segment. '>>' and '&>>' are write destinations only on the main
+# thread, where an append counts as a write.
+WRITE_REDIRECT_OPS = {">", ">|", ">&", "<>", "&>", "&>|"}
+MAIN_THREAD_APPEND_OPS = {">>", "&>>", "&>>|"}
+
+# A word of this form touching a redirect operator (no space between) is that
+# redirect's named descriptor ({fd}>file), not a command word.
+NAMED_FD_RE = re.compile(r'^\{[A-Za-z_][A-Za-z0-9_]*\}$')
+
+# Operators that consume their following word as the redirect target (the
+# word is removed from the command words). Heredocs (<<, <<-) and the
+# fused fd forms (>&N, >&-, <&N, <&-) consume nothing. A '>&' target is
+# consumed only when it is a literal word with no '$' (see
+# tokenize_and_scan); otherwise it stays an ordinary command word.
+REDIRECT_CONSUMES = {
+    "<", "<&", "<<<", "<>", ">", ">>", ">|", "&>", "&>>", ">&",
+}
 
 # Characters that terminate a bare (unquoted) heredoc delimiter word. Shared
 # by parse_heredoc_delimiter so the top-level tokenizer and the nested
@@ -160,27 +180,41 @@ HEREDOC_DELIM_TERMINATORS = " \t\n<>;&|()"
 
 def parse_heredoc_delimiter(s, i):
     """s[i] is the position immediately after a matched '<<'/'<<-'
-    operator. Skips leading spaces/tabs, then reads the heredoc delimiter
-    word (quote-stripped if quoted; the quoted/unquoted distinction only
-    affects expansion inside the body, which this scanner never expands
-    anyway). Returns (delim_text, index_after_delim)."""
+    operator. Skips leading spaces/tabs, then reads the whole heredoc
+    delimiter word and removes its quotes and backslashes, as bash does to
+    find the terminator line. Returns (delim_text, index_after_delim)."""
     n = len(s)
     while i < n and s[i] in (" ", "\t"):
         i += 1
-    if i < n and s[i] == "'":
-        j = s.find("'", i + 1)
-        if j == -1:
-            raise ParseError("unterminated single quote")
-        return s[i + 1:j], j + 1
-    if i < n and s[i] == '"':
-        j = s.find('"', i + 1)
-        if j == -1:
-            raise ParseError("unterminated double quote")
-        return s[i + 1:j], j + 1
-    j = i
-    while j < n and s[j] not in HEREDOC_DELIM_TERMINATORS:
-        j += 1
-    return s[i:j], j
+    parts = []
+    while i < n and s[i] not in HEREDOC_DELIM_TERMINATORS:
+        c = s[i]
+        if s[i:i + 2] in ("$'", '$"'):
+            # bash decodes escapes inside $'...'; this scanner does not.
+            if c + s[i + 1] == "$'" and "\\" in s[i + 2:s.find("'", i + 2)]:
+                raise ParseError("escape in a $'...' heredoc delimiter")
+            i += 1
+            continue
+        if c in ("'", '"'):
+            j = i + 1
+            while j < n and s[j] != c:
+                j += 2 if c == '"' and s[j] == "\\" else 1
+            if j >= n:
+                raise ParseError("unterminated %s quote" %
+                                 ("single" if c == "'" else "double"))
+            body = s[i + 1:j]
+            if c == '"':
+                body = re.sub(r'\\([$`"\\])', r'\1', body)
+            parts.append(body)
+            i = j + 1
+            continue
+        if c == "\\":
+            parts.append(s[i + 1:i + 2])
+            i = min(i + 2, n)
+            continue
+        parts.append(c)
+        i += 1
+    return "".join(parts), i
 
 
 def consume_heredoc_body(s, i, delim, strip_tabs, collect):
@@ -333,9 +367,14 @@ def match_redirect(s, i):
         # the `->` arrow case: not a redirect.
         return None
 
-    # fd-dup / fd-close forms consume the whole thing, never a candidate.
-    m = re.match(r'^>&(\d+|-)', rest)
-    if m:
+    # fd-dup / fd-close forms (>&N, >&-, <&N, <&-) and the fd-move forms
+    # (>&N-, <&N-) consume the whole thing and are never a candidate. A
+    # numbered form is fused only at a word boundary: '>&2x' is a redirect to
+    # a file named 2x, not a fused form. A close (>&-, <&-) ends at the dash,
+    # so a word glued to it is a separate word.
+    m = re.match(r'^[<>]&(\d+-?|-)', rest)
+    if m and (m.group(1) == "-" or j + m.end() >= n or
+              s[j + m.end()] in HEREDOC_DELIM_TERMINATORS):
         return (digit_prefix + m.group(0), j + m.end(), digit_prefix)
 
     for op in REDIRECT_OPS:
@@ -366,7 +405,137 @@ class Token(object):
 class Segment(object):
     def __init__(self):
         self.tokens = []          # list of ("word", Token) or ("op", str)
+        self.targets = set()      # indexes into tokens of redirect-target words
         self.heredoc_bodies = []
+
+
+def logical_chars(text, i, limit=None):
+    """Read from text[i] to the next newline (or limit characters) with
+    continuations removed. Returns (chars, ends), where ends[k] is the index
+    in text just after chars[k]."""
+    n = len(text)
+    chars = []
+    ends = []
+    while i < n and text[i] != "\n" and (limit is None or len(chars) < limit):
+        if text[i] == "\\" and i + 1 < n:
+            if text[i + 1] != "\n":
+                chars.extend(text[i:i + 2])
+                ends.extend((i + 1, i + 2))
+            i += 2
+            continue
+        chars.append(text[i])
+        i += 1
+        ends.append(i)
+    return "".join(chars), ends
+
+
+def join_heredoc_body(text, i, delim, strip_tabs, literal, out):
+    """Copy one heredoc body and its terminator line to out, starting at
+    text[i]. A literal body is copied line by line; otherwise a line ending
+    in an odd number of backslashes is joined to the next before it is
+    compared with delim. Returns the index after the terminator line."""
+    n = len(text)
+    parts = []
+    while True:
+        nl = text.find("\n", i)
+        end = nl if nl != -1 else n
+        piece = text[i:end]
+        i = end + 1 if nl != -1 else n
+        if not literal and nl != -1 and (len(piece) - len(piece.rstrip("\\"))) % 2:
+            parts.append(piece[:-1])
+            continue
+        parts.append(piece)
+        line = "".join(parts)
+        parts = []
+        out.append(line)
+        if nl != -1:
+            out.append("\n")
+        if nl == -1 or (line.lstrip("\t") if strip_tabs else line) == delim:
+            return i
+
+
+def join_continuations(text):
+    """Remove every backslash-newline pair that bash would treat as a line
+    continuation: those outside single quotes (inside double quotes too) and
+    outside the body of a quoted-delimiter heredoc. Inside backticks bash
+    joins such a body too. Quote marks in any heredoc body are plain text.
+    Any other backslash pair is copied unchanged so its second character is
+    never read as a quote."""
+    out = []
+    n = len(text)
+    i = 0
+    quote = ""
+    # One frame per open '(' or backtick, as the span matchers nest them:
+    # (closer, pending heredocs, inside backticks, quote state to restore).
+    frames = [("", [], False, "")]
+    while i < n:
+        c = text[i]
+        closer, pending, in_backticks, outer_quote = frames[-1]
+        if quote == "'":
+            if c == "'":
+                quote = ""
+            out.append(c)
+            i += 1
+            continue
+        if c == "\\":
+            if i + 1 < n:
+                if text[i + 1] != "\n":
+                    out.append(text[i:i + 2])
+                i += 2
+                continue
+            out.append(c)
+            i += 1
+            continue
+        if c == "`":
+            if closer == "`" and not quote:
+                frames.pop()
+                quote = outer_quote
+            else:
+                frames.append(("`", [], True, quote))
+                quote = ""
+        elif quote == '"':
+            if c == '"':
+                quote = ""
+            elif c == "$":
+                head, ends = logical_chars(text, i, 2)
+                if head == "$(":
+                    frames.append((")", [], in_backticks, quote))
+                    quote = ""
+                    out.append(head)
+                    i = ends[1]
+                    continue
+        elif c in ("'", '"'):
+            quote = c
+        elif c == "(":
+            frames.append((")", [], in_backticks, ""))
+        elif c == ")" and closer == ")":
+            frames.pop()
+            quote = outer_quote
+        elif c == "\n":
+            out.append(c)
+            i += 1
+            for delim, strip_tabs, literal in pending:
+                i = join_heredoc_body(text, i, delim, strip_tabs, literal, out)
+            del pending[:]
+            continue
+        elif c == "<":
+            head, ends = logical_chars(text, i, 3)
+            if head == "<<<":
+                out.append(head)
+                i = ends[2]
+                continue
+            if head.startswith("<<"):
+                line, ends = logical_chars(text, i)
+                op_len = 3 if line.startswith("<<-") else 2
+                delim, end = parse_heredoc_delimiter(line, op_len)
+                quoted = any(q in line[op_len:end] for q in "'\"\\")
+                pending.append((delim, op_len == 3, quoted and not in_backticks))
+                out.append(line[:end])
+                i = ends[end - 1]
+                continue
+        out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def tokenize_and_scan(text, base, top_cwd, nested=False):
@@ -378,17 +547,28 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
     every recursive scan (subshell, command substitution, bash -c or eval
     body); the single-segment allowance applies only at depth 0.
     """
+    text = join_continuations(text)
     n = len(text)
     i = 0
     segments = []
     seg = Segment()
     cur = None  # current Token being built, or None
     pending_heredocs = []  # list of (delim_text, strip_tabs)
+    # Operator base (e.g. ">", ">&") whose next word is its redirect target,
+    # or None. Reset at every segment boundary.
+    want_target = None
 
     def flush_word():
-        nonlocal cur
+        nonlocal cur, want_target
         if cur is not None:
+            idx = len(seg.tokens)
             seg.tokens.append(("word", cur))
+            if want_target is not None:
+                # '>&' takes a literal, '$'-free word as its target; any
+                # other '>&' word stays an ordinary command word.
+                if want_target != ">&" or (cur.literal and "$" not in cur.text):
+                    seg.targets.add(idx)
+                want_target = None
             cur = None
 
     def start_word():
@@ -398,8 +578,9 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
         return cur
 
     def finalize_segment():
-        nonlocal seg
+        nonlocal seg, want_target
         flush_word()
+        want_target = None
         if seg.tokens:
             segments.append(seg)
         seg = Segment()
@@ -414,6 +595,11 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
                 i += 1
                 continue
             nxt = text[i + 1]
+            if nxt == "\n":
+                # Unquoted backslash-newline is a line continuation: it adds
+                # nothing to any word.
+                i += 2
+                continue
             start_word().text += nxt
             i += 2
             continue
@@ -487,6 +673,12 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
                     i, body = consume_heredoc_body(text, i, delim, strip_tabs, True)
                     seg.heredoc_bodies.append(body)
                 pending_heredocs = []
+                # The newline ends the command, unless the line ended in an
+                # operator: then the segment is still empty and keeps the
+                # bodies for the command on the next line.
+                flush_word()
+                if seg.tokens:
+                    finalize_segment()
                 continue
             flush_word()
             finalize_segment()
@@ -505,10 +697,24 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
                 finalize_segment()
                 i += 2
                 continue
-            # bare & (background) -- but not when it is part of a redirect
-            # operator (those are handled by match_redirect before we get
-            # here via the '>' / '<' / digit branches below). A raw '&'
-            # reaching this point is a background/separator token.
+            # '&>', '&>>', '&>|' and '&>>|' are redirect operators, not a
+            # background separator: they never split the segment.
+            if text[i:i + 2] == "&>":
+                flush_word()
+                if text[i:i + 4] == "&>>|":
+                    op_text = "&>>|"
+                elif text[i:i + 3] == "&>|":
+                    op_text = "&>|"
+                elif text[i:i + 3] == "&>>":
+                    op_text = "&>>"
+                else:
+                    op_text = "&>"
+                seg.tokens.append(("op", op_text))
+                want_target = op_text
+                i += len(op_text)
+                continue
+            # bare & (background) -- '&>' and '&>>' were handled just above.
+            # A raw '&' reaching this point is a background/separator token.
             flush_word()
             finalize_segment()
             i += 1
@@ -576,15 +782,27 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
             i = end
             continue
 
-        if c in (">", "<") or c.isdigit():
+        # A digit only starts a descriptor at the start of a word: a digit
+        # glued to the end of a word (v2>f) is part of that word.
+        if c in (">", "<") or (c.isdigit() and cur is None):
             m = match_redirect(text, i)
             if m is not None:
                 op_text, end, digit_prefix = m
+                if (cur is not None and want_target is None and cur.literal and
+                        NAMED_FD_RE.match(cur.text) and text[:i].endswith(cur.text)):
+                    # {fd} touching the operator is the redirect's descriptor only
+                    # when the raw text before '{' starts a word; an escaped or
+                    # partly quoted {fd} stays a word (bash copies to that file).
+                    fd_start = i - len(cur.text)
+                    if fd_start == 0 or text[fd_start - 1] in " \t\n;&|(":
+                        cur = None  # {fd} touching the operator: the redirect's descriptor
                 flush_word()
                 op_base = op_text.lstrip("0123456789")
                 if op_base in ("<(", ">("):
-                    # process substitution: skip as a nested segment group,
-                    # never a file target.
+                    # process substitution: skip as a nested segment group.
+                    # After a redirect operator it is that operator's
+                    # target, so the next word stays a command word.
+                    want_target = None
                     inner, pend = find_matching_paren(text, end - 1)
                     tokenize_and_scan(inner, base, top_cwd, nested=True)
                     i = pend
@@ -595,8 +813,10 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
                     delim, i = parse_heredoc_delimiter(text, i)
                     pending_heredocs.append((delim, strip_tabs))
                     seg.tokens.append(("op", op_text))
+                    want_target = None
                     continue
                 seg.tokens.append(("op", op_text))
+                want_target = op_base if op_base in REDIRECT_CONSUMES else None
                 i = end
                 continue
             # digit not forming a redirect: ordinary word character.
@@ -1078,8 +1298,33 @@ def check_nested_shells(tokens, base, top_cwd):
         i += 1
 
 
+def check_redirects(raw, segment, base, top_cwd, single_segment):
+    for i, (kind, val) in enumerate(raw):
+        if kind != "op" or (i + 1) not in segment.targets:
+            continue
+        base_op = val.lstrip("0123456789")
+        is_write_redirect = base_op in WRITE_REDIRECT_OPS or \
+            (MAIN_THREAD and base_op in MAIN_THREAD_APPEND_OPS)
+        if not is_write_redirect:
+            continue
+        target = raw[i + 1][1]
+        if base_op == ">&" and re.fullmatch(r'\d+-?|-', target.text):
+            continue  # fd operand (N, N-, or -), not a file
+        if not is_gitignore_worktrees_append(raw, i, base, top_cwd, single_segment):
+            check_candidate(target, "redirect", base, top_cwd)
+
+
 def process_segment(segment, base, top_cwd, single_segment):
-    tokens = segment.tokens
+    raw = segment.tokens
+
+    # Redirect candidates are checked on the raw tokens before any
+    # command-word branch can return, on every segment regardless of
+    # command word.
+    check_redirects(raw, segment, base, top_cwd, single_segment)
+
+    # Command words: redirect operators and their target words are removed.
+    tokens = [tok for idx, tok in enumerate(raw)
+              if tok[0] == "word" and idx not in segment.targets]
 
     cmd_idx = leading_command_word(tokens)
     cmd_word = None
@@ -1100,23 +1345,6 @@ def process_segment(segment, base, top_cwd, single_segment):
         if base is None:
             raise ParseError("unresolvable working directory after cd")
         return os.path.normpath(os.path.join(base, expand_home(arg.text)))
-
-    # --- redirect candidates (checked on every segment, regardless of
-    # command word) --------------------------------------------------
-    i = 0
-    n = len(tokens)
-    while i < n:
-        kind, val = tokens[i]
-        if kind == "op":
-            base_op = val.lstrip("0123456789")
-            is_write_redirect = base_op in (">", ">|", "&>") or \
-                (MAIN_THREAD and base_op == ">>")
-            if is_write_redirect and i + 1 < n and tokens[i + 1][0] == "word":
-                target = tokens[i + 1][1]
-                if not is_gitignore_worktrees_append(
-                        tokens, i, base, top_cwd, single_segment):
-                    check_candidate(target, "redirect", base, top_cwd)
-        i += 1
 
     # --- mechanism-specific candidates: each branch is a dispatch to its
     # own check_<mechanism>() function; process_segment itself is just the

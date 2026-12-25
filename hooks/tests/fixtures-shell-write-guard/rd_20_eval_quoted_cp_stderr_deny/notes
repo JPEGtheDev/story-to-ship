@@ -1,0 +1,1 @@
+Pins that eval of a quoted cp with a trailing stderr redirect is denied.

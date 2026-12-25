@@ -1,0 +1,1 @@
+Checks that a cp over target.txt with a backslash-newline continuation before a stderr redirect is denied, naming target.txt.

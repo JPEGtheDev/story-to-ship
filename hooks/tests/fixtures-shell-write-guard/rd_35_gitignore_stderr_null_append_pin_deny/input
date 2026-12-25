@@ -1,0 +1,1 @@
+{"session_id": "sess-rd-35", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "echo .worktrees/ >> .gitignore 2>/dev/null"}}

@@ -1,0 +1,2 @@
+A >&- close ends at the dash, so the glued word is a tee operand.
+bash 5.2.37 in an empty folder holding only target.txt (content 'target'): exit 0; files written: target.txt=''

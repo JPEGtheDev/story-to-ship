@@ -1,0 +1,1 @@
+Pins that ln -sf over target.txt with a stderr redirect is denied.

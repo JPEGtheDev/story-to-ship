@@ -1,0 +1,1 @@
+{"session_id": "sess-rd-40", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "2>/dev/null cd __OUTSIDE__ && cp /tmp/a target.txt"}}

@@ -1,0 +1,1 @@
+{"session_id": "sess-rd-92", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "v=\"$(cat <<'EOF'\nx\\\nEOF\necho y > target.txt\nEOF\n)\""}}

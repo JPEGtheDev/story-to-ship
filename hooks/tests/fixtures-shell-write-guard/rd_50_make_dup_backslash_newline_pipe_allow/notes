@@ -1,0 +1,1 @@
+Checks that make with a 2>&1 descriptor dup followed by a backslash-newline continuation into a pipe is allowed, since no file target is named.

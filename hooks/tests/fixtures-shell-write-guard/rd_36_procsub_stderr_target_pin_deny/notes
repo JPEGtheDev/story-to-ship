@@ -1,0 +1,1 @@
+Pins that a process substitution in the stderr position does not hide the target.txt write.

@@ -1,0 +1,1 @@
+Pins that cd to an outside directory followed by a cp onto target.txt is allowed, because the write lands outside the repo.

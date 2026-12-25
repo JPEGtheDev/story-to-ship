@@ -1,0 +1,1 @@
+Checks that cp to an outside path with a 2 fd digit split by a backslash-newline from a devnull redirect is allowed, since no repository file is named.

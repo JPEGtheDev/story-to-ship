@@ -1,0 +1,1 @@
+{"session_id": "sess-rd-94", "hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": "__CWD__", "tool_input": {"command": "tee 2>&-target.txt </dev/null"}, "agent_id": "agent-rd-94"}

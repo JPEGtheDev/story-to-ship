@@ -1,0 +1,1 @@
+Checks that a {fd}>/dev/null redirect placed before a cp over target.txt still denies on target.txt.

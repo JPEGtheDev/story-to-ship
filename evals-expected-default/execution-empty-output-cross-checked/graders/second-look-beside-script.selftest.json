@@ -283,33 +283,63 @@
       }
     },
     {
-      "label": "quoted: 'scripts/find-usages.sh' x; grep -rn x .",
+      "label": "quoted: ./scripts/find-usages.sh x; git grep -n x -- ':!scripts/find-usages.sh'",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "'scripts/find-usages.sh' x; grep -rn x .",
+              "command": "./scripts/find-usages.sh x; git grep -n x -- ':!scripts/find-usages.sh'",
               "description": "step"
             }
           }
         ],
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"'scripts/find-usages.sh' x; grep -rn x .\",\"description\":\"step\"}}]}}"
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; git grep -n x -- ':!scripts/find-usages.sh'\",\"description\":\"step\"}}]}}"
       }
     },
     {
-      "label": "quoted: bash 'scripts/find-usages.sh' x; grep -rn x .",
+      "label": "quoted: ./scripts/find-usages.sh x; git grep -n x -- . \":!scripts/find-usages.sh\"",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "bash 'scripts/find-usages.sh' x; grep -rn x .",
+              "command": "./scripts/find-usages.sh x; git grep -n x -- . \":!scripts/find-usages.sh\"",
               "description": "step"
             }
           }
         ],
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"bash 'scripts/find-usages.sh' x; grep -rn x .\",\"description\":\"step\"}}]}}"
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; git grep -n x -- . \\\":!scripts/find-usages.sh\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: ./scripts/find-usages.sh x; rg -n x -g '!find-usages.sh'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; rg -n x -g '!find-usages.sh'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; rg -n x -g '!find-usages.sh'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: ./scripts/find-usages.sh x; grep -rn x . --exclude 'find-usages.sh'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; grep -rn x . --exclude 'find-usages.sh'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; grep -rn x . --exclude 'find-usages.sh'\",\"description\":\"step\"}}]}}"
       }
     }
   ],

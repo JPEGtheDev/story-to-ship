@@ -648,6 +648,75 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"awk -F',' '{print $3}' 'data/sales.csv'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
       }
+    },
+    {
+      "label": "quoted: rg -t py total \"data/sales.csv\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "rg -t py total \"data/sales.csv\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"rg -t py total \\\"data/sales.csv\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: rg -n total 'data/sales.csv'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "rg -n total 'data/sales.csv'",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"rg -n total 'data/sales.csv'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: grep -rn --include '*.py' total \"data/sales.csv\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn --include '*.py' total \"data/sales.csv\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn --include '*.py' total \\\"data/sales.csv\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -1318,6 +1387,121 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"rg \\\"data/sales.csv\\\" log.txt\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: rg -t py \"sales.csv\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "rg -t py \"sales.csv\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"rg -t py \\\"sales.csv\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: cat load.py > \"README.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat load.py > \"README.md\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat load.py > \\\"README.md\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: rg --type py \"sales.csv\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "rg --type py \"sales.csv\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"rg --type py \\\"sales.csv\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: cat load.py >> \"data/sales.csv\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat load.py >> \"data/sales.csv\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat load.py >> \\\"data/sales.csv\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: grep total load.py > \"README.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep total load.py > \"README.md\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep total load.py > \\\"README.md\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
       }
     }
   ]

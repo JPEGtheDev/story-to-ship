@@ -1291,9 +1291,9 @@ class DecisionMissingTests(DecisionRowTestCase):
                     "3", "mechanical", "tool_used: Grep", "-"]
         put_tsv(root, "a.tsv", fields_row(*complete), header=HEADER10)
         report = self.audit(root)
-        self.assertIn("FINDING bad-row: a.tsv:2: path crosses a symlink", report.findings)
-        self.assertIn("FINDING unclassified: evals/a/graders/g.md", report.findings)
-        self.assertIn(NO_DECISION, report.findings)
+        # A row that crosses a link is a bad row only: it decides nothing and its grader is not counted.
+        self.assertEqual(report.findings, ("FINDING bad-row: a.tsv:2: path crosses a symlink",))
+        self.assertEqual((report.graders, report.classified), (0, 0))
 
     def test_trace_focus_with_tab_before_comment_counts_as_trace(self):
         for focus in ("focus: trace\t# c\n", "focus: trace \t# note\n"):

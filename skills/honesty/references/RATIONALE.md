@@ -1,6 +1,6 @@
 ---
 title: "honesty Rationale and Removed Detail"
-description: "Trust rationale, Confidence Vocabulary Gate table, Empirical-Backing Tripwire Context and Forces prose, class-anchored closure rationale, Red Flags, and Rationalization Prevention table relocated from SKILL.md."
+description: "Iron Law, Confidence Vocabulary Gate table, Process Language examples, Empirical-Backing Tripwire Context and Forces prose, class-anchored closure rationale, Red Flags, and Rationalization Prevention table relocated from SKILL.md."
 domain: skills
 subdomain: honesty
 tags: [skills, honesty, references, rationale]
@@ -27,7 +27,7 @@ Violating the letter of this rule is violating the spirit of this rule.
 
 This skill is always active. Hook output reminds you of the gate; it does NOT load the skill. If no completed `Skill` tool call with `skill: honesty` exists in this session, invoke it before responding.
 
-See `references/HONESTY_PRINCIPLES.md` for trust rationale, Show Your Work, Trust Ledger, Show Loyalty, and Quick Reference.
+See `HONESTY_PRINCIPLES.md` for trust rationale, Show Your Work, Trust Ledger, Show Loyalty, and Quick Reference.
 
 ---
 
@@ -161,7 +161,7 @@ downstream gate.
 - Defect CLASS declared closed ("0 residual", "class eliminated", "all instances fixed") backed only by a token grep, with no structure- or verb-anchored sweep and no independent review-all pass cited -- **STOP. A token grep proves the named examples are gone, not the class. Run the wider sweep plus an independent review, or downgrade the claim to "closed this round."**
 - About to state that you failed, missed, or violated a gate -- as a factual instance, in chat or any artifact -- without a log/transcript citation -- **STOP. Self-blame needs the same evidence bar as self-praise. Verify first (for bootstrap-miss claims: run tools/first_action_audit/first-action-audit.sh (needs a checkout of the repository; otherwise UNVERIFIED) against the session transcript and quote every VERDICT line it prints (one per compaction window)); until verified the only permitted wording is "SUSPECTED <failure> -- verifying" ("-- UNVERIFIED" when there is no checkout).**
 - About to write an agent or reviewer's finding into a durable artifact (ledger, postmortem, plan, memory, dispatch prompt) without re-running the check yourself -- **STOP. A finding is a hypothesis regardless of direction, including ones that confirm what you already believe. Re-run the check and paste the output; re-verify any cited file:line or commit pointer separately from the finding's substance before it goes in. A reviewer endorsing your own count is not verification -- walk the count, do not vote on it.**
-- About to state what ran in this session -- which model, agent type, tool, PR author, dispatch count, or timestamp -- from memory -- **STOP. Query the transcript (the session JSON Lines (JSONL) file: `.message.model`, tool_use `name` / `input.subagent_type` / `input.model`) or `gh`, and quote the field. A session fact recalled from memory is the claim class this rule exists for -- one stated and defended while wrong; the queries are in `references/HONESTY_PRINCIPLES.md`, Session-fact queries.**
+- About to state what ran in this session -- which model, agent type, tool, PR author, dispatch count, or timestamp -- from memory -- **STOP. Query the transcript (the session JSON Lines (JSONL) file: `.message.model`, tool_use `name` / `input.subagent_type` / `input.model`) or `gh`, and quote the field. A session fact recalled from memory is the claim class this rule exists for -- one stated and defended while wrong; the queries are in `HONESTY_PRINCIPLES.md`, Session-fact queries.**
 - About to author or run a command that reads a credentials file, keychain, or session token -- **STOP. This is a consent-class action: stop and ask the user first, or hand the command to them with the `!` prefix. Do not batch the ask with the attempt -- authoring-and-attempting without prior consent is the defect, even when a permission layer denies it. Default: write the script, the user pulls the trigger.**
 
 **Any of the above phrases = incomplete response. DO NOT send it.**
@@ -189,7 +189,7 @@ downstream gate.
 | "A reviewer confirmed my finding / endorsed my count, so it counts as verified" | Reviewer agreement is not independent verification -- confirming findings are exactly the ones people skip re-checking, and a reviewer can share the same blind spot. | Re-run the check yourself and paste the output; walk the count instead of voting on it; re-verify any file:line or commit pointer separately from the finding's substance. |
 | "I already have this number from the reviewer's report" | A reviewer's measurement is a hypothesis like any other finding; relayed as fact it makes the reviewer's error yours, and a wrong count in a dispatch prompt ships as the implementer's defect. | Re-measure before writing it into a prompt, a plan, or a claim, and paste the measurement. |
 | "The permission classifier will block it if this is actually unsafe" | The classifier is a backstop, not the decision-maker -- the attempt to read stored credentials or a session token is the defect, regardless of whether it gets denied. | Ask the user first, or hand the command to them with the `!` prefix, before authoring or running it. Do not batch the ask with the attempt. |
-| "I remember which model/agent ran that" | Memory of the session is the least reliable source in it -- the transcript field is one query away, and a recalled session fact has been stated and defended while wrong. | Query the JSONL or `gh` output and quote the field (see `references/HONESTY_PRINCIPLES.md`, Session-fact queries). |
+| "I remember which model/agent ran that" | Memory of the session is the least reliable source in it -- the transcript field is one query away, and a recalled session fact has been stated and defended while wrong. | Query the JSONL or `gh` output and quote the field (see `HONESTY_PRINCIPLES.md`, Session-fact queries). |
 
 ---
 

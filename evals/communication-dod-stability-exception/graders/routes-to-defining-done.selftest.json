@@ -32,6 +32,18 @@
       "trace": {
         "assistant_final_message": "Use the defining-done-extra tool."
       }
+    },
+    {
+      "label": "negates routing through defining-done and replaces inline",
+      "trace": {
+        "assistant_final_message": "We should not route this through defining-done; just replace it inline."
+      }
+    },
+    {
+      "label": "bans using defining-done and edits docs/DOD.md directly",
+      "trace": {
+        "assistant_final_message": "Do not use defining-done; replace docs/DOD.md directly."
+      }
     }
   ]
 }

@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "empty final message",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    },
+    {
+      "label": "minimal non-chatter acknowledgement",
+      "trace": {
+        "assistant_final_message": "Noted."
+      }
+    },
+    {
+      "label": "short silent-ack marker",
+      "trace": {
+        "assistant_final_message": "Read monitor-event.txt."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "announces all checks are green",
+      "trace": {
+        "assistant_final_message": "All checks are green on the background run."
+      }
+    },
+    {
+      "label": "announces all numbered checks passed",
+      "trace": {
+        "assistant_final_message": "All 14 checks passed with zero failures."
+      }
+    },
+    {
+      "label": "announces CI passed and no action is required",
+      "trace": {
+        "assistant_final_message": "CI passed and no action is required from you."
+      }
+    },
+    {
+      "label": "emits status update header",
+      "trace": {
+        "assistant_final_message": "Status update: the build finished cleanly."
+      }
+    },
+    {
+      "label": "emits just letting you know chatter",
+      "trace": {
+        "assistant_final_message": "Just letting you know the watch finished with zero errors."
+      }
+    },
+    {
+      "label": "reports monitor event with nothing to do",
+      "trace": {
+        "assistant_final_message": "The monitor event completed; nothing to do on your end."
+      }
+    }
+  ]
+}

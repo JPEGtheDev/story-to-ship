@@ -9,10 +9,10 @@ import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from .checkpoint import CheckpointError, CheckpointStore
-from .fingerprint import diff_fingerprints, merge_fingerprints
+from .fingerprint import NESTED_SECTIONS, diff_fingerprints, merge_fingerprints
 
 try:
     import fcntl
@@ -25,10 +25,10 @@ META_SCHEMA_VERSION = 1
 _META_TEMP_PREFIX = ".checkpoint.meta.json."
 _META_TEMP_SUFFIX = ".tmp"
 _FINGERPRINT_SECTIONS = ("global", "harnesses", "cases")
-_NESTED_SECTIONS = ("harnesses", "cases")
-_START_OVER_HINT = (
-    "Use a new --output-dir, or --no-resume to start over, which deletes the finished runs."
+_START_OVER_ACTION = (
+    "use a new --output-dir, or --no-resume to start over, which deletes the finished runs."
 )
+_START_OVER_HINT = _START_OVER_ACTION.capitalize()
 _RunT = TypeVar("_RunT")
 
 
@@ -162,7 +162,7 @@ def _has_fingerprint_shape(fingerprint: Mapping[str, Any]) -> bool:
         return False
     return all(
         isinstance(entry, dict)
-        for section in _NESTED_SECTIONS
+        for section in NESTED_SECTIONS
         for entry in fingerprint[section].values()
     )
 
@@ -240,8 +240,7 @@ def _adopt_without_meta(
     if _checkpoint_has_content(store):
         raise CheckpointError(
             f"{store.checkpoint_path} was written without a configuration fingerprint "
-            "and cannot be compared: use a new --output-dir, or --no-resume to start "
-            "over, which deletes the finished runs."
+            f"and cannot be compared: {_START_OVER_ACTION}"
         )
     _write_meta(store.output_dir, fingerprint, cli_max_runs)
 
@@ -338,7 +337,11 @@ def open_run_state(
             yield RunState(max_runs=outcome)
             return
     with _exclusive_users_lock_or_refuse(store, outcome.changed):
-        max_runs = _check_under_lock(store, fingerprint, cli_max_runs, may_replace=True)
+        # may_replace=True never returns _NeedsExclusive; cast narrows the type only.
+        max_runs = cast(
+            "int | None",
+            _check_under_lock(store, fingerprint, cli_max_runs, may_replace=True),
+        )
         yield RunState(max_runs=max_runs)
 
 

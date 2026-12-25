@@ -167,7 +167,7 @@ class CheckpointStore:
         return CheckpointError(
             f"Invalid checkpoint entry on line {line_no} of {self.checkpoint_path}: "
             f"{cause}. Nothing was changed. If {line_no} is the last line, an "
-            "interrupted write cut it off: delete line "
+            "interrupted write probably cut it off: delete line "
             f"{line_no} and resume; the runs on the other lines are kept. Otherwise "
             "fix or delete that line, use a new --output-dir, or start over with "
             "--no-resume, which deletes the finished runs."

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from .contracts import CheckpointRecord, RunKey
+from .contracts import CheckpointRecord, RunKey, is_trace_error
 
 CATEGORY_INFRASTRUCTURE = "infrastructure_block"
 CATEGORY_FORMAT_MISMATCH = "format_mismatch"
@@ -61,9 +61,9 @@ def categorize_record(record: CheckpointRecord) -> str:
     trace = record.trace
     if trace.rate_limited:
         return CATEGORY_INFRASTRUCTURE
-    if (trace.timed_out or trace.exit_status != 0) and _has_no_output(record):
+    if is_trace_error(trace) and _has_no_output(record):
         return CATEGORY_INFRASTRUCTURE
-    if trace.exit_status == 0 and not trace.timed_out and _has_no_output(record):
+    if not is_trace_error(trace) and _has_no_output(record):
         return CATEGORY_FORMAT_MISMATCH
     if _is_unscored_run(record):
         return CATEGORY_UNSCORED

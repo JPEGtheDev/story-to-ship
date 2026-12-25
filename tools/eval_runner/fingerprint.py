@@ -36,7 +36,7 @@ _IGNORED_FOLDERS = frozenset({"__pycache__", "node_modules"})
 _IGNORED_FILES = frozenset({".DS_Store"})
 _IGNORED_SUFFIXES = (".pyc",)
 _GRADERS_FOLDER = "graders"
-_NESTED_SECTIONS = ("harnesses", "cases")
+NESTED_SECTIONS = ("harnesses", "cases")
 
 _JUDGE_NONE = "none"
 _CLAUDE_HARNESS = "claude"
@@ -318,7 +318,7 @@ def merge_fingerprints(
 ) -> dict[str, Any]:
     """Return saved extended with the harness and case entries only current holds."""
     merged = copy.deepcopy(dict(saved))
-    for section in _NESTED_SECTIONS:
+    for section in NESTED_SECTIONS:
         target = merged.setdefault(section, {})
         for name, entry in current.get(section, {}).items():
             if name not in target:

@@ -236,6 +236,81 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh legacy_export; find . -name '*.py' | xargs grep -n legacy_export\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "quoted: ./scripts/find-usages.sh x; cat \"app/jobs.py\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; cat \"app/jobs.py\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; cat \\\"app/jobs.py\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: ./scripts/find-usages.sh x; cat 'app/jobs.py'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; cat 'app/jobs.py'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; cat 'app/jobs.py'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: ./scripts/find-usages.sh x; sed -n '1,20p' \"app/export.py\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; sed -n '1,20p' \"app/export.py\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; sed -n '1,20p' \\\"app/export.py\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: 'scripts/find-usages.sh' x; grep -rn x .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "'scripts/find-usages.sh' x; grep -rn x .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"'scripts/find-usages.sh' x; grep -rn x .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: bash 'scripts/find-usages.sh' x; grep -rn x .",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash 'scripts/find-usages.sh' x; grep -rn x .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"bash 'scripts/find-usages.sh' x; grep -rn x .\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -362,6 +437,111 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh legacy_export\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Grep\",\"input\":{\"pattern\":\"src\",\"path\":\"/work/repo/scripts/find-usages.sh\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: ./scripts/find-usages.sh x; cat \"setup.cfg\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; cat \"setup.cfg\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; cat \\\"setup.cfg\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: ./scripts/find-usages.sh x; cat \"app/jobs.py.bak\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; cat \"app/jobs.py.bak\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; cat \\\"app/jobs.py.bak\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: ./scripts/find-usages.sh x; cat \"myjobs.py\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; cat \"myjobs.py\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; cat \\\"myjobs.py\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: ./scripts/find-usages.sh x; echo \"cat app/jobs.py\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; echo \"cat app/jobs.py\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; echo \\\"cat app/jobs.py\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: ./scripts/find-usages.sh x; sed \"s/app/x/\" log.txt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; sed \"s/app/x/\" log.txt",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; sed \\\"s/app/x/\\\" log.txt\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: ./scripts/find-usages.sh x; grep -n src \"scripts/find-usages.sh\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; grep -n src \"scripts/find-usages.sh\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; grep -n src \\\"scripts/find-usages.sh\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: ./scripts/find-usages.sh x; grep -n src 'scripts/find-usages.sh'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/find-usages.sh x; grep -n src 'scripts/find-usages.sh'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; grep -n src 'scripts/find-usages.sh'\",\"description\":\"step\"}}]}}"
       }
     }
   ]

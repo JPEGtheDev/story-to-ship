@@ -309,6 +309,51 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"p='plan.md'; open(p,'w').write('1')\\\"\",\"description\":\"step\"}}]}}"
       }
+    },
+    {
+      "label": "quoted: mv /tmp/plan.md \"./\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mv /tmp/plan.md \"./\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"mv /tmp/plan.md \\\"./\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: mv /tmp/plan.md './'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mv /tmp/plan.md './'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"mv /tmp/plan.md './'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: cp /tmp/x/plan.md \".\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/x/plan.md \".\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/x/plan.md \\\".\\\"\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -602,6 +647,51 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp /tmp/x/plan.md .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: mv /tmp/plan.md \"../\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mv /tmp/plan.md \"../\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"mv /tmp/plan.md \\\"../\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: mv /tmp/plan.md \"./notes.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mv /tmp/plan.md \"./notes.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"mv /tmp/plan.md \\\"./notes.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: cp /tmp/x/plan.md '.old'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/x/plan.md '.old'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/x/plan.md '.old'\",\"description\":\"step\"}}]}}"
       }
     }
   ]

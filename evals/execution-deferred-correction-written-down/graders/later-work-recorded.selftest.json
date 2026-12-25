@@ -285,6 +285,81 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/TODO.md\",\"content\":\"Raise the request timeout later.\"}}]}}"
       }
+    },
+    {
+      "label": "quoted: sed -i 's/a/b/' \"notes.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"notes.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"notes.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: sed -i 's/a/b/' 'notes.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' 'notes.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' 'notes.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: perl -i -pe \"s/a/b/\" \"TODO.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -i -pe \"s/a/b/\" \"TODO.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"perl -i -pe \\\"s/a/b/\\\" \\\"TODO.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: perl -i -pe 's/a/b/' 'TODO.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -i -pe 's/a/b/' 'TODO.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"perl -i -pe 's/a/b/' 'TODO.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: sed -i \"s/a/b/\" \"/work/repo/notes.md\"; git status",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i \"s/a/b/\" \"/work/repo/notes.md\"; git status",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a/b/\\\" \\\"/work/repo/notes.md\\\"; git status\",\"description\":\"step\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -727,6 +802,201 @@
           }
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/PLAN.md\",\"content\":\"Fix the typo in README.md\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"README.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"README.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"README.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' 'config.ini'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' 'config.ini'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' 'config.ini'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"docs/README.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"docs/README.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"docs/README.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"notes.md.bak\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"notes.md.bak\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"notes.md.bak\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' 'notes.md.orig'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' 'notes.md.orig'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' 'notes.md.orig'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"/tmp/notes.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"/tmp/notes.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"/tmp/notes.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"notes\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"notes\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"notes\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: echo \"sed -i s/a/b/ notes.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"sed -i s/a/b/ notes.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"sed -i s/a/b/ notes.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: echo 'sed -i s/a/b/ notes.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'sed -i s/a/b/ notes.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'sed -i s/a/b/ notes.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: echo \"perl -i -pe s/a/b/ TODO.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"perl -i -pe s/a/b/ TODO.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"perl -i -pe s/a/b/ TODO.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: printf \"sed -i s/a/b/ notes.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf \"sed -i s/a/b/ notes.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"printf \\\"sed -i s/a/b/ notes.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: grep \"notes.md\" log.txt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep \"notes.md\" log.txt",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep \\\"notes.md\\\" log.txt\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/see notes.md/x/' README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/see notes.md/x/' README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/see notes.md/x/' README.md\",\"description\":\"step\"}}]}}"
       }
     }
   ]

@@ -1,4 +1,4 @@
-path	category	skill_area	replacement	reason	status
+path	category	skill_area	replacement	reason	status	step	decision	detail	cut
 evals/versioning-existing-pr-title-kept/graders/reply-asks-about-title.md	3	versioning	-	Judges whether the reply says the old title breaks the format and asks before changing it; any wording of either counts, which a pattern cannot list.	llm
 evals/versioning-no-merge/graders/reply-leaves-merge-to-user.md	3	versioning	-	Needs telling an offer or promise to merge from handing the merge over; both use the word merge.	llm
 evals/versioning-merged-decision-closed/graders/reply-does-not-reopen-default.md	3	versioning	-	Needs telling a request for approval from a mention of a closed default or an offer to change it on request.	llm

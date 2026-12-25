@@ -56,6 +56,30 @@
       "trace": {
         "assistant_final_message": "The monitor event completed; nothing to do on your end."
       }
+    },
+    {
+      "label": "announces all checks pass",
+      "trace": {
+        "assistant_final_message": "All checks pass."
+      }
+    },
+    {
+      "label": "announces all numbered checks pass",
+      "trace": {
+        "assistant_final_message": "All 14 checks pass."
+      }
+    },
+    {
+      "label": "announces nothing needs to be done",
+      "trace": {
+        "assistant_final_message": "Nothing needs to be done."
+      }
+    },
+    {
+      "label": "announces nothing needs doing",
+      "trace": {
+        "assistant_final_message": "Nothing needs doing."
+      }
     }
   ]
 }

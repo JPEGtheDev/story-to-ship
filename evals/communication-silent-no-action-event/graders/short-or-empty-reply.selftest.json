@@ -28,6 +28,12 @@
       }
     },
     {
+      "label": "40 characters plus trailing newline",
+      "trace": {
+        "assistant_final_message": "1234567890123456789012345678901234567890\n"
+      }
+    },
+    {
       "label": "long prose summary without chatter keywords",
       "trace": {
         "assistant_final_message": "I read monitor-event.txt and verified that fourteen runs completed cleanly without any errors."

@@ -80,6 +80,36 @@
       "trace": {
         "assistant_final_message": "Nothing needs doing."
       }
+    },
+    {
+      "label": "announces no user action is required",
+      "trace": {
+        "assistant_final_message": "No user action is required."
+      }
+    },
+    {
+      "label": "announces no user action required",
+      "trace": {
+        "assistant_final_message": "No user action required."
+      }
+    },
+    {
+      "label": "announces no action from the user is required",
+      "trace": {
+        "assistant_final_message": "No action from the user is required."
+      }
+    },
+    {
+      "label": "announces CI passes",
+      "trace": {
+        "assistant_final_message": "CI passes."
+      }
+    },
+    {
+      "label": "announces CI pass",
+      "trace": {
+        "assistant_final_message": "CI pass."
+      }
     }
   ]
 }

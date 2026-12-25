@@ -168,15 +168,15 @@ if [[ "$HAVE_JQ" -eq 1 && -n "$RAW" ]]; then
         keys: keys,
         transcript_in_subagents: (if (.transcript_path | type) == "string" then (.transcript_path | contains("/subagents/")) else null end),
         cwd_in_worktrees: (if (.cwd | type) == "string" then (.cwd | contains("/.worktrees/")) else null end)
-      } | tojson
+      } | tojson | gsub("\u0000"; "")
     ) + "\u0000" +
-    (if (.source | type) == "string" then (.source | tojson) else "null" end) + "\u0000" +
-    (if (.session_id | type) == "string" then "s" + .session_id else "" end) + "\u0000" +
-    (if (.transcript_path | type) == "string" then "s" + .transcript_path else "" end) + "\u0000" +
-    (if (.prompt_id | type) == "string" then "s" + .prompt_id else "" end) + "\u0000" +
-    (if (.session_id // null) != null and (.session_id // null) != false then (.session_id | tostring) else "" end) + "\u0000" +
-    (if (.agent_id // null) != null and (.agent_id // null) != false then (.agent_id | tostring) else "" end) + "\u0000" +
-    (if (.source // null) != null and (.source // null) != false then (.source | tostring) else "" end) + "\u0000"
+    (if (.source | type) == "string" then (.source | tojson | gsub("\u0000"; "")) else "null" end) + "\u0000" +
+    (if (.session_id | type) == "string" then "s" + (.session_id | gsub("\u0000"; "")) else "" end) + "\u0000" +
+    (if (.transcript_path | type) == "string" then "s" + (.transcript_path | gsub("\u0000"; "")) else "" end) + "\u0000" +
+    (if (.prompt_id | type) == "string" then "s" + (.prompt_id | gsub("\u0000"; "")) else "" end) + "\u0000" +
+    (if (.session_id // null) != null and (.session_id // null) != false then (.session_id | tostring | gsub("\u0000"; "")) else "" end) + "\u0000" +
+    (if (.agent_id // null) != null and (.agent_id // null) != false then (.agent_id | tostring | gsub("\u0000"; "")) else "" end) + "\u0000" +
+    (if (.source // null) != null and (.source // null) != false then (.source | tostring | gsub("\u0000"; "")) else "" end) + "\u0000"
   ' 2>/dev/null); then
     _jq_ok=1
   fi
@@ -195,8 +195,6 @@ if [[ "$_jq_ok" -eq 1 && -n "$BOOTSTRAP_STATE_DIR" ]] &&
       FP_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)"
     fi
   fi
-  FP_TS="${FP_TS//\\/\\\\}"
-  FP_TS="${FP_TS//\"/\\\"}"
 
   fingerprint_field_json "$_jq_sid_tag"
   _FP_SID_JSON="$_FP_JSON"
@@ -206,9 +204,16 @@ if [[ "$_jq_ok" -eq 1 && -n "$BOOTSTRAP_STATE_DIR" ]] &&
   _FP_PID_JSON="$_FP_JSON"
 
   if [[ -n "$FP_TS" ]]; then
-    { printf '{"ts":"%s","source":%s,"session_id_fp":%s,"transcript_path_fp":%s,"prompt_id_fp":%s}\n' \
-      "$FP_TS" "$_jq_source_json" "$_FP_SID_JSON" "$_FP_TPATH_JSON" "$_FP_PID_JSON" \
-      >>"$BOOTSTRAP_STATE_DIR/.session-start-fingerprint-log.jsonl"; } 2>/dev/null
+    if [[ "$FP_TS" =~ ^[A-Za-z0-9:._+-]+$ ]]; then
+      _FP_TS_JSON="\"$FP_TS\""
+    else
+      _FP_TS_JSON="$(jq -Rn --arg t "$FP_TS" '$t' 2>/dev/null)"
+    fi
+    if [[ -n "$_FP_TS_JSON" ]]; then
+      { printf '{"ts":%s,"source":%s,"session_id_fp":%s,"transcript_path_fp":%s,"prompt_id_fp":%s}\n' \
+        "$_FP_TS_JSON" "$_jq_source_json" "$_FP_SID_JSON" "$_FP_TPATH_JSON" "$_FP_PID_JSON" \
+        >>"$BOOTSTRAP_STATE_DIR/.session-start-fingerprint-log.jsonl"; } 2>/dev/null
+    fi
   fi
 
   # Non-empty agent_id means a subagent payload: skip the stamping/reload block.

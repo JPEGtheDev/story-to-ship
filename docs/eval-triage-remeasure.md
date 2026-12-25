@@ -233,8 +233,8 @@ No test or skill text was changed.
 ## Limits of the recorded counts
 
 - The two finishing-branch tests (7 and 8) were measured with another tool
-  (agy, the Antigravity tool) and another model. Old counts do not compare with new
-  ones.
+  (agy, the Antigravity tool) and another model. Old counts do not compare with
+  new ones.
 - The test folders evals/execution-plan-steps-concrete and
   evals/execution-refactor-structure-only changed after their recorded paid
   runs; the record of pull request 812 says so.

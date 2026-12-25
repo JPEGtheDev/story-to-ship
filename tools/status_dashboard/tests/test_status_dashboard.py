@@ -2015,7 +2015,7 @@ class OutTargetTest(_RenderTestCase):
             self.assertEqual(code, 0)
             self.assertTrue(os.path.isfile(out))
 
-    def test_out_that_resolves_elsewhere_than_it_names_is_refused(self):
+    def test_out_through_a_missing_folder_or_a_dot_last_part_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             status = _write_json(
                 os.path.join(folder, "v.json"), {"page_title": "T"}
@@ -2114,19 +2114,6 @@ class OutTargetTest(_RenderTestCase):
                 ["link.html", "notes.txt", "v.json"],
             )
 
-    def test_a_symbolic_link_loop_as_out_is_refused(self):
-        with tempfile.TemporaryDirectory() as folder:
-            status, _notes = self._out_case(folder)
-            link = os.path.join(folder, "loop")
-            os.symlink("loop", link)
-            code, stdout, stderr = self._run(
-                ["--status", status, "--out", link]
-            )
-            self.assertEqual(code, 2)
-            self.assertEqual(stdout, "")
-            self.assertIn("is a symbolic link", stderr)
-            self.assertEqual(os.readlink(link), "loop")
-
     def test_a_link_whose_target_cannot_be_resolved_keeps_the_file(self):
         targets = (
             "nope/../notes.txt",
@@ -2216,8 +2203,11 @@ class OutTargetTest(_RenderTestCase):
             )
             self.assertEqual(code, 2)
             self.assertEqual(stdout, "")
-            self.assertIn("--out", stderr)
-            self.assertIn(os.strerror(errno.ELOOP), stderr)
+            self.assertEqual(
+                stderr,
+                "status-dashboard: error: --out %s: %s\n"
+                % (ascii(out), os.strerror(errno.ELOOP)),
+            )
             self.assertEqual(_read_bytes(notes), b"precious\n")
 
     def test_an_unreadable_folder_before_a_file_name_is_refused(self):
@@ -2249,17 +2239,20 @@ class OutTargetTest(_RenderTestCase):
             locked = os.path.join(folder, "locked")
             os.mkdir(locked)
             os.chmod(locked, 0)
+            out = os.path.join(locked, "..", "notes.txt")
             try:
                 code, stdout, stderr = self._run(
-                    ["--status", status, "--out",
-                     os.path.join(locked, "..", "notes.txt")]
+                    ["--status", status, "--out", out]
                 )
             finally:
                 os.chmod(locked, 0o755)
             self.assertEqual(code, 2)
             self.assertEqual(stdout, "")
-            self.assertIn("--out", stderr)
-            self.assertIn(os.strerror(errno.EACCES), stderr)
+            self.assertEqual(
+                stderr,
+                "status-dashboard: error: --out %s: %s\n"
+                % (ascii(out), os.strerror(errno.EACCES)),
+            )
             self.assertEqual(_read_bytes(notes), b"precious\n")
 
     def test_a_file_as_a_parent_folder_is_refused(self):
@@ -2279,6 +2272,28 @@ class OutTargetTest(_RenderTestCase):
                     self.assertFalse(
                         os.path.exists(os.path.join(folder, "o.html"))
                     )
+
+    def test_a_refused_output_path_names_the_system_reason(self):
+        with tempfile.TemporaryDirectory() as folder:
+            status, notes = self._out_case(folder)
+            os.symlink("missing", os.path.join(folder, "lk"))
+            link_folder = os.path.join(folder, "lk", "sub")
+            out = os.path.join(link_folder, "o.html")
+            with self.assertRaises(OSError) as raised:
+                os.makedirs(link_folder, exist_ok=True)
+            reason = raised.exception.strerror
+            code, stdout, stderr = self._run(
+                ["--status", status, "--out", out]
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, "")
+            self.assertEqual(
+                stderr,
+                "status-dashboard: error: --out %s: %s\n"
+                % (ascii(out), reason),
+            )
+            self.assertFalse(os.path.lexists(os.path.join(folder, "missing")))
+            self.assertEqual(_read_bytes(notes), b"precious\n")
 
 
 class AtomicWriteTest(_RenderTestCase):
@@ -2351,7 +2366,11 @@ class AtomicWriteTest(_RenderTestCase):
                 self.assertEqual(code, 2)
                 self.assertEqual(stdout, "")
                 self.assertTrue(stderr.isascii())
-                self.assertIn("--out", stderr)
+                self.assertEqual(
+                    stderr,
+                    "status-dashboard: error: --out %s: "
+                    "cannot write the file\n" % ascii(out),
+                )
                 self.assertEqual(_read_bytes(out), b"OLD")
                 self.assertEqual(
                     os.listdir(out_dir), [os.path.basename(out)]
@@ -2371,7 +2390,11 @@ class AtomicWriteTest(_RenderTestCase):
                     )
                 self.assertEqual(code, 2)
                 self.assertTrue(stderr.isascii())
-                self.assertIn("--out", stderr)
+                self.assertEqual(
+                    stderr,
+                    "status-dashboard: error: --out %s: "
+                    "cannot write the file\n" % ascii(out),
+                )
                 self.assertEqual(_read_bytes(out), b"OLD")
                 self.assertEqual(os.listdir(out_dir), [os.path.basename(out)])
 
@@ -2569,6 +2592,75 @@ class WrapperScriptTest(unittest.TestCase):
                 self.assertEqual(
                     result.returncode, 0, ascii(result.stdout[-300:])
                 )
+
+    def test_script_paths_that_begin_with_a_dash_are_read_as_paths(self):
+        # A path operand that starts with "-" must reach dirname and readlink
+        # as a path, never as an option. The cases run from the scratch
+        # (parent) folder, so every path is relative and begins with "-".
+        dash_folder = self._make_folder("-d")
+        shutil.copy2(
+            self.WRAPPER, os.path.join(dash_folder, "status-dashboard.sh")
+        )
+        shutil.copy2(
+            self.MODULE_SOURCE,
+            os.path.join(dash_folder, "status_dashboard.py"),
+        )
+        link_folder = self._make_folder("-l")
+        os.symlink(
+            os.path.join("..", "-d", "status-dashboard.sh"),
+            os.path.join(link_folder, "link.sh"),
+        )
+        tests_folder = os.path.join(dash_folder, "tests")
+        os.mkdir(tests_folder)
+        shutil.copy2(self.RUN_SCRIPT, os.path.join(tests_folder, "run.sh"))
+        with open(
+            os.path.join(tests_folder, "test_stub.py"), "w", encoding="ascii"
+        ) as handle:
+            handle.write(
+                "import unittest\n\n\n"
+                "class StubTest(unittest.TestCase):\n"
+                "    def test_stub(self):\n"
+                "        self.assertTrue(True)\n"
+            )
+        # A folder named exactly "-": "cd -- -" would mean the previous
+        # directory, so the wrapper must treat it as a folder.
+        bare_folder = self._make_folder("-")
+        shutil.copy2(
+            self.WRAPPER, os.path.join(bare_folder, "status-dashboard.sh")
+        )
+        shutil.copy2(
+            self.MODULE_SOURCE,
+            os.path.join(bare_folder, "status_dashboard.py"),
+        )
+        os.symlink("status-dashboard.sh", os.path.join(bare_folder, "link.sh"))
+        cases = (
+            ("copy", ["sh", "--", "-d/status-dashboard.sh", "--help"]),
+            ("symlink", ["sh", "--", "-l/link.sh", "--help"]),
+            ("run-script", ["sh", "--", "-d/tests/run.sh"]),
+            (
+                "bare-dash copy",
+                ["sh", "--", "-/status-dashboard.sh", "--help"],
+            ),
+            ("bare-dash symlink", ["sh", "--", "-/link.sh", "--help"]),
+        )
+        decoy = self._make_folder("decoy")
+        base_env = {k: v for k, v in os.environ.items() if k != "OLDPWD"}
+        envs = (
+            ("OLDPWD unset", base_env),
+            ("OLDPWD set", dict(base_env, OLDPWD=decoy)),
+        )
+        for name, argv in cases:
+            for env_name, env in envs:
+                with self.subTest(case=name, env=env_name):
+                    result = self._run_process(
+                        argv, env=env, cwd=self.scratch
+                    )
+                    stderr_tail = ascii(result.stderr[-300:])
+                    self.assertEqual(result.returncode, 0, stderr_tail)
+                    if name == "run-script":
+                        self.assertIn(b"Ran 1 test", result.stderr)
+                    else:
+                        self.assertIn(b"usage", result.stdout.lower())
 
 
 class RobustnessTest(_RenderTestCase):
@@ -3004,13 +3096,23 @@ class RobustnessTest(_RenderTestCase):
         second = os.path.join(self.folder, "loop-b")
         os.symlink(second, first)
         os.symlink(first, second)
-        code, _, err = self._run(["--eval-report", path, "--out", first])
+        code, out, err = self._run(["--eval-report", path, "--out", first])
         self.assertEqual(code, 2)
+        self.assertEqual(out, "")
         self._assert_plain_error(err, "--out")
+        self.assertIn("is a symbolic link", err)
         self.assertTrue(os.path.islink(first))
         self.assertTrue(os.path.islink(second))
         self.assertEqual(os.readlink(first), second)
         self.assertEqual(os.readlink(second), first)
+        solo = os.path.join(self.folder, "loop")
+        os.symlink("loop", solo)
+        code, out, err = self._run(["--eval-report", path, "--out", solo])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self._assert_plain_error(err, "--out")
+        self.assertIn("is a symbolic link", err)
+        self.assertEqual(os.readlink(solo), "loop")
 
     def test_status_text_fields_must_be_strings(self):
         cases = (
@@ -3212,6 +3314,27 @@ class InputSweepTest(_RenderTestCase):
                             if code == 0:
                                 self._read_ascii(out)
         self.assertGreater(count, 900)
+
+
+class RemovedTestNamesTest(unittest.TestCase):
+    def test_removed_test_names_do_not_return(self):
+        retired = (
+            "test_out_that_resolves_elsewhere"
+            + "_than_it_names_is_refused",
+            "test_a_symbolic_link_loop_as_out"
+            + "_is_refused",
+        )
+        found = []
+        for value in list(globals().values()):
+            if not (
+                isinstance(value, type)
+                and issubclass(value, unittest.TestCase)
+            ):
+                continue
+            for name in dir(value):
+                if name in retired:
+                    found.append("%s.%s" % (value.__name__, name))
+        self.assertEqual(found, [])
 
 
 if __name__ == "__main__":

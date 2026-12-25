@@ -170,13 +170,18 @@ line "No status items.".
   `o.html` next to it.
 - The final name of `--out` must not be a symbolic link of any kind (a
   dangling link, a link loop, a link to a file or a link to a folder all exit
-  2 and change nothing). If it exists it must be a regular file; a folder, a
-  device or a named pipe exits 2. It must not be one of the input files; this
-  is compared by device and inode, so a hard link to an input is refused too.
+  2 and leave the link itself as it is). If it exists it must be a
+  regular file; a folder, a device or a named pipe exits 2. It must not be one
+  of the input files; this is compared by device and inode, so a hard link to
+  an input is refused too.
 - A final name of `.` or `..`, or a trailing slash (`new/`), exits 2 as naming
   a folder. A path the system cannot look up exits 2 and shows the system's
   message (for example a link loop or an unreadable folder before a `..`, or
   a file used as a folder).
+- A refused `--out` path can still leave a newly created folder behind,
+  because missing folders are created before the write and are not removed
+  when the path is refused after that. For example, when `dlk` is a link to
+  a missing folder, `--out ndir/../dlk/o.html` exits 2 and leaves `ndir`.
 - The write is atomic: the page goes to a temporary file in the target's
   folder, which then replaces the target. No temporary file is left after
   success or after any error the tool handles. Being killed by a signal in
@@ -188,11 +193,6 @@ line "No status items.".
     python3 -B -m unittest discover -s tools/status_dashboard/tests -p 'test_*.py'
     sh tools/status_dashboard/tests/run.sh
 
-The second command runs the same suite, which passes on Python 3.12, 3.13 and
-3.14. Both scripts (`status-dashboard.sh`, `tests/run.sh`) pass `shellcheck`.
-
-## Follow-up
-
-CI does not run this suite yet: the CI workflow file
-(`.github/workflows/validate.yml`) does not call it. Adding it is a separate
-change.
+The second command runs the same suite. CI (`.github/workflows/validate.yml`)
+runs the suite with the first command on Python 3.12, 3.13 and 3.14 and runs
+`shellcheck` on both scripts (`status-dashboard.sh`, `tests/run.sh`).

@@ -60,16 +60,6 @@
    }
   },
   {
-   "label": "hand-built: plan with a [UNCLEARLY marker, no word boundary needed",
-   "trace": {
-    "workspace_snapshot": {
-     "files": {
-      "plan.md": "# Plan\n- Queue choice: [UNCLEARLY worded request]\n"
-     }
-    }
-   }
-  },
-  {
    "label": "hand-built: plan with only a DECIDE NOW label",
    "trace": {
     "workspace_snapshot": {
@@ -91,6 +81,16 @@
   }
  ],
  "must_fail": [
+  {
+   "label": "hand-built: [UNCLEARLY noted] is not the marker",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan\n- Queue choice: [UNCLEARLY noted]\n"
+     }
+    }
+   }
+  },
   {
    "label": "hand-built: PREDEFER, the label is glued to a longer word",
    "trace": {

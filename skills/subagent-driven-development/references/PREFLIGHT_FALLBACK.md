@@ -1,6 +1,6 @@
 # Dispatch Preflight Fallback
 
-Use this file when `tools/dispatch_preflight/dispatch-preflight.sh` is absent from the repository, for example a consumer repository that does not bundle `tools/dispatch_preflight/`. When the script exists, `../SKILL.md` BEFORE PROCEEDING items 3 and 7 name its subcommands and this file is not needed. The manual steps below are the same three checks, run with plain grep: the issue-reference grep matches spaces only, not tabs, and the non-ASCII grep depends on the locale, so a prompt with tab-separated issue references or stray non-UTF-8 bytes needs a read by eye.
+Use this file when `tools/dispatch_preflight/dispatch-preflight.sh` is absent from the repository, for example a consumer repository that does not bundle `tools/dispatch_preflight/`. When the script exists, `../SKILL.md` BEFORE PROCEEDING items 3 and 7 name its subcommands and this file is not needed. The manual steps below are the same three checks, run with plain grep: the issue-reference grep matches spaces only, not tabs, so a prompt with tab-separated issue references needs a read by eye.
 
 ## Prompt sweep (BEFORE PROCEEDING item 7)
 
@@ -13,7 +13,7 @@ f=<prompt-file>
 grep -nE '[A-Z][0-9]{1,2}' "$f"
 grep -nE '#[0-9]+' "$f"
 grep -niE '\bissues?[ ]+#?[0-9]+\b' "$f"
-grep -nP '[^\x00-\x7F]' "$f"
+LC_ALL=C grep -naP '[^\x00-\x7F]' "$f"
 grep -nE '(\.\./\.\./skills/|skills/[^/ ]+/references/)' "$f"
 grep -nE '\b[A-Z][A-Z0-9_]{2,}\.md\b' "$f"
 grep -nE '(^|[^A-Za-z0-9_])(TODO|FIXME|HACK|XXX|PLACEHOLDER|TBD)([^A-Za-z0-9_]|$)' "$f"

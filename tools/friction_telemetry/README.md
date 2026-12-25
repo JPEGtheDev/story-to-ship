@@ -9,8 +9,8 @@ records; the tool adds nothing to them, and it never reads credentials.
 
 ## Requirements
 
-- Python 3, written for 3.12 to 3.14. It was run locally on 3.13 and
-  3.14; 3.12 was not run.
+- Python 3, written for 3.12 to 3.14. CI runs the test suite on 3.12,
+  3.13 and 3.14.
 - No third-party packages.
 - `shellcheck` is optional: the tests that need it skip themselves when
   it is not installed. The other wrapper tests run without it.
@@ -342,4 +342,6 @@ python3 -B -m unittest discover -s tools/friction_telemetry/tests -p 'test_*.py'
 `run.sh` passes extra arguments to unittest. The tests are hermetic:
 they work in temporary directories that they remove afterward. The
 tests that need `shellcheck` skip themselves without it; the other
-wrapper tests run. CI does not run this suite yet.
+wrapper tests run. CI (`.github/workflows/validate.yml`) runs the suite on
+Python 3.12, 3.13 and 3.14 and runs `shellcheck` on both scripts
+(`friction-telemetry.sh`, `tests/run.sh`).

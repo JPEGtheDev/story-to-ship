@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -23,6 +26,69 @@ from tools.eval_runner.contracts import (
     RunKey,
     ToolInvocation,
 )
+
+try:
+    import fcntl
+except ImportError:  # Non-POSIX platforms: only the thread lock applies.
+    fcntl = None
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+LOCK_FILENAME = "checkpoint.lock"
+START_STATUS = "started"
+START_TIMESTAMP = "2026-12-25T10:00:00Z"
+START_RECORD_KEYS = frozenset({"run_key", "timestamp", "status"})
+CHILD_WAIT_SECONDS = 30.0
+READY_POLL_SECONDS = 0.05
+LOCK_HOLD_SECONDS = 0.5
+
+_APPEND_CHILD_SCRIPT = """
+import json
+import sys
+
+from tools.eval_runner.checkpoint import CheckpointStore
+from tools.eval_runner.contracts import CheckpointRecord, RunKey
+
+output_dir, payload_path = sys.argv[1], sys.argv[2]
+with open(payload_path, encoding="utf-8") as handle:
+    entries = json.load(handle)
+store = CheckpointStore(output_dir)
+for entry in entries:
+    if entry["kind"] == "start":
+        store.append_started(RunKey.from_dict(entry["run_key"]))
+    else:
+        store.append(CheckpointRecord.from_dict(entry["record"]))
+"""
+
+_LOCKED_APPEND_CHILD_SCRIPT = """
+import sys
+from pathlib import Path
+
+from tools.eval_runner.checkpoint import CheckpointStore
+from tools.eval_runner.contracts import RunKey
+
+output_dir, ready_path = sys.argv[1], sys.argv[2]
+run_key = RunKey(
+    case_id="child-case",
+    harness="claude",
+    arm="with",
+    run_index=0,
+    judge="none",
+)
+Path(ready_path).write_text("ready", encoding="utf-8")
+CheckpointStore(output_dir).append_started(run_key)
+"""
+
+
+def _stop_child(child: subprocess.Popen[bytes]) -> None:
+    """Kill and reap a child process object created by a test, if it is still running."""
+    if child.poll() is None:
+        child.kill()
+        child.wait(timeout=CHILD_WAIT_SECONDS)
+
+
+def _read_text_if_exists(path: Path) -> str:
+    """Return the text of a file, or an empty string when the file is absent."""
+    return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
 class _CheckpointFixtureMixin:
@@ -310,8 +376,9 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
             json.dumps(first.to_dict()) + '\n{"bad\n',
             encoding="utf-8",
         )
-        expected_remaining_entries = [CHECKPOINT_FILENAME]
+        expected_remaining_entries = sorted([CHECKPOINT_FILENAME, "checkpoint.lock"])
         expected_replace_calls = 0
+        original_bytes = store.checkpoint_path.read_bytes()
 
         # Act & Assert
         with mock.patch("os.replace", side_effect=OSError("replace failed")) as replace_mock:
@@ -320,6 +387,7 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
         remaining_entries = sorted(path.name for path in output_dir.iterdir())
         self.assertEqual(remaining_entries, expected_remaining_entries)
         self.assertEqual(replace_mock.call_count, expected_replace_calls)
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
 
     def test_LoadCompleted_TruncatedLastLineRepeatedLoad_RaisesEveryTimeAndKeepsFile(self) -> None:
         # Arrange
@@ -874,6 +942,525 @@ class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase)
         self.assertEqual(len(raw_lines), expected_count)
         self.assertEqual(len(parsed_records), expected_count)
         self.assertEqual(actual_records, expected_records)
+
+
+class TestCheckpointStoreStartRecords(_CheckpointFixtureMixin, unittest.TestCase):
+    """Verify start records: appending them, skipping them on load, and rejecting malformed ones."""
+
+    def _start_line(self, run_key: RunKey) -> str:
+        """Return the JSON text of a well-formed start record for a RunKey."""
+        return json.dumps(
+            {
+                "run_key": run_key.to_dict(),
+                "timestamp": START_TIMESTAMP,
+                "status": START_STATUS,
+            }
+        )
+
+    def _load_or_error(
+        self, store: CheckpointStore, *, retry_errors: bool = False
+    ) -> tuple[dict[RunKey, CheckpointRecord], CheckpointError | None]:
+        """Load completed records, returning the CheckpointError instead of raising it."""
+        try:
+            return store.load_completed(retry_errors=retry_errors), None
+        except CheckpointError as exc:
+            return {}, exc
+
+    def test_AppendStarted_ValidRunKey_WritesOneLineWithExactlyRunTimestampAndStatus(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir() / "started folder"
+        store = CheckpointStore(output_dir)
+        run_key = RunKey(
+            case_id="case-alpha",
+            harness="claude",
+            arm="with",
+            run_index=2,
+            judge="none",
+        )
+        expected_keys = START_RECORD_KEYS
+        expected_status = START_STATUS
+        expected_run_key = run_key.to_dict()
+        expected_line_count = 1
+        expected_fsync_calls = 1
+
+        # Act
+        with mock.patch("os.fsync", wraps=os.fsync) as fsync_mock:
+            store.append_started(run_key)
+        raw_text = _read_text_if_exists(store.checkpoint_path)
+        lines = raw_text.splitlines()
+        parsed_line = json.loads(lines[0]) if lines else {}
+
+        # Assert
+        self.assertEqual(len(lines), expected_line_count)
+        self.assertTrue(raw_text.endswith("\n"))
+        self.assertEqual(set(parsed_line), expected_keys)
+        self.assertEqual(parsed_line["status"], expected_status)
+        self.assertEqual(parsed_line["run_key"], expected_run_key)
+        self.assertIsInstance(parsed_line["timestamp"], str)
+        self.assertTrue(parsed_line["timestamp"])
+        self.assertEqual(fsync_mock.call_count, expected_fsync_calls)
+
+    def test_AppendStarted_WriteRaisesOSError_RaisesCheckpointError(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        run_key = RunKey(
+            case_id="case-alpha",
+            harness="claude",
+            arm="with",
+            run_index=0,
+            judge="none",
+        )
+
+        # Act & Assert
+        with mock.patch.object(
+            Path,
+            "open",
+            side_effect=OSError("disk full"),
+        ):
+            with self.assertRaises(CheckpointError):
+                store.append_started(run_key)
+
+    def test_LoadCompleted_StartRecordsAmongFinished_IgnoresStartRecordsWithRetryErrorsFalse(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        clean_record = self._make_record(run_index=0)
+        errored_record = self._make_record(
+            run_index=1,
+            exit_status=1,
+            score=0.0,
+            passed=False,
+        )
+        lines = [
+            self._start_line(clean_record.run_key),
+            json.dumps(clean_record.to_dict()),
+            self._start_line(errored_record.run_key),
+            json.dumps(errored_record.to_dict()),
+            self._start_line(RunKey("case-beta", "claude", "with", 2, "none")),
+        ]
+        store.checkpoint_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        expected_records = {
+            clean_record.run_key: clean_record,
+            errored_record.run_key: errored_record,
+        }
+
+        # Act
+        actual_records, load_error = self._load_or_error(store, retry_errors=False)
+
+        # Assert
+        self.assertIsNone(load_error, "start records must not make a load fail")
+        self.assertEqual(actual_records, expected_records)
+
+    def test_LoadCompleted_StartRecordsAmongFinished_IgnoresStartRecordsWithRetryErrorsTrue(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        clean_record = self._make_record(run_index=0)
+        errored_record = self._make_record(
+            run_index=1,
+            exit_status=1,
+            score=0.0,
+            passed=False,
+        )
+        lines = [
+            self._start_line(clean_record.run_key),
+            json.dumps(clean_record.to_dict()),
+            self._start_line(errored_record.run_key),
+            json.dumps(errored_record.to_dict()),
+            self._start_line(RunKey("case-beta", "claude", "with", 2, "none")),
+        ]
+        store.checkpoint_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        expected_records = {clean_record.run_key: clean_record}
+
+        # Act
+        actual_records, load_error = self._load_or_error(store, retry_errors=True)
+
+        # Assert
+        self.assertIsNone(load_error, "start records must not make a load fail")
+        self.assertEqual(actual_records, expected_records)
+
+    def test_LoadCompleted_StatusKeyWithOtherValue_RaisesCheckpointErrorNamingLineNumber(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        first = self._make_record(run_index=0)
+        second = self._make_record(run_index=1)
+        second_line = {**second.to_dict(), "status": "finished"}
+        store.checkpoint_path.write_text(
+            "\n".join([json.dumps(first.to_dict()), json.dumps(second_line)]) + "\n",
+            encoding="utf-8",
+        )
+        original_bytes = store.checkpoint_path.read_bytes()
+        expected_line_text = "line 2"
+
+        # Act
+        actual_records, load_error = self._load_or_error(store)
+
+        # Assert
+        self.assertIsNotNone(load_error, "a status key with another value must be unreadable")
+        self.assertIn(expected_line_text, str(load_error))
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
+
+    def test_LoadCompleted_StartStatusWithExtraKey_RaisesCheckpointErrorNamingLineNumber(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        first = self._make_record(run_index=0)
+        second = self._make_record(run_index=1)
+        second_line = {**second.to_dict(), "status": START_STATUS}
+        store.checkpoint_path.write_text(
+            "\n".join([json.dumps(first.to_dict()), json.dumps(second_line)]) + "\n",
+            encoding="utf-8",
+        )
+        original_bytes = store.checkpoint_path.read_bytes()
+        expected_line_text = "line 2"
+
+        # Act
+        actual_records, load_error = self._load_or_error(store)
+
+        # Assert
+        self.assertIsNotNone(load_error, "a start-status line with extra keys must be unreadable")
+        self.assertIn(expected_line_text, str(load_error))
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
+
+    def test_LoadCompleted_StartRecordMissingTimestamp_RaisesCheckpointErrorNamingLineNumber(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        first = self._make_record(run_index=0)
+        incomplete_line = json.dumps(
+            {
+                "run_key": RunKey("case-beta", "claude", "with", 1, "none").to_dict(),
+                "status": START_STATUS,
+            }
+        )
+        store.checkpoint_path.write_text(
+            "\n".join([json.dumps(first.to_dict()), incomplete_line]) + "\n",
+            encoding="utf-8",
+        )
+        original_bytes = store.checkpoint_path.read_bytes()
+        expected_line_text = "line 2"
+
+        # Act
+        actual_records, load_error = self._load_or_error(store)
+
+        # Assert
+        self.assertIsNotNone(load_error, "a start record missing a key must be unreadable")
+        self.assertIn(expected_line_text, str(load_error))
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
+
+    def test_CountFinishedRuns_MixedLines_CountsOnlyFinishedRecordLines(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        finished_first = self._make_record(run_index=0)
+        finished_second = self._make_record(run_index=1)
+        rate_limited = self._make_record(
+            run_index=2,
+            exit_status=1,
+            rate_limited=True,
+            score=0.0,
+            passed=False,
+        )
+        lines = [
+            self._start_line(finished_first.run_key),
+            json.dumps(finished_first.to_dict()),
+            self._start_line(finished_second.run_key),
+            json.dumps(finished_second.to_dict()),
+            json.dumps(rate_limited.to_dict()),
+            self._start_line(rate_limited.run_key),
+        ]
+        store.checkpoint_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        expected_count = 2
+
+        # Act
+        actual_count = store.count_finished_runs()
+
+        # Assert
+        self.assertEqual(actual_count, expected_count)
+
+
+class TestCheckpointStoreLock(_CheckpointFixtureMixin, unittest.TestCase):
+    """Verify the store lock: re-entry, lock-file failures, and that a missing checkpoint stays absent."""
+
+    def test_Locked_ReenteredInSameThread_DoesNotBlockAndHoldsLockFile(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir() / "lock folder"
+        output_dir.mkdir()
+        store = CheckpointStore(output_dir)
+        lock_path = output_dir / LOCK_FILENAME
+        outcome: dict[str, object] = {}
+
+        def _reenter() -> None:
+            try:
+                with store.locked():
+                    with store.locked():
+                        outcome["lock_file_exists"] = lock_path.exists()
+                outcome["finished"] = True
+            except BaseException as exc:  # noqa: BLE001 - reported by the assertions below
+                outcome["error"] = exc
+
+        worker = threading.Thread(target=_reenter, daemon=True)
+        expected_finished = True
+        expected_lock_file_exists = True
+
+        # Act
+        worker.start()
+        worker.join(timeout=10.0)
+
+        # Assert
+        self.assertFalse(worker.is_alive(), "re-entering locked() in one thread must not block")
+        self.assertIsNone(outcome.get("error"))
+        self.assertEqual(outcome.get("finished"), expected_finished)
+        self.assertEqual(outcome.get("lock_file_exists"), expected_lock_file_exists)
+
+    def test_Locked_LockPathIsDirectory_RaisesCheckpointError(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir() / "lock folder"
+        output_dir.mkdir()
+        (output_dir / LOCK_FILENAME).mkdir()
+        store = CheckpointStore(output_dir)
+
+        # Act & Assert
+        with self.assertRaises(CheckpointError):
+            with store.locked():
+                pass
+
+    @unittest.skipUnless(fcntl is not None, "fcntl is POSIX-only")
+    def test_Locked_FlockRaisesOSError_RaisesCheckpointError(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir() / "lock folder"
+        output_dir.mkdir()
+        store = CheckpointStore(output_dir)
+
+        # Act & Assert
+        with mock.patch.object(fcntl, "flock", side_effect=OSError("lock refused")):
+            with self.assertRaises(CheckpointError):
+                with store.locked():
+                    pass
+
+    def test_LoadCompleted_MissingCheckpointInNewFolder_CreatesNoFolderOrFile(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir() / "never created"
+        store = CheckpointStore(output_dir)
+        expected_folder_exists = False
+        expected_records: dict[RunKey, CheckpointRecord] = {}
+
+        # Act
+        actual_records = store.load_completed()
+
+        # Assert
+        self.assertEqual(actual_records, expected_records)
+        self.assertEqual(output_dir.exists(), expected_folder_exists)
+        self.assertEqual(store.checkpoint_path.exists(), expected_folder_exists)
+
+    def test_LoadCompleted_ExistingEmptyFolder_ReturnsEmptyAndCreatesNoFiles(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir() / "empty folder"
+        output_dir.mkdir()
+        store = CheckpointStore(output_dir)
+        expected_records: dict[RunKey, CheckpointRecord] = {}
+        expected_entries: list[str] = []
+
+        # Act
+        actual_records = store.load_completed()
+
+        # Assert
+        self.assertEqual(actual_records, expected_records)
+        self.assertEqual(sorted(path.name for path in output_dir.iterdir()), expected_entries)
+
+    def test_CountFinishedRuns_ExistingEmptyFolder_ReturnsZeroAndCreatesNoFiles(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir() / "empty folder"
+        output_dir.mkdir()
+        store = CheckpointStore(output_dir)
+        expected_count = 0
+        expected_entries: list[str] = []
+
+        # Act
+        actual_count = store.count_finished_runs()
+
+        # Assert
+        self.assertEqual(actual_count, expected_count)
+        self.assertEqual(sorted(path.name for path in output_dir.iterdir()), expected_entries)
+
+
+class TestCheckpointStoreConcurrentStartRecords(_CheckpointFixtureMixin, unittest.TestCase):
+    """Verify threads appending start and finished records at once."""
+
+    def test_AppendStartedAndAppend_ConcurrentThreads_WritesEveryLineAndReloadsFinishedRecords(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir() / "threaded folder"
+        store = CheckpointStore(output_dir)
+        thread_count = 4
+        runs_per_thread = 5
+        batches = [
+            [
+                self._make_record(
+                    case_id=f"thread-{worker_idx}",
+                    run_index=item_idx,
+                )
+                for item_idx in range(runs_per_thread)
+            ]
+            for worker_idx in range(thread_count)
+        ]
+        expected_line_count = thread_count * runs_per_thread * 2
+        expected_start_count = thread_count * runs_per_thread
+        expected_records = {
+            record.run_key: record
+            for batch in batches
+            for record in batch
+        }
+        barrier = threading.Barrier(thread_count)
+        errors: list[BaseException] = []
+        errors_lock = threading.Lock()
+
+        def _worker(records: list[CheckpointRecord]) -> None:
+            try:
+                barrier.wait(timeout=5.0)
+                for record in records:
+                    store.append_started(record.run_key)
+                    store.append(record)
+            except BaseException as exc:  # noqa: BLE001 - propagate worker failures
+                with errors_lock:
+                    errors.append(exc)
+
+        threads = [
+            threading.Thread(target=_worker, args=(batch,))
+            for batch in batches
+        ]
+
+        # Act
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10.0)
+        if errors:
+            raise errors[0]
+        raw_lines = store.checkpoint_path.read_text(encoding="utf-8").splitlines()
+        parsed_lines = [json.loads(line) for line in raw_lines]
+        start_lines = [line for line in parsed_lines if "status" in line]
+        actual_records = store.load_completed()
+
+        # Assert
+        self.assertEqual(len(raw_lines), expected_line_count)
+        self.assertEqual(len(start_lines), expected_start_count)
+        self.assertEqual(actual_records, expected_records)
+
+
+class TestCheckpointStoreCrossProcess(_CheckpointFixtureMixin, unittest.TestCase):
+    """Verify two processes sharing one checkpoint folder, using child interpreters."""
+
+    def _start_child(
+        self, script: str, args: list[str], log_path: Path
+    ) -> subprocess.Popen[bytes]:
+        """Start a child interpreter running a script from the repository root."""
+        log_handle = log_path.open("w", encoding="utf-8")
+        self.addCleanup(log_handle.close)
+        child = subprocess.Popen(
+            [sys.executable, "-B", "-c", script, *args],
+            cwd=REPO_ROOT,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=log_handle,
+        )
+        self.addCleanup(_stop_child, child)
+        return child
+
+    def _wait_for_exit(self, child: subprocess.Popen[bytes], log_path: Path) -> int:
+        """Wait for a child process to exit, failing the test if the wait times out."""
+        try:
+            return child.wait(timeout=CHILD_WAIT_SECONDS)
+        except subprocess.TimeoutExpired:
+            self.fail(
+                "child did not exit within the timeout; stderr: "
+                + _read_text_if_exists(log_path)
+            )
+
+    def test_AppendFromTwoProcesses_EveryLineReadableAfterwards(self) -> None:
+        # Arrange
+        temp_dir = self._create_temp_dir()
+        output_dir = temp_dir / "shared checkpoint folder"
+        store = CheckpointStore(output_dir)
+        runs_per_process = 5
+        process_tags = ("alpha", "beta")
+        expected_records: dict[RunKey, CheckpointRecord] = {}
+        children: list[tuple[subprocess.Popen[bytes], Path]] = []
+        for tag in process_tags:
+            entries: list[dict[str, object]] = []
+            for run_index in range(runs_per_process):
+                record = self._make_record(case_id=f"proc-{tag}", run_index=run_index)
+                expected_records[record.run_key] = record
+                entries.append({"kind": "start", "run_key": record.run_key.to_dict()})
+                entries.append({"kind": "finish", "record": record.to_dict()})
+            payload_path = temp_dir / f"payload-{tag}.json"
+            payload_path.write_text(json.dumps(entries), encoding="utf-8")
+            log_path = temp_dir / f"stderr-{tag}.log"
+            child = self._start_child(
+                _APPEND_CHILD_SCRIPT,
+                [str(output_dir), str(payload_path)],
+                log_path,
+            )
+            children.append((child, log_path))
+        expected_line_count = len(process_tags) * runs_per_process * 2
+        expected_start_count = len(process_tags) * runs_per_process
+
+        # Act
+        exit_codes = [self._wait_for_exit(child, log_path) for child, log_path in children]
+        stderr_texts = [_read_text_if_exists(log_path) for _, log_path in children]
+        raw_lines = store.checkpoint_path.read_text(encoding="utf-8").splitlines()
+        parsed_lines = [json.loads(line) for line in raw_lines]
+        start_lines = [line for line in parsed_lines if "status" in line]
+        actual_records = store.load_completed()
+
+        # Assert
+        self.assertEqual(exit_codes, [0] * len(process_tags), msg="; ".join(stderr_texts))
+        self.assertEqual(len(raw_lines), expected_line_count)
+        self.assertEqual(len(start_lines), expected_start_count)
+        self.assertEqual(actual_records, expected_records)
+
+    @unittest.skipUnless(fcntl is not None, "the cross-process lock is POSIX-only")
+    def test_AppendStarted_SecondProcessWhileLockHeld_WaitsUntilReleased(self) -> None:
+        # Arrange
+        temp_dir = self._create_temp_dir()
+        output_dir = temp_dir / "shared checkpoint folder"
+        output_dir.mkdir()
+        store = CheckpointStore(output_dir)
+        ready_path = temp_dir / "child-ready.flag"
+        log_path = temp_dir / "child-stderr.log"
+        child = self._start_child(
+            _LOCKED_APPEND_CHILD_SCRIPT,
+            [str(output_dir), str(ready_path)],
+            log_path,
+        )
+        expected_lines_while_locked = 0
+        expected_lines_after_release = 1
+        expected_exit_code = 0
+
+        # Act
+        with store.locked():
+            deadline = time.monotonic() + CHILD_WAIT_SECONDS
+            while not ready_path.exists() and child.poll() is None:
+                if time.monotonic() > deadline:
+                    self.fail("child did not signal readiness within the timeout")
+                time.sleep(READY_POLL_SECONDS)
+            self.assertTrue(ready_path.exists(), "child exited before signalling readiness")
+            time.sleep(LOCK_HOLD_SECONDS)
+            still_running = child.poll() is None
+            lines_while_locked = len(_read_text_if_exists(store.checkpoint_path).splitlines())
+
+            # Assert while locked
+            self.assertTrue(still_running, "second process must block while the lock is held")
+            self.assertEqual(lines_while_locked, expected_lines_while_locked)
+
+        exit_code = self._wait_for_exit(child, log_path)
+        raw_lines = _read_text_if_exists(store.checkpoint_path).splitlines()
+
+        # Assert after release
+        self.assertEqual(exit_code, expected_exit_code, _read_text_if_exists(log_path))
+        self.assertEqual(len(raw_lines), expected_lines_after_release)
+        self.assertEqual(json.loads(raw_lines[0])["status"], START_STATUS)
 
 
 if __name__ == "__main__":

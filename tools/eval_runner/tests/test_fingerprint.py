@@ -640,6 +640,40 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         )
         self.assertEqual(_sha_hex(b"config-bytes"), OPENCODE_CONFIG_SHA256)
 
+    def test_build_claude_judge_records_judge_prefixed_claude_fields_in_global(self) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        home = self._create_temp_dir()
+        _write(home / ".claude" / "settings.json", json.dumps({"effortLevel": "high"}).encode("utf-8"))
+        env = {"HOME": str(home), "ANTHROPIC_DEFAULT_HAIKU_MODEL": "haiku-alias-x"}
+        expected_judge_fields = {
+            "judge_haiku_alias": "haiku-alias-x",
+            "judge_settings_effort": "high",
+        }
+        # Act
+        fp = self._build(repo, harness_models={"agy": None}, judge="claude", env=env)
+        # Assert
+        global_section = _at(fp, "global")
+        for name, expected_value in expected_judge_fields.items():
+            with self.subTest(field=name):
+                self.assertEqual(_at(global_section, name), expected_value)
+
+    def test_build_claude_config_dir_settings_replace_home_settings(self) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        home = self._create_temp_dir()
+        config_dir = self._create_temp_dir()
+        _write(home / ".claude" / "settings.json", json.dumps({"effortLevel": "low"}).encode("utf-8"))
+        _write(config_dir / "settings.json", json.dumps({"effortLevel": "high"}).encode("utf-8"))
+        env = {"HOME": str(home), "CLAUDE_CONFIG_DIR": str(config_dir)}
+        expected_effort = "high"
+        # Act
+        fp = self._build(repo, harness_models={"claude": "sonnet"}, env=env)
+        # Assert
+        self.assertEqual(_at(fp, "harnesses", "claude", "settings_effort"), expected_effort)
+
 
 class DiffFingerprintTests(unittest.TestCase):
     """Field naming and one-sided rules of diff_fingerprints."""

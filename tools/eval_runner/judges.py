@@ -57,7 +57,9 @@ class JudgeBackend(ABC):
 
 def default_judge_model(name: str) -> str:
     """Return the default model name for the named judge backend."""
-    return _DEFAULT_JUDGE_MODELS.get(name, "")
+    if name not in _DEFAULT_JUDGE_MODELS:
+        raise ValueError(f"unsupported judge backend: {name!r}")
+    return _DEFAULT_JUDGE_MODELS[name]
 
 
 def _build_judge_prompt(criteria: str, subject: str) -> str:

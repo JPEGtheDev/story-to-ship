@@ -454,6 +454,38 @@ class TestOpenRunState(unittest.TestCase):
         self.assertIn(expected_name, str(captured))
         self.assertEqual((self.output_dir / META_FILENAME).read_bytes(), meta_bytes)
 
+    def test_OpenRunState_MetaWithoutMaxRunsKey_RaisesNamingMetaFileAndKeepsIt(self) -> None:
+        # Arrange
+        payload = {
+            "schema_version": META_SCHEMA_VERSION,
+            "fingerprint": self._fingerprint(),
+        }
+        self._write_meta(None, raw_text=json.dumps(payload, sort_keys=True, indent=2) + "\n")
+        meta_bytes = (self.output_dir / META_FILENAME).read_bytes()
+        expected_name = META_FILENAME
+
+        # Act
+        captured = self._open_capturing(self._fingerprint())
+
+        # Assert
+        self.assertIsInstance(captured, CheckpointError, msg=f"raised {captured!r}")
+        self.assertIn(expected_name, str(captured))
+        self.assertEqual((self.output_dir / META_FILENAME).read_bytes(), meta_bytes)
+
+    def test_OpenRunState_MetaWithNegativeMaxRuns_RaisesNamingMetaFileAndKeepsIt(self) -> None:
+        # Arrange
+        self._write_meta(self._fingerprint(), max_runs=-1)
+        meta_bytes = (self.output_dir / META_FILENAME).read_bytes()
+        expected_name = META_FILENAME
+
+        # Act
+        captured = self._open_capturing(self._fingerprint())
+
+        # Assert
+        self.assertIsInstance(captured, CheckpointError, msg=f"raised {captured!r}")
+        self.assertIn(expected_name, str(captured))
+        self.assertEqual((self.output_dir / META_FILENAME).read_bytes(), meta_bytes)
+
     # ----- merge and temp-file handling ----------------------------------
 
     def test_OpenRunState_AddedHarnessAndCaseOnResume_MergesIntoSavedMeta(self) -> None:

@@ -726,7 +726,11 @@ def _run_invocation(
         resources.cases, resources.adapters, args
     )
     pending_runs = [item for item in planned_runs if item.run_key not in completed]
-    pending_runs, cut_runs = split_by_run_cap(store, run_state, pending_runs)
+    try:
+        pending_runs, cut_runs = split_by_run_cap(store, run_state, pending_runs)
+    except (CheckpointError, OSError, ValueError) as exc:
+        _write_line(err_stream, f"Error: {exc}")
+        return EXIT_ERROR
     if cut_runs:
         _write_line(
             err_stream,
@@ -757,7 +761,11 @@ def _run_invocation(
     for record in new_records:
         completed[record.run_key] = record
     if cut_runs and args.retry_errors:
-        _keep_errored_records_of_cut_runs(store, cut_runs, completed)
+        try:
+            _keep_errored_records_of_cut_runs(store, cut_runs, completed)
+        except (CheckpointError, OSError, ValueError) as exc:
+            _write_line(err_stream, f"Error: {exc}")
+            return EXIT_ERROR
 
     scoped_records = [
         completed[item.run_key] for item in planned_runs if item.run_key in completed
@@ -767,6 +775,7 @@ def _run_invocation(
         threshold=args.threshold,
         skipped_cases=skipped_cases,
         blocked_runs=tuple(blocked_runs),
+        runs_not_executed=len(cut_runs),
     )
     if not _write_and_render_report(report, resources.output_dir, out_stream, err_stream):
         return EXIT_ERROR

@@ -41,7 +41,10 @@ _NESTED_SECTIONS = ("harnesses", "cases")
 _JUDGE_NONE = "none"
 _CLAUDE_HARNESS = "claude"
 _OPENCODE_HARNESS = "opencode"
-_SETTINGS_RELATIVE_PATH = (".claude", "settings.json")
+_SETTINGS_FILE_NAME = "settings.json"
+_SETTINGS_RELATIVE_PATH = (".claude", _SETTINGS_FILE_NAME)
+_CONFIG_DIR_ENV_KEY = "CLAUDE_CONFIG_DIR"
+_JUDGE_FIELD_PREFIX = "judge_"
 _SETTINGS_ENV_KEY = "env"
 _SETTINGS_FIELDS = {
     "model": "settings_model",
@@ -160,6 +163,7 @@ def _global_section(
     judge: str,
     judge_model: str | None,
     timeout_seconds: int,
+    env: Mapping[str, str],
 ) -> dict[str, Any]:
     """Return the global fingerprint fields."""
     section: dict[str, Any] = {
@@ -169,6 +173,9 @@ def _global_section(
     }
     if judge != _JUDGE_NONE:
         section["judge_model"] = judge_model or default_judge_model(judge)
+    if judge == _CLAUDE_HARNESS:
+        for field, value in _claude_fields(env).items():
+            section[_JUDGE_FIELD_PREFIX + field] = value
     return section
 
 
@@ -190,11 +197,23 @@ def _read_settings(path: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _settings_fields(home: str | None) -> dict[str, Any]:
-    """Return the listed fields read from the user's settings.json."""
+def _settings_path(env: Mapping[str, str]) -> Path | None:
+    """Return the settings.json the child reads: CLAUDE_CONFIG_DIR when set, else HOME/.claude."""
+    config_dir = env.get(_CONFIG_DIR_ENV_KEY)
+    if config_dir:
+        return Path(config_dir) / _SETTINGS_FILE_NAME
+    home = env.get("HOME")
     if not home:
+        return None
+    return Path(home).joinpath(*_SETTINGS_RELATIVE_PATH)
+
+
+def _settings_fields(env: Mapping[str, str]) -> dict[str, Any]:
+    """Return the listed fields read from the user's settings.json."""
+    path = _settings_path(env)
+    if path is None:
         return {}
-    settings = _read_settings(Path(home).joinpath(*_SETTINGS_RELATIVE_PATH))
+    settings = _read_settings(path)
     fields: dict[str, Any] = {}
     for key, field in _SETTINGS_FIELDS.items():
         value = settings.get(key)
@@ -214,7 +233,7 @@ def _claude_fields(env: Mapping[str, str]) -> dict[str, Any]:
     for var, field in _CLAUDE_ENV_FIELDS.items():
         if env.get(var):
             fields[field] = env[var]
-    fields.update(_settings_fields(env.get("HOME")))
+    fields.update(_settings_fields(env))
     return fields
 
 
@@ -248,7 +267,7 @@ def build_fingerprint(
 ) -> dict[str, Any]:
     """Build the configuration fingerprint saved with a checkpoint."""
     return {
-        "global": _global_section(repo_root, judge, judge_model, timeout_seconds),
+        "global": _global_section(repo_root, judge, judge_model, timeout_seconds, env),
         "harnesses": {
             name: _harness_entry(name, model, env, opencode_config)
             for name, model in harness_models.items()

@@ -219,8 +219,13 @@ def build_aggregate_report(
     threshold: float = 1.0,
     skipped_cases: Sequence[str] | None = None,
     blocked_runs: Sequence[RunKey] = (),
+    runs_not_executed: int = 0,
 ) -> AggregateReport:
-    """Build an AggregateReport from checkpoint records and threshold settings."""
+    """Build an AggregateReport from checkpoint records and threshold settings.
+
+    A positive runs_not_executed (planned runs the run cap left unexecuted) makes the suite
+    incomplete: meets_threshold is False and the summary names the count.
+    """
     by_case: dict[str, dict[str, dict[str, list[CheckpointRecord]]]] = defaultdict(
         lambda: defaultdict(lambda: defaultdict(list))
     )
@@ -240,7 +245,9 @@ def build_aggregate_report(
 
     skipped_tuple = tuple(str(item) for item in (skipped_cases or ()))
     numeric_threshold = float(threshold)
-    meets_threshold = _evaluate_threshold(records, blocked_runs, numeric_threshold)
+    meets_threshold = not runs_not_executed and _evaluate_threshold(
+        records, blocked_runs, numeric_threshold
+    )
     overall_stats = _aggregate_group(records)
 
     summary: dict[str, Any] = {
@@ -260,6 +267,8 @@ def build_aggregate_report(
         "skipped_cases": list(skipped_tuple),
         "outcomes": summarize_outcomes(records, blocked_runs),
     }
+    if runs_not_executed > 0:
+        summary["runs_not_executed"] = runs_not_executed
 
     return AggregateReport(
         schema_version=SCHEMA_VERSION,
@@ -478,6 +487,10 @@ def render_comparison_table(report: AggregateReport) -> str:
             f"Meets threshold: {status_label}"
         ),
     ]
+    summary = report.summary if isinstance(report.summary, dict) else {}
+    not_executed = summary.get("runs_not_executed")
+    if not_executed:
+        lines.append(f"Runs not executed (run cap): {not_executed}")
 
     arms = _ordered_arms(report.cases)
     case_rows = _build_case_table_rows(report.cases, arms)

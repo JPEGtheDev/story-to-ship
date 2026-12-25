@@ -4439,6 +4439,93 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         self.assertEqual(len(adapter.recorded_runs), expected_runs)
         self.assertEqual(self._read_report(output_dir).total_runs, expected_total)
 
+    def test_Main_CapCountReadFailsAfterOpen_ExitsErrorWithStderr(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        real_count = CheckpointStore.count_finished_runs
+
+        def _fail_only_for_cap_split(store: CheckpointStore) -> int:
+            # The open-time read is the first caller; the cap split reads from remaining_runs.
+            if sys._getframe(1).f_code.co_name == "remaining_runs":
+                raise CheckpointError("simulated count failure during the cap split")
+            return real_count(store)
+
+        adapter = _FakeAdapter("claude")
+        expected_exit = EXIT_ERROR
+        expected_prefix = "Error:"
+
+        # Act
+        with mock.patch.object(CheckpointStore, "count_finished_runs", _fail_only_for_cap_split):
+            exit_code, _, stderr = self._invoke(
+                self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "1"),
+                {"claude": adapter},
+                root,
+            )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_prefix, stderr)
+        self.assertEqual(len(adapter.recorded_runs), 0)
+
+    def test_Main_ErroredRecordReloadFailsAfterCutRuns_ExitsErrorWithStderr(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        CheckpointStore(output_dir).append(
+            self._make_checkpoint_record(case_id="case-alpha", run_index=0, exit_status=1, passed=False, score=0.0)
+        )
+        real_load = CheckpointStore.load_completed
+
+        def _fail_on_unfiltered_reload(store: CheckpointStore, *args: Any, **kwargs: Any) -> Any:
+            # The open-time load always passes retry_errors; the reload after the cut runs does not.
+            if not kwargs:
+                raise CheckpointError("simulated reload failure after the cut runs")
+            return real_load(store, *args, **kwargs)
+
+        adapter = _FakeAdapter("claude")
+        expected_exit = EXIT_ERROR
+        expected_prefix = "Error:"
+
+        # Act
+        with mock.patch.object(CheckpointStore, "load_completed", _fail_on_unfiltered_reload):
+            exit_code, _, stderr = self._invoke(
+                self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "1", "--retry-errors"),
+                {"claude": adapter},
+                root,
+            )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_prefix, stderr)
+
+    def test_Main_CappedRunLeavesRunsUnexecuted_ReportFailsAndNamesCutRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        adapter = _FakeAdapter("claude")
+        expected_cut_runs = 3
+        expected_summary_key = "runs_not_executed"
+        expected_line = f"Runs not executed (run cap): {expected_cut_runs}"
+
+        # Act
+        exit_code, stdout, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "8", "--max-runs", "5"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        report = self._read_report(output_dir)
+        self.assertIn(expected_summary_key, report.summary)
+        self.assertEqual(report.summary[expected_summary_key], expected_cut_runs)
+        self.assertFalse(report.meets_threshold)
+        self.assertIn(expected_line, stdout)
+        self.assertEqual(exit_code, EXIT_BELOW_THRESHOLD)
+
     # ----- retries, rate limits and concurrency --------------------------
 
     def test_Main_RetryErrorsUnderCap_RetriesWithinRemainingRuns(self) -> None:

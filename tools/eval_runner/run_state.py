@@ -185,11 +185,15 @@ def _read_meta(output_dir: Path) -> tuple[dict[str, Any], int | None]:
     if not isinstance(data, dict) or data.get("schema_version") != META_SCHEMA_VERSION:
         raise _unreadable_meta(meta_path, "unexpected schema.")
     fingerprint = data.get("fingerprint")
-    max_runs = data.get("max_runs")
     if not isinstance(fingerprint, dict) or not _has_fingerprint_shape(fingerprint):
         raise _unreadable_meta(meta_path, "fingerprint is not the saved shape.")
-    if max_runs is not None and (not isinstance(max_runs, int) or isinstance(max_runs, bool)):
-        raise _unreadable_meta(meta_path, "max_runs is not an integer or null.")
+    if "max_runs" not in data:
+        raise _unreadable_meta(meta_path, "max_runs is missing.")
+    max_runs = data["max_runs"]
+    if max_runs is not None and (
+        not isinstance(max_runs, int) or isinstance(max_runs, bool) or max_runs < 1
+    ):
+        raise _unreadable_meta(meta_path, "max_runs is not a positive integer or null.")
     return fingerprint, max_runs
 
 

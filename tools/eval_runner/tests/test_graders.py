@@ -33,6 +33,7 @@ from tools.eval_runner.judges import (
     JudgeError,
     JudgeVote,
     MissingJudgeBinaryError,
+    default_judge_model,
     get_judge,
 )
 
@@ -1247,6 +1248,14 @@ class TestLlmGraderAndFactory(_GraderFixtureMixin, unittest.TestCase):
         # Act & Assert
         with self.assertRaises(ValueError):
             get_judge(invalid_name)
+
+    def test_DefaultJudgeModel_UnknownName_RaisesValueError(self) -> None:
+        # Arrange
+        unknown_name = "no-such-judge"
+
+        # Act & Assert
+        with self.assertRaises(ValueError):
+            default_judge_model(unknown_name)
 
     def test_EvaluateGrader_LlmWithNoneJudge_SkipsWithEmptyVotesAndZeroCalls(self) -> None:
         # Arrange

@@ -16,7 +16,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=73
+EXPECTED_CASES=75
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -2024,6 +2024,117 @@ if [ -n "$reason" ]; then
   reason="$reason; other legs: $sample_note; $main_note"
 fi
 par_result "validate-yml-no-quiet-pipe: REAL_WF pipes no output into a quiet grep" "$reason"
+
+# Case prepare-tree-bulk-edges: prepare_tree preserves executables, spaced/quoted paths,
+# and symlinks to files while skipping broken symlinks, symlinks to directories, and
+# tracked files missing from the working tree.
+# Arrange
+repo="$TMP/prepare-tree-bulk-edges"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+mkdir -p "$repo/tools" "$repo/dir with spaces"
+printf '#!/bin/sh\nexit 0\n' > "$repo/tools/exec-probe.sh"
+chmod 755 "$repo/tools/exec-probe.sh"
+printf 'ok\n' > "$repo/dir with spaces/file's name.txt"
+ln -s exec-probe.sh "$repo/tools/link-to-file.txt"
+ln -s does-not-exist "$repo/tools/broken-link"
+ln -s "../dir with spaces" "$repo/tools/link-to-dir"
+printf 'gone\n' > "$repo/tools/missing-file.txt"
+probe_body='[ -x "tools/exec-probe.sh" ] || { echo "exec-probe not executable"; exit 1; }; [ -f "dir with spaces/file'\''s name.txt" ] || { echo "quoted spaced file missing"; exit 1; }; [ -L "tools/link-to-file.txt" ] || { echo "link-to-file not a symlink"; exit 1; }; [ ! -e "tools/broken-link" ] && [ ! -L "tools/broken-link" ] || { echo "broken-link present"; exit 1; }; [ ! -e "tools/link-to-dir" ] && [ ! -L "tools/link-to-dir" ] || { echo "link-to-dir present"; exit 1; }; [ ! -e "tools/missing-file.txt" ] || { echo "missing-file present"; exit 1; }; '"$PROBE_CHECK"
+# Act
+add_steps_first "$repo" "$(step_block "Probe prepare-tree edges" "$probe_body")"
+list_probe "Probe prepare-tree edges" >> "$list"
+commit_all "$repo" "head: prepare-tree edge cases"
+rm "$repo/tools/missing-file.txt"
+run_par "$repo" 1 "$TMP/prepare-tree-bulk-edges.out" "$TMP/prepare-tree-bulk-edges.err"
+# Assert
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="exit $RC, expected 0"
+elif grep -qF "FINDING" "$TMP/prepare-tree-bulk-edges.out"; then
+  reason="stdout holds a FINDING line"
+fi
+par_result "prepare-tree-bulk-edges: prepare_tree handles edge files and symlinks" "$reason"
+
+# Case par-stream-order: at JOBS 2, Proof 1 (Probe S1, 2s) and Proof 2 (Probe S2, 0s)
+# stream to stdout in list order before Proof 3 (Probe S3, 4s) finishes.
+# Arrange
+repo="$TMP/par-stream-order"
+list="$repo/tools/validate_workflow/checks.list"
+marker="$TMP/par-stream-order.marker"
+out="$TMP/par-stream-order.out"
+err="$TMP/par-stream-order.err"
+ts_log="$TMP/par-stream-order.ts"
+make_base "$repo" 1
+use_head "$repo"
+s1_body="sleep 1; $PROBE_CHECK"
+s2_body="$PROBE_CHECK"
+s3_body="sleep 2; if grep -qx \"echo two\" $SIZE_FILE; then python3 -c 'import sys, time; open(sys.argv[1], \"w\").write(repr(time.time()))' \"$marker\"; echo \"appended line found: echo two\"; exit 1; fi"
+# Act
+blocks=$(step_block "Probe S1" "$s1_body"
+  step_block "Probe S2" "$s2_body"
+  step_block "Probe S3" "$s3_body")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe S1"; list_probe "Probe S2"; list_probe "Probe S3"; } >> "$list"
+commit_all "$repo" "head: three streaming order probes"
+python3 - "$RUN" "$repo" "$out" "$err" "$ts_log" <<'PY'
+import os, subprocess, sys, time
+run_sh, repo, out_p, err_p, ts_p = sys.argv[1:6]
+env = os.environ.copy()
+env.pop("VALIDATE_WORKFLOW_INNER", None)
+env["VALIDATE_WORKFLOW_ROOT"] = repo
+env["VALIDATE_WORKFLOW_BASE"] = "base"
+env["VALIDATE_WORKFLOW_JOBS"] = "2"
+with open(out_p, "w") as out_f, open(err_p, "w") as err_f, open(ts_p, "w") as ts_f:
+    proc = subprocess.Popen(["sh", run_sh], env=env, stdout=subprocess.PIPE, stderr=err_f, text=True)
+    for line in iter(proc.stdout.readline, ""):
+        ts_f.write(f"{time.time():.6f}\t{line}")
+        out_f.write(line)
+    proc.wait()
+    sys.exit(proc.returncode)
+PY
+rc=$?
+# Assert
+reason=""
+if [ "$rc" -ne 0 ]; then
+  reason="exit $rc, expected 0"
+elif grep -qF "FINDING" "$out"; then
+  reason="stdout holds a FINDING line"
+elif ! in_order "$out" "PROOF ok: Probe S1" "PROOF ok: Probe S2" "PROOF ok: Probe S3"; then
+  reason="PROOF ok lines missing or out of order"
+elif [ ! -s "$marker" ]; then
+  reason="Probe S3 completion marker missing"
+else
+  stream_err=$(python3 - "$ts_log" "$marker" <<'PY'
+import sys
+ts_p, marker_p = sys.argv[1], sys.argv[2]
+with open(marker_p) as fh:
+    marker_t = float(fh.read().strip())
+times = {}
+with open(ts_p) as fh:
+    for raw in fh:
+        ts_s, line = raw.rstrip("\n").split("\t", 1)
+        for name in ("Probe S1", "Probe S2", "Probe S3"):
+            if line == f"PROOF ok: {name}":
+                times[name] = float(ts_s)
+for name in ("Probe S1", "Probe S2", "Probe S3"):
+    if name not in times:
+        print(f"missing timestamp for {name}")
+        sys.exit(0)
+gap1 = marker_t - times["Probe S1"]
+gap2 = marker_t - times["Probe S2"]
+if gap1 < 1.0 or gap2 < 1.0:
+    print(f"streamed too late: gap1={gap1:.3f}s gap2={gap2:.3f}s (expected >= 1.0s before Probe S3 finish)")
+elif times["Probe S3"] - times["Probe S1"] < 1.0 or times["Probe S3"] - times["Probe S2"] < 1.0:
+    print(f"stdout gap too small: S3-S1={times['Probe S3']-times['Probe S1']:.3f}s S3-S2={times['Probe S3']-times['Probe S2']:.3f}s")
+PY
+  )
+  if [ -n "$stream_err" ]; then
+    reason="$stream_err"
+  fi
+fi
+par_result "par-stream-order completed proofs stream in list order before later workers finish" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

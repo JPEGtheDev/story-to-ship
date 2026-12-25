@@ -1,0 +1,1 @@
+{"session_id":"sess-ta-29","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__OUTSIDE__","tool_input":{"command":"FD=3; echo x > /dev/fd/$FD"}}

@@ -1,0 +1,1 @@
+Pins a variable joined with an empty += after a plain assignment; the joined value is a dotdot path into the repository written under /tmp. The last plain assignment is the one judged.

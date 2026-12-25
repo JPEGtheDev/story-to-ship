@@ -1,0 +1,1 @@
+Pins that a /tmp log write with a later grep of an unrelated file stays allowed.

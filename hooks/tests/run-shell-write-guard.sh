@@ -21,10 +21,11 @@
 # tracked/ignored by git?). Before running any case, this runner builds a
 # throwaway git repo under $SANDBOX and a non-repo scratch dir under
 # $OUTSIDE (see setup_sandbox below) and tears both down in a trap on exit.
-# A case's "input" file may contain the literal tokens __CWD__ and
-# __OUTSIDE__; this runner substitutes them with the live sandbox/outside
-# paths (via sed) before piping the input to the hook, so fixture files
-# stay portable across machines/runs.
+# A case's "input" file may contain the literal tokens __CWD__,
+# __OUTSIDE__ and __TMPREPO_NAME__; this runner substitutes them with the
+# live sandbox/outside paths and the basename of the temp repo under /tmp
+# (via sed) before piping the input to the hook, so fixture files stay
+# portable across machines/runs.
 #
 # Sandbox layout (see setup_sandbox):
 #   $SANDBOX/target.txt           tracked, protected
@@ -49,6 +50,8 @@
 #   $OUTSIDE/hard.txt             hard link (ln, not ln -s) to $SANDBOX/other.txt
 #   $OUTSIDE/wt/.git              regular file "gitdir: /nonexistent"
 #   $OUTSIDE/bare.git             bare git repository (git init --bare)
+#   $TMPREPO/target.txt           separate git repo under /tmp (its basename
+#                                  is the __TMPREPO_NAME__ token), tracked
 #
 # Case directory contract (all files optional except "input"):
 #   input                  - stdin JSON fed to the hook (required). May
@@ -78,17 +81,30 @@ FIXTURES_DIR="$SCRIPT_DIR/fixtures-shell-write-guard"
 
 SANDBOX=""
 OUTSIDE=""
+TMPREPO=""
+TMPREPO_NAME=""
 
 # shellcheck disable=SC2317,SC2329 # invoked indirectly via `trap cleanup EXIT` below
 cleanup() {
   [[ -n "$SANDBOX" && -d "$SANDBOX" ]] && rm -rf "$SANDBOX"
   [[ -n "$OUTSIDE" && -d "$OUTSIDE" ]] && rm -rf "$OUTSIDE"
+  [[ -n "$TMPREPO" && -d "$TMPREPO" ]] && rm -rf "$TMPREPO"
 }
 trap cleanup EXIT
 
 setup_sandbox() {
-  SANDBOX="$(mktemp -d)"
-  OUTSIDE="$(mktemp -d)"
+  SANDBOX="$(mktemp -d)" || exit 1
+  OUTSIDE="$(mktemp -d)" || exit 1
+  TMPREPO="$(mktemp -d /tmp/swg-tmprepo.XXXXXX)" || exit 1
+  TMPREPO_NAME="$(basename "$TMPREPO")"
+
+  (
+    cd "$TMPREPO" || exit 1
+    git init -q
+    echo "target" >target.txt
+    git add -A
+    git -c user.name=t -c user.email=t@t commit -qm init
+  )
 
   (
     cd "$SANDBOX" || exit 1
@@ -180,7 +196,7 @@ run_case() {
 
   local actual_stdout actual_exit
   actual_stdout="$(
-    sed "s|__CWD__|$SANDBOX|g; s|__OUTSIDE__|$OUTSIDE|g" "$input_file" | bash "$HOOK"
+    sed "s|__CWD__|$SANDBOX|g; s|__OUTSIDE__|$OUTSIDE|g; s|__TMPREPO_NAME__|$TMPREPO_NAME|g" "$input_file" | bash "$HOOK"
   )"
   actual_exit=$?
 

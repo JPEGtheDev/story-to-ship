@@ -1,0 +1,1 @@
+{"session_id":"sess-ta-27","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__OUTSIDE__","tool_input":{"command":"F=\"a b\"; echo x > \"/tmp/swg-$F.log\""}}

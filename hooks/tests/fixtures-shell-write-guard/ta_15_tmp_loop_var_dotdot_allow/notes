@@ -1,0 +1,1 @@
+Known limit: a for-loop variable holding a dotdot path written under /tmp keeps the old verdict (allow). The loop variable is not traced, so this pins the current allow verdict, not the wanted deny.

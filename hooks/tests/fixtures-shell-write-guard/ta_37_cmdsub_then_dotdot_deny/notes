@@ -1,0 +1,1 @@
+Pins a plain dotdot value after a command-substitution assignment; the target /tmp/.$D resolves into the repository.

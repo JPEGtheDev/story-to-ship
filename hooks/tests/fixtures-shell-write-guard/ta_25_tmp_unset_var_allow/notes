@@ -1,0 +1,1 @@
+Pins that a /tmp write through a variable never set in the command stays allowed.

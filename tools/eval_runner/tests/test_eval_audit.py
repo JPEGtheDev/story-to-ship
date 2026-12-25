@@ -547,6 +547,32 @@ class CorpusTests(AuditTestCase):
         code, out, err = run_main(["--repo-root", str(root), "--audit-dir", str(root / AUDIT_REL)])
         self.assertEqual(code, 0, err)
 
+    def test_non_grader_without_frontmatter_and_later_invalid_utf8_is_other(self):
+        root = self.new_root()
+        for rel, data in (
+            ("evals/a/notes.md", b"# Heading\nbody \xff\n"),
+            ("evals/a/graders/g.selftest.json", b'{"ok": true}\n\xff\n'),
+            ("evals/a/empty.txt", b""),
+        ):
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+            self.assertEqual(eval_audit._classify(path, rel), "other")
+        put_tsv(root, "a.tsv", "")
+        report = self.audit_or_fail(root)
+        self.assertEqual(report.findings, ())
+
+    def test_non_grader_with_frontmatter_llm_is_still_classified_as_llm(self):
+        for rel in ("evals/a/stray.md", "evals/a/fixtures/stray.md"):
+            with self.subTest(rel=rel):
+                root = self.new_root()
+                path = put(root, rel, LLM_MD)
+                self.assertEqual(eval_audit._classify(path, rel), "llm")
+                put_tsv(root, "a.tsv", "")
+                report = self.audit_or_fail(root)
+                self.assertEqual(report.findings, (f"FINDING unclassified: {rel}",))
+                self.assertEqual(report.graders, 1)
+
     def test_valid_non_ascii_grader_stays_clean(self):
         # Boundary guard: may already pass.
         accent = "\u00e9".encode("utf-8")

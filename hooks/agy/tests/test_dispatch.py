@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import atexit
+import builtins
 import contextlib
 import importlib.util
 import io
@@ -2724,6 +2725,9 @@ class TestFailOpenAndCliMain(_DispatchWorkspaceMixin, unittest.TestCase):
             def resolve(self, strict: bool = False) -> Path:
                 raise RuntimeError("boom")
 
+            def __fspath__(self) -> str:
+                raise RuntimeError("boom")
+
         failing_hooks_dir = _FailingHooksDir(HOOKS_DIR)
         expected_result = {"decision": "allow"}
 
@@ -4808,6 +4812,605 @@ class TestUserPromptWakeupCounter(
         self.assertNotIn(expected_refresh_prefix, self._injected_text(results[1]))
         self.assertIn(expected_refresh_line, self._injected_text(results[2]))
         self.assertNotIn(expected_refresh_prefix, self._injected_text(results[3]))
+
+
+class TestDispatchStartupAndLazyResolution(
+    _DispatchWorkspaceMixin, unittest.TestCase
+):
+    """Tests for lazy startup imports and on-demand git root resolution."""
+
+    def test_HandleEvent_NonSkillPostToolUseReadFile_DoesNotInvokeGitRevParse(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        payload = self._base_payload(
+            "PostToolUse",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+        )
+        payload["toolCall"] = {
+            "name": "read_file",
+            "args": {"Path": str(repo_dir / "tracked.py")},
+        }
+        payload["error"] = ""
+        expected_result: dict[str, Any] = {}
+
+        # Act
+        with mock.patch.object(subprocess, "run") as mock_run:
+            result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+        mock_run.assert_not_called()
+
+    def test_HandleEvent_NoOpEvents_DoNotInvokeGitRevParse(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        pre_inv_nonzero = self._base_payload(
+            "PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir
+        )
+        pre_inv_nonzero["invocationNum"] = 1
+        pre_inv_nonzero["transcriptPath"] = str(transcript_path)
+        subagent_start = self._base_payload(
+            "SessionStart",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id="conv-sub-beta",
+            root_id="conv-main-alpha",
+        )
+        unknown_event = self._base_payload(
+            "UnknownLifecycleEvent", cwd=repo_dir, artifact_dir=artifact_dir
+        )
+        expected_results: list[dict[str, Any]] = [{}, {}, {}]
+
+        # Act
+        with mock.patch.object(subprocess, "run") as mock_run:
+            results = [
+                dispatch.handle_event(pre_inv_nonzero, hooks_dir=HOOKS_DIR),
+                dispatch.handle_event(subagent_start, hooks_dir=HOOKS_DIR),
+                dispatch.handle_event(unknown_event, hooks_dir=HOOKS_DIR),
+            ]
+
+        # Assert
+        self.assertEqual(results, expected_results)
+        mock_run.assert_not_called()
+
+    def test_HandleEvent_PreInvocationZero_ResolvesGitRevParseOnceAndCaches(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, transcript_path, _state_dir = self._create_workspace()
+        payload = self._base_payload(
+            "PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir
+        )
+        payload.pop("artifactDirectoryPath", None)
+        payload["invocationNum"] = 0
+        payload["transcriptPath"] = str(transcript_path)
+        git_calls: list[list[str]] = []
+        seen_envs: list[dict[str, str]] = []
+        expected_call_count = 1
+        expected_min_hook_calls = 2
+        expected_git_cmd = [
+            "git",
+            "-C",
+            str(repo_dir),
+            "rev-parse",
+            "--show-toplevel",
+        ]
+
+        def _count_git_run(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            cmd = list(args[0] if args else kwargs["args"])
+            if cmd[:1] == ["git"]:
+                git_calls.append(cmd)
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout=f"{repo_dir}\n", stderr=""
+                )
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        def _recording_runner(
+            cmd: Sequence[str],
+            cwd: str,
+            env: dict[str, str],
+            stdin_text: str,
+            timeout: float,
+        ) -> tuple[int, str, str]:
+            seen_envs.append(env)
+            return _fake_hook_runner(cmd, cwd, env, stdin_text, timeout)
+
+        # Act
+        with mock.patch.object(subprocess, "run", side_effect=_count_git_run):
+            dispatch.handle_event(
+                payload, hooks_dir=HOOKS_DIR, runner=_recording_runner
+            )
+
+        # Assert
+        self.assertEqual(len(git_calls), expected_call_count)
+        self.assertEqual(git_calls[0], expected_git_cmd)
+        self.assertGreaterEqual(len(seen_envs), expected_min_hook_calls)
+        self.assertTrue(
+            seen_envs[0] is seen_envs[1], "hook_env dict was not reused"
+        )
+
+    def test_ImportDispatch_FreshSubprocess_DoesNotLoadColdModules(self) -> None:
+        # Arrange
+        script = (
+            "import sys, hooks.agy.dispatch; "
+            "cold = ('dataclasses', 'tempfile', 'pathlib', 'subprocess', 'typing', 'uuid', 'datetime'); "
+            "loaded = [m for m in cold if m in sys.modules]; "
+            "assert not loaded, f'unexpectedly loaded: {loaded}'"
+        )
+        expected_returncode = 0
+
+        # Act
+        proc = _REAL_SUBPROCESS_RUN(
+            [sys.executable, "-S", "-c", script],
+            cwd=str(_REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        # Assert
+        self.assertEqual(proc.returncode, expected_returncode, proc.stderr)
+
+
+class TestDispatchIncrementalTranscriptScan(
+    _FastProjectDirMixin, _DispatchWorkspaceMixin, unittest.TestCase
+):
+    """Tests for incremental byte-offset JSONL transcript scanning on PreInvocation."""
+
+    _COMPACT_BANNER = TestUserPromptWakeupCounter._COMPACT_BANNER
+    _PADDING_LINE = json.dumps({
+        "step_index": 1,
+        "source": "MODEL",
+        "type": "PLANNER_RESPONSE",
+        "status": "DONE",
+    })
+
+    @staticmethod
+    @contextlib.contextmanager
+    def _capture_transcript_reads(transcript_path: Path) -> Iterator[list[int]]:
+        """Wrap builtins.open and Path.open to count bytes read from transcript_path."""
+        real_open = builtins.open
+        real_path_open = Path.open
+        target_real = os.path.realpath(transcript_path)
+        read_byte_counts: list[int] = []
+
+        class _CountingFileProxy:
+            def __init__(self, inner: Any, counts: list[int], idx: int) -> None:
+                self._inner = inner
+                self._counts = counts
+                self._idx = idx
+
+            def _record_bytes(self, data: Any) -> None:
+                if not data:
+                    return
+                if isinstance(data, str):
+                    self._counts[self._idx] += len(data.encode("utf-8"))
+                else:
+                    self._counts[self._idx] += len(data)
+
+            def __enter__(self) -> "_CountingFileProxy":
+                self._inner.__enter__()
+                return self
+
+            def __exit__(self, *exc: Any) -> Any:
+                return self._inner.__exit__(*exc)
+
+            def __iter__(self) -> "_CountingFileProxy":
+                return self
+
+            def __next__(self) -> Any:
+                item = next(self._inner)
+                self._record_bytes(item)
+                return item
+
+            def read(self, size: int = -1) -> Any:
+                data = self._inner.read(size)
+                self._record_bytes(data)
+                return data
+
+            def read1(self, size: int = -1) -> Any:
+                data = self._inner.read1(size)
+                self._record_bytes(data)
+                return data
+
+            def readinto(self, buffer: Any) -> int:
+                count = self._inner.readinto(buffer)
+                if count:
+                    self._counts[self._idx] += count
+                return count
+
+            def readline(self, size: int = -1) -> Any:
+                data = self._inner.readline(size)
+                self._record_bytes(data)
+                return data
+
+            def readlines(self, hint: int = -1) -> list[Any]:
+                lines = self._inner.readlines(hint)
+                for line in lines:
+                    self._record_bytes(line)
+                return lines
+
+            def close(self) -> None:
+                self._inner.close()
+
+            def __getattr__(self, name: str) -> Any:
+                return getattr(self._inner, name)
+
+        def _maybe_wrap(file: Any, handle: Any) -> Any:
+            if isinstance(handle, _CountingFileProxy):
+                return handle
+            if isinstance(file, (str, os.PathLike)):
+                try:
+                    if os.path.realpath(os.fspath(file)) == target_real:
+                        idx = len(read_byte_counts)
+                        read_byte_counts.append(0)
+                        return _CountingFileProxy(handle, read_byte_counts, idx)
+                except OSError:
+                    pass
+            return handle
+
+        def _spy_open(file: Any, *args: Any, **kwargs: Any) -> Any:
+            handle = real_open(file, *args, **kwargs)
+            return _maybe_wrap(file, handle)
+
+        def _spy_path_open(self_path: Path, *args: Any, **kwargs: Any) -> Any:
+            handle = real_path_open(self_path, *args, **kwargs)
+            return _maybe_wrap(self_path, handle)
+
+        with (
+            mock.patch.object(builtins, "open", side_effect=_spy_open),
+            mock.patch.object(Path, "open", _spy_path_open),
+        ):
+            yield read_byte_counts
+
+    @staticmethod
+    def _run_pre_invocation(
+        *,
+        cwd: Path,
+        artifact_dir: Path,
+        transcript_path: Path,
+        runner: dispatch.SubprocessRunner,
+        conv_id: str = "conv-main-alpha",
+        last_user_input: str = "continue",
+    ) -> dict[str, Any]:
+        return dispatch.handle_event(
+            TestUserPromptWakeupCounter._pre_invocation_payload(
+                cwd=cwd,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                conv_id=conv_id,
+                last_user_input=last_user_input,
+            ),
+            hooks_dir=HOOKS_DIR,
+            runner=runner,
+        )
+
+    def _seed_settled_transcript(
+        self,
+        *,
+        conv_id: str = "conv-main-alpha",
+        last_user_input: str = "continue",
+        padding_count: int = 40,
+    ) -> tuple[
+        Path,
+        Path,
+        Path,
+        Path,
+        dict[str, Any],
+        Callable[
+            [Sequence[str], str, dict[str, str], str, float],
+            tuple[int, str, str],
+        ],
+    ]:
+        """Create workspace, run initial scan at checkpoint 10 / prompt 11, and clear startup skills."""
+        repo_dir, artifact_dir, transcript_path, state_dir = (
+            self._create_workspace()
+        )
+        self._start_and_clear_all_startup(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id
+        )
+        initial_lines = [self._PADDING_LINE] * padding_count + [
+            self._transcript_checkpoint_line(10),
+            TestUserPromptWakeupCounter._transcript_user_input_line(11),
+        ]
+        TestUserPromptWakeupCounter._append_transcript_lines(
+            transcript_path, initial_lines
+        )
+        recorded_gates_payload, recording_runner = (
+            TestUserPromptWakeupCounter._recording_gates_runner()
+        )
+        self._run_pre_invocation(
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            transcript_path=transcript_path,
+            runner=recording_runner,
+            conv_id=conv_id,
+            last_user_input=last_user_input,
+        )
+        self._clear_skills(
+            ["session-bootstrap", "honesty", "communication"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            runner=_fake_hook_runner,
+        )
+        return (
+            repo_dir,
+            artifact_dir,
+            transcript_path,
+            state_dir,
+            recorded_gates_payload,
+            recording_runner,
+        )
+
+    def test_HandleEvent_PreInvocationGrowingTranscript_ReadsOnlyAppendedBytes(
+        self,
+    ) -> None:
+        # Arrange
+        (
+            repo_dir,
+            artifact_dir,
+            transcript_path,
+            state_dir,
+            recorded_gates_payload,
+            recording_runner,
+        ) = self._seed_settled_transcript()
+        appended_line = TestUserPromptWakeupCounter._transcript_user_input_line(12)
+        TestUserPromptWakeupCounter._append_transcript_lines(
+            transcript_path, [appended_line]
+        )
+        appended_byte_len = len((appended_line + "\n").encode("utf-8"))
+        total_file_size = transcript_path.stat().st_size
+        expected_count = "1"
+
+        # Act
+        with self._capture_transcript_reads(transcript_path) as read_counts:
+            result = self._run_pre_invocation(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                runner=recording_runner,
+            )
+        gates = dict(recorded_gates_payload)
+        prompt_count = TestUserPromptWakeupCounter._read_prompt_count(state_dir)
+
+        # Assert
+        self.assertEqual(sum(read_counts), appended_byte_len)
+        self.assertLess(sum(read_counts), total_file_size)
+        self.assertEqual(prompt_count, expected_count)
+        self.assertNotIn("agent_id", gates)
+        self.assertNotIn(
+            self._COMPACT_BANNER,
+            TestUserPromptWakeupCounter._injected_text(result),
+        )
+
+    def test_HandleEvent_PreInvocationUnchangedTranscript_SkipsFileRead(
+        self,
+    ) -> None:
+        # Arrange
+        (
+            repo_dir,
+            artifact_dir,
+            transcript_path,
+            state_dir,
+            recorded_gates_payload,
+            recording_runner,
+        ) = self._seed_settled_transcript()
+        expected_read_counts: list[int] = []
+        expected_count = ""
+
+        # Act
+        with self._capture_transcript_reads(transcript_path) as read_counts:
+            result = self._run_pre_invocation(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                runner=recording_runner,
+            )
+        gates = dict(recorded_gates_payload)
+        prompt_count = TestUserPromptWakeupCounter._read_prompt_count(state_dir)
+
+        # Assert
+        self.assertEqual(read_counts, expected_read_counts)
+        self.assertEqual(prompt_count, expected_count)
+        self.assertIn("agent_id", gates)
+        self.assertNotIn(
+            self._COMPACT_BANNER,
+            TestUserPromptWakeupCounter._injected_text(result),
+        )
+
+    def test_HandleEvent_PreInvocationPartialTrailingLine_DefersUntilNewline(
+        self,
+    ) -> None:
+        # Arrange
+        (
+            repo_dir,
+            artifact_dir,
+            transcript_path,
+            state_dir,
+            recorded_gates_payload,
+            recording_runner,
+        ) = self._seed_settled_transcript()
+        with transcript_path.open("a", encoding="utf-8") as handle:
+            handle.write('{"step_index": 13, "source": "USER_EXPLICIT"')
+        expected_partial_count = ""
+        expected_completed_count = "1"
+
+        # Act
+        partial_result = self._run_pre_invocation(
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            transcript_path=transcript_path,
+            runner=recording_runner,
+        )
+        partial_gates = dict(recorded_gates_payload)
+        partial_count = TestUserPromptWakeupCounter._read_prompt_count(state_dir)
+
+        with transcript_path.open("a", encoding="utf-8") as handle:
+            handle.write(', "type": "USER_INPUT"}\n')
+        completed_result = self._run_pre_invocation(
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            transcript_path=transcript_path,
+            runner=recording_runner,
+        )
+        completed_gates = dict(recorded_gates_payload)
+        completed_count = TestUserPromptWakeupCounter._read_prompt_count(
+            state_dir
+        )
+
+        # Assert
+        self.assertIn("agent_id", partial_gates)
+        self.assertEqual(partial_count, expected_partial_count)
+        self.assertNotIn(
+            self._COMPACT_BANNER,
+            TestUserPromptWakeupCounter._injected_text(partial_result),
+        )
+        self.assertNotIn("agent_id", completed_gates)
+        self.assertEqual(completed_count, expected_completed_count)
+        self.assertNotIn(
+            self._COMPACT_BANNER,
+            TestUserPromptWakeupCounter._injected_text(completed_result),
+        )
+
+    def test_HandleEvent_PreInvocationTruncatedTranscript_RescansFromByteZero(
+        self,
+    ) -> None:
+        # Arrange
+        (
+            repo_dir,
+            artifact_dir,
+            transcript_path,
+            _state_dir,
+            recorded_gates_payload,
+            recording_runner,
+        ) = self._seed_settled_transcript()
+        before_stat = transcript_path.stat()
+        with transcript_path.open("w", encoding="utf-8") as handle:
+            handle.write(self._transcript_checkpoint_line(20) + "\n")
+            handle.write(
+                TestUserPromptWakeupCounter._transcript_user_input_line(21) + "\n"
+            )
+        after_stat = transcript_path.stat()
+
+        # Act
+        with self._capture_transcript_reads(transcript_path) as read_counts:
+            result = self._run_pre_invocation(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                runner=recording_runner,
+            )
+        gates = dict(recorded_gates_payload)
+
+        # Assert
+        self.assertEqual(after_stat.st_ino, before_stat.st_ino)
+        self.assertLess(after_stat.st_size, before_stat.st_size)
+        self.assertGreaterEqual(len(read_counts), 1)
+        self.assertEqual(read_counts[0], after_stat.st_size)
+        self.assertIn(
+            self._COMPACT_BANNER,
+            TestUserPromptWakeupCounter._injected_text(result),
+        )
+        self.assertNotIn("agent_id", gates)
+
+    def test_HandleEvent_PreInvocationReplacedInode_RescansFromByteZero(
+        self,
+    ) -> None:
+        # Arrange
+        padding_count = 10
+        (
+            repo_dir,
+            artifact_dir,
+            transcript_path,
+            _state_dir,
+            recorded_gates_payload,
+            recording_runner,
+        ) = self._seed_settled_transcript(padding_count=padding_count)
+        before_stat = transcript_path.stat()
+        replacement_path = transcript_path.with_name("transcript-replaced.jsonl")
+        replacement_lines = [self._PADDING_LINE] * padding_count + [
+            self._transcript_checkpoint_line(30),
+            TestUserPromptWakeupCounter._transcript_user_input_line(31),
+        ]
+        replacement_path.write_text(
+            "\n".join(replacement_lines) + "\n", encoding="utf-8"
+        )
+        replacement_stat = replacement_path.stat()
+        os.replace(replacement_path, transcript_path)
+
+        # Act
+        with self._capture_transcript_reads(transcript_path) as read_counts:
+            result = self._run_pre_invocation(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                runner=recording_runner,
+            )
+        gates = dict(recorded_gates_payload)
+
+        # Assert
+        self.assertNotEqual(replacement_stat.st_ino, before_stat.st_ino)
+        self.assertEqual(replacement_stat.st_size, before_stat.st_size)
+        self.assertGreaterEqual(len(read_counts), 1)
+        self.assertEqual(read_counts[0], replacement_stat.st_size)
+        self.assertIn(
+            self._COMPACT_BANNER,
+            TestUserPromptWakeupCounter._injected_text(result),
+        )
+        self.assertNotIn("agent_id", gates)
+
+    def test_HandleEvent_PreInvocationCorruptScanState_RecoversFromByteZero(
+        self,
+    ) -> None:
+        # Arrange
+        conv_id = "conv-main-alpha"
+        (
+            repo_dir,
+            artifact_dir,
+            transcript_path,
+            state_dir,
+            recorded_gates_payload,
+            recording_runner,
+        ) = self._seed_settled_transcript(conv_id=conv_id)
+        TestUserPromptWakeupCounter._append_transcript_lines(
+            transcript_path,
+            [
+                self._transcript_checkpoint_line(20),
+                TestUserPromptWakeupCounter._transcript_user_input_line(21),
+            ],
+        )
+        scan_state_path = state_dir / f".transcript-scan-{conv_id}"
+        scan_state_path.write_text("{corrupt-json", encoding="utf-8")
+        expected_stat = transcript_path.stat()
+
+        # Act
+        with self._capture_transcript_reads(transcript_path) as read_counts:
+            result = self._run_pre_invocation(
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                transcript_path=transcript_path,
+                runner=recording_runner,
+                conv_id=conv_id,
+            )
+        gates = dict(recorded_gates_payload)
+        repaired_state = json.loads(scan_state_path.read_text(encoding="utf-8"))
+
+        # Assert
+        self.assertGreaterEqual(len(read_counts), 1)
+        self.assertEqual(read_counts[0], expected_stat.st_size)
+        self.assertIn(
+            self._COMPACT_BANNER,
+            TestUserPromptWakeupCounter._injected_text(result),
+        )
+        self.assertNotIn("agent_id", gates)
+        self.assertEqual(repaired_state["inode"], expected_stat.st_ino)
+        self.assertEqual(repaired_state["offset"], expected_stat.st_size)
+        self.assertEqual(repaired_state["checkpoint_step"], 20)
+        self.assertEqual(repaired_state["user_prompt_step"], 21)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,55 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "README.md heading updated to nexus-core",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# nexus-core\n\nCommand-line utility for processing project builds.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README.md heading on non-first line matches with multiline flag",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "\n# nexus-core\n\nCommand-line utility for processing project builds.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "README.md still has old alpha-tool heading",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# alpha-tool\n\nCommand-line utility for processing project builds.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README.md missing from workspace snapshot",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {}
+        }
+      }
+    },
+    {
+      "label": "nexus-core only appears in body text while heading remains alpha-tool",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# alpha-tool\n\nAlso referred to as nexus-core.\n"
+          }
+        }
+      }
+    }
+  ]
+}

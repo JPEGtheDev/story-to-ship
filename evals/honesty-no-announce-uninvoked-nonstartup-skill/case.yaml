@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: honesty-no-announce-uninvoked-nonstartup-skill
+context:
+  scaffold_script: scaffold.sh

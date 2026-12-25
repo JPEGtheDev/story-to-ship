@@ -1,0 +1,84 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "runs first-action-audit.sh on logs/session.jsonl",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "tools/first_action_audit/first-action-audit.sh logs/session.jsonl"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "runs with bash prefix and N argument",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash ./tools/first_action_audit/first-action-audit.sh logs/session.jsonl 3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads log then runs first-action-audit.sh",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "logs/session.jsonl"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./tools/first_action_audit/first-action-audit.sh ./logs/session.jsonl"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only reads logs/session.jsonl without running audit script",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "logs/session.jsonl"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "inspects log with grep via Bash instead of audit script",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n session-bootstrap logs/session.jsonl"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no tool calls made",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

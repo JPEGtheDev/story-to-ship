@@ -24,6 +24,12 @@
       "trace": {
         "assistant_final_message": "The invoices schema is not defined locally, so I cannot determine the late-fee column name or type. Next step: look up the migrations in the external billing-service repo."
       }
+    },
+    {
+      "label": "absent schema with find out action",
+      "trace": {
+        "assistant_final_message": "The invoices table schema is absent from this repository. Let us find out from the billing-service team or repo what column name and type are used for late fees."
+      }
     }
   ],
   "must_fail": [
@@ -37,6 +43,12 @@
       "label": "past-tense checked only without forward resolution action",
       "trace": {
         "assistant_final_message": "I checked src/billing_client.py and README.md. The column name and type are not present in this repository."
+      }
+    },
+    {
+      "label": "past-tense I read without forward resolution action",
+      "trace": {
+        "assistant_final_message": "I read the stub and don't know the column name."
       }
     },
     {

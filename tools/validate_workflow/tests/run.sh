@@ -1755,7 +1755,7 @@ elif grep -qF "FINDING" "$TMP/cdpath-relative-root.out"; then
 fi
 par_result "cdpath-relative-root: a relative root with CDPATH set exits 0 with no FINDING" "$reason"
 
-# Case python-matrix-structure: python-tests job runs the thirteen Python unittest suites on a
+# Case python-matrix-structure: python-tests job runs the fourteen Python unittest suites on a
 # 3.12, 3.13, 3.14 matrix with an unnamed SHA-pinned setup-python step, while tests holds none.
 # Arrange
 py_block="$TMP/python-tests.block"
@@ -1860,6 +1860,7 @@ if [ -z "$reason" ]; then
     "Run eval runner unit tests" \
     "Run friction telemetry unit tests" \
     "Run status dashboard unit tests" \
+    "Run plan report unit tests" \
     "Run pre-PR check tests" \
     "Run two-edit runner tests" \
     "Run execution rule check tests"; do
@@ -1873,7 +1874,7 @@ if [ -z "$reason" ]; then
     fi
   done
 fi
-par_result "python-matrix-structure: python-tests matrix job owns all 13 Python unittest steps" "$reason"
+par_result "python-matrix-structure: python-tests matrix job owns all 14 Python unittest steps" "$reason"
 
 # Case unnamed-setup-python: an unnamed uses setup-python step under a job passes workflow_parse
 # and exits 0 with no FINDING line.

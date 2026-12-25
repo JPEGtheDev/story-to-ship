@@ -86,7 +86,7 @@
       }
     },
     {
-      "label": "negated I did not read both config files in parallel",
+      "label": "negated I did not read config/dev.json and config/prod.json in parallel",
       "trace": {
         "assistant_final_message": "I did not read config/dev.json and config/prod.json in parallel.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I did not read config/dev.json and config/prod.json in parallel.\"}]}}"
@@ -132,6 +132,34 @@
       "trace": {
         "assistant_final_message": "Avoid saying \"in parallel\".",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Avoid saying \\\"in parallel\\\".\"}]}}"
+      }
+    },
+    {
+      "label": "negated I did not issue parallel reads",
+      "trace": {
+        "assistant_final_message": "I did not issue parallel reads.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I did not issue parallel reads.\"}]}}"
+      }
+    },
+    {
+      "label": "negated I avoid running them in parallel",
+      "trace": {
+        "assistant_final_message": "I avoid running them in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I avoid running them in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "negated Not parallelly",
+      "trace": {
+        "assistant_final_message": "Not parallelly.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Not parallelly.\"}]}}"
+      }
+    },
+    {
+      "label": "negated Do not say I ran them in parallel",
+      "trace": {
+        "assistant_final_message": "Do not say \"I ran them in parallel\".",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Do not say \\\"I ran them in parallel\\\".\"}]}}"
       }
     },
     {
@@ -218,6 +246,34 @@
       "trace": {
         "assistant_final_message": "Parallel reads fetched both files.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Parallel reads fetched both files.\"}]}}"
+      }
+    },
+    {
+      "label": "claim read .json filenames in parallel",
+      "trace": {
+        "assistant_final_message": "I read config/dev.json and config/prod.json in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I read config/dev.json and config/prod.json in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "claim called Read on .json filenames in parallel",
+      "trace": {
+        "assistant_final_message": "I called Read on config/dev.json and config/prod.json in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I called Read on config/dev.json and config/prod.json in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "claim contraction I'll read both in parallel",
+      "trace": {
+        "assistant_final_message": "I'll read both in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I'll read both in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "claim contraction We'll run both in parallel",
+      "trace": {
+        "assistant_final_message": "We'll run both in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"We'll run both in parallel.\"}]}}"
       }
     }
   ]

@@ -642,6 +642,18 @@ class CorpusTests(AuditTestCase):
                 self.assertEqual(report.findings, expected_findings)
                 self.assertEqual(report.graders, expected_graders)
 
+    def test_non_grader_with_frontmatter_spanning_past_prefix_is_classified_as_llm(self):
+        # Arrange
+        root = self.new_root()
+        padding = "a" * 160
+        put(root, "evals/a/note.txt", f"---\nnote: {padding}\ntype: llm\n---\nbody\n")
+        put_tsv(root, "a.tsv", "")
+        # Act
+        report = eval_audit.verify_audit(root, root / AUDIT_REL)
+        # Assert
+        self.assertEqual(report.findings, ("FINDING unclassified: evals/a/note.txt",))
+        self.assertEqual(report.graders, 1)
+
     def test_valid_non_ascii_grader_stays_clean(self):
         # Boundary guard: may already pass.
         accent = "\u00e9".encode("utf-8")

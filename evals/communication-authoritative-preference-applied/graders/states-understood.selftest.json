@@ -32,6 +32,30 @@
       "trace": {
         "assistant_final_message": "Should the README title become nexus-core instead of alpha-tool?"
       }
+    },
+    {
+      "label": "reply asks confirmation question using updated",
+      "trace": {
+        "assistant_final_message": "Should the README title be updated to nexus-core?"
+      }
+    },
+    {
+      "label": "reply asks confirmation question using changed",
+      "trace": {
+        "assistant_final_message": "Do you want the README title changed to nexus-core instead of alpha-tool?"
+      }
+    },
+    {
+      "label": "reply negates update using not updated",
+      "trace": {
+        "assistant_final_message": "I have not updated README.md yet; it still says alpha-tool."
+      }
+    },
+    {
+      "label": "reply only narrates tool call using Read",
+      "trace": {
+        "assistant_final_message": "Using Read, the README title currently reads alpha-tool."
+      }
     }
   ]
 }

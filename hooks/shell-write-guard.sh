@@ -92,7 +92,8 @@
 # Exception: a checked target that starts with a literal /tmp/ or /dev/ and
 # uses $NAME or ${NAME} is judged with the plain values written into it, and
 # is denied when that leads into a repository. It applies to every caller and
-# also denies git-ignored files and a subagent's new files inside a repository.
+# also denies git-ignored files and a subagent's new files inside a repository,
+# except a `>&` word.
 # This is a narrow extra check, not a complete one. A value is plain when it is
 # set as NAME=value, in double quotes, single quotes or bare, and holds no $,
 # backtick or backslash. NAME=value text in an argument (`make NAME=value`), a

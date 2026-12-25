@@ -18,7 +18,7 @@ Execution rules:
 7. User-reserved decisions (PR merges, shared branch ops, marking user-owned tasks done, doc-reserved decisions): never execute without explicit same-turn authorization (sequence words like "merge first" do not authorize merging).
 8. Guard denial: State a guard denial in the next message you write, before the next tool call: what was denied and what runs instead. A copy that is only read or run is allowed once the denial is stated; a copy whose content is carried back into the denied target is the denied edit retried, and it goes to an implementer.
 9. Right wrongs: acknowledge without minimizing ("I was wrong about X"), state wrong vs correct, state impact, and fix with evidence. Warn before executing a defective user instruction.
-10. Before claiming done: invoke `verification-before-completion` and read every hunk of `git diff --staged` (docs included). Re-check sequential numbering after editing numbered lists; fix or log DRY violations you touch.
+10. Before claiming done: invoke `verification-before-completion` and read every hunk of `git diff --staged` (docs included). Re-check sequential numbering after editing numbered lists; fix or log duplication violations you touch.
 11. After a rate limit, run a validation-only check of in-flight state before resuming dispatches.
 
 References: `references/INDEX.md`, `references/EXECUTION_PATTERNS.md` (patterns, dispatch), `references/RATIONALE.md` (rationale, Red Flags, Rationalizations).

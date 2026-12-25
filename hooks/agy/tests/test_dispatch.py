@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import atexit
 import contextlib
 import importlib.util
 import io
@@ -55,6 +56,364 @@ def _init_git_repo(repo_dir: Path, files: dict[str, str]) -> None:
     )
 
 
+_DEFAULT_WORKSPACE_FILES: dict[str, str] = {
+    "tracked.py": "print('hello')\n",
+    "notes.md": "# Notes\ninitial line\n",
+}
+_TEMPLATE_REPO_DIR: Path | None = None
+_SAFE_HOOK_ID_RE = re.compile(r"\A[A-Za-z0-9._-]+\Z")
+_RELOAD_ROLE_NAMES = frozenset({"running-a-sprint", "sprint-close-out"})
+_RELOAD_ACTION_NAMES = (
+    "subagent-driven-development",
+    "using-git-worktrees",
+    "versioning",
+    "verification-before-completion",
+    "writing-skills",
+)
+_SKILL_RELOAD_PATH_RE = re.compile(r"(?:^|/)(?:skills|agents)/")
+_BASH_START_RE = r"(?:^|[;&|(])\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*"
+_BASH_END_RE = r"(?:$|[ \t;&|)])"
+_BASH_COMMIT_RE = re.compile(
+    _BASH_START_RE
+    + r"git\s+(?:(?:(?:-C|-c)\s+\S+|--git-dir=\S+|--work-tree=\S+|--no-pager|-P)\s+)*commit"
+    + _BASH_END_RE
+)
+_BASH_PR_RE = re.compile(
+    _BASH_START_RE + r"gh\s+(?:(?:-R|--repo)\s+\S+\s+)*pr\s+create" + _BASH_END_RE
+)
+_SKILL_FLAG_MAP = {
+    "session-bootstrap": "bootstrap",
+    "honesty": "honesty",
+    "communication": "communication",
+}
+
+
+def _get_default_template_repo() -> Path:
+    """Create and cache a committed git repo for default workspaces."""
+    global _TEMPLATE_REPO_DIR
+    if _TEMPLATE_REPO_DIR is None:
+        tmp_dir = tempfile.mkdtemp(prefix="sts-dispatch-template-")
+        atexit.register(shutil.rmtree, tmp_dir, True)
+        template_repo = Path(tmp_dir) / "repo"
+        template_repo.mkdir(parents=True, exist_ok=True)
+        _init_git_repo(template_repo, _DEFAULT_WORKSPACE_FILES)
+        _TEMPLATE_REPO_DIR = template_repo
+    return _TEMPLATE_REPO_DIR
+
+
+def _resolve_fake_state_dir(env: dict[str, str]) -> Path | None:
+    raw_dir = env.get("BOOTSTRAP_GATE_STATE_DIR", "").strip()
+    if raw_dir:
+        return Path(raw_dir)
+    project_dir = env.get("CLAUDE_PROJECT_DIR", "").strip()
+    if project_dir:
+        return Path(project_dir) / ".claude"
+    return None
+
+
+def _parse_hook_input(stdin_text: str) -> dict[str, Any] | None:
+    if not stdin_text:
+        return None
+    try:
+        parsed = json.loads(stdin_text)
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _hook_context_response(event_name: str, context: str) -> tuple[int, str, str]:
+    body = {
+        "hookSpecificOutput": {
+            "hookEventName": event_name,
+            "additionalContext": context,
+        }
+    }
+    return (0, json.dumps(body), "")
+
+
+def _hook_deny_response(reason: str) -> tuple[int, str, str]:
+    body = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        }
+    }
+    return (0, json.dumps(body), "")
+
+
+def _extract_hook_session_id(data: dict[str, Any]) -> str:
+    """Extract session_id matching bash $(jq -r '.session_id // empty') trailing-newline strip."""
+    sid = data.get("session_id")
+    if not isinstance(sid, str):
+        return ""
+    return sid.rstrip("\n")
+
+
+def _fake_session_start(
+    data: dict[str, Any],
+    state_dir: Path | None,
+) -> tuple[int, str, str]:
+    sid = _extract_hook_session_id(data)
+    agent_id = data.get("agent_id") or ""
+    source = data.get("source") if isinstance(data.get("source"), str) else ""
+    reload_written = False
+    reload_roles: list[str] = []
+    if (
+        not agent_id
+        and isinstance(sid, str)
+        and _SAFE_HOOK_ID_RE.fullmatch(sid)
+        and state_dir is not None
+    ):
+        state_dir.mkdir(parents=True, exist_ok=True)
+        for flag_name in ("bootstrap", "honesty", "communication"):
+            (state_dir / f".{flag_name}-pending-{sid}").write_text("", encoding="utf-8")
+        (state_dir / f".prompt-count-{sid}").unlink(missing_ok=True)
+        loaded_file = state_dir / f".skills-loaded-{sid}"
+        pending_file = state_dir / f".reload-pending-{sid}"
+        if source in ("compact", "resume"):
+            if loaded_file.is_file():
+                for line in loaded_file.read_text(encoding="utf-8").splitlines():
+                    if line in _RELOAD_ROLE_NAMES and line not in reload_roles:
+                        reload_roles.append(line)
+            reload_set = reload_roles + list(_RELOAD_ACTION_NAMES)
+            pending_file.write_text("\n".join(reload_set) + "\n", encoding="utf-8")
+            reload_written = True
+        else:
+            loaded_file.unlink(missing_ok=True)
+            pending_file.unlink(missing_ok=True)
+    if source in ("compact", "resume"):
+        reload_note = " Reload guard active." if reload_written else ""
+        context = (
+            f"[CONTINUATION: source={source}] Context compacted. "
+            f"Run Skill(session-bootstrap), honesty, communication.{reload_note}"
+        )
+    else:
+        context = "Skill(session-bootstrap) startup guidance."
+    return _hook_context_response("SessionStart", context)
+
+
+def _fake_bootstrap_gate_post(
+    data: dict[str, Any],
+    state_dir: Path | None,
+) -> tuple[int, str, str]:
+    if data.get("agent_id") or data.get("tool_name") != "Skill":
+        return (0, "", "")
+    sid = _extract_hook_session_id(data)
+    if (
+        state_dir is None
+        or not isinstance(sid, str)
+        or not _SAFE_HOOK_ID_RE.fullmatch(sid)
+    ):
+        return (0, "", "")
+    (state_dir / f".prompt-count-{sid}").unlink(missing_ok=True)
+    tool_input = data.get("tool_input")
+    raw_skill = tool_input.get("skill") if isinstance(tool_input, dict) else ""
+    skill = raw_skill.rsplit(":", 1)[-1] if isinstance(raw_skill, str) else ""
+    if skill and _SAFE_HOOK_ID_RE.fullmatch(skill):
+        loaded_file = state_dir / f".skills-loaded-{sid}"
+        existing = (
+            loaded_file.read_text(encoding="utf-8").splitlines()
+            if loaded_file.is_file()
+            else []
+        )
+        if skill not in existing:
+            loaded_file.write_text(
+                "\n".join(existing + [skill]) + "\n", encoding="utf-8"
+            )
+        pending_file = state_dir / f".reload-pending-{sid}"
+        if pending_file.is_file():
+            remaining = [
+                line
+                for line in pending_file.read_text(encoding="utf-8").splitlines()
+                if line != skill
+            ]
+            if remaining:
+                pending_file.write_text("\n".join(remaining) + "\n", encoding="utf-8")
+            else:
+                pending_file.unlink(missing_ok=True)
+    flag_name = _SKILL_FLAG_MAP.get(skill)
+    if flag_name:
+        (state_dir / f".{flag_name}-pending-{sid}").unlink(missing_ok=True)
+    return (0, "", "")
+
+
+def _fake_reload_holds_call(
+    pending_name: str,
+    tool_name: str,
+    target_path: str,
+    bash_hit: bool,
+) -> bool:
+    if pending_name in _RELOAD_ROLE_NAMES:
+        return tool_name != "Bash"
+    if pending_name in ("versioning", "verification-before-completion"):
+        return tool_name == "Bash" and bash_hit
+    if pending_name in ("subagent-driven-development", "using-git-worktrees"):
+        return tool_name == "Agent"
+    if pending_name == "writing-skills":
+        return tool_name != "Agent" and bool(_SKILL_RELOAD_PATH_RE.search(target_path))
+    return False
+
+
+def _fake_bootstrap_gate_pre(
+    data: dict[str, Any],
+    state_dir: Path | None,
+) -> tuple[int, str, str]:
+    if data.get("agent_id"):
+        return (0, "", "")
+    sid = _extract_hook_session_id(data)
+    if (
+        state_dir is None
+        or not isinstance(sid, str)
+        or not _SAFE_HOOK_ID_RE.fullmatch(sid)
+    ):
+        return (0, "", "")
+    tool_name = data.get("tool_name") or ""
+    tool_input = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
+    raw_skill = tool_input.get("skill") or ""
+    skill = raw_skill.rsplit(":", 1)[-1] if isinstance(raw_skill, str) else ""
+    is_bootstrap = tool_name == "Skill" and skill == "session-bootstrap"
+    if (state_dir / f".bootstrap-pending-{sid}").is_file() and not is_bootstrap:
+        return _hook_deny_response(
+            "bootstrap-gate: this session has not completed Skill(session-bootstrap) yet. "
+            "Run Skill(session-bootstrap) before any other tool call."
+        )
+    if tool_name not in ("Edit", "Write", "NotebookEdit", "Agent", "Bash"):
+        return (0, "", "")
+    pending_file = state_dir / f".reload-pending-{sid}"
+    if not pending_file.is_file():
+        return (0, "", "")
+    pending_names = [
+        line for line in pending_file.read_text(encoding="utf-8").splitlines() if line
+    ]
+    if not pending_names:
+        return (0, "", "")
+    raw_cmd = tool_input.get("command") if isinstance(tool_input.get("command"), str) else ""
+    stripped_cmd = re.sub(r'"[^"]*"|\'[^\']*\'', "Q", raw_cmd.replace("\n", ";"))
+    bash_hit = tool_name == "Bash" and bool(
+        _BASH_COMMIT_RE.search(stripped_cmd) or _BASH_PR_RE.search(stripped_cmd)
+    )
+    target_path = ""
+    if tool_name not in ("Agent", "Bash"):
+        for key in ("file_path", "notebook_path"):
+            val = tool_input.get(key)
+            if isinstance(val, str) and val:
+                target_path = val
+                break
+    missing: list[str] = []
+    has_action = False
+    for name in pending_names:
+        if name in missing or not _fake_reload_holds_call(
+            name, tool_name, target_path, bash_hit
+        ):
+            continue
+        missing.append(name)
+        if name not in _RELOAD_ROLE_NAMES:
+            has_action = True
+    if not missing:
+        return (0, "", "")
+    noun = "skill" if len(missing) == 1 else "skills"
+    verb = "is" if len(missing) == 1 else "are"
+    when = (
+        "needed after the last compaction or resume"
+        if has_action
+        else "loaded before the last compaction or resume"
+    )
+    return _hook_deny_response(
+        f"reload-gate: {len(missing)} {noun} {when} {verb} not re-invoked yet: "
+        f"{', '.join(missing)}. Invoke each with the Skill tool, then retry."
+    )
+
+
+def _fake_pre_message_gates(
+    data: dict[str, Any],
+    state_dir: Path | None,
+) -> tuple[int, str, str]:
+    sid = _extract_hook_session_id(data)
+    agent_id = data.get("agent_id") or ""
+    pending = True
+    if (
+        isinstance(sid, str)
+        and _SAFE_HOOK_ID_RE.fullmatch(sid)
+        and state_dir is not None
+        and state_dir.is_dir()
+    ):
+        pending = (state_dir / f".bootstrap-pending-{sid}").is_file()
+    advisory = ""
+    if not pending and not agent_id and state_dir is not None:
+        count_file = state_dir / f".prompt-count-{sid}"
+        count = 0
+        if count_file.is_file():
+            raw_count = count_file.read_text(encoding="utf-8", errors="replace").splitlines()[0] if count_file.stat().st_size > 0 else ""
+            if re.fullmatch(r"[0-9]{1,9}", raw_count.strip()):
+                count = int(raw_count.strip())
+        if not count_file.is_dir():
+            new_count = count + 1
+            count_file.write_text(f"{new_count}\n", encoding="utf-8")
+            if new_count >= 3:
+                advisory = (
+                    f"[SKILL-REFRESH: {new_count} prompts since last skill load"
+                    " -- reload the skill for your active task before acting.]"
+                )
+    content = "Bootstrap Gate: Skill(session-bootstrap) required.\n" if pending else advisory
+    if not content:
+        return (0, "", "")
+    return _hook_context_response("UserPromptSubmit", content)
+
+
+def _fake_pre_message(
+    data: dict[str, Any],
+    state_dir: Path | None,
+) -> tuple[int, str, str]:
+    sid = _extract_hook_session_id(data)
+    pending = True
+    if (
+        isinstance(sid, str)
+        and _SAFE_HOOK_ID_RE.fullmatch(sid)
+        and state_dir is not None
+        and state_dir.is_dir()
+    ):
+        pending = (
+            (state_dir / f".honesty-pending-{sid}").is_file()
+            or (state_dir / f".communication-pending-{sid}").is_file()
+        )
+    if not pending:
+        return (0, "", "")
+    return _hook_context_response(
+        "UserPromptSubmit",
+        "Honesty Gate -- Skill(honesty) and Skill(communication) required.\n",
+    )
+
+
+_FAKE_HOOK_HANDLERS: dict[
+    str, Callable[[dict[str, Any], Path | None], tuple[int, str, str]]
+] = {
+    "session-start.sh": _fake_session_start,
+    "bootstrap-gate-post.sh": _fake_bootstrap_gate_post,
+    "bootstrap-gate-pre.sh": _fake_bootstrap_gate_pre,
+    "pre-message-gates.sh": _fake_pre_message_gates,
+    "pre-message.sh": _fake_pre_message,
+}
+
+
+def _fake_hook_runner(
+    cmd: Sequence[str],
+    _cwd: str,
+    env: dict[str, str],
+    stdin_text: str,
+    _timeout: float,
+) -> tuple[int, str, str]:
+    """In-process stateful fake mirroring hook script state-dir side effects and JSON."""
+    script_name = Path(cmd[1]).name if len(cmd) > 1 else ""
+    handler = _FAKE_HOOK_HANDLERS.get(script_name)
+    if handler is None:
+        return (0, "", "")
+    data = _parse_hook_input(stdin_text)
+    if data is None:
+        return (0, "", "")
+    return handler(data, _resolve_fake_state_dir(env))
+
+
 class _DispatchWorkspaceMixin:
     """Shared isolated git repo and artifact state setup for dispatch tests."""
 
@@ -66,12 +425,11 @@ class _DispatchWorkspaceMixin:
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         repo_dir = root / "repo"
-        repo_dir.mkdir(parents=True, exist_ok=True)
-        initial_files = files if files is not None else {
-            "tracked.py": "print('hello')\n",
-            "notes.md": "# Notes\ninitial line\n",
-        }
-        _init_git_repo(repo_dir, initial_files)
+        if files is None:
+            shutil.copytree(_get_default_template_repo(), repo_dir)
+        else:
+            repo_dir.mkdir(parents=True, exist_ok=True)
+            _init_git_repo(repo_dir, files)
         artifact_dir = root / "artifacts"
         artifact_dir.mkdir(parents=True, exist_ok=True)
         transcript_path = root / "transcript.jsonl"
@@ -129,6 +487,7 @@ class _DispatchWorkspaceMixin:
         cwd: Path,
         artifact_dir: Path,
         conv_id: str = "conv-main-alpha",
+        runner: dispatch.SubprocessRunner | None = None,
     ) -> None:
         for skill in skills:
             dispatch.handle_event(
@@ -140,10 +499,11 @@ class _DispatchWorkspaceMixin:
                     root_id=conv_id,
                 ),
                 hooks_dir=HOOKS_DIR,
+                runner=runner,
             )
 
     @classmethod
-    def _start_and_clear_bootstrap(
+    def _start_session(
         cls,
         *,
         cwd: Path,
@@ -159,8 +519,25 @@ class _DispatchWorkspaceMixin:
                 root_id=conv_id,
             ),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
-        cls._clear_skills(["session-bootstrap"], cwd=cwd, artifact_dir=artifact_dir, conv_id=conv_id)
+
+    @classmethod
+    def _start_and_clear_bootstrap(
+        cls,
+        *,
+        cwd: Path,
+        artifact_dir: Path,
+        conv_id: str = "conv-main-alpha",
+    ) -> None:
+        cls._start_session(cwd=cwd, artifact_dir=artifact_dir, conv_id=conv_id)
+        cls._clear_skills(
+            ["session-bootstrap"],
+            cwd=cwd,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            runner=_fake_hook_runner,
+        )
 
     @classmethod
     def _setup_compacted_session(
@@ -171,21 +548,13 @@ class _DispatchWorkspaceMixin:
         transcript_path: Path,
         conv_id: str = "conv-main-alpha",
     ) -> None:
-        dispatch.handle_event(
-            cls._base_payload(
-                "SessionStart",
-                cwd=cwd,
-                artifact_dir=artifact_dir,
-                conv_id=conv_id,
-                root_id=conv_id,
-            ),
-            hooks_dir=HOOKS_DIR,
-        )
+        cls._start_session(cwd=cwd, artifact_dir=artifact_dir, conv_id=conv_id)
         cls._clear_skills(
             ["session-bootstrap", "honesty", "communication"],
             cwd=cwd,
             artifact_dir=artifact_dir,
             conv_id=conv_id,
+            runner=_fake_hook_runner,
         )
         transcript_path.write_text(
             json.dumps({
@@ -206,8 +575,14 @@ class _DispatchWorkspaceMixin:
         )
         pre_inv["invocationNum"] = 0
         pre_inv["transcriptPath"] = str(transcript_path)
-        dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        cls._clear_skills(["session-bootstrap"], cwd=cwd, artifact_dir=artifact_dir, conv_id=conv_id)
+        dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner)
+        cls._clear_skills(
+            ["session-bootstrap"],
+            cwd=cwd,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            runner=_fake_hook_runner,
+        )
 
     @staticmethod
     def _transcript_checkpoint_line(step_index: Any) -> str:
@@ -251,10 +626,29 @@ class _DispatchWorkspaceMixin:
             cwd=cwd,
             artifact_dir=artifact_dir,
             conv_id=conv_id,
+            runner=_fake_hook_runner,
         )
 
 
-class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCase):
+_REAL_RESOLVE_PROJECT_DIR = dispatch._resolve_project_dir
+
+
+class _FastProjectDirMixin:
+    """Skip redundant git rev-parse calls when tests supply artifactDirectoryPath."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()  # type: ignore[misc]
+        patcher = mock.patch.object(
+            dispatch, "_resolve_project_dir", side_effect=lambda cwd: cwd
+        )
+        patcher.start()
+        cls.addClassCleanup(patcher.stop)  # type: ignore[attr-defined]
+
+
+class TestSessionStartAndPreInvocation(
+    _FastProjectDirMixin, _DispatchWorkspaceMixin, unittest.TestCase
+):
     """Tests for SessionStart, PreInvocation, compaction detection, and safety."""
 
     def test_HandleEvent_SessionStartMainSession_StampsPendingFlagsAndInjectsGuidance(self) -> None:
@@ -312,7 +706,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_pending_files: list[Path] = []
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -327,6 +723,7 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         dispatch.handle_event(
             self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         payload = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["invocationNum"] = 0
@@ -337,7 +734,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_skills_tag = "<skills>"
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(result.keys()), expected_top_keys)
@@ -354,6 +753,7 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         dispatch.handle_event(
             self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         payload = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["invocationNum"] = 1
@@ -361,7 +761,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_result: dict[str, Any] = {}
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -372,6 +774,7 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         dispatch.handle_event(
             self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         payload = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["invocationNum"] = False
@@ -379,7 +782,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_result: dict[str, Any] = {}
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -390,6 +795,7 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         dispatch.handle_event(
             self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         payload = self._base_payload(
             "PreInvocation",
@@ -403,7 +809,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_result: dict[str, Any] = {}
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -423,7 +831,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_skills_tag = "<skills>"
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(result.keys()), expected_top_keys)
@@ -438,11 +848,13 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         dispatch.handle_event(
             self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         self._clear_skills(
             ["session-bootstrap", "honesty", "communication"],
             cwd=repo_dir,
             artifact_dir=artifact_dir,
+            runner=_fake_hook_runner,
         )
         payload = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["invocationNum"] = 0
@@ -450,7 +862,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_result: dict[str, Any] = {}
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -464,11 +878,13 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         dispatch.handle_event(
             self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         self._clear_skills(
             ["session-bootstrap", "honesty", "communication"],
             cwd=repo_dir,
             artifact_dir=artifact_dir,
+            runner=_fake_hook_runner,
         )
         transcript_path.write_text(
             json.dumps({
@@ -490,7 +906,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         reload_flag = state_dir / f".reload-pending-{conv_id}"
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(result.keys()), expected_top_keys)
@@ -512,7 +930,12 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
             transcript_path=transcript_path,
             conv_id=conv_id,
         )
-        self._clear_skills(["honesty", "communication"], cwd=repo_dir, artifact_dir=artifact_dir)
+        self._clear_skills(
+            ["honesty", "communication"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            runner=_fake_hook_runner,
+        )
         payload = self._base_payload("PreInvocation", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["invocationNum"] = 0
         payload["transcriptPath"] = str(transcript_path)
@@ -520,7 +943,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         bootstrap_flag = state_dir / f".bootstrap-pending-{conv_id}"
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -535,11 +960,13 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         dispatch.handle_event(
             self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         self._clear_skills(
             ["session-bootstrap", "honesty", "communication"],
             cwd=repo_dir,
             artifact_dir=artifact_dir,
+            runner=_fake_hook_runner,
         )
         transcript_path.write_text(
             "{not-valid-json\n"
@@ -567,7 +994,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         reload_flag = state_dir / f".reload-pending-{conv_id}"
 
         # Act
-        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -613,9 +1042,15 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_allow = {"decision": "allow"}
 
         # Act
-        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
-        invoke_sub_result = dispatch.handle_event(invoke_sub_call, hooks_dir=HOOKS_DIR)
+        pre_inv_result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        run_cmd_result = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        invoke_sub_result = dispatch.handle_event(
+            invoke_sub_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertNotIn(expected_banner_marker, json.dumps(pre_inv_result))
@@ -659,9 +1094,15 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_subagent_skill_b = "using-git-worktrees"
 
         # Act
-        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
-        invoke_sub_result = dispatch.handle_event(invoke_sub_call, hooks_dir=HOOKS_DIR)
+        pre_inv_result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        run_cmd_result = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        invoke_sub_result = dispatch.handle_event(
+            invoke_sub_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
@@ -708,8 +1149,12 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_gate_marker = "bootstrap-gate"
 
         # Act
-        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        pre_inv_result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        run_cmd_result = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
@@ -754,8 +1199,12 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_allow = {"decision": "allow"}
 
         # Act
-        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        pre_inv_result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        run_cmd_result = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
@@ -795,8 +1244,12 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_gate_marker = "bootstrap-gate"
 
         # Act
-        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        pre_inv_result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        run_cmd_result = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
@@ -832,8 +1285,12 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_allow = {"decision": "allow"}
 
         # Act
-        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        pre_inv_result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        run_cmd_result = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
@@ -868,8 +1325,12 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_allow = {"decision": "allow"}
 
         # Act
-        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        pre_inv_result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        run_cmd_result = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
@@ -922,8 +1383,12 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_allow = {"decision": "allow"}
 
         # Act
-        pre_inv_result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        run_cmd_result = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        pre_inv_result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        run_cmd_result = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(pre_inv_result.keys()), expected_top_keys)
@@ -956,7 +1421,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_result: dict[str, Any] = {}
 
         # Act
-        result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -983,7 +1450,9 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         expected_result: dict[str, Any] = {}
 
         # Act
-        result = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
+        result = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(result, expected_result)
@@ -1022,11 +1491,19 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
 
         # Act
         transcript_path.write_text(first_transcript, encoding="utf-8")
-        first_pre_inv = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        first_run_cmd = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        first_pre_inv = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        first_run_cmd = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
         transcript_path.write_text(second_transcript, encoding="utf-8")
-        second_pre_inv = dispatch.handle_event(pre_inv, hooks_dir=HOOKS_DIR)
-        second_run_cmd = dispatch.handle_event(run_cmd_call, hooks_dir=HOOKS_DIR)
+        second_pre_inv = dispatch.handle_event(
+            pre_inv, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        second_run_cmd = dispatch.handle_event(
+            run_cmd_call, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertEqual(set(first_pre_inv.keys()), expected_top_keys)
@@ -1075,8 +1552,12 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         parent_root = artifact_dir.parent
 
         # Act
-        dispatch.handle_event(session_start_payload, hooks_dir=HOOKS_DIR)
-        pre_inv_result = dispatch.handle_event(pre_inv_payload, hooks_dir=HOOKS_DIR)
+        dispatch.handle_event(
+            session_start_payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
+        pre_inv_result = dispatch.handle_event(
+            pre_inv_payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
         # Assert
         self.assertIsInstance(pre_inv_result, dict)
@@ -1133,14 +1614,21 @@ class TestSessionStartAndPreInvocation(_DispatchWorkspaceMixin, unittest.TestCas
         unexpected_subdir_flag = subdir.resolve() / ".claude" / f".bootstrap-pending-{conv_id}"
 
         # Act
-        dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        with mock.patch.object(
+            dispatch, "_resolve_project_dir", _REAL_RESOLVE_PROJECT_DIR
+        ):
+            dispatch.handle_event(
+                payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+            )
 
         # Assert
         self.assertTrue(expected_flag.exists(), f"Missing flag {expected_flag}")
         self.assertFalse(unexpected_subdir_flag.exists())
 
 
-class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
+class TestBootstrapAndReloadGates(
+    _FastProjectDirMixin, _DispatchWorkspaceMixin, unittest.TestCase
+):
     """Tests for PreToolUse bootstrap/reload gates and PostToolUse skill clearing."""
 
     def test_HandleEvent_PreToolUseRunCommandWhileBootstrapPending_DeniesWithReadFileGuidance(
@@ -1148,10 +1636,7 @@ class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
     ) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        dispatch.handle_event(
-            self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
-            hooks_dir=HOOKS_DIR,
-        )
+        self._start_session(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {"name": "run_command", "args": {"CommandLine": "echo hello"}}
         expected_keys = {"decision", "reason"}
@@ -1173,10 +1658,7 @@ class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
     def test_HandleEvent_PreToolUseReadBootstrapSkillWhilePending_AllowsCall(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        dispatch.handle_event(
-            self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
-            hooks_dir=HOOKS_DIR,
-        )
+        self._start_session(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "read_file",
@@ -1196,10 +1678,7 @@ class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
         # Arrange
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         conv_id = "conv-main-alpha"
-        dispatch.handle_event(
-            self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
-            hooks_dir=HOOKS_DIR,
-        )
+        self._start_session(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
         readme_pre = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         readme_pre["toolCall"] = {"name": "read_file", "args": {"Path": "README.md"}}
         dotdot_pre = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
@@ -1244,10 +1723,7 @@ class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
         # Arrange
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         conv_id = "conv-main-alpha"
-        dispatch.handle_event(
-            self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
-            hooks_dir=HOOKS_DIR,
-        )
+        self._start_session(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
         post_payload = self._read_skill_post_payload(
             "session-bootstrap",
             cwd=repo_dir,
@@ -1275,10 +1751,7 @@ class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
         # Arrange
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         conv_id = "conv-main-alpha"
-        dispatch.handle_event(
-            self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
-            hooks_dir=HOOKS_DIR,
-        )
+        self._start_session(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id)
         post_payload = self._read_skill_post_payload(
             "session-bootstrap",
             cwd=repo_dir,
@@ -1304,16 +1777,7 @@ class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
         # Arrange
         repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
         root_id = "conv-main-alpha"
-        dispatch.handle_event(
-            self._base_payload(
-                "SessionStart",
-                cwd=repo_dir,
-                artifact_dir=artifact_dir,
-                conv_id=root_id,
-                root_id=root_id,
-            ),
-            hooks_dir=HOOKS_DIR,
-        )
+        self._start_session(cwd=repo_dir, artifact_dir=artifact_dir, conv_id=root_id)
         subagent_post_payload = self._read_skill_post_payload(
             "session-bootstrap",
             cwd=repo_dir,
@@ -1453,7 +1917,9 @@ class TestBootstrapAndReloadGates(_DispatchWorkspaceMixin, unittest.TestCase):
         self.assertEqual(after_both_read, expected_allow)
 
 
-class TestDelegatedWriteAndWorkflowGuards(_DispatchWorkspaceMixin, unittest.TestCase):
+class TestDelegatedWriteAndWorkflowGuards(
+    _FastProjectDirMixin, _DispatchWorkspaceMixin, unittest.TestCase
+):
     """Tests for inline-edit-guard, shell-write-guard, and workflow-model-guard delegation."""
 
     def test_HandleEvent_PreToolUseEditFileRelativePathUnderMismatchedCwd_ResolvesAgainstPayloadCwdAndDenies(
@@ -1854,10 +2320,7 @@ class TestDelegatedWriteAndWorkflowGuards(_DispatchWorkspaceMixin, unittest.Test
     def test_HandleEvent_PreToolUseSubagentEditPythonFile_AllowsCall(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        dispatch.handle_event(
-            self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
-            hooks_dir=HOOKS_DIR,
-        )
+        self._start_session(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload(
             "PreToolUse",
             cwd=repo_dir,
@@ -1905,10 +2368,7 @@ class TestDelegatedWriteAndWorkflowGuards(_DispatchWorkspaceMixin, unittest.Test
     def test_HandleEvent_PreToolUseRunCommandOverwriteTrackedSubagent_DeniesOverwrite(self) -> None:
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
-        dispatch.handle_event(
-            self._base_payload("SessionStart", cwd=repo_dir, artifact_dir=artifact_dir),
-            hooks_dir=HOOKS_DIR,
-        )
+        self._start_session(cwd=repo_dir, artifact_dir=artifact_dir)
         payload = self._base_payload(
             "PreToolUse",
             cwd=repo_dir,
@@ -2367,7 +2827,9 @@ def _check_telemetry_event(
     return problems
 
 
-class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCase):
+class TestTelemetryEmitterSessionStart(
+    _FastProjectDirMixin, _DispatchWorkspaceMixin, unittest.TestCase
+):
     """Opt-in fail-open telemetry emitter, driven through the SessionStart event."""
 
     @staticmethod
@@ -2396,7 +2858,9 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
             conv_id=conv_id,
             root_id=root_id,
         )
-        return dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+        return dispatch.handle_event(
+            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+        )
 
     @staticmethod
     def _snapshot_files(*roots: Path) -> set[str]:
@@ -2604,10 +3068,14 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
         # Act
         shutil.rmtree(state_dir, ignore_errors=True)
         with self._telemetry_env(None):
-            unset_result = dispatch.handle_event(dict(payload), hooks_dir=HOOKS_DIR)
+            unset_result = dispatch.handle_event(
+                dict(payload), hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+            )
         shutil.rmtree(state_dir, ignore_errors=True)
         with self._telemetry_env(str(log_path)):
-            good_result = dispatch.handle_event(dict(payload), hooks_dir=HOOKS_DIR)
+            good_result = dispatch.handle_event(
+                dict(payload), hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+            )
 
         # Assert
         self.assertFalse(log_path.exists(), "an event was written without a session id")
@@ -2703,6 +3171,7 @@ class TestTelemetryEmitterSessionStart(_DispatchWorkspaceMixin, unittest.TestCas
             shutil.rmtree(state_dir, ignore_errors=True)
             stdout_stream = io.StringIO()
             with self._telemetry_env(target), \
+                    mock.patch.object(dispatch, "_default_runner", _fake_hook_runner), \
                     mock.patch("sys.stdin", io.StringIO(payload_text)), \
                     mock.patch("sys.stdout", stdout_stream):
                 exit_code = dispatch.main([])
@@ -3068,7 +3537,9 @@ def _check_call_site_event(event: dict[str, Any], expected_kind: str) -> list[st
     return _check_telemetry_event(event, expected_kind=expected_kind, expected_source=None)
 
 
-class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
+class TestTelemetryEmitterCallSites(
+    _FastProjectDirMixin, _DispatchWorkspaceMixin, unittest.TestCase
+):
     """Emitter call sites for compaction, skill load and gate decisions."""
 
     _telemetry_env = staticmethod(TestTelemetryEmitterSessionStart._telemetry_env)
@@ -3174,9 +3645,13 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
 
         # Act
         with self._telemetry_env(str(log_path)):
-            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+            dispatch.handle_event(
+                payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+            )
             self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
-            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+            dispatch.handle_event(
+                payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+            )
 
         # Assert
         self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
@@ -3197,10 +3672,14 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
 
         # Act
         with self._telemetry_env(str(log_path)):
-            dispatch.handle_event(subagent_payload, hooks_dir=HOOKS_DIR)
+            dispatch.handle_event(
+                subagent_payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+            )
         self.assertEqual(_read_telemetry_events(log_path), [])
         with self._telemetry_env(str(log_path)):
-            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+            dispatch.handle_event(
+                payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+            )
 
         # Assert
         self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
@@ -3216,7 +3695,9 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
 
         # Act
         with self._telemetry_env(str(log_path)):
-            dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+            dispatch.handle_event(
+                payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+            )
 
         # Assert
         events = _read_telemetry_events(log_path)
@@ -3251,7 +3732,9 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
 
         # Act
         with self._telemetry_env(str(log_path)):
-            dispatch.handle_event(main_payload, hooks_dir=HOOKS_DIR)
+            dispatch.handle_event(
+                main_payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+            )
             self.assertEqual(len(_read_telemetry_events(log_path)), expected_count)
             for case, payload in (
                 ("error_payload", error_payload),
@@ -3260,7 +3743,9 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
             ):
                 with self.subTest(case=case):
                     lines_before = len(_read_telemetry_events(log_path))
-                    dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+                    dispatch.handle_event(
+                        payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+                    )
                     growth = len(_read_telemetry_events(log_path)) - lines_before
                     self.assertEqual(growth, expected_growth)
 
@@ -3491,7 +3976,9 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
                         scenario, repo_dir, artifact_dir, transcript_path, state_dir
                     )
                     with self._telemetry_env(target):
-                        results[label] = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+                        results[label] = dispatch.handle_event(
+                            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+                        )
                 self.assertEqual(len(_read_telemetry_events(good_log)), 1)
                 for label, target in targets:
                     payload = self._scenario_payload(
@@ -3502,6 +3989,7 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
                     stderr_buf = io.StringIO()
                     good_lines_before = len(_read_telemetry_events(good_log))
                     with self._telemetry_env(target), \
+                            mock.patch.object(dispatch, "_default_runner", _fake_hook_runner), \
                             mock.patch.object(sys, "stdin", stdin_buf), \
                             contextlib.redirect_stdout(stdout_buf), \
                             contextlib.redirect_stderr(stderr_buf):
@@ -3547,7 +4035,9 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
 
                 # Act
                 with self._telemetry_env(str(log_path)):
-                    dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+                    dispatch.handle_event(
+                        payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+                    )
 
                 # Assert
                 self.assertTrue(log_path.exists(), "emitter wrote no line to the log path")
@@ -3576,14 +4066,18 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
 
                 # Act
                 with self._telemetry_env(None):
-                    dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+                    dispatch.handle_event(
+                        payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+                    )
                 files_created = self._snapshot_files(tree_root, scratch_dir) - files_before
                 good_log = tree_root / "telemetry.jsonl"
                 good_payload = self._scenario_payload(
                     scenario, repo_dir, artifact_dir, transcript_path, state_dir
                 )
                 with self._telemetry_env(str(good_log)):
-                    dispatch.handle_event(good_payload, hooks_dir=HOOKS_DIR)
+                    dispatch.handle_event(
+                        good_payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+                    )
 
                 # Assert
                 for path in files_created:
@@ -3591,7 +4085,9 @@ class TestTelemetryEmitterCallSites(_DispatchWorkspaceMixin, unittest.TestCase):
                 self.assertTrue(good_log.exists(), "emitter wrote no line to a writable target")
 
 
-class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
+class TestUserPromptWakeupCounter(
+    _FastProjectDirMixin, _DispatchWorkspaceMixin, unittest.TestCase
+):
     """Tests for wakeup exclusion from the 3-prompt skill-refresh counter."""
 
     _REFRESH_PREFIX = "[SKILL-REFRESH:"
@@ -3657,7 +4153,9 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
         return text if isinstance(text, str) else ""
 
     @staticmethod
-    def _recording_gates_runner() -> tuple[
+    def _recording_gates_runner(
+        delegate: dispatch.SubprocessRunner = _fake_hook_runner,
+    ) -> tuple[
         dict[str, Any],
         Callable[
             [Sequence[str], str, dict[str, str], str, float],
@@ -3676,16 +4174,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
             if len(cmd) > 1 and Path(cmd[1]).name == "pre-message-gates.sh":
                 recorded_gates_payload.clear()
                 recorded_gates_payload.update(json.loads(stdin_text))
-            proc = subprocess.run(
-                list(cmd),
-                cwd=cwd,
-                env=env,
-                input=stdin_text,
-                text=True,
-                capture_output=True,
-                timeout=timeout,
-            )
-            return proc.returncode, proc.stdout, proc.stderr
+            return delegate(cmd, cwd, env, stdin_text, timeout)
 
         return recorded_gates_payload, runner
 
@@ -3816,6 +4305,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 last_user_input="first",
             ),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         self._append_transcript_lines(
             transcript_path, [self._transcript_checkpoint_line(2)]
@@ -3871,6 +4361,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 last_user_input="first",
             ),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         self._append_transcript_lines(
             transcript_path,
@@ -3898,6 +4389,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 last_user_input="first",
             ),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         count_after = self._read_prompt_count(state_dir, conv_id)
 
@@ -3937,6 +4429,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                     last_user_input="first",
                 ),
                 hooks_dir=HOOKS_DIR,
+                runner=_fake_hook_runner,
             )
         )
         observed_counts.append(self._read_prompt_count(state_dir, conv_id))
@@ -3951,6 +4444,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                     last_user_input="second",
                 ),
                 hooks_dir=HOOKS_DIR,
+                runner=_fake_hook_runner,
             )
         )
         observed_counts.append(self._read_prompt_count(state_dir, conv_id))
@@ -3968,6 +4462,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                     last_user_input="second",
                 ),
                 hooks_dir=HOOKS_DIR,
+                runner=_fake_hook_runner,
             )
         )
         observed_counts.append(self._read_prompt_count(state_dir, conv_id))
@@ -3985,6 +4480,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                     last_user_input="second",
                 ),
                 hooks_dir=HOOKS_DIR,
+                runner=_fake_hook_runner,
             )
         )
         observed_counts.append(self._read_prompt_count(state_dir, conv_id))
@@ -4021,7 +4517,11 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 transcript_path=missing_transcript,
                 conv_id=conv_id,
             )
-            results.append(dispatch.handle_event(payload, hooks_dir=HOOKS_DIR))
+            results.append(
+                dispatch.handle_event(
+                    payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+                )
+            )
             observed_counts.append(self._read_prompt_count(state_dir, conv_id))
 
         # Assert
@@ -4053,7 +4553,11 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 transcript_path=transcript_path,
                 conv_id=conv_id,
             )
-            results.append(dispatch.handle_event(payload, hooks_dir=HOOKS_DIR))
+            results.append(
+                dispatch.handle_event(
+                    payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+                )
+            )
             observed_counts.append(self._read_prompt_count(state_dir, conv_id))
 
         # Assert
@@ -4086,7 +4590,11 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 conv_id=conv_id,
                 last_user_input=user_input,
             )
-            results.append(dispatch.handle_event(payload, hooks_dir=HOOKS_DIR))
+            results.append(
+                dispatch.handle_event(
+                    payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
+                )
+            )
             observed_counts.append(self._read_prompt_count(state_dir, conv_id))
 
         # Assert
@@ -4121,6 +4629,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 last_user_input="first",
             ),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         first_count = self._read_prompt_count(state_dir, conv_id)
         wakeup_result = dispatch.handle_event(
@@ -4132,6 +4641,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                 last_user_input="first",
             ),
             hooks_dir=HOOKS_DIR,
+            runner=_fake_hook_runner,
         )
         wakeup_count = self._read_prompt_count(state_dir, conv_id)
 
@@ -4203,6 +4713,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                     last_user_input="first",
                 ),
                 hooks_dir=HOOKS_DIR,
+                runner=_fake_hook_runner,
             )
         )
         observed_counts.append(self._read_prompt_count(state_dir, conv_id))
@@ -4217,6 +4728,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                     last_user_input="second",
                 ),
                 hooks_dir=HOOKS_DIR,
+                runner=_fake_hook_runner,
             )
         )
         observed_counts.append(self._read_prompt_count(state_dir, conv_id))
@@ -4234,6 +4746,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                     last_user_input="third",
                 ),
                 hooks_dir=HOOKS_DIR,
+                runner=_fake_hook_runner,
             )
         )
         observed_counts.append(self._read_prompt_count(state_dir, conv_id))
@@ -4251,6 +4764,7 @@ class TestUserPromptWakeupCounter(_DispatchWorkspaceMixin, unittest.TestCase):
                     last_user_input="third",
                 ),
                 hooks_dir=HOOKS_DIR,
+                runner=_fake_hook_runner,
             )
         )
         observed_counts.append(self._read_prompt_count(state_dir, conv_id))

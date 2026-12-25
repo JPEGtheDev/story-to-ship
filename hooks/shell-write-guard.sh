@@ -68,10 +68,13 @@
 # write mechanisms it recognizes -- confirmed to get through: `touch`,
 # `ln -s` to a new link, `curl -o` and other download-to-file tools, node
 # `fs.appendFileSync` / `fs.openSync(..., 'a')`, and a `>&` word that is not
-# a literal or holds `$` (it stays an ordinary command word, so it is checked
-# only when a checked command takes it as a destination; this also bypasses
-# the overwrite rule for every caller, not just the main thread). A literal
-# `>&` word and a `<>` target are checked like `>`. Commands
+# a literal or holds `$` whose variables the command does not set to plain
+# text. Such a word stays an ordinary command word in the first judgement; it
+# is judged as a redirect target in a second judgement only under the variable
+# rule below, and this bypasses the overwrite rule for every caller, not just
+# the main thread. A literal `>&` word and a `<>` target are checked like `>`.
+# A `>&` word is judged only when its variables are set to plain text, so for
+# example `echo x >&$PWD/f` is allowed. Commands
 # the scanner does not model get past both rules, for every caller:
 # `git apply`, `git am`, and `patch`; the in-place editors `ed`,
 # `vim -es`, `awk -i inplace`, and `sponge`; and a script file run by an
@@ -214,7 +217,8 @@ NAMED_FD_RE = re.compile(r'^\{[A-Za-z_][A-Za-z0-9_]*\}$')
 # word is removed from the command words). Heredocs (<<, <<-) and the
 # fused fd forms (>&N, >&-, <&N, <&-) consume nothing. A '>&' target is
 # consumed only when it is a literal word with no '$' (see
-# tokenize_and_scan); otherwise it stays an ordinary command word.
+# tokenize_and_scan); otherwise it stays an ordinary command word in the first
+# judgement, and a second judgement takes it as the target.
 REDIRECT_CONSUMES = {
     "<", "<&", "<<<", "<>", ">", ">>", ">|", "&>", "&>>", ">&",
 }
@@ -454,6 +458,7 @@ class Segment(object):
         self.tokens = []          # list of ("word", Token) or ("op", str)
         self.targets = set()      # indexes into tokens of redirect-target words
         self.heredoc_bodies = []
+        self.dup_words = set()    # ">&" words judged twice: as command, then as target
 
 
 def logical_chars(text, i, limit=None):
@@ -612,9 +617,12 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
             seg.tokens.append(("word", cur))
             if want_target is not None:
                 # '>&' takes a literal, '$'-free word as its target; any
-                # other '>&' word stays an ordinary command word.
+                # other '>&' word is also kept in dup_words, so the segment
+                # is judged once as a command word and once as a target.
                 if want_target != ">&" or (cur.literal and "$" not in cur.text):
                     seg.targets.add(idx)
+                else:
+                    seg.dup_words.add(idx)
                 want_target = None
             cur = None
 
@@ -891,7 +899,13 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
 
     single_segment = not nested and len(segments) == 1
     for segment in segments:
-        base = process_segment(segment, base, top_cwd, single_segment)
+        after = process_segment(segment, base, top_cwd, single_segment)
+        if segment.dup_words:
+            # bash takes a ">&" word as the redirect target, so judge the
+            # command without it too.
+            segment.targets |= segment.dup_words
+            process_segment(segment, base, top_cwd, single_segment)
+        base = after
     return None
 
 
@@ -1394,7 +1408,10 @@ def check_redirects(raw, segment, base, top_cwd, single_segment):
         target = raw[i + 1][1]
         if base_op == ">&" and re.fullmatch(r'\d+-?|-', target.text):
             continue  # fd operand (N, N-, or -), not a file
-        if not is_gitignore_worktrees_append(raw, i, base, top_cwd, single_segment):
+        if i + 1 in segment.dup_words:
+            for path in written_out(target, base):
+                check_candidate(Token(path), "redirect", base, top_cwd)
+        elif not is_gitignore_worktrees_append(raw, i, base, top_cwd, single_segment):
             check_candidate(target, "redirect", base, top_cwd)
 
 

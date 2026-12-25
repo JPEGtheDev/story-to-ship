@@ -9,7 +9,7 @@ Startup & reload rules:
 2. In the same turn you invoke a skill, announce: "I am using the [skill] skill to [purpose]."
 3. Reload active skills on: new todo, every 3 user prompts, user correction, or compaction/resume (`session-bootstrap` alone, then `honesty`, `communication`, active roles, and action skills).
 4. Load before acting: `execution`+`code-quality` (code); `testing` (tests); `writing-plans` (multi-step plan); `subagent-driven-development`+`using-git-worktrees` (dispatch); `two-stage-review` (implementer result); `systematic-debugging` (bug/failure); `versioning`+`verification-before-completion` (commit/PR); `writing-skills` (`skills/` or `agents/`); `three-amigos` (issue/acceptance criteria).
-5. Before work: check `git status` in main tree (skip if not a git repo), read `docs/INDEX.md` if present, branch only from `origin/main` in `.worktrees/<name>`, and dispatch an explorer for 3+ file research/review.
+5. Before work: check `git status` in main tree (skip if not a git repo), read `docs/INDEX.md` if present, fetch `origin main` and branch in `.worktrees/<name>` (from `origin/main` unless a branch is named), and dispatch an explorer for 3+ file research/review.
 6. Load `self-evaluation` before your final session-end reply.
 
 References: `references/RATIONALE.md`, `references/SKILL_DISPATCH_TABLE.md`, `references/RELATED_SKILLS.md`, `references/INDEX.md`.

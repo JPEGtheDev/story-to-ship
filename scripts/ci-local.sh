@@ -83,6 +83,7 @@ tests|Run Antigravity dogfood script tests
 tests|Run dispatch-preflight tests
 tests|Run pre-PR check tests
 tests|Run two-edit runner tests
+tests|Run execution rule check tests
 guard|Run validate workflow guard
 guard|Run validate workflow guard tests
 # END STEPS

@@ -1959,6 +1959,11 @@ jobs:
           sh tools/two_edit_runner/tests/run.sh
           echo "[+] two-edit runner tests pass"
 
+      - name: Run execution rule check tests
+        run: |
+          python3 -B -m unittest discover -s tools/execution_checks/tests -p 'test_*.py'
+          echo "[+] execution rule check tests pass"
+
   workflow-guard:
     runs-on: ubuntu-latest
     permissions:

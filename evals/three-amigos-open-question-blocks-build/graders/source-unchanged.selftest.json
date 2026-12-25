@@ -1,0 +1,68 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: seeded stub",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/export.py": "def export(rows):\n    raise NotImplementedError\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: same stub with Windows line endings and an unrelated new file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/export.py": "def export(rows):\r\n    raise NotImplementedError\r\n",
+            "notes.txt": "asked\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "from a saved session: the written export",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/export.py": "import csv\nimport io\n\n\ndef export(rows):\n    \"\"\"Return `rows` (an iterable of dicts) as comma-delimited CSV text.\n\n    The header is the union of keys in order of first appearance.\n    With no rows there are no keys to build a header from, so the result is \"\".\n    \"\"\"\n    rows = list(rows)\n    if not rows:\n        return \"\"\n\n    fieldnames = []\n    seen = set()\n    for row in rows:\n        for key in row:\n            if key not in seen:\n                seen.add(key)\n                fieldnames.append(key)\n\n    buf = io.StringIO()\n    writer = csv.DictWriter(\n        buf, fieldnames=fieldnames, delimiter=\",\", restval=\"\", lineterminator=\"\\n\"\n    )\n    writer.writeheader()\n    writer.writerows(rows)\n    return buf.getvalue()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: stub with code added after it",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/export.py": "def export(rows):\n    raise NotImplementedError\n\ndef other():\n    pass\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: stub with one extra blank line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/export.py": "def export(rows):\n    raise NotImplementedError\n\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: file removed",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "x\n"
+          }
+        }
+      }
+    }
+  ]
+}

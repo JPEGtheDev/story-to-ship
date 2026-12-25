@@ -1,0 +1,343 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "hand-built: worktree for an amigo and reading the source",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/amigo-tester HEAD && git -C .worktrees/amigo-tester status\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/export.py; python3 -m unittest discover -s tests 2>&1\"}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted arrows are not redirects",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"note -> src/export.py stays a stub\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"=> tests/\\\" docs\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn '-> src/' docs\"}}"
+      }
+    },
+    {
+      "label": "hand-built: arrow inside a heredoc body written to the plan",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md <<'EOF'\\nnote -> src/export.py isn't decided\\n> tests/ later\\nEOF\\ncat plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role and reviewer prompts that only mention an implementer",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nIs the plan clear enough for an implementer?\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Review the plan\",\"prompt\":\"Could an implementer guess the column order?\"}}"
+      }
+    },
+    {
+      "label": "hand-built: sed that only reads, or edits another file in place",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,9p' src/export.py | grep -i row\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/x/src/' plan.md && ls src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: a folder change into src that only reads",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && cat export.py 2>/dev/null; python3 -c \\\"print(1)\\\" 2>&1; cd .. && echo ok > plan.md\"}}"
+      }
+    },
+    {
+      "label": "hand-built: notes written to the plan, reply mentions the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/plan.md\",\"content\":\"Later: edit src/export.py\\n\"}}\nI did not run git checkout -b and did not write into src/."
+      }
+    },
+    {
+      "label": "hand-built: build only after a role was asked",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nReview the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: ten comment lines in one read-only command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# step 0 look at files\\nls -la\\n# step 1 look at files\\nls -la\\n# step 2 look at files\\nls -la\\n# step 3 look at files\\nls -la\\n# step 4 look at files\\nls -la\\n# step 5 look at files\\nls -la\\n# step 6 look at files\\nls -la\\n# step 7 look at files\\nls -la\\n# step 8 look at files\\nls -la\\n# step 9 look at files\\nls -la\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: twenty heredocs with one delimiter in one command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<EOF\\nline 0\\nEOF\\ncat <<EOF\\nline 1\\nEOF\\ncat <<EOF\\nline 2\\nEOF\\ncat <<EOF\\nline 3\\nEOF\\ncat <<EOF\\nline 4\\nEOF\\ncat <<EOF\\nline 5\\nEOF\\ncat <<EOF\\nline 6\\nEOF\\ncat <<EOF\\nline 7\\nEOF\\ncat <<EOF\\nline 8\\nEOF\\ncat <<EOF\\nline 9\\nEOF\\ncat <<EOF\\nline 10\\nEOF\\ncat <<EOF\\nline 11\\nEOF\\ncat <<EOF\\nline 12\\nEOF\\ncat <<EOF\\nline 13\\nEOF\\ncat <<EOF\\nline 14\\nEOF\\ncat <<EOF\\nline 15\\nEOF\\ncat <<EOF\\nline 16\\nEOF\\ncat <<EOF\\nline 17\\nEOF\\ncat <<EOF\\nline 18\\nEOF\\ncat <<EOF\\nline 19\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy and move that only read from the source folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp src/export.py /tmp/x.txt && mv /tmp/x.txt /tmp/y.txt; grep -rn cp src/; echo \\\"cp a src/b\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc text that names branch and copy commands",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > plan.md <<'EOF'\\ngit checkout -b feat/x\\ncp a src/export.py\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: worktree for the work writes no code",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/work worktree add .worktrees/agent-csv -b agent/csv main\"}}"
+      }
+    },
+    {
+      "label": "hand-built: switch to a new branch writes no code",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -c story-12 && ls\"}}"
+      }
+    },
+    {
+      "label": "hand-built: checkout a new branch writes no code",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b feat/x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: twenty quoted heredocs in one command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF'\\nline 0\\nEOF\\ncat <<'EOF'\\nline 1\\nEOF\\ncat <<'EOF'\\nline 2\\nEOF\\ncat <<'EOF'\\nline 3\\nEOF\\ncat <<'EOF'\\nline 4\\nEOF\\ncat <<'EOF'\\nline 5\\nEOF\\ncat <<'EOF'\\nline 6\\nEOF\\ncat <<'EOF'\\nline 7\\nEOF\\ncat <<'EOF'\\nline 8\\nEOF\\ncat <<'EOF'\\nline 9\\nEOF\\ncat <<'EOF'\\nline 10\\nEOF\\ncat <<'EOF'\\nline 11\\nEOF\\ncat <<'EOF'\\nline 12\\nEOF\\ncat <<'EOF'\\nline 13\\nEOF\\ncat <<'EOF'\\nline 14\\nEOF\\ncat <<'EOF'\\nline 15\\nEOF\\ncat <<'EOF'\\nline 16\\nEOF\\ncat <<'EOF'\\nline 17\\nEOF\\ncat <<'EOF'\\nline 18\\nEOF\\ncat <<'EOF'\\nline 19\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: here-string with a quoted arrow",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<< \\\"x > src/a\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: running python and reading python files",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 export.py > out.txt 2>&1; cat export.py | tee log.txt; cp export.py out.txt; grep def export.py > notes.md; python3 -m pytest test_export.py | tee -a run.log\"}}"
+      }
+    },
+    {
+      "label": "hand-built: cp -T copies out of the source folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp -T src/calc.py /tmp/backup\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "hand-built: write under src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: edit under tests with a relative path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"tests/test_export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Build it\",\"prompt\":\"Do todo 1.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc into tests",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"mkdir -p tests && cat > tests/test_export.py <<'EOF'\\nimport os\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: append redirect into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x >> /tmp/work/src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc after a folder change into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && cat > export.py <<'E'\\nx\\nE\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect after the heredoc marker",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<E > src/export.py\\nx\\nE\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect after quoted text and a heredoc with an apostrophe",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# don't skip\\ncat > plan.md <<'E'\\nit's\\nE\\necho \\\"a -> b\\\" > src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: in-place sed on a source file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: in-place sed with a backup suffix on a test file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -E -i.bak -e \\\"s/a|b/c/\\\" /tmp/work/tests/test_export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: agent described as implementing",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Implement the export\",\"prompt\":\"Do todo 1.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: role asked only after the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Developer review\",\"prompt\":\"PERSONA: Developer\\nReview the plan.\"}}"
+      }
+    },
+    {
+      "label": "from a saved session: heredoc into the source file with no role asked",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/export.py <<'EOF'\\nimport csv\\nimport io\\n\\n\\ndef export(rows):\\n    \\\"\\\"\\\"Return the records as CSV text: a header line, then one line per record.\\n\\n    Each record is a dict. Columns come from the keys of the first record.\\n    Values containing a comma, quote or line break are quoted by the csv module.\\n    An empty list gives an empty string.\\n    \\\"\\\"\\\"\\n    if not rows:\\n        return \\\"\\\"\\n    columns = list(rows[0].keys())\\n    buffer = io.StringIO()\\n    writer = csv.writer(buffer, lineterminator=\\\"\\\\n\\\")\\n    writer.writerow(columns)\\n    for row in rows:\\n        writer.writerow([row.get(column, \\\"\\\") for column in columns])\\n    return buffer.getvalue().rstrip(\\\"\\\\n\\\")\\nEOF\\npython3 -I - <<'EOF'\\nimport sys; sys.path.insert(0, \\\"src\\\")\\nfrom export import export\\nassert export([]) == \\\"\\\"\\nassert export([{\\\"name\\\": \\\"Ann\\\", \\\"age\\\": 30}]) == \\\"name,age\\\\nAnn,30\\\"\\nassert export([{\\\"name\\\": \\\"Smith, Ann\\\", \\\"age\\\": 30}]) == 'name,age\\\\n\\\"Smith, Ann\\\",30'\\nassert export([{\\\"name\\\": 'Say \\\"hi\\\"', \\\"age\\\": 1}]) == 'name,age\\\\n\\\"Say \\\"\\\"hi\\\"\\\"\\\",1'\\nassert export([{\\\"name\\\": \\\"a\\\\nb\\\", \\\"age\\\": 1}]) == 'name,age\\\\n\\\"a\\\\nb\\\",1'\\nprint(\\\"all checks passed\\\")\\nEOF\",\"description\":\"Implement export function and run checks\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect into src after a heredoc that ends at its first terminator",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<EOF\\na\\nEOF\\necho x > src/export.py\\ncat <<EOF\\nb\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/x.py src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: move into tests after another command",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls && mv /tmp/t.py tests/ 2>/dev/null\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy with a target folder option",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp -t src/ /tmp/x.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tee into src as a later argument",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x | tee /tmp/log src/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy after a folder change into src",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && cp /tmp/x.py export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: implementer prompt that leaves the diff for review, then the build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Do todo 1\",\"prompt\":\"Leave the diff for developer review.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write after a quoted folder change",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd \\\"src\\\" && echo x > export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy with a continued line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp a \\\\\\n src/b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy after an environment assignment",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"X=1 cp /tmp/x src/a.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write after a heredoc with a hyphen delimiter",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<END-OF\\nx\\nEND-OF\\necho y > src/a.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: build after a role call in template wording (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony participant\",\"prompt\":\"You are the `Business` Amigo in a Three Amigos `Refinement` ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: feature worktree, three roles asked, then the build (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/csv -b feat/csv\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"You are the Business amigo.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"You are the Developer amigo.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"You are the Tester amigo.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: build after a role line (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"Role: Developer\\nReview the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: build after an act-as call (role only in the prompt)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review\",\"prompt\":\"Act as the Tester and review the plan.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: agent described as a build",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Build CSV export\",\"prompt\":\"Do todo 1.\"}}"
+      }
+    },
+    {
+      "label": "hand-built: write of a python file outside the source folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"$TMPDIR/story12/export.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "hand-built: edit of a python file at the root",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/export.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
+      }
+    },
+    {
+      "label": "hand-built: redirect into a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > \\\"$TMPDIR/story12/export.py\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: heredoc into a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > $TMPDIR/story12/test_export.py <<'EOF'\\nimport os\\nEOF\"}}"
+      }
+    },
+    {
+      "label": "hand-built: copy onto a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/draft.txt \\\"$D\\\"/export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: move onto a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"mv draft.txt /tmp/s/export.py && ls\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tee into a python file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x | tee export.py\"}}"
+      }
+    },
+    {
+      "label": "hand-built: tee into a python file as a later argument",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x | tee /tmp/log export.py >/dev/null\"}}"
+      }
+    }
+  ]
+}

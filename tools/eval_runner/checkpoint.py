@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 import threading
 from pathlib import Path
 
@@ -17,6 +16,8 @@ _LINE_PARSE_ERRORS = (
     TypeError,
     ValueError,
     AttributeError,
+    OverflowError,
+    RecursionError,
 )
 
 
@@ -39,7 +40,6 @@ class CheckpointStore:
         """Initialize checkpoint paths and lock without performing disk I/O."""
         self.output_dir = Path(output_dir)
         self.checkpoint_path = self.output_dir / CHECKPOINT_FILENAME
-        self.warnings: list[str] = []
         self._lock = threading.Lock()
 
     def load_completed(
@@ -49,9 +49,10 @@ class CheckpointStore:
 
         Last-record-wins decoding runs first; when ``retry_errors=True``,
         entries matching ``is_trace_error`` are filtered out afterward.
+        Any unreadable line raises CheckpointError naming its line number;
+        the file is never rewritten.
         """
         with self._lock:
-            self.warnings.clear()
             non_empty_lines = self._read_non_empty_lines()
             if not non_empty_lines:
                 return {}
@@ -69,75 +70,50 @@ class CheckpointStore:
         if not self.checkpoint_path.exists():
             return []
         try:
-            raw_text = self.checkpoint_path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
+            with self.checkpoint_path.open(
+                encoding="utf-8", errors="surrogateescape", newline=""
+            ) as handle:
+                raw_text = handle.read()
+        except OSError as exc:
             raise CheckpointError(
                 f"Failed to read checkpoint file {self.checkpoint_path}: {exc}"
             ) from exc
         return [
             (line_no, raw_line.strip())
-            for line_no, raw_line in enumerate(raw_text.splitlines(), start=1)
+            for line_no, raw_line in enumerate(raw_text.split("\n"), start=1)
             if raw_line.strip()
         ]
 
     def _decode_records(
         self, non_empty_lines: list[tuple[int, str]]
     ) -> dict[RunKey, CheckpointRecord]:
-        """Decode numbered lines, warning and repairing on a malformed trailing line."""
+        """Decode numbered lines, raising CheckpointError on the first unreadable line."""
         completed: dict[RunKey, CheckpointRecord] = {}
-        valid_lines: list[str] = []
-        has_malformed_tail = False
-        last_index = len(non_empty_lines) - 1
-        for index, (line_no, line_text) in enumerate(non_empty_lines):
+        for line_no, line_text in non_empty_lines:
+            try:
+                line_text.encode("utf-8")
+            except UnicodeEncodeError:
+                raise self._unreadable_line_error(
+                    line_no, "line is not valid UTF-8"
+                ) from None
             try:
                 record = _parse_record_line(line_text)
             except _LINE_PARSE_ERRORS as exc:
-                if index != last_index:
-                    raise CheckpointError(
-                        f"Invalid checkpoint entry on line {line_no}: {exc}"
-                    ) from exc
-                self.warnings.append(
-                    f"Ignored malformed trailing checkpoint line {line_no}: {exc}"
-                )
-                has_malformed_tail = True
-                break
-            valid_lines.append(line_text)
+                raise self._unreadable_line_error(line_no, str(exc)) from exc
             if not record.trace.rate_limited:
                 completed[record.run_key] = record
-        if has_malformed_tail:
-            self._rewrite_valid_lines(valid_lines)
         return completed
 
-    def _rewrite_valid_lines(self, valid_lines: list[str]) -> None:
-        """Atomically rewrite checkpoint_path with only valid preceding lines."""
-        content = "".join(f"{line}\n" for line in valid_lines)
-        tmp_path: Path | None = None
-        try:
-            self.output_dir.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile(
-                mode="w",
-                encoding="utf-8",
-                dir=self.output_dir,
-                prefix=f".{CHECKPOINT_FILENAME}.",
-                suffix=".tmp",
-                delete=False,
-            ) as handle:
-                tmp_path = Path(handle.name)
-                if content:
-                    handle.write(content)
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(tmp_path, self.checkpoint_path)
-            tmp_path = None
-        except OSError as exc:
-            if tmp_path is not None:
-                try:
-                    tmp_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
-            raise CheckpointError(
-                f"Failed to repair checkpoint file {self.checkpoint_path}: {exc}"
-            ) from exc
+    def _unreadable_line_error(self, line_no: int, cause: str) -> CheckpointError:
+        """Build the error that names an unreadable line and explains the fix."""
+        return CheckpointError(
+            f"Invalid checkpoint entry on line {line_no} of {self.checkpoint_path}: "
+            f"{cause}. Nothing was changed. If {line_no} is the last line, an "
+            "interrupted write cut it off: delete line "
+            f"{line_no} and resume; the runs on the other lines are kept. Otherwise "
+            "fix or delete that line, use a new --output-dir, or start over with "
+            "--no-resume, which deletes the finished runs."
+        )
 
     def append(self, record: CheckpointRecord) -> None:
         """Append a single CheckpointRecord to the checkpoint log."""
@@ -155,14 +131,26 @@ class CheckpointStore:
         """Write and fsync one serialized JSONL line under the store lock."""
         try:
             self.output_dir.mkdir(parents=True, exist_ok=True)
+            prefix = "\n" if self._file_lacks_trailing_newline() else ""
             with self.checkpoint_path.open("a", encoding="utf-8") as handle:
-                handle.write(payload + "\n")
+                handle.write(prefix + payload + "\n")
                 handle.flush()
                 os.fsync(handle.fileno())
         except OSError as exc:
             raise CheckpointError(
                 f"Failed to append checkpoint record to {self.checkpoint_path}: {exc}"
             ) from exc
+
+    def _file_lacks_trailing_newline(self) -> bool:
+        """Return True when the checkpoint is non-empty and its last byte is not a newline."""
+        if not self.checkpoint_path.exists():
+            return False
+        with self.checkpoint_path.open("rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            if handle.tell() == 0:
+                return False
+            handle.seek(-1, os.SEEK_END)
+            return handle.read(1) != b"\n"
 
     def reset(self) -> None:
         """Remove any existing checkpoint file."""
@@ -173,4 +161,3 @@ class CheckpointStore:
                 raise CheckpointError(
                     f"Failed to remove checkpoint file {self.checkpoint_path}: {exc}"
                 ) from exc
-            self.warnings.clear()

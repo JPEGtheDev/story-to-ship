@@ -1929,7 +1929,7 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
         report = self._read_report(output_dir)
         self.assertEqual(report.total_runs, expected_total_runs)
 
-    def test_Main_TrailingTruncatedCheckpointLine_WarnsOnStderrAndResumesCleanly(self) -> None:
+    def test_Main_TrailingTruncatedCheckpointLine_ExitsErrorNamingLineWithZeroRunsAndKeepsFile(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         eval_dir = root / "evals"
@@ -1941,18 +1941,19 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
             self._make_checkpoint_record(case_id="case-01").to_dict(),
             separators=(",", ":"),
         )
-        (output_dir / CHECKPOINT_FILENAME).write_text(
+        checkpoint_path = output_dir / CHECKPOINT_FILENAME
+        checkpoint_path.write_text(
             f"{valid_line}\n{{\"run_key\":",
             encoding="utf-8",
         )
+        original_bytes = checkpoint_path.read_bytes()
         adapter = _FakeAdapter("claude")
         stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
         stdout = io.StringIO()
         stderr = io.StringIO()
-        expected_exit = EXIT_PASS
-        expected_warning_prefix = "Warning:"
-        expected_executed = ["case-02"]
-        expected_total_runs = 2
+        expected_exit = EXIT_ERROR
+        expected_line_text = "line 2"
+        expected_runs: list[Any] = []
 
         # Act
         exit_code = main(
@@ -1974,10 +1975,9 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
 
         # Assert
         self.assertEqual(exit_code, expected_exit)
-        self.assertIn(expected_warning_prefix, stderr.getvalue())
-        self.assertEqual([entry[0] for entry in adapter.recorded_runs], expected_executed)
-        report = self._read_report(output_dir)
-        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertIn(expected_line_text, stderr.getvalue())
+        self.assertEqual(adapter.recorded_runs, expected_runs)
+        self.assertEqual(checkpoint_path.read_bytes(), original_bytes)
 
     def test_Main_RetryErrorsWithExistingCheckpoint_PreservesCleanAndRerunsErroredAndTimedOut(
         self,
@@ -2753,7 +2753,6 @@ class TestCliSkippingFilteringAndConcurrency(_CliFixtureMixin, unittest.TestCase
         expected_exit = EXIT_PASS
         expected_total_runs = 4
         expected_min_concurrency = 2
-        expected_warnings: list[str] = []
 
         # Act
         exit_code = main(
@@ -2781,7 +2780,6 @@ class TestCliSkippingFilteringAndConcurrency(_CliFixtureMixin, unittest.TestCase
         store = CheckpointStore(output_dir)
         completed = store.load_completed()
         self.assertEqual(len(completed), expected_total_runs)
-        self.assertEqual(store.warnings, expected_warnings)
         report = self._read_report(output_dir)
         self.assertEqual(report.total_runs, expected_total_runs)
         self.assertTrue(report.meets_threshold)

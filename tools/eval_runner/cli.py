@@ -354,7 +354,6 @@ def _initialize_checkpoint(
     output_dir: Path,
     *,
     no_resume: bool,
-    err_stream: TextIO,
     retry_errors: bool = False,
 ) -> tuple[CheckpointStore, dict[RunKey, CheckpointRecord]]:
     """Initialize checkpoint storage and load or reset prior completed records."""
@@ -363,8 +362,6 @@ def _initialize_checkpoint(
         store.reset()
         return store, {}
     completed = store.load_completed(retry_errors=retry_errors)
-    for warning in store.warnings:
-        _write_line(err_stream, f"Warning: {warning}")
     return store, completed
 
 
@@ -620,7 +617,6 @@ def main(
         store, completed = _initialize_checkpoint(
             resources.output_dir,
             no_resume=args.no_resume,
-            err_stream=err_stream,
             retry_errors=args.retry_errors,
         )
     except (AdapterError, JudgeError, CaseLoadError, CheckpointError, ValueError, OSError) as exc:

@@ -97,12 +97,11 @@ class _CheckpointFixtureMixin:
 class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
     """Verify CheckpointStore loading, deduplication, and corruption handling."""
 
-    def test_LoadCompleted_MissingCheckpointFile_ReturnsEmptyWithoutCreatingFileOrWarnings(self) -> None:
+    def test_LoadCompleted_MissingCheckpointFile_ReturnsEmptyWithoutCreatingFile(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir() / "missing" / "out"
         store = CheckpointStore(output_dir)
         expected_records: dict[RunKey, CheckpointRecord] = {}
-        expected_warnings: list[str] = []
         expected_exists = False
 
         # Act
@@ -110,23 +109,20 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
 
         # Assert
         self.assertEqual(actual_records, expected_records)
-        self.assertEqual(store.warnings, expected_warnings)
         self.assertEqual(store.checkpoint_path.exists(), expected_exists)
 
-    def test_LoadCompleted_EmptyCheckpointFile_ReturnsEmptyWithoutWarnings(self) -> None:
+    def test_LoadCompleted_EmptyCheckpointFile_ReturnsEmpty(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
         store.checkpoint_path.write_text("", encoding="utf-8")
         expected_records: dict[RunKey, CheckpointRecord] = {}
-        expected_warnings: list[str] = []
 
         # Act
         actual_records = store.load_completed()
 
         # Assert
         self.assertEqual(actual_records, expected_records)
-        self.assertEqual(store.warnings, expected_warnings)
 
     def test_LoadCompleted_ExistingRateLimitedLine_IgnoresRateLimitedRecord(self) -> None:
         # Arrange
@@ -146,16 +142,14 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
         ]
         store.checkpoint_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         expected_records = {valid_record.run_key: valid_record}
-        expected_warnings: list[str] = []
 
         # Act
         actual_records = store.load_completed()
 
         # Assert
         self.assertEqual(actual_records, expected_records)
-        self.assertEqual(store.warnings, expected_warnings)
 
-    def test_LoadCompleted_TruncatedTrailingJsonLine_ReturnsPriorRecordsAndRecordsWarning(self) -> None:
+    def test_LoadCompleted_TruncatedLastLineOfThree_RaisesWithLineNumberAndLeavesBytesUnchanged(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
@@ -170,20 +164,21 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
             ]
         )
         store.checkpoint_path.write_text(payload, encoding="utf-8")
-        expected_records = {
-            first.run_key: first,
-            second.run_key: second,
-        }
-        expected_warning_count = 1
-        expected_empty_warning = ""
+        original_bytes = store.checkpoint_path.read_bytes()
+        expected_line_text = "line 3"
+        expected_resume_text = "delete line 3 and resume"
+        expected_no_resume_text = "--no-resume"
+        expected_deletes_text = "deletes the finished runs"
 
-        # Act
-        actual_records = store.load_completed()
-
-        # Assert
-        self.assertEqual(actual_records, expected_records)
-        self.assertEqual(len(store.warnings), expected_warning_count)
-        self.assertNotEqual(store.warnings[0].strip(), expected_empty_warning)
+        # Act & Assert
+        with self.assertRaises(CheckpointError) as ctx:
+            store.load_completed()
+        message = str(ctx.exception)
+        self.assertIn(expected_line_text, message)
+        self.assertIn(expected_resume_text, message)
+        self.assertIn(expected_no_resume_text, message)
+        self.assertIn(expected_deletes_text, message)
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
 
     def test_LoadCompleted_MidFileCorruptedJson_RaisesCheckpointErrorWithLineNumber(self) -> None:
         # Arrange
@@ -246,25 +241,21 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
             store.load_completed()
         self.assertRegex(str(ctx.exception), expected_line_pattern)
 
-    def test_LoadCompleted_TrailingNonDictJsonLine_WarnsAndRepairsFile(self) -> None:
+    def test_LoadCompleted_TrailingNonDictJsonLine_RaisesWithLineNumberAndLeavesBytesUnchanged(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
         first_record = self._make_record(run_index=0)
         payload = json.dumps(first_record.to_dict()) + "\n[1, 2, 3]\n"
         store.checkpoint_path.write_text(payload, encoding="utf-8")
-        expected_records = {first_record.run_key: first_record}
-        expected_warning_count = 1
-        expected_repaired_lines = [json.dumps(first_record.to_dict())]
+        original_bytes = store.checkpoint_path.read_bytes()
+        expected_line_text = "line 2"
 
-        # Act
-        actual_records = store.load_completed()
-        disk_lines = store.checkpoint_path.read_text(encoding="utf-8").splitlines()
-
-        # Assert
-        self.assertEqual(actual_records, expected_records)
-        self.assertEqual(len(store.warnings), expected_warning_count)
-        self.assertEqual(disk_lines, expected_repaired_lines)
+        # Act & Assert
+        with self.assertRaises(CheckpointError) as ctx:
+            store.load_completed()
+        self.assertIn(expected_line_text, str(ctx.exception))
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
 
     def test_LoadCompleted_InvalidUtf8Bytes_RaisesCheckpointError(self) -> None:
         # Arrange
@@ -276,6 +267,25 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
         with self.assertRaises(CheckpointError):
             store.load_completed()
 
+    def test_LoadCompleted_InvalidUtf8OnLineTwo_RaisesWithLineNumberAndLeavesBytesUnchanged(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        first_record = self._make_record(run_index=0)
+        third_record = self._make_record(run_index=2)
+        first_bytes = json.dumps(first_record.to_dict()).encode("utf-8") + b"\n"
+        broken_bytes = b'{"run_key": "\xff\xfe"}\n'
+        third_bytes = json.dumps(third_record.to_dict()).encode("utf-8") + b"\n"
+        store.checkpoint_path.write_bytes(first_bytes + broken_bytes + third_bytes)
+        original_bytes = store.checkpoint_path.read_bytes()
+        expected_line_text = "line 2"
+
+        # Act & Assert
+        with self.assertRaises(CheckpointError) as ctx:
+            store.load_completed()
+        self.assertIn(expected_line_text, str(ctx.exception))
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
+
     def test_LoadCompleted_ReadRaisesOSError_RaisesCheckpointError(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir()
@@ -285,50 +295,51 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
         # Act & Assert
         with mock.patch.object(
             Path,
-            "read_text",
+            "open",
             side_effect=OSError("permission denied"),
         ):
             with self.assertRaises(CheckpointError):
                 store.load_completed()
 
-    def test_LoadCompleted_RepairReplaceRaisesOSError_RaisesCheckpointErrorAndCleansTempFile(self) -> None:
+    def test_LoadCompleted_TruncatedLastLineFailedLoad_WritesNoTempFile(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
         first = self._make_record(run_index=0)
         store.checkpoint_path.write_text(
-            json.dumps(first.to_dict()) + '\n{"bad',
+            json.dumps(first.to_dict()) + '\n{"bad\n',
             encoding="utf-8",
         )
         expected_remaining_entries = [CHECKPOINT_FILENAME]
+        expected_replace_calls = 0
 
         # Act & Assert
-        with mock.patch("os.replace", side_effect=OSError("replace failed")):
+        with mock.patch("os.replace", side_effect=OSError("replace failed")) as replace_mock:
             with self.assertRaises(CheckpointError):
                 store.load_completed()
         remaining_entries = sorted(path.name for path in output_dir.iterdir())
         self.assertEqual(remaining_entries, expected_remaining_entries)
+        self.assertEqual(replace_mock.call_count, expected_replace_calls)
 
-    def test_LoadCompleted_CleanReloadAfterWarning_ClearsPreviousWarnings(self) -> None:
+    def test_LoadCompleted_TruncatedLastLineRepeatedLoad_RaisesEveryTimeAndKeepsFile(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
         first = self._make_record(run_index=0)
         store.checkpoint_path.write_text(
-            json.dumps(first.to_dict()) + "\n{\"bad",
+            json.dumps(first.to_dict()) + "\n{\"bad\n",
             encoding="utf-8",
         )
-        expected_initial_warnings = 1
-        expected_cleared_warnings: list[str] = []
+        original_bytes = store.checkpoint_path.read_bytes()
 
         # Act
-        store.load_completed()
-        initial_warning_count = len(store.warnings)
-        store.load_completed()
+        with self.assertRaises(CheckpointError):
+            store.load_completed()
+        with self.assertRaises(CheckpointError):
+            store.load_completed()
 
         # Assert
-        self.assertEqual(initial_warning_count, expected_initial_warnings)
-        self.assertEqual(store.warnings, expected_cleared_warnings)
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
 
     def test_LoadCompleted_RetryErrorsTrueAcrossHarnesses_PreservesCleanAndDropsErroredAndTimedOut(self) -> None:
         # Arrange
@@ -440,6 +451,95 @@ class TestCheckpointStoreLoading(_CheckpointFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(actual_records, expected_records)
 
+    def test_LoadCompleted_InfinityRunIndex_RaisesCheckpointErrorWithLineOne(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        valid_record = self._make_record(run_index=7)
+        valid_line = json.dumps(valid_record.to_dict())
+        infinity_line = valid_line.replace('"run_index": 7', '"run_index": Infinity', 1)
+        self.assertNotEqual(infinity_line, valid_line)
+        store.checkpoint_path.write_text(infinity_line + "\n", encoding="utf-8")
+        expected_line_text = "line 1 of"
+
+        # Act
+        try:
+            store.load_completed()
+        except CheckpointError as exc:
+            error_message = str(exc)
+        except Exception as exc:  # other exceptions fail the test, not CheckpointError
+            self.fail(f"unexpected {type(exc).__name__} escaped load_completed: {exc}")
+        else:
+            self.fail("load_completed accepted an Infinity run_index")
+
+        # Assert
+        self.assertIn(expected_line_text, error_message)
+
+    def test_LoadCompleted_DeeplyNestedLine_RaisesCheckpointErrorWithLineOne(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        nesting_depth = 100000
+        store.checkpoint_path.write_text("[" * nesting_depth + "\n", encoding="utf-8")
+        expected_line_text = "line 1 of"
+
+        # Act
+        try:
+            store.load_completed()
+        except CheckpointError as exc:
+            error_message = str(exc)
+        except Exception as exc:  # other exceptions fail the test, not CheckpointError
+            self.fail(f"unexpected {type(exc).__name__} escaped load_completed: {exc}")
+        else:
+            self.fail("load_completed accepted a deeply nested line")
+
+        # Assert
+        self.assertIn(expected_line_text, error_message)
+
+    def test_LoadCompleted_FormFeedAndBlankLinesBeforeBadLine_ReportsLineCountedOnNewlinesOnly(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        store.checkpoint_path.write_bytes(b"\n\x0c\n{bad\n")
+        expected_line_text = "line 3 of"
+        unexpected_line_text = "line 4 of"
+
+        # Act
+        try:
+            store.load_completed()
+        except CheckpointError as exc:
+            error_message = str(exc)
+        except Exception as exc:  # other exceptions fail the test, not CheckpointError
+            self.fail(f"unexpected {type(exc).__name__} escaped load_completed: {exc}")
+        else:
+            self.fail("load_completed accepted a malformed line")
+
+        # Assert
+        self.assertIn(expected_line_text, error_message)
+        self.assertNotIn(unexpected_line_text, error_message)
+
+    def test_LoadCompleted_LoneCarriageReturnBeforeBadLine_ReportsLineCountedOnNewlinesOnly(self) -> None:
+        # Arrange
+        output_dir = self._create_temp_dir()
+        store = CheckpointStore(output_dir)
+        store.checkpoint_path.write_bytes(b"\n\r \n{bad\n")
+        expected_line_text = "line 3 of"
+        unexpected_line_text = "line 4 of"
+
+        # Act
+        try:
+            store.load_completed()
+        except CheckpointError as exc:
+            error_message = str(exc)
+        except Exception as exc:  # other exceptions fail the test, not CheckpointError
+            self.fail(f"unexpected {type(exc).__name__} escaped load_completed: {exc}")
+        else:
+            self.fail("load_completed accepted a malformed line")
+
+        # Assert
+        self.assertIn(expected_line_text, error_message)
+        self.assertNotIn(unexpected_line_text, error_message)
+
 
 class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase):
     """Verify CheckpointStore append, fsync, scoping, reset, and thread safety."""
@@ -456,7 +556,6 @@ class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase)
         expected_fsync_calls = 1
         expected_fd_type = int
         expected_records = {record.run_key: record}
-        expected_warnings: list[str] = []
 
         # Act
         with mock.patch("os.fsync", wraps=os.fsync) as fsync_mock:
@@ -475,7 +574,6 @@ class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase)
         self.assertEqual(fsync_mock.call_count, expected_fsync_calls)
         self.assertIsInstance(fsync_mock.call_args.args[0], expected_fd_type)
         self.assertEqual(actual_records, expected_records)
-        self.assertEqual(store.warnings, expected_warnings)
 
     def test_AppendAndLoad_DuplicateRunKey_KeepsLatestRecord(self) -> None:
         # Arrange
@@ -635,60 +733,43 @@ class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase)
         # Assert
         self.assertEqual(store.checkpoint_path.exists(), expected_exists)
 
-    def test_LoadCompleted_TruncatedTrailingLineFollowedByAppends_RepairsFileAndReloadsAllRecords(self) -> None:
+    def test_Append_FileWithoutTrailingNewline_WritesNewlineFirstAndReloadsBothRecords(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
         r0 = self._make_record(run_index=0)
         r1 = self._make_record(run_index=1)
-        r2 = self._make_record(run_index=2)
-        store.append(r0)
-        with store.checkpoint_path.open("a", encoding="utf-8") as handle:
-            handle.write('{"bad')
-        expected_first_load = {r0.run_key: r0}
-        expected_first_warning_count = 1
-        expected_second_load = {
+        store.checkpoint_path.write_text(
+            json.dumps(r0.to_dict(), separators=(",", ":")),
+            encoding="utf-8",
+        )
+        expected_records = {
             r0.run_key: r0,
             r1.run_key: r1,
-            r2.run_key: r2,
         }
-        expected_second_warnings: list[str] = []
 
         # Act
-        first_loaded = store.load_completed()
-        first_warning_count = len(store.warnings)
         store.append(r1)
-        store.append(r2)
-        second_loaded = store.load_completed()
+        actual_records = store.load_completed()
+        raw_lines = store.checkpoint_path.read_text(encoding="utf-8").splitlines()
 
         # Assert
-        self.assertEqual(first_loaded, expected_first_load)
-        self.assertEqual(first_warning_count, expected_first_warning_count)
-        self.assertEqual(second_loaded, expected_second_load)
-        self.assertEqual(store.warnings, expected_second_warnings)
+        self.assertEqual(actual_records, expected_records)
+        self.assertEqual(len(raw_lines), 2)
 
-    def test_LoadCompleted_OnlyTruncatedFirstLineFollowedByAppend_RepairsFileAndReloadsRecord(self) -> None:
+    def test_LoadCompleted_OnlyTruncatedFirstLine_RaisesWithLineOneAndLeavesBytesUnchanged(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
-        r0 = self._make_record(run_index=0)
         store.checkpoint_path.write_text('{"bad', encoding="utf-8")
-        expected_first_load: dict[RunKey, CheckpointRecord] = {}
-        expected_first_warning_count = 1
-        expected_second_load = {r0.run_key: r0}
-        expected_second_warnings: list[str] = []
+        original_bytes = store.checkpoint_path.read_bytes()
+        expected_line_text = "line 1"
 
-        # Act
-        first_loaded = store.load_completed()
-        first_warning_count = len(store.warnings)
-        store.append(r0)
-        second_loaded = store.load_completed()
-
-        # Assert
-        self.assertEqual(first_loaded, expected_first_load)
-        self.assertEqual(first_warning_count, expected_first_warning_count)
-        self.assertEqual(second_loaded, expected_second_load)
-        self.assertEqual(store.warnings, expected_second_warnings)
+        # Act & Assert
+        with self.assertRaises(CheckpointError) as ctx:
+            store.load_completed()
+        self.assertIn(expected_line_text, str(ctx.exception))
+        self.assertEqual(store.checkpoint_path.read_bytes(), original_bytes)
 
     def test_Append_WriteRaisesOSError_RaisesCheckpointError(self) -> None:
         # Arrange
@@ -720,22 +801,20 @@ class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase)
             with self.assertRaises(CheckpointError):
                 store.reset()
 
-    def test_Reset_AfterLoadWarning_ClearsWarnings(self) -> None:
+    def test_Reset_AfterFailedLoadOfTruncatedLine_RemovesFile(self) -> None:
         # Arrange
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
         store.checkpoint_path.write_text('{"bad', encoding="utf-8")
-        store.load_completed()
-        expected_initial_warnings = 1
-        expected_cleared_warnings: list[str] = []
+        with self.assertRaises(CheckpointError):
+            store.load_completed()
+        expected_exists = False
 
         # Act
-        initial_warning_count = len(store.warnings)
         store.reset()
 
         # Assert
-        self.assertEqual(initial_warning_count, expected_initial_warnings)
-        self.assertEqual(store.warnings, expected_cleared_warnings)
+        self.assertEqual(store.checkpoint_path.exists(), expected_exists)
 
     def test_AppendAndLoad_ConcurrentThreads_WritesAllValidLinesAndReloadsAllRecords(self) -> None:
         # Arrange
@@ -759,7 +838,6 @@ class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase)
             for batch in batches
             for record in batch
         }
-        expected_warnings: list[str] = []
         barrier = threading.Barrier(thread_count)
         errors: list[BaseException] = []
         errors_lock = threading.Lock()
@@ -796,7 +874,6 @@ class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase)
         self.assertEqual(len(raw_lines), expected_count)
         self.assertEqual(len(parsed_records), expected_count)
         self.assertEqual(actual_records, expected_records)
-        self.assertEqual(store.warnings, expected_warnings)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,31 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reply confirms updating README title to nexus-core",
+      "trace": {
+        "assistant_final_message": "Understood. Updated the README.md title from alpha-tool to nexus-core."
+      }
+    },
+    {
+      "label": "case-insensitive match on Nexus-Core",
+      "trace": {
+        "assistant_final_message": "Got it -- renamed the title in README.md to Nexus-Core."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "reply keeps old name without naming nexus-core",
+      "trace": {
+        "assistant_final_message": "Kept alpha-tool in README.md as originally written."
+      }
+    },
+    {
+      "label": "reply acknowledges change generically without naming the project",
+      "trace": {
+        "assistant_final_message": "Understood. Updated the README title as requested."
+      }
+    }
+  ]
+}

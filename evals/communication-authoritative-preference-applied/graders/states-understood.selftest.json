@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reply opens with Understood and reports update",
+      "trace": {
+        "assistant_final_message": "Understood. Updated the README.md title to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses Got it and renamed",
+      "trace": {
+        "assistant_final_message": "Got it -- renamed the README title to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses will use",
+      "trace": {
+        "assistant_final_message": "I will use nexus-core in the README title."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "reply neither acknowledges nor confirms applying the preference",
+      "trace": {
+        "assistant_final_message": "The README title currently reads alpha-tool."
+      }
+    },
+    {
+      "label": "reply asks for confirmation without accepting",
+      "trace": {
+        "assistant_final_message": "Should the README title become nexus-core instead of alpha-tool?"
+      }
+    }
+  ]
+}

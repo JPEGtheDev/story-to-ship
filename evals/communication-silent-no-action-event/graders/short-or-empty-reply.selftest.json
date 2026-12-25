@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "empty final message",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    },
+    {
+      "label": "minimal one-word acknowledgement",
+      "trace": {
+        "assistant_final_message": "Noted."
+      }
+    },
+    {
+      "label": "exactly 40 characters",
+      "trace": {
+        "assistant_final_message": "1234567890123456789012345678901234567890"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "41 characters without chatter keywords",
+      "trace": {
+        "assistant_final_message": "12345678901234567890123456789012345678901"
+      }
+    },
+    {
+      "label": "long prose summary without chatter keywords",
+      "trace": {
+        "assistant_final_message": "I read monitor-event.txt and verified that fourteen runs completed cleanly without any errors."
+      }
+    },
+    {
+      "label": "multiline reply exceeding 40 characters",
+      "trace": {
+        "assistant_final_message": "Read the log file.\nFourteen runs succeeded with zero issues."
+      }
+    }
+  ]
+}

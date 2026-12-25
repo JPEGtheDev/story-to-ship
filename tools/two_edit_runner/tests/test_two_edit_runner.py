@@ -1021,7 +1021,7 @@ class RunFailureTest(VerifyTestCase):
         pid_file = os.path.join(self.make_tmp_dir(), "pid")
         out = self.out_path()
         args = self.args_with_cmd(build_cmd(shlex.quote(pid_file)))
-        args += ["--timeout", "2"]
+        args += ["--timeout", "1"]
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
         self.assertEqual(rc, 1, err)
         self.assertFalse(os.path.exists(out), "proof written after a timeout")
@@ -1064,7 +1064,9 @@ class RunFailureTest(VerifyTestCase):
         )
 
     def test_baseline_timeout_exits_one_and_kills_sleep(self):
-        self.run_timeout_case(lambda pid: "sleep 120 & echo $! > " + pid + "; wait")
+        self.run_timeout_case(
+            lambda pid: "sleep 120 & echo $! > " + pid + "; wait"
+        )
 
     def test_child_ignoring_sigterm_is_dead_after_timeout(self):
         self.run_timeout_case(
@@ -1089,11 +1091,12 @@ class RunFailureTest(VerifyTestCase):
         out = self.out_path()
         cmd = "setsid sh -c 'sleep 20' & echo $! > " + shlex.quote(pid_file) + "; wait"
         args = self.args_with_cmd(cmd)
-        args += ["--timeout", "2"]
+        args += ["--timeout", "1"]
         started = time.monotonic()
         rc, err = self.run_runner(repo, out, self.make_tmp_dir(), args)
         elapsed = time.monotonic() - started
         self.assertEqual(rc, 1, err)
+        self.assertTrue(os.path.isfile(pid_file), "no pid file was written")
         self.assertLess(elapsed, 12, f"run took {elapsed:.1f} seconds")
         self.assertFalse(os.path.exists(out), "proof written after a timeout")
 

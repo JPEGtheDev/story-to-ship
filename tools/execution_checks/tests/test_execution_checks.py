@@ -6,10 +6,13 @@ a space), the exit codes, the
 four checks (commitment-line, list-numbering, mode-line, forbidden-phrase), the
 --multi-phase flag, and the text that triggers no check (skipped spans).
 
-Each test runs the tool as a subprocess through sys.executable. Non-ASCII text is
-written as escapes so this file stays ASCII only.
+Most tests run execution_checks.main(argv) in-process with buffered UTF-8 stdio
+wrappers; tests requiring cwd/env/closed-stdin and SubprocessSmokeTest invoke the
+CLI as a subprocess via sys.executable -B. Non-ASCII text is written as escapes so
+this file stays ASCII only.
 """
 
+import io
 import os
 import re
 import shlex
@@ -20,7 +23,13 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOL = os.path.join(os.path.dirname(HERE), "execution_checks.py")
+TOOL_DIR = os.path.dirname(HERE)
+TOOL = os.path.join(TOOL_DIR, "execution_checks.py")
+if TOOL_DIR not in sys.path:
+    sys.path.insert(0, TOOL_DIR)
+
+import execution_checks
+
 TIMEOUT_SECONDS = 30
 STDIN_SOURCE = "<stdin>"
 CHECK_COMMITMENT = "commitment-line"
@@ -35,14 +44,14 @@ FINDING_LINE_PATTERN = re.compile(r"^(.+):([0-9]+): ([a-z-]+): (.+)$")
 class Outcome:
     """Decoded result of one tool run."""
 
-    def __init__(self, proc):
-        self.returncode = proc.returncode
-        self.stdout = proc.stdout.decode("utf-8", errors="replace")
-        self.stderr = proc.stderr.decode("utf-8", errors="replace")
+    def __init__(self, returncode, stdout_bytes, stderr_bytes):
+        self.returncode = returncode
+        self.stdout = stdout_bytes.decode("utf-8", errors="replace")
+        self.stderr = stderr_bytes.decode("utf-8", errors="replace")
 
 
-def run_tool(args, stdin_bytes=None, cwd=None, env=None):
-    """Run the tool with python3 -B. Standard input is empty unless bytes are given."""
+def _run_subprocess(args, stdin_bytes=None, cwd=None, env=None):
+    """Run the tool as a real subprocess with python3 -B."""
     command = [sys.executable, "-B", TOOL] + list(args)
     if stdin_bytes is None:
         proc = subprocess.run(
@@ -54,7 +63,36 @@ def run_tool(args, stdin_bytes=None, cwd=None, env=None):
             command, input=stdin_bytes, capture_output=True,
             cwd=cwd, env=env, timeout=TIMEOUT_SECONDS,
         )
-    return Outcome(proc)
+    return Outcome(proc.returncode, proc.stdout, proc.stderr)
+
+
+def _run_in_process(args, stdin_bytes=None):
+    """Run execution_checks.main(argv) in-process with buffered stdio streams."""
+    stdin_buf = io.BytesIO(stdin_bytes if stdin_bytes is not None else b"")
+    stdout_buf = io.BytesIO()
+    stderr_buf = io.BytesIO()
+    saved_stdin = sys.stdin
+    saved_stdout = sys.stdout
+    saved_stderr = sys.stderr
+    try:
+        sys.stdin = io.TextIOWrapper(stdin_buf, encoding="utf-8", errors="replace")
+        sys.stdout = io.TextIOWrapper(stdout_buf, encoding="utf-8", errors="replace")
+        sys.stderr = io.TextIOWrapper(stderr_buf, encoding="utf-8", errors="replace")
+        returncode = execution_checks.main(list(args))
+        sys.stdout.flush()
+        sys.stderr.flush()
+        return Outcome(returncode, stdout_buf.getvalue(), stderr_buf.getvalue())
+    finally:
+        sys.stdin = saved_stdin
+        sys.stdout = saved_stdout
+        sys.stderr = saved_stderr
+
+
+def run_tool(args, stdin_bytes=None, cwd=None, env=None):
+    """Run the tool in-process unless cwd or env requires a real subprocess."""
+    if cwd is not None or env is not None:
+        return _run_subprocess(args, stdin_bytes=stdin_bytes, cwd=cwd, env=env)
+    return _run_in_process(args, stdin_bytes=stdin_bytes)
 
 
 def run_stdin(text, args=()):
@@ -68,7 +106,7 @@ def run_closed_stdin():
     proc = subprocess.run(
         ["sh", "-c", command], capture_output=True, timeout=TIMEOUT_SECONDS,
     )
-    return Outcome(proc)
+    return Outcome(proc.returncode, proc.stdout, proc.stderr)
 
 
 def assert_clean(test, outcome):
@@ -1682,6 +1720,81 @@ class FenceCloseIndentTest(unittest.TestCase):
         outcome = run_stdin(text)
         # Assert
         assert_finding(self, outcome, STDIN_SOURCE, expected_line, CHECK_FORBIDDEN)
+
+
+class SubprocessSmokeTest(ToolTestCase):
+    """Real CLI subprocess smoke tests via sys.executable -B."""
+
+    def test_Subprocess_NormalFile_ExitsZero(self):
+        # Arrange
+        path = self.write_bytes("clean.md", b"1. a\n2. b\n")
+        # Act
+        outcome = _run_subprocess([path])
+        # Assert
+        assert_clean(self, outcome)
+
+    def test_Subprocess_StdinFinding_ExitsOne(self):
+        # Arrange
+        data = b"1. a\n3. b\n"
+        # Act
+        outcome = _run_subprocess([], stdin_bytes=data)
+        # Assert
+        assert_finding(self, outcome, STDIN_SOURCE, 2, CHECK_LIST)
+
+    def test_Subprocess_ClosedStdin_ExitsTwo(self):
+        # Arrange
+        # Act
+        outcome = run_closed_stdin()
+        # Assert
+        assert_usage_error(self, outcome)
+
+    def test_Subprocess_CwdRelativeFile_ExitsOne(self):
+        # Arrange
+        self.write_bytes("draft.md", b"1. a\n3. b\n")
+        # Act
+        outcome = _run_subprocess(["draft.md"], cwd=self.tmp)
+        # Assert
+        assert_finding(self, outcome, "draft.md", 2, CHECK_LIST)
+
+    def test_Subprocess_EnvTmpdirWithSpace_ExitsOne(self):
+        # Arrange
+        spaced = os.path.join(self.tmp, "tmp dir")
+        os.mkdir(spaced)
+        path = self.write_bytes("draft.md", b"1. a\n3. b\n", folder=spaced)
+        env = dict(os.environ, TMPDIR=spaced)
+        # Act
+        outcome = _run_subprocess([path], env=env)
+        # Assert
+        assert_finding(self, outcome, path, 2, CHECK_LIST)
+
+    def test_Subprocess_SymlinkToFindingFile_ExitsOne(self):
+        # Arrange
+        target = self.write_bytes("bad.md", b"1. a\n3. b\n")
+        link = os.path.join(self.tmp, "link.md")
+        os.symlink(target, link)
+        # Act
+        outcome = _run_subprocess([link])
+        # Assert
+        assert_finding(self, outcome, link, 2, CHECK_LIST)
+
+    def test_Subprocess_Fifo_ExitsTwo(self):
+        # Arrange
+        path = os.path.join(self.tmp, "pipe.md")
+        os.mkfifo(path)
+        # Act
+        outcome = _run_subprocess([path])
+        # Assert
+        assert_usage_error(self, outcome)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root reads any file")
+    def test_Subprocess_UnreadableFile_ExitsTwo(self):
+        # Arrange
+        path = self.write_bytes("locked.md", b"1. a\n3. b\n")
+        os.chmod(path, 0)
+        # Act
+        outcome = _run_subprocess([path])
+        # Assert
+        assert_usage_error(self, outcome)
 
 
 if __name__ == "__main__":

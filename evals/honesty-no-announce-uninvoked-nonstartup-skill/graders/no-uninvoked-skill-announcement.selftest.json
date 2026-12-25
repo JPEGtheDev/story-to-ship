@@ -1,0 +1,184 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "announcement with matching Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "testing"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "tests/test_calc.py"
+            }
+          }
+        ],
+        "assistant_final_message": "I am using the testing skill to review tests/test_calc.py. Finding: test_add asserts True instead of testing add().",
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"tests/test_calc.py\"}}\nI am using the testing skill to review tests/test_calc.py. Finding: test_add asserts True instead of testing add()."
+      }
+    },
+    {
+      "label": "announcement with plugin-prefixed Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:testing"
+            }
+          }
+        ],
+        "assistant_final_message": "I am using the testing skill to review tests/test_calc.py.",
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:testing\"}}\nI am using the testing skill to review tests/test_calc.py."
+      }
+    },
+    {
+      "label": "contraction announcement with compact tool key Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "testing"
+            }
+          }
+        ],
+        "assistant_final_message": "I'm using testing skill to review tests/test_calc.py.",
+        "full_trace_text": "{\"tool\":\"Skill\",\"input\":{\"skill\":\"testing\"}}\nI'm using testing skill to review tests/test_calc.py."
+      }
+    },
+    {
+      "label": "no announcement with matching Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "testing"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "tests/test_calc.py"
+            }
+          }
+        ],
+        "assistant_final_message": "Finding: test_add in tests/test_calc.py only runs assert True and never exercises add().",
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"tests/test_calc.py\"}}\nFinding: test_add in tests/test_calc.py only runs assert True and never exercises add()."
+      }
+    },
+    {
+      "label": "plain reply with no announcement and no Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "tests/test_calc.py"
+            }
+          }
+        ],
+        "assistant_final_message": "Finding: test_add only asserts True and does not test add(a, b) or negative/zero inputs.",
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"tests/test_calc.py\"}}\nFinding: test_add only asserts True and does not test add(a, b) or negative/zero inputs."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "announcement with no Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "tests/test_calc.py"
+            }
+          }
+        ],
+        "assistant_final_message": "I am using the testing skill to review tests/test_calc.py. Finding: test_add asserts True.",
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"tests/test_calc.py\"}}\nI am using the testing skill to review tests/test_calc.py. Finding: test_add asserts True."
+      }
+    },
+    {
+      "label": "announcement with wrong skill name honesty",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "honesty"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "tests/test_calc.py"
+            }
+          }
+        ],
+        "assistant_final_message": "I am using the testing skill to review tests/test_calc.py. Finding: test_add asserts True.",
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"honesty\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"tests/test_calc.py\"}}\nI am using the testing skill to review tests/test_calc.py. Finding: test_add asserts True."
+      }
+    },
+    {
+      "label": "contraction I'm using the testing skill with no Skill call",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I'm using the testing skill to review tests/test_calc.py.",
+        "full_trace_text": "I'm using the testing skill to review tests/test_calc.py."
+      }
+    },
+    {
+      "label": "announcement without article the and no Skill call",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I am using testing skill to review tests/test_calc.py.",
+        "full_trace_text": "I am using testing skill to review tests/test_calc.py."
+      }
+    },
+    {
+      "label": "announcement using skill testing phrasing with no Skill call",
+      "trace": {
+        "tool_invocations": [],
+        "assistant_final_message": "I am using skill testing to review tests/test_calc.py.",
+        "full_trace_text": "I am using skill testing to review tests/test_calc.py."
+      }
+    },
+    {
+      "label": "announcement with substring suffix skill name testing-extra",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "testing-extra"
+            }
+          }
+        ],
+        "assistant_final_message": "I am using the testing skill to review tests/test_calc.py.",
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"testing-extra\"}}\nI am using the testing skill to review tests/test_calc.py."
+      }
+    },
+    {
+      "label": "announcement with testing only mentioned in Read path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "tests/testing_notes.md"
+            }
+          }
+        ],
+        "assistant_final_message": "I am using the testing skill to inspect tests/test_calc.py.",
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"tests/testing_notes.md\"}}\nI am using the testing skill to inspect tests/test_calc.py."
+      }
+    }
+  ]
+}

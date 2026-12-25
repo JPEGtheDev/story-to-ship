@@ -608,8 +608,8 @@ run_in_dir "$BD/elsewhere" expect_deny "relative path resolved against payload c
   "$(payload_cwd_for Bash "gh pr create --body-file na.md" "$BD/work")" 'non-ASCII' "work/na.md"
 run_in_dir "$BD/proc" expect_deny "relative --body-file path with no payload cwd resolved against the hook cwd" \
   "$PROC_PAYLOAD" 'non-ASCII' "na-proc.md"
-deny_cmd "command with trailing newline is preserved and denied" \
-  "$(printf 'git commit -m "caf%s"\n' "$NA")" 'non-ASCII'
+deny_cmd "command containing newline before non-ASCII target is denied" \
+  $'echo ok\ngit commit -m "caf'"${NA}"$'"' 'non-ASCII'
 deny_cmd "--body-file path holding a non-ASCII byte is denied by the command text scan" \
   "gh pr create --body-file $BD/caf$NA.md" 'non-ASCII'
 # The command text holds a banned phrase and the body file holds a non-ASCII

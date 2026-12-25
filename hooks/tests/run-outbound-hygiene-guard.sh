@@ -221,6 +221,12 @@ expect_allow "empty stdin fails open" ""
 expect_allow "malformed JSON fails open" '{"tool_name":"Bash",'
 expect_allow "JSON with no tool_input.command fails open" \
   '{"tool_name":"Bash","tool_input":{}}'
+expect_allow "non-object JSON array fails open" \
+  "[$(payload_for Bash "git commit -m \"caf${NA}\"")]"
+expect_allow "multi-object JSON stream fails open" \
+  "$(payload_for Bash "git commit -m \"caf${NA}\"")$(payload_for Bash "git status")"
+expect_allow "non-string tool_input.command fails open" \
+  '{"tool_name":"Bash","tool_input":{"command":123}}'
 allow_cmd "git commit with a plain message" 'git commit -m "fix: handle empty input"'
 allow_cmd "git commit --amend --no-edit" 'git commit --amend --no-edit'
 allow_cmd "git status" 'git status'
@@ -602,8 +608,8 @@ run_in_dir "$BD/elsewhere" expect_deny "relative path resolved against payload c
   "$(payload_cwd_for Bash "gh pr create --body-file na.md" "$BD/work")" 'non-ASCII' "work/na.md"
 run_in_dir "$BD/proc" expect_deny "relative --body-file path with no payload cwd resolved against the hook cwd" \
   "$PROC_PAYLOAD" 'non-ASCII' "na-proc.md"
-deny_cmd "--body-file symlink to a regular file with a non-ASCII byte" \
-  "gh pr create --body-file $BD/link.md" 'non-ASCII'
+deny_cmd "command with trailing newline is preserved and denied" \
+  "$(printf 'git commit -m "caf%s"\n' "$NA")" 'non-ASCII'
 deny_cmd "--body-file path holding a non-ASCII byte is denied by the command text scan" \
   "gh pr create --body-file $BD/caf$NA.md" 'non-ASCII'
 # The command text holds a banned phrase and the body file holds a non-ASCII
@@ -620,12 +626,15 @@ expect_deny "--body-file path with a control byte shows ? in the reason" \
 deny_cmd "--body-file of exactly 1048576 bytes with a non-ASCII byte inside" \
   "gh pr create --body-file $BD/exact.md" 'non-ASCII'
 
-# Allow cases: a clean file, a missing or unexpanded path, a directory, a FIFO,
-# an oversized file, an unreadable file, and a non-target command.
+# Allow cases: a clean file, a symlink, a missing or unexpanded path, a
+# directory, a FIFO, an oversized file, an unreadable file, and a non-target
+# command.
 allow_cmd "clean --body-file file" "gh pr create --body-file $BD/clean.md"
 allow_cmd "clean --body-file= file" "gh pr edit 7 --body-file=$BD/clean.md"
 allow_cmd "clean git commit -F file" "git commit -F $BD/clean.md"
 allow_cmd "clean gh issue comment -F= file" "gh issue comment 5 -F=$BD/clean.md"
+allow_cmd "--body-file symlink to a regular file is not followed" \
+  "gh pr create --body-file $BD/link.md"
 allow_cmd "--body-file names a missing file" "gh pr create --body-file $BD/missing.md"
 # shellcheck disable=SC2016 # the command text is single-quoted on purpose
 allow_cmd "--body-file with an unexpanded \$BODY" 'gh pr create --body-file "$BODY"'

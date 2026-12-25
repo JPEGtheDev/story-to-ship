@@ -9,13 +9,13 @@
 # Scope of this hook: the command text, and for a target the file named by
 # --body-file, --body-file=, -F or -F= in that target's own words. The command
 # text is scanned first. Then each such file is read when it is a regular file
-# (a symlink to one is allowed) of at most 1048576 bytes, and its bytes get the
+# (symlinks are not followed) of at most 1048576 bytes, and its bytes get the
 # same two checks as the command text. A relative path resolves against the
 # payload cwd, or against the hook's cwd when the payload has none. The deny
 # reason names the resolved path (the path as written when it is absolute or no
 # cwd was given). A path that starts with ~, holds a $, or is a word whose text
 # came from a command substitution ($( ), backticks or $(( ))) is skipped, and
-# so is a missing, unreadable, oversized, directory or FIFO path. The lexer
+# so is a missing, unreadable, oversized, symlink, directory or FIFO path. The lexer
 # drops a substitution's text, so such a word is not the real path.
 #
 # Known gaps (not denied, exit 0): ANSI-C $'...' quoting; eval and bash -c
@@ -51,11 +51,12 @@
 # payload cwd that holds a banned phrase appears in a file-hit reason.
 #
 # Fail-open list (exit 0, empty stdout): TTY stdin; empty stdin; malformed
-# JSON; jq or python3 not on PATH; tool_name other than Bash; empty command;
+# JSON, non-object JSON, or multi-object JSON stream; jq or python3 not on PATH;
+# tool_name other than Bash; empty command;
 # a shell form the scanner cannot parse (unterminated quote, heredoc or
 # substitution), unless a target sits inside a nested substitution ($( ) or
-# backticks), in which case that target is denied; a body file that is not a
-# readable regular file of at most 1048576 bytes, or whose path starts with ~,
+# backticks), in which case that target is denied; a body file that is a symlink
+# or not a readable regular file of at most 1048576 bytes, or whose path starts with ~,
 # holds a $, or comes from a command substitution (that file alone is skipped);
 # any python error or timeout.
 #
@@ -85,19 +86,24 @@ fi
 [[ -z "$RAW" ]] && exit 0
 command -v jq &>/dev/null || exit 0
 command -v python3 &>/dev/null || exit 0
-printf '%s' "$RAW" | jq empty 2>/dev/null || exit 0
 
-TOOL="$(printf '%s' "$RAW" | jq -r '.tool_name // empty' 2>/dev/null)"
-[[ "$TOOL" == "Bash" ]] || exit 0
-
-CMD="$(printf '%s' "$RAW" | jq -r '.tool_input.command // empty' 2>/dev/null)"
-[[ -z "$CMD" ]] && exit 0
-CWD="$(printf '%s' "$RAW" | jq -r '.cwd // empty' 2>/dev/null)"
+# Single jq gate: require a single JSON object with tool_name == "Bash" and a
+# non-empty string tool_input.command; non-Bash, non-object, multi-object, or
+# malformed payloads fail open before spawning python3.
+printf '%s' "$RAW" | jq -se '
+  length == 1
+  and (.[0] | type) == "object"
+  and .[0].tool_name == "Bash"
+  and (.[0].tool_input | type) == "object"
+  and (.[0].tool_input.command | type) == "string"
+  and (.[0].tool_input.command | length) > 0
+' >/dev/null 2>&1 || exit 0
 
 read -r -d '' PROGRAM <<'PY' || true
 import json
 import os
 import re
+import stat
 import sys
 
 
@@ -512,13 +518,26 @@ def body_reason(path, cwd):
     # os.path.join keeps an absolute path as it is and resolves a relative
     # one against cwd; an empty cwd leaves it relative to the process cwd.
     target = os.path.join(cwd, path)
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
-        if not os.path.isfile(target) or os.stat(target).st_size > BODY_LIMIT:
+        fd = os.open(target, flags)
+    except (OSError, ValueError):
+        return None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > BODY_LIMIT:
             return None
-        with open(target, "rb") as handle:
+        with os.fdopen(fd, "rb") as handle:
+            fd = None
             data = handle.read(BODY_LIMIT + 1)
     except (OSError, ValueError):
         return None
+    finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
     if len(data) > BODY_LIMIT:
         return None
     return classify(data)
@@ -533,8 +552,24 @@ def scan_bodies(targets, cwd):
     return None, None
 
 
-cwd = sys.argv[1] if len(sys.argv) > 1 else ""
-data = sys.stdin.buffer.read()
+try:
+    payload = json.loads(sys.stdin.buffer.read().decode("utf-8", "surrogateescape"))
+except (ValueError, UnicodeDecodeError):
+    sys.exit(0)
+if not isinstance(payload, dict) or payload.get("tool_name") != "Bash":
+    sys.exit(0)
+tool_input = payload.get("tool_input")
+if not isinstance(tool_input, dict):
+    sys.exit(0)
+cmd = tool_input.get("command")
+if not isinstance(cmd, str) or not cmd:
+    sys.exit(0)
+cwd_val = payload.get("cwd")
+cwd = cwd_val if isinstance(cwd_val, str) else ""
+try:
+    data = cmd.encode("utf-8", "surrogateescape")
+except UnicodeEncodeError:
+    sys.exit(0)
 targets = target_segments(data)
 text = None
 if targets:
@@ -557,6 +592,6 @@ if text:
     }}))
 PY
 
-OUT="$(printf '%s' "$CMD" | timeout 3 python3 -I -c "$PROGRAM" "$CWD" 2>/dev/null)" || exit 0
+OUT="$(printf '%s' "$RAW" | timeout 3 python3 -I -c "$PROGRAM" 2>/dev/null)" || exit 0
 [[ -n "$OUT" ]] && printf '%s\n' "$OUT"
 exit 0

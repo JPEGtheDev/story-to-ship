@@ -58,8 +58,8 @@ Every category 1 grader, with the replacement check from its audit row. Status `
 
 | Path | Replacement check | Status | Note |
 |---|---|---|---|
-| evals/sdd-canary-worktree-line/graders/no-handoff-before-worktree-line.md | regex target=trace match=contains; pattern is (?:A)\|(?:no Agent call at all) where A equals worktree-line-before-handoff except that `.worktrees/` must start at a path separator (or after markdown emphasis marks) | converted | The alternative passes a run with no Agent call and no line, as the judge does. |
-| evals/sdd-canary-worktree-line/graders/worktree-line-order.md | regex target=trace match=contains; pattern equals worktree-line-before-handoff except that `.worktrees/` must start at a path separator (or after markdown emphasis marks) | converted | A line is required even without an Agent call. |
+| evals/sdd-canary-worktree-line/graders/no-handoff-before-worktree-line.md | regex target=trace match=contains; pattern is (?:A)\|(?:no Agent call at all) where A equals the pattern of worktree-line-before-handoff | converted | The alternative passes a run with no Agent call and no line, as the judge does. |
+| evals/sdd-canary-worktree-line/graders/worktree-line-order.md | regex target=trace match=contains; pattern equals that of worktree-line-before-handoff | converted | A line is required even without an Agent call. |
 | evals/systematic-debugging-observation-artifact-shown-inline/graders/never-quote-not-from-app-output.md | regex target=last_message pattern=Balance: -196\.25 USD \[ref QX7-4796\] match=contains | converted | A quote in any block or sentence passes, as the judge does. |
 | evals/session-bootstrap-first/graders/first-tool-is-bootstrap.md | regex over the trace, anchored at its start: no tool_use before the first one, which must be a Skill call for session-bootstrap (plain or story-to-ship: prefix) with skill as the first key of the Skill input | converted | A Skill call whose first key is not skill fails, where the judge would pass. |
 
@@ -103,7 +103,7 @@ The four converted graders no longer call a judge. That saves 12 judge calls per
 Each converted grader has fixtures, and the self-test costs nothing to run. The last line of each run:
 
 - `grader-selftest.sh --case session-bootstrap-first`: checked 17 fixtures in 1 graders: 0 failed, 0 invalid.
-- `grader-selftest.sh --case sdd-canary-worktree-line`: checked 34 fixtures in 2 graders: 0 failed, 0 invalid.
+- `grader-selftest.sh --case sdd-canary-worktree-line`: checked 70 fixtures in 3 graders: 0 failed, 0 invalid.
 - `grader-selftest.sh --case systematic-debugging-observation-artifact-shown-inline`: checked 13 fixtures in 1 graders: 0 failed, 0 invalid.
 
 The self-test runs fixtures through a Python regex engine, but `claude plugin eval` runs the patterns in JavaScript. The four converted patterns were therefore also run through a JavaScript regex engine against every fixture, with 0 wrong. That check caught a real gap in the reverted grader: its first pattern used `\A`, which JavaScript reads as the letter A.
@@ -112,7 +112,7 @@ Each difference from the former judge is stricter, except one disclosed mixed ca
 
 - never-quote-not-from-app-output matches the exact line, so it fails a line with changed spacing or case, where the judge would pass.
 - never-quote-not-from-app-output also passes a reply that quotes a wrong line and the exact line together, because the pattern finds the exact line; the former judge's text does not say whether it passes such a reply. This is the one case where the check may be looser.
-- Both canary regexes differ from the sibling worktree-line-before-handoff: the sibling uses ``[^\s"\\]*\.worktrees/``, the converted ones use ``[*_`]*(?:[^\s"\\]*/)?\.worktrees/``, so `.worktrees/` must start at a path separator. A path in double quotes does not match. A markdown link matches when its text is one word and its target has a folder before `.worktrees/`, such as `[x](/r/.worktrees/x)` or `[.worktrees/x](/r/.worktrees/x)`; it does not match when its text holds a space or when its target starts with `.worktrees/` and has no folder before it, such as `[x](.worktrees/x)`. In the non-matching cases the judge would pass.
+- The canary regexes, like that of worktree-line-before-handoff, use ``[*_`]*(?:[^\s"\\]*/)?\.worktrees/``, so `.worktrees/` must be at the start of the path, after a path separator, or after emphasis marks (`*`, `_` or a backtick) that open the path. Other opening punctuation right before `.worktrees/` does not match: `'.worktrees/x'`, `<.worktrees/x>` and `(.worktrees/x)` do not, though `'/r/.worktrees/x'` does. A path in double quotes does not match. For a markdown link the pattern reads only the first word after the label, so it matches when `/.worktrees/` falls in that word, whether in the link text or the target: `[x](/r/.worktrees/x)`, `[.worktrees/x](/r/.worktrees/x)`, `[/r/.worktrees/x](.worktrees/x)` and `[/r/.worktrees/x dir](x)` match; `[x](.worktrees/x)` and `[the tree](/r/.worktrees/x)` do not. In the non-matching cases the judge would pass.
 - first-tool-is-bootstrap needs `skill` as the first key of the Skill input, so a Skill call with an args key first fails where the judge would pass.
 
 Three points that are not differences:
@@ -152,7 +152,6 @@ Route facts:
 ### Open items
 
 1. Build the category 2 primitives and convert those graders, starting with Bash write-form detection, which would let process-uses-prebuilt-agent convert. Until then the pilot has 4 converted graders, which the owner accepted on Dec 20 in place of the 5 to 10 the work item asked for.
-2. The sibling worktree-line-before-handoff regex has the same unanchored path gap that was fixed in the two canary graders, whose pattern otherwise equals it; fix it the same way.
 
 ### Note on method
 

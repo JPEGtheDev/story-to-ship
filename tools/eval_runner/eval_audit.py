@@ -11,10 +11,11 @@ import argparse
 import os
 import stat
 import sys
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from tools.eval_runner.cases import CaseLoadError, _split_frontmatter
+from tools.eval_runner.cases import _GRADER_VALIDATORS, _split_frontmatter
 
 AUDIT_REL = Path("tools") / "eval_runner" / "audit-data"
 HEADER = b"path\tcategory\tskill_area\treplacement\treason\tstatus"
@@ -39,6 +40,15 @@ class AuditReport:
     by_area: dict[str, dict[int, int]]
 
 
+@dataclass
+class _Corpus:
+    """Repo-relative paths the scan found: llm graders, unparseable graders and unreadable entries."""
+
+    llm: set[str] = field(default_factory=set)
+    unparseable: set[str] = field(default_factory=set)
+    unreadable: set[str] = field(default_factory=set)
+
+
 @dataclass(frozen=True)
 class _Row:
     path: str
@@ -47,9 +57,14 @@ class _Row:
     status: str
 
 
+def _printable(char: str) -> bool:
+    """Return True when char is printable ASCII (space through tilde)."""
+    return 32 <= ord(char) <= 126
+
+
 def _ascii(text: str) -> str:
     """Return text with every non-printable or non-ASCII character replaced by a question mark."""
-    return "".join(char if 32 <= ord(char) < 127 else "?" for char in text)
+    return "".join(char if _printable(char) else "?" for char in text)
 
 
 def _finding(kind: str, detail: str) -> str:
@@ -85,54 +100,153 @@ def _default_repo_root() -> Path:
 def _classify(path: Path, rel: str) -> str:
     """Return "llm", "unparseable" or "other" for the file at path with repo-relative path rel.
 
-    The parser is the runner's own. A .md file under a graders folder whose header the runner cannot
-    read, or whose header has no text value for type, is "unparseable" whatever kind of grader it is.
-    An invalid UTF-8 byte anywhere in the file counts, as the runner reads strict UTF-8.
-    Raises OSError when the file is unreadable.
+    The parser is the runner's own. A .md file under a graders folder is "unparseable" when the runner
+    cannot read its header (ValueError or RecursionError counts), when its type is not text, or when
+    the runner does not support its type. An invalid UTF-8 byte anywhere counts, as the runner reads
+    strict UTF-8. Raises OSError when the file is unreadable.
     """
     try:
         text = path.read_bytes().decode("utf-8")
         metadata, _body = _split_frontmatter(text, path)
-    except (CaseLoadError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
+        # CaseLoadError and UnicodeDecodeError are both ValueError subclasses.
         metadata = {}
     kind = metadata.get("type")
-    if isinstance(kind, str):
+    if isinstance(kind, str) and kind in _GRADER_VALIDATORS:
         return "llm" if kind == "llm" else "other"
     if rel.endswith(".md") and "graders" in rel.split("/")[2:-1]:
         return "unparseable"
     return "other"
 
 
-def _scan_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> tuple[set[str], set[str], set[str]]:
-    """Return the repo-relative paths of the llm graders, the unparseable graders and the unreadable entries."""
-    found: set[str] = set()
-    unparseable: set[str] = set()
-    unreadable: set[str] = set()
+def _logical(repo_root: Path, path: str | Path) -> str:
+    """Return the repo-relative path of path as written; symbolic links are not resolved."""
+    return os.path.relpath(str(path), repo_root).replace(os.sep, "/")
 
-    def on_error(error: OSError) -> None:
+
+def _on_error(repo_root: Path, corpus: _Corpus) -> Callable[[OSError], None]:
+    """Return an os.walk error handler that records the folder that cannot be listed."""
+
+    def record(error: OSError) -> None:
         """Record a folder that cannot be listed."""
-        unreadable.add(os.path.relpath(str(error.filename), repo_root).replace(os.sep, "/"))
+        corpus.unreadable.add(_logical(repo_root, error.filename))
 
-    for eval_dir in eval_dirs:
-        top = repo_root / eval_dir
-        if not _is_dir(top):
+    return record
+
+
+def _classify_into(path: Path, rel: str, corpus: _Corpus) -> None:
+    """Sort one regular file into the corpus, or record it as unreadable."""
+    try:
+        kind = _classify(path, rel)
+    except OSError:
+        corpus.unreadable.add(rel)
+        return
+    if kind == "llm":
+        corpus.llm.add(rel)
+    elif kind == "unparseable":
+        corpus.unparseable.add(rel)
+
+
+def _scan_graders(repo_root: Path, rel: str, corpus: _Corpus) -> None:
+    """Scan the *.md entries directly inside one <case>/graders folder, as the runner's loader does."""
+    folder = repo_root / rel
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        corpus.unreadable.add(rel)
+        return
+    for name in names:
+        if not name.endswith(".md"):
             continue
-        for dirpath, _dirs, names in os.walk(top, onerror=on_error):
-            for name in names:
-                full = Path(dirpath) / name
-                if not _is_file(full):
-                    continue
-                rel = f"{eval_dir}/{os.path.relpath(full, top).replace(os.sep, '/')}"
-                try:
-                    kind = _classify(full, rel)
-                except OSError:
-                    unreadable.add(rel)
-                    continue
-                if kind == "llm":
-                    found.add(rel)
-                elif kind == "unparseable":
-                    unparseable.add(rel)
-    return found, unparseable, unreadable
+        entry = f"{rel}/{name}"
+        # Anything that is not a regular file is never opened: a folder, a dangling link, a named pipe (FIFO),
+        # or an entry the folder does not let us stat.
+        if _is_file(folder / name):
+            _classify_into(folder / name, entry, corpus)
+        else:
+            corpus.unreadable.add(entry)
+
+
+def _take_graders(repo_root: Path, rel: str, dirs: list[str], names: list[str], corpus: _Corpus) -> None:
+    """Scan the graders entry of one case folder under the graders rules and remove it from the walk."""
+    if "graders" in dirs:
+        dirs.remove("graders")
+        _scan_graders(repo_root, f"{rel}/graders", corpus)
+    if "graders" in names:
+        names.remove("graders")
+        corpus.unreadable.add(f"{rel}/graders")
+
+
+def _scan_case(repo_root: Path, rel: str, corpus: _Corpus) -> None:
+    """Scan one case folder with its graders folder under the graders rules.
+
+    A case folder that is a link is scanned through its graders entry only, as the runner loads it;
+    the rest of the linked folder is not searched.
+    """
+    case_path = repo_root / rel
+    linked = os.path.islink(case_path)
+    for dirpath, dirs, names in os.walk(case_path, onerror=_on_error(repo_root, corpus)):
+        here = Path(dirpath)
+        if here == case_path:
+            _take_graders(repo_root, rel, dirs, names, corpus)
+            if linked:
+                dirs.clear()
+                names.clear()
+        for name in names:
+            if _is_file(here / name):
+                _classify_into(here / name, _logical(repo_root, here / name), corpus)
+
+
+def _scan_eval_dir(repo_root: Path, eval_dir: str, corpus: _Corpus) -> None:
+    """Scan the top-level files of one eval directory, and each case folder through _scan_case."""
+    top = repo_root / eval_dir
+    if not _is_dir(top):
+        return
+    for _dirpath, dirs, names in os.walk(top, onerror=_on_error(repo_root, corpus)):
+        # Only the top folder is walked here: each case folder is scanned by _scan_case, so the
+        # walk never follows a link to a case folder.
+        cases = sorted(dirs)
+        dirs.clear()
+        for name in names:
+            if _is_file(top / name):
+                _classify_into(top / name, f"{eval_dir}/{name}", corpus)
+        for case in cases:
+            _scan_case(repo_root, f"{eval_dir}/{case}", corpus)
+
+
+def _scan_corpus(repo_root: Path, eval_dirs: tuple[str, ...]) -> _Corpus:
+    """Return what the scan found under every eval directory."""
+    corpus = _Corpus()
+    for eval_dir in eval_dirs:
+        _scan_eval_dir(repo_root, eval_dir, corpus)
+    return corpus
+
+
+def _graders_parts(path: str, eval_dirs: tuple[str, ...]) -> list[str]:
+    """Return the parts of path from the case folder down when it is inside a <case>/graders folder, else []."""
+    for eval_dir in eval_dirs:
+        prefix = f"{eval_dir}/"
+        if path.startswith(prefix):
+            parts = path[len(prefix):].split("/")
+            return parts if parts[1:2] == ["graders"] else []
+    return []
+
+
+def _below_graders(path: str, eval_dirs: tuple[str, ...]) -> bool:
+    """Return True when path is nested below a <case>/graders folder, not directly in it."""
+    return len(_graders_parts(path, eval_dirs)) > 3
+
+
+def _direct_non_md(path: str, eval_dirs: tuple[str, ...]) -> bool:
+    """Return True when path names a file directly in a <case>/graders folder that does not end in .md."""
+    parts = _graders_parts(path, eval_dirs)
+    return len(parts) == 3 and not parts[2].endswith(".md")
+
+
+def _under(path: str, folders: set[str]) -> bool:
+    """Return True when path, or a folder above it, is in folders."""
+    parts = path.split("/")
+    return any("/".join(parts[:depth]) in folders for depth in range(1, len(parts) + 1))
 
 
 def _tsv_files(audit_dir: Path) -> list[Path]:
@@ -163,7 +277,7 @@ def _parse_line(raw: bytes, eval_dirs: tuple[str, ...]) -> _Row | str:
     if len(fields) != 6:
         return "wrong column count"
     path, category_text, area, replacement, reason, status = fields
-    if not all(32 <= ord(char) <= 126 for char in path):
+    if not all(_printable(char) for char in path):
         return "path is not printable text"
     if path.startswith("/") or "\\" in path or ".." in path.split("/"):
         return "bad path"
@@ -180,7 +294,7 @@ def _parse_line(raw: bytes, eval_dirs: tuple[str, ...]) -> _Row | str:
         return "converted needs category 1"
     if not area:
         return "empty skill_area"
-    if not area.strip(" ") or any(not 32 <= ord(char) <= 126 for char in area):
+    if not area.strip(" ") or not all(_printable(char) for char in area):
         return "skill_area is not printable text"
     if category in (1, 2) and replacement in PLACEHOLDERS:
         return "replacement required"
@@ -216,31 +330,42 @@ def _crosses_symlink(repo_root: Path, path: str) -> bool:
 
 def _collect_rows(
     repo_root: Path, audit_dir: Path, eval_dirs: tuple[str, ...]
-) -> tuple[list[str], list[_Row]]:
-    """Return the bad-row and duplicate findings, and the accepted rows in file order."""
+) -> tuple[list[str], list[_Row], set[str]]:
+    """Return the bad-row and duplicate findings, the accepted rows, and the link-crossing row paths."""
     findings: list[str] = []
     seen: dict[str, str] = {}
     rows: list[_Row] = []
+    linked: set[str] = set()
     for tsv in _tsv_files(audit_dir):
         for number, parsed in _read_rows(tsv, eval_dirs):
             where = f"{tsv.name}:{number}"
             if isinstance(parsed, str):
                 findings.append(_finding("bad-row", f"{where}: {parsed}"))
             elif _crosses_symlink(repo_root, parsed.path):
+                linked.add(parsed.path)
                 findings.append(_finding("bad-row", f"{where}: path crosses a symlink"))
+            elif _below_graders(parsed.path, eval_dirs):
+                findings.append(_finding("bad-row", f"{where}: path is below a graders folder"))
+            elif _direct_non_md(parsed.path, eval_dirs):
+                findings.append(_finding("bad-row", f"{where}: path is not a .md file directly in a graders folder"))
             elif parsed.path in seen:
                 findings.append(_finding("duplicate", f"{parsed.path} at {seen[parsed.path]} and {where}"))
             else:
                 seen[parsed.path] = where
                 rows.append(parsed)
-    return findings, rows
+    return findings, rows, linked
 
 
-def _check_rows(repo_root: Path, rows: list[_Row], llm: set[str]) -> tuple[list[str], list[_Row]]:
-    """Return the findings for rows that disagree with their files, and the rows that classify a grader."""
+def _check_rows(repo_root: Path, rows: list[_Row], corpus: _Corpus) -> tuple[list[str], list[_Row]]:
+    """Return the findings for rows that disagree with their files, and the rows that classify a grader.
+
+    A row for an unreadable or unparseable file gives no finding here: the scan reports that file once.
+    """
     findings: list[str] = []
     classified: list[_Row] = []
     for row in rows:
+        if _under(row.path, corpus.unreadable):
+            continue
         target = repo_root / row.path
         if not _is_file(target):
             findings.append(_finding("missing-file", row.path))
@@ -248,10 +373,8 @@ def _check_rows(repo_root: Path, rows: list[_Row], llm: set[str]) -> tuple[list[
         try:
             kind = _classify(target, row.path)
         except OSError:
-            findings.append(_finding("unreadable", row.path))
             continue
         if kind == "unparseable":
-            findings.append(_finding("unparseable", row.path))
             continue
         is_llm = kind == "llm"
         if row.status == "llm" and not is_llm:
@@ -259,9 +382,21 @@ def _check_rows(repo_root: Path, rows: list[_Row], llm: set[str]) -> tuple[list[
             continue
         if row.status == "converted" and is_llm:
             findings.append(_finding("still-llm", row.path))
-        if row.path in llm or (row.status == "converted" and not is_llm):
+        if row.path in corpus.llm or (row.status == "converted" and not is_llm):
             classified.append(row)
     return findings, classified
+
+
+def _linked_entries(repo_root: Path, unreadable: set[str], linked: set[str]) -> set[str]:
+    """Return the unreadable entries reached through a symbolic link, with a link-crossing row path below them.
+
+    An entry is reached through a link when it is a link itself or a folder above it is one.
+    """
+    return {
+        entry
+        for entry in unreadable
+        if _crosses_symlink(repo_root, entry) and any(path.startswith(f"{entry}/") for path in linked)
+    }
 
 
 def _tally(classified: list[_Row]) -> tuple[dict[int, int], dict[str, dict[int, int]]]:
@@ -280,19 +415,20 @@ def verify_audit(
     eval_dirs: tuple[str, ...] = ("evals", "evals-expected-default"),
 ) -> AuditReport:
     """Compare the audit rows with the llm graders and return every finding with the counts."""
-    findings, rows = _collect_rows(repo_root, audit_dir, eval_dirs)
-    llm, unparseable, unreadable = _scan_corpus(repo_root, eval_dirs)
-    check_findings, classified = _check_rows(repo_root, rows, llm)
+    findings, rows, linked = _collect_rows(repo_root, audit_dir, eval_dirs)
+    corpus = _scan_corpus(repo_root, eval_dirs)
+    check_findings, classified = _check_rows(repo_root, rows, corpus)
     findings.extend(check_findings)
 
+    # A row that crosses a link is a bad row only: its file is neither a grader nor a second finding.
+    llm = corpus.llm - linked
     converted = {row.path for row in classified if row.path not in llm}
     graders = len(llm) + len(converted)
-    referenced = {row.path for row in rows}
+    referenced = {row.path for row in rows} | linked
     findings.extend(_finding("unclassified", path) for path in sorted(llm - referenced))
-    # An unreadable file with a row is reported by _check_rows; without a row nothing else sees it.
-    findings.extend(_finding("unreadable", path) for path in sorted(unreadable - referenced))
-    # Likewise an unparseable grader: _check_rows reports it when it has a row.
-    findings.extend(_finding("unparseable", path) for path in sorted(unparseable - referenced))
+    unlinked = corpus.unreadable - _linked_entries(repo_root, corpus.unreadable, linked)
+    findings.extend(_finding("unreadable", path) for path in sorted(unlinked - linked))
+    findings.extend(_finding("unparseable", path) for path in sorted(corpus.unparseable - linked))
 
     by_category, by_area = _tally(classified)
     return AuditReport(

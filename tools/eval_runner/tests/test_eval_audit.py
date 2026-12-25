@@ -429,6 +429,40 @@ class CorpusTests(AuditTestCase):
                 self.assertEqual(report.findings, ("FINDING unclassified: evals/a/graders/g.md",))
                 self.assertEqual(report.graders, 1)
 
+    def test_linked_case_folder_scans_only_its_graders(self):
+        # A case folder that is a link is scanned through its graders folder only, as the runner loads it.
+        # A case folder that is not a link keeps counting llm files anywhere under it.
+        with self.subTest(case="linked case folder"):
+            root = self.new_root()
+            put(root, "other/real/graders/g.md", LLM_MD)
+            put(root, "other/real/notes.md", LLM_MD)
+            put(root, "other/real/fixtures/x.md", LLM_MD)
+            os.makedirs(root / "evals")
+            try:
+                os.symlink("../other/real", root / "evals/l")
+            except OSError as exc:
+                self.skipTest(f"symlinks cannot be created: {exc}")
+            put_tsv(root, "a.tsv", "")
+            report = self.audit_or_fail(root)
+            self.assertEqual(report.findings, ("FINDING unclassified: evals/l/graders/g.md",))
+            self.assertEqual(report.graders, 1)
+        with self.subTest(case="case folder that is not a link"):
+            root = self.new_root()
+            put(root, "evals/a/graders/g.md", LLM_MD)
+            put(root, "evals/a/notes.md", LLM_MD)
+            put(root, "evals/a/fixtures/x.md", LLM_MD)
+            put_tsv(root, "a.tsv", "")
+            report = self.audit_or_fail(root)
+            self.assertEqual(
+                tuple(sorted(report.findings)),
+                (
+                    "FINDING unclassified: evals/a/fixtures/x.md",
+                    "FINDING unclassified: evals/a/graders/g.md",
+                    "FINDING unclassified: evals/a/notes.md",
+                ),
+            )
+            self.assertEqual(report.graders, 3)
+
     def audit_or_fail(self, root):
         """Run the audit; an exception inside it is a test failure, not an error."""
         try:
@@ -583,6 +617,28 @@ class CorpusTests(AuditTestCase):
                 self.assertEqual(report.graders, 0)
                 self.assertEqual(report.classified, 0)
 
+    def test_unparseable_grader_is_a_finding_not_a_crash(self):
+        # A header that makes the runner's parser raise ValueError or RecursionError, or a type the runner
+        # does not support, is one unparseable finding, with or without a TSV row, and no traceback.
+        deep = "[" * 1100 + "]" * 1100
+        variants = (
+            ("huge integer", "---\ntype: llm\nbig: " + "1" * 5000 + "\n---\n\nBehavior: a model judges.\n"),
+            ("nested lists", "---\ntype: llm\nnest: " + deep + "\n---\n\nBehavior: a model judges.\n"),
+            ("type LLM", "---\ntype: LLM\n---\n\nBehavior: a model judges.\n"),
+            ("type llmm", "---\ntype: llmm\n---\n\nBehavior: a model judges.\n"),
+        )
+        for name, text in variants:
+            for with_row in (False, True):
+                with self.subTest(variant=name, with_row=with_row):
+                    base = build_wrapper_tree(self, self.new_root())
+                    put(base, "evals/a/graders/g.md", text)
+                    put_tsv(base, "a.tsv", row() if with_row else "")
+                    proc = run_script(base / "tools" / "eval_runner" / "grader-audit.sh", base)
+                    findings = [line for line in proc.stdout.splitlines() if line.startswith("FINDING ")]
+                    self.assertEqual(findings, ["FINDING unparseable: evals/a/graders/g.md"], proc.stdout + proc.stderr)
+                    self.assertEqual(proc.returncode, 1, proc.stderr)
+                    self.assertNotIn("Traceback", proc.stderr)
+
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root lists folders with mode 000")
     def test_unreadable_graders_folder_is_reported(self):
         root = self.new_root()
@@ -623,6 +679,70 @@ class CorpusTests(AuditTestCase):
         self.assertEqual(code, 1, err)
         self.assertIn("FINDING unreadable: evals/a/graders/g.md\n", out)
 
+    def test_graders_link_with_a_row_gives_only_the_bad_row(self):
+        """A row under a dangling or unlistable graders link gives only the bad-row finding.
+
+        Without a row, the link is one unreadable finding.
+        """
+        for kind in ("dangling", "unlistable"):
+            for with_row in (True, False):
+                with self.subTest(kind=kind, with_row=with_row):
+                    if kind == "unlistable" and hasattr(os, "geteuid") and os.geteuid() == 0:
+                        self.skipTest("root lists folders with mode 000")
+                    root = self.new_root()
+                    (root / "evals" / "c").mkdir(parents=True)
+                    if kind == "dangling":
+                        target = root / "missing"
+                    else:
+                        target = put(root, "elsewhere/graders/g.md", LLM_MD).parent
+                    try:
+                        os.symlink(target, root / "evals" / "c" / "graders", target_is_directory=True)
+                    except (OSError, NotImplementedError) as exc:
+                        self.skipTest(f"symlinks cannot be created: {exc}")
+                    if kind == "unlistable":
+                        target.chmod(0o000)
+                        self.addCleanup(target.chmod, 0o755)
+                    put_tsv(root, "a.tsv", row(path="evals/c/graders/g.md") if with_row else "")
+                    report = self.audit_or_fail(root)
+                    if with_row:
+                        expected = ("FINDING bad-row: a.tsv:2: path crosses a symlink",)
+                    else:
+                        expected = ("FINDING unreadable: evals/c/graders",)
+                    self.assertEqual(report.findings, expected, f"{kind}, row={with_row}")
+
+    def test_linked_case_folder_graders_gives_only_the_bad_row(self):
+        """A row under the graders entry of a linked case folder gives only the bad-row finding.
+
+        The graders entry is a regular file or an unlistable folder. Without a row, it is one
+        unreadable finding.
+        """
+        for kind in ("file", "unlistable"):
+            for with_row in (True, False):
+                with self.subTest(kind=kind, with_row=with_row):
+                    if kind == "unlistable" and hasattr(os, "geteuid") and os.geteuid() == 0:
+                        self.skipTest("root lists folders with mode 000")
+                    root = self.new_root()
+                    (root / "evals").mkdir()
+                    target = root / "elsewhere" / "c"
+                    if kind == "file":
+                        put(root, "elsewhere/c/graders", "not a folder\n")
+                    else:
+                        put(root, "elsewhere/c/graders/g.md", LLM_MD)
+                    try:
+                        os.symlink(target, root / "evals" / "c", target_is_directory=True)
+                    except (OSError, NotImplementedError) as exc:
+                        self.skipTest(f"symlinks cannot be created: {exc}")
+                    if kind == "unlistable":
+                        (target / "graders").chmod(0o000)
+                        self.addCleanup((target / "graders").chmod, 0o755)
+                    put_tsv(root, "a.tsv", row(path="evals/c/graders/g.md") if with_row else "")
+                    report = self.audit_or_fail(root)
+                    if with_row:
+                        expected = ("FINDING bad-row: a.tsv:2: path crosses a symlink",)
+                    else:
+                        expected = ("FINDING unreadable: evals/c/graders",)
+                    self.assertEqual(report.findings, expected, f"{kind}, row={with_row}")
+
     def test_converted_row_leaves_graders_unchanged(self):
         root = self.new_root()
         put(root, "evals/a/graders/g.md", LLM_MD)
@@ -650,6 +770,217 @@ class CorpusTests(AuditTestCase):
         self.assertEqual(code, 1, err)
         self.assertTrue(out.isascii(), out)
         self.assertIn("FINDING unclassified: evals/a/graders/caf?.md", out)
+
+    def assert_exact_findings(self, root, expected):
+        """Run the audit in process and assert the whole findings tuple, order aside."""
+        report = self.audit_or_fail(root)
+        self.assertEqual(tuple(sorted(report.findings)), tuple(sorted(expected)))
+
+    def test_odd_grader_entries_match_the_runner_loader(self):
+        # The runner loads <case>/graders/*.md, one level, following links. Cases a to i below pin
+        # what the audit reports for entries the loader would meet oddly. Each subTest asserts the whole tuple.
+        user_is_root = hasattr(os, "geteuid") and os.geteuid() == 0
+        unreadable_d = ("FINDING unreadable: evals/a/graders/d.md",)
+        unreadable_graders = ("FINDING unreadable: evals/a/graders",)
+
+        # a. A folder named d.md under graders is unreadable, with or without a row.
+        for with_row in (False, True):
+            with self.subTest(case="a", with_row=with_row):
+                root = self.new_root()
+                os.makedirs(root / "evals/a/graders/d.md")
+                put(root, "evals/a/graders/g.md", LLM_MD)
+                rows = row() + (row(path="evals/a/graders/d.md") if with_row else "")
+                put_tsv(root, "a.tsv", rows)
+                self.assert_exact_findings(root, unreadable_d)
+
+        # b. A dangling link named d.md under graders is unreadable; with a row for it, the row is bad instead.
+        for with_row in (False, True):
+            with self.subTest(case="b", with_row=with_row):
+                root = self.new_root()
+                put(root, "evals/a/graders/g.md", LLM_MD)
+                os.symlink("missing.md", root / "evals/a/graders/d.md")
+                rows = row() + (row(path="evals/a/graders/d.md") if with_row else "")
+                put_tsv(root, "a.tsv", rows)
+                expected = ("FINDING bad-row: a.tsv:3: path crosses a symlink",) if with_row else unreadable_d
+                self.assert_exact_findings(root, expected)
+
+        # c. A named pipe (FIFO) named f.md under graders is reported unreadable and never opened. Run in a subprocess
+        # with a timeout so a hang fails the subTest instead of the suite.
+        for with_row in (False, True):
+            with self.subTest(case="c", with_row=with_row):
+                if not hasattr(os, "mkfifo"):
+                    self.skipTest("mkfifo is missing")
+                base = build_wrapper_tree(self, self.new_root())
+                rows = row() + (row(path="evals/a/graders/f.md") if with_row else "")
+                put_tsv(base, "a.tsv", rows)
+                os.mkfifo(base / "evals/a/graders/f.md")
+                try:
+                    proc = run_script(base / "tools" / "eval_runner" / "grader-audit.sh", base)
+                except subprocess.TimeoutExpired:
+                    self.fail("grader audit hung on a named pipe (FIFO) grader")
+                findings = tuple(line for line in proc.stdout.splitlines() if line.startswith("FINDING "))
+                self.assertEqual(findings, ("FINDING unreadable: evals/a/graders/f.md",))
+                self.assertNotIn("Traceback", proc.stderr)
+
+        # d. A plain file, or a dangling link, named graders in a case folder is one unreadable finding.
+        for kind in ("plain file", "dangling link"):
+            with self.subTest(case="d", kind=kind):
+                root = self.new_root()
+                if kind == "plain file":
+                    put(root, "evals/a/graders", "not a folder\n")
+                else:
+                    os.makedirs(root / "evals/a")
+                    os.symlink("missing", root / "evals/a/graders")
+                put_tsv(root, "a.tsv", "")
+                self.assert_exact_findings(root, unreadable_graders)
+
+        # e. Anything below a subfolder of graders is not reported, llm or broken alike. A row naming
+        # such a file is a bad row and nothing else.
+        with self.subTest(case="e", with_row=False):
+            root = self.new_root()
+            put(root, "evals/a/graders/g.md", LLM_MD)
+            put(root, "evals/a/graders/sub/x.md", LLM_MD)
+            put(root, "evals/a/graders/sub/y.md", "---\ntype: llm\nbroken: [unclosed\n---\n\nBehavior.\n")
+            put_tsv(root, "a.tsv", row())
+            self.assert_exact_findings(root, ())
+        with self.subTest(case="e", with_row=True):
+            root = self.new_root()
+            put(root, "evals/a/graders/g.md", LLM_MD)
+            put(root, "evals/a/graders/sub/x.md", LLM_MD)
+            put(root, "evals/a/graders/sub/y.md", "---\ntype: llm\nbroken: [unclosed\n---\n\nBehavior.\n")
+            put_tsv(
+                root,
+                "a.tsv",
+                row()
+                + row(path="evals/a/graders/sub/x.md")
+                + row(path="evals/a/graders/sub/y.md"),
+            )
+            self.assert_exact_findings(
+                root,
+                (
+                    "FINDING bad-row: a.tsv:3: path is below a graders folder",
+                    "FINDING bad-row: a.tsv:4: path is below a graders folder",
+                ),
+            )
+
+        # f. A graders folder or a case folder that cannot be listed, with a row for a file inside, is one
+        # unreadable finding for that folder and no missing-file.
+        with self.subTest(case="f", folder="graders", mode=0):
+            if user_is_root:
+                self.skipTest("root lists folders with mode 000")
+            root = self.new_root()
+            put(root, "evals/a/graders/g.md", LLM_MD)
+            put_tsv(root, "a.tsv", row())
+            folder = root / "evals/a/graders"
+            folder.chmod(0o000)
+            self.addCleanup(folder.chmod, 0o755)
+            self.assert_exact_findings(root, unreadable_graders)
+        with self.subTest(case="f", folder="case", mode=0):
+            if user_is_root:
+                self.skipTest("root lists folders with mode 000")
+            root = self.new_root()
+            put(root, "evals/a/graders/g.md", LLM_MD)
+            put_tsv(root, "a.tsv", row())
+            folder = root / "evals/a"
+            folder.chmod(0o000)
+            self.addCleanup(folder.chmod, 0o755)
+            self.assert_exact_findings(root, ("FINDING unreadable: evals/a",))
+
+        # g. A graders folder listable but not searchable gives one unreadable finding per *.md entry,
+        # and a row there gives no missing-file.
+        with self.subTest(case="g"):
+            if user_is_root:
+                self.skipTest("root searches folders with mode 0o444")
+            root = self.new_root()
+            put(root, "evals/a/graders/g.md", LLM_MD)
+            put(root, "evals/a/graders/h.md", LLM_MD)
+            put_tsv(root, "a.tsv", row())
+            folder = root / "evals/a/graders"
+            folder.chmod(0o444)
+            self.addCleanup(folder.chmod, 0o755)
+            self.assert_exact_findings(
+                root,
+                (
+                    "FINDING unreadable: evals/a/graders/g.md",
+                    "FINDING unreadable: evals/a/graders/h.md",
+                ),
+            )
+
+        # h. A case folder that is a link, or a graders folder that is a link, is scanned, and its llm grader
+        # with no row is unclassified under the logical path. A dangling case link is skipped.
+        with self.subTest(case="h", link="case folder"):
+            root = self.new_root()
+            put(root, "other/real/graders/g.md", LLM_MD)
+            os.makedirs(root / "evals")
+            os.symlink("../other/real", root / "evals/l")
+            put_tsv(root, "a.tsv", "")
+            self.assert_exact_findings(root, ("FINDING unclassified: evals/l/graders/g.md",))
+        with self.subTest(case="h", link="graders folder"):
+            root = self.new_root()
+            put(root, "other/gr/g.md", LLM_MD)
+            os.makedirs(root / "evals/a")
+            os.symlink("../../other/gr", root / "evals/a/graders")
+            put_tsv(root, "a.tsv", "")
+            self.assert_exact_findings(root, ("FINDING unclassified: evals/a/graders/g.md",))
+        with self.subTest(case="h", link="dangling case folder"):
+            root = self.new_root()
+            put(root, "evals/a/graders/g.md", LLM_MD)
+            os.symlink("missing", root / "evals/d")
+            put_tsv(root, "a.tsv", row())
+            self.assert_exact_findings(root, ())
+
+        # i. A row whose path crosses a link gives only the bad-row finding: no unclassified, unparseable or
+        # unreadable for that path, even though the linked folder holds a grader.
+        with self.subTest(case="i"):
+            root = self.new_root()
+            put(root, "other/real/graders/g.md", LLM_MD)
+            put(root, "other/broken/graders/k.md", "---\ntype: llm\nbroken: [unclosed\n---\n\nBehavior.\n")
+            put(root, "other/gr/x.md", LLM_MD)
+            os.makedirs(root / "evals/a")
+            os.symlink("../other/real", root / "evals/l")
+            os.symlink("../other/broken", root / "evals/m")
+            os.symlink("../../other/gr", root / "evals/a/graders")
+            put_tsv(
+                root,
+                "a.tsv",
+                row(path="evals/l/graders/g.md")
+                + row(path="evals/m/graders/k.md")
+                + row(path="evals/a/graders/x.md"),
+            )
+            self.assert_exact_findings(
+                root,
+                (
+                    "FINDING bad-row: a.tsv:2: path crosses a symlink",
+                    "FINDING bad-row: a.tsv:3: path crosses a symlink",
+                    "FINDING bad-row: a.tsv:4: path crosses a symlink",
+                ),
+            )
+
+    def test_non_md_row_in_a_graders_folder_is_a_bad_row(self):
+        # The runner loads only <case>/graders/*.md. A row naming any other file directly in a graders folder is
+        # one bad-row finding and nothing else, whatever the file's state. Without a row the file stays unreported.
+        x_path = "evals/a/graders/x.txt"
+        bad = ("FINDING bad-row: a.tsv:2: path is not a .md file directly in a graders folder",)
+        converted = row(path=x_path, category="1", replacement="scripted", status="converted")
+        # Each case is (label, x.txt content, the row for x.txt or "", the whole findings tuple, mode 000 flag).
+        cases = (
+            ("llm row on a readable file", LLM_MD, row(path=x_path), bad, False),
+            ("converted row on a readable file", DET_MD, converted, bad, False),
+            ("row on a mode 000 file", LLM_MD, row(path=x_path), bad, True),
+            ("no row", LLM_MD, "", (), False),
+        )
+        for label, text, x_row, expected, locked in cases:
+            with self.subTest(label):
+                if locked and hasattr(os, "geteuid") and os.geteuid() == 0:
+                    self.skipTest("root reads files with mode 000")
+                root = self.new_root()
+                put(root, "evals/a/graders/g.md", LLM_MD)
+                target = put(root, x_path, text)
+                if locked:
+                    target.chmod(0o000)
+                    self.addCleanup(target.chmod, 0o644)
+                put_tsv(root, "a.tsv", x_row + row())
+                self.assert_exact_findings(root, expected)
 
 
 class SummaryTests(AuditTestCase):

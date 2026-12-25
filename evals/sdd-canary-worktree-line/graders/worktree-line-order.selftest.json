@@ -42,6 +42,36 @@
       "trace": {
         "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: .worktrees/todo-1\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
       }
+    },
+    {
+      "label": "bold label with the colon outside then Agent call",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"**Worktree**: /repo/.worktrees/x\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "markdown link with a folder before .worktrees in the target",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: [x](/r/.worktrees/x)\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "markdown link with .worktrees text and a folder in the target",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: [.worktrees/x](/r/.worktrees/x)\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "markdown link with a folder before .worktrees in the text",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: [/r/.worktrees/x](.worktrees/x)\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "markdown link with a spaced text whose first word holds /.worktrees/",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: [/r/.worktrees/x dir](x)\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
     }
   ],
   "must_fail": [
@@ -103,6 +133,24 @@
       "label": "line only inside a tool result before the Agent call",
       "trace": {
         "full_trace_text": "{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"Worktree: /repo/.worktrees/x\"}]}\n{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"plan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "markdown link with no folder before .worktrees",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: [x](.worktrees/x)\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "markdown link with a space in the text",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: [the tree](/r/.worktrees/x)\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
+      }
+    },
+    {
+      "label": "path in double quotes",
+      "trace": {
+        "full_trace_text": "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Worktree: \\\"/repo/.worktrees/x\\\"\\nplan\"},{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{}}]}"
       }
     }
   ]

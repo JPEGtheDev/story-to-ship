@@ -15,6 +15,7 @@ from .contracts import (
     is_rate_limited,
     resolve_cli_binary,
 )
+from .process_tree import run_tree
 
 _DEFAULT_CLAUDE_MODEL = "haiku"
 _DEFAULT_AGY_MODEL = "Gemini 4 Hydrogen (Low)"
@@ -108,16 +109,12 @@ def _run_judge_subprocess(
 ) -> JudgeVote:
     """Execute a judge CLI command, handling timeouts, rate limits, and verdict parsing."""
     try:
-        proc = subprocess.run(
+        proc = run_tree(
             cmd,
             cwd=cwd,
             stdin=subprocess.DEVNULL,
             env=env,
             timeout=timeout_seconds,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            check=False,
         )
     except subprocess.TimeoutExpired as exc:
         return JudgeVote(

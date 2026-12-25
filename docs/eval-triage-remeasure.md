@@ -18,9 +18,10 @@ saved sessions did.
 A test is "separating" when its record says the plugin clearly helped. Each
 test was measured with the plugin installed and without it.
 
-- Tests 1 to 25 are the 24 tests whose latest recorded label was separating,
-  plus versioning-breaking-change-marked. Its result changed between two Claude
-  Code versions, which is what prompted the new runs.
+- Tests 1 to 25 are the 24 tests whose latest recorded label was separating
+  and whose test folder still exists, plus versioning-breaking-change-marked.
+  Its result changed between two Claude Code versions, which is what prompted
+  the new runs.
 - Tests 26 to 30 were once called separating, and their latest earlier record
   says otherwise. They were to run only if money was left. They ran.
 
@@ -32,8 +33,8 @@ test was measured with the plugin installed and without it.
 - Claude Code version: 2.1.358.
 - Plugin commit: 34598b49.
 - Date: December 25, 2026.
-- Coverage: all 30 tests ran. No test was left unrun. Test 28 was run a second
-  time; see its note.
+- Coverage: all 30 listed tests ran. No listed test was left unrun. Test 28 was
+  run a second time; see its note.
 - Spend: 6.10 USD of a 20 USD limit, including that second run.
 - Test 14: the side without the plugin came from a separate run with an empty
   plugin.

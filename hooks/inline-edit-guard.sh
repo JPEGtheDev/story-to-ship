@@ -58,16 +58,20 @@
 # are handled by hooks/shell-write-guard.sh, not this hook. An edit is
 # counted the moment this hook allows it, before the tool itself runs, so
 # a tool call that then fails or is rejected still spends budget.
-# Parallel Edit or Write calls issued in the same turn each read the
-# ledger before any of them appends its own entry, so two or more
-# concurrent calls can together exceed a cap that each individually
-# stayed under. A changed line has no length limit: one long line counts
-# as one line however many characters it holds. If the ledger append
-# fails (for example, the ledger cannot be created in a read-only state
-# dir, or the ledger file itself is read-only), the error is ignored and
-# the edit is allowed but not recorded: the running totals stop at what
-# the ledger already holds, and with no ledger each edit is checked
-# against the caps on its own size alone. The ledger is not protected from
+# Concurrent Edit or Write calls in the same session serialize their
+# ledger read, cap check, and atomic temp-file replacement via an advisory
+# exclusive flock on <state dir>/.inline-edit-lock-<session_id>, avoiding
+# lost updates, torn JSONL lines, and the read-before-write race on POSIX
+# when the state dir is writable. On non-POSIX platforms lacking fcntl, or
+# when the lockfile cannot be opened or locked (for example, a read-only
+# state dir), the guard falls back to unlocked ledger reads and still
+# enforces the caps. A changed line has no length limit: one long line
+# counts as one line however many characters it holds. If the ledger
+# replacement fails (for example, a temp file cannot be created in a
+# read-only state dir), the OSError is ignored and the edit is allowed but
+# not recorded: the running totals stop at what the ledger already holds,
+# and with no ledger each edit is checked against the caps on its own size
+# alone. The ledger is not protected from
 # the main session (by default it sits in a gitignored path, which this
 # hook exempts and the shell-write guard leaves alone), so deleting it
 # from the shell, emptying or rewriting it (from the shell or with the
@@ -101,22 +105,38 @@ fi
 # No jq, no gate: fail open.
 command -v jq &>/dev/null || exit 0
 [[ -z "$RAW" ]] && exit 0
-printf '%s' "$RAW" | jq empty 2>/dev/null || exit 0
+
+# Single jq invocation validates JSON and extracts agent_id, tool_name,
+# tool_input.file_path, and session_id safely (even when .tool_input is
+# null or non-object).
+JQ_FIELDS="$(printf '%s' "$RAW" | jq -sr '
+  (if length == 1 and (.[0] | type) == "object" then .[0] else {} end) as $r |
+  ($r.tool_input | if type == "object" then . else {} end) as $ti |
+  def present(v):
+    if v == null or v == false or v == "" then ""
+    elif (v | type) == "string" and (v | gsub("\n"; "") == "") then ""
+    else "1" end;
+  [
+    present($r.agent_id),
+    (if $r.tool_name == "Edit" or $r.tool_name == "Write" then $r.tool_name else "" end),
+    present($ti.file_path),
+    ((if $r.session_id == null or $r.session_id == false then "" elif ($r.session_id | type) == "string" then $r.session_id else ($r.session_id | tostring) end) | gsub("[\u001f\r\n]"; "!"))
+  ] | join("\u001f")
+' 2>/dev/null)" || exit 0
+
+IFS=$'\x1f' read -r HAS_AGENT_ID TOOL_NAME HAS_FILE_PATH SESSION_ID <<<"$JQ_FIELDS"
 
 # Subagents identify themselves via agent_id; the gate never applies to
 # them -- implementers edit code in their own worktrees by design.
-AGENT_ID="$(printf '%s' "$RAW" | jq -r '.agent_id // empty' 2>/dev/null)"
-if [[ -n "$AGENT_ID" ]]; then
+if [[ -n "$HAS_AGENT_ID" ]]; then
   exit 0
 fi
 
-TOOL_NAME="$(printf '%s' "$RAW" | jq -r '.tool_name // empty' 2>/dev/null)"
 if [[ "$TOOL_NAME" != "Edit" && "$TOOL_NAME" != "Write" ]]; then
   exit 0
 fi
 
-FILE_PATH="$(printf '%s' "$RAW" | jq -r '.tool_input.file_path // empty' 2>/dev/null)"
-[[ -z "$FILE_PATH" ]] && exit 0
+[[ -z "$HAS_FILE_PATH" ]] && exit 0
 
 STATE_DIR="${BOOTSTRAP_GATE_STATE_DIR:-}"
 if [[ -z "$STATE_DIR" ]]; then
@@ -128,7 +148,6 @@ if [[ -z "$STATE_DIR" ]]; then
 fi
 [[ -d "$STATE_DIR" ]] || exit 0
 
-SESSION_ID="$(printf '%s' "$RAW" | jq -r '.session_id // empty' 2>/dev/null)"
 [[ -z "$SESSION_ID" ]] && exit 0
 
 # A session_id outside this charset could traverse the ledger path outside
@@ -147,7 +166,7 @@ command -v python3 &>/dev/null || exit 0
 # itself (over a here-string, not an argument or an environment variable)
 # for those three fields. tool_name, file_path, and replace_all are read
 # from that same parsed payload too -- one source of truth -- rather than
-# re-extracted into IEG_* variables; the TOOL_NAME and FILE_PATH read
+# re-extracted into IEG_* variables; the TOOL_NAME and HAS_FILE_PATH read
 # above exist only for this wrapper's own fail-open checks.
 PROGRAM=$(cat <<'PY'
 import difflib
@@ -156,7 +175,13 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 
 def nearest_existing_dir(path):
@@ -249,16 +274,12 @@ def is_worktrees_ignore_add(top, real, tool_name, tool_input):
         return False
 
 
-def load_ledger(ledger_path, real):
+def parse_ledger_bytes(raw_bytes, real):
     per_file = 0
     session = 0
-    try:
-        with open(ledger_path, "r", encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
-    except OSError:
-        return 0, 0
+    text = raw_bytes.decode("utf-8", errors="replace")
     previous = None
-    for line in lines:
+    for line in text.splitlines():
         line = line.strip()
         if not line:
             continue
@@ -282,6 +303,81 @@ def load_ledger(ledger_path, real):
         if path == real:
             per_file += n
     return per_file, session
+
+
+def read_ledger_bytes(ledger_path):
+    try:
+        with open(ledger_path, "rb") as f:
+            return f.read()
+    except OSError:
+        return b""
+
+
+def acquire_lock(lock_path):
+    if fcntl is None:
+        return None
+    lock_fd = None
+    try:
+        lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        return lock_fd
+    except OSError:
+        if lock_fd is not None:
+            try:
+                os.close(lock_fd)
+            except OSError:
+                pass
+        return None
+
+
+def release_lock(lock_fd):
+    if lock_fd is None:
+        return
+    if fcntl is not None:
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        except OSError:
+            pass
+    try:
+        os.close(lock_fd)
+    except OSError:
+        pass
+
+
+def write_ledger_atomic(state_dir, ledger_path, existing_bytes, entry):
+    new_line = (json.dumps(entry) + "\n").encode("utf-8")
+    if existing_bytes:
+        sep = b"" if existing_bytes.endswith(b"\n") else b"\n"
+        updated_bytes = existing_bytes + sep + new_line
+    else:
+        updated_bytes = new_line
+
+    tmp_fd = None
+    tmp_path = None
+    try:
+        tmp_fd, tmp_path = tempfile.mkstemp(dir=state_dir, prefix=".ieg-tmp-")
+        tmp_file = os.fdopen(tmp_fd, "wb")
+        tmp_fd = None
+        try:
+            tmp_file.write(updated_bytes)
+            tmp_file.flush()
+            os.fsync(tmp_file.fileno())
+        finally:
+            tmp_file.close()
+        os.replace(tmp_path, ledger_path)
+        tmp_path = None
+    except OSError:
+        if tmp_fd is not None:
+            try:
+                os.close(tmp_fd)
+            except OSError:
+                pass
+    finally:
+        if tmp_path is not None:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
 
 
 def main():
@@ -360,34 +456,36 @@ def main():
     state_dir = os.environ.get("IEG_STATE_DIR", "")
     session_id = os.environ.get("IEG_SESSION_ID", "")
     ledger_path = os.path.join(state_dir, ".inline-edit-ledger-%s.jsonl" % session_id)
+    lock_path = os.path.join(state_dir, ".inline-edit-lock-%s" % session_id)
 
-    per_file, session = load_ledger(ledger_path, real)
-
-    if n + per_file > max_lines:
-        print(
-            "inline-edit guard: %s would reach %d changed lines this "
-            "session (cap %d); dispatch an implementer for this change"
-            % (real, n + per_file, max_lines)
-        )
-        return
-    if n + session > session_max:
-        print(
-            "inline-edit guard: inline edits this session would reach %d "
-            "changed lines (cap %d); dispatch an implementer for this change"
-            % (n + session, session_max)
-        )
-        return
-
-    entry = {
-        "path": real,
-        "lines": n,
-        "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }
+    lock_fd = acquire_lock(lock_path)
     try:
-        with open(ledger_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(entry) + "\n")
-    except OSError:
-        pass
+        existing_bytes = read_ledger_bytes(ledger_path)
+        per_file, session = parse_ledger_bytes(existing_bytes, real)
+
+        if n + per_file > max_lines:
+            print(
+                "inline-edit guard: %s would reach %d changed lines this "
+                "session (cap %d); dispatch an implementer for this change"
+                % (real, n + per_file, max_lines)
+            )
+            return
+        if n + session > session_max:
+            print(
+                "inline-edit guard: inline edits this session would reach %d "
+                "changed lines (cap %d); dispatch an implementer for this change"
+                % (n + session, session_max)
+            )
+            return
+
+        entry = {
+            "path": real,
+            "lines": n,
+            "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        write_ledger_atomic(state_dir, ledger_path, existing_bytes, entry)
+    finally:
+        release_lock(lock_fd)
 
 
 try:

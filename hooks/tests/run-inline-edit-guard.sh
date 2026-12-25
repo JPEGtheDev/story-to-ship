@@ -307,9 +307,183 @@ run_case() {
   fi
 }
 
+run_concurrent_pair() {
+  local name="$1"
+  local sid="$2"
+  local new_a="$3"
+  local new_b="$4"
+  local session_max="$5"
+  local expect_allow="$6"
+  local expect_deny="$7"
+  local expect_lines="$8"
+  local expect_sum="$9"
+
+  if [[ ! -f "$HOOK" ]]; then
+    echo "FAIL: $name"
+    echo "  - hook script not found at $HOOK"
+    echo "  - hooks/inline-edit-guard.sh is missing -- distinct from a fixture assertion failure"
+    fail=$((fail + 1))
+    return
+  fi
+
+  trap case_cleanup RETURN
+
+  repo="$(mktemp -d)"
+  outside="$(mktemp -d)"
+  state="$(mktemp -d)"
+
+  local repo_real
+  repo_real="$(cd "$repo" && pwd -P)"
+
+  (
+    set -e
+    cd "$repo"
+    git init -q
+    printf 'scratch/\n' >.gitignore
+    printf 'line1\nline2\n' >a.md
+    printf 'line1\nline2\n' >b.md
+    git add -A
+    git -c user.name=t -c user.email=t@t commit -qm init
+  )
+  local setup_status=$?
+  if [[ "$setup_status" -ne 0 ]]; then
+    echo "FAIL: $name"
+    echo "  - case setup failed"
+    fail=$((fail + 1))
+    return
+  fi
+
+  local in1 in2 out1 out2
+  in1="$(mktemp)"
+  in2="$(mktemp)"
+  out1="$(mktemp)"
+  out2="$(mktemp)"
+
+  jq -cn --arg sid "$sid" --arg p "$repo_real/a.md" --arg ns "$new_a" '{
+    session_id: $sid,
+    tool_name: "Edit",
+    tool_input: {file_path: $p, old_string: "line1", new_string: $ns}
+  }' >"$in1"
+
+  jq -cn --arg sid "$sid" --arg p "$repo_real/b.md" --arg ns "$new_b" '{
+    session_id: $sid,
+    tool_name: "Edit",
+    tool_input: {file_path: $p, old_string: "line1", new_string: $ns}
+  }' >"$in2"
+
+  local pid1 pid2 rc1=0 rc2=0
+  (
+    unset CLAUDE_PROJECT_DIR
+    export BOOTSTRAP_GATE_STATE_DIR="$state"
+    [[ -n "$session_max" ]] && export INLINE_EDIT_SESSION_MAX="$session_max"
+    bash "$HOOK" <"$in1" >"$out1"
+  ) &
+  pid1=$!
+  (
+    unset CLAUDE_PROJECT_DIR
+    export BOOTSTRAP_GATE_STATE_DIR="$state"
+    [[ -n "$session_max" ]] && export INLINE_EDIT_SESSION_MAX="$session_max"
+    bash "$HOOK" <"$in2" >"$out2"
+  ) &
+  pid2=$!
+
+  wait "$pid1" || rc1=$?
+  wait "$pid2" || rc2=$?
+
+  local ok=1
+  local reasons=()
+
+  if [[ "$rc1" -ne 0 || "$rc2" -ne 0 ]]; then
+    ok=0
+    reasons+=("unexpected exit codes: rc1=$rc1 rc2=$rc2")
+  fi
+
+  local allow_count=0 deny_count=0 out_text
+  for f in "$out1" "$out2"; do
+    out_text="$(cat "$f")"
+    if [[ -z "$out_text" ]]; then
+      allow_count=$((allow_count + 1))
+    elif jq -e '.hookSpecificOutput.permissionDecision == "deny"' <<<"$out_text" >/dev/null 2>&1; then
+      deny_count=$((deny_count + 1))
+    else
+      ok=0
+      reasons+=("unexpected hook stdout: [$out_text]")
+    fi
+  done
+
+  if ! int_equal "$expect_allow" "$allow_count" || ! int_equal "$expect_deny" "$deny_count"; then
+    ok=0
+    reasons+=("allow/deny mismatch: expected $expect_allow/$expect_deny got $allow_count/$deny_count")
+  fi
+
+  local ledger_file="$state/.inline-edit-ledger-$sid.jsonl"
+  if [[ ! -f "$ledger_file" ]]; then
+    ok=0
+    reasons+=("missing ledger file $ledger_file")
+  else
+    local line_count=0 valid_count=0 sum_lines=0 line
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      line_count=$((line_count + 1))
+      if jq -e 'type == "object" and (.path | type == "string") and (.lines | type == "number")' <<<"$line" >/dev/null 2>&1; then
+        valid_count=$((valid_count + 1))
+      else
+        ok=0
+        reasons+=("torn or invalid JSONL line $line_count: [$line]")
+      fi
+    done <"$ledger_file"
+
+    if ! int_equal "$expect_lines" "$line_count" || ! int_equal "$expect_lines" "$valid_count"; then
+      ok=0
+      reasons+=("ledger valid line count mismatch: expected $expect_lines got lines=$line_count valid=$valid_count")
+    fi
+
+    sum_lines="$(jq -s 'map(.lines) | add // 0' "$ledger_file" 2>/dev/null || echo -1)"
+    if ! int_equal "$expect_sum" "$sum_lines"; then
+      ok=0
+      reasons+=("ledger lines sum mismatch: expected $expect_sum got $sum_lines")
+    fi
+
+    if int_equal 2 "$expect_lines"; then
+      local has_a has_b
+      has_a="$(jq -s --arg p "$repo_real/a.md" '[.[] | select(.path == $p)] | length' "$ledger_file" 2>/dev/null || echo 0)"
+      has_b="$(jq -s --arg p "$repo_real/b.md" '[.[] | select(.path == $p)] | length' "$ledger_file" 2>/dev/null || echo 0)"
+      if ! int_equal 1 "$has_a" || ! int_equal 1 "$has_b"; then
+        ok=0
+        reasons+=("expected 1 entry for a.md and 1 for b.md, got a=$has_a b=$has_b")
+      fi
+    fi
+  fi
+
+  local tmp_leftovers
+  tmp_leftovers="$(find "$state" -mindepth 1 -maxdepth 1 -name '.ieg-tmp-*' | grep -c '' || true)"
+  if ! int_equal 0 "$tmp_leftovers"; then
+    ok=0
+    reasons+=("unexpected leftover temp files in state dir: $tmp_leftovers")
+  fi
+
+  rm -f "$in1" "$in2" "$out1" "$out2"
+
+  if [[ "$ok" -eq 1 ]]; then
+    echo "PASS: $name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: $name"
+    for reason in "${reasons[@]}"; do
+      echo "  - $reason"
+    done
+    fail=$((fail + 1))
+  fi
+}
+
 for case_dir in "$FIXTURES_DIR"/*/; do
   run_case "${case_dir%/}"
 done
+
+run_concurrent_pair "concurrent_same_session_preserves_both_entries" \
+  "sess-concurrent-allow" "line1-edited" $'line1-edited\nextra1' "" 2 0 2 5
+
+run_concurrent_pair "concurrent_same_session_enforces_session_cap" \
+  "sess-concurrent-cap" $'line1-edited\nextra1' $'line1-edited\nextra2' "4" 1 1 1 3
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

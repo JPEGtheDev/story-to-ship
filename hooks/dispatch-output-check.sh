@@ -48,37 +48,129 @@
 STATE="${DISPATCH_CHECK_STATE_DIR:-${CLAUDE_PROJECT_DIR:-.}/.claude}"
 RECORDS="$STATE/dispatch-check-records.jsonl"
 PENDING="$STATE/.dispatch-check-pending"
-now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2) )); then
+  TZ=UTC0 printf -v now '%(%Y-%m-%dT%H:%M:%SZ)T' -1
+else
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+fi
+
+HAS_JQ=0
 
 # --- read payload -----------------------------------------------------------
 
-event_name() {
-  jq -r '.hook_event_name // empty' <<<"$1" 2>/dev/null
-}
-
-# Prints the agent id this event joins on, or nothing when the event is not
-# a dispatch event or the id is unusable as a file name. Returns 1 when a
-# jq read fails (a field of the wrong type); jq never prints an error.
-event_agent_id() {
-  local payload="$1" event tool agent_id=""
-  event="$(event_name "$payload")" || return 1
-  if [[ "$event" == "SubagentStop" ]]; then
-    agent_id="$(jq -r '.agent_id // empty' <<<"$payload" 2>/dev/null)" || return 1
-  elif [[ "$event" == "PostToolUse" ]]; then
-    tool="$(jq -r '.tool_name // empty' <<<"$payload" 2>/dev/null)" || return 1
-    if [[ "$tool" == "Agent" ]]; then
-      agent_id="$(jq -r '.tool_response.agentId // empty' <<<"$payload" 2>/dev/null)" || return 1
+# Reads one line-count-framed string from fd 3 into $_frame_val.
+read_framed() {
+  local count first=1 line
+  IFS= read -r count <&3 || return 1
+  _frame_val=""
+  while (( count > 0 )); do
+    IFS= read -r line <&3 || return 1
+    if (( first )); then
+      _frame_val="$line"
+      first=0
+    else
+      _frame_val+=$'\n'"$line"
     fi
-  fi
-  [[ "$agent_id" == */* ]] && agent_id=""
-  printf '%s' "$agent_id"
+    (( count-- ))
+  done
 }
 
-# First line of the dispatch message $1 that starts with the label $2, with
-# the label, carriage returns and surrounding blanks removed.
+# Parses and validates a JSON payload in one jq invocation, populating the
+# _p_* scalars (_p_event, _p_id, _p_build_ok, _p_cwd, _p_prompt, _p_type,
+# _p_last_msg). Returns 0 on valid object shape, 2 on non-object or invalid
+# join field types, or another non-zero status on invalid JSON syntax.
+parse_payload() {
+  local raw="$1" out rc=0
+  _p_event="" _p_id="" _p_build_ok="0" _p_cwd="" _p_prompt="" _p_type="unknown" _p_last_msg=""
+
+  out="$(jq -s -j '
+    def fail($code; $msg): ($msg | halt_error($code));
+    def str_or($d):
+      if . == null then $d
+      elif type == "string" then .
+      else fail(2; "bad type")
+      end;
+    def emit($v):
+      if $v == "" then "0\n"
+      else ($v | split("\n")) as $lines | "\($lines | length)\n\($v)\n"
+      end;
+
+    if length != 1 or (.[0] | type) != "object" then
+      fail(2; "not object")
+    else
+      .[0] |
+      (.hook_event_name | str_or("")) as $ev |
+      (if $ev == "SubagentStop" then
+         ["", (.agent_id | str_or(""))]
+       elif $ev == "PostToolUse" then
+         (.tool_name | str_or("")) as $tool |
+         if $tool == "Agent" then
+           if .tool_response == null then [$tool, ""]
+           elif (.tool_response | type) == "object" then [$tool, (.tool_response.agentId | str_or(""))]
+           else fail(2; "bad tool_response")
+           end
+         else [$tool, ""]
+         end
+       else ["", ""]
+       end) as $meta |
+      ($meta[0]) as $tool |
+      ($meta[1]) as $id |
+      (try
+        (if $ev == "PostToolUse" and $tool == "Agent" and $id != "" then
+           (.cwd | str_or("")) as $cwd |
+           (if .tool_input == null then ["", "unknown"]
+            elif (.tool_input | type) == "object" then
+              [(.tool_input.prompt | str_or("")), (.tool_input.subagent_type | str_or("unknown"))]
+            else error("bad tool_input")
+            end) as $ti |
+           ["1", $cwd, $ti[0], $ti[1], ""]
+         elif $ev == "SubagentStop" and $id != "" then
+           ["1", (.cwd | str_or("")), "", "unknown", (.last_assistant_message | str_or(""))]
+         else
+           ["1", "", "", "unknown", ""]
+         end)
+       catch ["0", "", "", "unknown", ""]) as $b |
+      emit($ev) + emit($id) + $b[0] + "\n" + emit($b[1]) + emit($b[2]) + emit($b[3]) + emit($b[4]) + "X"
+    end
+  ' <<<"$raw" 2>/dev/null)" || rc=$?
+
+  [[ "$rc" -ne 0 ]] && return "$rc"
+  [[ "$out" != *X ]] && return 2
+
+  exec 3<<<"${out%X}"
+  read_framed; _p_event="$_frame_val"
+  read_framed; _p_id="$_frame_val"
+  IFS= read -r _p_build_ok <&3 || true
+  read_framed; _p_cwd="$_frame_val"
+  read_framed; _p_prompt="$_frame_val"
+  read_framed; _p_type="$_frame_val"
+  read_framed; _p_last_msg="$_frame_val"
+  exec 3<&-
+
+  [[ "$_p_id" == */* ]] && _p_id=""
+  return 0
+}
+
+# Sets REPLY to the first line of the dispatch message $1 that starts with the
+# label $2 followed by `:`, with the label, carriage returns and surrounding
+# blanks removed.
 message_line() {
-  sed -n "s/^$2: *//p" <<<"$1" | head -n 1 | tr -d '\r' |
-    sed 's/^[[:space:]]*//;s/[[:space:]]*$//'
+  local prefix="$2:" line val
+  REPLY=""
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line//$'\r'/}"
+    if [[ "$line" == "$prefix"* ]]; then
+      val="${line#"$prefix"}"
+      while [[ -n "$val" && "${val:0:1}" == [[:space:]] ]]; do
+        val="${val#?}"
+      done
+      while [[ -n "$val" && "${val: -1}" == [[:space:]] ]]; do
+        val="${val%?}"
+      done
+      REPLY="$val"
+      return 0
+    fi
+  done <<<"$1"
 }
 
 # --- park and claim ---------------------------------------------------------
@@ -97,16 +189,24 @@ park_payload() {
   return "$status"
 }
 
-# Claims the parked event into the file $3. With none parked, parks ours;
-# losing that race, or re-parking over a duplicate of our own kind while the
-# slot filled meanwhile, means the other event is now parked: claim again, up
-# to 3 attempts. Returns 0 only when a parked event of the other kind was
-# claimed (it is left in $3).
+# Claims the parked event using $3 as a temporary/staging file, parses it
+# via parse_payload (leaving its fields in _p_*), and removes $3. With none
+# parked, parks ours; losing that race, or re-parking over a duplicate of our
+# own kind while the slot filled meanwhile, means the other event is now
+# parked: claim again, up to 3 attempts. Returns 0 only when a parked event of
+# the other kind was claimed.
 claim_parked() {
-  local payload="$1" id="$2" claim="$3"
+  local payload="$1" id="$2" claim="$3" cur_event="$4" parked
   for _ in 1 2 3; do
     if mv "$PENDING/$id" "$claim" 2>/dev/null; then
-      if [[ "$(event_name "$(cat "$claim")")" != "$(event_name "$payload")" ]]; then
+      parked=""
+      { parked="$(<"$claim")"; } 2>/dev/null
+      rm -f "$claim"
+      if ! parse_payload "$parked"; then
+        _p_event=""
+        _p_build_ok="0"
+      fi
+      if [[ "$_p_event" != "$cur_event" ]]; then
         return 0
       fi
       # A duplicate of the parked kind: replace it with ours.
@@ -118,40 +218,31 @@ claim_parked() {
 
 # --- build and append record ------------------------------------------------
 
-# The directory a relative path is resolved in: the SubagentStop payload cwd,
-# else the PostToolUse payload cwd, else the current directory.
-payload_cwd() {
-  local dir="" payload
-  for payload in "$1" "$2"; do
-    dir="$(jq -r '.cwd // empty' <<<"$payload" 2>/dev/null)" || return 1
-    [[ -n "$dir" ]] && break
-  done
-  printf '%s' "${dir:-.}"
-}
-
 # True when the path still holds an unfilled template placeholder.
 has_placeholder() {
   [[ "$1" == *[\{\}\<\>]* ]]
 }
 
-# resolve_path PATH CWD: PATH as is when absolute, else under CWD.
+# resolve_path PATH CWD: sets REPLY to PATH as is when absolute, else under CWD.
 resolve_path() {
   if [[ "$1" == /* ]]; then
-    printf '%s' "$1"
+    REPLY="$1"
   else
-    printf '%s/%s' "$2" "$1"
+    REPLY="$2/$1"
   fi
 }
 
-# resolve_output_file PATH CWD: prints the resolved path when PATH has no
-# placeholder and names an existing regular file; else prints nothing and
+# resolve_output_file PATH CWD: sets REPLY to the resolved path when PATH has
+# no placeholder and names an existing regular file; else clears REPLY and
 # returns 1.
 resolve_output_file() {
-  local full
+  REPLY=""
   has_placeholder "$1" && return 1
-  full="$(resolve_path "$1" "$2")"
-  [[ -f "$full" ]] || return 1
-  printf '%s' "$full"
+  resolve_path "$1" "$2"
+  [[ -f "$REPLY" ]] || {
+    REPLY=""
+    return 1
+  }
 }
 
 # add_note TEXT: appends TEXT to the "note" of the caller, with "; " between.
@@ -168,7 +259,8 @@ check_output_path() {
     failed+=("output path has a placeholder: $path")
     return 0
   fi
-  if [[ ! -f "$(resolve_path "$path" "$cwd")" ]]; then
+  resolve_path "$path" "$cwd"
+  if [[ ! -f "$REPLY" ]]; then
     failed+=("output file missing: $path")
   fi
 }
@@ -196,7 +288,8 @@ has_whole_token() {
 check_output_readable() {
   local path="$1" cwd="$2" full
   [[ -z "$path" ]] && return 0
-  full="$(resolve_output_file "$path" "$cwd")" || return 0
+  resolve_output_file "$path" "$cwd" || return 0
+  full="$REPLY"
   [[ -r "$full" ]] || failed+=("output file is not readable: $path")
 }
 
@@ -206,7 +299,8 @@ check_output_readable() {
 check_output_owner() {
   local path="$1" cwd="$2" id="$3" full first=""
   [[ -z "$path" || -z "$id" ]] && return 0
-  full="$(resolve_output_file "$path" "$cwd")" || return 0
+  resolve_output_file "$path" "$cwd" || return 0
+  full="$REPLY"
   [[ -r "$full" ]] || return 0
   IFS= read -r first <"$full" || true
   if [[ ! "$first" =~ [^[:space:]] ]]; then
@@ -216,67 +310,117 @@ check_output_owner() {
   fi
 }
 
-# Status codes of template_declaration.
+# Status codes of frontmatter declaration parsing.
 readonly DECL_NO_TEMPLATE=1 DECL_NO_DECLARATION=2 DECL_MALFORMED=3
 
-# template_declaration KEY TYPE: prints the declared value of the frontmatter
-# key KEY (output-fields or output-quotes) in the template for type TYPE, or
-# nothing. Status 0 with a value, else DECL_NO_TEMPLATE, DECL_NO_DECLARATION
-# or DECL_MALFORMED (a bad line, a second line, an item with a leading or
-# trailing space or tab, or frontmatter that opens with `---`, never closes
-# and holds a line for KEY). A file with no leading `---` has no declaration.
-# The type loses everything up to its last colon; a type that is empty or
-# holds a slash or `..` has no template.
-template_declaration() {
-  local key="$1" type="${2##*:}"
-  local dir="${DISPATCH_CHECK_AGENTS_DIR:-${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/agents}}"
-  local file line value
-  if [[ -z "$dir" || -z "$type" || "$type" == */* || "$type" == *..* ]]; then
-    return "$DECL_NO_TEMPLATE"
-  fi
-  file="$dir/$type.md"
-  [[ -f "$file" && -r "$file" ]] || return "$DECL_NO_TEMPLATE"
-  line="$(tr -d '\r' <"$file" | awk -v key="$key:" '
-    NR == 1 { if ($0 !~ /^---[[:space:]]*$/) exit; open = 1; next }
-    /^---[[:space:]]*$/ { closed = 1; exit }
-    index($0, key) == 1 { print; found = 1 }
-    END { exit (open && !closed && found) }')" || return "$DECL_MALFORMED"
-  [[ -z "$line" ]] && return "$DECL_NO_DECLARATION"
-  [[ "$line" == *$'\n'* ]] && return "$DECL_MALFORMED"
-  value="${line#"$key:"}"
-  if [[ ! "$value" =~ ^[[:space:]]*\"([^\"]+)\"[[:space:]]*$ ]]; then
+# validate_decl_line KEY LINE OPEN CLOSED COUNT: validates a matched
+# frontmatter line and returns DECL_NO_DECLARATION, DECL_MALFORMED, or 0
+# with REPLY set to the unquoted pipe-separated value.
+validate_decl_line() {
+  local key="$1" line="$2" open="$3" closed="$4" count="$5" val
+  REPLY=""
+  [[ "$count" -eq 0 ]] && return "$DECL_NO_DECLARATION"
+  [[ "$open" -eq 1 && "$closed" -eq 0 ]] && return "$DECL_MALFORMED"
+  [[ "$count" -gt 1 ]] && return "$DECL_MALFORMED"
+  val="${line#"$key:"}"
+  while [[ -n "$val" && "${val:0:1}" == [[:space:]] ]]; do
+    val="${val#?}"
+  done
+  while [[ -n "$val" && "${val: -1}" == [[:space:]] ]]; do
+    val="${val%?}"
+  done
+  if [[ "$val" != \"*\" || ${#val} -lt 3 ]]; then
     return "$DECL_MALFORMED"
   fi
-  value="${BASH_REMATCH[1]}"
-  if [[ "$value" == '|'* || "$value" == *'|' || "$value" == *'||'* ||
-    "$value" =~ ^[[:blank:]]|[[:blank:]]$|[[:blank:]]\||\|[[:blank:]] ]]; then
+  val="${val#\"}"
+  val="${val%\"}"
+  [[ "$val" == *\"* ]] && return "$DECL_MALFORMED"
+  if [[ "$val" == '|'* || "$val" == *'|' || "$val" == *'||'* ||
+    "$val" == [[:blank:]]* || "$val" == *[[:blank:]] ||
+    "$val" == *[[:blank:]]\|* || "$val" == *\|[[:blank:]]* ]]; then
     return "$DECL_MALFORMED"
   fi
-  printf '%s' "$value"
+  REPLY="$val"
+  return 0
 }
 
-# Adds the record note for the declarations of type $1: "no template" when
-# there is no template, "no declarations" when the template declares neither
-# key. A template with one key adds no note.
+# load_template_declarations TYPE: reads frontmatter of TYPE's template once
+# (bash 3.2 safe, scalar cache) and populates _decl_fields_* and
+# _decl_quotes_*.
+load_template_declarations() {
+  local type="${1##*:}"
+  local dir="${DISPATCH_CHECK_AGENTS_DIR:-${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/agents}}"
+  local file line rest open=0 closed=0 line_no=0
+  local f_count=0 f_line="" q_count=0 q_line=""
+
+  _decl_fields_status="$DECL_NO_TEMPLATE"
+  _decl_fields_val=""
+  _decl_quotes_status="$DECL_NO_TEMPLATE"
+  _decl_quotes_val=""
+
+  if [[ -z "$dir" || -z "$type" || "$type" == */* || "$type" == *..* ]]; then
+    return 0
+  fi
+  file="$dir/$type.md"
+  [[ -f "$file" && -r "$file" ]] || return 0
+
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line_no=$((line_no + 1))
+    line="${line//$'\r'/}"
+    rest="${line#---}"
+    if [[ "$line_no" -eq 1 ]]; then
+      if [[ "$line" == ---* && -z "${rest//[[:space:]]/}" ]]; then
+        open=1
+        continue
+      fi
+      break
+    fi
+    if [[ "$line" == ---* && -z "${rest//[[:space:]]/}" ]]; then
+      closed=1
+      break
+    fi
+    if [[ "$line" == output-fields:* ]]; then
+      f_count=$((f_count + 1))
+      f_line="$line"
+    elif [[ "$line" == output-quotes:* ]]; then
+      q_count=$((q_count + 1))
+      q_line="$line"
+    fi
+  done <"$file"
+
+  _decl_fields_status=0
+  validate_decl_line "output-fields" "$f_line" "$open" "$closed" "$f_count" || _decl_fields_status=$?
+  _decl_fields_val="$REPLY"
+
+  _decl_quotes_status=0
+  validate_decl_line "output-quotes" "$q_line" "$open" "$closed" "$q_count" || _decl_quotes_status=$?
+  _decl_quotes_val="$REPLY"
+}
+
+# Adds the record note from the cached declarations: "no template" when there
+# is no template, "no declarations" when the template declares neither key.
 note_declarations() {
-  local fields_status=0 quotes_status=0
-  template_declaration output-fields "$1" >/dev/null || fields_status=$?
-  template_declaration output-quotes "$1" >/dev/null || quotes_status=$?
-  if [[ "$fields_status" -eq "$DECL_NO_TEMPLATE" ]]; then
+  if [[ "$_decl_fields_status" -eq "$DECL_NO_TEMPLATE" ]]; then
     add_note "no template"
-  elif [[ "$fields_status" -eq "$DECL_NO_DECLARATION" &&
-    "$quotes_status" -eq "$DECL_NO_DECLARATION" ]]; then
+  elif [[ "$_decl_fields_status" -eq "$DECL_NO_DECLARATION" &&
+    "$_decl_quotes_status" -eq "$DECL_NO_DECLARATION" ]]; then
     add_note "no declarations"
   fi
 }
 
 # load_declaration KEY TYPE: sets the array "items" of the caller to the
-# items declared for KEY in the template for TYPE. A malformed declaration
-# appends its failure to "failed" of the caller. Returns 1 when there is
-# nothing to check: no template, no declaration or a malformed one.
+# cached items declared for KEY in the template for TYPE. A malformed
+# declaration appends its failure to "failed" of the caller. Returns 1 when
+# there is nothing to check: no template, no declaration or a malformed one.
 load_declaration() {
-  local key="$1" type="$2" declared status=0
-  declared="$(template_declaration "$key" "$type")" || status=$?
+  local key="$1" type="$2" declared status
+  if [[ "$key" == "output-fields" ]]; then
+    status="$_decl_fields_status"
+    declared="$_decl_fields_val"
+  else
+    status="$_decl_quotes_status"
+    declared="$_decl_quotes_val"
+  fi
   if [[ "$status" -ne 0 ]]; then
     [[ "$status" -eq "$DECL_MALFORMED" ]] &&
       failed+=("$key line is malformed in ${type##*:}.md")
@@ -288,11 +432,13 @@ load_declaration() {
 # True when some line of $1 starts, after optional spaces or tabs, with the
 # literal text $2.
 has_line_starting_with() {
-  local text="$1" field="$2" row
+  local field="$2" row
   while IFS= read -r row || [[ -n "$row" ]]; do
-    row="${row#"${row%%[! $'\t']*}"}"
+    while [[ "${row:0:1}" == " " || "${row:0:1}" == $'\t' ]]; do
+      row="${row#?}"
+    done
     [[ "$row" == "$field"* ]] && return 0
-  done <<<"$text"
+  done <<<"$1"
   return 1
 }
 
@@ -300,37 +446,55 @@ has_line_starting_with() {
 # text is the output file when there is an Output path line, else the last
 # assistant message; a missing or unreadable output file is reported by
 # check_output_path and check_output_readable, so this check adds nothing.
-# Appends to "failed" of the caller. Returns 1 when the payload cannot be
-# read.
+# Appends to "failed" of the caller.
 check_declared_fields() {
-  local type="$1" path="$2" cwd="$3" stop="$4" text full field
+  local type="$1" path="$2" cwd="$3" last_msg="$4" text="" full field
   local -a items
   load_declaration output-fields "$type" || return 0
   if [[ -n "$path" ]]; then
-    full="$(resolve_output_file "$path" "$cwd")" || return 0
+    resolve_output_file "$path" "$cwd" || return 0
+    full="$REPLY"
     [[ -r "$full" ]] || return 0
-    text="$(cat "$full")" || return 0
+    { text="$(<"$full")"; } 2>/dev/null || return 0
   else
-    text="$(jq -r '.last_assistant_message // empty' <<<"$stop" 2>/dev/null)" || return 1
+    text="$last_msg"
   fi
   for field in "${items[@]}"; do
     has_line_starting_with "$text" "$field" || failed+=("output lacks required field: $field")
   done
 }
 
-# Prints stdin as one normalized line: newlines and carriage returns become
-# spaces, markup (`<` followed by a letter, `/` or `!`, up to the next `>`) is
-# removed, runs of spaces and tabs collapse to one space, ends are trimmed.
-# Case is kept.
-normalize_text() {
-  tr '\r\n' '  ' | sed -E 's/<[A-Za-z\/!][^>]*>//g; s/[[:blank:]]+/ /g; s/^ //; s/ $//'
+# Sets REPLY to $1 as one normalized line: newlines and carriage returns
+# become spaces, markup (`<` followed by a letter, `/` or `!`, up to the
+# next `>`) is removed, runs of spaces and tabs collapse to one space, ends
+# are trimmed. Case is kept.
+normalize_str() {
+  local s="$1" re='<[A-Za-z/!][^>]*>'
+  s="${s//$'\r'/ }"
+  s="${s//$'\n'/ }"
+  if [[ "$s" == *\<* ]]; then
+    if [[ ${#s} -gt 4096 ]]; then
+      s="$(sed -E 's/<[A-Za-z\/!][^>]*>//g' <<<"$s")"
+    else
+      while [[ "$s" =~ $re ]]; do
+        s="${s//"${BASH_REMATCH[0]}"/}"
+      done
+    fi
+  fi
+  s="${s//$'\t'/ }"
+  while [[ "$s" == *'  '* ]]; do
+    s="${s//  / }"
+  done
+  s="${s# }"
+  s="${s% }"
+  REPLY="$s"
 }
 
 # Sets "source_text" of the caller to the normalized text of the source file.
 # Returns 1 after adding a failure to "failed" when the file cannot supply
 # text: no path, a placeholder, missing, unreadable or empty.
 read_quote_source() {
-  local path="$1" cwd="$2" full
+  local path="$1" cwd="$2" full raw=""
   if [[ -z "$path" ]]; then
     failed+=("no source path for declared quotes")
     return 1
@@ -339,7 +503,8 @@ read_quote_source() {
     failed+=("source path has a placeholder: $path")
     return 1
   fi
-  full="$(resolve_path "$path" "$cwd")"
+  resolve_path "$path" "$cwd"
+  full="$REPLY"
   if [[ ! -f "$full" ]]; then
     failed+=("source file missing: $path")
     return 1
@@ -348,7 +513,9 @@ read_quote_source() {
     failed+=("source file is not readable: $path")
     return 1
   fi
-  source_text="$(normalize_text <"$full")"
+  { raw="$(<"$full")"; } 2>/dev/null
+  normalize_str "$raw"
+  source_text="$REPLY"
   if [[ -z "$source_text" ]]; then
     failed+=("source file is empty: $path")
     return 1
@@ -373,53 +540,64 @@ check_declared_quotes() {
   read_quote_source "$source_path" "$cwd" || return 0
   check_source_complete "$source_text" "$source_path"
   for quote in "${items[@]}"; do
-    norm="$(normalize_text <<<"$quote")"
+    normalize_str "$quote"
+    norm="$REPLY"
     if [[ -z "$norm" || "$source_text" != *"$norm"* ]]; then
       failed+=("output quote not found in source: $quote")
     fi
   done
 }
 
-# build_record ID POST STOP: POST and STOP are the two parked payloads.
+# build_record ID EMIT_CTX: reads post_* and stop_* variables set by main,
+# sets caller's "record" and "failure_ctx" in a single jq invocation.
+# Returns 1 when payload shape is bad.
 build_record() {
-  local id="$1" post="$2" stop="$3" prompt dispatch_id output_path source_path type cwd note=""
+  local id="$1" emit_ctx="$2"
+  local dispatch_id output_path source_path cwd note="" jq_out
   local -a failed=()
-  prompt="$(jq -r '.tool_input.prompt // empty' <<<"$post" 2>/dev/null)" || return 1
-  dispatch_id="$(message_line "$prompt" 'Dispatch id')"
-  output_path="$(message_line "$prompt" 'Output path')"
-  source_path="$(message_line "$prompt" 'Source path')"
-  type="$(jq -r '.tool_input.subagent_type // "unknown"' <<<"$post" 2>/dev/null)" || return 1
-  cwd="$(payload_cwd "$stop" "$post")" || return 1
+
+  [[ "$post_build_ok" != "1" || "$stop_build_ok" != "1" ]] && return 1
+
+  message_line "$post_prompt" 'Dispatch id'; dispatch_id="$REPLY"
+  message_line "$post_prompt" 'Output path'; output_path="$REPLY"
+  message_line "$post_prompt" 'Source path'; source_path="$REPLY"
+
+  cwd="${stop_cwd:-${post_cwd:-.}}"
   check_output_path "$output_path" "$cwd"
   check_output_readable "$output_path" "$cwd"
   check_output_owner "$output_path" "$cwd" "$dispatch_id"
   [[ -n "$output_path" && -z "$dispatch_id" ]] && note="ownership not checked"
-  note_declarations "$type"
-  check_declared_fields "$type" "$output_path" "$cwd" "$stop" || return 1
-  check_declared_quotes "$type" "$source_path" "$cwd"
-  printf '%s\n' "${failed[@]}" | jq -n -c -R --arg d "$dispatch_id" --arg a "$id" \
-    --arg s "$type" --arg o "$output_path" --arg t "$now" --arg n "$note" \
+
+  load_template_declarations "$post_type"
+  note_declarations
+  check_declared_fields "$post_type" "$output_path" "$cwd" "$stop_last_msg"
+  check_declared_quotes "$post_type" "$source_path" "$cwd"
+
+  jq_out="$(printf '%s\n' "${failed[@]}" | jq -n -c -R --arg d "$dispatch_id" --arg a "$id" \
+    --arg s "$post_type" --arg o "$output_path" --arg t "$now" --arg n "$note" \
+    --arg emit "$emit_ctx" \
     '[inputs | select(. != "")] as $f
-     | {dispatch_id:$d,agent_id:$a,subagent_type:$s,
-        verdict:(if ($f | length) > 0 then "fail" else "pass" end),failed:$f,time:$t}
-     | if $o == "" then . else .output_path = $o end
-     | if $n == "" then . else .note = $n end' 2>/dev/null
+     | ({dispatch_id:$d,agent_id:$a,subagent_type:$s,
+         verdict:(if ($f | length) > 0 then "fail" else "pass" end),failed:$f,time:$t}
+        | if $o == "" then . else .output_path = $o end
+        | if $n == "" then . else .note = $n end) as $rec
+     | $rec,
+       if ($emit == "1") and ($rec.verdict == "fail") then
+         {hookSpecificOutput:{hookEventName:"PostToolUse",
+           additionalContext:("Dispatch output check failed (agent " + $rec.agent_id
+             + "): " + ($rec.failed | join("; ")))}}
+       else empty end' 2>/dev/null)" || return 1
+
+  {
+    IFS= read -r record || true
+    IFS= read -r failure_ctx || true
+  } <<<"$jq_out"
 }
 
 append_record() {
   if ! { printf '%s\n' "$1" >>"$RECORDS"; } 2>/dev/null; then
     echo "dispatch-output-check: cannot write records file" >&2
   fi
-}
-
-# print_failure_context RECORD: prints the model-facing JSON line for a fail
-# record; prints nothing for any other record.
-print_failure_context() {
-  jq -c '
-    select(.verdict == "fail")
-    | {hookSpecificOutput:{hookEventName:"PostToolUse",
-        additionalContext:("Dispatch output check failed (agent " + .agent_id
-          + "): " + (.failed | join("; ")))}}' <<<"$1" 2>/dev/null
 }
 
 # --- fail closed ------------------------------------------------------------
@@ -430,7 +608,7 @@ print_failure_context() {
 fail_closed() {
   local message="$1" reason="$2" agent_id="${3:-}" record
   echo "dispatch-output-check: $message" >&2
-  if command -v jq >/dev/null 2>&1; then
+  if [[ "$HAS_JQ" -eq 1 ]]; then
     record="$(jq -n -c --arg r "$reason" --arg t "$now" --arg a "$agent_id" \
       '{verdict:"fail",failed:[$r],time:$t}
        | if $a == "" then . else {dispatch_id:"",agent_id:$a,subagent_type:"unknown"} + . end' 2>/dev/null)"
@@ -443,52 +621,76 @@ fail_closed() {
 # --- main -------------------------------------------------------------------
 
 main() {
-  local payload event id claim parked post stop record
-  payload="$(cat)"
-  mkdir -p "$PENDING" 2>/dev/null
+  local payload="" rc=0 claim emit_ctx="0" had_pending=1
+  local cur_event cur_id cur_build_ok cur_cwd cur_prompt cur_type cur_last_msg
+  local post_build_ok post_cwd post_prompt post_type
+  local stop_build_ok stop_cwd stop_last_msg
+  local record="" failure_ctx=""
+
+  IFS= read -r -d '' payload || true
+  if [[ ! -d "$PENDING" ]]; then
+    had_pending=0
+    mkdir -p "$PENDING" 2>/dev/null
+  fi
   if [[ ! -d "$PENDING" || ! -w "$PENDING" ]]; then
     echo "dispatch-output-check: state dir $PENDING is not a writable directory" >&2
     return 0
   fi
-  sweep_stale_pending
+  (( had_pending )) && sweep_stale_pending
 
   if ! command -v jq >/dev/null 2>&1; then
     fail_closed "jq not found; cannot check dispatch" "jq missing"
     return 0
   fi
-  if ! jq empty >/dev/null 2>&1 <<<"$payload"; then
-    fail_closed "stdin is not valid JSON" "bad json"
-    return 0
-  fi
-  if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$payload"; then
-    fail_closed "stdin is not a JSON object" "bad payload"
+  HAS_JQ=1
+
+  parse_payload "$payload" || rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    if [[ "$rc" -eq 2 ]]; then
+      fail_closed "stdin is not a JSON object" "bad payload"
+    else
+      fail_closed "stdin is not valid JSON" "bad json"
+    fi
     return 0
   fi
 
-  id="$(event_agent_id "$payload")" || {
-    fail_closed "bad payload" "bad payload"
-    return 0
-  }
-  [[ -z "$id" ]] && return 0
-  event="$(event_name "$payload")"
+  [[ -z "$_p_id" ]] && return 0
+  cur_event="$_p_event"
+  cur_id="$_p_id"
+  cur_build_ok="$_p_build_ok"
+  cur_cwd="$_p_cwd"
+  cur_prompt="$_p_prompt"
+  cur_type="$_p_type"
+  cur_last_msg="$_p_last_msg"
 
-  claim="$PENDING/$id.claim.$$"
-  claim_parked "$payload" "$id" "$claim" || return 0
-  parked="$(cat "$claim")"
-  rm -f "$claim"
+  claim="$PENDING/$cur_id.claim.$$"
+  claim_parked "$payload" "$cur_id" "$claim" "$cur_event" || return 0
 
-  post="$payload"
-  stop="$parked"
-  if [[ "$event" == "SubagentStop" ]]; then
-    post="$parked"
-    stop="$payload"
+  if [[ "$cur_event" == "SubagentStop" ]]; then
+    post_build_ok="$_p_build_ok"
+    post_cwd="$_p_cwd"
+    post_prompt="$_p_prompt"
+    post_type="$_p_type"
+    stop_build_ok="$cur_build_ok"
+    stop_cwd="$cur_cwd"
+    stop_last_msg="$cur_last_msg"
+  else
+    emit_ctx="1"
+    post_build_ok="$cur_build_ok"
+    post_cwd="$cur_cwd"
+    post_prompt="$cur_prompt"
+    post_type="$cur_type"
+    stop_build_ok="$_p_build_ok"
+    stop_cwd="$_p_cwd"
+    stop_last_msg="$_p_last_msg"
   fi
-  record="$(build_record "$id" "$post" "$stop")" || {
-    fail_closed "bad payload" "bad payload" "$id"
+
+  build_record "$cur_id" "$emit_ctx" || {
+    fail_closed "bad payload" "bad payload" "$cur_id"
     return 0
   }
   append_record "$record"
-  [[ "$event" == "PostToolUse" ]] && print_failure_context "$record"
+  [[ -n "$failure_ctx" ]] && printf '%s\n' "$failure_ctx"
   return 0
 }
 

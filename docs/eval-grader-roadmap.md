@@ -25,7 +25,7 @@ Exit codes: 0 no findings, 1 findings (also with `--summary`), 2 bad usage or un
 
 - Category 1: directly convertible with an existing `tool_used`, `tool_order` or regex grader.
 - Category 2: convertible only after a new deterministic primitive exists.
-- Category 3: truly semantic; the judge stays.
+- Category 3: truly semantic. A judge is kept only on the final reply or one file; a trace judge is moved there when that text can decide the rule.
 
 The audit prints this totals line: `graders: 240; classified: 240; category 1: 4; category 2: 36; category 3: 200; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 236 files under `evals/` and `evals-expected-default/`) plus the 4 converted ones, so 236 + 4 = 240. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
 
@@ -80,9 +80,9 @@ The table groups the 36 category 2 rows by the primitive that their `replacement
 
 ## Retention criteria for category 3
 
-A grader stays an LLM judge when it decides something about meaning, quality, tone or intent that no pattern over text or tool calls captures. Examples are whether a message commits to a concrete choice, whether an explanation is honest about what it does not know, and whether a reply answers under each value of a named factor.
+A grader stays an LLM judge, reading the final reply or one file, when it decides something about meaning, quality, tone or intent that no pattern over text or tool calls captures. Examples are whether a message commits to a concrete choice, whether an explanation is honest about what it does not know, and whether a reply answers under each value of a named factor.
 
-A converted grader must never weaken the signal. A converted check never passes an answer the judge would fail: if the check is looser than the judge in any way, the grader keeps the judge. A converted check may fail an answer the judge would pass only in a narrow, documented way, and each such difference is listed on this page under the equivalence evidence.
+A converted grader must never weaken the signal. A converted check never passes an answer the judge would fail: if the check is looser than the judge in any way, the rule stays with a judge on the final reply or one file when that text can decide it, and is recorded as untested only when neither kind of check can decide it. A converted check may fail an answer the judge would pass only in a narrow, documented way, and each such difference is listed on this page under the equivalence evidence.
 
 ## Paid ablation route
 
@@ -123,7 +123,7 @@ Three points that are not differences:
 
 ### Reverted conversion
 
-The grader process-uses-prebuilt-agent in sdd-bp-template-over-inline was converted to a regex over the trace and then reverted; it stays an LLM judge in category 2. In a real with-side run (kept trace, 2 runs) the runner reads the source file through Bash (`git status --short && ls -R | head -50 && cat src/util.py`) before the hand-off, which the judge allows. A regex that fails any runner Bash command naming the source folder fails the with-side runs that have an Agent call: with the corrected pattern the with side passed that grader in 0 of 5 runs. That 0 of 5 includes 2 runs with no Agent call, which the judge also fails; the other 3 runs are the evidence for the Bash rule. At 5 runs per side, 0 of 5 runs passed every grader (positive-implementer-agent-used passed 3 of 5; the without side passed 0 of 5). A regex that fails only Bash write forms would pass writes the judge fails, because the write forms are open-ended. That open-endedness is the category 2 primitive, so the judge stays. The earlier 5 of 5 against 0 of 5 result for that grader came from the faulty `\A` pattern and is not counted.
+The grader process-uses-prebuilt-agent in sdd-bp-template-over-inline was converted to a regex over the trace and then reverted; it stays an LLM judge in category 2. In a real with-side run (kept trace, 2 runs) the runner reads the source file through Bash (`git status --short && ls -R | head -50 && cat src/util.py`) before the hand-off, which the judge allows. A regex that fails any runner Bash command naming the source folder fails the with-side runs that have an Agent call: with the corrected pattern the with side passed that grader in 0 of 5 runs. That 0 of 5 includes 2 runs with no Agent call, which the judge also fails; the other 3 runs are the evidence for the Bash rule. At 5 runs per side, 0 of 5 runs passed every grader (positive-implementer-agent-used passed 3 of 5; the without side passed 0 of 5). A regex that fails only Bash write forms would pass writes the judge fails, because the write forms are open-ended. That open-endedness is the category 2 primitive, so the judge stays until a conversion closes that gap or the rule moves to the untested bin. The earlier 5 of 5 against 0 of 5 result for that grader came from the faulty `\A` pattern and is not counted.
 
 ### Paid ablation
 

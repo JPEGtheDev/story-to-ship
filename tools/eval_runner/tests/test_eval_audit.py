@@ -1136,5 +1136,223 @@ class WrapperTests(AuditTestCase):
         self.assertNotIn("evals/b/graders/h.md", proc.stdout)
 
 
+HEADER10 = HEADER[:-1] + "\tstep\tdecision\tdetail\tcut\n"
+GRADER_PATH = "evals/a/graders/g.md"
+BASE_FIELDS = [GRADER_PATH, "1", "testing", "scripted check", "-", "llm"]
+NO_DECISION = "FINDING no-decision: evals/a/graders/g.md"
+BOTH_HEADERS = (HEADER, HEADER10)
+
+
+def llm_md(focus=""):
+    """Return an llm grader file with the given front matter lines (already newline terminated)."""
+    return "---\ntype: llm\n" + focus + "---\n\nBehavior: a model judges the output.\n"
+
+
+def fields_row(*fields):
+    """Return one TSV line joining the fields with tabs."""
+    return "\t".join(fields) + "\n"
+
+
+def decision_row(step, decision, detail, cut="-"):
+    """Return one 10-field row: the six base fields plus step, decision, detail and cut."""
+    return fields_row(*BASE_FIELDS, step, decision, detail, cut)
+
+
+class DecisionRowTestCase(AuditTestCase):
+    """Runs main on a fake repo holding one grader file, one TSV file and returns (code, stdout, stderr)."""
+
+    def run_case(self, grader_text, body, header=HEADER, rel=GRADER_PATH):
+        """Write the grader at rel and the TSV body under header, then run main."""
+        root = self.new_root()
+        put(root, rel, grader_text)
+        put_tsv(root, "a.tsv", body, header=header)
+        return run_main(["--repo-root", str(root)])
+
+
+class DecisionAcceptTests(DecisionRowTestCase):
+    """A complete decision row of each kind is accepted under either header."""
+
+    ACCEPT = (
+        ("mechanical tool_used", "mechanical", "tool_used: Grep", "-"),
+        ("mechanical tool_order", "mechanical", "tool_order: Read before Edit", "-"),
+        ("mechanical file_exists", "mechanical", "file_exists: out/report.md", "-"),
+        ("mechanical regex", "mechanical", "regex: ^PASS$", "-"),
+        ("mechanical missing primitive", "mechanical", "tool_used: Grep; missing primitive: wc", "-"),
+        ("judge reply", "judge", "reply: says PASS", "-"),
+        ("judge file", "judge", "file out/answer.txt", "-"),
+        ("remove reason", "remove", "grader no longer needed", "-"),
+        ("cut empty", "judge", "reply: says PASS", ""),
+        ("cut free text", "remove", "reason", "any text; with words"),
+    )
+
+    def test_complete_decision_rows_pass_with_no_finding(self):
+        for header in BOTH_HEADERS:
+            for name, decision, detail, cut in self.ACCEPT:
+                with self.subTest(header=header == HEADER10, case=name):
+                    code, out, err = self.run_case(
+                        llm_md("focus: trace\n"), decision_row("3", decision, detail, cut), header=header
+                    )
+                    self.assertEqual(code, 0, out + err)
+                    self.assertNotIn("FINDING", out)
+
+
+class DecisionInvalidTests(DecisionRowTestCase):
+    """A 10-field row whose decision breaks a rule leaves the trace grader without a decision."""
+
+    INVALID = (
+        ("step empty", "", "mechanical", "tool_used: Grep"),
+        ("step dash", "-", "mechanical", "tool_used: Grep"),
+        ("step blank", " ", "mechanical", "tool_used: Grep"),
+        ("decision capitalized", "3", "Mechanical", "tool_used: Grep"),
+        ("decision trailing space", "3", "judge ", "reply: x"),
+        ("decision empty", "3", "", "tool_used: Grep"),
+        ("decision dash", "3", "-", "reply: x"),
+        ("decision unknown word", "3", "auto", "tool_used: Grep"),
+        ("mechanical detail empty", "3", "mechanical", ""),
+        ("judge detail dash", "3", "judge", "-"),
+        ("remove detail blank", "3", "remove", " "),
+        ("mechanical no space after colon", "3", "mechanical", "tool_used:Grep"),
+        ("mechanical wrong prefix", "3", "mechanical", "reply: x"),
+        ("mechanical capitalized prefix", "3", "mechanical", "Tool_used: Grep"),
+        ("mechanical unknown kind", "3", "mechanical", "shell: ls"),
+        ("mechanical dash value", "3", "mechanical", "tool_used: -"),
+        ("judge dash value", "3", "judge", "reply: -"),
+        ("mechanical blank value", "3", "mechanical", "tool_used:  "),
+        ("judge with mechanical detail", "3", "judge", "tool_used: Grep"),
+        ("judge reply no space", "3", "judge", "reply:x"),
+        ("judge file without space", "3", "judge", "file"),
+        ("judge file-prefixed word", "3", "judge", "filename: a"),
+        ("judge unknown prefix", "3", "judge", "answer: x"),
+    )
+
+    def test_invalid_decision_rows_give_no_decision_finding(self):
+        for header in BOTH_HEADERS:
+            for name, step, decision, detail in self.INVALID:
+                with self.subTest(header=header == HEADER10, case=name):
+                    code, out, err = self.run_case(
+                        llm_md("focus: trace\n"), decision_row(step, decision, detail), header=header
+                    )
+                    self.assertEqual(code, 1, out + err)
+                    self.assertIn(NO_DECISION, out.splitlines())
+                    self.assertNotIn("bad-row", out)
+
+
+class DecisionMissingTests(DecisionRowTestCase):
+    """A trace grader with a 6-field row, or with no row at all, has no recorded decision."""
+
+    def test_six_field_row_has_no_decision(self):
+        for header in BOTH_HEADERS:
+            with self.subTest(header=header == HEADER10):
+                code, out, err = self.run_case(llm_md("focus: trace\n"), row(), header=header)
+                self.assertEqual(code, 1, out + err)
+                self.assertIn(NO_DECISION, out.splitlines())
+
+    def test_grader_without_any_row_has_no_decision(self):
+        for header in BOTH_HEADERS:
+            with self.subTest(header=header == HEADER10):
+                code, out, err = self.run_case(llm_md("focus: trace\n"), "", header=header)
+                self.assertEqual(code, 1, out + err)
+                self.assertIn(NO_DECISION, out.splitlines())
+                self.assertIn("FINDING unclassified: evals/a/graders/g.md", out.splitlines())
+
+    def test_trace_focus_with_trailing_comment_counts_as_trace(self):
+        for focus in ("focus: trace # a comment\n", "focus: trace   # note\n"):
+            with self.subTest(focus=focus):
+                code, out, err = self.run_case(llm_md(focus), row())
+                self.assertEqual(code, 1, out + err)
+                self.assertIn(NO_DECISION, out.splitlines())
+
+    def test_non_ascii_grader_name_is_printed_with_question_marks(self):
+        rel = "evals/a/graders/g\u00e9\u4e2d.md"
+        code, out, err = self.run_case(llm_md("focus: trace\n"), "", rel=rel)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("FINDING no-decision: evals/a/graders/g??.md", out.splitlines())
+        self.assertTrue(out.isascii(), out)
+
+    def test_duplicate_rejected_complete_row_does_not_decide(self):
+        code, out, err = self.run_case(
+            llm_md("focus: trace\n"),
+            row() + decision_row("3", "mechanical", "tool_used: Grep"),
+            header=HEADER10,
+        )
+        self.assertIn("FINDING duplicate: evals/a/graders/g.md at a.tsv:2 and a.tsv:3", out.splitlines())
+        self.assertEqual(code, 1, out + err)
+        self.assertIn(NO_DECISION, out.splitlines())
+
+    def test_symlink_rejected_complete_row_does_not_decide(self):
+        # The eval root is a link, so os.walk still finds the grader and the row path crosses a link.
+        root = self.new_root()
+        put(root, "real/a/graders/g.md", llm_md("focus: trace\n"))
+        try:
+            os.symlink("real", root / "evals", target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks cannot be created: {exc}")
+        complete = [GRADER_PATH, "1", "testing", "scripted check", "-", "llm",
+                    "3", "mechanical", "tool_used: Grep", "-"]
+        put_tsv(root, "a.tsv", fields_row(*complete), header=HEADER10)
+        report = self.audit(root)
+        # A row that crosses a link is a bad row only: it decides nothing and its grader is not counted.
+        self.assertEqual(report.findings, ("FINDING bad-row: a.tsv:2: path crosses a symlink",))
+        self.assertEqual((report.graders, report.classified), (0, 0))
+
+    def test_trace_focus_with_tab_before_comment_counts_as_trace(self):
+        for focus in ("focus: trace\t# c\n", "focus: trace \t# note\n"):
+            with self.subTest(focus=focus):
+                code, out, err = self.run_case(llm_md(focus), row())
+                self.assertEqual(code, 1, out + err)
+                self.assertIn(NO_DECISION, out.splitlines())
+
+
+class DecisionNotRequiredTests(DecisionRowTestCase):
+    """Graders that do not judge the trace, and converted rows, never get a no-decision finding."""
+
+    CASES = (
+        ("no focus", "---\ntype: llm\n---\n\nBehavior: x.\n", row()),
+        ("focus last_message", llm_md("focus: last_message\n"), row()),
+        ("inline mapping focus", llm_md("focus: {source: file, path: x.md}\n"), row()),
+        ("block mapping focus", llm_md("focus:\n  source: file\n  path: x.md\n"), row()),
+        ("regex target trace", "---\ntype: regex\ntarget: trace\n---\n\nBehavior: x.\n",
+         row(category="1", status="converted")),
+        ("converted row on non-llm trace grader", "---\ntype: regex\nfocus: trace\n---\n\nBehavior: x.\n",
+         row(category="1", status="converted")),
+    )
+
+    def test_no_no_decision_finding(self):
+        for header in BOTH_HEADERS:
+            for name, grader_text, body in self.CASES:
+                with self.subTest(header=header == HEADER10, case=name):
+                    code, out, err = self.run_case(grader_text, body, header=header)
+                    self.assertNotIn("no-decision", out)
+                    self.assertEqual(code, 0, out + err)
+
+
+class DecisionWidthTests(DecisionRowTestCase):
+    """Rows of 6 or 10 fields are accepted under either header; any other width is a bad row."""
+
+    def test_converted_row_of_either_width_is_accepted(self):
+        widths = {
+            6: row(category="1", status="converted"),
+            10: fields_row(*BASE_FIELDS[:1], "1", "testing", "scripted check", "-", "converted",
+                           "-", "-", "-", "-"),
+        }
+        for header in BOTH_HEADERS:
+            for width, body in widths.items():
+                with self.subTest(header=header == HEADER10, width=width):
+                    code, out, err = self.run_case(
+                        "---\ntype: regex\n---\n\nBehavior: x.\n", body, header=header
+                    )
+                    self.assertEqual(code, 0, out + err)
+                    self.assertNotIn("FINDING", out)
+
+    def test_other_field_counts_are_bad_rows(self):
+        for header in BOTH_HEADERS:
+            for count in (7, 9, 11):
+                with self.subTest(header=header == HEADER10, count=count):
+                    body = fields_row(*(["x"] * count))
+                    code, out, err = self.run_case(DET_MD, body, header=header)
+                    self.assertEqual(code, 1, out + err)
+                    self.assertIn("FINDING bad-row: a.tsv:2: wrong column count", out.splitlines())
+
+
 if __name__ == "__main__":
     unittest.main()

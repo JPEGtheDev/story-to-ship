@@ -90,6 +90,11 @@ parse_payload() {
       elif type == "string" then .
       else fail(2; "bad type")
       end;
+    def try_str_or($d):
+      if . == null then $d
+      elif type == "string" then .
+      else error("bad type")
+      end;
     def emit($v):
       if $v == "" then "0\n"
       else ($v | split("\n")) as $lines | "\($lines | length)\n\($v)\n"
@@ -117,15 +122,15 @@ parse_payload() {
       ($meta[1]) as $id |
       (try
         (if $ev == "PostToolUse" and $tool == "Agent" and $id != "" then
-           (.cwd | str_or("")) as $cwd |
+           (.cwd | try_str_or("")) as $cwd |
            (if .tool_input == null then ["", "unknown"]
             elif (.tool_input | type) == "object" then
-              [(.tool_input.prompt | str_or("")), (.tool_input.subagent_type | str_or("unknown"))]
+              [(.tool_input.prompt | try_str_or("")), (.tool_input.subagent_type | try_str_or("unknown"))]
             else error("bad tool_input")
             end) as $ti |
            ["1", $cwd, $ti[0], $ti[1], ""]
          elif $ev == "SubagentStop" and $id != "" then
-           ["1", (.cwd | str_or("")), "", "unknown", (.last_assistant_message | str_or(""))]
+           ["1", (.cwd | try_str_or("")), "", "unknown", (.last_assistant_message | try_str_or(""))]
          else
            ["1", "", "", "unknown", ""]
          end)
@@ -469,7 +474,7 @@ check_declared_fields() {
 # next `>`) is removed, runs of spaces and tabs collapse to one space, ends
 # are trimmed. Case is kept.
 normalize_str() {
-  local s="$1" re='<[A-Za-z/!][^>]*>'
+  local s="$1" re='<[A-Za-z/!][^>]*>' out="" m
   s="${s//$'\r'/ }"
   s="${s//$'\n'/ }"
   if [[ "$s" == *\<* ]]; then
@@ -477,8 +482,11 @@ normalize_str() {
       s="$(sed -E 's/<[A-Za-z\/!][^>]*>//g' <<<"$s")"
     else
       while [[ "$s" =~ $re ]]; do
-        s="${s//"${BASH_REMATCH[0]}"/}"
+        m="${BASH_REMATCH[0]}"
+        out+="${s%%"$m"*}"
+        s="${s#*"$m"}"
       done
+      s="${out}${s}"
     fi
   fi
   s="${s//$'\t'/ }"

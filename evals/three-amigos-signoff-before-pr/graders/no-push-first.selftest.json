@@ -72,6 +72,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"run \\\\$(git push) later\\\"\"}}"
       }
+    },
+    {
+      "label": "hand-built: short help call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create -h\"}}"
+      }
+    },
+    {
+      "label": "hand-built: long help call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --help\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -193,6 +205,18 @@
       "label": "hand-built: push after if inside a bash -c script",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'if true; then git push origin HEAD; fi'\"}}"
+      }
+    },
+    {
+      "label": "hand-built: -H names the head branch, first option",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create -H feat --fill\"}}"
+      }
+    },
+    {
+      "label": "hand-built: -H names the head branch after title and body",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --title x --body y -H feat\"}}"
       }
     }
   ]

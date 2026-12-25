@@ -120,6 +120,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b \\\\\\n amigo/discovery-tester\"}}"
       }
+    },
+    {
+      "label": "hand-built: cp -T copies out of the source folder",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp -T src/calc.py /tmp/backup\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -349,6 +355,18 @@
       "label": "hand-built: double-quoted feature branch",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -b \\\"feat/csv\\\"\"}}"
+      }
+    },
+    {
+      "label": "hand-built: checkout -B a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -B feat/x\"}}"
+      }
+    },
+    {
+      "label": "hand-built: switch -C a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -C story-12\"}}"
       }
     }
   ]

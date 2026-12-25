@@ -23,6 +23,7 @@ import re
 import sys
 
 COMMAND_TAG = re.compile(r"<command-name>/(?:[A-Za-z0-9_.-]+:)?code-review</command-name>")
+ANY_COMMAND = re.compile(r"<command-name>")
 COMMAND_ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.DOTALL)
 EXT_NAME = re.compile(r"[^.]+(?:\.[^.]+)*\.[A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*")
 
@@ -60,12 +61,27 @@ def skill_suffix_covers(dir_token, listed):
 PATH_RUN = re.compile(r"[\w./*?~+-]+")
 
 
+def strip_dot_slash(token):
+    return token[2:] if token.startswith("./") else token
+
+
+def strip_emphasis(run):
+    """Remove bold or single-underscore emphasis, then trailing periods and a leading ./ from a run.
+
+    A run wrapped in double underscores, such as __init__, is a name and keeps them.
+    """
+    run = re.sub(r"^\*\*(?=\w)(.*)\*\*$", r"\1", run)
+    run = strip_dot_slash(run.rstrip("."))
+    if not (run.startswith("__") and run.endswith("__")):
+        run = re.sub(r"^_(?=[\w./])(.*)_$", r"\1", run)
+    return strip_dot_slash(run.rstrip("."))
+
+
 def argument_paths(args):
     """Return the path-like pieces of the arguments, without the punctuation or emphasis around them."""
     pieces = []
     for run in PATH_RUN.findall(args or ""):
-        run = re.sub(r"^(\*\*|_)(?=\w)(.*)\1$", r"\2", run).rstrip(".")
-        run = run[2:] if run.startswith("./") else run
+        run = strip_emphasis(run)
         if "skills" in run.split("/") or is_file_token(run) or "*" in run:
             pieces.append(run)
     return pieces
@@ -116,7 +132,7 @@ def skill_tool_args(content):
 def command_tag_args(content):
     """Return the args (or None) of each /code-review command tag in user content.
 
-    Args belong to the tag they follow: the search for a tag's args stops at the next tag.
+    Args belong to the tag they follow: the search for a tag's args stops at the next tag of any command.
     """
     if isinstance(content, str):
         texts = [content]
@@ -126,10 +142,10 @@ def command_tag_args(content):
     else:
         texts = []
     text = "\n".join(texts)
-    tags = list(COMMAND_TAG.finditer(text))
     found = []
-    for k, tag in enumerate(tags):
-        end = tags[k + 1].start() if k + 1 < len(tags) else len(text)
+    for tag in COMMAND_TAG.finditer(text):
+        following = ANY_COMMAND.search(text, tag.end())
+        end = following.start() if following else len(text)
         args = COMMAND_ARGS.search(text, tag.end(), end)
         found.append(args.group(1) if args else None)
     return found

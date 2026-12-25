@@ -36,6 +36,8 @@ Rules that hold for the whole sequence:
 - One commit per role. The detector takes the base as the commit's parent, so a dispatch that makes two commits cannot be checked as one role.
 - Each role is a fresh child in its own worktree, based on the previous role's commit. The dispatcher never reuses or resumes a role child.
 
+Before opening a PR on a three-role branch, follow Step 3 of the `finishing-a-development-branch` skill: after per-role `role-check.sh` checks and Stage 1 (the `two-stage-review` skill's spec compliance review) pass, capture `<pre-squash-tip>` with `git rev-parse HEAD`, squash the intentional RED and GREEN commits (including any fix-round RED+GREEN commits) into one commit or logical groups so every resulting commit builds and passes tests on its own, verify `git diff <pre-squash-tip> HEAD` is empty, and re-run the test suite. PR creation stops until any non-empty tree-equality diff or failing post-squash test run is resolved.
+
 ## 3. Role rules
 
 The implementer template carries one slot, `{{ROLE_RULES}}`; the dispatcher fills it with the line `Role: <role>` followed by the bullets of that role's subsection below and nothing from the other roles' subsections. The rules are edited here, never in the template.

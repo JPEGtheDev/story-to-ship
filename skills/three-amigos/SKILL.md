@@ -33,7 +33,9 @@ For row 4 (BLOCKED, or DONE_WITH_CONCERNS carrying a correctness or scope risk -
 
 Ceremony model tiers are defined once in the `subagent-driven-development` skill (Model Selection, Tier Assignments table). Load that skill for the current tier per ceremony. Do not restate model IDs here.
 
-Simple 1-todo, clear AC -> skip; use Skeptic. 1+2 required for Discovery features. 5 required if Discovery ran. 3+4 trigger-based. 6 required post-merge for multi-session work, optional for single-session work. Full agendas: `references/CEREMONIES.md`.
+Simple 1-todo, clear AC -> skip; use Skeptic. 1+2 required for Discovery features. 5: see calibrated rule below. 3+4 trigger-based. 6 required post-merge for multi-session work, optional for single-session work. Full agendas: `references/CEREMONIES.md`.
+
+Ceremony 5 (Signoff) remains required for multi-todo (`2+` todos) or architectural/design Discovery features. A Size-S `1`-todo bug fix may skip Ceremony 5 Signoff only when ALL of these hold: Size-S, `1`-todo, bug fix, Stage 1 Spec Compliance passed, whole-branch Premium Stage 2 review (`code-quality-reviewer.md` for code/config or `skill-reviewer.md` for skill `.md` files) passed, and no acceptance criterion changed mid-flight and no post-Stage-1 edit landed without full re-review. Stage 1 Spec Compliance, Premium Stage 2 Code Quality Review, and Ceremony 1 Discovery are not weakened.
 
 ---
 
@@ -129,7 +131,7 @@ This output proves the ceremony was identified before dispatch. It does not prov
 | "AskUserQuestion answered the same questions" | AskUserQuestion produces informal clarification. Discovery produces a Feature Specification with behavioral ACs, field optionality, and invocation path coverage. They are not equivalent. Run Discovery. |
 | "Developer knows the code, skip that amigo" | Amigo reads code first. Findings are evidence. |
 | "Two approved -- majority rules" | Any REJECT blocks. Majority is irrelevant. |
-| "Signoff is a formality" | Signoff is whole-feature behavioral review. Both required. |
+| "Signoff is a formality" | Signoff is whole-feature behavioral review. Required for `2+`-todo or architectural/design Discovery features and whenever any bounded Size-S `1`-todo bug-fix skip condition (Stage 1 + whole-branch Premium Stage 2 passed, unchanged AC, no unreviewed post-Stage-1 edit) does not hold. |
 | "Retrospective is optional" | Required for multi-session work; optional only for single-session work. Skipped retrospectives let process debt accumulate. |
 | "Not fully blocked, skip Pivot Assessment" | A DONE_WITH_CONCERNS result carrying a correctness or scope risk also triggers the owner prompt, then Pivot Assessment. |
 | "The owner answered in chat, so move the map and plan" | The answer can change rules and examples; only a map that passes the stopping rule again is a Feature Specification. Update the map, re-apply the stopping rule, then move it. |

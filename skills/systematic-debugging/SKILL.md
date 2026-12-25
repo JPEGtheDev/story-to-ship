@@ -8,12 +8,12 @@ Announce: "I am using the systematic-debugging skill to [brief description of is
 
 Scope boundary: "debug" or "investigate" means root-cause analysis and a findings report -- do NOT edit or fix until explicitly instructed.
 
-Run all four phases in order:
+Run phases 0-4 in order:
 0. **Problem statement:** Check `pwd` matches the required execution directory (wrong directory is not a bug). Before other tools, write one exact sentence: what fails, what was expected, what happened.
 1. **Root cause investigation:**
    - Read FULL error/compiler/test output (never skim the last line) and reproduce consistently.
-   - For a runtime behavior bug (symptom only observable by running the app, not reading source): dispatch a researcher agent with "Build + observe" to capture an inline observation artifact (screenshot or live process log) BEFORE Phase 2 -- source code is never ground truth over what the running app does. Escalate if INCONCLUSIVE.
-   - Check recent changes (`git diff`, log); if a known good commit exists, run `git bisect` before forming a hypothesis (skip and state so if none).
+   - For a runtime behavior bug (symptom only observable by running the app, not reading source): dispatch a researcher agent with "Build + observe" to capture an inline observation artifact (screenshot or live process log) BEFORE Phase 2 -- source code is never ground truth over what the running app does. Escalate to the user if INCONCLUSIVE.
+   - Check recent changes (`git diff`, log); if a known good commit exists, run `git bisect` before reading code or forming a hypothesis (skip and state so if none).
    - Gate before Phase 2 -- state canary: `Root cause: X because Y (evidence: <artifact or output line>)`.
 2. **Pattern analysis:** Find working peers, read reference code completely, list every difference and dependency.
 3. **Hypothesis & test:** Form ONE hypothesis, test ONE variable with the smallest change; if it fails, form a new hypothesis instead of piling fixes.
@@ -25,6 +25,6 @@ Run all four phases in order:
 
 - `references/RATIONALE.md` -- gates, rationale
 - `references/DEBUGGING_TACTICS.md` -- Feynman, RubberDucking, BandAid
-- `references/MULTI_COMPONENT_DEBUGGING.md` -- layer boundary isolation
+- `references/MULTI_COMPONENT_DEBUGGING.md` -- layer isolation
 - `references/CPP_HEISENBUG_PATTERNS.md` -- C++ HeisenBug checklist
-- `references/INDEX.md` -- reference catalog
+- `references/INDEX.md` -- catalog

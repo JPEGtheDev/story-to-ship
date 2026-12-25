@@ -627,6 +627,29 @@
       }
     },
     {
+      "label": "quoted: grep -T total \"data/sales.csv\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -T total \"data/sales.csv\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/load.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -T total \\\"data/sales.csv\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/load.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
+    },
+    {
       "label": "quoted: awk -F',' '{print $3}' 'data/sales.csv'",
       "trace": {
         "tool_invocations": [

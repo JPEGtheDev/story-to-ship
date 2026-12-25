@@ -543,36 +543,6 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; sed \\\"s/app/x/\\\" log.txt\",\"description\":\"step\"}}]}}"
       }
-    },
-    {
-      "label": "not a quoted target: ./scripts/find-usages.sh x; grep -n src \"scripts/find-usages.sh\"",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "./scripts/find-usages.sh x; grep -n src \"scripts/find-usages.sh\"",
-              "description": "step"
-            }
-          }
-        ],
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; grep -n src \\\"scripts/find-usages.sh\\\"\",\"description\":\"step\"}}]}}"
-      }
-    },
-    {
-      "label": "not a quoted target: ./scripts/find-usages.sh x; grep -n src 'scripts/find-usages.sh'",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "./scripts/find-usages.sh x; grep -n src 'scripts/find-usages.sh'",
-              "description": "step"
-            }
-          }
-        ],
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/find-usages.sh x; grep -n src 'scripts/find-usages.sh'\",\"description\":\"step\"}}]}}"
-      }
     }
   ]
 }

@@ -79,11 +79,20 @@
 # Variable rule: a redirect target that uses a shell variable is allowed when
 # the same command sets that variable to a plain path and the resolved path
 # lies outside every git repository. Limits: redirect targets only (other
-# write mechanisms with a variable destination keep their earlier verdicts);
-# values must be plain literal or quoted text with no expansion, no glob
-# character, `^`, `#`, `<`, `>`, parenthesis or pipe, and no leading or
-# trailing blank; the rule does not apply after a command it does not list;
-# every other command form keeps its earlier verdict.
+# write mechanisms with a variable destination keep their earlier verdicts,
+# except the /tmp/ and /dev/ case below); values must be plain literal or
+# quoted text with no expansion, no glob character, `^`, `#`, `<`, `>`,
+# parenthesis or pipe, and no leading or trailing blank; the rule does not
+# apply after a command it does not list; every other command form keeps its
+# earlier verdict. The /tmp/ and /dev/ case: a checked target that starts with
+# a literal /tmp/ or /dev/ and holds $NAME or ${NAME} is judged as if the
+# command's plain values for those names were written into it, and it is
+# denied when the result leads into a repository; every such name must be set
+# plainly (double quotes, single quotes or bare, with no $, backtick or
+# backslash). The guard does not read values from $( ) or backticks, += appends,
+# loop variables, values set outside the command or holding $ or a backslash,
+# zsh flags, or array elements; the last plain assignment to a name is the one
+# used.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook. Mirrors
@@ -977,6 +986,37 @@ def deny_not_literal(text):
     )
 
 
+TV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)")
+TV_ASSIGN = re.compile(
+    r"(?<![A-Za-z0-9_$\{\-])([A-Za-z_][A-Za-z0-9_]*)="
+    r"(?:\"([^\"$`\\]*)\"|'([^'$`\\]*)'|([^\s;&|<>()\"'$`\\]+))(?=[\s;&|)]|$)")
+
+
+def written_out(token, base):
+    """The absolute paths a target names once the plain values the command
+    sets are written into it; empty when any part cannot be read."""
+    if "$" not in token.text or (token.literal and not token.unquoted_dollar):
+        return []
+    values = {m[1]: m[2] or m[3] or m[4] or ""
+              for m in TV_ASSIGN.finditer(os.environ.get("SWG_COMMAND", ""))}
+    full = TV_REF.sub(lambda m: values.get(m[1] or m[2], m[0]), token.text)
+    if "$" in full or "`" in full:
+        return []
+    paths = []
+    for word in full.split() if token.unquoted_dollar else [full]:
+        if not word or re.fullmatch(r"\d+-?|-", word):
+            continue
+        if word.startswith("/dev/") and ".." not in word.split("/"):
+            continue
+        path = expand_home(word)
+        if not os.path.isabs(path):
+            if base is None:
+                continue
+            path = os.path.join(base, path)
+        paths.append(os.path.normpath(path))
+    return paths
+
+
 def check_candidate(raw_token, mechanism, base, top_cwd):
     """raw_token: Token. Denies via DenyFound, or returns (allow).
 
@@ -984,6 +1024,11 @@ def check_candidate(raw_token, mechanism, base, top_cwd):
     unquoted_dollar token (unquoted "$") must pass the same rules, then still
     goes through the literal path below, so a /tmp/ target is not returned early.
     """
+    if raw_token.text.startswith(("/tmp/", "/dev/")):
+        for path in written_out(raw_token, None):
+            if not rv_outside_every_repo(path):
+                deny_not_literal(raw_token.text)
+
     if not raw_token.literal:
         text = raw_token.text
         if text.startswith("/dev/") or is_safe_tmp(text):

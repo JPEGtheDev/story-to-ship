@@ -104,6 +104,7 @@ repo=""
 outside=""
 state=""
 sub_input=""
+CASE_TMP=""
 
 # shellcheck disable=SC2317,SC2329 # invoked via `trap case_cleanup EXIT|RETURN` below
 case_cleanup() {
@@ -111,10 +112,12 @@ case_cleanup() {
   [[ -n "$outside" && -d "$outside" ]] && rm -rf "$outside"
   [[ -n "$state" && -d "$state" ]] && rm -rf "$state"
   [[ -n "$sub_input" && -f "$sub_input" ]] && rm -f "$sub_input"
+  [[ -n "$CASE_TMP" && -d "$CASE_TMP" ]] && rm -rf "$CASE_TMP"
   repo=""
   outside=""
   state=""
   sub_input=""
+  CASE_TMP=""
 }
 trap case_cleanup EXIT
 
@@ -218,12 +221,9 @@ run_case() {
 
   local actual_stdout actual_exit
   actual_stdout="$(
-    unset CLAUDE_PROJECT_DIR
-    export BOOTSTRAP_GATE_STATE_DIR="$state"
-    for kv in "${env_kv[@]}"; do
-      export "${kv?}"
-    done
-    bash "$HOOK" <"$sub_input"
+    env -u CLAUDE_PROJECT_DIR -u INLINE_EDIT_SESSION_MAX \
+      BOOTSTRAP_GATE_STATE_DIR="$state" "${env_kv[@]}" \
+      bash "$HOOK" <"$sub_input"
   )"
   actual_exit=$?
 
@@ -307,6 +307,38 @@ run_case() {
   fi
 }
 
+setup_two_file_repo() {
+  repo="$(mktemp -d)"
+  outside="$(mktemp -d)"
+  state="$(mktemp -d)"
+  CASE_TMP="$(mktemp -d)"
+
+  (
+    set -e
+    cd "$repo"
+    git init -q
+    printf 'scratch/\n' >.gitignore
+    printf 'line1\nline2\n' >a.md
+    printf 'line1\nline2\n' >b.md
+    git add -A
+    git -c user.name=t -c user.email=t@t commit -qm init
+  )
+}
+
+check_state_dir_clean() {
+  local state_dir="$1"
+  local sid="$2"
+  local unexpected_files
+  unexpected_files="$(find "$state_dir" -mindepth 1 -maxdepth 1 \
+    ! -name ".inline-edit-ledger-$sid.jsonl" \
+    ! -name ".inline-edit-lock-$sid")"
+  if [[ -n "$unexpected_files" ]]; then
+    echo "$unexpected_files"
+    return 1
+  fi
+  return 0
+}
+
 run_concurrent_pair() {
   local name="$1"
   local sid="$2"
@@ -328,24 +360,8 @@ run_concurrent_pair() {
 
   trap case_cleanup RETURN
 
-  repo="$(mktemp -d)"
-  outside="$(mktemp -d)"
-  state="$(mktemp -d)"
-
-  local repo_real
-  repo_real="$(cd "$repo" && pwd -P)"
-
-  (
-    set -e
-    cd "$repo"
-    git init -q
-    printf 'scratch/\n' >.gitignore
-    printf 'line1\nline2\n' >a.md
-    printf 'line1\nline2\n' >b.md
-    git add -A
-    git -c user.name=t -c user.email=t@t commit -qm init
-  )
-  local setup_status=$?
+  local setup_status=0
+  setup_two_file_repo || setup_status=$?
   if [[ "$setup_status" -ne 0 ]]; then
     echo "FAIL: $name"
     echo "  - case setup failed"
@@ -353,11 +369,13 @@ run_concurrent_pair() {
     return
   fi
 
-  local in1 in2 out1 out2
-  in1="$(mktemp)"
-  in2="$(mktemp)"
-  out1="$(mktemp)"
-  out2="$(mktemp)"
+  local repo_real
+  repo_real="$(cd "$repo" && pwd -P)"
+
+  local in1="$CASE_TMP/in1"
+  local in2="$CASE_TMP/in2"
+  local out1="$CASE_TMP/out1"
+  local out2="$CASE_TMP/out2"
 
   jq -cn --arg sid "$sid" --arg p "$repo_real/a.md" --arg ns "$new_a" '{
     session_id: $sid,
@@ -371,20 +389,17 @@ run_concurrent_pair() {
     tool_input: {file_path: $p, old_string: "line1", new_string: $ns}
   }' >"$in2"
 
+  local -a extra_env=()
+  [[ -n "$session_max" ]] && extra_env=("INLINE_EDIT_SESSION_MAX=$session_max")
+
   local pid1 pid2 rc1=0 rc2=0
-  (
-    unset CLAUDE_PROJECT_DIR
-    export BOOTSTRAP_GATE_STATE_DIR="$state"
-    [[ -n "$session_max" ]] && export INLINE_EDIT_SESSION_MAX="$session_max"
-    bash "$HOOK" <"$in1" >"$out1"
-  ) &
+  env -u CLAUDE_PROJECT_DIR -u INLINE_EDIT_SESSION_MAX \
+    BOOTSTRAP_GATE_STATE_DIR="$state" "${extra_env[@]}" \
+    bash "$HOOK" <"$in1" >"$out1" &
   pid1=$!
-  (
-    unset CLAUDE_PROJECT_DIR
-    export BOOTSTRAP_GATE_STATE_DIR="$state"
-    [[ -n "$session_max" ]] && export INLINE_EDIT_SESSION_MAX="$session_max"
-    bash "$HOOK" <"$in2" >"$out2"
-  ) &
+  env -u CLAUDE_PROJECT_DIR -u INLINE_EDIT_SESSION_MAX \
+    BOOTSTRAP_GATE_STATE_DIR="$state" "${extra_env[@]}" \
+    bash "$HOOK" <"$in2" >"$out2" &
   pid2=$!
 
   wait "$pid1" || rc1=$?
@@ -454,14 +469,167 @@ run_concurrent_pair() {
     fi
   fi
 
-  local tmp_leftovers
-  tmp_leftovers="$(find "$state" -mindepth 1 -maxdepth 1 -name '.ieg-tmp-*' | grep -c '' || true)"
-  if ! int_equal 0 "$tmp_leftovers"; then
+  local unexpected_files
+  if ! unexpected_files="$(check_state_dir_clean "$state" "$sid")"; then
     ok=0
-    reasons+=("unexpected leftover temp files in state dir: $tmp_leftovers")
+    reasons+=("unexpected leftover files in state dir: $unexpected_files")
   fi
 
-  rm -f "$in1" "$in2" "$out1" "$out2"
+  if [[ "$ok" -eq 1 ]]; then
+    echo "PASS: $name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: $name"
+    for reason in "${reasons[@]}"; do
+      echo "  - $reason"
+    done
+    fail=$((fail + 1))
+  fi
+}
+
+lock_contention_waits_for_flock() {
+  local name="lock_contention_waits_for_flock"
+  local sid="sess-lock-contention"
+
+  if [[ ! -f "$HOOK" ]]; then
+    echo "FAIL: $name"
+    echo "  - hook script not found at $HOOK"
+    echo "  - hooks/inline-edit-guard.sh is missing -- distinct from a fixture assertion failure"
+    fail=$((fail + 1))
+    return
+  fi
+
+  trap case_cleanup RETURN
+
+  local setup_status=0
+  setup_two_file_repo || setup_status=$?
+  if [[ "$setup_status" -ne 0 ]]; then
+    echo "FAIL: $name"
+    echo "  - case setup failed"
+    fail=$((fail + 1))
+    return
+  fi
+
+  local repo_real
+  repo_real="$(cd "$repo" && pwd -P)"
+
+  local in1="$CASE_TMP/in1"
+  local out1="$CASE_TMP/out1"
+  local ready_file="$CASE_TMP/ready"
+  local ledger_file="$state/.inline-edit-ledger-$sid.jsonl"
+  local lock_file="$state/.inline-edit-lock-$sid"
+
+  jq -cn --arg sid "$sid" --arg p "$repo_real/a.md" --arg ns $'line1-edited\nextra1' '{
+    session_id: $sid,
+    tool_name: "Edit",
+    tool_input: {file_path: $p, old_string: "line1", new_string: $ns}
+  }' >"$in1"
+
+  local hook_rc="" helper_rc=0
+  hook_rc="$(
+    python3 - "$lock_file" "$ledger_file" "$repo_real/b.md" "$ready_file" \
+      "$HOOK" "$state" "$in1" "$out1" <<'PY'
+import fcntl
+import json
+import os
+import subprocess
+import sys
+import time
+
+(
+    lock_path,
+    ledger_path,
+    ledger_target,
+    ready_path,
+    hook_path,
+    state_dir,
+    in_path,
+    out_path,
+) = sys.argv[1:9]
+
+lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+try:
+    fcntl.flock(lock_fd, fcntl.LOCK_EX)
+    with open(ready_path, "w", encoding="utf-8") as rf:
+        rf.write("ready\n")
+
+    with open(in_path, "rb") as fin, open(out_path, "wb") as fout:
+        proc = subprocess.Popen(
+            [
+                "env",
+                "-u",
+                "CLAUDE_PROJECT_DIR",
+                "-u",
+                "INLINE_EDIT_SESSION_MAX",
+                f"BOOTSTRAP_GATE_STATE_DIR={state_dir}",
+                "INLINE_EDIT_SESSION_MAX=4",
+                "bash",
+                hook_path,
+            ],
+            stdin=fin,
+            stdout=fout,
+        )
+
+    time.sleep(0.3)
+
+    entry = {
+        "path": ledger_target,
+        "lines": 2,
+        "ts": "2026-01-01T00:00:00Z",
+    }
+    with open(ledger_path, "w", encoding="utf-8") as lf:
+        lf.write(json.dumps(entry) + "\n")
+        lf.flush()
+        os.fsync(lf.fileno())
+finally:
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_UN)
+    finally:
+        os.close(lock_fd)
+
+rc = proc.wait(timeout=10)
+print(rc)
+PY
+  )" || helper_rc=$?
+
+  local ok=1
+  local reasons=()
+
+  if [[ "$helper_rc" -ne 0 ]] || ! int_equal 0 "$hook_rc"; then
+    ok=0
+    reasons+=("unexpected exit codes: helper_rc=$helper_rc hook_rc=$hook_rc")
+  fi
+
+  if [[ ! -f "$ready_file" ]]; then
+    ok=0
+    reasons+=("helper did not signal readiness before spawning hook")
+  fi
+
+  local out_text
+  out_text="$(cat "$out1" 2>/dev/null || true)"
+  if ! jq -e '.hookSpecificOutput.permissionDecision == "deny"' <<<"$out_text" >/dev/null 2>&1; then
+    ok=0
+    reasons+=("expected deny after lock release (2+3 > 4), got stdout: [$out_text]")
+  fi
+
+  if [[ ! -f "$ledger_file" ]]; then
+    ok=0
+    reasons+=("missing ledger file $ledger_file")
+  else
+    local line_count sum_lines
+    line_count="$(grep -c '' "$ledger_file" || true)"
+    sum_lines="$(jq -s 'map(.lines) | add // 0' "$ledger_file" 2>/dev/null || echo -1)"
+    if ! int_equal 1 "$line_count" || ! int_equal 2 "$sum_lines"; then
+      ok=0
+      reasons+=("expected ledger to keep only 2-line pre-write (lines=1 sum=2), got lines=$line_count sum=$sum_lines")
+    fi
+  fi
+
+  local unexpected_files
+  if ! unexpected_files="$(check_state_dir_clean "$state" "$sid")"; then
+    ok=0
+    reasons+=("unexpected leftover files in state dir: $unexpected_files")
+  fi
 
   if [[ "$ok" -eq 1 ]]; then
     echo "PASS: $name"
@@ -484,6 +652,8 @@ run_concurrent_pair "concurrent_same_session_preserves_both_entries" \
 
 run_concurrent_pair "concurrent_same_session_enforces_session_cap" \
   "sess-concurrent-cap" $'line1-edited\nextra1' $'line1-edited\nextra2' "4" 1 1 1 3
+
+lock_contention_waits_for_flock
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

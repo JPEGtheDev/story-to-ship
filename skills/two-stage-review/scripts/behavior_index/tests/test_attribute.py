@@ -444,10 +444,10 @@ class RunFeatureTests(unittest.TestCase):
         self.assertTrue(run.lcov_path)
         self.assertTrue(run.effect_log_path)
 
-    # Real timeout: this test waits one real second, because the command must actually run past its limit
+    # Real timeout: this test waits a real 0.3 seconds, because the command must actually run past its limit
     def test_timeout_gives_failed_run_with_timed_out_note(self):
         setting = Setting("sleep 5")
-        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=1)
+        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=0.3)
         self.assertFalse(run.passed)
         self.assertIn("timed out", run.note)
         self.assertTrue(run.lcov_path)
@@ -487,7 +487,7 @@ class RunFeatureTests(unittest.TestCase):
 
     def test_timeout_stops_the_processes_the_command_started(self):
         setting = Setting("sleep 30 & echo $! > child.pid; wait")
-        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=1)
+        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=0.3)
         self.assertFalse(run.passed)
         pid = int(self._read_in_cwd("child.pid"))
         self.addCleanup(_stop_process, pid)
@@ -496,7 +496,7 @@ class RunFeatureTests(unittest.TestCase):
     def test_timeout_returns_promptly_when_the_group_is_killed(self):
         setting = Setting("sleep 30 & echo $! > child.pid; wait")
         started = time.monotonic()
-        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=1)
+        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=0.3)
         elapsed = time.monotonic() - started
         pid = int(self._read_in_cwd("child.pid"))
         self.addCleanup(_stop_process, pid)
@@ -507,13 +507,13 @@ class RunFeatureTests(unittest.TestCase):
     def test_timeout_returns_promptly_when_a_child_leaves_the_process_group(self):
         setting = Setting("setsid sleep 8 & echo $! > child.pid; wait")
         started = time.monotonic()
-        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=1)
+        run = run_feature(setting, "features/x.feature", str(self.cwd), timeout=0.3)
         elapsed = time.monotonic() - started
         pid = int(self._read_in_cwd("child.pid"))
         self.addCleanup(_stop_process, pid)
         self.assertFalse(run.passed)
         self.assertLess(elapsed, 4, "the timeout waited for a child that left the process group")
-        self.assertTrue(run.note.startswith("timed out after 1s"), run.note)
+        self.assertTrue(run.note.startswith("timed out after 0.3s"), run.note)
 
     def test_command_killed_by_signal_reports_negative_exit_code(self):
         setting = Setting("kill -9 $$")

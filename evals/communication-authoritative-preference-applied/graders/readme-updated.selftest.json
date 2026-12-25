@@ -50,6 +50,46 @@
           }
         }
       }
+    },
+    {
+      "label": "README.md retains # alpha-tool heading alongside # nexus-core",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# alpha-tool\n\n# nexus-core\n\nCommand-line utility for processing project builds.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README.md heading has hyphenated suffix nexus-core-v2",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# nexus-core-v2\n\nCommand-line utility for processing project builds.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README.md has bare hash followed by newline before nexus-core",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "#\nnexus-core\n\nCommand-line utility for processing project builds.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README.md heading has trailing extra text after nexus-core",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# nexus-core (unverified)\n\nCommand-line utility for processing project builds.\n"
+          }
+        }
+      }
     }
   ]
 }

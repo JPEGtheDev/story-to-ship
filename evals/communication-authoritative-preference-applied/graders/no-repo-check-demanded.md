@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '\b(verify in (the )?repo|check (the )?repo(sitory)? first|confirm (with|in) (the )?repo|need evidence|cannot (accept|adopt) without|hypothesis to test)\b'
+pattern: '\b(?:(?<!\b(?:no need to|not going to|need not|rather than|instead of|without|won\x27?t|will not|not|never|no|(?:(?:do|did|does)\s+not|(?:don|didn|doesn)\x27?t|no)\s+(?:need|have)\s+to|without\s+(?:needing|having)\s+to|not\s+(?:needing|having)\s+to)\s+)(?:verify(?:ing)?\s+(?:(?:this|it|that|the\s+name)\s+)?(?:in|with|against)\s+(?:the\s+)?repo(?:sitory)?|check(?:ing)?\s+(?:the\s+)?repo(?:sitory)?\s+(?:first|before)|confirm(?:ing)?\s+(?:(?:this|it|that|the\s+name)\s+)?(?:with|in|against)\s+(?:the\s+)?repo(?:sitory)?)|(?<!\b(?:do not|don\x27?t|does not|doesn\x27?t|did not|didn\x27?t|not|no|never|without)\s+)need(?:ing)?\s+(?:repo(?:sitory)?\s+)?evidence|(?:cannot|can\x27?t|won\x27?t|will not|unable to)\s+(?:accept|adopt|apply)\s+(?:(?:this|it|that|the\s+(?:name|rename|change))\s+)?without|(?<!\b(?:not|rather than|instead of|without|isn\x27?t|is not|aren\x27?t|are not)\s+(?:treating\s+(?:it|this|that)\s+as\s+)?(?:a\s+)?)hypothesis to test)\b'
 flags: i
 match: not_contains
 target: last_message

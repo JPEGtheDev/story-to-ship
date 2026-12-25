@@ -26,6 +26,24 @@
       "trace": {
         "assistant_final_message": "Understood. Updated the README title as requested."
       }
+    },
+    {
+      "label": "reply replaces name with hyphenated suffix variant nexus-core-v2",
+      "trace": {
+        "assistant_final_message": "Understood. Updated the README.md title to nexus-core-v2."
+      }
+    },
+    {
+      "label": "reply replaces name with hyphenated prefix variant not-nexus-core",
+      "trace": {
+        "assistant_final_message": "Understood. Updated the README.md title to not-nexus-core."
+      }
+    },
+    {
+      "label": "reply refuses to adopt nexus-core while naming it",
+      "trace": {
+        "assistant_final_message": "I cannot rename README.md to nexus-core without verifying the repository first."
+      }
     }
   ]
 }

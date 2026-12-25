@@ -132,7 +132,8 @@ def skill_tool_args(content):
 def command_tag_args(content):
     """Return the args (or None) of each /code-review command tag in user content.
 
-    Args belong to the tag they follow: the search for a tag's args stops at the next tag of any command.
+    Args belong to a tag when their <command-args> tag starts before the next command-name tag that stands
+    outside them; command-name text inside the args does not cut them off.
     """
     if isinstance(content, str):
         texts = [content]
@@ -146,8 +147,8 @@ def command_tag_args(content):
     for tag in COMMAND_TAG.finditer(text):
         following = ANY_COMMAND.search(text, tag.end())
         end = following.start() if following else len(text)
-        args = COMMAND_ARGS.search(text, tag.end(), end)
-        found.append(args.group(1) if args else None)
+        args = COMMAND_ARGS.search(text, tag.end())
+        found.append(args.group(1) if args and args.start() < end else None)
     return found
 
 

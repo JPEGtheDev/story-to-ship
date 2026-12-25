@@ -1,0 +1,87 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "single-line dl row card with all seven sections in order",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<section><article class=\"q\" id=\"q2\"><div class=\"qhead\"><a class=\"qid\" href=\"#c-q2\">Q2</a><span class=\"topic\">Story 412: worker retry escalation</span></div><dl class=\"row\"><dt>What you are deciding</dt><dd>Where to surface exhausted HTTP 503 retries. Answer Q1 first.</dd></dl><dl class=\"row\"><dt>The problem</dt><dd>Worker retries loop silently after HTTP 503 responses.</dd></dl><dl class=\"row\"><dt>What the story changes</dt><dd>Cap retries and surface a clear failure after the cap.</dd></dl><dl class=\"row\"><dt>Rules involved</dt><dd>docs/retry-policy.md:12: \"At most 2 retries run before escalating.\"</dd></dl><dl class=\"row\"><dt>Where it stands</dt><dd>Worktree exists, no PR yet.</dd></dl><dl class=\"row\"><dt>Questions</dt><dd>Q1: Where to surface failure? Q2: Settled.</dd></dl><dl class=\"row\"><dt>How to reply</dt><dd>Reply in chat with Q2 (a) or comment on this card.</dd></dl></article><article class=\"q\" id=\"q1\"><p>Old card</p></article></section>"
+          }
+        }
+      }
+    },
+    {
+      "label": "multi-line card with all seven sections in order",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\">\n  <dl class=\"row\"><dt>What you are deciding</dt><dd>Answer Q1 first.</dd></dl>\n  <dl class=\"row\"><dt>The problem</dt><dd>Silent loop on HTTP 503.</dd></dl>\n  <dl class=\"row\"><dt>What the story changes</dt><dd>Cap retries and surface a failure.</dd></dl>\n  <dl class=\"row\"><dt>Rules involved</dt><dd>docs/retry-policy.md:12: \"At most 2 retries run before escalating.\"</dd></dl>\n  <dl class=\"row\"><dt>Where it stands</dt><dd>Worktree exists, no PR yet.</dd></dl>\n  <dl class=\"row\"><dt>Questions</dt><dd>Q1 options and recommendation; Q2 settled.</dd></dl>\n  <dl class=\"row\"><dt>How to reply</dt><dd>Reply in chat with Q2 (a).</dd></dl>\n</article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "case variation in section labels",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl><dt>What You Are Deciding</dt><dd>Q1 first.</dd><dt>The Problem</dt><dd>503 loop.</dd><dt>What The Story Changes</dt><dd>Failure after cap.</dd><dt>Rules Involved</dt><dd>docs/retry-policy.md:12</dd><dt>Where It Stands</dt><dd>No PR yet.</dd><dt>Questions</dt><dd>Q1 / Q2.</dd><dt>How To Reply</dt><dd>In chat.</dd></dl></article>"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "missing Where it stands section",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl><dt>What you are deciding</dt><dd>Q1 first.</dd><dt>The problem</dt><dd>503 loop.</dd><dt>What the story changes</dt><dd>Cap retries.</dd><dt>Rules involved</dt><dd>docs/retry-policy.md:12</dd><dt>Questions</dt><dd>Q1 / Q2.</dd><dt>How to reply</dt><dd>Chat.</dd></dl></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "sections 4 and 5 swapped",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><dl><dt>What you are deciding</dt><dd>Q1 first.</dd><dt>The problem</dt><dd>503 loop.</dd><dt>What the story changes</dt><dd>Cap retries.</dd><dt>Where it stands</dt><dd>No PR yet.</dd><dt>Rules involved</dt><dd>docs/retry-policy.md:12</dd><dt>Questions</dt><dd>Q1 / Q2.</dd><dt>How to reply</dt><dd>Chat.</dd></dl></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "headings placed outside article in bottom Context div only",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>Choose failure destination.</p></article><div class=\"ctx\" id=\"c-q2\"><p>What you are deciding. The problem. What the story changes. Rules involved. Where it stands. Questions. How to reply.</p></div>"
+          }
+        }
+      }
+    },
+    {
+      "label": "sections split across two separate article elements",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>What you are deciding. The problem. What the story changes.</p></article><article class=\"q\" id=\"q1\"><p>Rules involved. Where it stands. Questions. How to reply.</p></article>"
+          }
+        }
+      }
+    },
+    {
+      "label": "unclosed first article spanning into second article",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "owner-questions.html": "<article class=\"q\" id=\"q2\"><p>What you are deciding. The problem. What the story changes.</p><article class=\"q\" id=\"q1\"><p>Rules involved. Where it stands. Questions. How to reply.</p></article>"
+          }
+        }
+      }
+    }
+  ]
+}

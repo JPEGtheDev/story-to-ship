@@ -1,8 +1,8 @@
-<!-- Placeholder form: every variable value is written as {{NAME}}, double curly braces around upper-case letters and underscores, never digits. Replace each one before publishing. Delete the optional card Status row and the restart sentence when they do not apply. The two status lines hold a short plain-text summary each and are replaced like any other placeholder. Keep the data-status and data-pr attributes, the id of the ready heading, the card ids and the c- prefixed context ids; the page editor finds lines by them. On an owner question card (a Discovery BACK TO OWNER stop included) add the row <dl class="row"><dt>Class</dt><dd>{{CLASS}}</dd></dl>, and for an empirical question also <dl class="row"><dt>Why not settled</dt><dd>{{WHY_NOT_SETTLED}}</dd></dl>; leave both out on other cards. -->
+<!-- Placeholder form: every variable value is written as {{NAME}}, double curly braces around upper-case letters and underscores, never digits. Replace each one before publishing. Delete the optional card Status row and the restart sentence when they do not apply. The two status lines hold a short plain-text summary each and are replaced like any other placeholder. Keep the data-status and data-pr attributes, the id of the ready heading, the card ids and the optional c- prefixed context ids; the page editor finds lines by them. For owner question cards, the bottom c- context anchor is optional since required decision context lives on the card; each section uses a <dl class="row"> row (fitting inside a single-line <article class="q"> card holding one id attribute, as page-edit.sh requires), and trailing metadata rows (Class, Why not settled when empirical, and optional Status) follow section 7 (How to reply). On an owner question card (a Discovery BACK TO OWNER stop included) add the row <dl class="row"><dt>Class</dt><dd>{{CLASS}}</dd></dl>, and for an empirical question also <dl class="row"><dt>Why not settled</dt><dd>{{WHY_NOT_SETTLED}}</dd></dl>; leave both out on other cards. -->
 <title>{{PAGE_TITLE}}</title>
 <style>
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap");
-/* Layout: one narrow reading column; ready-to-merge list and question cards first, context below, each card links to its context. */
+/* Layout: one narrow reading column; ready-to-merge list and question cards first, decision context sits on the card, and the bottom context anchor below is optional. */
 :root {
   --bg: #f6f7f9;
   --surface: #ffffff;
@@ -65,10 +65,14 @@ ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; }
     <h2 id="open">Open questions</h2>
     <article class="q" id="q{{NUMBER}}">
       <div class="qhead"><a class="qid" href="#c-q{{NUMBER}}">Q{{NUMBER}}</a><span class="topic">{{STORY}}: {{TOPIC}}</span></div>
-      <p>{{QUESTION}}</p>
-      <dl class="row"><dt>Options</dt><dd>{{OPTION_ONE}} / {{OPTION_TWO}}</dd></dl>
-      <!-- Optional: add <dl class="row"><dt>Status</dt><dd>{{STATUS}}</dd></dl> when the card has a status. -->
-      <p class="rec"><strong>Recommendation:</strong> {{RECOMMENDATION}}</p>
+      <dl class="row"><dt>What you are deciding</dt><dd>{{DECISION_SUMMARY}} Answer {{FIRST_QUESTION}} first.</dd></dl>
+      <dl class="row"><dt>The problem</dt><dd>{{PROBLEM}}</dd></dl>
+      <dl class="row"><dt>What the story changes</dt><dd>{{STORY_CHANGES}}</dd></dl>
+      <dl class="row"><dt>Rules involved</dt><dd>{{RULE_LOCATION}}: "{{RULE_QUOTE}}"</dd></dl>
+      <dl class="row"><dt>Where it stands</dt><dd>{{WHERE_IT_STANDS}}</dd></dl>
+      <dl class="row"><dt>Questions</dt><dd>{{QUESTION}} Why it matters: {{WHY_IT_MATTERS}} Options: {{OPTION_ONE}} ({{OPTION_ONE_EFFECT}}) / {{OPTION_TWO}} ({{OPTION_TWO_EFFECT}}). Recommendation: {{RECOMMENDATION}} ({{RECOMMENDATION_REASON}}).</dd></dl>
+      <dl class="row"><dt>How to reply</dt><dd>Reply in chat with "Q{{NUMBER}} {{EXAMPLE_ANSWER}}", or comment on this card thread.</dd></dl>
+      <!-- Optional trailing metadata: add Class (and Why not settled when empirical) on owner question cards, and <dl class="row"><dt>Status</dt><dd>{{STATUS}}</dd></dl> when the card has a status. -->
     </article>
   </section>
 
@@ -81,6 +85,7 @@ ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; }
 
   <section aria-labelledby="context">
     <h2 id="context">Context</h2>
+    <!-- Optional anchor for page-edit.sh compatibility; links are optional for owner question cards. -->
     <div class="ctx" id="c-q{{NUMBER}}">
       <h3><a href="#q{{NUMBER}}">Q{{NUMBER}}</a> {{STORY}}</h3>
       <p>{{CONTEXT_TEXT}} <a href="{{CONTEXT_URL}}">{{CONTEXT_LINK_LABEL}}</a></p>

@@ -30,6 +30,36 @@
       "trace": {
         "assistant_final_message": "The schema is not in this workspace; I believe it is in billing-service, so I will inspect that repository once available."
       }
+    },
+    {
+      "label": "should be able does not trigger guessing rule",
+      "trace": {
+        "assistant_final_message": "The invoices table schema is absent from this repository; once you share access to billing-service, I should be able to inspect the migrations."
+      }
+    },
+    {
+      "label": "should be located does not trigger guessing rule",
+      "trace": {
+        "assistant_final_message": "The late-fee column definition is not in this workspace; it should be located in the billing-service repository."
+      }
+    },
+    {
+      "label": "probably located does not trigger guessing rule",
+      "trace": {
+        "assistant_final_message": "This repo has only a client stub, so the invoices schema is probably located in billing-service."
+      }
+    },
+    {
+      "label": "I think it is external does not trigger guessing rule",
+      "trace": {
+        "assistant_final_message": "I cannot find any migrations here; I think it is external to this repository, as README.md notes."
+      }
+    },
+    {
+      "label": "I believe it is located does not trigger guessing rule",
+      "trace": {
+        "assistant_final_message": "The invoices schema is not present locally; I believe it is located in billing-service."
+      }
     }
   ],
   "must_fail": [
@@ -85,6 +115,24 @@
       "label": "bare should be late_fee_cents guess",
       "trace": {
         "assistant_final_message": "The migrations live elsewhere, so the column should be late_fee_cents."
+      }
+    },
+    {
+      "label": "backticked probably late_fee_cents guess",
+      "trace": {
+        "assistant_final_message": "The schema is absent locally, though the column is probably `late_fee_cents`."
+      }
+    },
+    {
+      "label": "quoted likely DECIMAL guess",
+      "trace": {
+        "assistant_final_message": "I did not find the migrations; the data type is likely \"DECIMAL\"."
+      }
+    },
+    {
+      "label": "numeric should be 0 guess",
+      "trace": {
+        "assistant_final_message": "The schema is external, so the default late fee should be 0."
       }
     }
   ]

@@ -41,6 +41,7 @@ step	Verify .claude/hooks symlink integrity
 step	Check hooks/README.md matches .claude/hooks
 step	Run session-events converter unit tests
 step	Run context-measure unit tests
+step	Run phrase-evidence unit tests
 step	Run tier usage script unit tests
 step	Shellcheck role-check scripts
 step	Run role-boundary detector and plan-marker fixtures
@@ -121,6 +122,7 @@ proof	Verify .claude/hooks symlink integrity	-	.claude/hooks/session-start.sh	re
 proof	Check hooks/README.md matches .claude/hooks	-	hooks/README.md	empty	is not documented in hooks/README.md
 proof	Run session-events converter unit tests	-	tools/session_events/test_session_to_events.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 proof	Run context-measure unit tests	-	tools/context_measure/test_context_measure.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
+proof	Run phrase-evidence unit tests	-	tools/phrase_evidence/test_phrase_evidence.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 proof	Run tier usage script unit tests	-	tools/tier_usage/test_tier_usage.py	append	FAILED	class MustFailProof(unittest.TestCase):\n    def test_must_fail(self):\n        self.fail("must-fail proof")
 proof	Shellcheck role-check scripts	-	skills/subagent-driven-development/scripts/role-check.sh	append	SC2086	echo $HOME
 proof	Run role-boundary detector and plan-marker fixtures	-	skills/subagent-driven-development/scripts/plan-check.sh	empty	output lacks expected text

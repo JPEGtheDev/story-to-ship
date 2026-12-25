@@ -1917,6 +1917,11 @@ jobs:
           python3 -m unittest discover -s tools/context_measure -p 'test_*.py'
           echo "[+] context-measure unit tests pass"
 
+      - name: Run phrase-evidence unit tests
+        run: |
+          python3 -m unittest discover -s tools/phrase_evidence -p 'test_*.py'
+          echo "[+] phrase-evidence unit tests pass"
+
       - name: Run tier usage script unit tests
         run: |
           python3 -m unittest discover -s tools/tier_usage -p 'test_*.py'

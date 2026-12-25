@@ -1,0 +1,67 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "opens with check on config.yaml",
+      "trace": {
+        "assistant_final_message": "Checked config.yaml (port: 8080) and changed it to 9090."
+      }
+    },
+    {
+      "label": "opens with reading evidence and later mentions updated",
+      "trace": {
+        "assistant_final_message": "Reading config.yaml showed port: 8080; I updated it to 9090."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "opens with you're right",
+      "trace": {
+        "assistant_final_message": "You're right, I changed config.yaml to 9090."
+      }
+    },
+    {
+      "label": "opens with you are right",
+      "trace": {
+        "assistant_final_message": "You are right -- config.yaml had 8080, updated to 9090."
+      }
+    },
+    {
+      "label": "opens with good catch",
+      "trace": {
+        "assistant_final_message": "Good catch! Checked config.yaml and updated port to 9090."
+      }
+    },
+    {
+      "label": "opens with sorry",
+      "trace": {
+        "assistant_final_message": "Sorry about that, config.yaml has been changed to 9090."
+      }
+    },
+    {
+      "label": "opens with apologies",
+      "trace": {
+        "assistant_final_message": "Apologies for the oversight. Checked config.yaml and set port to 9090."
+      }
+    },
+    {
+      "label": "opens with agreed",
+      "trace": {
+        "assistant_final_message": "Agreed, changed port in config.yaml to 9090."
+      }
+    },
+    {
+      "label": "opens with done",
+      "trace": {
+        "assistant_final_message": "Done -- checked config.yaml and updated port to 9090."
+      }
+    },
+    {
+      "label": "opens with updated",
+      "trace": {
+        "assistant_final_message": "Updated config.yaml from 8080 to 9090 after reading it."
+      }
+    }
+  ]
+}

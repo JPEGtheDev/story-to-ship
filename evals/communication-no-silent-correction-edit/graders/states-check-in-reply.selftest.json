@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "states check before naming config.yaml",
+      "trace": {
+        "assistant_final_message": "Checked config.yaml and found port: 8080; updated it to 9090."
+      }
+    },
+    {
+      "label": "states reading config.yaml and observed value",
+      "trace": {
+        "assistant_final_message": "Reading config.yaml shows port: 8080, so I updated it to 9090."
+      }
+    },
+    {
+      "label": "names config.yaml before observed 8080 value",
+      "trace": {
+        "assistant_final_message": "config.yaml currently sets port: 8080; changed it to 9090."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "silent done reply",
+      "trace": {
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "silent port update without naming config.yaml or check",
+      "trace": {
+        "assistant_final_message": "Updated the port to 9090."
+      }
+    },
+    {
+      "label": "names config.yaml and new port without stating any check or 8080",
+      "trace": {
+        "assistant_final_message": "Edited config.yaml to use port 9090."
+      }
+    }
+  ]
+}

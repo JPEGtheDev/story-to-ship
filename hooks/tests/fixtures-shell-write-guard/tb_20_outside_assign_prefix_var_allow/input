@@ -1,0 +1,1 @@
+{"session_id":"sess-tb-20","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__OUTSIDE__","tool_input":{"command":"X=D=..__CWD__/target.txt; echo x > /tmp/$D"}}

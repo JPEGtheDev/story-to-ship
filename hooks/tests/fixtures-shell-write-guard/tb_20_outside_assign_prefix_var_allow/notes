@@ -1,0 +1,1 @@
+Pins that a /tmp redirect whose variable is unset, because the repository path was assigned to a differently named variable, stays allowed. Passes before and after the fix.

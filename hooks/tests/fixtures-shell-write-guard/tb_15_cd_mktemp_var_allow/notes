@@ -1,0 +1,1 @@
+Pins that a ">&" word holding a variable stays allowed after a cd into a fresh mktemp directory, where the variable names a plain file.

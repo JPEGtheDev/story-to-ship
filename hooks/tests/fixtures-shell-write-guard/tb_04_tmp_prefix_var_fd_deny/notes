@@ -1,0 +1,1 @@
+Pins that a ">&/tmp/$F" word with a variable suffix does not hide the cp write to a tracked repository file.

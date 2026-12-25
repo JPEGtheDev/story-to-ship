@@ -1,0 +1,1 @@
+Pins that a ">&" word with a quoted variable assigned a /tmp value does not hide the cp write to a tracked repository file.

@@ -1,0 +1,1 @@
+Pins that a bare ">&$F" word with an unset variable does not hide the cp write to a tracked repository file.

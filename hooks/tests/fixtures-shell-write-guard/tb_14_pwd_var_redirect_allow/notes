@@ -1,0 +1,1 @@
+Pins that a ">&$PWD/x" word stays allowed. Known limit: the command does not set PWD, so the guard does not resolve it.

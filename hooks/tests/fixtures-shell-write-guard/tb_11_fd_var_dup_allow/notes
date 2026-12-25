@@ -1,0 +1,1 @@
+Pins that a ">&" word holding a variable that names a file descriptor, with no file target, stays allowed.

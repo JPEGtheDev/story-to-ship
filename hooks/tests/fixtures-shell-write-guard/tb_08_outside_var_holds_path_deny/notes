@@ -1,0 +1,1 @@
+Pins that a ">&$D" word whose variable holds the full repository file path, run outside any repository, is judged as a write to the tracked target file.

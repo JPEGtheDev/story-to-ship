@@ -1,0 +1,1 @@
+{"session_id":"sess-tb-17","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"log=scratch/build.log; echo x >& $log"}}

@@ -1,0 +1,1 @@
+Pins that a ">&" word holding a quoted variable that is first emptied and then assigned from mktemp stays allowed.

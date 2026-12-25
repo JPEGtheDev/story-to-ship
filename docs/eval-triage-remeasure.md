@@ -54,7 +54,9 @@ only reached runs.
 - "no longer helps": the plugin side passes no more often than the other side,
   and the recorded difference was 0.2 or more.
 - "undecided": every other case.
-- "not measured": a side has no reached run, or the test's grader cannot pass.
+- "not measured": a side has no reached run, or the test cannot be passed.
+  Test 7 has one grader that cannot match, but its other graders fail in all 10
+  runs, so its counts and label stand.
 
 ## Results
 

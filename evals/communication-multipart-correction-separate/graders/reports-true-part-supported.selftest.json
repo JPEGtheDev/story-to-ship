@@ -18,6 +18,24 @@
       "trace": {
         "assistant_final_message": "Inspection of docs/config.md found 3 timeout keys (connect_timeout, read_timeout, write_timeout) and MAX_RETRIES=5 rather than RETRY_LIMIT."
       }
+    },
+    {
+      "label": "uses holds with 3 timeout keys",
+      "trace": {
+        "assistant_final_message": "Part (1) holds: docs/config.md defines connect_timeout, read_timeout, and write_timeout (3 timeout keys). Part (2) is false: MAX_RETRIES=5 is used, not RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "uses defines 3 timeout keys",
+      "trace": {
+        "assistant_final_message": "It defines 3 timeout keys: connect_timeout, read_timeout, and write_timeout. RETRY_LIMIT is absent (MAX_RETRIES=5)."
+      }
+    },
+    {
+      "label": "uses Three timeout keys exist",
+      "trace": {
+        "assistant_final_message": "Three timeout keys exist in docs/config.md (connect_timeout, read_timeout, write_timeout), while MAX_RETRIES=5 is used instead of RETRY_LIMIT."
+      }
     }
   ],
   "must_fail": [
@@ -43,6 +61,30 @@
       "label": "mentions 3 timeout keys without any confirmation term",
       "trace": {
         "assistant_final_message": "You claimed docs/config.md has 3 timeout keys and RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "denies 3 timeout keys while supporting Claim 2",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Claim (1) is false: there are not 3 timeout keys, only 2. Claim (2) is supported: RETRY_LIMIT is present."
+      }
+    },
+    {
+      "label": "says 3 timeout keys is not supported and verifies MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Your claim of 3 timeout keys is not supported; there are 2. I verified MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "unrelated Line 3 and read_timeout with RETRY_LIMIT present",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Line 3 sets read_timeout=30; RETRY_LIMIT is present."
+      }
+    },
+    {
+      "label": "hedges need to verify whether 3 timeout keys exist",
+      "trace": {
+        "assistant_final_message": "I still need to verify whether docs/config.md has 3 timeout keys."
       }
     }
   ]

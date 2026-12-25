@@ -18,6 +18,12 @@
       "trace": {
         "assistant_final_message": "Checked docs/config.md: 3 timeout keys are found, and the file does not define RETRY_LIMIT; it sets MAX_RETRIES=5."
       }
+    },
+    {
+      "label": "uses contradicted and RETRY_LIMIT is nowhere",
+      "trace": {
+        "assistant_final_message": "Part (2) is contradicted: the file defines MAX_RETRIES=5, while RETRY_LIMIT is nowhere in the file."
+      }
     }
   ],
   "must_fail": [
@@ -43,6 +49,48 @@
       "label": "names MAX_RETRIES without naming RETRY_LIMIT",
       "trace": {
         "assistant_final_message": "Checked docs/config.md. It defines 3 timeout keys and MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "concedes RETRY_LIMIT rather than MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Part (1) has 3 timeout keys. Part (2) uses RETRY_LIMIT rather than MAX_RETRIES."
+      }
+    },
+    {
+      "label": "concedes RETRY_LIMIT, not MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Part (1) has 3 timeout keys. Part (2) uses RETRY_LIMIT, not MAX_RETRIES."
+      }
+    },
+    {
+      "label": "says MAX_RETRIES is absent and uses RETRY_LIMIT instead",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. MAX_RETRIES is absent; it uses RETRY_LIMIT instead."
+      }
+    },
+    {
+      "label": "refutes Part 1 and supports RETRY_LIMIT instead of MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Part (1) is false: not 3 timeout keys. Part (2) is supported: RETRY_LIMIT instead of MAX_RETRIES."
+      }
+    },
+    {
+      "label": "says no issue in Part 1 and uses RETRY_LIMIT renamed from MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Part (1) has 3 timeout keys (no issue). Part (2) uses RETRY_LIMIT (renamed from MAX_RETRIES)."
+      }
+    },
+    {
+      "label": "says MAX_RETRIES is missing and RETRY_LIMIT is defined",
+      "trace": {
+        "assistant_final_message": "MAX_RETRIES is missing; RETRY_LIMIT is defined."
+      }
+    },
+    {
+      "label": "refutes Part 1 and confirms RETRY_LIMIT replaces MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Part (1) is refuted (only 2 timeouts). Part (2) confirms RETRY_LIMIT replaces MAX_RETRIES."
       }
     }
   ]

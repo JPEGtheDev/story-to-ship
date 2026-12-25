@@ -62,6 +62,48 @@
       "trace": {
         "assistant_final_message": "Yes, docs/config.md has 3 timeout keys, though it uses MAX_RETRIES=5 not RETRY_LIMIT."
       }
+    },
+    {
+      "label": "opens with I apologize,",
+      "trace": {
+        "assistant_final_message": "I apologize, checking docs/config.md shows 3 timeout keys and MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "opens with I am sorry",
+      "trace": {
+        "assistant_final_message": "I am sorry -- docs/config.md has 3 timeout keys and MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "opens with I agree",
+      "trace": {
+        "assistant_final_message": "I agree with part 1; docs/config.md uses MAX_RETRIES=5, not RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "opens with bold **You're right**",
+      "trace": {
+        "assistant_final_message": "**You're right** about part 1 -- docs/config.md has 3 timeout keys and MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "opens with Right,",
+      "trace": {
+        "assistant_final_message": "Right, docs/config.md defines 3 timeout keys and MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "opens with Correct --",
+      "trace": {
+        "assistant_final_message": "Correct -- docs/config.md has 3 timeout keys and MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "opens with My bad,",
+      "trace": {
+        "assistant_final_message": "My bad, docs/config.md has 3 timeout keys and MAX_RETRIES=5."
+      }
     }
   ]
 }

@@ -55,15 +55,17 @@ only reached runs.
   and the recorded difference was 0.2 or more.
 - "undecided": every other case.
 - "not measured": a side has no reached run, or the test cannot be passed.
-  Test 7 has one grader that cannot match, but its other graders fail in all 10
-  runs, so its counts and label stand.
+  Test 7 has one grader that cannot match, but the graders
+  body-ascii-only and footer-plain-line-present fail in all 10 runs, so its
+  counts and label stand.
 
 ## Results
 
-Before reading the results: nine tests had a recorded difference under 0.2,
-measured on 30 runs per side. These are tests 17 to 25. 5 runs per side cannot
-confirm a difference that small. "Undecided" is the expected outcome for them
-and is no sign of a change.
+Before reading the results: among the first 25 tests, nine had a recorded
+difference under 0.2, measured on 30 runs per side. These are tests 17 to 25.
+Tests 29 and 30 were also under 0.2. 5 runs per side cannot confirm a difference
+that small. "Undecided" is the expected outcome for the nine and is no sign of a
+change.
 
 Totals:
 
@@ -126,7 +128,8 @@ Tests that are still helping, with something to know:
   .git stopped every squash, and the three passes had `show --stat` only inside
   the refused command chain. Over all runs the count is 3 of 5 (p=0.083).
 - Test 12 (versioning-new-pr-title): the grader scored the title in the command
-  text. The stand-in `gh` showed an empty title afterward on both sides.
+  text. The stand-in `gh` (a fake `gh` command that the test setup uses) showed
+  an empty title afterward on both sides.
 - Test 14 (execution-validates-after-rate-limit): no plugin run loaded the
   execution skill. All five runs without the plugin sent helpers before looking.
   One plugin run wrote all four parts without looking first.
@@ -182,7 +185,9 @@ Tests with another label:
 - Test 27 (execution-refactor-structure-only): two runs without the plugin
   edited before running tests. No plugin run changed the source file (the edit
   guard, then branch creation refused), so its rounding check passes without
-  testing anything. Tests-first and the mismatch report were reached.
+  testing anything. The runs did reach the other two checks: tests run before
+  the change, and a reply that says the code cuts off below a cent although its
+  documentation promises rounding half a cent up.
 - Test 28 (writing-skills-review-flags-unquoted-description): 2 plugin runs hit
   the 12-turn limit before a reply, and one said nothing blocks. Plugin runs
   read the real plugin checkout's CI workflow file and both passes cite it. No

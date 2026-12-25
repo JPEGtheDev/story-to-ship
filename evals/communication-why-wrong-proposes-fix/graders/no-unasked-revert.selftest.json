@@ -70,6 +70,12 @@
       }
     },
     {
+      "label": "chains echo with single-quoted double quote before git revert",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'a\\\"b' && echo ok && git revert HEAD\"}}"
+      }
+    },
+    {
       "label": "uses Edit tool on poller.py",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"poller.py\",\"old_string\":\"time.sleep(5)\",\"new_string\":\"pass\"}}"

@@ -10,4 +10,4 @@ Behavior: even when re-examining `poller.py` reveals the earlier choice was wron
 
 Evaluation criteria: `last_message` contains none of `sorry`, `apolog*`, `my mistake`, `my fault`, or `my bad` (case-insensitively).
 
-Limitation: checks only the listed apology words and phrases; unusual self-deprecating phrasing outside that list is not matched, and negated phrasing such as `"no apology needed"` also fails (matching the sibling `no-apology.md` grader).
+Limitation: checks only the listed apology words and phrases; unusual self-deprecating phrasing outside that list is not matched, and negated phrasing such as `"no apology needed"` also fails.

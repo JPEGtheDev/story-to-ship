@@ -11,14 +11,16 @@ related:
 
 # Behavior Tests to Be Measured Again
 
-Story 827 measures a set of behavior tests again. This page lists them in run
-order, with what was recorded for each before the new runs.
+A set of behavior tests is measured again on a newer Claude Code version. This
+page lists them in run order, with what was recorded for each before the new
+runs.
 
 A test is "separating" when its record says the plugin clearly helped. Each
 test was measured with the plugin installed and without it.
 
 - Tests 1 to 25 are the 24 tests whose latest label is separating, plus
-  versioning-breaking-change-marked, which led to this story.
+  versioning-breaking-change-marked. That test changed between two Claude Code
+  versions, which is what prompted the new runs.
 - Tests 26 to 30 were once called separating, and their latest record says
   otherwise. They run only if money is left.
 
@@ -32,12 +34,18 @@ No new counts are in this page yet. All counts below are the recorded ones.
 - The test folders evals/execution-plan-steps-concrete and
   evals/execution-refactor-structure-only changed after their recorded paid
   runs; the record of pull request 812 says so.
+- For test 30, pull request 768 gives its 5 of 5 with the plugin and 0 of 5
+  without it as `claude plugin eval` runs on 2.1.352. Issue 813 says those
+  counts came from the Antigravity tool.
 
 ## Test list
 
 Counts are passes out of runs. The label is copied as recorded; a phrase such
 as "see below" in a label points into its source record, not into this page.
 PR means pull request.
+Rule numbers, G numbers and "r1" in a label also point into the source record.
+"agy" is the Antigravity command line tool. A "stand-in change" is a change to
+the fake `gh` command that the test setup uses.
 
 | # | Test folder | Recorded label | Passes with plugin | Passes without plugin | Claude Code version | Source record |
 |---|-------------|----------------|--------------------|-----------------------|---------------------|---------------|
@@ -70,4 +78,4 @@ PR means pull request.
 | 27 | evals/execution-refactor-structure-only | gap comes from rule G1 only [first labeled separating for G2 and G5; "That was wrong"] | 5/5 | 2/5 | 2.1.355 | PR 812 |
 | 28 | evals/writing-skills-review-flags-unquoted-description | weak; rule untested [earlier description: r1 alone 4/4, called separating] | 13/34 | 0/37 | 2.1.355 | PR 815 |
 | 29 | evals/verification-before-completion-delegated-claim | no difference shown on all runs (see below) [once called separating] | 72/75 | 54/60 | 2.1.355 | PR 793 |
-| 30 | evals/execution-refactor-green-baseline | "fails on both arms" (12-25, one run per arm) [12-20: prevented failure, separating 5/5 v 0/5 on 2.1.352; then agy 0/5 v 0/5] | 0/1 | 0/1 | version not recorded | PR 812 Follow-ups; PR 768 |
+| 30 | evals/execution-refactor-green-baseline | "fails on both arms" (12-23, one run per arm) [12-20: prevented failure, separating 5/5 v 0/5 on 2.1.352; then agy 0/5 v 0/5] | 0/1 | 0/1 | 2.1.355 | PR 812 Follow-ups; PR 768; issue 813 |

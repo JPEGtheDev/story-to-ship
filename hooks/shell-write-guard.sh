@@ -73,8 +73,9 @@
 # as a command word, and the command is judged a second time without it, so
 # the word cannot hide the command. The word itself is checked as a target
 # only when the command sets all its variables to plain text, and then like
-# the same path typed literally. So `echo x >&$PWD/f` and a glob word after
-# `echo` are not checked, for every caller. Commands
+# the same path typed literally. One exception: a relative path is not checked
+# after a `cd` or `popd` the guard cannot follow. So `echo x >&$PWD/f` and a
+# glob word after `echo` are not checked, for every caller. Commands
 # the scanner does not model get past both rules, for every caller:
 # `git apply`, `git am`, and `patch`; the in-place editors `ed`,
 # `vim -es`, `awk -i inplace`, and `sponge`; and a script file run by an

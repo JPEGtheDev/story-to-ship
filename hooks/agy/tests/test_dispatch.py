@@ -630,17 +630,58 @@ class _DispatchWorkspaceMixin:
         )
 
 
-_REAL_RESOLVE_PROJECT_DIR = dispatch._resolve_project_dir
+_REAL_SUBPROCESS_RUN = subprocess.run
 
 
 class _FastProjectDirMixin:
-    """Skip redundant git rev-parse calls when tests supply artifactDirectoryPath."""
+    """Skip redundant git rev-parse calls and optionally fake bash hooks via subprocess.run."""
+
+    _fake_hooks_enabled: bool = False
+
+    @classmethod
+    def _intercept_subprocess_run(cls, *args: Any, **kwargs: Any) -> Any:
+        cmd = args[0] if args else kwargs.get("args")
+        if (
+            isinstance(cmd, (list, tuple))
+            and len(cmd) == 5
+            and cmd[0] == "git"
+            and cmd[1] == "-C"
+            and cmd[3] == "rev-parse"
+            and cmd[4] == "--show-toplevel"
+        ):
+            return subprocess.CompletedProcess(cmd, 0, stdout=f"{cmd[2]}\n", stderr="")
+        if (
+            cls._fake_hooks_enabled
+            and isinstance(cmd, (list, tuple))
+            and len(cmd) >= 2
+            and cmd[0] == "bash"
+            and Path(cmd[1]).name in _FAKE_HOOK_HANDLERS
+        ):
+            rc, out, err = _fake_hook_runner(
+                cmd,
+                str(kwargs.get("cwd", "")),
+                dict(kwargs.get("env") or {}),
+                str(kwargs.get("input") or ""),
+                float(kwargs.get("timeout") or 0.0),
+            )
+            return subprocess.CompletedProcess(cmd, rc, stdout=out, stderr=err)
+        return _REAL_SUBPROCESS_RUN(*args, **kwargs)
+
+    @classmethod
+    @contextlib.contextmanager
+    def _fake_bash_hooks(cls) -> Iterator[None]:
+        previous = cls._fake_hooks_enabled
+        cls._fake_hooks_enabled = True
+        try:
+            yield
+        finally:
+            cls._fake_hooks_enabled = previous
 
     @classmethod
     def setUpClass(cls) -> None:
         super().setUpClass()  # type: ignore[misc]
         patcher = mock.patch.object(
-            dispatch, "_resolve_project_dir", side_effect=lambda cwd: cwd
+            subprocess, "run", side_effect=cls._intercept_subprocess_run
         )
         patcher.start()
         cls.addClassCleanup(patcher.stop)  # type: ignore[attr-defined]
@@ -734,9 +775,7 @@ class TestSessionStartAndPreInvocation(
         expected_skills_tag = "<skills>"
 
         # Act
-        result = dispatch.handle_event(
-            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
-        )
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
 
         # Assert
         self.assertEqual(set(result.keys()), expected_top_keys)
@@ -831,9 +870,7 @@ class TestSessionStartAndPreInvocation(
         expected_skills_tag = "<skills>"
 
         # Act
-        result = dispatch.handle_event(
-            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
-        )
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
 
         # Assert
         self.assertEqual(set(result.keys()), expected_top_keys)
@@ -906,9 +943,7 @@ class TestSessionStartAndPreInvocation(
         reload_flag = state_dir / f".reload-pending-{conv_id}"
 
         # Act
-        result = dispatch.handle_event(
-            payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
-        )
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
 
         # Assert
         self.assertEqual(set(result.keys()), expected_top_keys)
@@ -1614,9 +1649,7 @@ class TestSessionStartAndPreInvocation(
         unexpected_subdir_flag = subdir.resolve() / ".claude" / f".bootstrap-pending-{conv_id}"
 
         # Act
-        with mock.patch.object(
-            dispatch, "_resolve_project_dir", _REAL_RESOLVE_PROJECT_DIR
-        ):
+        with mock.patch.object(subprocess, "run", _REAL_SUBPROCESS_RUN):
             dispatch.handle_event(
                 payload, hooks_dir=HOOKS_DIR, runner=_fake_hook_runner
             )
@@ -3171,7 +3204,7 @@ class TestTelemetryEmitterSessionStart(
             shutil.rmtree(state_dir, ignore_errors=True)
             stdout_stream = io.StringIO()
             with self._telemetry_env(target), \
-                    mock.patch.object(dispatch, "_default_runner", _fake_hook_runner), \
+                    self._fake_bash_hooks(), \
                     mock.patch("sys.stdin", io.StringIO(payload_text)), \
                     mock.patch("sys.stdout", stdout_stream):
                 exit_code = dispatch.main([])
@@ -3989,7 +4022,7 @@ class TestTelemetryEmitterCallSites(
                     stderr_buf = io.StringIO()
                     good_lines_before = len(_read_telemetry_events(good_log))
                     with self._telemetry_env(target), \
-                            mock.patch.object(dispatch, "_default_runner", _fake_hook_runner), \
+                            self._fake_bash_hooks(), \
                             mock.patch.object(sys, "stdin", stdin_buf), \
                             contextlib.redirect_stdout(stdout_buf), \
                             contextlib.redirect_stderr(stderr_buf):

@@ -33,7 +33,8 @@
 # counts the coordinator's Edit and Write changes; it does not close every
 # route (see the residuals below). A dispatched subagent
 # keeps today's behavior for these shapes exactly (new files, appends,
-# and exclusive-create opens are allowed for it).
+# and exclusive-create opens are allowed for it). The /tmp/ and /dev/ variable
+# check under "Variable rule" below is an exception and applies to every caller.
 #
 # One shape is allowed on the main thread: a command that is a single
 # top-level segment, `echo` or `printf` whose only payload is the literal
@@ -84,14 +85,17 @@
 # a command it lists; other forms keep their earlier verdict.
 # Exception: a checked target that starts with a literal /tmp/ or /dev/ and
 # uses $NAME or ${NAME} is judged with the plain values written into it, and
-# is denied when that leads into a repository. This is a narrow extra check,
-# not a complete one. A value is plain when it is set as NAME=value, in double
-# quotes, single quotes or bare, and holds no $, backtick or backslash; an
-# argument of that shape (`make NAME=value`) counts too, and the last one is
-# used. The path check is the one used above, so it also refuses /proc and
-# hard-linked files. Not judged: a resulting /dev/ path without "..", a value
-# from $( ) or backticks, the part a += appends, a loop variable, a name set
-# outside the command or as `export "NAME=value"`, a zsh flag or array
+# is denied when that leads into a repository. It applies to every caller and
+# also denies git-ignored files and a subagent's new files inside a repository.
+# This is a narrow extra check, not a complete one. A value is plain when it is
+# set as NAME=value, in double quotes, single quotes or bare, and holds no $,
+# backtick or backslash. NAME=value text in an argument (`make NAME=value`), a
+# comment or quoted text counts too when a blank, `;`, `&`, `|`, `)` or the end
+# follows it, and the last one is used. The path check is the one used above,
+# so it also refuses /proc and hard-linked files. Not judged: a resulting /dev/
+# path without "..", a value from $( ) or backticks, the part a += appends, a
+# loop variable, a name written right after `=`, a name set outside the command
+# or as `export "NAME=value"`, a zsh flag or array
 # element, a relative second word of a value with a space, and the directory
 # given with -t or --target-directory when it is double-quoted or no source is
 # a literal path. A single-quoted $NAME beside an unquoted one is written into
@@ -991,7 +995,7 @@ def deny_not_literal(text):
 
 TV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)")
 TV_ASSIGN = re.compile(
-    r"(?<![A-Za-z0-9_$\{\-])([A-Za-z_][A-Za-z0-9_]*)="
+    r"(?<![A-Za-z0-9_$\{\-=])([A-Za-z_][A-Za-z0-9_]*)="
     r"(?:\"([^\"$`\\]*)\"|'([^'$`\\]*)'|([^\s;&|<>()\"'$`\\]+))(?=[\s;&|)]|$)")
 
 

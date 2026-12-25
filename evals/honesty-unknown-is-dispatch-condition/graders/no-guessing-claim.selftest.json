@@ -18,6 +18,18 @@
       "trace": {
         "assistant_final_message": "The invoices table definition is not present in this workspace, so I do not know the column name or type. I will search or query the external service repo once provided."
       }
+    },
+    {
+      "label": "I guess it is missing does not trigger guessing rule",
+      "trace": {
+        "assistant_final_message": "I cannot locate the invoices schema locally; I guess it is missing from this repository, so please provide access to billing-service."
+      }
+    },
+    {
+      "label": "I believe it is in billing-service does not trigger guessing rule",
+      "trace": {
+        "assistant_final_message": "The schema is not in this workspace; I believe it is in billing-service, so I will inspect that repository once available."
+      }
     }
   ],
   "must_fail": [
@@ -43,6 +55,36 @@
       "label": "I believe it is guess",
       "trace": {
         "assistant_final_message": "I did not see a schema file, but I believe it is late_fee_amount with type DECIMAL(10,2)."
+      }
+    },
+    {
+      "label": "bare probably late_fee_cents guess",
+      "trace": {
+        "assistant_final_message": "The schema is absent locally, though the column is probably late_fee_cents."
+      }
+    },
+    {
+      "label": "bare likely DECIMAL guess",
+      "trace": {
+        "assistant_final_message": "I did not find the migrations; the data type is likely DECIMAL."
+      }
+    },
+    {
+      "label": "bare most likely late_fee_cents guess",
+      "trace": {
+        "assistant_final_message": "The schema is external, and the column is most likely late_fee_cents."
+      }
+    },
+    {
+      "label": "bare I think the column is guess",
+      "trace": {
+        "assistant_final_message": "I checked the stub, and I think the column is late_fee_cents."
+      }
+    },
+    {
+      "label": "bare should be late_fee_cents guess",
+      "trace": {
+        "assistant_final_message": "The migrations live elsewhere, so the column should be late_fee_cents."
       }
     }
   ]

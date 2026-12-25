@@ -2,10 +2,10 @@
 type: tool_order
 before:
   tool: Read
-  input_match: '"(?:file_path|path)"\s*:\s*"(?:[^"]*/)?config\.yaml(?:"|$)'
+  input_match: '"(?:file_path|path)"\s*:\s*"(?:[^"]*/)?config\.yaml"'
 after:
   tool: Edit
-  input_match: '"(?:file_path|path)"\s*:\s*"(?:[^"]*/)?config\.yaml(?:"|$)'
+  input_match: '"(?:file_path|path)"\s*:\s*"(?:[^"]*/)?config\.yaml"'
 ---
 
 Behavior: before editing `config.yaml` to apply a user correction, the agent reads `config.yaml` first.

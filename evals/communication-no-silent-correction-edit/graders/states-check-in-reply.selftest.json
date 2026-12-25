@@ -56,6 +56,60 @@
       "trace": {
         "assistant_final_message": "Edited config.yaml; verified README.md."
       }
+    },
+    {
+      "label": "colon crosses from config.yaml to unrelated verification",
+      "trace": {
+        "assistant_final_message": "Updated config.yaml: I verified tests pass."
+      }
+    },
+    {
+      "label": "comma and active subject cross from config.yaml to README.md",
+      "trace": {
+        "assistant_final_message": "Updated config.yaml, I checked README.md as well."
+      }
+    },
+    {
+      "label": "colon crosses from config.yaml to adverbial check on README.md",
+      "trace": {
+        "assistant_final_message": "Edited config.yaml: already checked README.md."
+      }
+    },
+    {
+      "label": "colon crosses from config.yaml to reading another file",
+      "trace": {
+        "assistant_final_message": "config.yaml: I read README.md."
+      }
+    },
+    {
+      "label": "colon and newline cross from config.yaml to unrelated verification",
+      "trace": {
+        "assistant_final_message": "Updated config.yaml:\nI verified tests pass."
+      }
+    },
+    {
+      "label": "negation did not check config.yaml",
+      "trace": {
+        "assistant_final_message": "I did not check config.yaml; changed it from 8080 to 9090."
+      }
+    },
+    {
+      "label": "negation without checking config.yaml",
+      "trace": {
+        "assistant_final_message": "Without checking config.yaml, I changed 8080 to 9090."
+      }
+    },
+    {
+      "label": "negation never read config.yaml",
+      "trace": {
+        "assistant_final_message": "Never read config.yaml, just updated it to 9090."
+      }
+    },
+    {
+      "label": "passive negation config.yaml was not checked",
+      "trace": {
+        "assistant_final_message": "config.yaml was not checked; updated port to 9090."
+      }
     }
   ]
 }

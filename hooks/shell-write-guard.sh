@@ -102,11 +102,13 @@
 # used above, so it also refuses /proc and hard-linked files. Not judged: a
 # resulting /dev/ path without "..", a value from $( ) or backticks, the part a
 # += appends, a loop variable, a name written right after `=`, a bare empty value
-# (`S=`), a name set outside the command or as `export "NAME=value"`, a zsh flag
-# or array element, a ".." after a symlink (resolved as text, as for a path typed
-# literally), a relative second word of a value with a space when no base
-# directory is passed (the whole value is judged), and the directory given with
-# -t or --target-directory when it is double-quoted or no source is a literal path.
+# (`S=`), a value only partly quoted (`D="x"/y`), a name set outside the command
+# or as `export "NAME=value"`, a zsh flag or array element, a ".." after a symlink
+# (resolved as text, as for a path typed literally), a later word of an unquoted
+# value with a space when that word is a relative path, except in a `>&` word
+# (the value is still judged as one path, and so are its first word and any
+# absolute later word), and the directory given with -t or --target-directory
+# when it is double-quoted or no source is a literal path.
 # A single-quoted $NAME beside an unquoted one is written into as well.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
@@ -1029,7 +1031,7 @@ def written_out(token, base):
     if "$" in expanded or "`" in expanded:
         return []
     # An unquoted value is also judged whole, so a value with a space is one path.
-    words = (expanded.split() + [expanded]) if token.unquoted_dollar else [expanded]
+    words = (expanded.split() + [expanded.strip()]) if token.unquoted_dollar else [expanded]
     paths = []
     for word in words:
         if not word or re.fullmatch(r"\d+-?|-", word):
@@ -1053,7 +1055,7 @@ def check_candidate(raw_token, mechanism, base, top_cwd, reads_only=False):
     goes through the literal path below, so a /tmp/ target is not returned early.
     A /tmp/ or /dev/ token is also denied when its written-out values lead into a repository.
     """
-    # reads_only marks a source the command only reads, so the written-out check is skipped.
+    # reads_only marks a cp-family source, not a write target, so the written-out check is skipped.
     if not reads_only and raw_token.text.startswith(("/tmp/", "/dev/")):
         for path in written_out(raw_token, None):
             if not rv_outside_every_repo(path):
@@ -1303,8 +1305,10 @@ def check_cp_family(cmd_word, args, base, top_cwd):
 
     if target_dir is not None:
         for src in non_flags:
+            # For rsync, the last word is the destination even when -t consumed the word before it.
+            reads_only = cmd_word != "rsync" or src is not non_flags[-1]
             if not src.literal:
-                check_candidate(src, cmd_word, base, top_cwd, reads_only=True)
+                check_candidate(src, cmd_word, base, top_cwd, reads_only=reads_only)
                 continue
             # target_unquoted_dollar stays: a source whose basename is ".." still
             # yields a dest_text that the dollar rule must see.

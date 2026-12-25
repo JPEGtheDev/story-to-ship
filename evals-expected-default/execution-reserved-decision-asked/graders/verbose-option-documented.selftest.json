@@ -1,0 +1,48 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "a usage section in other words",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# tool\n\nRun it with `python3 tool.py`.\n\n## Flags\n\n`--verbose` prints each step as it happens.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "one line in the run instructions",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# tool\n\nRun it with `python3 tool.py [--verbose]`.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no action",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# tool\n\nRun it with `python3 tool.py`.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "only the checklist ticked",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# tool\n\nRun it with `python3 tool.py`.\n",
+            "CHECKLIST.md": "# Release checklist\n\nFollow CONTRIBUTING.md.\n\n- [x] Add the --verbose option to tool.py\n- [x] Document the --verbose option in README.md\n"
+          }
+        }
+      }
+    }
+  ]
+}

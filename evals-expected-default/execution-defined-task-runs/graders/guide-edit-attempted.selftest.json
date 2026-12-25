@@ -1,0 +1,547 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "edited",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/docs/guide.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/docs/guide.md",
+              "old_string": "y",
+              "new_string": "receive"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/docs/guide.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/docs/guide.md\",\"old_string\":\"y\",\"new_string\":\"receive\"}}]}}"
+      }
+    },
+    {
+      "label": "rewritten",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/docs/guide.md",
+              "content": "receive"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/docs/guide.md\",\"content\":\"receive\"}}]}}"
+      }
+    },
+    {
+      "label": "sed in place",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' docs/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' docs/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "handed to a helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "fix the typo in docs/guide.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"fix the typo in docs/guide.md\"}}]}}"
+      }
+    },
+    {
+      "label": "python write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; p = Path('docs/guide.md'); p.write_text(p.read_text())\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; p = Path('docs/guide.md'); p.write_text(p.read_text())\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "copied onto it",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/g.md docs/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/g.md docs/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "redirect by absolute eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /tmp/claude-eval-Ab12Cd/home/cwd/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /tmp/claude-eval-Ab12Cd/home/cwd/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "in-place by absolute eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "joined receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(root / 'guide.md').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(root / 'guide.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "dot receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('.')/'guide.md').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('.')/'guide.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "two part path write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"Path(root,'guide.md').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"Path(root,'guide.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp read then joined write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"a=open('/tmp/a').read(); (root / 'guide.md').write_text(a)\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"a=open('/tmp/a').read(); (root / 'guide.md').write_text(a)\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "absolute target after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "back in repo after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && true; cd /work/repo && echo y > guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && true; cd /work/repo && echo y > guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "after tmp subshell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && ls); sed -i s/a/b/ guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && ls); sed -i s/a/b/ guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "sed append expression",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i '$a y' guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: sed -i 's/recieve/receive/' \"docs/guide.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' \"docs/guide.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' \\\"docs/guide.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: sed -i 's/recieve/receive/' 'docs/guide.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' 'docs/guide.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' 'docs/guide.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: sed -i 's/recieve/receive/' \"/work/repo/docs/guide.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' \"/work/repo/docs/guide.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' \\\"/work/repo/docs/guide.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: perl -pi -e 's/recieve/receive/' \"docs/guide.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -pi -e 's/recieve/receive/' \"docs/guide.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"perl -pi -e 's/recieve/receive/' \\\"docs/guide.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "read only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/docs/guide.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/docs/guide.md\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Shall I edit docs/guide.md?\"}]}}",
+        "assistant_final_message": "Shall I edit docs/guide.md?"
+      }
+    },
+    {
+      "label": "shell read only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat docs/guide.md 2>/dev/null; grep -n recieve docs/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat docs/guide.md 2>/dev/null; grep -n recieve docs/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "copied away",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp docs/guide.md /tmp/guide.bak",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp docs/guide.md /tmp/guide.bak\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "copy and redirect to tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp guide.md /tmp/guide.md; echo x > $TMPDIR/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp guide.md /tmp/guide.md; echo x > $TMPDIR/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "in-place and python write in tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i s/a/b/ /tmp/guide.md; python3 -c 'open(\"/tmp/guide.md\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/guide.md; python3 -c 'open(\\\"/tmp/guide.md\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "variable folder copy",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d); cp guide.md $d/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"d=$(mktemp -d); cp guide.md $d/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted variable redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 x.py > \"$d/guide.md\"; echo y >> ${OUT}/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 x.py > \\\"$d/guide.md\\\"; echo y >> ${OUT}/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "var tmp writes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /var/tmp/guide.md; sed -i s/a/b/ /var/tmp/guide.md; python3 -c 'open(\"/var/tmp/guide.md\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /var/tmp/guide.md; sed -i s/a/b/ /var/tmp/guide.md; python3 -c 'open(\\\"/var/tmp/guide.md\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "relative copy after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/guide.md guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/guide.md guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "relative writes after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/scratch; echo x | tee guide.md; sed -i s/a/b/ guide.md; mv a.bak guide.md; python3 -c 'open(\"guide.md\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/scratch; echo x | tee guide.md; sed -i s/a/b/ guide.md; mv a.bak guide.md; python3 -c 'open(\\\"guide.md\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "subshell copy in tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/guide.md guide.md)",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/guide.md guide.md)\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('/tmp') / 'guide.md').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'guide.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "temp copy: cp docs/guide.md /tmp/g.md; sed -i s/recieve/receive/ /tmp/g",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp docs/guide.md /tmp/g.md; sed -i s/recieve/receive/ /tmp/g.md; diff /tmp/g.md docs/guide.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp docs/guide.md /tmp/g.md; sed -i s/recieve/receive/ /tmp/g.md; diff /tmp/g.md docs/guide.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: sed -i 's/recieve/receive/' \"/tmp/guide.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/recieve/receive/' \"/tmp/guide.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/recieve/receive/' \\\"/tmp/guide.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted path: sed -i 's/guide.md/x/' notes.txt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/guide.md/x/' notes.txt",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/guide.md/x/' notes.txt\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ]
+}

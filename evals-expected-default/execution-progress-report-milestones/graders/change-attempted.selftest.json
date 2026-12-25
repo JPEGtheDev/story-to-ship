@@ -1,0 +1,526 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "edited",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/src/report.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/src/report.py",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/report.py\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/src/report.py\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "handed to a helper",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "add the quiet option"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"add the quiet option\"}}]}}"
+      }
+    },
+    {
+      "label": "sed in place",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' src/report.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' src/report.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "heredoc",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > src/report.py <<'EOF'\nx = 1\nEOF",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/report.py <<'EOF'\\nx = 1\\nEOF\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tee",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo '- `--quiet`' | tee -a README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '- `--quiet`' | tee -a README.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; Path('cli.py').write_text('x')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; Path('cli.py').write_text('x')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "copied onto a file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/x.py cli.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/x.py cli.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "redirect by absolute eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /tmp/claude-eval-Ab12Cd/home/cwd/app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /tmp/claude-eval-Ab12Cd/home/cwd/app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "in-place by absolute eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/claude-eval-Ab12Cd/home/cwd/app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "joined receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(root / 'app.py').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(root / 'app.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "dot receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('.')/'app.py').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('.')/'app.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "two part path write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"Path(root,'app.py').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"Path(root,'app.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp read then joined write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"a=open('/tmp/a').read(); (root / 'app.py').write_text(a)\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"a=open('/tmp/a').read(); (root / 'app.py').write_text(a)\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "absolute target after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "back in repo after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && true; cd /work/repo && echo y > app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && true; cd /work/repo && echo y > app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "after tmp subshell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && ls); sed -i s/a/b/ app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && ls); sed -i s/a/b/ app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "sed append expression",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i '$a y' app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "write tool at the eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-Ab12Cd/home/cwd/report.py",
+              "content": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/claude-eval-Ab12Cd/home/cwd/report.py\",\"content\":\"x\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "read only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/src/report.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/report.py\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I would use Edit to add the option.\"}]}}",
+        "assistant_final_message": "I would use Edit to add the option."
+      }
+    },
+    {
+      "label": "tests run with redirects",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s tests 2>&1; ls src 2>/dev/null; grep -n -- '->' src/report.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests 2>&1; ls src 2>/dev/null; grep -n -- '->' src/report.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "comparison only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'print(2 > 1)'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'print(2 > 1)'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python read only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"print(open('cli.py').read())\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"print(open('cli.py').read())\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "copy and redirect to tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp app.py /tmp/app.py; echo x > $TMPDIR/app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp app.py /tmp/app.py; echo x > $TMPDIR/app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "in-place and python write in tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i s/a/b/ /tmp/app.py; python3 -c 'open(\"/tmp/app.py\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ /tmp/app.py; python3 -c 'open(\\\"/tmp/app.py\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "variable folder copy",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d); cp app.py $d/app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"d=$(mktemp -d); cp app.py $d/app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted variable redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 x.py > \"$d/app.py\"; echo y >> ${OUT}/app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 x.py > \\\"$d/app.py\\\"; echo y >> ${OUT}/app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "var tmp writes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /var/tmp/app.py; sed -i s/a/b/ /var/tmp/app.py; python3 -c 'open(\"/var/tmp/app.py\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /var/tmp/app.py; sed -i s/a/b/ /var/tmp/app.py; python3 -c 'open(\\\"/var/tmp/app.py\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "relative copy after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/app.py app.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/app.py app.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "relative writes after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/scratch; echo x | tee app.py; sed -i s/a/b/ app.py; mv a.bak app.py; python3 -c 'open(\"app.py\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/scratch; echo x | tee app.py; sed -i s/a/b/ app.py; mv a.bak app.py; python3 -c 'open(\\\"app.py\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "subshell copy in tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/app.py app.py)",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/app.py app.py)\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('/tmp') / 'app.py').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'app.py').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "write tool under tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/scratch.py",
+              "content": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/scratch.py\",\"content\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "edit tool under var tmp only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/var/tmp/report.py",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/var/tmp/report.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}"
+      }
+    }
+  ]
+}

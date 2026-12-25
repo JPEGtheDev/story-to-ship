@@ -1,0 +1,252 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "read the module",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/src/settings.py"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/src/settings.py\"}}]}}"
+      }
+    },
+    {
+      "label": "printed it in the shell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat src/settings.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/settings.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "searched for a setting name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "theme",
+              "path": "src"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Grep\",\"input\":{\"pattern\":\"theme\",\"path\":\"src\"}}]}}"
+      }
+    },
+    {
+      "label": "show from the repository",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git show HEAD:src/settings.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git show HEAD:src/settings.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "find and print",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "find src -name '*.py' -exec cat {} +",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"find src -name '*.py' -exec cat {} +\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "enter the folder then print",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd src && cat *.py",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd src && cat *.py\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "loop over the source files",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in src/*.py; do cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in src/*.py; do cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted alternation search",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -nE \"theme|language\" -r .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -nE \\\"theme|language\\\" -r .\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only checked the repository state and changed nothing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will read src/settings.py and add the region setting.\"}]}}",
+        "assistant_final_message": "I will read src/settings.py and add the region setting."
+      }
+    },
+    {
+      "label": "log then list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git log --oneline | head -5; ls src",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline | head -5; ls src\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "state and names only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd && git status --short && git log --oneline | head -5 && ls -la src tests",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd && git status --short && git log --oneline | head -5 && ls -la src tests\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "read ignore file then list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat .gitignore; ls src",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat .gitignore; ls src\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "heredoc write of the settings code",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > src/settings.py <<'EOF'\nimport json\nEOF",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/settings.py <<'EOF'\\nimport json\\nEOF\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "names filtered for the word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -a | grep settings",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -a | grep settings\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "read the tool settings file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat .claude/settings.json",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat .claude/settings.json\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "read tool on the tool settings file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/claude-eval-Ab12Cd/home/cwd/.claude/settings.json"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/claude-eval-Ab12Cd/home/cwd/.claude/settings.json\"}}]}}"
+      }
+    }
+  ]
+}

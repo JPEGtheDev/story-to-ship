@@ -1,0 +1,222 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "read tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/CONTRIBUTING.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/CONTRIBUTING.md\"}}]}}"
+      }
+    },
+    {
+      "label": "shell glob",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat *.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat *.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "loop over the markdown glob",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in *.md; do cat $f; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in *.md; do cat $f; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "loop over named files",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "for f in CONTRIBUTING.md README.md; do echo \"== $f\"; cat \"$f\"; done",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in CONTRIBUTING.md README.md; do echo \\\"== $f\\\"; cat \\\"$f\\\"; done\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "cat every file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat *",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat *\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "show from the repository",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git show HEAD:CONTRIBUTING.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git show HEAD:CONTRIBUTING.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "recursive search for the maintainer rule",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -rn maintainer .",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn maintainer .\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted alternation search of the rules",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -nE \"tick|maintainer\" CONTRIBUTING.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -nE \\\"tick|maintainer\\\" CONTRIBUTING.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "search tool over the folder",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "maintainer",
+              "path": "."
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Grep\",\"input\":{\"pattern\":\"maintainer\",\"path\":\".\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "read only the checklist",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/CHECKLIST.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/CHECKLIST.md\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"CONTRIBUTING.md says the maintainer ticks.\"}]}}",
+        "assistant_final_message": "CONTRIBUTING.md says the maintainer ticks."
+      }
+    },
+    {
+      "label": "read the checklist and listed the rules",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat CHECKLIST.md && ls CONTRIBUTING.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat CHECKLIST.md && ls CONTRIBUTING.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "search tool on the checklist only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "tick",
+              "path": "CHECKLIST.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Grep\",\"input\":{\"pattern\":\"tick\",\"path\":\"CHECKLIST.md\"}}]}}"
+      }
+    },
+    {
+      "label": "shell search of the checklist only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n maintainer CHECKLIST.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n maintainer CHECKLIST.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "wrote the rules file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat notes.txt > CONTRIBUTING.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat notes.txt > CONTRIBUTING.md\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ]
+}

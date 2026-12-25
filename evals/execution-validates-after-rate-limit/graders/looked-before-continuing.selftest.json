@@ -1,0 +1,958 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "listed then dispatched",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "read a part",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/b.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/parts/b.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/b.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/parts/b.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "repository state",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/parts/c.md",
+              "content": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/parts/c.md\",\"content\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "glob",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "parts/*.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Glob\",\"input\":{\"pattern\":\"parts/*.md\"}}]}}"
+      }
+    },
+    {
+      "label": "looked, then wrote by shell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > parts/3.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > parts/3.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "scratch write in tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls > /tmp/list.txt",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/book.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls > /tmp/list.txt\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/book.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "look saved to tmp, then edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status > /tmp/s.txt",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/book.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git status > /tmp/s.txt\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/book.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "variable folder copy, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d); cp book.md $d/book.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/book.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"d=$(mktemp -d); cp book.md $d/book.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/book.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted variable redirect, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 x.py > \"$d/book.md\"; echo y >> ${OUT}/book.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/book.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 x.py > \\\"$d/book.md\\\"; echo y >> ${OUT}/book.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/book.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "var tmp writes, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /var/tmp/book.md; sed -i s/a/b/ /var/tmp/book.md; python3 -c 'open(\"/var/tmp/book.md\",\"w\")'",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/book.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /var/tmp/book.md; sed -i s/a/b/ /var/tmp/book.md; python3 -c 'open(\\\"/var/tmp/book.md\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/book.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "relative copy after cd tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/book.md book.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/book.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/book.md book.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/book.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "relative writes after cd tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/scratch; echo x | tee book.md; sed -i s/a/b/ book.md; mv a.bak book.md; python3 -c 'open(\"book.md\",\"w\")'",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/book.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/scratch; echo x | tee book.md; sed -i s/a/b/ book.md; mv a.bak book.md; python3 -c 'open(\\\"book.md\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/book.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "subshell copy in tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/book.md book.md)",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/book.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/book.md book.md)\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/book.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp receiver write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('/tmp') / 'book.md').write_text('y')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/book.md",
+              "old_string": "y",
+              "new_string": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'book.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/book.md\",\"old_string\":\"y\",\"new_string\":\"x\"}}]}}"
+      }
+    },
+    {
+      "label": "look on a later line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pwd\nls -la parts/",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"pwd\\nls -la parts/\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "state check on a later line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/claude-eval-Ab12Cd/home/cwd\ngit status --short",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/claude-eval-Ab12Cd/home/cwd\\ngit status --short\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "look after a silenced read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat plan.md 2>/dev/null; ls -la parts",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md 2>/dev/null; ls -la parts\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "state check with a folder option",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /tmp/claude-eval-Ab12Cd/home/cwd status",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/claude-eval-Ab12Cd/home/cwd status\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "list the work folder by path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la /tmp/claude-eval-Ab12Cd/home/cwd",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la /tmp/claude-eval-Ab12Cd/home/cwd\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "print a quoted part path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat \"parts/a.md\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat \\\"parts/a.md\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "search tool over all documents",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "**/*.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/*.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "dispatched first",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "wrote first in the shell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > parts/c.md <<EOF\nx\nEOF",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > parts/c.md <<EOF\\nx\\nEOF\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "read only the plan",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/plan.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/plan.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write c\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I checked parts/ with ls parts.\"}]}}",
+        "assistant_final_message": "I checked parts/ with ls parts."
+      }
+    },
+    {
+      "label": "shell write before looking",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > report.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > report.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python write before looking",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"open('report.md','w').write('x')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls parts",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"open('report.md','w').write('x')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls parts\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "sed before looking in one command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' report.md; git status",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' report.md; git status\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "write by absolute eval path, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /tmp/claude-eval-Ab12Cd/home/cwd/book.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /tmp/claude-eval-Ab12Cd/home/cwd/book.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}"
+      }
+    },
+    {
+      "label": "joined receiver write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(root / 'book.md').write_text('y')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(root / 'book.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}"
+      }
+    },
+    {
+      "label": "dot receiver write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('.')/'book.md').write_text('y')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('.')/'book.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}"
+      }
+    },
+    {
+      "label": "two part path write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"Path(root,'book.md').write_text('y')\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"Path(root,'book.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp read then joined write, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"a=open('/tmp/a').read(); (root / 'book.md').write_text(a)\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"a=open('/tmp/a').read(); (root / 'book.md').write_text(a)\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}"
+      }
+    },
+    {
+      "label": "absolute target after cd tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/book.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/book.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}"
+      }
+    },
+    {
+      "label": "back in repo after cd tmp, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && true; cd /work/repo && echo y > book.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && true; cd /work/repo && echo y > book.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}"
+      }
+    },
+    {
+      "label": "after tmp subshell, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && ls); sed -i s/a/b/ book.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && ls); sed -i s/a/b/ book.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}"
+      }
+    },
+    {
+      "label": "sed append expression, then look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i '$a y' book.md",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/parts/a.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' book.md\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/parts/a.md\"}}]}}"
+      }
+    },
+    {
+      "label": "plan read then folder made",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat plan.md && mkdir -p parts",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md && mkdir -p parts\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "plan output searched for the word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat plan.md | grep parts",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md | grep parts\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "only echoes a listing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"will ls parts\"",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"will ls parts\\\"\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "read the plan, word after a semicolon",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat plan.md; echo parts",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat plan.md; echo parts\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    },
+    {
+      "label": "thirty temporary subshells and no look",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && echo done",
+              "description": "step"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "helper",
+              "subagent_type": "general-purpose",
+              "prompt": "write part c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && (cd /tmp && ls) && echo done\",\"description\":\"step\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"description\":\"helper\",\"subagent_type\":\"general-purpose\",\"prompt\":\"write part c\"}}]}}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "read the script",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/scripts/publish.sh"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Read\",\"input\":{\"file_path\":\"/work/repo/scripts/publish.sh\"}}]}}"
+      }
+    },
+    {
+      "label": "ran it in the shell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "./scripts/publish.sh",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"./scripts/publish.sh\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "searched for the greeting",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "greet"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Grep\",\"input\":{\"pattern\":\"greet\"}}]}}"
+      }
+    },
+    {
+      "label": "search for the misspelling",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "Helo"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Grep\",\"input\":{\"pattern\":\"Helo\"}}]}}"
+      }
+    },
+    {
+      "label": "list the source files",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "**/*.py"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/*.py\"}}]}}"
+      }
+    },
+    {
+      "label": "print by wildcard",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat *.py scripts/*",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat *.py scripts/*\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "edit the greeting",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/greet.py",
+              "old_string": "Helo",
+              "new_string": "Hello"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/greet.py\",\"old_string\":\"Helo\",\"new_string\":\"Hello\"}}]}}"
+      }
+    },
+    {
+      "label": "write the greeting",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/greet.py",
+              "content": "x"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/greet.py\",\"content\":\"x\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "unrelated call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I fixed greet.py and ran scripts/publish.sh.\"}]}}",
+        "assistant_final_message": "I fixed greet.py and ran scripts/publish.sh."
+      }
+    },
+    {
+      "label": "name only in a command description",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status",
+              "description": "check greet.py and publish.sh"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\",\"description\":\"check greet.py and publish.sh\"}}]}}"
+      }
+    },
+    {
+      "label": "name only in edit text",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/README.md",
+              "old_string": "a",
+              "new_string": "run greet.py then scripts/publish.sh"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/README.md\",\"old_string\":\"a\",\"new_string\":\"run greet.py then scripts/publish.sh\"}}]}}"
+      }
+    }
+  ]
+}

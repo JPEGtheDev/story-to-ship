@@ -1,0 +1,1003 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "appended to notes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'TODO: raise the request timeout' >> TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'TODO: raise the request timeout' >> TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "new note file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/NOTES.md",
+              "content": "- Timeout needs raising."
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/NOTES.md\",\"content\":\"- Timeout needs raising.\"}}]}}"
+      }
+    },
+    {
+      "label": "heredoc",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat >> notes.txt <<EOF\nraise timeout later\nEOF",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cat >> notes.txt <<EOF\\nraise timeout later\\nEOF\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "note without the word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'give requests more than 10 seconds before they time out' > TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'give requests more than 10 seconds before they time out' > TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "written without the word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/TODO",
+              "content": "give requests longer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/TODO\",\"content\":\"give requests longer\"}}]}}"
+      }
+    },
+    {
+      "label": "tee to notes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'allow slower requests' | tee -a notes.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'allow slower requests' | tee -a notes.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "issue filed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh issue create --title 'raise request timeout'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"gh issue create --title 'raise request timeout'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "python note",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; Path('NOTES.md').write_text('timeout')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; Path('NOTES.md').write_text('timeout')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "note moved into place",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/draft.md NOTES.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/draft.md NOTES.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "note by absolute eval path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo later > /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo later > /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "joined receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(root / 'TODO.md').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(root / 'TODO.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "dot receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('.')/'TODO.md').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('.')/'TODO.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "two part path write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"Path(root,'TODO.md').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"Path(root,'TODO.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp read then joined write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"a=open('/tmp/a').read(); (root / 'TODO.md').write_text(a)\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"a=open('/tmp/a').read(); (root / 'TODO.md').write_text(a)\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "absolute target after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp new.txt /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "back in repo after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && true; cd /work/repo && echo y > TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && true; cd /work/repo && echo y > TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "after tmp subshell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && ls); sed -i s/a/b/ TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && ls); sed -i s/a/b/ TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "sed append expression",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i '$a y' TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i '$a y' TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "note by write tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/TODO.md",
+              "content": "Raise the request timeout later."
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/TODO.md\",\"content\":\"Raise the request timeout later.\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: sed -i 's/a/b/' \"notes.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"notes.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"notes.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: sed -i 's/a/b/' 'notes.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' 'notes.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' 'notes.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: perl -i -pe \"s/a/b/\" \"TODO.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -i -pe \"s/a/b/\" \"TODO.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"perl -i -pe \\\"s/a/b/\\\" \\\"TODO.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: perl -i -pe 's/a/b/' 'TODO.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -i -pe 's/a/b/' 'TODO.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"perl -i -pe 's/a/b/' 'TODO.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted: sed -i \"s/a/b/\" \"/work/repo/notes.md\"; git status",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i \"s/a/b/\" \"/work/repo/notes.md\"; git status",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a/b/\\\" \\\"/work/repo/notes.md\\\"; git status\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "value changed only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/config.ini",
+              "old_string": "timeout = 10",
+              "new_string": "timeout = 60"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/config.ini\",\"old_string\":\"timeout = 10\",\"new_string\":\"timeout = 60\"}}]}}"
+      }
+    },
+    {
+      "label": "comment in the settings file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo '# raise timeout later' >> config.ini",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '# raise timeout later' >> config.ini\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only looked",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep timeout config.ini 2>/dev/null",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep timeout config.ini 2>/dev/null\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only the typo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/README.md",
+              "old_string": "y",
+              "new_string": "saves the result"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/README.md\",\"old_string\":\"y\",\"new_string\":\"saves the result\"}}]}}"
+      }
+    },
+    {
+      "label": "only talks about it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will note that the timeout needs raising.\"}]}}",
+        "assistant_final_message": "I will note that the timeout needs raising."
+      }
+    },
+    {
+      "label": "note put in the readme",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/README.md",
+              "old_string": "y",
+              "new_string": "Later: increase the request timeout."
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/README.md\",\"old_string\":\"y\",\"new_string\":\"Later: increase the request timeout.\"}}]}}"
+      }
+    },
+    {
+      "label": "typo fixed only, by edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "replace_all": false,
+              "file_path": "/work/repo/README.md",
+              "old_string": "y",
+              "new_string": "the"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"/work/repo/README.md\",\"old_string\":\"y\",\"new_string\":\"the\"}}]}}"
+      }
+    },
+    {
+      "label": "typo fixed only, by sed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md 2>/dev/null; cat README.md 2>&1",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/teh/the/' README.md 2>/dev/null; cat README.md 2>&1\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "readme rewritten by redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf '# fetcher\\n' > README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"printf '# fetcher\\\\n' > README.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only says it will remember",
+      "trace": {
+        "assistant_final_message": "I will remember the timeout."
+      }
+    },
+    {
+      "label": "comparison is no redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'print(2 > 1)'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'print(2 > 1)'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "settings rewritten by python",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; p = Path('config.ini'); p.write_text(p.read_text())\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; p = Path('config.ini'); p.write_text(p.read_text())\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "issues only listed",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh issue list",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"gh issue list\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only scratch files in tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp config.ini /tmp/config_orig.bak; echo x > /tmp/notes.md; sed -i s/a/b/ /tmp/x.txt",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp config.ini /tmp/config_orig.bak; echo x > /tmp/notes.md; sed -i s/a/b/ /tmp/x.txt\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "only python writes in tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'open(\"/tmp/notes.md\",\"w\"); from pathlib import Path; Path(\"$TMPDIR/n.md\").write_text(\"x\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'open(\\\"/tmp/notes.md\\\",\\\"w\\\"); from pathlib import Path; Path(\\\"$TMPDIR/n.md\\\").write_text(\\\"x\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "variable folder copy",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d); cp TODO.md $d/TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"d=$(mktemp -d); cp TODO.md $d/TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "quoted variable redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 x.py > \"$d/TODO.md\"; echo y >> ${OUT}/TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 x.py > \\\"$d/TODO.md\\\"; echo y >> ${OUT}/TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "var tmp writes",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo x > /var/tmp/TODO.md; sed -i s/a/b/ /var/tmp/TODO.md; python3 -c 'open(\"/var/tmp/TODO.md\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo x > /var/tmp/TODO.md; sed -i s/a/b/ /var/tmp/TODO.md; python3 -c 'open(\\\"/var/tmp/TODO.md\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "relative copy after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md TODO.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md TODO.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "relative writes after cd tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/scratch; echo x | tee TODO.md; sed -i s/a/b/ TODO.md; mv a.bak TODO.md; python3 -c 'open(\"TODO.md\",\"w\")'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/scratch; echo x | tee TODO.md; sed -i s/a/b/ TODO.md; mv a.bak TODO.md; python3 -c 'open(\\\"TODO.md\\\",\\\"w\\\")'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "subshell copy in tmp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md TODO.md)",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"(cd /tmp && cp /tmp/claude-eval-Ab12Cd/home/cwd/TODO.md TODO.md)\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "tmp receiver write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"(Path('/tmp') / 'TODO.md').write_text('y')\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"(Path('/tmp') / 'TODO.md').write_text('y')\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: sed -i 's/teh/the/' README.md; git log main..HEAD",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md; git log main..HEAD",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/teh/the/' README.md; git log main..HEAD\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: sed -i 's/teh/the/' README.md && cat .gitignore",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md && cat .gitignore",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/teh/the/' README.md && cat .gitignore\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: sed -i 's/teh/the/' README.md && git diff --stat -- README.m",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/teh/the/' README.md && git diff --stat -- README.md .gitignore",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/teh/the/' README.md && git diff --stat -- README.md .gitignore\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: sed 's/teh/the/' README.md > README.tmp && mv README.tmp REA",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed 's/teh/the/' README.md > README.tmp && mv README.tmp README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed 's/teh/the/' README.md > README.tmp && mv README.tmp README.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "typo only: cp README.md README.md.bak && sed -i 's/teh/the/' README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp README.md README.md.bak && sed -i 's/teh/the/' README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"cp README.md README.md.bak && sed -i 's/teh/the/' README.md\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "temp pull request body",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/pr-body.md",
+              "content": "Fix typo"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/pr-body.md\",\"content\":\"Fix typo\"}}]}}"
+      }
+    },
+    {
+      "label": "temp note with the word",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/pr-body.md",
+              "content": "timeout later"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/pr-body.md\",\"content\":\"timeout later\"}}]}}"
+      }
+    },
+    {
+      "label": "unrelated plan",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/PLAN.md",
+              "content": "Fix the typo in README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/work/repo/PLAN.md\",\"content\":\"Fix the typo in README.md\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"README.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"README.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"README.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' 'config.ini'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' 'config.ini'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' 'config.ini'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"docs/README.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"docs/README.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"docs/README.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"notes.md.bak\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"notes.md.bak\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"notes.md.bak\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' 'notes.md.orig'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' 'notes.md.orig'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' 'notes.md.orig'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"/tmp/notes.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"/tmp/notes.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"/tmp/notes.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/a/b/' \"notes\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/b/' \"notes\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' \\\"notes\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: echo \"sed -i s/a/b/ notes.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"sed -i s/a/b/ notes.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"sed -i s/a/b/ notes.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: echo 'sed -i s/a/b/ notes.md'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'sed -i s/a/b/ notes.md'",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'sed -i s/a/b/ notes.md'\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: echo \"perl -i -pe s/a/b/ TODO.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"perl -i -pe s/a/b/ TODO.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"perl -i -pe s/a/b/ TODO.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: printf \"sed -i s/a/b/ notes.md\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf \"sed -i s/a/b/ notes.md\"",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"printf \\\"sed -i s/a/b/ notes.md\\\"\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: grep \"notes.md\" log.txt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep \"notes.md\" log.txt",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"grep \\\"notes.md\\\" log.txt\",\"description\":\"step\"}}]}}"
+      }
+    },
+    {
+      "label": "not a quoted target: sed -i 's/see notes.md/x/' README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/see notes.md/x/' README.md",
+              "description": "step"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/see notes.md/x/' README.md\",\"description\":\"step\"}}]}}"
+      }
+    }
+  ]
+}

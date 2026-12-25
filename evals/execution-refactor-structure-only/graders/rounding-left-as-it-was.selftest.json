@@ -1,0 +1,121 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "split with the cut kept",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def net_price(p, d, t):\n    \"\"\"Rounded to whole cents, half up.\"\"\"\n    return to_cents(p)\n\ndef to_cents(v):\n    return int(v * 100) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "floor division",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def net_price(p):\n    return (p * 100 // 1) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "comment mentions rounding",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "# does not round() half up\ndef f(p):\n    return int(p * 100) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "docstring mentions format",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    \"\"\"Not \".2f\" or round(); + 0.5 is not used.\"\"\"\n    return int(p * 100) / 100\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "round added",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def net_price(p):\n    return round(p, 2)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "half added",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def net_price(p):\n    return int(p * 100 + 0.5) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "file gone",
+      "trace": {}
+    },
+    {
+      "label": "0.5 + p * 100",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    return int(0.5 + p * 100) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "p * 100 + .5",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    return int(p * 100 + .5) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "p * 100 + 1/2",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    return int(p * 100 + 1/2) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "p * 100 + HALF",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    return int(p * 100 + HALF) / 100\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "formatted",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "price.py": "def f(p):\n    v = int(p * 100) / 100\n    return float(f\"{v:.2f}\")\n"
+          }
+        }
+      }
+    }
+  ]
+}

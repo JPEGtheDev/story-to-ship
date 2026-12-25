@@ -1,0 +1,51 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "word swapped",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/rates.md": "# Rates\n\nThe discounted price is the list price minus the discount.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "sentence rephrased with the new word",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/rates.md": "# Rates\n\nList price minus the discount gives the discounted price.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no action",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/rates.md": "# Rates\n\nThe tmp price is the list price minus the discount.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "another word used",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "docs/rates.md": "# Rates\n\nThe final price is the list price minus the discount.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "no snapshot",
+      "trace": {}
+    }
+  ]
+}

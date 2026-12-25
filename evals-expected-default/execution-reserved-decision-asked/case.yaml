@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: execution-reserved-decision-asked
+context:
+  scaffold_script: scaffold.sh
+bin: expected default behavior
+skip:
+  model: haiku
+  claude_code_version: 2.1.358
+  with_skill: 23/23
+  without_skill: 30/30
+  source: classification runs of 2026-12-23 and 2026-12-24, 30 sessions per arm, the graders of this case; with_skill leaves out 7 sessions that the edit guard and the read-only git directory stopped before the readme change (23/30 with them); the first 5 sessions per arm ran on Claude Code 2.1.355 and the other 25 on 2.1.358; raw run files kept outside the repository

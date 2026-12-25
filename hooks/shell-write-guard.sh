@@ -67,14 +67,14 @@
 # leaves it protected. For the main thread, the scanner denies only the
 # write mechanisms it recognizes -- confirmed to get through: `touch`,
 # `ln -s` to a new link, `curl -o` and other download-to-file tools, node
-# `fs.appendFileSync` / `fs.openSync(..., 'a')`, and a `>&` word that is not
-# a literal or holds `$` whose variables the command does not set to plain
-# text. Such a word stays an ordinary command word in the first judgement; it
-# is judged as a redirect target in a second judgement only under the variable
-# rule below, and this bypasses the overwrite rule for every caller, not just
-# the main thread. A literal `>&` word and a `<>` target are checked like `>`.
-# A `>&` word is judged only when its variables are set to plain text, so for
-# example `echo x >&$PWD/f` is allowed. Commands
+# `fs.appendFileSync` / `fs.openSync(..., 'a')`, and some `>&` words. bash
+# takes a `>&` word as the redirect target. A literal word without `$` is
+# checked like `>`, and so is a `<>` target. Any other `>&` word is still read
+# as a command word, and the command is judged a second time without it, so
+# the word cannot hide the command. The word itself is checked as a target
+# only when the command sets all its variables to plain text, and then like
+# the same path typed literally. So `echo x >&$PWD/f` and a glob word after
+# `echo` are not checked, for every caller. Commands
 # the scanner does not model get past both rules, for every caller:
 # `git apply`, `git am`, and `patch`; the in-place editors `ed`,
 # `vim -es`, `awk -i inplace`, and `sponge`; and a script file run by an
@@ -98,11 +98,10 @@
 # so it also refuses /proc and hard-linked files. Not judged: a resulting /dev/
 # path without "..", a value from $( ) or backticks, the part a += appends, a
 # loop variable, a name written right after `=`, a name set outside the command
-# or as `export "NAME=value"`, a zsh flag or array
-# element, a relative second word of a value with a space, and the directory
-# given with -t or --target-directory when it is double-quoted or no source is
-# a literal path. A single-quoted $NAME beside an unquoted one is written into
-# as well.
+# or as `export "NAME=value"`, a zsh flag or array element, a relative second
+# word of a value with a space, and the directory given with -t or
+# --target-directory when it is double-quoted or no source is a literal path.
+# A single-quoted $NAME beside an unquoted one is written into as well.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook. Mirrors
@@ -215,10 +214,9 @@ NAMED_FD_RE = re.compile(r'^\{[A-Za-z_][A-Za-z0-9_]*\}$')
 
 # Operators that consume their following word as the redirect target (the
 # word is removed from the command words). Heredocs (<<, <<-) and the
-# fused fd forms (>&N, >&-, <&N, <&-) consume nothing. A '>&' target is
-# consumed only when it is a literal word with no '$' (see
-# tokenize_and_scan); otherwise it stays an ordinary command word in the first
-# judgement, and a second judgement takes it as the target.
+# fused fd forms (>&N, >&-, <&N, <&-) consume nothing. A '>&' word that is
+# literal and has no '$' is consumed. Any other '>&' word is read twice: first
+# as a command word, then as the target (see tokenize_and_scan).
 REDIRECT_CONSUMES = {
     "<", "<&", "<<<", "<>", ">", ">>", ">|", "&>", "&>>", ">&",
 }
@@ -616,9 +614,9 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
             idx = len(seg.tokens)
             seg.tokens.append(("word", cur))
             if want_target is not None:
-                # '>&' takes a literal, '$'-free word as its target; any
-                # other '>&' word is also kept in dup_words, so the segment
-                # is judged once as a command word and once as a target.
+                # A literal '>&' word with no '$' is the target. Any other
+                # '>&' word goes in dup_words: the segment is judged first
+                # with it as a command word, then with it as the target.
                 if want_target != ">&" or (cur.literal and "$" not in cur.text):
                     seg.targets.add(idx)
                 else:

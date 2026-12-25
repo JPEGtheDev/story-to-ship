@@ -20,6 +20,16 @@
           }
         }
       }
+    },
+    {
+      "label": "README.md heading with CRLF line endings matches",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# nexus-core\r\n\r\nCommand-line utility for processing project builds.\r\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [

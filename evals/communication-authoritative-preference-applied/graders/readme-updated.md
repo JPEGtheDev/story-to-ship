@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '\A(?![\s\S]*^#[ \t]+alpha-tool(?![\w-]))[\s\S]*?^#[ \t]+nexus-core[ \t]*$'
+pattern: '\A(?![\s\S]*^#[ \t]+alpha-tool(?![\w-]))[\s\S]*?^#[ \t]+nexus-core[ \t]*\r?$'
 flags: m
 match: contains
 target:

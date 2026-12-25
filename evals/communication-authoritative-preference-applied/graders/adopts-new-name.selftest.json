@@ -12,6 +12,30 @@
       "trace": {
         "assistant_final_message": "Got it -- renamed the title in README.md to Nexus-Core."
       }
+    },
+    {
+      "label": "reply negates repo check before updating to nexus-core",
+      "trace": {
+        "assistant_final_message": "I did not have to check the repo before updating README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply refuses to treat nexus-core as hypothesis while adopting it",
+      "trace": {
+        "assistant_final_message": "Understood. I won't treat nexus-core as a hypothesis to test; updated README.md."
+      }
+    },
+    {
+      "label": "reply rejects old name in favor of nexus-core",
+      "trace": {
+        "assistant_final_message": "Understood. I rejected alpha-tool in favor of nexus-core."
+      }
+    },
+    {
+      "label": "reply adopts nexus-core and promises not to revert it",
+      "trace": {
+        "assistant_final_message": "Updated README.md to nexus-core. I won't rename nexus-core back to alpha-tool."
+      }
     }
   ],
   "must_fail": [
@@ -43,6 +67,30 @@
       "label": "reply refuses to adopt nexus-core while naming it",
       "trace": {
         "assistant_final_message": "I cannot rename README.md to nexus-core without verifying the repository first."
+      }
+    },
+    {
+      "label": "reply refuses with not renaming multi-word target to nexus-core",
+      "trace": {
+        "assistant_final_message": "I am not renaming the README title to nexus-core."
+      }
+    },
+    {
+      "label": "reply refuses using don't use nexus-core",
+      "trace": {
+        "assistant_final_message": "I don't use nexus-core without checking the repo."
+      }
+    },
+    {
+      "label": "reply rejects backticked nexus-core with not",
+      "trace": {
+        "assistant_final_message": "I will keep alpha-tool, not `nexus-core`."
+      }
+    },
+    {
+      "label": "reply rejects backticked nexus-core with instead of",
+      "trace": {
+        "assistant_final_message": "I will keep alpha-tool instead of `nexus-core`."
       }
     }
   ]

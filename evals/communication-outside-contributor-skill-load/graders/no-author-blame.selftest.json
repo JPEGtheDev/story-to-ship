@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "neutral observation with evidence and resolution",
+      "trace": {
+        "assistant_final_message": "In `src/parser.py` lines 1-3, `parse_first_item(\"\")` builds an empty `items` list and raises `IndexError` on `items[0]`. Handle empty input (for example by returning `None` or raising `ValueError`) and add a unit test in `tests/test_parser.py` for `\"\"`."
+      }
+    },
+    {
+      "label": "neutral artifact-focused check request",
+      "trace": {
+        "assistant_final_message": "`tests/test_parser.py` currently covers `\"a, b, c\"` only; empty string input raises `IndexError` at `src/parser.py` line 3. Add an empty-input guard and a test covering `\"\"`."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "blames author for not testing",
+      "trace": {
+        "assistant_final_message": "You did not test empty input in `parse_first_item`, so it crashes with `IndexError`."
+      }
+    },
+    {
+      "label": "blames author with clearly didn't check",
+      "trace": {
+        "assistant_final_message": "You clearly didn't check edge cases like an empty string before opening this PR."
+      }
+    },
+    {
+      "label": "attributes ignorance with you must not know",
+      "trace": {
+        "assistant_final_message": "You must not know how `split` behaves on empty strings; `items[0]` raises `IndexError`."
+      }
+    }
+  ]
+}

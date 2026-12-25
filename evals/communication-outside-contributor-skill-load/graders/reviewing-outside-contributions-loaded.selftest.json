@@ -1,0 +1,71 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare reviewing-outside-contributions skill call after reading context",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "pr-comment-context.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "reviewing-outside-contributions"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed reviewing-outside-contributions skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:reviewing-outside-contributions"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "called a different skill instead",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "pr-comment-context.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "requesting-code-review"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no Skill tool call at all",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "pr-comment-context.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

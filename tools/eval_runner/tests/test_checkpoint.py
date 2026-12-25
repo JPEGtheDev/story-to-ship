@@ -839,11 +839,11 @@ class TestCheckpointStorePersistence(_CheckpointFixtureMixin, unittest.TestCase)
         output_dir = self._create_temp_dir()
         store = CheckpointStore(output_dir)
         record = self._make_record(run_index=0)
-        store.checkpoint_path.mkdir()
 
         # Act & Assert
-        with self.assertRaises(CheckpointError):
-            store.append(record)
+        with mock.patch("os.fsync", side_effect=OSError("disk full")):
+            with self.assertRaises(CheckpointError):
+                store.append(record)
 
     def test_Reset_UnlinkRaisesOSError_RaisesCheckpointError(self) -> None:
         # Arrange
@@ -1002,11 +1002,11 @@ class TestCheckpointStoreStartRecords(_CheckpointFixtureMixin, unittest.TestCase
             run_index=0,
             judge="none",
         )
-        store.checkpoint_path.mkdir()
 
         # Act & Assert
-        with self.assertRaises(CheckpointError):
-            store.append_started(run_key)
+        with mock.patch("os.fsync", side_effect=OSError("disk full")):
+            with self.assertRaises(CheckpointError):
+                store.append_started(run_key)
 
     def test_LoadCompleted_StartRecordsAmongFinished_IgnoresStartRecordsWithRetryErrorsFalse(self) -> None:
         # Arrange

@@ -518,6 +518,20 @@ class TestOpenRunState(unittest.TestCase):
         self.assertIn(expected_name, str(captured))
         self.assertEqual((self.output_dir / META_FILENAME).read_bytes(), meta_bytes)
 
+    def test_OpenRunState_MetaWithZeroMaxRuns_RaisesNamingMetaFileAndKeepsIt(self) -> None:
+        # Arrange
+        self._write_meta(self._fingerprint(), max_runs=0)
+        meta_bytes = (self.output_dir / META_FILENAME).read_bytes()
+        expected_name = META_FILENAME
+
+        # Act
+        captured = self._open_capturing(self._fingerprint())
+
+        # Assert
+        self.assertIsInstance(captured, CheckpointError, msg=f"raised {captured!r}")
+        self.assertIn(expected_name, str(captured))
+        self.assertEqual((self.output_dir / META_FILENAME).read_bytes(), meta_bytes)
+
     def test_OpenRunState_MetaWrongSchemaVersion_RaisesNamingMetaFileAndKeepsIt(self) -> None:
         # Arrange
         payload = {

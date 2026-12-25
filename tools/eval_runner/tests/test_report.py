@@ -1864,6 +1864,27 @@ class TestBuildAggregateReportOutcomes(_OutcomeReportMixin, unittest.TestCase):
 class TestRenderComparisonTableOutcomes(_OutcomeReportMixin, unittest.TestCase):
     """Verify the text Outcomes section: counts, listed runs and the no-outcomes layout."""
 
+    def _outcomes_section(self, table: str) -> list[str]:
+        lines = table.splitlines()
+        for index, line in enumerate(lines):
+            if line.strip().startswith("Outcomes"):
+                return lines[index:]
+        return []
+
+    def _category_count(self, section: list[str], label_pattern: str) -> int | None:
+        """Return the first integer on the first section line matching the label.
+
+        Run labels (case/harness/arm#index) are removed from the line first.
+        """
+        for line in section:
+            if re.search(label_pattern, line, re.IGNORECASE) is None:
+                continue
+            without_labels = re.sub(r"\S+/\S+#\d+", "", line)
+            number = re.search(r"\b(\d+)\b", without_labels)
+            if number is not None:
+                return int(number.group(1))
+        return None
+
     def test_RenderComparisonTable_RunsNotExecuted_RendersRunCapLine(self) -> None:
         # Arrange
         records = [self._make_full_record(run_index=0)]
@@ -1887,27 +1908,6 @@ class TestRenderComparisonTableOutcomes(_OutcomeReportMixin, unittest.TestCase):
 
         # Assert
         self.assertFalse(any(line.startswith(unexpected_prefix) for line in table.splitlines()))
-
-    def _outcomes_section(self, table: str) -> list[str]:
-        lines = table.splitlines()
-        for index, line in enumerate(lines):
-            if line.strip().startswith("Outcomes"):
-                return lines[index:]
-        return []
-
-    def _category_count(self, section: list[str], label_pattern: str) -> int | None:
-        """Return the first integer on the first section line matching the label.
-
-        Run labels (case/harness/arm#index) are removed from the line first.
-        """
-        for line in section:
-            if re.search(label_pattern, line, re.IGNORECASE) is None:
-                continue
-            without_labels = re.sub(r"\S+/\S+#\d+", "", line)
-            number = re.search(r"\b(\d+)\b", without_labels)
-            if number is not None:
-                return int(number.group(1))
-        return None
 
     def test_RenderComparisonTable_OutcomesPresent_RendersCountsAndRunsExceptFullPasses(
         self,

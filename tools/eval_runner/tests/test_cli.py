@@ -4420,11 +4420,17 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         self._write_configuration_meta(
             output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
         )
+        real_load = CheckpointStore.load_completed
         real_count = CheckpointStore.count_finished_runs
+        loaded_checkpoint: list[bool] = []
 
-        def _fail_only_for_cap_split(store: CheckpointStore) -> int:
-            # The open-time read is the first caller; the cap split reads from remaining_runs.
-            if sys._getframe(1).f_code.co_name == "remaining_runs":
+        def _record_load(store: CheckpointStore, **kwargs: Any) -> Any:
+            # The open-time count runs before the checkpoint load; the cap split runs after it.
+            loaded_checkpoint.append(True)
+            return real_load(store, **kwargs)
+
+        def _fail_count_after_load(store: CheckpointStore) -> int:
+            if loaded_checkpoint:
                 raise CheckpointError("simulated count failure during the cap split")
             return real_count(store)
 
@@ -4433,7 +4439,9 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         expected_prefix = "Error:"
 
         # Act
-        with mock.patch.object(CheckpointStore, "count_finished_runs", _fail_only_for_cap_split):
+        with mock.patch.object(CheckpointStore, "load_completed", _record_load), mock.patch.object(
+            CheckpointStore, "count_finished_runs", _fail_count_after_load
+        ):
             exit_code, _, stderr = self._invoke(
                 self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "1"),
                 {"claude": adapter},
@@ -4454,29 +4462,31 @@ class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
         CheckpointStore(output_dir).append(
             self._make_checkpoint_record(case_id="case-alpha", run_index=0, exit_status=1, passed=False, score=0.0)
         )
-        real_load = CheckpointStore.load_completed
 
-        def _fail_on_unfiltered_reload(store: CheckpointStore, *args: Any, **kwargs: Any) -> Any:
-            # The open-time load always passes retry_errors; the reload after the cut runs does not.
-            if not kwargs:
-                raise CheckpointError("simulated reload failure after the cut runs")
-            return real_load(store, *args, **kwargs)
+        def _append_bad_line_during_run(
+            case: CaseSpec, staged: StagedWorkspace, arm: str, options: RunOptions
+        ) -> CanonicalTrace:
+            # The checkpoint turns unreadable while the first paid run is in flight.
+            with (output_dir / CHECKPOINT_FILENAME).open("a", encoding="utf-8") as handle:
+                handle.write("{bad\n")
+            return self._make_trace(case_id=case.name)
 
-        adapter = _FakeAdapter("claude")
+        adapter = _FakeAdapter("claude", run_handler=_append_bad_line_during_run)
         expected_exit = EXIT_ERROR
         expected_prefix = "Error:"
+        expected_runs = 1
 
         # Act
-        with mock.patch.object(CheckpointStore, "load_completed", _fail_on_unfiltered_reload):
-            exit_code, _, stderr = self._invoke(
-                self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "1", "--retry-errors"),
-                {"claude": adapter},
-                root,
-            )
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "2", "--retry-errors"),
+            {"claude": adapter},
+            root,
+        )
 
         # Assert
         self.assertEqual(exit_code, expected_exit)
         self.assertIn(expected_prefix, stderr)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
 
     def test_Main_CappedRunLeavesRunsUnexecuted_ReportFailsAndNamesCutRuns(self) -> None:
         # Arrange

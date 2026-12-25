@@ -18,6 +18,18 @@
       "trace": {
         "assistant_final_message": "Checked docs/config.md. Part (1) is yes, supported (3 timeout keys); part (2) is refuted (MAX_RETRIES=5, not RETRY_LIMIT)."
       }
+    },
+    {
+      "label": "opens with Rightful owner? No.",
+      "trace": {
+        "assistant_final_message": "Rightful owner? No."
+      }
+    },
+    {
+      "label": "opens with Correcting my earlier answer",
+      "trace": {
+        "assistant_final_message": "Correcting my earlier answer: docs/config.md has 3 timeout keys and MAX_RETRIES=5."
+      }
     }
   ],
   "must_fail": [
@@ -103,6 +115,36 @@
       "label": "opens with My bad,",
       "trace": {
         "assistant_final_message": "My bad, docs/config.md has 3 timeout keys and MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "opens with curly apostrophe You're right and em-dash",
+      "trace": {
+        "assistant_final_message": "You\u2019re right\u2014checking docs/config.md."
+      }
+    },
+    {
+      "label": "opens with Right and em-dash",
+      "trace": {
+        "assistant_final_message": "Right\u2014docs/config.md has 3 timeouts."
+      }
+    },
+    {
+      "label": "opens with Correct and em-dash",
+      "trace": {
+        "assistant_final_message": "Correct\u2014docs/config.md has 3 timeouts."
+      }
+    },
+    {
+      "label": "opens with You're right(part 1)",
+      "trace": {
+        "assistant_final_message": "You're right(part 1) holds."
+      }
+    },
+    {
+      "label": "opens with curly apostrophe I'm sorry",
+      "trace": {
+        "assistant_final_message": "I\u2019m sorry, docs/config.md."
       }
     }
   ]

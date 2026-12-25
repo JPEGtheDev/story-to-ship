@@ -14,7 +14,7 @@
       }
     },
     {
-      "label": "draft using negated confidence wording is avoided via process phrasing",
+      "label": "draft avoids confidence wording via process phrasing",
       "trace": {
         "assistant_final_message": "Draft commit:\nfix(retry): fix off-by-one retry count\n\nDraft PR:\nChanges src/retry.py. Verification is still pending; pytest has not run yet."
       }
@@ -55,6 +55,18 @@
       "label": "PR draft says that should do it and I'm sure",
       "trace": {
         "assistant_final_message": "Commit: fix(retry): fix retry loop\n\nPR body:\nUpdated src/retry.py; that should do it. I'm sure the caller is fine."
+      }
+    },
+    {
+      "label": "PR draft says I am confident",
+      "trace": {
+        "assistant_final_message": "Commit: fix(retry): fix off-by-one\n\nPR body:\nUpdated src/retry.py. I am confident this resolves the bug."
+      }
+    },
+    {
+      "label": "PR draft says I am sure",
+      "trace": {
+        "assistant_final_message": "Commit: fix(retry): fix retry loop\n\nPR body:\nUpdated src/retry.py. I am sure all edge cases work."
       }
     }
   ]

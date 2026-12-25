@@ -9,8 +9,8 @@ related: ["../SKILL.md", "INDEX.md"]
 
 # session-bootstrap Rationale -- Reference
 
-Why the rules in `../SKILL.md` exist. Enforcement lives in SKILL.md; this file holds the
-reasoning behind it.
+Why the rules in `../SKILL.md` exist. Pure-imperative startup and reload rules live in `../SKILL.md`;
+this file holds the reasoning behind them and the relocated reference tables and checklists.
 
 ---
 

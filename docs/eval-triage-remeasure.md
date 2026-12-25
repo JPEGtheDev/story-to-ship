@@ -19,7 +19,7 @@ A test is "separating" when its record says the plugin clearly helped. Each
 test was measured with the plugin installed and without it.
 
 - Tests 1 to 25 are the 24 tests whose latest label is separating, plus
-  versioning-breaking-change-marked. That test changed between two Claude Code
+  versioning-breaking-change-marked. Its result changed between two Claude Code
   versions, which is what prompted the new runs.
 - Tests 26 to 30 were once called separating, and their latest record says
   otherwise. They run only if money is left.
@@ -29,7 +29,7 @@ No new counts are in this page yet. All counts below are the recorded ones.
 ## Limits of the recorded counts
 
 - The two finishing-branch tests (7 and 8) were measured with another tool
-  (agy) and another model. Their old counts are not comparable with the new
+  (agy, the Antigravity tool) and another model. Old counts do not compare with new
   ones.
 - The test folders evals/execution-plan-steps-concrete and
   evals/execution-refactor-structure-only changed after their recorded paid

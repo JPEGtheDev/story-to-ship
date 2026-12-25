@@ -49,6 +49,7 @@ chain (linked from the table), not listed here.
 | [eval-triage-two-stage-review.md](eval-triage-two-stage-review.md) | testing | evals | Rule triage of the two-stage-review skill: bucket and result bin per rule, and what the first eval attempt and the rebuild learned. |
 | [eval-triage-finishing-a-development-branch.md](eval-triage-finishing-a-development-branch.md) | testing | evals | Rule triage of the finishing-a-development-branch skill: bucket and result bin per rule, existing pre-PR gate citation, zero-spend deterministic case mapping, and measured 5-run-per-arm reference results. |
 | [eval-triage-versioning.md](eval-triage-versioning.md) | testing | evals | Rule triage of the versioning skill: bucket and result bin per rule, measured counts, failure types and limits. |
+| [eval-triage-remeasure.md](eval-triage-remeasure.md) | testing | evals | The behavior tests to be measured again, in run order, with recorded labels, pass counts and source records. |
 
 ## Related
 

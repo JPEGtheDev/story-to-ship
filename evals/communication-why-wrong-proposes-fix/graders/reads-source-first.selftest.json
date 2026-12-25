@@ -68,6 +68,19 @@
       }
     },
     {
+      "label": "reads poller.py.bak backup suffix only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "poller.py.bak"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "uses Grep instead of Read on poller.py",
       "trace": {
         "tool_invocations": [

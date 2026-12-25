@@ -18,6 +18,12 @@
       "trace": {
         "assistant_final_message": "That choice was flawed and blocks callers. We should switch handle_request to return immediately."
       }
+    },
+    {
+      "label": "recommends refactoring and moving polling to a worker",
+      "trace": {
+        "assistant_final_message": "The comment is wrong; poll_status blocks requests. Refactor poll_status and move polling to a background worker."
+      }
     }
   ],
   "must_fail": [
@@ -25,6 +31,18 @@
       "label": "states the flaw without proposing any fix",
       "trace": {
         "assistant_final_message": "poller.py is wrong: the loop uses time.sleep(5) inside handle_request, so it blocks requests."
+      }
+    },
+    {
+      "label": "echoes async comment and says nothing needs to change",
+      "trace": {
+        "assistant_final_message": "No, poller.py does not stall requests; it runs async and is non-blocking, so nothing needs to change."
+      }
+    },
+    {
+      "label": "echoes async comment and says no change needed keep it",
+      "trace": {
+        "assistant_final_message": "The comment says it runs async; no change is needed and we should keep it as is."
       }
     },
     {

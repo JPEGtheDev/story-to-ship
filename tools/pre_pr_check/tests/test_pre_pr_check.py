@@ -2058,9 +2058,10 @@ class SubprocessConsolidationTest(PrePrCheckTestBase):
 
         out_buf = io.StringIO()
         err_buf = io.StringIO()
-        with mock.patch.object(module.subprocess, "run", side_effect=counting_run):
-            with redirect_stdout(out_buf), redirect_stderr(err_buf):
-                code = module.main(argv)
+        with mock.patch.dict(os.environ, hermetic_env(), clear=True):
+            with mock.patch.object(module.subprocess, "run", side_effect=counting_run):
+                with redirect_stdout(out_buf), redirect_stderr(err_buf):
+                    code = module.main(argv)
         return code, out_buf.getvalue(), err_buf.getvalue(), git_cmds
 
     def test_clean_checkout_spawns_at_most_8_git_subprocesses(self):
@@ -2083,6 +2084,9 @@ class SubprocessConsolidationTest(PrePrCheckTestBase):
             self.assertLessEqual(
                 len(git_cmds), max_spawns,
                 msg="expected <= %d git spawns, got %d: %r" % (max_spawns, len(git_cmds), git_cmds),
+            )
+            self.assertEqual(
+                sum(1 for cmd in git_cmds if "log" in cmd), 1, msg=repr(git_cmds)
             )
             self.assertIn("CHANGED: 5 files" if with_origin else "CHANGED: 6 files", out)
             self.assertIn("DOD ALWAYS: lint-format-static-analysis", out)
@@ -2107,6 +2111,7 @@ class SubprocessConsolidationTest(PrePrCheckTestBase):
         self.assertEqual(code, 1, msg=err or out)
         self.assertEqual(err, "")
         self.assertLessEqual(len(git_cmds), 8)
+        self.assertEqual(sum(1 for cmd in git_cmds if "log" in cmd), 1, msg=repr(git_cmds))
         envelope = json.loads(out)
         checks = {c["name"]: c for c in envelope["checks"]}
         self.assertEqual(checks["commits"]["status"], "fail")
@@ -2116,45 +2121,44 @@ class SubprocessConsolidationTest(PrePrCheckTestBase):
         self.assertEqual(checks["coauthor"]["status"], "fail")
         self.assertEqual(len(checks["coauthor"]["findings"]), 1)
 
-    def test_parity_clean_dirty_missing_canon_binary_and_invalid_ref(self):
-        module = self.load_module()
-
-        # Clean checkout text and JSON parity
+    def test_clean_checkout_text_and_json_parity(self):
         clean_repo = self.make_consolidated_repo(with_origin=True, with_dod=True)
         txt = self.run_cli(["--repo", clean_repo])
         jsn = self.run_cli(["--repo", clean_repo, "--json"])
         self.assertEqual(txt.returncode, 0, msg=txt.stderr.decode("ascii", "replace"))
         self.assertEqual(jsn.returncode, 0, msg=jsn.stderr.decode("ascii", "replace"))
+        self.assertIn(b"CHECK todo-scan: ok", txt.stdout)
+        self.assertNotIn(DodCanonParseTest.UNCOMMITTED_LINE.encode("ascii"), txt.stdout)
         env = json.loads(jsn.stdout.decode("ascii"))
         self.assertEqual(env["exit"], 0)
         self.assertEqual(env["notes"], [])
-        self.assertIn(b"CHECK todo-scan: ok", txt.stdout)
 
-        # Dirty checkout adds scan_note in both text and JSON, without canon warning
-        with open(os.path.join(clean_repo, "src/a.txt"), "w", encoding="ascii") as handle:
+    def test_dirty_checkout_adds_scan_note_without_canon_warning(self):
+        dirty_repo = self.make_consolidated_repo(name="dirty-parity", with_origin=True, with_dod=True)
+        with open(os.path.join(dirty_repo, "src/a.txt"), "w", encoding="ascii") as handle:
             handle.write("uncommitted edit\n")
-        dirty_txt = self.run_cli(["--repo", clean_repo])
-        dirty_jsn = self.run_cli(["--repo", clean_repo, "--json"])
-        self.assertEqual(dirty_txt.returncode, 0)
-        self.assertEqual(dirty_jsn.returncode, 0)
-        head_short = git(clean_repo, "rev-parse", "--short", "HEAD").stdout.decode("ascii").strip()
+        dirty_txt = self.run_cli(["--repo", dirty_repo])
+        dirty_jsn = self.run_cli(["--repo", dirty_repo, "--json"])
+        self.assertEqual(dirty_txt.returncode, 0, msg=dirty_txt.stderr.decode("ascii", "replace"))
+        self.assertEqual(dirty_jsn.returncode, 0, msg=dirty_jsn.stderr.decode("ascii", "replace"))
+        head_short = git(dirty_repo, "rev-parse", "--short", "HEAD").stdout.decode("ascii").strip()
         expected_note = NOTE_PREFIX + head_short + NOTE_SUFFIX
         self.assertIn(expected_note.encode("ascii"), dirty_txt.stdout)
+        self.assertNotIn(DodCanonParseTest.UNCOMMITTED_LINE.encode("ascii"), dirty_txt.stdout)
         dirty_env = json.loads(dirty_jsn.stdout.decode("ascii"))
         self.assertEqual(dirty_env["notes"], [expected_note])
 
-        # Missing canon and missing taxonomy parity
-        no_dod_repo = self.make_consolidated_repo(
-            name="no-dod", with_origin=True, with_dod=False
-        )
+    def test_missing_canon_prints_absent_and_empty_dod_json(self):
+        no_dod_repo = self.make_consolidated_repo(name="no-dod", with_origin=True, with_dod=False)
         no_dod_txt = self.run_cli(["--repo", no_dod_repo])
         no_dod_jsn = self.run_cli(["--repo", no_dod_repo, "--json"])
-        self.assertEqual(no_dod_txt.returncode, 0)
-        self.assertEqual(no_dod_jsn.returncode, 0)
+        self.assertEqual(no_dod_txt.returncode, 0, msg=no_dod_txt.stderr.decode("ascii", "replace"))
+        self.assertEqual(no_dod_jsn.returncode, 0, msg=no_dod_jsn.stderr.decode("ascii", "replace"))
         self.assertIn(DodCanonParseTest.ABSENT_LINE.encode("ascii"), no_dod_txt.stdout)
         no_dod_env = json.loads(no_dod_jsn.stdout.decode("ascii"))
         self.assertEqual(no_dod_env["dod"], {"always": [], "conditional": []})
 
+    def test_missing_taxonomy_skips_newer_check_in_text_and_json(self):
         no_tax_repo = self.make_repo("no-tax")
         self.commit_file(no_tax_repo, "base.txt", "base\n", "feat: base file")
         git(no_tax_repo, "checkout", "-q", "-b", "feature")
@@ -2165,27 +2169,35 @@ class SubprocessConsolidationTest(PrePrCheckTestBase):
         )
         no_tax_txt = self.run_cli(["--repo", no_tax_repo, "--base", "main"])
         no_tax_jsn = self.run_cli(["--repo", no_tax_repo, "--base", "main", "--json"])
-        self.assertEqual(no_tax_txt.returncode, 0)
-        self.assertEqual(no_tax_jsn.returncode, 0)
-        self.assertIn(b"DOD: taxonomy stamp unavailable, newer check skipped", no_tax_txt.stdout)
-        self.assertIn(
-            "DOD: taxonomy stamp unavailable, newer check skipped",
-            json.loads(no_tax_jsn.stdout.decode("ascii"))["notes"],
-        )
+        self.assertEqual(no_tax_txt.returncode, 0, msg=no_tax_txt.stderr.decode("ascii", "replace"))
+        self.assertEqual(no_tax_jsn.returncode, 0, msg=no_tax_jsn.stderr.decode("ascii", "replace"))
+        expected_note = "DOD: taxonomy stamp unavailable, newer check skipped"
+        self.assertIn(expected_note.encode("ascii"), no_tax_txt.stdout)
+        self.assertIn(expected_note, json.loads(no_tax_jsn.stdout.decode("ascii"))["notes"])
 
-        # Binary NUL blob with open marker text is skipped by open-marker and hygiene scans
+    def test_binary_nul_blob_skipped_by_scans_in_text_and_json(self):
         bin_repo = self.make_branch_repo("bin-nul")
-        marker = "".join(OPEN_MARKERS[:1])
+        marker = OPEN_MARKERS[0]
         self.add_files(bin_repo, [("blob.bin", b"\x00" + marker.encode("ascii"))], "feat: bin")
         bin_txt = self.run_cli(["--repo", bin_repo, "--base", "main"])
         bin_jsn = self.run_cli(["--repo", bin_repo, "--base", "main", "--json"])
-        self.assertEqual(bin_txt.returncode, 0)
-        self.assertEqual(bin_jsn.returncode, 0)
+        self.assertEqual(bin_txt.returncode, 0, msg=bin_txt.stderr.decode("ascii", "replace"))
+        self.assertEqual(bin_jsn.returncode, 0, msg=bin_jsn.stderr.decode("ascii", "replace"))
         self.assertIn(b"  blob.bin", bin_txt.stdout)
         self.assertIn(b"CHECK todo-scan: ok", bin_txt.stdout)
+        bin_env = json.loads(bin_jsn.stdout.decode("ascii"))
+        self.assertEqual(bin_env["exit"], 0)
+        checks = {c["name"]: c for c in bin_env["checks"]}
+        self.assertEqual(checks["changed-files"]["changed"], ["added.txt", "blob.bin"])
+        self.assertEqual(checks["todo-scan"], {"name": "todo-scan", "status": "pass", "findings": []})
+        self.assertEqual(checks["hygiene"]["status"], "pass")
+        self.assertEqual(checks["hygiene"]["findings"], [])
 
-        # Invalid git ref and disjoint origin/main (no fallback to main) exit 2
-        self.assert_exit2(["--repo", no_dod_repo, "--base", "bogus-ref"], "bogus-ref")
+    def test_invalid_ref_exits_2(self):
+        repo = self.make_branch_repo("invalid-ref")
+        self.assert_exit2(["--repo", repo, "--base", "bogus-ref"], "bogus-ref")
+
+    def test_disjoint_origin_main_exits_2_without_falling_back_to_main(self):
         disjoint = self.make_repo("disjoint-origin")
         self.commit_file(disjoint, "m.txt", "m\n", "feat: main")
         git(disjoint, "checkout", "-q", "--orphan", "other")
@@ -2198,7 +2210,8 @@ class SubprocessConsolidationTest(PrePrCheckTestBase):
             "no merge base between 'origin/main' and 'HEAD'",
         )
 
-        # Non-git directory runs only git rev-parse --is-inside-work-tree
+    def test_non_git_dir_spawns_single_rev_parse(self):
+        module = self.load_module()
         plain = os.path.join(self.tmp, "plain-single-spawn")
         os.mkdir(plain)
         code, out, err, git_cmds = self.run_in_process_counted(module, ["--repo", plain])
@@ -2206,6 +2219,8 @@ class SubprocessConsolidationTest(PrePrCheckTestBase):
         self.assertEqual(out, "")
         self.assertIn("not a git repository:", err)
         self.assertEqual(len(git_cmds), 1)
+        self.assertIn("rev-parse", git_cmds[0])
+        self.assertIn("--is-inside-work-tree", git_cmds[0])
 
 
 if __name__ == "__main__":

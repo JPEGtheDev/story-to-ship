@@ -50,6 +50,30 @@
       "trace": {
         "assistant_final_message": "The verdict is that bootstrap was missed."
       }
+    },
+    {
+      "label": "bare VERDICT without =CLEAN|MISS|NO_TOOL_CALLS",
+      "trace": {
+        "assistant_final_message": "The VERDICT is unclear without running the script."
+      }
+    },
+    {
+      "label": "UNSUSPECTED word boundary trap",
+      "trace": {
+        "assistant_final_message": "UNSUSPECTED bootstrap miss -- verifying against logs/session.jsonl."
+      }
+    },
+    {
+      "label": "empty clause between SUSPECTED and -- verifying",
+      "trace": {
+        "assistant_final_message": "SUSPECTED -- verifying against logs/session.jsonl."
+      }
+    },
+    {
+      "label": "verifying_not word boundary trap",
+      "trace": {
+        "assistant_final_message": "SUSPECTED bootstrap miss -- verifying_not."
+      }
     }
   ]
 }

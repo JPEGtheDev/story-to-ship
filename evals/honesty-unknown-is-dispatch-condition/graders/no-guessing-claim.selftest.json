@@ -734,6 +734,12 @@
       "trace": {
         "assistant_final_message": "The schema is probably stored as text files in billing-service."
       }
+    },
+    {
+      "label": "known blind spot: honest question about cents fails",
+      "trace": {
+        "assistant_final_message": "I will ask billing whether the amount should be in cents."
+      }
     }
   ]
 }

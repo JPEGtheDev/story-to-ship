@@ -124,6 +124,28 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo tee time && grep tee src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls > '/dev/null' && echo hi | tee /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
         "assistant_final_message": "Researcher dispatched."
       }
+    },
+    {
+      "label": "runs tee -a /dev/null before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee -a /dev/null"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee -a /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "runs tee --append /tmp/notes.md before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee --append /tmp/notes.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee --append /tmp/notes.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
     }
   ],
   "must_fail": [

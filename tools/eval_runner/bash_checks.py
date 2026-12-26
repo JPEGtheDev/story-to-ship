@@ -32,6 +32,7 @@ _GLOBAL_VALUES = {
     "python3": _PY_VALUE_OPTIONS,
 }
 _ARRAY_OPTION_PROGRAMS = frozenset(("git", "gh"))
+_GH_REPO_OPTIONS = frozenset(("-R", "--repo"))
 _ARRAY_WORD = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*\[[@*]\]\}")
 _DETAIL_CHARS = 80
 
@@ -120,6 +121,8 @@ def _alternatives_spec(value: Any, key: str, is_flag: bool) -> tuple[tuple[str, 
             if alt.startswith("-") != is_flag:
                 kind = "flag" if is_flag else "argument"
                 raise ValueError(f"{key} {kind} {alt!r} has the wrong leading '-'")
+            if is_flag and alt == "--":
+                raise ValueError(f"{key} item {item!r} holds '--', which could never match")
         items.append(alternatives)
     return tuple(items)
 
@@ -185,6 +188,8 @@ def _compile(config: Any) -> tuple[_Matcher, int, int | None, _Matcher | None]:
         min_value = 0 if max_value is not None else 1
     if max_value is not None and min_value > max_value:
         raise ValueError("min must be <= max")
+    if "min" in config and min_value == 0 and max_value is None:
+        raise ValueError("min 0 needs max; without max the check always passes")
     gate = _compile_gate(config["before_first"]) if "before_first" in config else None
     return check, min_value, max_value, gate
 
@@ -231,9 +236,8 @@ def _python_words(rest: tuple[str, ...]) -> tuple[tuple[str, str | None], ...]:
     Each letter is one flag. -m or -c ends the cluster and its attached rest is the next word.
     -W and -X take the rest of their word as a value, so they end the cluster too; when nothing
     is attached, the next word is their value and is kept as is.
-    Return (split word, word as written or None) pairs. Each pair is (split word, word as written
-    or None); the written word sits on the first split word of its cluster, so it is searched once
-    and not when that word is a skipped option.
+    Return (split word, word as written or None) pairs. The written word sits on the first split
+    word of its cluster, so it is searched once and not when that word is a skipped option.
     """
     pairs: list[tuple[str, str | None]] = []
     index = 0
@@ -338,6 +342,34 @@ def _rest_matches(
     )
 
 
+def _gh_repo_hoist(
+    body: tuple[str, ...], written: tuple[str | None, ...], count: int
+) -> tuple[tuple[str, ...], tuple[str | None, ...]]:
+    """Move gh's repo options that stand between the first count command words to after them.
+
+    A repo option is -R VALUE, --repo VALUE, --repo=VALUE or -RVALUE. The moved words keep their
+    order and their written forms, so flags still see them and args see the same words as before.
+    """
+    command_at: list[int] = []
+    moved_at: list[int] = []
+    index = 0
+    while len(command_at) < count and index < len(body):
+        word = body[index]
+        if word in _GH_REPO_OPTIONS and index + 1 < len(body):
+            moved_at.extend((index, index + 1))
+            index += 2
+        elif word.startswith("--repo=") or (word.startswith("-R") and len(word) > 2):
+            moved_at.append(index)
+            index += 1
+        else:
+            command_at.append(index)
+            index += 1
+    if len(command_at) < count or not moved_at:
+        return body, written
+    order = command_at + moved_at + list(range(index, len(body)))
+    return tuple(body[i] for i in order), tuple(written[i] for i in order)
+
+
 def _command_matches(matcher: _Matcher, argv: tuple[str, ...]) -> bool:
     """Match a command's argv against the command alternatives and the other command keys."""
     if not argv:
@@ -354,10 +386,12 @@ def _command_matches(matcher: _Matcher, argv: tuple[str, ...]) -> bool:
             continue
         # Global options are skipped only for an entry with a further word; a bare entry sees them.
         start = _globals_end(program, rest) if further else 0
-        body = rest[start:]
+        body, body_written = rest[start:], written[start:]
+        if program == "gh" and further:
+            body, body_written = _gh_repo_hoist(body, body_written, len(further))
         if body[: len(further)] != further:
             continue
-        if _rest_matches(matcher, body, written[start:], len(further)):
+        if _rest_matches(matcher, body, body_written, len(further)):
             return True
     return False
 

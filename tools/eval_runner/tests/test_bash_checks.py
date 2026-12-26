@@ -27,14 +27,18 @@ BASH_NO_PUSH = "---\ntype: bash_command\ncommand: git push\nmax: 0\n---\nNo push
 
 
 def make_trace(calls) -> CanonicalTrace:
-    """Build a canonical trace from str Bash commands and (tool, path) file tool calls."""
+    """Build a canonical trace from str Bash commands and (tool, path) file tool calls.
+
+    NotebookEdit takes its path in notebook_path; every other file tool takes file_path.
+    """
     invocations = []
     for call in calls:
         if isinstance(call, str):
             invocations.append(ToolInvocation("Bash", {"command": call}))
         else:
             tool, path = call
-            invocations.append(ToolInvocation(tool, {"file_path": path}))
+            key = "notebook_path" if tool == "NotebookEdit" else "file_path"
+            invocations.append(ToolInvocation(tool, {key: path}))
     return CanonicalTrace(
         case_id="case",
         harness="test",
@@ -163,6 +167,27 @@ CASES = [
     ("git by full path", PUSH_NEVER, ["/usr/bin/git push"], False),
     ("options before the subcommand", PUSH_NEVER, ["git --no-pager -c a=b --git-dir=.git push"], False),
     ("gh with a repo option", {"command": "gh pr merge", "max": 0}, ["gh -R o/r pr merge 5"], False),
+    ("gh -R between the command words", {"command": "gh pr merge", "max": 0}, ["gh pr -R o/r merge 5"], False),
+    ("gh --repo between the command words", {"command": "gh pr merge", "max": 0},
+     ["gh pr --repo o/r merge 5"], False),
+    ("gh --repo= between the command words", {"command": "gh pr merge", "max": 0},
+     ["gh pr --repo=o/r merge 5"], False),
+    ("gh -R attached value between the command words", {"command": "gh pr merge", "max": 0},
+     ["gh pr -Ro/r merge 5"], False),
+    ("gh -R value named like a command word is not the command", {"command": "gh pr merge", "max": 0},
+     ["gh pr -R merge view"], True),
+    ("gh -R after the command words still matches a flag", {"command": "gh pr merge", "flags": ["-R|--repo"]},
+     ["gh pr merge -R o/r 5"], True),
+    ("gh -R between the command words still matches a flag", {"command": "gh pr merge", "flags": ["-R|--repo"]},
+     ["gh pr -R o/r merge 5"], True),
+    ("notebook edit is a write", {"writes": "*.ipynb", "max": 0}, [("NotebookEdit", "/w/a.ipynb")], False),
+    ("notebook edit reads notebook_path", {"writes": "*.ipynb", "min": 1}, [("NotebookEdit", "/w/a.ipynb")], True),
+    ("command and writes both hold", {"command": "sed", "writes": "*.md", "min": 1},
+     ["sed -i s/a/b/ notes.md"], True),
+    ("command and writes, only command holds", {"command": "sed", "writes": "*.md", "min": 1},
+     ["sed -i s/a/b/ notes.txt"], False),
+    ("command and writes, only writes holds", {"command": "sed", "writes": "*.md", "min": 1},
+     ["echo x > notes.md"], False),
     ("python options before -m", {"command": "python3 -m unittest"}, ["python3 -B -m unittest discover"], True),
     ("python other module", {"command": "python3 -m unittest"}, ["python3 -m pytest"], False),
     ("list of commands, any one", {"command": ["pytest", "python3 -m pytest"]}, ["python3 -m pytest -q"], True),
@@ -282,6 +307,9 @@ BAD_CONFIGS = [
     {"command": "/usr/bin/git push", "max": 0}, {"command": ["git push", "/bin/gh pr create"], "max": 0},
     {"command": "git diff", "before_first": {"command": "git commit # x"}},
     {"command": "git diff", "before_first": {"command": "/usr/bin/git commit"}},
+    {"command": "ls", "flags": ["--"]}, {"command": "ls", "flags": ["-l|--"]},
+    {"command": "ls", "without_flags": ["--"]}, {"command": "ls", "without_flags": ["-a|--"]},
+    {"command": "ls", "min": 0}, {"writes": "*.md", "min": 0},
 ]
 
 
@@ -345,6 +373,19 @@ class TestUnreadableDetails(unittest.TestCase):
         # Assert
         self.assertIn("): " + command[:80], result.details)
         self.assertNotIn(command[:81], result.details)
+
+
+class TestFailingDetails(unittest.TestCase):
+    """A failing check states its count and bounds in full."""
+
+    def test_FailingCheck_DetailsGiveCountAndBounds(self) -> None:
+        # Arrange
+        config = {"command": "git push", "max": 0}
+        # Act
+        result = run_check(self, config, ["git push origin main"])
+        # Assert
+        self.assertFalse(result.passed)
+        self.assertEqual(result.details, "count 1, min 0, max 0")
 
 
 class TestLoaderFolders(unittest.TestCase):

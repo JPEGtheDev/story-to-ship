@@ -100,7 +100,7 @@ Unknown keys are errors. A check needs `command`, `writes` or both.
 | `args` | list of globs; every item must match an argument | none |
 | `without_args` | list of globs; no item may match | none |
 | `writes` | a glob or a list; any one may match a written path | none |
-| `min` | integer, 0 or more | 1, or 0 when `max` is given |
+| `min` | integer, 0 or more; 0 needs `max` | 1, or 0 when `max` is given |
 | `max` | integer, 0 or more, not below `min` | no limit |
 | `before_first` | `write`, or a mapping of the six keys from `command` to `writes` | no gate |
 
@@ -111,9 +111,10 @@ check has several of these keys, all must hold.
 without its folder, so `git` also matches `/usr/bin/git`. The next words must
 be the command's next words, in order: `git push`. Options in front of the
 first of them are skipped for `git`, `gh`, `python` and `python3`, so
-`git -C x push` matches `git push`. A plain `git` skips nothing. Words may not
-start with `-`, except `-m` and `-c` after `python` or `python3`, as in
-`python -m pytest`. A `/` in the program name is refused.
+`git -C x push` matches `git push`. For `gh`, `-R` and `--repo` are also passed
+over between the command words, as in `gh pr -R o/r merge`. A plain `git` skips
+nothing. Words may not start with `-`, except `-m` and `-c` after `python` or
+`python3`, as in `python -m pytest`. A `/` in the program name is refused.
 
 **`flags` and `without_flags`.** Each item starts with `-`. Join choices with
 `|`: `-f|--force`. `--long` matches `--long` and `--long=x`. A one-letter flag

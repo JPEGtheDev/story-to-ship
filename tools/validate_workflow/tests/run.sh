@@ -13,10 +13,17 @@ unset CDPATH
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)
 RUN="$REPO/tools/validate_workflow/run.sh"
+# PROOF_RES: the name stem of a finished proof's result files, declared in run.sh. The proof-result
+# shims below match TMPDIR/*/PROOF_RES*, so a rename there reaches them without an edit here.
+PROOF_RES=$(sed -n 's/^PROOF_RES=//p' "$RUN")
+if [ -z "$PROOF_RES" ]; then
+  echo "tests/run.sh: no PROOF_RES declaration in $RUN" >&2
+  exit 2
+fi
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=80
+EXPECTED_CASES=82
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -543,6 +550,56 @@ printf 'step\tGhost step that is gone\n' >> "$list"
 commit_all "$repo" "head: list entry for an absent step"
 # Assert
 check_run "h list entry for absent step" "$repo" 1 R5
+
+# Case numeric-entry: head steps named 1 and 1.0, with a step entry for 1 only. has_entry must compare
+# step names as strings: read as numbers, "1" would match "1.0" and hide the R3 finding for 1.0.
+# The guard must print the step-entry finding for 1.0 as a whole line and exit 1.
+# Arrange
+repo="$TMP/numeric-entry"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(step_block 1 true; step_block 1.0 true)"
+printf 'step\t1\n' >> "$list"
+commit_all "$repo" "head: steps 1 and 1.0 with a step entry for 1 only"
+run_par "$repo" 1 "$TMP/numeric-entry.out" "$TMP/numeric-entry.err"
+# Assert
+out="$TMP/numeric-entry.out"
+reason=""
+if [ "$RC" -ne 1 ]; then
+  reason="exit $RC, expected 1"
+elif ! grep -qxF 'FINDING R3: head step "1.0" has no step entry in checks.list' "$out"; then
+  reason='output lacks the line FINDING R3: head step "1.0" has no step entry in checks.list'
+fi
+par_result "numeric-entry head step 1.0 with a step entry only for 1 gets R3" "$reason"
+
+# Case numeric-covers: base steps 1 and 1.0, the base covers entry of 1.0 for skills/honesty/SKILL.md.
+# The head keeps both steps and their blocks, but its checks.list holds that covers entry for 1 only.
+# has_covers must compare step names as strings, so the guard must print the R1 finding for the
+# covers entry of 1.0 as a whole line and exit 1.
+# Arrange
+repo="$TMP/numeric-covers"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+# Base commit: steps 1 and 1.0 (the 1.0 block reads the covered path), with covers for 1.0.
+add_steps_first "$repo" "$(step_block 1 true; step_block 1.0 'test -f skills/honesty/SKILL.md')"
+printf 'step\t1\nstep\t1.0\ncovers\t1.0\tskills/honesty/SKILL.md\n' >> "$list"
+commit_all "$repo" "base: steps 1 and 1.0 with covers for 1.0"
+use_head "$repo"
+# Act
+awk 'BEGIN { FS = OFS = "\t" } $1 == "covers" && $2 == "1.0" { $2 = "1" } { print }' "$list" | set_content "$list"
+commit_all "$repo" "head: covers entry moved from 1.0 to 1"
+run_par "$repo" 1 "$TMP/numeric-covers.out" "$TMP/numeric-covers.err"
+# Assert
+out="$TMP/numeric-covers.out"
+reason=""
+if [ "$RC" -ne 1 ]; then
+  reason="exit $RC, expected 1"
+elif ! grep -qxF 'FINDING R1: base covers path "skills/honesty/SKILL.md" of step "1.0" is absent from the head checks.list' "$out"; then
+  reason='output lacks the line FINDING R1: base covers path "skills/honesty/SKILL.md" of step "1.0" is absent from the head checks.list'
+fi
+par_result "numeric-covers base covers entry of 1.0 with a head entry only for 1 gets R1" "$reason"
 
 # Case j: a malformed list line (empty step name).
 # Arrange
@@ -1628,7 +1685,7 @@ fi
 par_result "par-tree-lifetime a proof holds at most three validate.yml trees at JOBS 1" "$reason"
 
 # Case par-missing-result: a cat first on the PATH exits 1 with no output for any argument under
-# TMPDIR/*/res.p*, the proof result files of the guard's temporary directory. It simulates an unreadable
+# TMPDIR/*/PROOF_RES*, the proof result files of the guard's temporary directory. It simulates an unreadable
 # proof result by failing every cat of such a file, so the control reads still pass and flush_proof's
 # guard is the one reached. The guard must exit 2 with the line "validate-workflow: proof 1 left no result" on stderr and
 # print no FINDING line on stdout.
@@ -1640,7 +1697,7 @@ make_base "$repo" 1
 use_head "$repo"
 real_cat=$(command -v cat)
 mkdir -p "$shim" "$TMP/missing-tmp" || exit 2
-printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*/res.p*) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*/%s*) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$PROOF_RES" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
 # Act
 add_steps_first "$repo" "$(step_block "Probe M1" "$PROBE_CHECK")"
 list_probe "Probe M1" >> "$list"
@@ -1667,7 +1724,7 @@ fi
 par_result "par-missing-result an unreadable result file stops the guard with exit 2 at JOBS 1" "$reason"
 
 # Case par-empty-result: a cat first on the PATH prints nothing and exits 0 for any proof result file
-# under TMPDIR/*/res.p*, the guard's temporary directory, so every proof result reads as empty. The
+# under TMPDIR/*/PROOF_RES*, the guard's temporary directory, so every proof result reads as empty. The
 # guard must exit 2 with the line "validate-workflow: proof 1 left no result" on stderr and print no
 # FINDING line on stdout.
 # Arrange
@@ -1678,7 +1735,7 @@ make_base "$repo" 1
 use_head "$repo"
 real_cat=$(command -v cat)
 mkdir -p "$shim" "$TMP/empty-tmp" || exit 2
-printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*/res.p*) exit 0 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*/%s*) exit 0 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$PROOF_RES" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
 # Act
 add_steps_first "$repo" "$(step_block "Probe E1" "$PROBE_CHECK")"
 list_probe "Probe E1" >> "$list"
@@ -1797,7 +1854,7 @@ elif [ "$rc" -ne 2 ]; then
 elif ! grep -qF "left no result" "$err"; then
   reason="stderr lacks left no result"
 fi
-par_result "par-kill-worker a proof worker killed before its result stops the guard with exit 2" "$reason"
+par_result "par-kill-worker a control job's wrapper killed before its result stops the guard with exit 2" "$reason"
 
 # Case is-alive-zombie: kill -0 succeeds on a zombie, so is_alive must report a zombie as dead and a
 # live process as alive. The outer shell execs sleep, which never waits, so the inner child stays a

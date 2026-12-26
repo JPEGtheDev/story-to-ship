@@ -29,9 +29,12 @@ ROOT=${VALIDATE_WORKFLOW_ROOT:-.}
 BASE=${VALIDATE_WORKFLOW_BASE:-origin/main}
 TAB=$(printf '\t')
 FINDINGS=0
+# PROOF_RES: the name stem of a finished proof's result files, TMP/PROOF_RES<N>.rc, .out and .err.
+# tests/run.sh reads this line to build the shims of its proof-result cases.
+PROOF_RES=res.p
 
 TMP=$(mktemp -d) || exit 2
-RUN_N=
+RUN_PAIRS=
 
 # kill_tree PID: kill the descendants of PID first (found with pgrep -P), then PID itself.
 # shellcheck disable=SC2317,SC2329
@@ -49,10 +52,10 @@ kill_tree() {
 # shellcheck disable=SC2317,SC2329
 cleanup() {
   cl_status=$?
-  for cl_pair in $RUN_N; do
+  for cl_pair in $RUN_PAIRS; do
     kill_tree "${cl_pair#*:}"
   done
-  for cl_pair in $RUN_N; do
+  for cl_pair in $RUN_PAIRS; do
     wait "${cl_pair#*:}" 2> /dev/null
   done
   rm -rf "$TMP"
@@ -523,18 +526,31 @@ fail_job() {
   return 0
 }
 
+# result_stem ID: set the global RES_STEM to the path stem of the result files of job ID. It sets a
+# variable rather than printing, so the caller needs no command substitution, which would start a
+# subshell on every poll. A fail job (ID pN) writes TMP/PROOF_RES<N>, so its files are
+# PROOF_RES<N>.rc, .out and .err; a control job (ID cN) writes TMP/res.ID.
+result_stem() {
+  case $1 in
+    p*) RES_STEM="$TMP/$PROOF_RES${1#p}" ;;
+    *) RES_STEM="$TMP/res.$1" ;;
+  esac
+}
+
 # start_job ID KIND ARGS: run a background job named ID (c for a control job, p for a fail job, then
 # the proof number). KIND is control or fail and selects control_job or fail_job, called with ARGS.
-# Its standard output, standard error and exit status go to TMP/res.ID.out, TMP/res.ID.err and
-# TMP/res.ID.rc; the pair ID:PID is appended to RUN_N, which keeps the pid until reap_one has waited
+# Its standard output, standard error and exit status go to the files of result_stem ID (.out, .err
+# and .rc); the pair ID:PID is appended to RUN_PAIRS, which keeps the pid until reap_one has waited
 # for it. TMP/go.ID marks the job as started.
 start_job() {
   sj_id=$1 sj_kind=$2
   shift 2
+  result_stem "$sj_id"
+  sj_res=$RES_STEM
   : > "$TMP/go.$sj_id"
-  { ( if [ "$sj_kind" = control ]; then control_job "$@"; else fail_job "$@"; fi ) < /dev/null > "$TMP/res.$sj_id.out" 2> "$TMP/res.$sj_id.err"; echo $? > "$TMP/res.$sj_id.rc"; } &
+  { ( if [ "$sj_kind" = control ]; then control_job "$@"; else fail_job "$@"; fi ) < /dev/null > "$sj_res.out" 2> "$sj_res.err"; echo $? > "$sj_res.rc"; } &
   sj_pid=$!
-  RUN_N="${RUN_N:+$RUN_N }$sj_id:$sj_pid"
+  RUN_PAIRS="${RUN_PAIRS:+$RUN_PAIRS }$sj_id:$sj_pid"
   running_n=$((running_n + 1))
 }
 
@@ -557,22 +573,23 @@ start_one_ready() {
   return 1
 }
 
-# reap_one: find the first job of RUN_N that has finished: its TMP/res.ID.rc is not empty,
-# or its worker is gone (kill -0 fails) and it left no rc. Wait for that pid, mark the job
-# finished (TMP/fin.ID), then drop its pair from RUN_N, so cleanup kills it only until the wait
-# returns. Return 0 when a job was reaped, 1 when none has finished yet.
+# reap_one: find the first job of RUN_PAIRS that has finished: its result .rc file (result_stem)
+# is not empty, or its worker is gone (kill -0 fails) and it left no rc. Wait for that pid, mark the
+# job finished (TMP/fin.ID), then drop its pair from RUN_PAIRS, so cleanup kills it only until the
+# wait returns. Return 0 when a job was reaped, 1 when none has finished yet.
 reap_one() {
-  for ro_pair in $RUN_N; do
+  for ro_pair in $RUN_PAIRS; do
     ro_n=${ro_pair%%:*}
     ro_pid=${ro_pair#*:}
-    if [ -s "$TMP/res.$ro_n.rc" ] || ! kill -0 "$ro_pid" 2> /dev/null; then
+    result_stem "$ro_n"
+    if [ -s "$RES_STEM.rc" ] || ! kill -0 "$ro_pid" 2> /dev/null; then
       wait "$ro_pid" 2> /dev/null
       : > "$TMP/fin.$ro_n"
       ro_keep_n=
-      for ro_other in $RUN_N; do
+      for ro_other in $RUN_PAIRS; do
         [ "$ro_other" = "$ro_pair" ] || ro_keep_n="${ro_keep_n:+$ro_keep_n }$ro_other"
       done
-      RUN_N=$ro_keep_n
+      RUN_PAIRS=$ro_keep_n
       return 0
     fi
   done
@@ -595,18 +612,18 @@ flush_control() {
 
 # flush_proof N: print the buffered result of the fail job of proof N, count its findings,
 # and exit 2 on a non-zero worker status. A proof whose rc or out file cannot be read
-# left no result: die, exit 2. res.pN.out is read twice on purpose: the first cat only
+# left no result: die, exit 2. The .out file of PROOF_RES N is read twice on purpose: the first cat only
 # proves it reads, the second prints it, because command substitution would strip the
 # trailing newlines of the output.
 flush_proof() {
   rp_i=$1
-  rp_rc=$(cat "$TMP/res.p$rp_i.rc") || die "proof $rp_i left no result"
+  rp_rc=$(cat "$TMP/$PROOF_RES$rp_i.rc") || die "proof $rp_i left no result"
   case $rp_rc in '' | *[!0-9]*) die "proof $rp_i left no result" ;; esac
-  cat "$TMP/res.p$rp_i.out" > /dev/null || die "proof $rp_i left no result"
-  cat "$TMP/res.p$rp_i.out"
-  FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/res.p$rp_i.out")))
+  cat "$TMP/$PROOF_RES$rp_i.out" > /dev/null || die "proof $rp_i left no result"
+  cat "$TMP/$PROOF_RES$rp_i.out"
+  FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/$PROOF_RES$rp_i.out")))
   if [ "$rp_rc" -ne 0 ]; then
-    cat "$TMP/res.p$rp_i.err" >&2
+    cat "$TMP/$PROOF_RES$rp_i.err" >&2
     exit 2
   fi
 }

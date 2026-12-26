@@ -4,7 +4,8 @@ This file is both the library (run_tree) and the supervisor program that
 run_tree starts with the same interpreter. Standard library only.
 
 The names main, stop_reason, supervisor_argv, subreaper_supported, kill_process,
-signal_group, sweep_children and run_front are the interface the tests use.
+signal_group, sweep_children, run_front and PARENT_SLACK are the interface the
+tests use.
 """
 
 from __future__ import annotations
@@ -377,27 +378,6 @@ def sweep_children(
     return children()
 
 
-def _wait_command_dead(child, sel, seconds: float) -> bool:
-    """Poll until the killed command has exited, unreaped, relaying output meanwhile.
-
-    A command that exits slowly after SIGKILL (for example while it frees a lot
-    of memory) still parents its children until it is dead, so the sweep must
-    not run before this returns True. Returns False when seconds pass first.
-    """
-    end = time.monotonic() + seconds
-    while True:
-        try:
-            info = os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
-        except ChildProcessError:
-            return True
-        if info is not None:
-            return True
-        left = end - time.monotonic()
-        if left <= 0:
-            return False
-        _wait_relay(sel, min(left, POLL_INTERVAL))
-
-
 def _collect_after_kill(child) -> None:
     """Block until the killed command is collected."""
     try:
@@ -421,11 +401,13 @@ def _kill_tree(child, sel, reason: str, subreaper: bool):
         linger = 1.0
     survivors = []
     if subreaper:
-        if not _wait_command_dead(child, sel, 5.0):
-            survivors.append(child.pid)
-        survivors += sweep_children(5.0, children=_children_except(child.pid))
+        sweep_children(5.0, children=_children_except(child.pid))
     _drain(sel, linger)
     _collect_after_kill(child)
+    if subreaper:
+        # A killed command keeps its children until it has exited, so the first
+        # sweep may miss some; once the command is collected, sweep again.
+        survivors = sweep_children(5.0)
     if reason == "signal":
         return -sig, False, survivors
     if reason == "parent":

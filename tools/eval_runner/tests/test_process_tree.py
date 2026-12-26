@@ -25,6 +25,7 @@ from pathlib import Path
 from unittest import mock
 
 from tools.eval_runner import adapters, judges, process_tree, scaffold
+from tools.eval_runner.contracts import CaseSpec
 from tools.eval_runner.scaffold import ScaffoldError, StagedWorkspace
 
 REPO_ROOT = str(Path(__file__).resolve().parents[3])
@@ -409,20 +410,37 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         # Arrange: bash scaffold starts a python grandchild and sleeps
         tmp = self.new_tmp()
         grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
-        workspace = os.path.join(tmp, "workspace")
-        os.mkdir(workspace)
-        script_path = os.path.join(tmp, "scaffold.sh")
-        with open(script_path, "w", encoding="utf-8") as fh:
+        case_dir = os.path.join(tmp, "case")
+        repo_root = os.path.join(tmp, "repo")
+        base_tmp = os.path.join(tmp, "base")
+        host_home = os.path.join(tmp, "host_home")
+        for path in (case_dir, repo_root, host_home):
+            os.mkdir(path)
+        with open(os.path.join(case_dir, "scaffold.sh"), "w", encoding="utf-8") as fh:
             fh.write(
                 "#!/bin/bash\n%s %s &\nsleep %d\n"
                 % (shlex.quote(PY), shlex.quote(grand), LONG)
             )
+        case = CaseSpec(
+            name="timeout-case",
+            schema_version="1.1",
+            case_dir=case_dir,
+            scaffold_script="scaffold.sh",
+            prompt="Run the task.",
+            max_turns=3,
+            allowed_tools=("Read", "Bash"),
+            graders=(),
+        )
         expected_timeout = 1.0
         self.gate_timeout(tmp, "grand")
         # Act
         with self.assertRaises(ScaffoldError):
-            scaffold._run_scaffold_script(
-                Path(script_path), Path(workspace), dict(os.environ), 1
+            scaffold.stage_workspace(
+                case,
+                repo_root=Path(repo_root),
+                base_tmp=Path(base_tmp),
+                host_home=Path(host_home),
+                timeout_seconds=1,
             )
         # Assert
         self.assert_gated_timeouts(tmp, expected_timeout)

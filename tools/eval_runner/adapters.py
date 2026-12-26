@@ -27,6 +27,7 @@ from .contracts import (
     is_rate_limited,
     resolve_cli_binary,
 )
+from .process_tree import run_tree
 from .scaffold import StagedWorkspace, capture_snapshot
 
 _VALID_ARMS: tuple[str, ...] = ("with", "without")
@@ -198,7 +199,7 @@ def _extract_trace_line_parent_tool_use_id(line: str) -> Any:
 
 
 def _iter_ndjson_dicts(stdout_text: str) -> Iterator[dict[str, Any]]:
-    """Yield parsed JSON dict events from NDJSON stdout, skipping malformed lines."""
+    """Yield parsed JSON dict events from Newline-Delimited JSON (NDJSON) stdout, skipping malformed lines."""
     for raw_line in stdout_text.splitlines():
         stripped = raw_line.strip()
         if not stripped:
@@ -800,7 +801,7 @@ def _record_opencode_error_line(event: dict[str, Any], trace_lines: list[str]) -
 
 
 def _parse_opencode_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]:
-    """Parse OpenCode run --format json Newline-Delimited JSON (NDJSON) into canonical trace parts."""
+    """Parse OpenCode run --format json NDJSON into canonical trace parts."""
     invocations: list[ToolInvocation] = []
     trace_lines: list[str] = []
     assistant_texts: list[str] = []
@@ -855,16 +856,12 @@ def _run_harness_subprocess(
     if extra_env is not None:
         env.update(extra_env)
     try:
-        completed = subprocess.run(
+        completed = run_tree(
             cmd,
             cwd=staged.workspace_dir,
             env=env,
             stdin=subprocess.DEVNULL,
             timeout=timeout_seconds,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            check=False,
         )
         return completed.returncode, completed.stdout, completed.stderr, False
     except subprocess.TimeoutExpired as exc:

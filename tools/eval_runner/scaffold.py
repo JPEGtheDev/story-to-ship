@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .contracts import CaseSpec, build_isolated_child_env, coerce_text
+from .process_tree import run_tree
 
 _AUTH_ENTRY_REL_PATHS: tuple[str, ...] = (
     ".gemini/antigravity-cli",
@@ -138,16 +139,12 @@ def _run_scaffold_script(
 ) -> None:
     """Execute the case scaffold script inside workspace_dir."""
     try:
-        completed = subprocess.run(
+        completed = run_tree(
             ["bash", str(scaffold_path)],
             cwd=workspace_dir,
             env=env,
             stdin=subprocess.DEVNULL,
             timeout=timeout_seconds,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            check=False,
         )
     except subprocess.TimeoutExpired as exc:
         detail = _format_stderr_detail(exc.stderr)

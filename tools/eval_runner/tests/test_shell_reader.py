@@ -143,7 +143,7 @@ CASES = [
     ("heredoc body keeps the folder of its command", "(cd a; bash <<EOF)\ntouch f\nEOF",
      [c("cd", "a"), c("bash"), c("touch", "f", w=("a/f",))]),
     ("heredoc body folder is not a later cd", "bash <<EOF; cd /etc\ntouch f\nEOF",
-     [c("bash"), c("cd", "/etc"), c("touch", "f", w=("f",))]),
+     [c("bash"), c("touch", "f", w=("f",)), c("cd", "/etc")]),
     ("ansi hex and octal", "$'\\x67it' $'\\160ush'", [c("git", "push")]),
     ("eval cd stays", "eval 'cd a'; touch f",
      [c("eval", "cd a"), c("cd", "a"), c("touch", "f", w=("a/f",))]),

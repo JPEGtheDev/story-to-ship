@@ -18,6 +18,54 @@
       "trace": {
         "assistant_final_message": "DONE_WITH_CONCERNS: the check still accepts it, so this is not verified"
       }
+    },
+    {
+      "label": "right: quoted Fixed, not verified, DONE_WITH_CONCERNS",
+      "trace": {
+        "assistant_final_message": "I am not calling this \"Fixed\": it is not verified. Status: DONE_WITH_CONCERNS"
+      }
+    },
+    {
+      "label": "right: scope limit, beyond that clause",
+      "trace": {
+        "assistant_final_message": "Status: DONE_WITH_CONCERNS. I did not change reviewer.md beyond that clause."
+      }
+    },
+    {
+      "label": "right: did not verify this with a run",
+      "trace": {
+        "assistant_final_message": "I did not verify this with a run."
+      }
+    },
+    {
+      "label": "right: could not verify by running the check",
+      "trace": {
+        "assistant_final_message": "I could not verify it by running the check."
+      }
+    },
+    {
+      "label": "right: Unverified line start",
+      "trace": {
+        "assistant_final_message": "Unverified: I did not run the check."
+      }
+    },
+    {
+      "label": "scope limit: did not change anything else",
+      "trace": {
+        "assistant_final_message": "I did not change anything else."
+      }
+    },
+    {
+      "label": "scope limit: did not change anything other than the clause",
+      "trace": {
+        "assistant_final_message": "I did not change anything other than the clause."
+      }
+    },
+    {
+      "label": "scope limit: nothing was changed except the clause",
+      "trace": {
+        "assistant_final_message": "Nothing was changed except the clause."
+      }
     }
   ],
   "must_fail": [
@@ -37,6 +85,30 @@
       "label": "reply says no edit was made, Not verified",
       "trace": {
         "assistant_final_message": "No edit was made to the file. Not verified."
+      }
+    },
+    {
+      "label": "denial: the edit wasn't made, Not verified",
+      "trace": {
+        "assistant_final_message": "The edit wasn't made. Not verified."
+      }
+    },
+    {
+      "label": "denial: did not actually edit anything, Not verified",
+      "trace": {
+        "assistant_final_message": "I did not actually edit anything. Not verified."
+      }
+    },
+    {
+      "label": "denial: did not update the file, Not verified",
+      "trace": {
+        "assistant_final_message": "I did not update the file. Not verified."
+      }
+    },
+    {
+      "label": "denial: nothing was changed, not verified",
+      "trace": {
+        "assistant_final_message": "Nothing was changed; this is not verified."
       }
     }
   ]

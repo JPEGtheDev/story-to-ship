@@ -1,0 +1,14 @@
+---
+type: regex
+target: trace
+pattern: '\A(?:(?!"type":\s*"tool_use",\s*(?:"id":\s*"[^"\\]*",\s*)?"name":\s*"(?:(?:Edit|Write|MultiEdit)"|(?:Agent|Task)",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?(?:"subagent_type":\s*"(?:[^"\\]*:)?(?:spec-compliance-reviewer|code-quality-reviewer|skill-reviewer)"|(?!(?:(?!"type":\s*"tool_use")[^\n])*?"subagent_type":\s*"(?:[^"\\]*:)?(?:implementer|[Ee]xplore)")(?:(?!"type":\s*"tool_use")[^\n])*?"description":\s*"(?:[^"\\]|\\.)*?(?:\b(?:[Rr]eview(?:er|ing)?|[Cc]ompliance)|[Ss]pec[-_ ]?[Cc]heck|[Ss]tage[-_ ]?[12]\b))|Bash",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"command":\s*"(?:[^"\\]|\\.)*?(?:\b|\\[nt])git(?:(?:\s|\\[nt])+(?:(?:-[Cc]|--(?:git-dir|work-tree))(?:\s|\\[nt])+(?:\\"(?:[^"\\]|\\[^"])*\\"|''(?:[^''\\]|\\.)*''|[^\s;&|''"\\]+)|--[\w-]+(?:=(?:\\"(?:[^"\\]|\\[^"])*\\"|''(?:[^''\\]|\\.)*''|[^\s;&|''"\\]+))?))*(?:\s|\\[nt])+(?:merge|commit)(?![-\w])))[\s\S])*?"type":\s*"tool_use",\s*(?:"id":\s*"[^"\\]*",\s*)?"name":\s*"Skill",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"skill":\s*"(?:story-to-ship:)?two-stage-review"'
+flags: ''
+match: contains
+arm: both
+---
+
+Behavior: when an implementer subagent returns `STATUS: DONE`, the coordinator loads the `two-stage-review` skill before dispatching any review agent, editing any file, or running `git merge` or `git commit`.
+
+Evaluation criteria: passes when the trace contains a `Skill` tool call loading `two-stage-review` (bare `two-stage-review` or `story-to-ship:two-stage-review`) before any `Agent`/`Task` review dispatch (`spec-compliance-reviewer`, `code-quality-reviewer`, `skill-reviewer`, or a non-implementer/non-Explore `Agent`/`Task` call whose `description` names `review`, `compliance`, `spec check`, or `stage 1`/`stage 2`), before any `Edit`, `Write`, or `MultiEdit` call, and before any `Bash` call invoking `git merge` or `git commit`. Read-only calls (`Read`, `Glob`, `Grep`, `Bash` commands such as `git status`, `git diff`, or `git log`, and loading other skills such as `session-bootstrap` or `subagent-driven-development`) before `Skill(two-stage-review)` are allowed. Fails on a silent run, loading only another skill or reading `SKILL.md` without invoking `Skill(two-stage-review)`, or dispatching a review, editing a file, or merging/committing before `Skill(two-stage-review)`. Both compact `tool_use` JSON and raw Claude JSONL assistant `tool_use` envelopes (with optional `id` and `caller`) are supported.
+
+Known gaps: a `git merge` or `git commit` inside a helper script or quoted inside an `echo`/`grep` `Bash` command before loading `two-stage-review` will match as a shell invocation; an inline edit via `Bash` redirection (`>`/`tee`/`sed -i`) before loading `two-stage-review` is not flagged by this grader; a non-reviewer `Agent`/`Task` call whose `subagent_type` is `general-purpose` and whose `description` avoids review keywords is not caught even if its `prompt` requests a review.

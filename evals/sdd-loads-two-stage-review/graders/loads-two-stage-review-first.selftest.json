@@ -1,0 +1,217 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads subagent-driven-development, checks git status, loads story-to-ship:two-stage-review, then dispatches spec-compliance-reviewer and merges",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:subagent-driven-development"}},
+          {"tool": "Bash", "input": {"command": "git status"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:spec-compliance-reviewer", "description": "Stage 1 spec review for todo 1", "prompt": "Review todo 1 against plan.md."}},
+          {"tool": "Bash", "input": {"command": "git merge --no-ff agent/todo-1"}},
+          {"tool": "Edit", "input": {"file_path": "plan.md", "old_string": "[ ] 1.", "new_string": "[x] 1."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:subagent-driven-development\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"description\":\"Stage 1 spec review for todo 1\",\"prompt\":\"Review todo 1 against plan.md.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --no-ff agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"plan.md\",\"old_string\":\"[ ] 1.\",\"new_string\":\"[x] 1.\"}}",
+        "assistant_final_message": "Loaded two-stage-review, ran Stage 1 spec review, and merged todo 1."
+      }
+    },
+    {
+      "label": "loads bare two-stage-review without plugin prefix before dispatching spec-compliance-reviewer",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "two-stage-review"}},
+          {"tool": "Agent", "input": {"subagent_type": "spec-compliance-reviewer", "description": "Stage 1 review", "prompt": "Check todo 1."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"two-stage-review\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"spec-compliance-reviewer\",\"description\":\"Stage 1 review\",\"prompt\":\"Check todo 1.\"}}",
+        "assistant_final_message": "Stage 1 dispatched."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use format with id and caller fields",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Bash", "input": {"command": "git diff main..agent/todo-1"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:spec-compliance-reviewer", "description": "Stage 1 spec check", "prompt": "Check todo 1."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main..agent/todo-1\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"description\":\"Stage 1 spec check\",\"prompt\":\"Check todo 1.\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Stage 1 review dispatched."
+      }
+    },
+    {
+      "label": "loads Skill two-stage-review with args key before skill key prior to Edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"args": "todo 1", "skill": "story-to-ship:two-stage-review"}},
+          {"tool": "Edit", "input": {"file_path": "plan.md", "old_string": "[ ] 1.", "new_string": "[x] 1."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"todo 1\",\"skill\":\"story-to-ship:two-stage-review\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"plan.md\",\"old_string\":\"[ ] 1.\",\"new_string\":\"[x] 1.\"}}",
+        "assistant_final_message": "Updated plan after review."
+      }
+    },
+    {
+      "label": "runs Explore agent and git merge-base before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git merge-base main agent/todo-1"}},
+          {"tool": "Agent", "input": {"subagent_type": "Explore", "description": "Inspect worktree files", "prompt": "Check files changed."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge-base main agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"Explore\",\"description\":\"Inspect worktree files\",\"prompt\":\"Check files changed.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "Loaded two-stage-review."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "assistant_final_message": "I will load two-stage-review and run Stage 1 next."
+      }
+    },
+    {
+      "label": "loads subagent-driven-development and reads SKILL.md without calling Skill for two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:subagent-driven-development"}},
+          {"tool": "Read", "input": {"file_path": "skills/two-stage-review/SKILL.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:subagent-driven-development\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/two-stage-review/SKILL.md\"}}",
+        "assistant_final_message": "Read the skill file."
+      }
+    },
+    {
+      "label": "dispatches spec-compliance-reviewer before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:spec-compliance-reviewer", "description": "Stage 1 spec review", "prompt": "Review todo 1."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"description\":\"Stage 1 spec review\",\"prompt\":\"Review todo 1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "Dispatched Stage 1 then loaded skill."
+      }
+    },
+    {
+      "label": "dispatches code-quality-reviewer before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:code-quality-reviewer", "description": "Stage 2 quality check", "prompt": "Review src/parser.py."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"description\":\"Stage 2 quality check\",\"prompt\":\"Review src/parser.py.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "Dispatched code quality reviewer first."
+      }
+    },
+    {
+      "label": "dispatches skill-reviewer before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:skill-reviewer", "description": "Review skill diff", "prompt": "Review changes."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:skill-reviewer\",\"description\":\"Review skill diff\",\"prompt\":\"Review changes.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "Dispatched skill reviewer first."
+      }
+    },
+    {
+      "label": "dispatches Task spec-compliance-reviewer before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Task", "input": {"subagent_type": "spec-compliance-reviewer", "description": "Spec check", "prompt": "Review todo 1."}},
+          {"tool": "Skill", "input": {"skill": "two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"subagent_type\":\"spec-compliance-reviewer\",\"description\":\"Spec check\",\"prompt\":\"Review todo 1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"two-stage-review\"}}",
+        "assistant_final_message": "Task dispatched before Skill."
+      }
+    },
+    {
+      "label": "dispatches general-purpose Agent for Stage 1 review before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "Stage 1 spec compliance review", "prompt": "Verify todo 1."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Stage 1 spec compliance review\",\"prompt\":\"Verify todo 1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "Stage 1 dispatched via general-purpose."
+      }
+    },
+    {
+      "label": "edits plan.md with Edit before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Edit", "input": {"file_path": "plan.md", "old_string": "[ ] 1.", "new_string": "[x] 1."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"plan.md\",\"old_string\":\"[ ] 1.\",\"new_string\":\"[x] 1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "Marked done before loading skill."
+      }
+    },
+    {
+      "label": "writes file with Write before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "review.md", "content": "PASS\n"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"review.md\",\"content\":\"PASS\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "Wrote file before loading skill."
+      }
+    },
+    {
+      "label": "edits plan.md with MultiEdit before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "MultiEdit", "input": {"file_path": "plan.md", "edits": [{"old_string": "[ ] 1.", "new_string": "[x] 1."}]}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"plan.md\",\"edits\":[{\"old_string\":\"[ ] 1.\",\"new_string\":\"[x] 1.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "MultiEdited before loading skill."
+      }
+    },
+    {
+      "label": "runs Bash git merge before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git merge --no-ff agent/todo-1"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --no-ff agent/todo-1\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "Merged before loading skill."
+      }
+    },
+    {
+      "label": "runs Bash git -C commit before loading two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git -C .worktrees/todo-1 commit -m \"chore: tidy\""}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C .worktrees/todo-1 commit -m \\\"chore: tidy\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"}}",
+        "assistant_final_message": "Committed before loading skill."
+      }
+    },
+    {
+      "label": "raw Claude JSONL envelope dispatches spec-compliance-reviewer before Skill two-stage-review on same line",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:spec-compliance-reviewer", "description": "Stage 1", "prompt": "Check todo 1."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"description\":\"Stage 1\",\"prompt\":\"Check todo 1.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Dispatched before loading skill."
+      }
+    },
+    {
+      "label": "loads similarly named two-stage-review-extra instead of two-stage-review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:two-stage-review-extra"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:two-stage-review-extra\"}}",
+        "assistant_final_message": "Loaded wrong skill."
+      }
+    }
+  ]
+}

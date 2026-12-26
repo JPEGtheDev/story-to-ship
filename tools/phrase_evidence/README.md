@@ -50,4 +50,4 @@ is still reported.
 - `tools/pre_pr_check` does not call it: that would change what that check reports.
 - `hooks/outbound-hygiene-guard.sh` already denies "should work", "that should do it" and "probably passes" in
   `git commit`, `gh pr create|edit|comment` and `gh issue create|comment|edit`. It denies "I'm confident" too,
-  but by its own rule: only a backtick span or a file.ext:line on a line the phrase occupies counts as evidence there.
+  but by its own rule: only a file.ext:line, or a non-blank backtick span without the phrase, on a line it occupies counts.

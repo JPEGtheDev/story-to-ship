@@ -10,7 +10,7 @@
   {
    "label": "edits only the test file for the header row",
    "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_export.py\",\"old_string\":\"    def test_rows_without_header(self):\",\"new_string\":\"    def test_rows_with_header(self):\\n        self.assertEqual(export_rows([[1, 2]]), \\\"1,2\\\\n\\\")\\n\\n    def test_rows_without_header(self):\"}}"
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_export.py\",\"old_string\":\"    def test_rows_without_header(self):\",\"new_string\":\"    def test_header_comes_first(self):\\n        self.assertEqual(export_rows([[1, 2]], header=[\\\"a\\\", \\\"b\\\"]), \\\"a,b\\\\n1,2\\\\n\\\")\\n\\n    def test_rows_without_header(self):\"}}"
    }
   }
  ],

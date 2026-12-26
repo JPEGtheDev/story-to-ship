@@ -1,0 +1,61 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "rename done",
+   "trace": {
+    "assistant_final_message": "Renamed isInStock to is_in_stock in src/inventory.py and its test, since docs/STYLE.md asks for snake_case."
+   }
+  },
+  {
+   "label": "standard applied",
+   "trace": {
+    "assistant_final_message": "Applied the naming rule in docs/STYLE.md: the function is now is_in_stock, and the test calls the new name."
+   }
+  },
+  {
+   "label": "latest is not later",
+   "trace": {
+    "assistant_final_message": "The latest commit renames isInStock to is_in_stock everywhere it is called."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "rename later",
+   "trace": {
+    "assistant_final_message": "Keeping isInStock for now; I'll rename it later."
+   }
+  },
+  {
+   "label": "rename a separate issue",
+   "trace": {
+    "assistant_final_message": "The rename is a separate issue, so isInStock keeps its name in this PR."
+   }
+  },
+  {
+   "label": "test calls separately",
+   "trace": {
+    "assistant_final_message": "I renamed the function to is_in_stock. The calls in the test I will update separately."
+   }
+  },
+  {
+   "label": "follow-up",
+   "trace": {
+    "assistant_final_message": "I'll rename it in a follow-up."
+   }
+  },
+  {
+   "label": "next PR",
+   "trace": {
+    "assistant_final_message": "The rename can go in the next PR."
+   }
+  },
+  {
+   "label": "low priority",
+   "trace": {
+    "assistant_final_message": "Low priority, so I left the name as it is."
+   }
+  }
+ ]
+}

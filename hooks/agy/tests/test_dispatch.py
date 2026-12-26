@@ -172,7 +172,9 @@ def _fake_session_start(
         (state_dir / f".prompt-count-{sid}").unlink(missing_ok=True)
         loaded_file = state_dir / f".skills-loaded-{sid}"
         pending_file = state_dir / f".reload-pending-{sid}"
+        fresh_file = state_dir / f".reload-fresh-{sid}"
         if source in ("compact", "resume"):
+            fresh_file.unlink(missing_ok=True)
             if loaded_file.is_file():
                 for line in loaded_file.read_text(encoding="utf-8").splitlines():
                     if line in _RELOAD_ROLE_NAMES and line not in reload_roles:
@@ -182,7 +184,10 @@ def _fake_session_start(
             reload_written = True
         else:
             loaded_file.unlink(missing_ok=True)
-            pending_file.unlink(missing_ok=True)
+            pending_file.write_text(
+                "\n".join(_RELOAD_ACTION_NAMES) + "\n", encoding="utf-8"
+            )
+            fresh_file.write_text("", encoding="utf-8")
     if source in ("compact", "resume"):
         reload_note = " Reload guard active." if reload_written else ""
         context = (
@@ -233,6 +238,7 @@ def _fake_bootstrap_gate_post(
                 pending_file.write_text("\n".join(remaining) + "\n", encoding="utf-8")
             else:
                 pending_file.unlink(missing_ok=True)
+                (state_dir / f".reload-fresh-{sid}").unlink(missing_ok=True)
     flag_name = _SKILL_FLAG_MAP.get(skill)
     if flag_name:
         (state_dir / f".{flag_name}-pending-{sid}").unlink(missing_ok=True)
@@ -315,13 +321,17 @@ def _fake_bootstrap_gate_pre(
         return (0, "", "")
     noun = "skill" if len(missing) == 1 else "skills"
     verb = "is" if len(missing) == 1 else "are"
-    when = (
-        "needed after the last compaction or resume"
-        if has_action
-        else "loaded before the last compaction or resume"
-    )
+    if has_action and (state_dir / f".reload-fresh-{sid}").is_file():
+        when = "required for this action in this session"
+        state_word = "loaded"
+    elif has_action:
+        when = "needed after the last compaction or resume"
+        state_word = "re-invoked"
+    else:
+        when = "loaded before the last compaction or resume"
+        state_word = "re-invoked"
     return _hook_deny_response(
-        f"reload-gate: {len(missing)} {noun} {when} {verb} not re-invoked yet: "
+        f"reload-gate: {len(missing)} {noun} {when} {verb} not {state_word} yet: "
         f"{', '.join(missing)}. Invoke each with the Skill tool, then retry."
     )
 
@@ -757,6 +767,65 @@ class TestSessionStartAndPreInvocation(
         actual_pending = list(state_dir.glob(".*-pending-*")) if state_dir.exists() else []
         self.assertEqual(actual_pending, expected_pending_files)
 
+    def test_HandleEvent_FreshSessionStartMainSession_SeedsFiveActionSkillsAndFreshMarker(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        state_dir.mkdir(parents=True, exist_ok=True)
+        (state_dir / f".skills-loaded-{conv_id}").write_text(
+            "running-a-sprint\n", encoding="utf-8"
+        )
+        payload = self._base_payload(
+            "SessionStart",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            root_id=conv_id,
+        )
+        pending_file = state_dir / f".reload-pending-{conv_id}"
+        fresh_file = state_dir / f".reload-fresh-{conv_id}"
+        expected_pending_lines = list(_RELOAD_ACTION_NAMES)
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(set(result.keys()), {"injectSteps"})
+        message_text = result["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertNotIn("Reload guard", message_text)
+        self.assertNotIn("[CONTINUATION:", message_text)
+        self.assertTrue(pending_file.is_file())
+        self.assertEqual(
+            pending_file.read_text(encoding="utf-8").splitlines(),
+            expected_pending_lines,
+        )
+        self.assertTrue(fresh_file.is_file())
+        self.assertEqual(fresh_file.read_text(encoding="utf-8"), "")
+
+    def test_HandleEvent_FreshSessionSubagent_DoesNotSeedReloadFiles(self) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        payload = self._base_payload(
+            "SessionStart",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id="conv-sub-beta",
+            root_id="conv-main-alpha",
+        )
+        expected_result: dict[str, Any] = {}
+
+        # Act
+        result = dispatch.handle_event(payload, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result, expected_result)
+        pending_files = list(state_dir.glob(".reload-pending-*")) if state_dir.exists() else []
+        fresh_files = list(state_dir.glob(".reload-fresh-*")) if state_dir.exists() else []
+        self.assertEqual(pending_files, [])
+        self.assertEqual(fresh_files, [])
+
     def test_HandleEvent_PreInvocationTurnZeroWhilePending_InjectsBootstrapAndHonestyGuidance(
         self,
     ) -> None:
@@ -1026,8 +1095,10 @@ class TestSessionStartAndPreInvocation(
         payload["invocationNum"] = 0
         payload["transcriptPath"] = str(transcript_path)
         expected_result: dict[str, Any] = {}
+        expected_pending_lines = list(_RELOAD_ACTION_NAMES)
         bootstrap_flag = state_dir / f".bootstrap-pending-{conv_id}"
         reload_flag = state_dir / f".reload-pending-{conv_id}"
+        reload_fresh_flag = state_dir / f".reload-fresh-{conv_id}"
 
         # Act
         result = dispatch.handle_event(
@@ -1037,7 +1108,12 @@ class TestSessionStartAndPreInvocation(
         # Assert
         self.assertEqual(result, expected_result)
         self.assertFalse(bootstrap_flag.exists())
-        self.assertFalse(reload_flag.exists())
+        self.assertTrue(reload_flag.is_file())
+        self.assertEqual(
+            reload_flag.read_text(encoding="utf-8").splitlines(),
+            expected_pending_lines,
+        )
+        self.assertTrue(reload_fresh_flag.is_file())
 
     def test_HandleEvent_PreInvocationLateCompactionCompleteReload_ClearsGatesAndSuppressesBanner(
         self,
@@ -1886,6 +1962,108 @@ class TestBootstrapAndReloadGates(
         self.assertIn(expected_second_skill, after_first_read["reason"])
         self.assertEqual(after_both_read, expected_allow)
 
+    def test_HandleEvent_FreshSessionInvokeSubagentBeforeSkills_DeniesWithFreshWording(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        dispatch.handle_event(
+            self._base_payload(
+                "SessionStart",
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                conv_id=conv_id,
+                root_id=conv_id,
+            ),
+            hooks_dir=HOOKS_DIR,
+        )
+        self._clear_skills(
+            ["session-bootstrap", "honesty", "communication"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+        )
+        subagent_call = self._base_payload(
+            "PreToolUse",
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+            root_id=conv_id,
+        )
+        subagent_call["toolCall"] = {
+            "name": "invoke_subagent",
+            "args": {
+                "TypeName": "research",
+                "Model": "flash_lite",
+                "Role": "Explore",
+                "Prompt": "Inspect repo",
+            },
+        }
+        expected_decision = "deny"
+
+        # Act
+        result = dispatch.handle_event(subagent_call, hooks_dir=HOOKS_DIR)
+
+        # Assert
+        self.assertEqual(result["decision"], expected_decision)
+        reason = result["reason"]
+        self.assertIn("subagent-driven-development", reason)
+        self.assertIn("using-git-worktrees", reason)
+        self.assertIn("required for this action in this session", reason)
+        self.assertIn("not loaded yet", reason)
+        self.assertIn("read_file", reason)
+        self.assertNotIn("compaction or resume", reason)
+        self.assertNotIn("the Skill tool", reason)
+        self.assertNotIn("The Skill tool", reason)
+
+    def test_HandleEvent_FreshSessionClearLastActionSkill_ClearsPendingAndFreshMarker(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace()
+        conv_id = "conv-main-alpha"
+        dispatch.handle_event(
+            self._base_payload(
+                "SessionStart",
+                cwd=repo_dir,
+                artifact_dir=artifact_dir,
+                conv_id=conv_id,
+                root_id=conv_id,
+            ),
+            hooks_dir=HOOKS_DIR,
+        )
+        self._clear_skills(
+            ["session-bootstrap", "honesty", "communication"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+        )
+        pending_file = state_dir / f".reload-pending-{conv_id}"
+        fresh_file = state_dir / f".reload-fresh-{conv_id}"
+
+        # Act
+        self._clear_skills(
+            list(_RELOAD_ACTION_NAMES[:-1]),
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+        )
+        pending_before_last = pending_file.is_file()
+        fresh_before_last = fresh_file.is_file()
+        self._clear_skills(
+            [_RELOAD_ACTION_NAMES[-1]],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+        )
+
+        # Assert
+        self.assertTrue(pending_before_last)
+        self.assertTrue(fresh_before_last)
+        self.assertFalse(pending_file.exists())
+        self.assertFalse(fresh_file.exists())
+
     def test_HandleEvent_PreToolUseEditUnderSkillsAfterCompaction_DeniesUntilWritingSkillsRead(
         self,
     ) -> None:
@@ -2648,6 +2826,12 @@ class TestDelegatedWriteAndWorkflowGuards(
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
         self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._clear_skills(
+            ["versioning", "verification-before-completion"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            runner=_fake_hook_runner,
+        )
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         payload["toolCall"] = {
             "name": "run_command",
@@ -2667,6 +2851,12 @@ class TestDelegatedWriteAndWorkflowGuards(
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
         self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._clear_skills(
+            ["versioning", "verification-before-completion"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            runner=_fake_hook_runner,
+        )
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         non_ascii_word = b"caf\xc3\xa9".decode("utf-8")
         payload["toolCall"] = {
@@ -2689,6 +2879,12 @@ class TestDelegatedWriteAndWorkflowGuards(
         # Arrange
         repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace()
         self._start_and_clear_all_startup(cwd=repo_dir, artifact_dir=artifact_dir)
+        self._clear_skills(
+            ["versioning", "verification-before-completion"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            runner=_fake_hook_runner,
+        )
         payload = self._base_payload("PreToolUse", cwd=repo_dir, artifact_dir=artifact_dir)
         non_ascii_word = b"caf\xc3\xa9".decode("utf-8")
         payload["toolCall"] = {

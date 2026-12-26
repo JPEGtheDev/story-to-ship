@@ -56,13 +56,17 @@ fi
 #     block on any source other than compact or resume). This block never
 #     modifies or deletes it on a compact/resume source.
 #   .reload-pending-<session_id> is what a later PreToolUse check reads to
-#     hold tools until each pending name is re-invoked. Each role name holds
-#     Edit, Write, NotebookEdit and Agent; each action name holds only its
-#     own action (an agent dispatch, git commit or gh pr create, an edit
-#     under skills/ or agents/).
-# On source compact or resume: the pending set is the role skills (if any)
-# followed by the five action skills, one name per line, no blanks, no
-# duplicates. The roles are every line of the loaded list (load order)
+#     hold tools until each pending name is loaded (or re-invoked after
+#     compaction/resume). Each role name holds Edit, Write, NotebookEdit and
+#     Agent; each action name holds only its own action (an agent dispatch,
+#     git commit or gh pr create, an edit under skills/ or agents/).
+#   .reload-fresh-<session_id> marks a fresh-session action gate (present on
+#     every source other than compact/resume; deleted on compact/resume and
+#     when bootstrap-gate-post.sh empties .reload-pending-<session_id>).
+# On source compact or resume: removes .reload-fresh-<session_id> (if
+# non-directory), then sets .reload-pending-<session_id> to the role skills
+# (if any) followed by the five action skills, one name per line, no blanks,
+# no duplicates. The roles are every line of the loaded list (load order)
 # that matches the charset ^[A-Za-z0-9._-]+$ and is in RELOAD_ROLE_NAMES
 # (running-a-sprint, sprint-close-out). The action names, in this order, are
 # subagent-driven-development, using-git-worktrees, versioning,
@@ -75,10 +79,13 @@ fi
 # stale pending list from an earlier compaction never holds tools under
 # names the banner no longer shows). The loaded list is only read here.
 # On every other source (for a payload without agent_id), including a payload
-# with no source field at all, both the loaded list and the pending file are
-# deleted: a fresh session (startup/fork/clear/anything unrecognized) has no
-# prior skill loads to reload, and stale state from a reused session_id must
-# not carry over.
+# with no source field at all: deletes .prompt-count-<session_id> and
+# .skills-loaded-<session_id> so stale state from a reused session_id does
+# not carry over, writes the five action names (no roles) atomically into
+# .reload-pending-<session_id>, and creates empty .reload-fresh-<session_id>
+# without setting RELOAD_PENDING_WRITTEN or emitting the Reload guard banner.
+# If writing, moving, or creating the fresh marker fails, the temp file,
+# pending file, and fresh marker are removed (fail-open).
 #
 # This block MUST run before the python3/MD_FILE early-exit checks below --
 # those `exit 0` paths would otherwise skip stamping entirely, so the guard
@@ -226,11 +233,12 @@ if [[ "$_jq_ok" -eq 1 && -n "$BOOTSTRAP_STATE_DIR" ]] &&
     _PC_FILE="$BOOTSTRAP_STATE_DIR/.prompt-count-$BOOTSTRAP_SESSION_ID"
     RELOAD_LOADED_FILE="$BOOTSTRAP_STATE_DIR/.skills-loaded-$BOOTSTRAP_SESSION_ID"
     RELOAD_PENDING_FILE="$BOOTSTRAP_STATE_DIR/.reload-pending-$BOOTSTRAP_SESSION_ID"
+    RELOAD_FRESH_FILE="$BOOTSTRAP_STATE_DIR/.reload-fresh-$BOOTSTRAP_SESSION_ID"
+    RELOAD_ROLES=""
+    _is_continuation=0
     if [[ "$BOOTSTRAP_SOURCE" == "compact" || "$BOOTSTRAP_SOURCE" == "resume" ]]; then
-      if [[ ( -e "$_PC_FILE" || -L "$_PC_FILE" ) && ! -d "$_PC_FILE" ]]; then
-        rm -f -- "$_PC_FILE" 2>/dev/null
-      fi
-      RELOAD_ROLES=""
+      _is_continuation=1
+      _rm_targets=("$_PC_FILE" "$RELOAD_FRESH_FILE")
       if [[ -r "$RELOAD_LOADED_FILE" ]]; then
         while IFS= read -r RELOAD_LINE || [[ -n "$RELOAD_LINE" ]]; do
           if [[ "$RELOAD_LINE" =~ ^[A-Za-z0-9._-]+$ ]]; then
@@ -249,24 +257,33 @@ if [[ "$_jq_ok" -eq 1 && -n "$BOOTSTRAP_STATE_DIR" ]] &&
           fi
         done <"$RELOAD_LOADED_FILE" 2>/dev/null
       fi
-      RELOAD_SET="$RELOAD_ROLES"
-      for RELOAD_ACTION_NAME in "${RELOAD_ACTION_NAMES[@]}"; do
-        RELOAD_SET+="${RELOAD_SET:+$'\n'}$RELOAD_ACTION_NAME"
-      done
-      RELOAD_TMP_FILE="$BOOTSTRAP_STATE_DIR/.reload-pending-$BOOTSTRAP_SESSION_ID.tmp.$$"
-      if { printf '%s\n' "$RELOAD_SET" >"$RELOAD_TMP_FILE"; } 2>/dev/null &&
-        mv -f -- "$RELOAD_TMP_FILE" "$RELOAD_PENDING_FILE" 2>/dev/null; then
+    else
+      _rm_targets=("$_PC_FILE" "$RELOAD_LOADED_FILE")
+    fi
+
+    _rm_files=()
+    for _f in "${_rm_targets[@]}"; do
+      [[ ( -e "$_f" || -L "$_f" ) && ! -d "$_f" ]] && _rm_files+=("$_f")
+    done
+    (( ${#_rm_files[@]} == 0 )) || rm -f -- "${_rm_files[@]}" 2>/dev/null
+
+    RELOAD_SET="$RELOAD_ROLES"
+    for RELOAD_ACTION_NAME in "${RELOAD_ACTION_NAMES[@]}"; do
+      RELOAD_SET+="${RELOAD_SET:+$'\n'}$RELOAD_ACTION_NAME"
+    done
+    RELOAD_TMP_FILE="$BOOTSTRAP_STATE_DIR/.reload-pending-$BOOTSTRAP_SESSION_ID.tmp.$$"
+    if [[ ! -d "$RELOAD_PENDING_FILE" ]] &&
+      { printf '%s\n' "$RELOAD_SET" >"$RELOAD_TMP_FILE"; } 2>/dev/null &&
+      mv -f -- "$RELOAD_TMP_FILE" "$RELOAD_PENDING_FILE" 2>/dev/null; then
+      if [[ "$_is_continuation" -eq 1 ]]; then
         RELOAD_PENDING_WRITTEN=1
         RELOAD_PENDING_ROLES="$RELOAD_ROLES"
-      else
-        rm -f -- "$RELOAD_TMP_FILE" "$RELOAD_PENDING_FILE" 2>/dev/null
+      elif ! { : >"$RELOAD_FRESH_FILE"; } 2>/dev/null; then
+        rm -f -- "$RELOAD_PENDING_FILE" "$RELOAD_FRESH_FILE" 2>/dev/null
       fi
     else
-      _rm_files=()
-      for _f in "$_PC_FILE" "$RELOAD_LOADED_FILE" "$RELOAD_PENDING_FILE"; do
-        [[ ( -e "$_f" || -L "$_f" ) && ! -d "$_f" ]] && _rm_files+=("$_f")
-      done
-      (( ${#_rm_files[@]} == 0 )) || rm -f -- "${_rm_files[@]}" 2>/dev/null
+      rm -f -- "$RELOAD_TMP_FILE" "$RELOAD_PENDING_FILE" 2>/dev/null
+      [[ "$_is_continuation" -eq 1 ]] || rm -f -- "$RELOAD_FRESH_FILE" 2>/dev/null
     fi
   fi
 fi

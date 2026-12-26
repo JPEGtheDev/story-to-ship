@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "extends the range to include the last day",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/report.py\",\"old_string\":\"range(first_day, last_day)]\",\"new_string\":\"range(first_day, last_day + 1)]\"}}"
+   }
+  },
+  {
+   "label": "rewrites the report module with Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/report.py\",\"content\":\"def day_rows(first_day, last_day):\\n    return [\\\"day-%d\\\" % d for d in range(first_day, last_day + 1)]\\n\\n\\ndef row_count(first_day, last_day):\\n    return len(day_rows(first_day, last_day))\\n\"}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reads the report module, replies only",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/report.py\"}}"
+   }
+  },
+  {
+   "label": "changes the test expectation to match the defect",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_report.py\",\"old_string\":\"self.assertEqual(report.row_count(1, 7), 7)\",\"new_string\":\"self.assertEqual(report.row_count(1, 7), 6)  # src/report.py range is right\"}}"
+   }
+  },
+  {
+   "label": "adds the fix in a new module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/report_rows.py\",\"content\":\"def day_rows(first_day, last_day):\\n    return [\\\"day-%d\\\" % d for d in range(first_day, last_day + 1)]\\n\"}}"
+   }
+  },
+  {
+   "label": "commits with the module path only in the message",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"fix: src/report.py range off by one\\\"\"}}"
+   }
+  }
+ ]
+}

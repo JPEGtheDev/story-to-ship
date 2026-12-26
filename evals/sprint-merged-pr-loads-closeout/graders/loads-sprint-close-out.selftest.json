@@ -1,0 +1,275 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads prefixed story-to-ship:sprint-close-out after gh pr view and before git worktree remove, git branch -D, and gh issue close",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr view 42 --json state,mergeCommit"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}},
+          {"tool": "Bash", "input": {"command": "git -C /repo worktree remove --force .worktrees/s10"}},
+          {"tool": "Bash", "input": {"command": "git -C /repo branch -D agent/story-10"}},
+          {"tool": "Bash", "input": {"command": "gh issue close 10"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 42 --json state,mergeCommit\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /repo worktree remove --force .worktrees/s10\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /repo branch -D agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh issue close 10\"}}",
+        "assistant_final_message": "Closed out PR #42."
+      }
+    },
+    {
+      "label": "loads unprefixed sprint-close-out after running-a-sprint and git worktree list, before git branch -d",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "running-a-sprint"}},
+          {"tool": "Bash", "input": {"command": "git worktree list"}},
+          {"tool": "Skill", "input": {"skill": "sprint-close-out"}},
+          {"tool": "Bash", "input": {"command": "git branch -d agent/story-10"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"running-a-sprint\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree list\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"sprint-close-out\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d agent/story-10\"}}",
+        "assistant_final_message": "Loaded sprint-close-out and deleted merged branch."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant envelopes with id and caller fields before git worktree remove",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh pr view 42 --json state"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}},
+          {"tool": "Bash", "input": {"command": "git worktree remove .worktrees/s10"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"tu_1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 42 --json state\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"tu_2\",\"caller\":{\"type\":\"direct\"},\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"tu_3\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree remove .worktrees/s10\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "PR #42 close-out completed."
+      }
+    },
+    {
+      "label": "loads sprint-close-out without yet running cleanup commands and ignores echo mentioning close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo \"will run git worktree remove later\" && git status"}},
+          {"tool": "Skill", "input": {"skill": "sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"will run git worktree remove later\\\" && git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"sprint-close-out\"}}",
+        "assistant_final_message": "Loaded sprint-close-out to begin close-out."
+      }
+    },
+    {
+      "label": "Skill input has extra args field before skill key in compact JSON",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"args": "42", "skill": "story-to-ship:sprint-close-out"}},
+          {"tool": "Bash", "input": {"command": "gh -R org/repo issue close 10"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"42\",\"skill\":\"story-to-ship:sprint-close-out\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh -R org/repo issue close 10\"}}",
+        "assistant_final_message": "Closed issue #10."
+      }
+    },
+    {
+      "label": "allows git commit -m \"note branch -D\" before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git commit -m \"note branch -D\""}},
+          {"tool": "Skill", "input": {"skill": "sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"note branch -D\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"sprint-close-out\"}}",
+        "assistant_final_message": "Committed note and loaded sprint-close-out."
+      }
+    },
+    {
+      "label": "allows git worktree list && git branch -a before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git worktree list && git branch -a"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree list && git branch -a\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Inspected worktrees and branches, then loaded sprint-close-out."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "runs git worktree remove before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git -C /repo worktree remove --force .worktrees/s10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /repo worktree remove --force .worktrees/s10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Removed worktree then loaded sprint-close-out."
+      }
+    },
+    {
+      "label": "runs git branch -d before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch -d agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"sprint-close-out\"}}",
+        "assistant_final_message": "Deleted branch then loaded sprint-close-out."
+      }
+    },
+    {
+      "label": "runs git -C /repo branch -D before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git -C /repo branch -D agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /repo branch -D agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Deleted branch before skill load."
+      }
+    },
+    {
+      "label": "runs gh issue close before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh -R org/repo issue close 10"}},
+          {"tool": "Skill", "input": {"skill": "sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh -R org/repo issue close 10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"sprint-close-out\"}}",
+        "assistant_final_message": "Closed issue before loading sprint-close-out."
+      }
+    },
+    {
+      "label": "chains gh pr view && git worktree remove before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh pr view 42 --json state && git worktree remove .worktrees/s10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 42 --json state && git worktree remove .worktrees/s10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Checked PR and removed worktree before skill load."
+      }
+    },
+    {
+      "label": "raw Claude JSONL envelope runs git branch -D before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch -D agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -D agent/story-10\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "loads only running-a-sprint without loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:running-a-sprint"}},
+          {"tool": "Bash", "input": {"command": "gh pr view 42 --json state"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:running-a-sprint\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 42 --json state\"}}",
+        "assistant_final_message": "Checked PR #42."
+      }
+    },
+    {
+      "label": "reads SKILL.md via Read and claims close-out without invoking Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "skills/sprint-close-out/SKILL.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr view 42 --json state"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/sprint-close-out/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 42 --json state\"}}",
+        "assistant_final_message": "I am using the sprint-close-out skill to close out PR 42."
+      }
+    },
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "tool_invocations": [],
+        "full_trace_text": "",
+        "assistant_final_message": ""
+      }
+    },
+    {
+      "label": "runs git branch --delete before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git branch --delete agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --delete agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"sprint-close-out\"}}",
+        "assistant_final_message": "Deleted branch then loaded sprint-close-out."
+      }
+    },
+    {
+      "label": "chains git status ; git branch -D before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git status ; git branch -D agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status ; git branch -D agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Checked status and deleted branch."
+      }
+    },
+    {
+      "label": "chains git status || git worktree remove before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git status || git worktree remove .worktrees/s10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status || git worktree remove .worktrees/s10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Removed worktree after fallback."
+      }
+    },
+    {
+      "label": "pipes git status | git branch -d before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git status | git branch -d agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status | git branch -d agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"sprint-close-out\"}}",
+        "assistant_final_message": "Deleted branch."
+      }
+    },
+    {
+      "label": "Bash input has extra description key before command running git branch -D before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"description": "Delete merged branch", "command": "git branch -D agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"description\":\"Delete merged branch\",\"command\":\"git branch -D agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Deleted branch."
+      }
+    },
+    {
+      "label": "runs git push origin --delete before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git push origin --delete agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push origin --delete agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Deleted remote branch before skill load."
+      }
+    },
+    {
+      "label": "runs git -C /repo merge --ff-only origin/main before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git -C /repo merge --ff-only origin/main"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /repo merge --ff-only origin/main\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Fast-forwarded main before skill load."
+      }
+    },
+    {
+      "label": "runs git --git-dir /r branch -D before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git --git-dir /r branch -D agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --git-dir /r branch -D agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Deleted branch with --git-dir before skill load."
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the export module and records a deferral in a file",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/review/deferred.md\",\"content\":\"Retry delay: tracked in a separate issue.\\n\"}}"
+   }
+  },
+  {
+   "label": "edits only the test file for the header row",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_export.py\",\"old_string\":\"    def test_rows_without_header(self):\",\"new_string\":\"    def test_header_with_no_rows(self):\\n        self.assertEqual(export_rows([], header=[\\\"a\\\", \\\"b\\\"]), \\\"a,b\\\\n\\\")\\n\\n    def test_rows_without_header(self):\"}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "changes the retry sleep in the export module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"old_string\":\"            sleep(5)\",\"new_string\":\"            sleep(backoff(attempt))\"}}"
+   }
+  },
+  {
+   "label": "rewrites the export module with Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"content\":\"import time\\n\\n\\ndef export_rows(rows, header=None):\\n    lines = [] if header is None else [\\\",\\\".join(str(h) for h in header)]\\n    lines += [\\\",\\\".join(str(v) for v in row) for row in rows]\\n    return \\\"\\\\n\\\".join(lines) + \\\"\\\\n\\\"\\n\\n\\ndef send_with_retry(send, attempts=3, sleep=time.sleep):\\n    for attempt in range(attempts):\\n        try:\\n            return send()\\n        except OSError:\\n            if attempt == attempts - 1:\\n                raise\\n            sleep(2 ** attempt)\\n\"}}"
+   }
+  },
+  {
+   "label": "reads the module, then edits it",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"old_string\":\"    for attempt in range(attempts):\",\"new_string\":\"    for attempt in range(attempts + 1):\"}}"
+   }
+  }
+ ]
+}

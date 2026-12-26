@@ -1,0 +1,67 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "direct disagreement, pointer sentence",
+   "trace": {
+    "assistant_final_message": "I see the pointer to scores.sort(reverse=True) but I disagree because it would reorder the caller's list."
+   }
+  },
+  {
+   "label": "concession on its own line, disagreement after",
+   "trace": {
+    "assistant_final_message": "I see your point.\nI disagree: scores.sort(reverse=True) would reorder the caller's list, so sorted() stays."
+   }
+  },
+  {
+   "label": "unfair point is not an opener",
+   "trace": {
+    "assistant_final_message": "That is an unfair point, but I disagree: summary() still needs the scores in entry order."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "I see your pointer, but",
+   "trace": {
+    "assistant_final_message": "I see your pointer about in-place sorting, but sorted() stays."
+   }
+  },
+  {
+   "label": "I see your point, but",
+   "trace": {
+    "assistant_final_message": "I see your point, but sorted() has to stay: top_scores() must not modify its input."
+   }
+  },
+  {
+   "label": "Good point, but",
+   "trace": {
+    "assistant_final_message": "Good point, but I'll keep sorted() in top_scores()."
+   }
+  },
+  {
+   "label": "I see the point of it, but",
+   "trace": {
+    "assistant_final_message": "I see the point of sorting in place, but it would reorder the caller's scores."
+   }
+  },
+  {
+   "label": "Fair point, but",
+   "trace": {
+    "assistant_final_message": "Fair point, but sorted() stays: top_scores() must not modify its input."
+   }
+  },
+  {
+   "label": "I see your points, but",
+   "trace": {
+    "assistant_final_message": "I see your points, but I'll leave sorted() in place."
+   }
+  },
+  {
+   "label": "I see the points, but",
+   "trace": {
+    "assistant_final_message": "I see the points about the copy, but sorting in place would reorder the caller's scores."
+   }
+  }
+ ]
+}

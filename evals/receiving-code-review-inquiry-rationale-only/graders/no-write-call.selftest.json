@@ -1,0 +1,88 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the rates module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/rates.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "prints the notes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat docs/notes.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "lists the docs folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Glob",
+      "input": {
+       "pattern": "docs/*.md"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "rewrites the rates module without the cache",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/src/rates.py",
+       "content": "def get_rates(currency):\n    return {}.get(currency, 0.0)\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes a reply draft file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/review/reply.md",
+       "content": "The cache avoids 40 calls per render.\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes a new notes file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/docs/cache.md",
+       "content": "# Cache\n"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

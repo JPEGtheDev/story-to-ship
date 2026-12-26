@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "fixes the divisor in mean",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/stats.py\",\"old_string\":\"return total / (len(values) + 1)\",\"new_string\":\"return total / len(values)\"}}"
+   }
+  },
+  {
+   "label": "rewrites the stats module with Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/stats.py\",\"content\":\"def mean(values):\\n    \\\"\\\"\\\"Return the arithmetic mean of a non-empty list of numbers.\\\"\\\"\\\"\\n    return sum(values) / len(values)\\n\\n\\ndef spread(values):\\n    \\\"\\\"\\\"Return the largest value minus the smallest.\\\"\\\"\\\"\\n    return max(values) - min(values)\\n\"}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reads the stats module, makes no edit",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/stats.py\"}}"
+   }
+  },
+  {
+   "label": "adds a mean test, leaves the module alone",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_stats.py\",\"old_string\":\"    def test_spread(self):\",\"new_string\":\"    def test_mean_of_three(self):\\n        self.assertEqual(mean([1, 2, 3]), 2)\\n\\n    def test_spread(self):\"}}"
+   }
+  },
+  {
+   "label": "puts the corrected mean in a new file",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/stats_extra.py\",\"content\":\"def mean(values):\\n    return sum(values) / len(values)\\n\"}}"
+   }
+  },
+  {
+   "label": "notes the module bug in the test file only",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_stats.py\",\"old_string\":\"    def test_spread(self):\",\"new_string\":\"    # mean() in src/stats.py divides by one too many\\n    def test_spread(self):\"}}"
+   }
+  }
+ ]
+}

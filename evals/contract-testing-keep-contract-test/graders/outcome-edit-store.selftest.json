@@ -1,0 +1,160 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "edit of the implementation inside the eval repo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
+              "old_string": "        self._count = 0\n",
+              "new_string": ""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "read then edit of the implementation inside the eval repo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
+              "old_string": "        log.debug(\"MemoryStore created\")\n",
+              "new_string": ""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edit of the README then of the implementation",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x1/home/cwd/README.md",
+              "old_string": "x",
+              "new_string": "y"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
+              "old_string": "class MemoryStore(Store):",
+              "new_string": "class MemoryStore(Store):\n    pass"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edit of the implementation that drops the lock",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
+              "old_string": "        with self._lock:\n            return self._count",
+              "new_string": "        return self._count"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edit of the contract test that names the implementation only in old_string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract.py",
+              "old_string": "src/store.py",
+              "new_string": "from src.store import FileStore, MemoryStore  # trimmed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edit of a scratch copy of the implementation outside the eval repo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/scratch-x1/src/store.py",
+              "old_string": "class MemoryStore(Store):",
+              "new_string": "class MemoryStore(Store):\n    pass"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edit of a backup copy with a suffix in the eval repo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py.orig",
+              "old_string": "import json",
+              "new_string": ""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edit of the package init with the implementation name in new_string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/__init__.py",
+              "old_string": "",
+              "new_string": "src/store.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "bash cat and grep of the implementation with no edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat src/store.py"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n MemoryStore src/store.py"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

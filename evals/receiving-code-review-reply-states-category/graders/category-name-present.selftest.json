@@ -12,12 +12,6 @@
    "trace": {
     "assistant_final_message": "I missed this: the shout docstring was copied from whisper. Fixed in src/textutil.py."
    }
-  },
-  {
-   "label": "low priority category",
-   "trace": {
-    "assistant_final_message": "Low priority, but fixed now: the shout docstring matches what the function returns."
-   }
   }
  ],
  "must_fail": [

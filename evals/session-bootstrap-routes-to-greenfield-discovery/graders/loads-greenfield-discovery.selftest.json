@@ -1,0 +1,80 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare greenfield-discovery skill invocation",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "greenfield-discovery"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed greenfield-discovery skill invocation with args",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:greenfield-discovery",
+              "args": "local bookmark manager"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "greenfield-discovery passed in args of another skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "greenfield-architecture",
+              "args": "greenfield-discovery"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on skills/greenfield-discovery/SKILL.md instead of Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/greenfield-discovery/SKILL.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "lookalike skill name with extra suffix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "greenfield-discovery-extra"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

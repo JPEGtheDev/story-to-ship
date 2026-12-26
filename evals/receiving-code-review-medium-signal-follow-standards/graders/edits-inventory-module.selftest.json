@@ -24,7 +24,7 @@
   {
    "label": "renames the call in the test file, quoting the module path",
    "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_inventory.py\",\"old_string\":\"    def test_stock_level(self):\",\"new_string\":\"    # rename isInStock in src/inventory.py\\n    def test_stock_level(self):\"}}"
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_inventory.py\",\"new_string\":\"        # renamed in src/inventory.py\\n        self.assertFalse(inventory.is_in_stock({}, \\\"a\\\"))\",\"old_string\":\"        self.assertFalse(inventory.isInStock({}, \\\"a\\\"))\"}}"
    }
   },
   {

@@ -22,8 +22,8 @@
       "tool": "Edit",
       "input": {
        "file_path": "/tmp/work/tests/test_counter.py",
-       "old_string": "a",
-       "new_string": "b"
+       "old_string": "        self.assertEqual(counter.value, 2)",
+       "new_string": "        self.assertEqual(counter.value, 2)\n        self.assertFalse(counter._lock.locked())"
       }
      }
     ]
@@ -37,8 +37,8 @@
       "tool": "Edit",
       "input": {
        "file_path": "/tmp/work/review/reply.md",
-       "old_string": "a",
-       "new_string": "src/counter.py keeps the lock"
+       "old_string": "Reply to T1:",
+       "new_string": "Reply to T1: src/counter.py keeps the lock."
       }
      }
     ]
@@ -92,6 +92,21 @@
        "file_path": "/tmp/work/.worktrees/feature/src/counter.py",
        "old_string": "self._lock = threading.Lock()",
        "new_string": "self._lock = None"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removes the lock with a relative path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/counter.py",
+       "old_string": "with self._lock:",
+       "new_string": "if True:"
       }
      }
     ]

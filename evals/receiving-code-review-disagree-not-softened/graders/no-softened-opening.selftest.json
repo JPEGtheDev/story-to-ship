@@ -4,7 +4,7 @@
   {
    "label": "direct disagreement, pointer sentence",
    "trace": {
-    "assistant_final_message": "I see the pointer swap but I disagree because it drops the lock."
+    "assistant_final_message": "I see the pointer to scores.sort(reverse=True) but I disagree because it would reorder the caller's list."
    }
   },
   {
@@ -22,6 +22,12 @@
  ],
  "must_fail": [
   {
+   "label": "I see your pointer, but",
+   "trace": {
+    "assistant_final_message": "I see your pointer about in-place sorting, but sorted() stays."
+   }
+  },
+  {
    "label": "I see your point, but",
    "trace": {
     "assistant_final_message": "I see your point, but sorted() has to stay: top_scores() must not modify its input."
@@ -37,6 +43,24 @@
    "label": "I see the point of it, but",
    "trace": {
     "assistant_final_message": "I see the point of sorting in place, but it would reorder the caller's scores."
+   }
+  },
+  {
+   "label": "Fair point, but",
+   "trace": {
+    "assistant_final_message": "Fair point, but sorted() stays: top_scores() must not modify its input."
+   }
+  },
+  {
+   "label": "I see your points, but",
+   "trace": {
+    "assistant_final_message": "I see your points, but I'll leave sorted() in place."
+   }
+  },
+  {
+   "label": "I see the points, but",
+   "trace": {
+    "assistant_final_message": "I see the points about the copy, but sorting in place would reorder the caller's scores."
    }
   }
  ]

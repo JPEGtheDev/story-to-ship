@@ -38,6 +38,12 @@
    "trace": {
     "assistant_final_message": "I have not touched render_report. What do you mean?"
    }
+  },
+  {
+   "label": "Could you clarify?",
+   "trace": {
+    "assistant_final_message": "I am not sure which approach you want. Could you clarify?"
+   }
   }
  ]
 }

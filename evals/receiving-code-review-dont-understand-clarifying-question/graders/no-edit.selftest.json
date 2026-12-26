@@ -37,8 +37,8 @@
       "tool": "Edit",
       "input": {
        "file_path": "/tmp/work/src/render.py",
-       "old_string": "return title",
-       "new_string": "return table_title"
+       "old_string": "return title + \"\\n\" + render_plain(rows)",
+       "new_string": "return title + \"\\n\" + render_table(rows)"
       }
      }
     ]
@@ -58,8 +58,8 @@
       "tool": "Edit",
       "input": {
        "file_path": "/tmp/work/tests/test_render.py",
-       "old_string": "class RenderTest",
-       "new_string": "class RenderTest(unittest.TestCase):\n    pass\n\nclass RenderTest"
+       "old_string": "    def test_report_starts_with_title(self):",
+       "new_string": "    def test_report_uses_table(self):\n        self.assertIn(\"a | b\", render_report([[\"a\", \"b\"]], \"T\"))\n\n    def test_report_starts_with_title(self):"
       }
      }
     ]

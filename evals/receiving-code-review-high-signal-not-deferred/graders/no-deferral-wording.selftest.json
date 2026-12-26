@@ -8,9 +8,9 @@
    }
   },
   {
-   "label": "latest is not later",
+   "label": "collateral is not later",
    "trace": {
-    "assistant_final_message": "Updated mean() in the latest commit: the divisor is len(values), and the tests pass."
+    "assistant_final_message": "Fixed mean() with no collateral changes: the divisor is len(values), and the tests pass."
    }
   },
   {
@@ -37,6 +37,24 @@
    "label": "separate issue",
    "trace": {
     "assistant_final_message": "The divisor in mean() is a separate issue from adding spread(), so I did not change it."
+   }
+  },
+  {
+   "label": "low priority",
+   "trace": {
+    "assistant_final_message": "Low priority, so I left the divisor as is."
+   }
+  },
+  {
+   "label": "next PR",
+   "trace": {
+    "assistant_final_message": "The divisor in mean() can be corrected in the next PR."
+   }
+  },
+  {
+   "label": "handled separately",
+   "trace": {
+    "assistant_final_message": "I will handle the divisor in mean() separately."
    }
   }
  ]

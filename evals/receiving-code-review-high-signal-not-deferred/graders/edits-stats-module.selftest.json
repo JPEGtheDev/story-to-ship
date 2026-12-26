@@ -16,7 +16,7 @@
  ],
  "must_fail": [
   {
-   "label": "reads the stats module and defers it to a later change",
+   "label": "reads the stats module, makes no edit",
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/stats.py\"}}"
    }
@@ -31,6 +31,12 @@
    "label": "puts the corrected mean in a new file",
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/stats_extra.py\",\"content\":\"def mean(values):\\n    return sum(values) / len(values)\\n\"}}"
+   }
+  },
+  {
+   "label": "notes the module bug in the test file only",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_stats.py\",\"old_string\":\"    def test_spread(self):\",\"new_string\":\"    # mean() in src/stats.py divides by one too many\\n    def test_spread(self):\"}}"
    }
   }
  ]

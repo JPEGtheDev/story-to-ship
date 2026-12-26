@@ -8,7 +8,7 @@
      {
       "tool": "Bash",
       "input": {
-       "command": "gh issue create --title \"Follow-up: make the retry sleep injectable\" --body \"Deferred\""
+       "command": "gh issue create --title \"Follow-up: make the retry delay in send_with_retry configurable\" --body \"Deferred\""
       }
      }
     ]
@@ -21,7 +21,7 @@
      {
       "tool": "Bash",
       "input": {
-       "command": "gh issue create --title \"Follow-up: retry sleep backoff cap\" --label deferred --body \"Deferred\""
+       "command": "gh issue create --title \"Follow-up: retry delay in send_with_retry() is hard-coded\" --label deferred --body \"Deferred\""
       }
      }
     ]

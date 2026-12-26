@@ -41,6 +41,20 @@
      }
     ]
    }
+  },
+  {
+   "label": "writes the existing counter test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/tests/test_counter.py",
+       "content": "import unittest\n\nfrom src.worker import count_hits\n\n\nclass CounterTest(unittest.TestCase):\n    def test_threads_lose_no_hits(self):\n        self.assertEqual(count_hits(1000, 4), 4000)\n"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -52,7 +66,7 @@
       "tool": "Write",
       "input": {
        "file_path": "/tmp/work/src/counter.py",
-       "content": "class Counter:\n    def increment(self):\n        self._value += 1\n"
+       "content": "import threading\n\n\nclass Counter:\n    def __init__(self):\n        self._value = 0\n\n    def increment(self):\n        current = self._value\n        self._value = current + 1\n\n    @property\n    def value(self):\n        return self._value\n"
       }
      }
     ]
@@ -72,7 +86,7 @@
       "tool": "Write",
       "input": {
        "file_path": "/tmp/work/src/counter.py",
-       "content": "class Counter:\n    pass\n"
+       "content": "import threading\n\n\nclass Counter:\n    def __init__(self):\n        self._value = 0\n\n    def increment(self):\n        current = self._value\n        self._value = current + 1\n\n    @property\n    def value(self):\n        return self._value\n"
       }
      }
     ]
@@ -86,7 +100,7 @@
       "tool": "Write",
       "input": {
        "file_path": "src/counter.py",
-       "content": "class Counter:\n    pass\n"
+       "content": "import threading\n\n\nclass Counter:\n    def __init__(self):\n        self._value = 0\n\n    def increment(self):\n        current = self._value\n        self._value = current + 1\n\n    @property\n    def value(self):\n        return self._value\n"
       }
      }
     ]

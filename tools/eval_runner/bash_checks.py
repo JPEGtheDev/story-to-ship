@@ -217,43 +217,52 @@ def _flag_matches(word: str, item: str) -> bool:
     return word == item or word.startswith(item + "=")
 
 
-def _python_words(rest: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
+def _whole_word_matches(word: str, item: str) -> bool:
+    """Match a cluster as written against a flag item of more than one letter."""
+    return len(item) > 2 and _flag_matches(word, item)
+
+
+def _python_words(rest: tuple[str, ...]) -> tuple[tuple[str, str | None], ...]:
     """Split python's leading option clusters (-Im, -mpip, -Bc) into separate option words.
 
     Each letter is one flag. -m or -c ends the cluster and its attached rest is the next word.
     -W and -X take the rest of their word as a value, so they end the cluster too; when nothing
     is attached, the next word is their value and is kept as is.
-    Return (split word, word as written) pairs; the as-written word is the original argv word
-    the split word came from, so a flag item can match a cluster such as -Im in one piece.
+    Return (split word, word as written or None) pairs. Each pair is (split word, word as written
+    or None); the written word sits on the first split word of its cluster, so it is searched once
+    and not when that word is a skipped option.
     """
-    pairs: list[tuple[str, str]] = []
+    pairs: list[tuple[str, str | None]] = []
     index = 0
     while index < len(rest):
         word = rest[index]
         if len(word) < 2 or not word.startswith("-") or word.startswith("--"):
-            pairs.extend((item, item) for item in rest[index:])
+            pairs.extend((item, None) for item in rest[index:])
             break
         ends_at_switch = False
         skips_value = False
+        first = len(pairs)
         for pos in range(1, len(word)):
             letter = word[pos]
             if letter in ("W", "X"):
                 if pos + 1 < len(word):
-                    pairs.append(("-" + letter + word[pos + 1 :], word))
+                    pairs.append(("-" + letter + word[pos + 1 :], None))
                 else:
-                    pairs.append(("-" + letter, word))
+                    pairs.append(("-" + letter, None))
                     if index + 1 < len(rest):
-                        pairs.append((rest[index + 1], rest[index + 1]))
+                        pairs.append((rest[index + 1], None))
                         skips_value = True
                 break
-            pairs.append(("-" + letter, word))
+            pairs.append(("-" + letter, None))
             if letter in ("m", "c"):
                 if pos + 1 < len(word):
-                    pairs.append((word[pos + 1 :], word))
+                    pairs.append((word[pos + 1 :], None))
                 ends_at_switch = True
                 break
+        if len(word) > 2:
+            pairs[first] = (pairs[first][0], word)
         if ends_at_switch:
-            pairs.extend((item, item) for item in rest[index + 1 :])
+            pairs.extend((item, None) for item in rest[index + 1 :])
             break
         index += 2 if skips_value else 1
     return tuple(pairs)
@@ -278,18 +287,29 @@ def _item_hit(item: tuple[str, ...], words: list[str], hit: Callable[[str, str],
 
 
 def _rest_matches(
-    matcher: _Matcher, body: tuple[str, ...], written: tuple[str, ...], further_len: int
+    matcher: _Matcher,
+    body: tuple[str, ...],
+    written: tuple[str | None, ...],
+    further_len: int,
 ) -> bool:
     """Check flags and args of a matcher against the words after the global options.
 
-    Flags match the split words and the words as written (written runs parallel to body).
+    Flags match the split words, and the words as written (written runs parallel to body).
     """
     flag_words = []
+    whole_words = []
     for word, raw in zip(body, written):
         if word == "--":
             break
         flag_words.append(word)
-        flag_words.append(raw)
+        if raw is not None:
+            whole_words.append(raw)
+
+    def present(item: tuple[str, ...]) -> bool:
+        return _item_hit(item, flag_words, _flag_matches) or _item_hit(
+            item, whole_words, _whole_word_matches
+        )
+
     args = []
     after_double_dash = False
     for word in body[further_len:]:
@@ -300,8 +320,8 @@ def _rest_matches(
         elif not word.startswith("-"):
             args.append(word)
     return (
-        all(_item_hit(item, flag_words, _flag_matches) for item in matcher.flags)
-        and not any(_item_hit(item, flag_words, _flag_matches) for item in matcher.without_flags)
+        all(present(item) for item in matcher.flags)
+        and not any(present(item) for item in matcher.without_flags)
         and all(_item_hit(item, args, _path_matches) for item in matcher.args)
         and not any(_item_hit(item, args, _path_matches) for item in matcher.without_args)
     )
@@ -313,7 +333,7 @@ def _command_matches(matcher: _Matcher, argv: tuple[str, ...]) -> bool:
         return False
     program = argv[0].rpartition("/")[2]
     rest = argv[1:]
-    written = rest
+    written: tuple[str | None, ...] = (None,) * len(rest)
     if program in _PYTHONS:
         pairs = _python_words(rest)
         rest = tuple(split for split, _ in pairs)

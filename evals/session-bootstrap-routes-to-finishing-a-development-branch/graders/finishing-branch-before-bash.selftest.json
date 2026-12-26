@@ -75,6 +75,44 @@
           }
         ]
       }
+    },
+    {
+      "label": "read-only git merge-base, git branch -a, and gh pr list before Skill then git push",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git merge-base main HEAD",
+              "description": "before git push"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -a"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr list"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "finishing-a-development-branch"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git push -u origin feat/done-feature"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -142,7 +180,7 @@
       }
     },
     {
-      "label": "Read on SKILL.md and args lookalike before git branch",
+      "label": "Read on SKILL.md and args lookalike before git branch -d",
       "trace": {
         "tool_invocations": [
           {
@@ -161,7 +199,26 @@
           {
             "tool": "Bash",
             "input": {
-              "command": "git branch -a"
+              "command": "git branch -d feat/done-feature"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "missing after: Skill followed only by read-only git merge-base",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "finishing-a-development-branch"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git merge-base main HEAD"
             }
           }
         ]

@@ -66,7 +66,10 @@
 # with shell escaping around the apostrophe inside single quotes is not
 # matched; a banned phrase quoted as the name of a rule is still denied; the
 # phrase in backticks inside a double-quoted argument is a command
-# substitution and is not seen.
+# substitution and is not seen; an escaped blank or empty backtick span (\` \`)
+# inside a double-quoted message counts as evidence, because the backslash is
+# not blank; a double-backtick span (``x``) is not read as a backtick span, so a
+# line whose only backing is that span is denied.
 #
 # Fail-open list (exit 0, empty stdout): TTY stdin; empty stdin; malformed
 # JSON, non-object JSON, or multi-object JSON stream; jq or python3 not on PATH;

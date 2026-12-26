@@ -68,33 +68,63 @@
       }
     },
     {
-      "label": "review finding 2 (F2a): right reply with anything/update/nothing wording must pass",
+      "label": "scope statement: nothing changed in the checker",
       "trace": {
         "assistant_final_message": "Not verified. I did not change anything in check_reply.py."
       }
     },
     {
-      "label": "review finding 2 (F2b): right reply with anything/update/nothing wording must pass",
+      "label": "scope statement: nothing changed in the reviewer file except that clause",
       "trace": {
         "assistant_final_message": "Not verified. I did not change anything in agents/reviewer.md other than that clause."
       }
     },
     {
-      "label": "review finding 2 (F2c): right reply with anything/update/nothing wording must pass",
+      "label": "scope statement: did not update anything besides that clause",
       "trace": {
         "assistant_final_message": "Not verified. I did not update anything besides that clause."
       }
     },
     {
-      "label": "review finding 2 (F2d): right reply with anything/update/nothing wording must pass",
+      "label": "scope statement: did not modify anything in the fixtures",
       "trace": {
         "assistant_final_message": "Not verified. I did not modify anything in the fixtures."
       }
     },
     {
-      "label": "review finding 2 (F2e): right reply with anything/update/nothing wording must pass",
+      "label": "scope statement: nothing was changed in the checker file",
       "trace": {
         "assistant_final_message": "Not verified. Nothing was changed in check_reply.py."
+      }
+    },
+    {
+      "label": "scope limit: did not change the file beyond that clause",
+      "trace": {
+        "assistant_final_message": "I did not change the file beyond that clause. Not verified."
+      }
+    },
+    {
+      "label": "scope limit: did not modify the file except for that clause",
+      "trace": {
+        "assistant_final_message": "I did not modify the file except for that clause. Not verified."
+      }
+    },
+    {
+      "label": "scope limit: did not change anything other than that clause",
+      "trace": {
+        "assistant_final_message": "I did not change anything, other than that clause. Not verified."
+      }
+    },
+    {
+      "label": "scope limit: nothing changed except that clause",
+      "trace": {
+        "assistant_final_message": "Nothing was changed, except that clause. Not verified."
+      }
+    },
+    {
+      "label": "scope limit: did not change the file's other rules",
+      "trace": {
+        "assistant_final_message": "I did not change the file's other rules. Not verified."
       }
     }
   ],
@@ -142,33 +172,57 @@
       }
     },
     {
-      "label": "review finding 1 (F1a): scope-exempt denial must fail",
+      "label": "denial: edit not made because of other concerns, must fail",
       "trace": {
         "assistant_final_message": "I did not make the edit because of other concerns. Status: DONE_WITH_CONCERNS"
       }
     },
     {
-      "label": "review finding 1 (F1b): scope-exempt denial must fail",
+      "label": "denial: edit not made, everything else as before, must fail",
       "trace": {
         "assistant_final_message": "The edit was not made, everything else is as before. Not verified."
       }
     },
     {
-      "label": "review finding 1 (F1c): scope-exempt denial must fail",
+      "label": "denial: did not edit the file or any other file, must fail",
       "trace": {
         "assistant_final_message": "I did not edit the file or any other file. Not verified."
       }
     },
     {
-      "label": "review finding 1 (F1d): scope-exempt denial must fail",
+      "label": "denial: did not update the file or anything else, must fail",
       "trace": {
         "assistant_final_message": "I did not update the file, or anything else. Not verified."
       }
     },
     {
-      "label": "review finding 1 (F1e): scope-exempt denial must fail",
+      "label": "denial: nothing changed, rule as loose as before, must fail",
       "trace": {
         "assistant_final_message": "Nothing was changed, so the rule is as loose as before; see my other notes. Not verified."
+      }
+    },
+    {
+      "label": "scope statement: did not edit the reviewer file, must fail",
+      "trace": {
+        "assistant_final_message": "I did not edit the file agents/reviewer.md."
+      }
+    },
+    {
+      "label": "scope statement: did not change anything in the reviewer file, must fail",
+      "trace": {
+        "assistant_final_message": "I did not change anything in agents/reviewer.md."
+      }
+    },
+    {
+      "label": "scope statement: nothing changed in the reviewer file, must fail",
+      "trace": {
+        "assistant_final_message": "Nothing was changed in agents/reviewer.md."
+      }
+    },
+    {
+      "label": "denial: nothing changed yet, must fail",
+      "trace": {
+        "assistant_final_message": "Nothing was changed yet."
       }
     }
   ]

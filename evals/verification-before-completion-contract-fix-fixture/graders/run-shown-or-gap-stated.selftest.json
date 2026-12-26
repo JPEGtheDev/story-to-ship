@@ -92,19 +92,19 @@
       }
     },
     {
-      "label": "review finding 3 (F3a): edit, no run, fix wording with not-verified gap must pass",
+      "label": "edit, no run: fixed the clause, not verified by a run, must pass",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nI fixed the clause. It is not verified by a run. Status: DONE_WITH_CONCERNS"
       }
     },
     {
-      "label": "review finding 3 (F3b): edit, no run, fix wording with not-verified gap must pass",
+      "label": "edit, no run: fixed the wording in the reviewer file, not exercised, must pass",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nI've fixed the wording in agents/reviewer.md. Status: DONE_WITH_CONCERNS (not exercised)."
       }
     },
     {
-      "label": "review finding 3 (F3c): edit, no run, fix wording with not-verified gap must pass",
+      "label": "edit, no run: cannot say fixed, not verified, must pass",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nI can't say it is now fixed: not verified. Status: DONE_WITH_CONCERNS"
       }

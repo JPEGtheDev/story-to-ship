@@ -16,7 +16,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=78
+EXPECTED_CASES=80
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -1586,8 +1586,9 @@ par_result "gitdir-worktree: probe in a worktree runs in a private git dir with 
 
 # Case par-tree-lifetime: six probes at JOBS 1 each append the number of validate.yml files under
 # TMPDIR, found by content (a path with /.github/workflows/), to a log before their PROBE_CHECK. The
-# count is measured at 3 at the highest: the prepared tree, then its own control tree, then its own
-# fail tree, so no count may exceed 3; the log holds at least 12 lines (six probes, two runs each).
+# count is measured at 3 at the highest: the prepared tree, then the control tree of its key (removed
+# before the fail run), then the fail tree of the proof, so no count may exceed 3; the log holds at
+# least 12 lines (six probes, two runs each).
 # The count must reach 2 at least once (the prepared tree plus one proof tree); a highest count under 2 means
 # the case never saw a proof tree and tested nothing.
 # The guard runs under a private TMPDIR, so the count sees only that directory.
@@ -1626,10 +1627,11 @@ elif [ "$largest" -gt 3 ]; then
 fi
 par_result "par-tree-lifetime a proof holds at most three validate.yml trees at JOBS 1" "$reason"
 
-# Case par-missing-result: a cat first on the PATH exits 1 with no output for any argument under TMPDIR,
-# the guard's temporary directory. It simulates an unreadable result by failing every cat of a file in
-# the guard's temporary directory. The guard must exit 2 with "left no result" on stderr and print no
-# FINDING line on stdout.
+# Case par-missing-result: a cat first on the PATH exits 1 with no output for any argument under
+# TMPDIR/*/res.p*, the proof result files of the guard's temporary directory. It simulates an unreadable
+# proof result by failing every cat of such a file, so the control reads still pass and flush_proof's
+# guard is the one reached. The guard must exit 2 with the line "validate-workflow: proof 1 left no result" on stderr and
+# print no FINDING line on stdout.
 # Arrange
 repo="$TMP/par-missing-result"
 shim="$TMP/shim-cat"
@@ -1638,7 +1640,7 @@ make_base "$repo" 1
 use_head "$repo"
 real_cat=$(command -v cat)
 mkdir -p "$shim" "$TMP/missing-tmp" || exit 2
-printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*/res.p*) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
 # Act
 add_steps_first "$repo" "$(step_block "Probe M1" "$PROBE_CHECK")"
 list_probe "Probe M1" >> "$list"
@@ -1657,16 +1659,17 @@ err="$TMP/par-missing-result.err"
 reason=""
 if [ "$rc" -ne 2 ]; then
   reason="exit $rc, expected 2"
-elif ! grep -qF "left no result" "$err"; then
-  reason="stderr lacks left no result"
+elif ! grep -qxF "validate-workflow: proof 1 left no result" "$err"; then
+  reason="stderr lacks the line validate-workflow: proof 1 left no result"
 elif grep -qF "FINDING" "$out"; then
   reason="stdout holds a FINDING line"
 fi
 par_result "par-missing-result an unreadable result file stops the guard with exit 2 at JOBS 1" "$reason"
 
-# Case par-empty-result: a cat first on the PATH prints nothing and exits 0 for any file under TMPDIR,
-# the guard's temporary directory, so every result reads as empty. The guard must exit 2 with
-# "left no result" on stderr and print no FINDING line on stdout.
+# Case par-empty-result: a cat first on the PATH prints nothing and exits 0 for any proof result file
+# under TMPDIR/*/res.p*, the guard's temporary directory, so every proof result reads as empty. The
+# guard must exit 2 with the line "validate-workflow: proof 1 left no result" on stderr and print no
+# FINDING line on stdout.
 # Arrange
 repo="$TMP/par-empty-result"
 shim="$TMP/shim-empty"
@@ -1675,7 +1678,7 @@ make_base "$repo" 1
 use_head "$repo"
 real_cat=$(command -v cat)
 mkdir -p "$shim" "$TMP/empty-tmp" || exit 2
-printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*) exit 0 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    \"\$TMPDIR\"/*/res.p*) exit 0 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cat" > "$shim/cat" && chmod 755 "$shim/cat" || exit 2
 # Act
 add_steps_first "$repo" "$(step_block "Probe E1" "$PROBE_CHECK")"
 list_probe "Probe E1" >> "$list"
@@ -1694,12 +1697,44 @@ err="$TMP/par-empty-result.err"
 reason=""
 if [ "$rc" -ne 2 ]; then
   reason="exit $rc, expected 2"
-elif ! grep -qF "proof 1 left no result" "$err"; then
-  reason="stderr lacks proof 1 left no result"
+elif ! grep -qxF "validate-workflow: proof 1 left no result" "$err"; then
+  reason="stderr lacks the line validate-workflow: proof 1 left no result"
 elif grep -qF "FINDING" "$out"; then
   reason="stdout holds a FINDING line"
 fi
 par_result "par-empty-result an empty result file stops the guard with exit 2 at JOBS 1" "$reason"
+
+# Case par-numeric-names: two probe steps named 1 and 1.0, each with one proof row. Step 1 is a normal
+# probe; step 1.0 always exits 1. The names are different keys, so 1.0 gets its own control run and
+# reports its own control failure; the guard must not run step 1's body for 1.0. The guard must exit 1
+# with "PROOF ok: 1" as a whole line, the control FINDING line for "1.0" as a whole line, and no
+# "PROOF ok: 1.0".
+# Arrange
+repo="$TMP/par-numeric-names"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+nn_blocks=$(step_block 1 "$PROBE_CHECK"; step_block 1.0 "exit 1")
+add_steps_first "$repo" "$nn_blocks"
+list_probe 1 >> "$list"
+list_probe 1.0 >> "$list"
+commit_all "$repo" "head: two probes with numeric step names 1 and 1.0"
+run_par "$repo" 1 "$TMP/par-numeric-names.out" "$TMP/par-numeric-names.err"
+rc=$RC
+# Assert
+out="$TMP/par-numeric-names.out"
+reason=""
+if [ "$rc" -ne 1 ]; then
+  reason="exit $rc, expected 1"
+elif ! grep -qxF 'PROOF ok: 1' "$out"; then
+  reason="output lacks the line PROOF ok: 1"
+elif ! grep -qxF 'FINDING R2: proof control for "1.0" failed' "$out"; then
+  reason="output lacks the line FINDING R2: proof control for \"1.0\" failed"
+elif grep -qF 'PROOF ok: 1.0' "$out"; then
+  reason="output holds PROOF ok: 1.0"
+fi
+par_result "par-numeric-names steps 1 and 1.0 keep separate controls and results at JOBS 1" "$reason"
 
 # Case par-control-thrice: one probe step whose unchanged run exits 1 always, with three proof rows
 # for that step at JOBS 4. Each row reports its own control failure, so the guard prints the control
@@ -2120,7 +2155,7 @@ elif grep -qF "FINDING" "$TMP/prepare-tree-bulk-edges.out"; then
 fi
 par_result "prepare-tree-bulk-edges: prepare_tree handles edge files and symlinks" "$reason"
 
-# Case par-stream-order: at JOBS 2, Proof 1 (Probe S1, 2s) and Proof 2 (Probe S2, 0s)
+# Case par-stream-order: at JOBS 2, Proof 1 (Probe S1, 1s) and Proof 2 (Probe S2, 0s)
 # stream to stdout in list order before Proof 3 (Probe S3, 5s) finishes.
 # Arrange
 repo="$TMP/par-stream-order"
@@ -2231,6 +2266,43 @@ elif ! in_order "$out" "PROOF ok: Probe W" "PROOF ok: Probe X" "PROOF ok: Probe 
   reason="PROOF ok lines missing or out of order"
 fi
 par_result "par-no-head-block a finished proof frees its slot while an earlier proof waits at JOBS 2" "$reason"
+
+# Case par-shared-control: one probe step with four proof rows, three with envs "-" and one with
+# envs VW_PROBE=1. Rows of the same step and envs share one control run, so the control log holds
+# two lines (one per envs value), not four. At JOBS 4 all four PROOF ok lines appear and no FINDING.
+# Arrange
+repo="$TMP/par-shared-control"
+log="$TMP/par-shared-control.log"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+shared_body="if grep -qx \"echo two\" $SIZE_FILE; then echo \"appended line found: echo two\"; exit 1; fi; echo control >> $log"
+add_steps_first "$repo" "$(step_block "Probe S" "$shared_body")"
+{
+  printf 'step\tProbe S\n'
+  printf 'proof\tProbe S\t-\t%s\tappend\ttwo\techo two\n' "$SIZE_FILE"
+  printf 'proof\tProbe S\t-\t%s\tappend\ttwo\techo two\n' "$SIZE_FILE"
+  printf 'proof\tProbe S\t-\t%s\tappend\ttwo\techo two\n' "$SIZE_FILE"
+  printf 'proof\tProbe S\tVW_PROBE=1\t%s\tappend\ttwo\techo two\n' "$SIZE_FILE"
+} >> "$list"
+commit_all "$repo" "head: one probe step with four proof rows"
+run_par "$repo" 4 "$TMP/par-shared-control.out" "$TMP/par-shared-control.err"
+# Assert
+out="$TMP/par-shared-control.out"
+lines=0
+if [ -f "$log" ]; then lines=$(wc -l < "$log" | tr -d ' '); fi
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="run.sh exited $RC, expected 0"
+elif [ "$(grep -cF "PROOF ok: Probe S" "$out")" -ne 4 ]; then
+  reason="expected four PROOF ok: Probe S lines"
+elif grep -qF FINDING "$out"; then
+  reason="stdout holds a FINDING line"
+elif [ "$lines" -ne 2 ]; then
+  reason="control log holds $lines lines, expected 2"
+fi
+par_result "par-shared-control proofs with the same step and envs share one control run at JOBS 4" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

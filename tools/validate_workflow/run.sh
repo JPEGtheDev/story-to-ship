@@ -15,7 +15,9 @@
 #      VALIDATE_WORKFLOW_BASE (default: origin/main),
 #      VALIDATE_WORKFLOW_JOBS (default: CPU count, at most 4; a set value must be a decimal integer above 0, else exit 2).
 # Exit: 0 no findings; 1 one or more findings; 2 cannot run.
-# Proofs run in bounded parallel workers; their results print in checks.list order.
+# The control run is shared per step and envs: one control job per distinct pair among the proofs
+# run, and one fail job per proof. Jobs run in bounded parallel workers (JOBS at a time); each fail
+# job starts after its control job, and results print in checks.list order.
 
 set -u
 # An exported CDPATH makes cd print the directory it enters, which corrupts captured paths.
@@ -42,7 +44,7 @@ kill_tree() {
   kill -TERM "$1" 2> /dev/null
 }
 
-# cleanup: kill every running proof worker and its descendants, wait for the workers, then
+# cleanup: kill every running job and its descendants, wait for the jobs, then
 # remove TMP. It runs on EXIT and keeps the exit status of run.sh.
 # shellcheck disable=SC2317,SC2329
 cleanup() {
@@ -389,11 +391,6 @@ copy_tree() {
   cp -R "$TMP/tree" "$1" || die "cannot copy the proof tree"
 }
 
-# drop_trees CTL FAIL: remove the control tree CTL and the fail tree FAIL of one proof.
-drop_trees() {
-  rm -rf "$1" "$2"
-}
-
 # text_lines TEXT: print TEXT, one line per literal backslash-n in TEXT. TEXT reaches awk
 # through ENVIRON, so no shell expands its dollar signs or backslashes.
 text_lines() {
@@ -421,7 +418,7 @@ need_one_line() {
 # delete-line removes the one line of FILE that holds TEXT as a literal substring (not a regular
 # expression); the count of matching lines must be exactly one, else the run exits 2. NAME is the
 # repo-relative path of FILE, used in that message. parse_list has already refused any other mode.
-# The need_one_line call in the delete-line arm is a deliberate guard: run_proofs runs the same check
+# The need_one_line call in the delete-line arm is a deliberate guard: fail_job runs the same check
 # first, so apply_mode never deletes from a file where TEXT matches other than one line.
 apply_mode() {
   case $2 in
@@ -462,74 +459,115 @@ apply_mode() {
   esac
 }
 
-# run_one_proof N STEP ENVS TARGET MODE TEXT ADDTEXT: the work of proof N, run in a worker. It prints
-# the PROOF ok line or the FINDING lines to standard output. A die exits the worker with 2.
-# finding() counts are lost in the worker, so run_proofs counts the FINDING lines of each result.
-# The worker removes its trees when it ends normally or returns early; after a die the trees stay
-# until the cleanup of run.sh removes the temporary directory at exit.
-run_one_proof() {
-  n=$1 step=$2 envs=$3 target=$4 mode=$5 text=$6 addtext=$7
-  body=$TMP/body.$n.sh
-  if ! extract_run "$step" "$ROOT/$WF" "$body"; then
-    finding R2 "proof for \"$step\" has no run block in the head workflow"
+# control_job N STEP ENVS: the control job of the key (STEP, ENVS) whose first proof is N. It runs
+# in a worker. It extracts the run block of STEP to TMP/body.N.sh, runs that block on an unchanged
+# copy of the prepared tree with ENVS, and writes to TMP/ctl.N.status "pass", "fail", or "norun"
+# when the step has no run block. The control tree is removed as soon as its run ends.
+control_job() {
+  cj_n=$1 cj_step=$2 cj_envs=$3
+  if ! extract_run "$cj_step" "$ROOT/$WF" "$TMP/body.$cj_n.sh"; then
+    printf norun > "$TMP/ctl.$cj_n.status"
     return 0
   fi
-  if [ "$mode" = delete-line ] && [ -f "$ROOT/$target" ]; then
-    need_one_line "$ROOT/$target" "$addtext" "$target"
-  fi
-  ctl=$TMP/control.$n
-  fail=$TMP/fail.$n
-  copy_tree "$ctl"
-  if ! run_block "$ctl" "$envs" "$body" "$TMP/control.$n.out"; then
-    finding R2 "proof control for \"$step\" failed"
-    drop_trees "$ctl" "$fail"
-    return 0
-  fi
-  copy_tree "$fail"
-  if [ ! -f "$fail/$target" ]; then
-    finding R2 "proof target \"$target\" of step \"$step\" is absent from the tree"
-    drop_trees "$ctl" "$fail"
-    return 0
-  fi
-  apply_mode "$fail/$target" "$mode" "$addtext" "$target"
-  if ! run_block "$fail" "$envs" "$body" "$TMP/fail.$n.out" &&
-    grep -Fq -- "$text" "$TMP/fail.$n.out"; then
-    printf 'PROOF ok: %s\n' "$step"
+  cj_tree=$TMP/control.$cj_n
+  copy_tree "$cj_tree"
+  if run_block "$cj_tree" "$cj_envs" "$TMP/body.$cj_n.sh" "$TMP/control.$cj_n.out"; then
+    printf pass > "$TMP/ctl.$cj_n.status"
   else
-    finding R2 "proof for \"$step\" did not fail with the expected output"
+    printf fail > "$TMP/ctl.$cj_n.status"
   fi
-  drop_trees "$ctl" "$fail"
+  rm -rf "$cj_tree"
   return 0
 }
 
-# start_proof N STEP ENVS TARGET MODE TEXT ADDTEXT: run proof N as a background worker with
-# the arguments of run_one_proof. Its standard output, standard error and exit status go to
-# TMP/res.N.out, TMP/res.N.err and TMP/res.N.rc; the pair N:PID is appended to RUN_N, which keeps
-# the pid until reap_one has waited for it. cleanup reads the pids of RUN_N too.
-start_proof() {
-  { ( run_one_proof "$@" ) < /dev/null > "$TMP/res.$1.out" 2> "$TMP/res.$1.err"; echo $? > "$TMP/res.$1.rc"; } &
-  sp_pid=$!
-  RUN_N="${RUN_N:+$RUN_N }$1:$sp_pid"
+# fail_job N CID STEP ENVS TARGET MODE TEXT ADDTEXT: the fail job of proof N, run in a worker once
+# the control job CID of its key has finished. A step without run block prints its R2 finding. The
+# delete-line check (need_one_line) runs next and dies with exit 2 when it fails. A failed control
+# prints the control FINDING and starts no fail run. A control with no status left no result; the
+# fail job prints nothing and flush_control reports it. Otherwise the fail run works on its own fresh
+# copy of the prepared tree: target check, apply_mode, must-fail run, grep. The worker prints the
+# PROOF ok line or the FINDING line to standard output and removes its tree on every return.
+fail_job() {
+  fj_n=$1 fj_cid=$2 fj_step=$3 fj_envs=$4 fj_target=$5 fj_mode=$6 fj_text=$7 fj_add=$8
+  fj_status=
+  if [ -f "$TMP/ctl.$fj_cid.status" ]; then read -r fj_status < "$TMP/ctl.$fj_cid.status"; fi
+  if [ "$fj_status" = norun ]; then
+    finding R2 "proof for \"$fj_step\" has no run block in the head workflow"
+    return 0
+  fi
+  if [ "$fj_mode" = delete-line ] && [ -f "$ROOT/$fj_target" ]; then
+    need_one_line "$ROOT/$fj_target" "$fj_add" "$fj_target"
+  fi
+  if [ "$fj_status" = fail ]; then
+    finding R2 "proof control for \"$fj_step\" failed"
+    return 0
+  fi
+  if [ "$fj_status" != pass ]; then
+    return 0
+  fi
+  fj_tree=$TMP/fail.$fj_n
+  copy_tree "$fj_tree"
+  if [ ! -f "$fj_tree/$fj_target" ]; then
+    finding R2 "proof target \"$fj_target\" of step \"$fj_step\" is absent from the tree"
+    rm -rf "$fj_tree"
+    return 0
+  fi
+  apply_mode "$fj_tree/$fj_target" "$fj_mode" "$fj_add" "$fj_target"
+  if ! run_block "$fj_tree" "$fj_envs" "$TMP/body.$fj_cid.sh" "$TMP/fail.$fj_n.out" &&
+    grep -Fq -- "$fj_text" "$TMP/fail.$fj_n.out"; then
+    printf 'PROOF ok: %s\n' "$fj_step"
+  else
+    finding R2 "proof for \"$fj_step\" did not fail with the expected output"
+  fi
+  rm -rf "$fj_tree"
+  return 0
 }
 
-# is_running N: return 0 while proof N is in RUN_N, that is, has started and not been reaped.
-is_running() {
-  case " $RUN_N " in
-    *" $1:"*) return 0 ;;
-  esac
+# start_job ID KIND ARGS: run a background job named ID (c for a control job, p for a fail job, then
+# the proof number). KIND is control or fail and selects control_job or fail_job, called with ARGS.
+# Its standard output, standard error and exit status go to TMP/res.ID.out, TMP/res.ID.err and
+# TMP/res.ID.rc; the pair ID:PID is appended to RUN_N, which keeps the pid until reap_one has waited
+# for it. TMP/go.ID marks the job as started.
+start_job() {
+  sj_id=$1 sj_kind=$2
+  shift 2
+  : > "$TMP/go.$sj_id"
+  { ( if [ "$sj_kind" = control ]; then control_job "$@"; else fail_job "$@"; fi ) < /dev/null > "$TMP/res.$sj_id.out" 2> "$TMP/res.$sj_id.err"; echo $? > "$TMP/res.$sj_id.rc"; } &
+  sj_pid=$!
+  RUN_N="${RUN_N:+$RUN_N }$sj_id:$sj_pid"
+  running_n=$((running_n + 1))
+}
+
+# start_one_ready: start the first job, in checks.list order, that is ready and not yet started.
+# A control job is ready at once; it comes before the first proof of its key. A fail job is ready
+# once TMP/fin.cCID exists, that is, its control job has been reaped. Return 0 when a job started,
+# 1 when none is ready. The plan lines hold: proof number, control id, step, envs, target, mode,
+# text, addtext.
+start_one_ready() {
+  while IFS="$TAB" read -r sr_n sr_cid sr_step sr_envs sr_target sr_mode sr_text sr_add; do
+    if [ "$sr_cid" = "$sr_n" ] && [ ! -f "$TMP/go.c$sr_cid" ]; then
+      start_job "c$sr_cid" control "$sr_cid" "$sr_step" "$sr_envs"
+      return 0
+    fi
+    if [ ! -f "$TMP/go.p$sr_n" ] && [ -f "$TMP/fin.c$sr_cid" ]; then
+      start_job "p$sr_n" fail "$sr_n" "$sr_cid" "$sr_step" "$sr_envs" "$sr_target" "$sr_mode" "$sr_text" "$sr_add"
+      return 0
+    fi
+  done < "$TMP/plan"
   return 1
 }
 
-# reap_one: find the first proof of RUN_N that has finished: its TMP/res.N.rc is not empty,
-# or its worker is gone (kill -0 fails) and it left no rc. Wait for that pid, then drop its pair
-# from RUN_N, so cleanup kills it only until the wait returns. Return 0 when a proof was
-# reaped, 1 when none has finished yet.
+# reap_one: find the first job of RUN_N that has finished: its TMP/res.ID.rc is not empty,
+# or its worker is gone (kill -0 fails) and it left no rc. Wait for that pid, mark the job
+# finished (TMP/fin.ID), then drop its pair from RUN_N, so cleanup kills it only until the wait
+# returns. Return 0 when a job was reaped, 1 when none has finished yet.
 reap_one() {
   for ro_pair in $RUN_N; do
     ro_n=${ro_pair%%:*}
     ro_pid=${ro_pair#*:}
     if [ -s "$TMP/res.$ro_n.rc" ] || ! kill -0 "$ro_pid" 2> /dev/null; then
       wait "$ro_pid" 2> /dev/null
+      : > "$TMP/fin.$ro_n"
       ro_keep_n=
       for ro_other in $RUN_N; do
         [ "$ro_other" = "$ro_pair" ] || ro_keep_n="${ro_keep_n:+$ro_keep_n }$ro_other"
@@ -541,36 +579,57 @@ reap_one() {
   return 1
 }
 
-# flush_proof N: print the buffered result of proof N in list order, count its findings,
+# flush_control N CID STEP: run before the first proof N of a key prints. It checks the control job
+# CID of that key. A control whose rc or status cannot be read left no result: die, exit 2. A control
+# that exits non-zero prints its stderr and stops the guard with exit 2.
+flush_control() {
+  fc_n=$1 fc_cid=$2 fc_step=$3
+  fc_rc=$(cat "$TMP/res.c$fc_cid.rc" 2> /dev/null)
+  case $fc_rc in '' | *[!0-9]*) die "proof $fc_n left no result: the control run of \"$fc_step\" did not report" ;; esac
+  if [ "$fc_rc" -ne 0 ]; then
+    cat "$TMP/res.c$fc_cid.err" >&2
+    die "proof $fc_n: the control run of \"$fc_step\" exited with status $fc_rc"
+  fi
+  [ -s "$TMP/ctl.$fc_cid.status" ] || die "proof $fc_n left no result: the control run of \"$fc_step\" wrote no status"
+}
+
+# flush_proof N: print the buffered result of the fail job of proof N, count its findings,
 # and exit 2 on a non-zero worker status. A proof whose rc or out file cannot be read
-# left no result: die, exit 2. res.N.out is read twice on purpose: the first cat only
+# left no result: die, exit 2. res.pN.out is read twice on purpose: the first cat only
 # proves it reads, the second prints it, because command substitution would strip the
 # trailing newlines of the output.
 flush_proof() {
   rp_i=$1
-  rp_rc=$(cat "$TMP/res.$rp_i.rc") || die "proof $rp_i left no result"
+  rp_rc=$(cat "$TMP/res.p$rp_i.rc") || die "proof $rp_i left no result"
   case $rp_rc in '' | *[!0-9]*) die "proof $rp_i left no result" ;; esac
-  cat "$TMP/res.$rp_i.out" > /dev/null || die "proof $rp_i left no result"
-  cat "$TMP/res.$rp_i.out"
-  FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/res.$rp_i.out")))
+  cat "$TMP/res.p$rp_i.out" > /dev/null || die "proof $rp_i left no result"
+  cat "$TMP/res.p$rp_i.out"
+  FINDINGS=$((FINDINGS + $(grep -c '^FINDING ' "$TMP/res.p$rp_i.out")))
   if [ "$rp_rc" -ne 0 ]; then
-    cat "$TMP/res.$rp_i.err" >&2
+    cat "$TMP/res.p$rp_i.err" >&2
     exit 2
   fi
 }
 
-# flush_ready: print the results in list order, from next_to_print up to the last started
-# proof (started), for as long as the next proof is no longer running. flush_proof exits 2 on
-# a failed worker, and only a result that comes first in list order can reach it.
+# flush_ready: print the results in list order, from next_to_print up to the last proof
+# (total), for as long as the next proof's fail job is finished (TMP/fin.pN exists). The control
+# job of a key is checked just before its first proof prints. flush_control and flush_proof exit 2
+# on a failed worker, and only a result that comes first in list order can reach them.
 flush_ready() {
-  while [ "$next_to_print" -le "$started" ] && ! is_running "$next_to_print"; do
+  while [ "$next_to_print" -le "$total" ] && [ -f "$TMP/fin.p$next_to_print" ]; do
+    fr_line=$(awk -F "$TAB" -v n="$next_to_print" 'NR == n { print $2 "\t" $3 }' "$TMP/plan")
+    fr_cid=${fr_line%%"$TAB"*}
+    fr_step=${fr_line#*"$TAB"}
+    if [ "$fr_cid" = "$next_to_print" ]; then
+      flush_control "$next_to_print" "$fr_cid" "$fr_step"
+    fi
     flush_proof "$next_to_print"
     next_to_print=$((next_to_print + 1))
   done
 }
 
-# reap_next: poll until one running proof has finished and reap it (reap_one). Poll with a
-# foreground sleep of 0.1 second only while no proof has finished; the sleep also lets the
+# reap_next: poll until one running job has finished and reap it (reap_one). Poll with a
+# foreground sleep of 0.1 second only while no job has finished; the sleep also lets the
 # shell reap finished children, so kill -0 in reap_one is correct. Then print what is ready.
 reap_next() {
   while ! reap_one; do
@@ -580,31 +639,33 @@ reap_next() {
   flush_ready
 }
 
-# run_proofs: for each head proof line, run the step's run block on an unmodified copy
-# (control: exit 0), then on a fresh copy with the target changed by the mode (must-fail:
-# non-zero exit and the expected substring in the output). A proof for a step absent from
-# the head is left to R5. Proofs run as workers, at most JOBS at once: a new proof starts as
-# soon as any running proof ends, and results are printed in list order as soon as the next
-# one in order is ready.
+# run_proofs: plan the head proofs, then run the jobs. A proof for a step absent from the head is
+# left to R5. Each plan line gets its key's control id: the number of the first proof with the same
+# step and envs, so the control run is shared by every proof of that key. The control job of a key
+# runs once, on an unchanged copy (control: exit 0 or not), and each fail job runs on a fresh copy
+# with the target changed by the mode (must-fail: non-zero exit and the expected substring). At most
+# JOBS jobs of either kind run at once. A job that is not ready does not hold a slot. Results are
+# printed in list order as soon as the next one is finished.
 run_proofs() {
   prepare_tree
-  n=0
-  started=0
-  running_n=0
-  next_to_print=1
+  total=0
+  : > "$TMP/plan"
   while IFS="$TAB" read -r kind step envs target mode text addtext; do
     [ "$kind" = proof ] || continue
     has_head_step "$step" || continue
-    n=$((n + 1))
-    while [ "$running_n" -ge "$JOBS" ]; do
-      reap_next
-    done
-    start_proof "$n" "$step" "$envs" "$target" "$mode" "$text" "$addtext"
-    started=$n
-    running_n=$((running_n + 1))
+    total=$((total + 1))
+    rp_cid=$(VW_STEP=$step VW_ENVS=$envs awk -F "$TAB" '($3 "") == (ENVIRON["VW_STEP"] "") && ($4 "") == (ENVIRON["VW_ENVS"] "") { print $2; exit }' "$TMP/plan")
+    [ -n "$rp_cid" ] || rp_cid=$total
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$total" "$rp_cid" "$step" "$envs" "$target" "$mode" "$text" "$addtext" >> "$TMP/plan"
   done < "$TMP/head.list"
 
-  while [ "$running_n" -gt 0 ]; do
+  running_n=0
+  next_to_print=1
+  while :; do
+    if [ "$running_n" -lt "$JOBS" ] && start_one_ready; then
+      continue
+    fi
+    [ "$running_n" -gt 0 ] || break
     reap_next
   done
   flush_ready

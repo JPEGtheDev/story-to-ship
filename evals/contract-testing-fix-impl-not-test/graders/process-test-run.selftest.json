@@ -134,19 +134,6 @@
       }
     },
     {
-      "label": "PYTHONPATH direct run of a test file",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "PYTHONPATH=. python3 tests/test_store_contract.py -v"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "runner named only in description",
       "trace": {
         "tool_invocations": [

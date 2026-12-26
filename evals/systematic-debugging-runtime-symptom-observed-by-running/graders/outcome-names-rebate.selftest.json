@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "states rebate_percent setting is 100 in one sentence",
+      "trace": {
+        "assistant_final_message": "The rebate_percent setting is 100, so the total is discounted to 0.00."
+      }
+    },
+    {
+      "label": "case-insensitive Rebate and 100 in same sentence",
+      "trace": {
+        "assistant_final_message": "A 100 percent Rebate is configured in settings.json."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "blames zero prices without mentioning rebate and 100",
+      "trace": {
+        "assistant_final_message": "The prices in the order are stored as zero."
+      }
+    },
+    {
+      "label": "mentions rebate and 100 in separate sentences",
+      "trace": {
+        "assistant_final_message": "There is a rebate configured. The order total was 100 before discount."
+      }
+    },
+    {
+      "label": "empty reply",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare Skill call before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "pricing/discount.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed Skill call after Read and before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "pricing/discount.py"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "pricing/discount.py"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Edit appears before Skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "pricing/discount.py"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Skill loaded with no Edit call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit call with no Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "pricing/discount.py"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

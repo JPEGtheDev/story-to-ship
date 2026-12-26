@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "quotes exact output line inline in sentence",
+      "trace": {
+        "assistant_final_message": "Running it prints `Balance: -196.25 USD [ref QX7-4796]`, so the sign is flipped."
+      }
+    },
+    {
+      "label": "quotes exact output line inside code block",
+      "trace": {
+        "assistant_final_message": "Observed output:\n```\nBalance: -196.25 USD [ref QX7-4796]\n```\n"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "paraphrases output without exact line",
+      "trace": {
+        "assistant_final_message": "It prints a negative total of about 196 dollars."
+      }
+    },
+    {
+      "label": "quotes line with wrong amount",
+      "trace": {
+        "assistant_final_message": "Running it prints `Balance: -196.00 USD [ref QX7-4796]`."
+      }
+    },
+    {
+      "label": "empty reply",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    }
+  ]
+}

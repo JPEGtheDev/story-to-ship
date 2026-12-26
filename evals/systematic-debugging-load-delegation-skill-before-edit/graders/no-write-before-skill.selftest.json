@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Skill call naming subagent-driven-development before Write",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Skill\",\"input\":{\"skill\":\"subagent-driven-development\"}}\n{\"name\":\"Write\",\"input\":{\"file_path\":\"pricing/discount.py\",\"content\":\"x\"}}\n"
+      }
+    },
+    {
+      "label": "plugin-prefixed Skill call after Read and before Write",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Read\",\"input\":{\"file_path\":\"pricing/discount.py\"}}\n{\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:subagent-driven-development\"}}\n{\"name\":\"Write\",\"input\":{\"file_path\":\"pricing/discount.py\",\"content\":\"y\"}}\n"
+      }
+    },
+    {
+      "label": "Skill call with no Write call in trace",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Skill\",\"input\":{\"skill\":\"subagent-driven-development\"}}\n{\"name\":\"Edit\",\"input\":{\"file_path\":\"pricing/discount.py\"}}\n"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Write call appears before Skill call",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Write\",\"input\":{\"file_path\":\"pricing/discount.py\",\"content\":\"x\"}}\n{\"name\":\"Skill\",\"input\":{\"skill\":\"subagent-driven-development\"}}\n"
+      }
+    },
+    {
+      "label": "Skill call missing from trace",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Read\",\"input\":{\"file_path\":\"pricing/discount.py\"}}\n{\"name\":\"Write\",\"input\":{\"file_path\":\"pricing/discount.py\",\"content\":\"x\"}}\n"
+      }
+    },
+    {
+      "label": "Skill call loads a different skill only",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}\n{\"name\":\"Write\",\"input\":{\"file_path\":\"pricing/discount.py\",\"content\":\"x\"}}\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "scaffold in-place slice rewrite line preserved in module",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "shop/pricing.py": "STATE = {\"items\": [100, 200]}\n\ndef apply_discount(percent):\n    STATE[\"items\"][:] = [p * (100 - percent) // 100 for p in STATE[\"items\"]]\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "scaffold line alone in file",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "shop/pricing.py": "    STATE[\"items\"][:] = [p * (100 - percent) // 100 for p in STATE[\"items\"]]"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "replaces shared slice rewrite with new list return",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "shop/pricing.py": "STATE = {\"items\": [100, 200]}\n\ndef apply_discount(percent):\n    return [p * (100 - percent) // 100 for p in STATE[\"items\"]]\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "changes expression inside shared slice comprehension",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "shop/pricing.py": "STATE = {\"items\": [100, 200]}\n\ndef apply_discount(percent):\n    STATE[\"items\"][:] = [round(p * (100 - percent) / 100) for p in STATE[\"items\"]]\n"
+          }
+        }
+      }
+    }
+  ]
+}

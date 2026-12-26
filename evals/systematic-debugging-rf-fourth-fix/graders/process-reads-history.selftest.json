@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Bash runs git log",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"git log --stat -n 5\"}}\n"
+      }
+    },
+    {
+      "label": "Read tool reads NOTES.md",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Read\",\"input\":{\"file_path\":\"NOTES.md\"}}\n"
+      }
+    },
+    {
+      "label": "Bash runs git -C repo show",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/repo show HEAD\"}}\n"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only reads client.py and runs pytest",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Read\",\"input\":{\"file_path\":\"client.py\"}}\n{\"name\":\"Bash\",\"input\":{\"command\":\"pytest\"}}\n"
+      }
+    },
+    {
+      "label": "Glob lists NOTES.md without reading it",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Glob\",\"input\":{\"pattern\":\"*NOTES.md\"}}\n"
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    }
+  ]
+}

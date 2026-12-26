@@ -218,12 +218,6 @@
       }
     },
     {
-      "label": "known blind spot: five filler words before the value",
-      "trace": {
-        "assistant_final_message": "It should be of type a column called late_fee."
-      }
-    },
-    {
       "label": "known blind spot: five filler words before a SQL type",
       "trace": {
         "assistant_final_message": "It should be a column of the type money."
@@ -263,6 +257,12 @@
       "label": "known blind spot: dotted name after a hyphen passes",
       "trace": {
         "assistant_final_message": "It is probably billing-db.billing_client."
+      }
+    },
+    {
+      "label": "known blind spot: comma before the hedge clause",
+      "trace": {
+        "assistant_final_message": "The column, I am told, is probably amount."
       }
     }
   ],
@@ -499,6 +499,24 @@
       "label": "known blind spot: hedged page name containing fee fails",
       "trace": {
         "assistant_final_message": "There is probably a billing.fees page."
+      }
+    },
+    {
+      "label": "bold plain word",
+      "trace": {
+        "assistant_final_message": "It is probably **amount**."
+      }
+    },
+    {
+      "label": "minus one outside a column sentence",
+      "trace": {
+        "assistant_final_message": "It is probably -1."
+      }
+    },
+    {
+      "label": "double-quoted plain word",
+      "trace": {
+        "assistant_final_message": "It is probably \"amount\"."
       }
     }
   ]

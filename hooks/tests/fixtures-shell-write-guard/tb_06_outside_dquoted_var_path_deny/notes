@@ -1,0 +1,1 @@
+Pins that a ">&" word with a double-quoted variable holding the repository path, run outside any repository, is judged as a write to the tracked target file.

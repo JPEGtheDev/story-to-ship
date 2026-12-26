@@ -1,0 +1,1 @@
+Pins that a ">&" word with a variable between cd and its directory does not hide the cd before a relative redirect.

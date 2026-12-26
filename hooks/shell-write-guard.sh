@@ -33,7 +33,8 @@
 # counts the coordinator's Edit and Write changes; it does not close every
 # route (see the residuals below). A dispatched subagent
 # keeps today's behavior for these shapes exactly (new files, appends,
-# and exclusive-create opens are allowed for it).
+# and exclusive-create opens are allowed for it). The /tmp/ and /dev/ variable
+# check under "Variable rule" below is an exception and applies to every caller.
 #
 # One shape is allowed on the main thread: a command that is a single
 # top-level segment, `echo` or `printf` whose only payload is the literal
@@ -66,24 +67,49 @@
 # leaves it protected. For the main thread, the scanner denies only the
 # write mechanisms it recognizes -- confirmed to get through: `touch`,
 # `ln -s` to a new link, `curl -o` and other download-to-file tools, node
-# `fs.appendFileSync` / `fs.openSync(..., 'a')`, and a `>&` word that is not
-# a literal or holds `$` (it stays an ordinary command word, so it is checked
-# only when a checked command takes it as a destination; this also bypasses
-# the overwrite rule for every caller, not just the main thread). A literal
-# `>&` word and a `<>` target are checked like `>`. Commands
+# `fs.appendFileSync` / `fs.openSync(..., 'a')`, and some `>&` words. bash
+# takes a `>&` word as the redirect target. A literal word without `$` is
+# checked like `>`, and so is a `<>` target. Any other `>&` word is still read
+# as a command word, and the command is judged a second time without it, so
+# the word cannot hide the command. When the two judgements end in different
+# directories, the directory is unknown from then on. The word itself is
+# checked as a target only when the command sets all its variables to plain
+# text, and then like the same path typed literally. So `echo x >&$PWD/f` and a
+# glob word after `echo` are not checked, for every caller. One exception: a
+# relative path is not checked after a `cd`, `pushd` or `popd` the guard cannot
+# follow. Commands
 # the scanner does not model get past both rules, for every caller:
 # `git apply`, `git am`, and `patch`; the in-place editors `ed`,
 # `vim -es`, `awk -i inplace`, and `sponge`; and a script file run by an
 # interpreter (`python3 script.py`, `node script.js`).
 #
 # Variable rule: a redirect target that uses a shell variable is allowed when
-# the same command sets that variable to a plain path and the resolved path
-# lies outside every git repository. Limits: redirect targets only (other
-# write mechanisms with a variable destination keep their earlier verdicts);
-# values must be plain literal or quoted text with no expansion, no glob
-# character, `^`, `#`, `<`, `>`, parenthesis or pipe, and no leading or
-# trailing blank; the rule does not apply after a command it does not list;
-# every other command form keeps its earlier verdict.
+# the same command sets it to a plain value and the resolved path lies outside
+# every git repository. Plain means literal or quoted text with no expansion,
+# glob character, `^`, `#`, `<`, `>`, parenthesis or pipe, and no leading or
+# trailing blank. The rule covers redirect targets only and applies only after
+# a command it lists; other forms keep their earlier verdict.
+# Exception: a checked target that starts with a literal /tmp/ or /dev/ and
+# uses $NAME or ${NAME} is judged with the plain values written into it, and
+# is denied when that leads into a repository. It applies to every caller and
+# also denies git-ignored files and a subagent's new files inside a repository,
+# except a `>&` word.
+# This is a narrow extra check, not a complete one. A value is plain when it is
+# set as NAME=value, in double quotes, single quotes or bare, and holds no $,
+# backtick or backslash. NAME=value text in an argument (`make NAME=value`), a
+# comment, a heredoc body or quoted text counts too when a blank, `;`, `&`, `|`,
+# `)` or the end follows it, and the last one is used. The path check is the one
+# used above, so it also refuses /proc and hard-linked files. Not judged: a
+# resulting /dev/ path without "..", a value from $( ) or backticks, the part a
+# += appends, a loop variable, a name written right after `=`, a bare empty value
+# (`S=`), a value only partly quoted (`D="x"/y`), a name set outside the command
+# or as `export "NAME=value"`, a zsh flag or array element, a ".." after a symlink
+# (resolved as text, as for a path typed literally), a later word of an unquoted
+# value with a space when that word is a relative path, except in a `>&` word
+# (the value is still judged as one path, and so are its first word and any
+# absolute later word), and the directory given with -t or --target-directory
+# when it is double-quoted or no source is a literal path.
+# A single-quoted $NAME beside an unquoted one is written into as well.
 
 # Guard against a TTY, and bound the read with timeout, so a manual or
 # misbehaving invocation can never hang the hook. Mirrors
@@ -196,9 +222,9 @@ NAMED_FD_RE = re.compile(r'^\{[A-Za-z_][A-Za-z0-9_]*\}$')
 
 # Operators that consume their following word as the redirect target (the
 # word is removed from the command words). Heredocs (<<, <<-) and the
-# fused fd forms (>&N, >&-, <&N, <&-) consume nothing. A '>&' target is
-# consumed only when it is a literal word with no '$' (see
-# tokenize_and_scan); otherwise it stays an ordinary command word.
+# fused fd forms (>&N, >&-, <&N, <&-) consume nothing. A '>&' word that is
+# literal and has no '$' is consumed. Any other '>&' word is read twice: first
+# as a command word, then as the target (see tokenize_and_scan).
 REDIRECT_CONSUMES = {
     "<", "<&", "<<<", "<>", ">", ">>", ">|", "&>", "&>>", ">&",
 }
@@ -438,6 +464,7 @@ class Segment(object):
         self.tokens = []          # list of ("word", Token) or ("op", str)
         self.targets = set()      # indexes into tokens of redirect-target words
         self.heredoc_bodies = []
+        self.dup_words = set()    # ">&" words judged twice: as command, then as target
 
 
 def logical_chars(text, i, limit=None):
@@ -595,10 +622,13 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
             idx = len(seg.tokens)
             seg.tokens.append(("word", cur))
             if want_target is not None:
-                # '>&' takes a literal, '$'-free word as its target; any
-                # other '>&' word stays an ordinary command word.
+                # A literal '>&' word with no '$' is the target. Any other
+                # '>&' word goes in dup_words: the segment is judged first
+                # with it as a command word, then with it as the target.
                 if want_target != ">&" or (cur.literal and "$" not in cur.text):
                     seg.targets.add(idx)
+                else:
+                    seg.dup_words.add(idx)
                 want_target = None
             cur = None
 
@@ -875,7 +905,14 @@ def tokenize_and_scan(text, base, top_cwd, nested=False):
 
     single_segment = not nested and len(segments) == 1
     for segment in segments:
-        base = process_segment(segment, base, top_cwd, single_segment)
+        after = process_segment(segment, base, top_cwd, single_segment)
+        if segment.dup_words:
+            # bash takes a ">&" word as the redirect target, so judge the
+            # command without it too.
+            segment.targets |= segment.dup_words
+            if process_segment(segment, base, top_cwd, single_segment) != after:
+                after = None
+        base = after
     return None
 
 
@@ -977,13 +1014,53 @@ def deny_not_literal(text):
     )
 
 
-def check_candidate(raw_token, mechanism, base, top_cwd):
+TV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)")
+TV_ASSIGN = re.compile(
+    r"(?<![A-Za-z0-9_$\{\-=])([A-Za-z_][A-Za-z0-9_]*)="
+    r"(?:\"([^\"$`\\]*)\"|'([^'$`\\]*)'|([^\s;&|<>()\"'$`\\]+))(?=[\s;&|)]|$)")
+
+
+def written_out(token, base):
+    """The absolute paths a target names once the plain values the command
+    sets are written into it; empty when any part cannot be read."""
+    if "$" not in token.text or (token.literal and not token.unquoted_dollar):
+        return []
+    values = {m[1]: m[2] or m[3] or m[4] or ""
+              for m in TV_ASSIGN.finditer(os.environ.get("SWG_COMMAND", ""))}
+    expanded = TV_REF.sub(lambda m: values.get(m[1] or m[2], m[0]), token.text)
+    if "$" in expanded or "`" in expanded:
+        return []
+    # An unquoted value is also judged whole, so a value with a space is one path.
+    words = (expanded.split() + [expanded.strip()]) if token.unquoted_dollar else [expanded]
+    paths = []
+    for word in words:
+        if not word or re.fullmatch(r"\d+-?|-", word):
+            continue
+        if word.startswith("/dev/") and ".." not in word.split("/"):
+            continue
+        path = expand_home(word)
+        if not os.path.isabs(path):
+            if base is None:
+                continue
+            path = os.path.join(base, path)
+        paths.append(os.path.normpath(path))
+    return paths
+
+
+def check_candidate(raw_token, mechanism, base, top_cwd, reads_only=False):
     """raw_token: Token. Denies via DenyFound, or returns (allow).
 
     A non-literal token passes only the /dev/ and safe /tmp/ rules. An
     unquoted_dollar token (unquoted "$") must pass the same rules, then still
     goes through the literal path below, so a /tmp/ target is not returned early.
+    A /tmp/ or /dev/ token is also denied when its written-out values lead into a repository.
     """
+    # reads_only marks a cp-family source, not a write target, so the written-out check is skipped.
+    if not reads_only and raw_token.text.startswith(("/tmp/", "/dev/")):
+        for path in written_out(raw_token, None):
+            if not rv_outside_every_repo(path):
+                deny_not_literal(raw_token.text)
+
     if not raw_token.literal:
         text = raw_token.text
         if text.startswith("/dev/") or is_safe_tmp(text):
@@ -1228,8 +1305,10 @@ def check_cp_family(cmd_word, args, base, top_cwd):
 
     if target_dir is not None:
         for src in non_flags:
+            # For rsync, the last word is the destination even when -t consumed the word before it.
+            reads_only = cmd_word != "rsync" or src is not non_flags[-1]
             if not src.literal:
-                check_candidate(src, cmd_word, base, top_cwd)
+                check_candidate(src, cmd_word, base, top_cwd, reads_only=reads_only)
                 continue
             # target_unquoted_dollar stays: a source whose basename is ".." still
             # yields a dest_text that the dollar rule must see.
@@ -1257,7 +1336,7 @@ def check_cp_family(cmd_word, args, base, top_cwd):
     if is_dir and sources:
         for src in sources:
             if not src.literal:
-                check_candidate(src, cmd_word, base, top_cwd)
+                check_candidate(src, cmd_word, base, top_cwd, reads_only=True)
                 continue
             dest_text = dest_path.rstrip("/") + "/" + os.path.basename(src.text)
             check_candidate(Token(dest_text, True, dest.unquoted_dollar), cmd_word, base, top_cwd)
@@ -1341,7 +1420,10 @@ def check_redirects(raw, segment, base, top_cwd, single_segment):
         target = raw[i + 1][1]
         if base_op == ">&" and re.fullmatch(r'\d+-?|-', target.text):
             continue  # fd operand (N, N-, or -), not a file
-        if not is_gitignore_worktrees_append(raw, i, base, top_cwd, single_segment):
+        if i + 1 in segment.dup_words:
+            for path in written_out(target, base):
+                check_candidate(Token(path), "redirect", base, top_cwd)
+        elif not is_gitignore_worktrees_append(raw, i, base, top_cwd, single_segment):
             check_candidate(target, "redirect", base, top_cwd)
 
 

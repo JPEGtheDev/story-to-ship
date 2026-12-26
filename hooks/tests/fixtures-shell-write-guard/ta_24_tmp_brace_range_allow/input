@@ -1,0 +1,1 @@
+{"session_id":"sess-ta-24","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__OUTSIDE__","tool_input":{"command":"for i in {1..3}; do echo x > /tmp/swg-o$i; done"}}

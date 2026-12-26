@@ -1,0 +1,1 @@
+Pins that a ">&$F" word whose variable is assigned a plain numeric value does not hide the cp write to a tracked repository file.

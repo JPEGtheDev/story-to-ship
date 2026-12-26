@@ -1,0 +1,1 @@
+Pins a /tmp target named by a command substitution (basename of a variable) with a source read through a variable; the write target is not traced, so the verdict is allow. Known limit: the command-substitution value keeps the old verdict.

@@ -1,0 +1,1 @@
+Pins that a trailing ">&" word with a variable under /tmp does not hide a cp whose target is a tracked repository file.

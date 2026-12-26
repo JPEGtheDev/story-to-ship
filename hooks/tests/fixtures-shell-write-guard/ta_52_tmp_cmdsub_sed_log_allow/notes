@@ -1,0 +1,1 @@
+Known limit: a /tmp log name whose variable comes from a command substitution with sed keeps the old verdict (allow). The value is not traced, so this pins the current allow verdict, not the wanted deny.

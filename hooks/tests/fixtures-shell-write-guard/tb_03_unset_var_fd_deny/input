@@ -1,0 +1,1 @@
+{"session_id":"sess-tb-03","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":">&$F cp /dev/null __CWD__/target.txt"}}

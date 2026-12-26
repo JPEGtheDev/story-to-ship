@@ -1,0 +1,1 @@
+Pins a plain dotdot value followed by an empty assignment at the end of the command; the target resolves into the repository.

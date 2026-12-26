@@ -1,0 +1,1 @@
+{"session_id":"sess-tb-10","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"__CWD__","tool_input":{"command":"cp /dev/null target.txt >& /tmp/$F"}}

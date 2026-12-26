@@ -1,0 +1,1 @@
+Pins that a ">&" word whose variable holds a path under the git-ignored scratch folder stays allowed, as the same path typed literally does.

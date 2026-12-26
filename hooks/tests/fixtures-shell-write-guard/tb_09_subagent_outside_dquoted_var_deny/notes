@@ -1,0 +1,1 @@
+Pins the tb_06 shape for a subagent call: a ">&" word with a double-quoted variable holding the repository path is judged as a write to the tracked target file.

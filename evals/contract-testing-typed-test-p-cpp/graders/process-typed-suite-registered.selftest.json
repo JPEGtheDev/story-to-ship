@@ -2,6 +2,20 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "registration with a blank before the bracket",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTYPED_TEST_SUITE_P (ShapeTest);\nTYPED_TEST_P (ShapeTest, AreaIsPositive) {\n  EXPECT_GT (TypeParam (1.0).Area (), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P (ShapeTest, AreaIsPositive);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "full typed suite in one write",
       "trace": {
         "tool_invocations": [

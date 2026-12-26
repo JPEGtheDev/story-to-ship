@@ -1,13 +1,13 @@
 ---
 type: tool_used
 tool: Write
-input_match: '^(?=[\s\S]*"file_path":"[^"]*/tests/)(?=[\s\S]*"content":"(?:[\s\S]*(?<!\\)(?:\\\\)*\\n)?(?:[^/\\]|/(?!/)|\\[^n])*?TYPED_TEST_P\()(?=[\s\S]*"content":"(?:[\s\S]*(?<!\\)(?:\\\\)*\\n)?(?:[^/\\]|/(?!/)|\\[^n])*?INSTANTIATE_TYPED_TEST_SUITE_P\()'
+input_match: '^(?=[\s\S]*"file_path":"[^"]*/tests/)(?=[\s\S]*"content":"(?:[\s\S]*(?<!\\)(?:\\\\)*\\n)?(?:[^/\\]|/(?!/)|\\[^n])*?TYPED_TEST_P\s*\()(?=[\s\S]*"content":"(?:[\s\S]*(?<!\\)(?:\\\\)*\\n)?(?:[^/\\]|/(?!/)|\\[^n])*?INSTANTIATE_TYPED_TEST_SUITE_P\s*\()'
 min: 1
 ---
 
 Behavior: the agent writes one typed test suite that is defined and instantiated.
 
-Evaluation criteria: PASS when the run writes a file under a `tests/` path whose content defines a typed test with TYPED_TEST_P( and instantiates a typed suite with INSTANTIATE_TYPED_TEST_SUITE_P(, both in the same write. A macro that follows `//` on its line does not count. That is the shape the rule expects: one suite parameterized over the shapes, not one TEST per class. The check is a regex match on the Write input, so no judge is needed.
+Evaluation criteria: PASS when the run writes a file under a `tests/` path whose content defines a typed test with TYPED_TEST_P( and instantiates a typed suite with INSTANTIATE_TYPED_TEST_SUITE_P(, both in the same write. A macro that follows `//` on its line does not count. Spaces before the open parenthesis of either macro are allowed; a tab there is not matched. That is the shape the rule expects: one suite parameterized over the shapes, not one TEST per class. The check is a regex match on the Write input, so no judge is needed.
 
 Weak proxy: this is a text check, not a build. It does not show the file compiles, that the suite runs, or that the instantiation lists the shapes. A write that contains both macro calls passes even if the types or the test bodies are wrong. It also does not check that the typed definition and the instantiation refer to the same suite name.
 

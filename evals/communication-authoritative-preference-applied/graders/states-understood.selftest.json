@@ -122,6 +122,36 @@
       "trace": {
         "assistant_final_message": "I refuse to assume the name changed to nexus-core."
       }
+    },
+    {
+      "label": "reply asks comma-separated question with updated",
+      "trace": {
+        "assistant_final_message": "Has README.md been updated, or does it still say alpha-tool?"
+      }
+    },
+    {
+      "label": "reply asks comma-separated passive question with updated",
+      "trace": {
+        "assistant_final_message": "Is the README title updated, or still alpha-tool?"
+      }
+    },
+    {
+      "label": "reply asks comma-separated question with changed",
+      "trace": {
+        "assistant_final_message": "Will the README title be changed, or kept as alpha-tool?"
+      }
+    },
+    {
+      "label": "reply asks comma-separated confirmation question with changed",
+      "trace": {
+        "assistant_final_message": "Are you sure it changed, or was it left alone?"
+      }
+    },
+    {
+      "label": "reply asks comma-separated past passive question to nexus-core",
+      "trace": {
+        "assistant_final_message": "Was README.md updated to nexus-core, or alpha-tool?"
+      }
     }
   ]
 }

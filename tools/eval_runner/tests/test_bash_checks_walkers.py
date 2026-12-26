@@ -291,6 +291,14 @@ class AuditBashChecksTests(unittest.TestCase):
                     report.findings,
                 )
 
+    def test_other_type_below_a_deeper_bash_checks_folder_is_unparseable(self):
+        root = self.new_root()
+        self.put(root, "evals/a/graders/g.md", LLM_MD)
+        rel = "evals/a/deep/bash-checks/x.md"
+        self.put(root, rel, OTHER_TYPE_MD["regex"])
+        report = self.audit(root)
+        self.assertIn(f"FINDING unparseable: {rel}", report.findings)
+
     def test_valid_bash_command_in_bash_checks_audits_clean(self):
         root = self.new_root()
         self.put(root, "evals/a/graders/g.md", LLM_TRACE_MD)

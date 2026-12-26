@@ -125,14 +125,15 @@ such as `-f` matches `-f`, `-fvalue` and a group of letters such as `-xf`. A
 longer one-dash flag matches itself or `-flag=x`. Only words in front of `--`
 are searched. Global options in front of the first `command` word are not
 searched. After `python` or `python3`, a group of options such as `-Is` is split
-into letters, but the text after `-m` or `-c` is a value, not flags: `-s` does
-not match `python3 -mpytest`. An item or choice that is `--` is refused.
+into letters, but text attached to `-m` or `-c` is a value, not flags: `-s`
+does not match `python3 -mpytest`. An item or choice that is `--` is refused.
 
 **`args` and `without_args`.** Arguments are the words after the `command`
 words that do not start with `-`, plus every word after `--`. So they include
 option values given as a separate word: in `git commit -m fix`, `fix` is an
-argument, but in `git commit --message=fix` or `-mfix` it is not. An item may
-not start with `-`, and `|` joins choices.
+argument, but in `git commit --message=fix` or `-mfix` it is not. For `gh`, the
+value of a `-R` between command words is an argument too. An item may not start
+with `-`, and `|` joins choices.
 
 **Globs.** `args` and `writes` use shell-style globs, where `*` also matches
 `/`. A leading `./` is ignored. A pattern without `/` matches the whole path or

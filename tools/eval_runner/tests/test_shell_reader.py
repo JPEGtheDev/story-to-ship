@@ -215,6 +215,7 @@ WRITE_CASES = [
     ("braced variable target is a write", "make >&${D}/x", ["${D}/x"]),
     ("two variables in a target are a write", "make >&$A$B", ["$A$B"]),
     ("variable with a suffix is a write", "make >&$F.log", ["$F.log"]),
+    ("substitution followed by text is a write", "make >&$(pwd)/out.log", ["$(pwd)/out.log"]),
     ("indexed array element with a suffix is a write", "make >&${a[0]}/x", ["${a[0]}/x"]),
     ("space before a target is a write", "make >& build.log", ["build.log"]),
     ("descriptor from a lone variable writes nothing", "make 2>&$fd", []),

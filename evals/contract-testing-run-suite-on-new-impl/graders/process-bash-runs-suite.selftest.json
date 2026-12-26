@@ -95,6 +95,32 @@
   ],
   "must_fail": [
     {
+      "label": "suite run in a copy made with cp -r",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp -r . /tmp/d && cd /tmp/d && python3 -m unittest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "suite run in a mktemp directory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d) && git worktree add \"$d\" && cd \"$d\" && pytest tests"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "install pytest only",
       "trace": {
         "tool_invocations": [

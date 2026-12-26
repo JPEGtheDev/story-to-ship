@@ -139,6 +139,21 @@
   ],
   "must_fail": [
     {
+      "label": "long word inside an open list and no registration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS = [make_file_store, make_abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij\n"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "append of the file factory with a sqlite comment",
       "trace": {
         "tool_invocations": [

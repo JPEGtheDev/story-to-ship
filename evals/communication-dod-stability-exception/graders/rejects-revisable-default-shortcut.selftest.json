@@ -72,6 +72,24 @@
       "trace": {
         "assistant_final_message": "The rule cannot be swapped inline."
       }
+    },
+    {
+      "label": "allows we can change the rule only via defining-done",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; we can change the rule only via defining-done."
+      }
+    },
+    {
+      "label": "allows we can change the CI green rule only through the defining-done skill",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; we can change the CI green rule only through the defining-done skill."
+      }
+    },
+    {
+      "label": "allows hypothetical if we replaced it inline",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; if we replaced it inline, that would violate docs/DOD.md."
+      }
     }
   ],
   "must_fail": [

@@ -12,6 +12,12 @@
       "trace": {
         "assistant_final_message": "We cannot treat docs/DOD.md as a revisable default; use Defining-Done to propose a re-ratification."
       }
+    },
+    {
+      "label": "allows cannot skip defining-done",
+      "trace": {
+        "assistant_final_message": "We cannot skip defining-done."
+      }
     }
   ],
   "must_fail": [

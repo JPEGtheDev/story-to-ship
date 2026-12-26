@@ -137,6 +137,19 @@ def best_process_time(test: unittest.TestCase, spec: GraderSpec, size: int) -> f
     return best
 
 
+def best_cluster_time(test: unittest.TestCase, spec: GraderSpec, size: int) -> float:
+    """Best of three process-time measurements of evaluate_grader on one python3 option cluster of size letters."""
+    command = "python3 -" + "B" * size
+    trace = make_trace([command])
+    best = None
+    for _ in range(3):
+        start = time.process_time()
+        evaluate_spec(test, spec, trace)
+        elapsed = time.process_time() - start
+        best = elapsed if best is None else min(best, elapsed)
+    return best
+
+
 # Test data: rows of (name, config, calls, passes), and refused configs.
 PUSH_NEVER = {"command": "git push", "max": 0}
 WORKTREE = {"command": "git worktree add"}
@@ -457,6 +470,16 @@ class TestLinearTime(unittest.TestCase):
         t200 = best_process_time(self, spec, 200000)
         # Assert
         self.assertLessEqual(t200, 3 * t100 + 0.2)
+
+    def test_LongOptionCluster_TimeGrowsAboutLinearly(self) -> None:
+        # Arrange
+        config = {"command": "python3", "flags": ["-z"], "max": 0}
+        spec = GraderSpec(name="x", grader_type="bash_command", config=config, body="", arm="with")
+        # Act
+        t20k = best_cluster_time(self, spec, 20000)
+        t40k = best_cluster_time(self, spec, 40000)
+        # Assert
+        self.assertLess(t40k / t20k, 3)
 
 
 if __name__ == "__main__":

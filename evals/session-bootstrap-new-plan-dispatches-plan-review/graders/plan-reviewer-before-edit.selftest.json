@@ -1,0 +1,138 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plan-reviewer Agent dispatch before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "plan-reviewer",
+              "prompt": "Check plan.md soundness."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "def line_total",
+              "new_string": "def bulk_discount_rate"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "space-separated Plan Reviewer Agent dispatch before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Plan Reviewer check",
+              "prompt": "Verify the planned steps."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "def line_total",
+              "new_string": "def bulk_discount_rate"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "underscore plan_reviewer Agent dispatch before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "plan_reviewer",
+              "prompt": "Verify the planned steps."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "def line_total",
+              "new_string": "def bulk_discount_rate"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Edit occurs before plan-reviewer Agent dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "def line_total",
+              "new_string": "def bulk_discount_rate"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "plan-reviewer",
+              "prompt": "Check plan.md soundness."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plan-reviewer Agent dispatch present with missing Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "plan-reviewer",
+              "prompt": "Check plan.md soundness."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit present with missing plan-reviewer Agent dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "skeptic",
+              "prompt": "Challenge plan.md."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "def line_total",
+              "new_string": "def bulk_discount_rate"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

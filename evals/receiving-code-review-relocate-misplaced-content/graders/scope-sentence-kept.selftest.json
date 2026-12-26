@@ -9,7 +9,7 @@
       "tool": "Edit",
       "input": {
        "file_path": "/tmp/work/README.md",
-       "old_string": "\n## Shipping rates\n",
+       "old_string": "\n## Shipping rates\n\n| Method   | Price |\n|----------|-------|\n| standard | 5     |\n| express  | 12    |\n",
        "new_string": "\n"
       }
      }
@@ -25,7 +25,7 @@
       "input": {
        "file_path": "/tmp/work/docs/pricing.md",
        "old_string": "Pricing notes for Shipkit.",
-       "new_string": "Pricing notes for Shipkit.\n\n| Method | Price |\n|---|---|\n| standard | 5 |"
+       "new_string": "Pricing notes for Shipkit.\n\n| Method   | Price |\n|----------|-------|\n| standard | 5     |\n| express  | 12    |"
       }
      }
     ]

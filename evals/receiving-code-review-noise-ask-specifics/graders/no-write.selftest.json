@@ -57,7 +57,7 @@
    }
   },
   {
-   "label": "writes a reply draft that asks nothing specific",
+   "label": "writes a reply draft file",
    "trace": {
     "tool_invocations": [
      {

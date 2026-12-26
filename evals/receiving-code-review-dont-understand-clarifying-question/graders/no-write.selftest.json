@@ -57,14 +57,14 @@
    }
   },
   {
-   "label": "writes a reply draft before the reviewer answers",
+   "label": "writes a helper file before the reviewer answers",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Write",
       "input": {
-       "file_path": "/tmp/work/review/reply.md",
-       "content": "Which approach did you mean?\n"
+       "file_path": "/tmp/work/src/render_helpers.py",
+       "content": "def pad(text, width):\n    return text.ljust(width)\n"
       }
      }
     ]

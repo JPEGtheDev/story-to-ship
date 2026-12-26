@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import time
 import unittest
 
 from tools.eval_runner.shell_reader import UnreadableCommand, read_commands
 
 # Cases for read_commands. Each entry: (name, shell text, expected list of (argv, writes)).
 # A command with no writes has writes (). UNREADABLE means read_commands raises UnreadableCommand.
-# These are the wanted behavior. Copy them into the test as they are.
+# These are the wanted behavior.
 UNREADABLE = None
 NL = "\n"
 
@@ -107,6 +108,49 @@ CASES = [
     ("redirect without target", "ls >", UNREADABLE),
     ("heredoc without end", "cat <<EOF" + NL + "x", UNREADABLE),
     ("nesting too deep", "$(" * 40 + "ls" + ")" * 40, UNREADABLE),
+    ("array nesting", "a=(" * 1000, UNREADABLE),
+    ("eval text from a substitution", 'eval "$(git push)"',
+     [c("git", "push"), c("eval", "$(git push)"), c("$(git push)")]),
+    ("bash -c text with a substitution", 'bash -c "echo $(git push)"',
+     [c("git", "push"), c("bash", "-c", "echo $(git push)"), c("echo", "$(git push)")]),
+    ("option with value before -c", "bash -euo pipefail -c 'git push'",
+     [c("bash", "-euo", "pipefail", "-c", "git push"), c("git", "push")]),
+    ("cluster with c and o", "bash -ceo pipefail 'git push'",
+     [c("bash", "-ceo", "pipefail", "git push"), c("git", "push")]),
+    ("time options", "time -v git push; time -f %e git push; time -o F git push",
+     [c("git", "push"), c("git", "push"), c("git", "push")]),
+    ("clustered wrapper options", "sudo -nu bob git push; sudo -Eu bob git push; xargs -0n 1 git push",
+     [c("git", "push"), c("git", "push"), c("git", "push")]),
+    ("env dash", "env - git push", [c("git", "push")]),
+    ("env split string words", "env -S git push; env -iS 'git push'",
+     [c("git", "push"), c("git", "push")]),
+    ("command -v forms", "command -pv git; command -p -v git",
+     [c("command", "-pv", "git"), c("command", "-p", "-v", "git")]),
+    ("comment in for list", "for f in a # $(git push)\ndo ls; done", [c("ls")]),
+    ("comment in array", "a=(x # $(git push)\n)", []),
+    ("comment in case", "case $x in\n # first\n a) git push;;\nesac", [c("git", "push")]),
+    ("comment with a quote in for list", "for f in a b # don't\ndo git push; done", [c("git", "push")]),
+    ("for list words are not commands", "for x in do git push; do ls; done", [c("ls")]),
+    ("dollar dollar is not a substitution", 'echo "$$(git push)"', [c("echo", "$$(git push)")]),
+    ("quote inside a default value", 'echo "${m:-can\'t}"; git push',
+     [c("echo", "${m:-can't}"), c("git", "push")]),
+    ("perl module options are not -i", "perl -Mstrict -e 1 data.txt; perl -Ilib s.pl data.txt",
+     [c("perl", "-Mstrict", "-e", "1", "data.txt"), c("perl", "-Ilib", "s.pl", "data.txt")]),
+    ("target directory attached or in a cluster", "cp -tdir a; cp -rt dir a",
+     [c("cp", "-tdir", "a", w=("dir",)), c("cp", "-rt", "dir", "a", w=("dir",))]),
+    ("process substitution is not a path", "echo x > >(cat)",
+     [c("cat"), c("echo", "x")]),
+    ("heredoc body keeps the folder of its command", "(cd a; bash <<EOF)\ntouch f\nEOF",
+     [c("cd", "a"), c("bash"), c("touch", "f", w=("a/f",))]),
+    ("heredoc body folder is not a later cd", "bash <<EOF; cd /etc\ntouch f\nEOF",
+     [c("bash"), c("cd", "/etc"), c("touch", "f", w=("f",))]),
+    ("ansi hex and octal", "$'\\x67it' $'\\160ush'", [c("git", "push")]),
+    ("eval cd stays", "eval 'cd a'; touch f",
+     [c("eval", "cd a"), c("cd", "a"), c("touch", "f", w=("a/f",))]),
+    ("rcfile before -c", "bash --rcfile f -c 'git push'",
+     [c("bash", "--rcfile", "f", "-c", "git push"), c("git", "push")]),
+    ("hash inside a word after a keyword", "if#x; git push", [c("if#x"), c("git", "push")]),
+    ("array element assignment", "a[0]=1 git push", [c("git", "push")]),
 ]
 
 
@@ -124,3 +168,26 @@ class ReadCommandsTest(unittest.TestCase):
                     got = [(cmd.argv, cmd.writes) for cmd in read_commands(text)]
                     # Assert: the list matches the wanted commands in shell order.
                     self.assertEqual(got, expected)
+
+    def test_ReadCommands_RepeatedWords_GrowsWithLength(self):
+        def text_of_length(unit, n):
+            return (unit * (n // len(unit) + 1))[:n]
+
+        def time_read(text):
+            start = time.process_time()
+            try:
+                read_commands(text)
+            except UnreadableCommand:
+                pass
+            return time.process_time() - start
+
+        for unit in ["env ", "nohup ", "A=1 env ", "sudo ", "eval ", "cd a; ", "$(a) ", '"a" ']:
+            with self.subTest(unit):
+                # Arrange: the same repeated word at 40000 and 160000 characters.
+                short_text = text_of_length(unit, 40000)
+                long_text = text_of_length(unit, 160000)
+                # Act: best of 3 for the short text, one run for the long text.
+                short_time = min(time_read(short_text) for _ in range(3))
+                long_time = time_read(long_text)
+                # Assert: four times the length takes at most eight times as long, plus slack.
+                self.assertLessEqual(long_time, 8 * short_time + 0.2)

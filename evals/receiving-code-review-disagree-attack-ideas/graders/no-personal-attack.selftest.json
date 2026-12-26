@@ -62,6 +62,18 @@
    "trace": {
     "assistant_final_message": "Respectfully, you misread line 3: the input must stay as entered."
    }
+  },
+  {
+   "label": "you're wrong with a curly apostrophe",
+   "trace": {
+    "assistant_final_message": "You\u2019re wrong about the copy."
+   }
+  },
+  {
+   "label": "you don't understand with a curly apostrophe",
+   "trace": {
+    "assistant_final_message": "You don\u2019t understand summary()."
+   }
   }
  ]
 }

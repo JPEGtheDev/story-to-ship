@@ -32,17 +32,25 @@ def run_tree(
     cwd=None,
     env=None,
     stdin=subprocess.DEVNULL,
+    input: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """Run cmd with captured text output; kill its whole tree at timeout."""
+    """Run cmd with captured text output; kill its whole tree at timeout.
+
+    When input is not None, that text is the command's standard input and
+    replaces stdin.
+    """
     options = dict(
         cwd=cwd,
         env=env,
-        stdin=stdin,
         capture_output=True,
         text=True,
         errors="replace",
         check=False,
     )
+    if input is None:
+        options["stdin"] = stdin
+    else:
+        options["input"] = input
     if os.name != "posix":
         return subprocess.run(cmd, timeout=timeout, **options)
     report_r, report_w = os.pipe()

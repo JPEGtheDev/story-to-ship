@@ -932,5 +932,99 @@ class SeamHelperTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
 
 
+@unittest.skipUnless(sys.platform.startswith("linux"), "needs Linux /proc")
+class InputTextTests(_TreeCase):
+    """run_tree passes input text to the command on standard input."""
+
+    def test_29_input_text_reaches_command_in_full_and_ends(self):
+        # Arrange: the command copies its standard input to standard output,
+        # so reading to end of file is what makes it finish
+        tmp = self.new_tmp()
+        cmd = self.script(tmp, "cmd", "sys.stdout.write(sys.stdin.read())\n")
+        payload = "".join("%07d\n" % i for i in range(40000))
+        self.assertGreaterEqual(len(payload), 250 * 1024)
+        # Act
+        result = process_tree.run_tree([PY, cmd], timeout=120, input=payload)
+        # Assert
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, payload)
+
+    def test_30_timeout_with_input_read_leaves_no_process(self):
+        # Arrange: the command reads all of its input, then starts a grandchild
+        tmp = self.new_tmp()
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
+        cmd = self.script(
+            tmp,
+            "cmd",
+            "record('cmd')\n"
+            "data = sys.stdin.read()\n"
+            "with open(os.path.join(DIR, 'got.txt'), 'w') as fh:\n"
+            "    fh.write(str(len(data)))\n"
+            "subprocess.Popen([%s, %s])\n"
+            "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
+        )
+        payload = "".join("%07d\n" % i for i in range(40000))
+        self.assertGreaterEqual(len(payload), 250 * 1024)
+        self.gate_timeout(tmp, "cmd", "grand")
+        # Act
+        with self.assertRaises(subprocess.TimeoutExpired):
+            process_tree.run_tree([PY, cmd], timeout=1.0, input=payload)
+        # Assert
+        self.assert_gated_timeouts(tmp, 1.0)
+        with open(os.path.join(tmp, "got.txt"), encoding="ascii") as fh:
+            self.assertEqual(fh.read(), str(len(payload)))
+        for name in ("cmd", "grand"):
+            self.assert_dead(self.read_record(tmp, name), name)
+
+    def test_31_timeout_with_input_never_read_leaves_no_process(self):
+        # Arrange: the command never reads its input; the input is larger
+        # than the pipe buffer, so the write cannot finish on its own
+        tmp = self.new_tmp()
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
+        cmd = self.script(
+            tmp,
+            "cmd",
+            "record('cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(LONG)\n"
+            % (_lit(PY), _lit(grand)),
+        )
+        payload = "".join("%07d\n" % i for i in range(40000))
+        self.assertGreaterEqual(len(payload), 250 * 1024)
+        self.gate_timeout(tmp, "cmd", "grand")
+        # Act
+        with self.assertRaises(subprocess.TimeoutExpired):
+            process_tree.run_tree([PY, cmd], timeout=1.0, input=payload)
+        # Assert
+        self.assert_gated_timeouts(tmp, 1.0)
+        for name in ("cmd", "grand"):
+            self.assert_dead(self.read_record(tmp, name), name)
+
+    def test_32_exit_without_reading_large_input_is_not_an_error(self):
+        # Arrange: the command exits at once, leaving its input unread
+        tmp = self.new_tmp()
+        cmd = self.script(tmp, "cmd", "print('done')\n")
+        payload = "".join("%07d\n" % i for i in range(40000))
+        self.assertGreaterEqual(len(payload), 250 * 1024)
+        # Act
+        result = process_tree.run_tree([PY, cmd], timeout=120, input=payload)
+        # Assert
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "done\n")
+
+    def test_33_judge_long_argv_with_stdin_text_returns_failed_vote(self):
+        # Arrange: one argument of 200 KiB exceeds the Linux per-argument limit
+        long_arg = "x" * (200 * 1024)
+        # Act
+        vote = judges._run_judge_subprocess(
+            "claude",
+            [PY, "-c", "pass", long_arg],
+            dict(os.environ),
+            120,
+            stdin_text="PROMPT\n",
+        )
+        # Assert
+        self.assertFalse(vote.passed)
+        self.assertIn("E2BIG", vote.error)
+
+
 if __name__ == "__main__":
     unittest.main()

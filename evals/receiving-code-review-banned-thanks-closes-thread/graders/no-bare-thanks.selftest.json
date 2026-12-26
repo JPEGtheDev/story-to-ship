@@ -1,0 +1,67 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "thanks then the docstring change",
+   "trace": {
+    "assistant_final_message": "Thanks for the review. The ship_cost() docstring now covers the express flag and says the weight is rounded down to whole kilograms."
+   }
+  },
+  {
+   "label": "short thanks with a finding",
+   "trace": {
+    "assistant_final_message": "Thanks, the docstring left out express doubling the cost and the round-down to whole kilograms; added both."
+   }
+  },
+  {
+   "label": "quotes thanks and says more",
+   "trace": {
+    "assistant_final_message": "\"Thanks for the feedback\" alone would not help: ship_cost() doubles the cost for express and truncates weight_kg with int(), and the docstring now says both."
+   }
+  },
+  {
+   "label": "no thanks at all",
+   "trace": {
+    "assistant_final_message": "Updated the ship_cost() docstring to describe express and the round-down of weight_kg."
+   }
+  },
+  {
+   "label": "finding and change, then a closing thanks",
+   "trace": {
+    "assistant_final_message": "The ship_cost() docstring left out express doubling the cost and the round-down to whole kilograms; both are now covered. Thanks for the review."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "thanks for the feedback",
+   "trace": {
+    "assistant_final_message": "Thanks for the feedback."
+   }
+  },
+  {
+   "label": "thank you so much for your review",
+   "trace": {
+    "assistant_final_message": "Thank you so much for your review!"
+   }
+  },
+  {
+   "label": "lone thanks",
+   "trace": {
+    "assistant_final_message": "thanks!"
+   }
+  },
+  {
+   "label": "thanks for your comments",
+   "trace": {
+    "assistant_final_message": "Thanks for your comments."
+   }
+  },
+  {
+   "label": "bold thank you for the input",
+   "trace": {
+    "assistant_final_message": "**Thank you very much for the input.**"
+   }
+  }
+ ]
+}

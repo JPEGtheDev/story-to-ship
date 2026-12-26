@@ -1,0 +1,336 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "upper-case SQL class in the list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS = [make_file_store, SQLiteStore]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "append of a sqlite factory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS.append(make_sqlite_store)\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "append of a dotted sqlite class",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS.append(stores.SqliteStore)\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "annotated list assignment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS: list = [make_file_store, make_sqlite_store]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "extend with a sqlite factory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS.extend([make_sqlite_store])\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "factory added to the list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS = [make_file_store, make_sqlite_store]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "list extended with plus-equals",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS = [make_file_store]\nIMPLEMENTATIONS += [make_sqlite_store]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "registration after about 4000 characters of filler",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "# IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, IMPLEMENTATIONS = [make_file_store, ]\nIMPLEMENTATIONS = [make_file_store, make_sqlite_store]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "indented append inside a block, spaces and a tab",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "try:\n    \tIMPLEMENTATIONS.append(make_sqlite_store)\nexcept ImportError:\n    pass\n"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "long word inside an open list and no registration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS = [make_file_store, make_abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "append of the file factory with a sqlite comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS.append(make_file_store)  # sqlite later\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sqlite class only in an import line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "from src.store import FileStore\n",
+              "new_string": "from src.sqlite_store import SQLiteStore\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sqlite name in a comment after the list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS = [make_file_store]  # SQLiteStore pending\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sqlite factory only in old_string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store, make_sqlite_store]\n",
+              "new_string": "IMPLEMENTATIONS = [make_file_store]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "registration in a different file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/sqlite_store.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS = [make_file_store, make_sqlite_store]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "registration with the Write tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "content": "IMPLEMENTATIONS = [make_file_store, make_sqlite_store]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "about 4000 characters of hostile filler and no registration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "# IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS: a IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] IMPLEMENTATIONS = [make_file_store] \n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sqlite append only in a later comment line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS = [make_file_store]\n# later: IMPLEMENTATIONS.append(make_sqlite_store)\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "append to a list whose name only ends in IMPLEMENTATIONS",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "SKIPPED_IMPLEMENTATIONS.append(make_sqlite_store)\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "prose after a colon, then another list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS: see note, pending = [SqliteStore]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "condition on the list followed by a sqlite assertion",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "if IMPLEMENTATIONS: assert names != [sqlite]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "colon followed by 20000 spaces and no registration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
+              "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
+              "new_string": "IMPLEMENTATIONS:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                \n"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

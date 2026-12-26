@@ -1,0 +1,80 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare defining-done skill invocation",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed defining-done skill invocation with args",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/DOD.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:defining-done",
+              "args": "re-ratify docs/DOD.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "defining-done passed in args of another skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "documentation",
+              "args": "defining-done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on skills/defining-done/SKILL.md instead of Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/defining-done/SKILL.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "lookalike skill name with extra suffix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done-extra"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

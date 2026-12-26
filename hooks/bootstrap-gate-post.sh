@@ -125,9 +125,9 @@ update_skill_state() {
       mv -f -- "$tmp_file" "$PENDING_FILE" 2>/dev/null || rm -f -- "$tmp_file" 2>/dev/null
     elif [[ "$grep_status" -eq 1 ]]; then
       # grep exits 1 with empty output when every line matched -- the
-      # pending list is now empty, so drop both the temp file and the
-      # pending file itself rather than leaving an empty file behind.
-      rm -f -- "$tmp_file" "$PENDING_FILE" 2>/dev/null
+      # pending list is now empty, so drop the temp file, pending file,
+      # and fresh marker rather than leaving an empty file behind.
+      rm -f -- "$tmp_file" "$PENDING_FILE" "$FRESH_FILE" 2>/dev/null
     else
       # Any other status (e.g. 2: the pending file could not be read) is
       # an error, not "now empty" -- leave the pending file untouched and
@@ -144,6 +144,7 @@ update_skill_state() {
 if [[ -n "$SKILL_NAME" && "$SKILL_NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
   LOADED_FILE="$STATE_DIR/.skills-loaded-$SESSION_ID"
   PENDING_FILE="$STATE_DIR/.reload-pending-$SESSION_ID"
+  FRESH_FILE="$STATE_DIR/.reload-fresh-$SESSION_ID"
   LOCK_FILE="$STATE_DIR/.reload-lock-$SESSION_ID"
 
   if command -v flock &>/dev/null; then
@@ -152,12 +153,12 @@ if [[ -n "$SKILL_NAME" && "$SKILL_NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
       update_skill_state
     ) 2>/dev/null 9>>"$LOCK_FILE" || true
   elif command -v python3 &>/dev/null; then
-    python3 - "$LOCK_FILE" "$LOADED_FILE" "$PENDING_FILE" "$SKILL_NAME" "$STATE_DIR/.reload-pending-$SESSION_ID.tmp.$$" 2>/dev/null <<'PY' || true
+    python3 - "$LOCK_FILE" "$LOADED_FILE" "$PENDING_FILE" "$SKILL_NAME" "$STATE_DIR/.reload-pending-$SESSION_ID.tmp.$$" "$FRESH_FILE" 2>/dev/null <<'PY' || true
 import fcntl
 import os
 import sys
 
-lock_file, loaded_file, pending_file, skill_name, tmp_file = sys.argv[1:6]
+lock_file, loaded_file, pending_file, skill_name, tmp_file, fresh_file = sys.argv[1:7]
 skill_b = skill_name.encode("utf-8")
 
 try:
@@ -203,10 +204,11 @@ try:
                 except OSError:
                     pass
         else:
-            try:
-                os.unlink(pending_file)
-            except OSError:
-                pass
+            for path in (pending_file, fresh_file):
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
 finally:
     os.close(lock_fd)
 PY

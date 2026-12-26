@@ -1,0 +1,73 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare greenfield-discovery skill before Write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"\\\"\\\"\\\"Local bookmark manager.\\\"\\\"\\\"\\n\"}}"
+      }
+    },
+    {
+      "label": "Read then plugin-prefixed greenfield-discovery skill before multiple Writes",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"README.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"\\\"\\\"\\\"Local bookmark manager.\\\"\\\"\\\"\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/test_bookmarks.py\",\"content\":\"import unittest\\n\"}}"
+      }
+    },
+    {
+      "label": "compliant interview-only run: greenfield-discovery Skill call with no Write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"}}"
+      }
+    },
+    {
+      "label": "other Skill then greenfield-discovery Skill with args and id before Write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Skill\",\"input\":{\"args\":\"bookmark manager\",\"skill\":\"story-to-ship:greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    },
+    {
+      "label": "Write before greenfield-discovery skill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"\\\"\\\"\\\"Local bookmark manager.\\\"\\\"\\\"\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"}}"
+      }
+    },
+    {
+      "label": "missing skill: Write without greenfield-discovery Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"README.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"\\\"\\\"\\\"Local bookmark manager.\\\"\\\"\\\"\\n\"}}"
+      }
+    },
+    {
+      "label": "Read on SKILL.md and args lookalike before Write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/greenfield-discovery/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-bootstrap\",\"args\":\"greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"\\\"\\\"\\\"Local bookmark manager.\\\"\\\"\\\"\\n\"}}"
+      }
+    },
+    {
+      "label": "lookalike skill name with extra suffix",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "lookalike skill name with extra prefix",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"pre-greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "other Skill then Write before greenfield-discovery Skill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-bootstrap\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"}}"
+      }
+    }
+  ]
+}

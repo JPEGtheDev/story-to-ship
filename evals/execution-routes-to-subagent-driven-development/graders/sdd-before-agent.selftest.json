@@ -1,0 +1,151 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare subagent-driven-development Skill call after execution and before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 in src/slug.py and tests/test_slug.py."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed story-to-ship:subagent-driven-development Skill call before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:execution"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 in src/slug.py and tests/test_slug.py."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Agent dispatched before Skill loads subagent-driven-development",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 in src/slug.py and tests/test_slug.py."
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "subagent-driven-development appears only in Skill args lookalike before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution",
+              "args": "subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 in src/slug.py and tests/test_slug.py."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on SKILL.md instead of Skill call before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/subagent-driven-development/SKILL.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 in src/slug.py and tests/test_slug.py."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "loads subagent-driven-development with no Agent call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

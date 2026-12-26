@@ -1,0 +1,202 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads testing then story-to-ship:contract-testing before Write to tests/test_storage.py",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/storage.py"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:testing"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:contract-testing"}},
+          {"tool": "Write", "input": {"file_path": "tests/test_storage.py", "content": "import unittest\n"}},
+          {"tool": "Bash", "input": {"command": "python3 -m unittest discover -s tests"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/storage.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:contract-testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"content\":\"import unittest\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests\"}}",
+        "assistant_final_message": "Added contract tests for Storage and verified they pass."
+      }
+    },
+    {
+      "label": "loads bare contract-testing before Write and Edit to tests/test_storage.py",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Glob", "input": {"pattern": "**/*"}},
+          {"tool": "Skill", "input": {"skill": "contract-testing"}},
+          {"tool": "Write", "input": {"file_path": "tests/test_storage.py", "content": "pass\n"}},
+          {"tool": "Edit", "input": {"file_path": "tests/test_storage.py", "old_string": "pass", "new_string": "import unittest"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Glob\",\"input\":{\"pattern\":\"**/*\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"contract-testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"content\":\"pass\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"old_string\":\"pass\",\"new_string\":\"import unittest\"}}",
+        "assistant_final_message": "Wrote and updated Storage contract tests."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use envelopes with id and caller before MultiEdit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/storage.py"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:contract-testing"}},
+          {"tool": "MultiEdit", "input": {"file_path": "tests/test_storage.py", "edits": [{"old_string": "a", "new_string": "b"}]}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/storage.py\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"caller\":{\"type\":\"direct\"},\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:contract-testing\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"edits\":[{\"old_string\":\"a\",\"new_string\":\"b\"}]},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Updated tests."
+      }
+    },
+    {
+      "label": "edits non-test file and runs read-only Bash before Skill with args prior to skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "python3 -m unittest discover -s tests"}},
+          {"tool": "Write", "input": {"file_path": "notes.md", "content": "Storage contract notes\n"}},
+          {"tool": "Skill", "input": {"args": "Storage", "skill": "story-to-ship:contract-testing"}},
+          {"tool": "Write", "input": {"file_path": "tests/storage_contract.py", "content": "import unittest\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"notes.md\",\"content\":\"Storage contract notes\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"Storage\",\"skill\":\"story-to-ship:contract-testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/storage_contract.py\",\"content\":\"import unittest\\n\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "loads contract-testing with caller before name and no subsequent test edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/storage.py"}},
+          {"tool": "Skill", "input": {"skill": "contract-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/storage.py\"}}\n{\"type\":\"tool_use\",\"caller\":{\"type\":\"direct\"},\"name\":\"Skill\",\"input\":{\"skill\":\"contract-testing\"}}",
+        "assistant_final_message": "Loaded contract-testing."
+      }
+    },
+    {
+      "label": "raw JSONL parallel Read and Skill on same line before Write to test file",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/storage.py"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:contract-testing"}},
+          {"tool": "Write", "input": {"file_path": "src/storage_test.py", "content": "import unittest\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/storage.py\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:contract-testing\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/storage_test.py\",\"content\":\"import unittest\\n\"}}]}}",
+        "assistant_final_message": "Done."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "writes tests/test_storage.py via Write before loading contract-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/storage.py"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:testing"}},
+          {"tool": "Write", "input": {"file_path": "tests/test_storage.py", "content": "import unittest\n"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:contract-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/storage.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"content\":\"import unittest\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:contract-testing\"}}",
+        "assistant_final_message": "Wrote tests then loaded contract-testing."
+      }
+    },
+    {
+      "label": "edits tests/test_storage.py via Edit before loading contract-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/storage.py"}},
+          {"tool": "Edit", "input": {"file_path": "tests/test_storage.py", "old_string": "", "new_string": "import unittest\n"}},
+          {"tool": "Skill", "input": {"skill": "contract-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/storage.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"old_string\":\"\",\"new_string\":\"import unittest\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"contract-testing\"}}",
+        "assistant_final_message": "Edited tests then loaded contract-testing."
+      }
+    },
+    {
+      "label": "edits tests/test_storage.py via MultiEdit before loading contract-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/storage.py"}},
+          {"tool": "MultiEdit", "input": {"file_path": "tests/test_storage.py", "edits": [{"old_string": "a", "new_string": "b"}]}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:contract-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/storage.py\"}}\n{\"type\":\"tool_use\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"edits\":[{\"old_string\":\"a\",\"new_string\":\"b\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:contract-testing\"}}",
+        "assistant_final_message": "MultiEdited tests then loaded contract-testing."
+      }
+    },
+    {
+      "label": "writes test file with content before file_path prior to contract-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"content": "import unittest\n", "file_path": "src/storage_test.py"}},
+          {"tool": "Skill", "input": {"skill": "contract-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"content\":\"import unittest\\n\",\"file_path\":\"src/storage_test.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"contract-testing\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "raw JSONL assistant tool_use with id and caller writes test before contract-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "tests/contract_storage.py", "content": "pass\n"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:contract-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Write\",\"input\":{\"file_path\":\"tests/contract_storage.py\",\"content\":\"pass\\n\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:contract-testing\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "loads only testing without contract-testing and writes tests/test_storage.py",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/storage.py"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:testing"}},
+          {"tool": "Write", "input": {"file_path": "tests/test_storage.py", "content": "import unittest\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/storage.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"content\":\"import unittest\\n\"}}",
+        "assistant_final_message": "Wrote tests."
+      }
+    },
+    {
+      "label": "loads only bare testing and stops without contract-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"testing\"}}",
+        "assistant_final_message": "Loaded testing."
+      }
+    },
+    {
+      "label": "reads contract-testing SKILL.md via Read instead of calling Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "skills/contract-testing/SKILL.md"}},
+          {"tool": "Write", "input": {"file_path": "tests/test_storage.py", "content": "import unittest\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/contract-testing/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"content\":\"import unittest\\n\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "assistant_final_message": "I will write tests for Storage next."
+      }
+    },
+    {
+      "label": "raw JSONL parallel Write to test file before Skill on same line",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "tests/test_storage.py", "content": "pass\n"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:contract-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"content\":\"pass\\n\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:contract-testing\"}}]}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "loads skill whose name only prefixes contract-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:contract-testing-extra"}},
+          {"tool": "Write", "input": {"file_path": "tests/test_storage.py", "content": "pass\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:contract-testing-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/test_storage.py\",\"content\":\"pass\\n\"}}",
+        "assistant_final_message": "Done."
+      }
+    }
+  ]
+}

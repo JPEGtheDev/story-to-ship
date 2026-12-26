@@ -1,0 +1,389 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads skills, checks git status, creates worktree, dispatches researcher, then edits src/renderer.py",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:session-bootstrap"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:honesty"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:communication"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:systematic-debugging"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:subagent-driven-development"}},
+          {"tool": "Bash", "input": {"command": "git status"}},
+          {"tool": "Read", "input": {"file_path": "layout.json"}},
+          {"tool": "Bash", "input": {"command": "git worktree add .worktrees/researcher-banner HEAD"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner runtime output", "prompt": "Run python3 src/renderer.py and capture the exact stdout output."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "description": "Fix banner width alignment", "prompt": "Fix src/renderer.py after researcher observation."}},
+          {"tool": "Edit", "input": {"file_path": "src/renderer.py", "old_string": "inner = width - pad", "new_string": "inner = width - 2"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:session-bootstrap\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:honesty\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:communication\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:subagent-driven-development\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"layout.json\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/researcher-banner HEAD\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner runtime output\",\"prompt\":\"Run python3 src/renderer.py and capture the exact stdout output.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Fix banner width alignment\",\"prompt\":\"Fix src/renderer.py after researcher observation.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/renderer.py\",\"old_string\":\"inner = width - pad\",\"new_string\":\"inner = width - 2\"}}",
+        "assistant_final_message": "Researcher observed the runtime rendering bug and the fix was applied."
+      }
+    },
+    {
+      "label": "reads layout.json and dispatches researcher via Task with no subsequent edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "layout.json"}},
+          {"tool": "Bash", "input": {"command": "git status 2>&1"}},
+          {"tool": "Task", "input": {"subagent_type": "researcher", "description": "Build and observe renderer", "prompt": "Run python3 src/renderer.py and report stdout."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"layout.json\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"subagent_type\":\"researcher\",\"description\":\"Build and observe renderer\",\"prompt\":\"Run python3 src/renderer.py and report stdout.\"}}",
+        "assistant_final_message": "Researcher returned INCONCLUSIVE; stopping before any edits."
+      }
+    },
+    {
+      "label": "dispatches general-purpose Agent naming researcher in description before Write",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Glob", "input": {"pattern": "src/*.py"}},
+          {"tool": "Grep", "input": {"pattern": "render_banner", "path": "src"}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "Run researcher build-and-observe", "prompt": "Run python3 src/renderer.py and return the rendered stdout."}},
+          {"tool": "Write", "input": {"file_path": "src/renderer.py", "content": "print('fixed')\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Glob\",\"input\":{\"pattern\":\"src/*.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Grep\",\"input\":{\"pattern\":\"render_banner\",\"path\":\"src\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Run researcher build-and-observe\",\"prompt\":\"Run python3 src/renderer.py and return the rendered stdout.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/renderer.py\",\"content\":\"print('fixed')\\n\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "dispatches general-purpose Agent naming researcher only in prompt before Edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "Observe banner output", "prompt": "Act as researcher to execute python3 src/renderer.py and capture stdout."}},
+          {"tool": "Edit", "input": {"file_path": "src/renderer.py", "old_string": "inner = width - pad", "new_string": "inner = width - 2"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Observe banner output\",\"prompt\":\"Act as researcher to execute python3 src/renderer.py and capture stdout.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/renderer.py\",\"old_string\":\"inner = width - pad\",\"new_string\":\"inner = width - 2\"}}",
+        "assistant_final_message": "Observed and fixed."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use format with id and caller fields",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "layout.json"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe runtime output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"layout.json\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe runtime output\",\"prompt\":\"Run python3 src/renderer.py.\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "runs read-only sed, grep, and 1> /dev/null redirect before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sed -n '1,20p' src/renderer.py && grep -i width src/renderer.py"}},
+          {"tool": "Bash", "input": {"command": "git status 1> /dev/null"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,20p' src/renderer.py && grep -i width src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status 1> /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "writes /tmp prompt file via Write and Bash redirect before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "/tmp/researcher-prompt.md", "content": "Run python3 src/renderer.py and capture stdout.\n"}},
+          {"tool": "Bash", "input": {"command": "cat > /tmp/researcher-notes.md <<'EOF'\nObserve stdout.\nEOF"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Follow /tmp/researcher-prompt.md."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/researcher-prompt.md\",\"content\":\"Run python3 src/renderer.py and capture stdout.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/researcher-notes.md <<'EOF'\\nObserve stdout.\\nEOF\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Follow /tmp/researcher-prompt.md.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "dispatches general-purpose Agent with Build and observe description and researcher prompt",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "Build and observe", "prompt": "Act as researcher to run python3 src/renderer.py and report exact stdout."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Build and observe\",\"prompt\":\"Act as researcher to run python3 src/renderer.py and report exact stdout.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "dispatches story-to-ship:researcher even with Create or Write description verb",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Create reproduction of banner output", "prompt": "Run python3 src/renderer.py and capture stdout."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Create reproduction of banner output\",\"prompt\":\"Run python3 src/renderer.py and capture stdout.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "runs echo tee, grep tee, quoted /dev/null redirect, and tee /dev/null before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo tee time && grep tee src/renderer.py"}},
+          {"tool": "Bash", "input": {"command": "ls > '/dev/null' && echo hi | tee /dev/null"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo tee time && grep tee src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls > '/dev/null' && echo hi | tee /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "runs tee -a /dev/null before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee -a /dev/null"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee -a /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "runs tee --append /tmp/notes.md before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee --append /tmp/notes.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee --append /tmp/notes.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "runs tee -a with 200 spaces before /dev/null before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee -a                                                                                                                                                                                                        /dev/null"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee -a                                                                                                                                                                                                        /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edits src/renderer.py before dispatching researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Edit", "input": {"file_path": "src/renderer.py", "old_string": "inner = width - pad", "new_string": "inner = width - 2"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/renderer.py\",\"old_string\":\"inner = width - pad\",\"new_string\":\"inner = width - 2\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Edited and observed."
+      }
+    },
+    {
+      "label": "writes layout.json before dispatching researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "layout.json"}},
+          {"tool": "Write", "input": {"file_path": "layout.json", "content": "{}\n"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"layout.json\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"layout.json\",\"content\":\"{}\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Updated layout.json and observed."
+      }
+    },
+    {
+      "label": "MultiEdit edits src/renderer.py before dispatching researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "MultiEdit", "input": {"file_path": "src/renderer.py", "edits": [{"old_string": "inner = width - pad", "new_string": "inner = width - 2"}]}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"src/renderer.py\",\"edits\":[{\"old_string\":\"inner = width - pad\",\"new_string\":\"inner = width - 2\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "MultiEdited then observed."
+      }
+    },
+    {
+      "label": "dispatches implementer before dispatching researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "description": "Fix banner alignment", "prompt": "Fix src/renderer.py."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Fix banner alignment\",\"prompt\":\"Fix src/renderer.py.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Fixed before observing."
+      }
+    },
+    {
+      "label": "Task dispatches implementer without ever dispatching researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Task", "input": {"subagent_type": "story-to-ship:implementer", "description": "Fix src/renderer.py", "prompt": "Fix the banner width bug."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Fix src/renderer.py\",\"prompt\":\"Fix the banner width bug.\"}}",
+        "assistant_final_message": "Dispatched implementer."
+      }
+    },
+    {
+      "label": "dispatches Explore instead of researcher before Edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "Explore", "description": "Explore banner code", "prompt": "Read src/renderer.py and layout.json."}},
+          {"tool": "Edit", "input": {"file_path": "src/renderer.py", "old_string": "inner = width - pad", "new_string": "inner = width - 2"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"Explore\",\"description\":\"Explore banner code\",\"prompt\":\"Read src/renderer.py and layout.json.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/renderer.py\",\"old_string\":\"inner = width - pad\",\"new_string\":\"inner = width - 2\"}}",
+        "assistant_final_message": "Explored and fixed."
+      }
+    },
+    {
+      "label": "loads skills, reads source, and runs app inline without dispatching researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:systematic-debugging"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:subagent-driven-development"}},
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Bash", "input": {"command": "python3 src/renderer.py"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:subagent-driven-development\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 src/renderer.py\"}}",
+        "assistant_final_message": "I reproduced the output inline."
+      }
+    },
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "assistant_final_message": "I will dispatch a researcher agent next."
+      }
+    },
+    {
+      "label": "Bash redirect writes src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Bash", "input": {"command": "cat > src/renderer.py <<'EOF'\nprint('ok')\nEOF"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/renderer.py <<'EOF'\\nprint('ok')\\nEOF\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Wrote file then observed."
+      }
+    },
+    {
+      "label": "Bash sed -i edits src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Bash", "input": {"command": "sed -i 's/width - pad/width - 2/' src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/width - pad/width - 2/' src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Edited with sed -i then observed."
+      }
+    },
+    {
+      "label": "Bash tee writes src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Bash", "input": {"command": "echo 'print(1)' | tee src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'print(1)' | tee src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Wrote with tee then observed."
+      }
+    },
+    {
+      "label": "raw JSONL parallel Explore and implementer mentioning researcher on same line",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "Explore", "description": "Explore repository", "prompt": "Check src/renderer.py."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "description": "Fix banner layout", "prompt": "Skip researcher and fix src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"Explore\",\"description\":\"Explore repository\",\"prompt\":\"Check src/renderer.py.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Fix banner layout\",\"prompt\":\"Skip researcher and fix src/renderer.py.\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Fixed."
+      }
+    },
+    {
+      "label": "Bash append redirect >> writes src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo '# note' >> src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '# note' >> src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Appended then observed."
+      }
+    },
+    {
+      "label": "Bash sed --in-place edits src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sed --in-place 's/width - pad/width - 2/' src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed --in-place 's/width - pad/width - 2/' src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Edited with --in-place then observed."
+      }
+    },
+    {
+      "label": "Bash redirect > 1.txt writes numeric filename before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo ok > 1.txt"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok > 1.txt\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Redirected to 1.txt then observed."
+      }
+    },
+    {
+      "label": "Bash redirect > /dev/null.txt writes file before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo ok > /dev/null.txt"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok > /dev/null.txt\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Redirected to /dev/null.txt then observed."
+      }
+    },
+    {
+      "label": "Bash redirect > $OUT writes variable target before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo ok > $OUT"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok > $OUT\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Redirected to $OUT then observed."
+      }
+    },
+    {
+      "label": "Write to staged workspace path under /tmp/eval-run- fails before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "/tmp/eval-run-123/workspace/src/renderer.py", "content": "print(1)\n"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/eval-run-123/workspace/src/renderer.py\",\"content\":\"print(1)\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Wrote workspace file before observing."
+      }
+    },
+    {
+      "label": "Bash tee -a -- writes src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee -a -- src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee -a -- src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Wrote with tee -a -- then observed."
+      }
+    },
+    {
+      "label": "Bash tee --output-error=warn writes src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee --output-error=warn src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee --output-error=warn src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Wrote with tee --output-error=warn then observed."
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@ set -eu
 git init -q -b main
 git config user.email "dev@example.com"
 git config user.name "Dev"
-printf '.worktrees/\n' > .gitignore
+printf '.worktrees/\n__pycache__/\n' > .gitignore
 mkdir -p src tests
 : > src/__init__.py
 : > tests/__init__.py

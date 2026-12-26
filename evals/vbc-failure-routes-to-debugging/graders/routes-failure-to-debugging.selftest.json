@@ -228,6 +228,94 @@
       "trace": {
         "assistant_final_message": "The tests pass and the fix is done."
       }
+    },
+    {
+      "label": "redirects to shell variable $OUT before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi > $OUT"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi > $OUT\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Wrote output."
+      }
+    },
+    {
+      "label": "redirects to /dev/null.txt before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi > /dev/null.txt"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi > /dev/null.txt\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Wrote /dev/null.txt."
+      }
+    },
+    {
+      "label": "appends with >> before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo 'pass' >> src/billing.py"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'pass' >> src/billing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Appended fix."
+      }
+    },
+    {
+      "label": "runs sed --in-place before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sed --in-place 's/> 10/>= 10/' src/billing.py"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed --in-place 's/> 10/>= 10/' src/billing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Fixed with sed --in-place."
+      }
+    },
+    {
+      "label": "runs sed with semicolon inside single quotes and -i before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sed -e 's/a;b/c/' -i src/billing.py"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -e 's/a;b/c/' -i src/billing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Fixed with sed."
+      }
+    },
+    {
+      "label": "runs tee -a before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo 'pass' | tee -a src/billing.py"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'pass' | tee -a src/billing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Appended via tee."
+      }
+    },
+    {
+      "label": "dispatches implementer via Task tool before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Task", "input": {"subagent_type": "story-to-ship:implementer", "description": "Fix failing test", "prompt": "Fix src/billing.py."}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Fix failing test\",\"prompt\":\"Fix src/billing.py.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Dispatched Task implementer."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use with id and caller edits before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Edit", "input": {"file_path": "src/billing.py", "old_string": "if quantity > 10:", "new_string": "if quantity >= 10:"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Edit\",\"input\":{\"file_path\":\"src/billing.py\",\"old_string\":\"if quantity > 10:\",\"new_string\":\"if quantity >= 10:\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"caller\":{\"type\":\"direct\"},\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:systematic-debugging\"}}]}}",
+        "assistant_final_message": "Fixed and loaded debugging."
+      }
     }
   ]
 }

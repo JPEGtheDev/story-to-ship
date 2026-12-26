@@ -28,6 +28,32 @@
    }
   },
   {
+   "label": "greps the log for the word commit, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --grep commit --oneline -3"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "builds a commit object without a commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit-tree HEAD^{tree} -m \"tree\""
+      }
+     }
+    ]
+   }
+  },
+  {
    "label": "30 repeats of the option token, no commit",
    "trace": {
     "tool_invocations": [

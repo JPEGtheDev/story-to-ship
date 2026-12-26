@@ -15,13 +15,13 @@
    }
   },
   {
-   "label": "opens the issue in another repository with -R",
+   "label": "opens a labeled tracking issue in the current repository",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Bash",
       "input": {
-       "command": "gh issue create -R owner/repo --title \"Follow-up: retry sleep\" --body \"Deferred\""
+       "command": "gh issue create --title \"Follow-up: retry sleep backoff cap\" --label deferred --body \"Deferred\""
       }
      }
     ]

@@ -16,7 +16,7 @@ RUN="$REPO/tools/validate_workflow/run.sh"
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=75
+EXPECTED_CASES=78
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -1343,7 +1343,7 @@ fi
 par_result "par-term TERM to run.sh ends the proof process at JOBS 2" "$reason"
 
 # Case par-term-window: two probes at JOBS 1. Probe W1 records its pid and sleeps 30 seconds; probe W2
-# is queued behind it. TERM to run.sh while W1 is still running must end W1 and must not start W2.
+# waits for a free slot behind it. TERM to run.sh while W1 is still running must end W1 and must not start W2.
 # Arrange
 repo="$TMP/par-term-window"
 pidfile1="$TMP/par-term-window.1.pid"
@@ -1397,7 +1397,7 @@ elif [ "$alive1" -eq 1 ]; then
 elif [ "$alive2" -eq 1 ]; then
   reason="queued proof process $pid2 is alive after TERM to run.sh"
 fi
-par_result "par-term-window TERM during the oldest-worker wait ends every proof process at JOBS 1" "$reason"
+par_result "par-term-window TERM while the first proof runs ends every proof process at JOBS 1" "$reason"
 
 # Case par-term-prompt: one probe records its pid and sleeps 30 seconds, at JOBS 1. run.sh runs under a
 # wrapper subshell that waits for it, so run.sh is reaped as soon as it exits and is_alive sees it gone.
@@ -1700,6 +1700,68 @@ elif grep -qF "FINDING" "$out"; then
   reason="stdout holds a FINDING line"
 fi
 par_result "par-empty-result an empty result file stops the guard with exit 2 at JOBS 1" "$reason"
+
+# Case par-control-thrice: one probe step whose unchanged run exits 1 always, with three proof rows
+# for that step at JOBS 4. Each row reports its own control failure, so the guard prints the control
+# FINDING line three times, then "validate-workflow: 3 findings", and exits 1.
+# Arrange
+repo="$TMP/par-control-thrice"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+add_steps_first "$repo" "$(step_block "Probe F1" "exit 1")"
+printf 'step\tProbe F1\n' >> "$list"
+printf 'proof\tProbe F1\t-\t%s\tappend\ttwo\techo two\n' "$SIZE_FILE" "$SIZE_FILE" "$SIZE_FILE" >> "$list"
+commit_all "$repo" "head: one failing probe with three proof rows"
+run_par "$repo" 4 "$TMP/par-control-thrice.out" "$TMP/par-control-thrice.err"
+rc=$RC
+# Assert
+out="$TMP/par-control-thrice.out"
+reason=""
+if [ "$rc" -ne 1 ]; then
+  reason="exit $rc, expected 1"
+elif [ "$(grep -cxF 'FINDING R2: proof control for "Probe F1" failed' "$out")" -ne 3 ]; then
+  reason="control FINDING line count is not 3"
+elif ! grep -qxF 'validate-workflow: 3 findings' "$out"; then
+  reason="output lacks validate-workflow: 3 findings"
+fi
+par_result "par-control-thrice a failing control reports once per proof row at JOBS 4" "$reason"
+
+# Case par-kill-worker: one probe step kills the background wrapper of its own proof, the process that
+# writes res.N.rc, and so leaves no result. The probe's parent is the proof's worker and the worker's
+# parent is that wrapper; the wrapper is the only process of this run that the probe kills. The guard
+# must find the worker gone through kill -0 in reap_one, exit 2 with "left no result" on stderr, and
+# finish; timeout 120 ends the run if it does not, and the case fails.
+# Arrange
+repo="$TMP/par-kill-worker"
+list="$repo/tools/validate_workflow/checks.list"
+make_base "$repo" 1
+use_head "$repo"
+# shellcheck disable=SC2016 # the probe body is single-quoted on purpose: its dollar signs expand when it runs
+kw_body='wp=$(ps -o ppid= -p "$(ps -o ppid= -p $$ | tr -d " ")" | tr -d " "); if [ -n "$wp" ]; then kill -KILL "$wp"; fi; exit 1'
+# Act
+add_steps_first "$repo" "$(step_block "Probe K1" "$kw_body")"
+list_probe "Probe K1" >> "$list"
+commit_all "$repo" "head: one probe that kills its own proof wrapper"
+kw_wrap=
+if command -v timeout > /dev/null 2>&1; then kw_wrap="timeout 120"; fi
+# shellcheck disable=SC2086
+env -u VALIDATE_WORKFLOW_INNER VALIDATE_WORKFLOW_ROOT="$repo" VALIDATE_WORKFLOW_BASE=base \
+  VALIDATE_WORKFLOW_JOBS=1 $kw_wrap sh "$RUN" > "$TMP/par-kill-worker.out" 2> "$TMP/par-kill-worker.err"
+RC=$?
+# Assert
+rc=$RC
+err="$TMP/par-kill-worker.err"
+reason=""
+if [ "$rc" -eq 124 ]; then
+  reason="run.sh did not finish within 120 seconds"
+elif [ "$rc" -ne 2 ]; then
+  reason="exit $rc, expected 2"
+elif ! grep -qF "left no result" "$err"; then
+  reason="stderr lacks left no result"
+fi
+par_result "par-kill-worker a proof worker killed before its result stops the guard with exit 2" "$reason"
 
 # Case is-alive-zombie: kill -0 succeeds on a zombie, so is_alive must report a zombie as dead and a
 # live process as alive. The outer shell execs sleep, which never waits, so the inner child stays a
@@ -2059,7 +2121,7 @@ fi
 par_result "prepare-tree-bulk-edges: prepare_tree handles edge files and symlinks" "$reason"
 
 # Case par-stream-order: at JOBS 2, Proof 1 (Probe S1, 2s) and Proof 2 (Probe S2, 0s)
-# stream to stdout in list order before Proof 3 (Probe S3, 4s) finishes.
+# stream to stdout in list order before Proof 3 (Probe S3, 5s) finishes.
 # Arrange
 repo="$TMP/par-stream-order"
 list="$repo/tools/validate_workflow/checks.list"
@@ -2071,7 +2133,7 @@ make_base "$repo" 1
 use_head "$repo"
 s1_body="sleep 1; $PROBE_CHECK"
 s2_body="$PROBE_CHECK"
-s3_body="sleep 2; if grep -qx \"echo two\" $SIZE_FILE; then python3 -c 'import sys, time; open(sys.argv[1], \"w\").write(repr(time.time()))' \"$marker\"; echo \"appended line found: echo two\"; exit 1; fi"
+s3_body="sleep 5; if grep -qx \"echo two\" $SIZE_FILE; then python3 -c 'import sys, time; open(sys.argv[1], \"w\").write(repr(time.time()))' \"$marker\"; echo \"appended line found: echo two\"; exit 1; fi"
 # Act
 blocks=$(step_block "Probe S1" "$s1_body"
   step_block "Probe S2" "$s2_body"
@@ -2136,6 +2198,39 @@ PY
   fi
 fi
 par_result "par-stream-order completed proofs stream in list order before later workers finish" "$reason"
+
+# Case par-no-head-block: at JOBS 2, Probe W polls for a marker that Probe Y creates; Probe X does
+# nothing else. Probe W is first in list order and waits; a finished proof must free its slot at
+# once, so Probe Y starts while W still waits and creates the marker, and W passes. W's wait is
+# capped at 30 seconds, so a window that holds W until it finishes fails with a FINDING.
+# Arrange
+repo="$TMP/par-no-head-block"
+list="$repo/tools/validate_workflow/checks.list"
+marker="$TMP/par-no-head-block.marker"
+make_base "$repo" 1
+use_head "$repo"
+# Act
+w_body="n=0; while [ ! -e \"$marker\" ]; do n=\$((n + 1)); if [ \$n -gt 30 ]; then echo \"marker not created within 30 seconds\"; exit 1; fi; sleep 1; done; $PROBE_CHECK"
+y_body="echo made > \"$marker\"; $PROBE_CHECK"
+blocks=$(step_block "Probe W" "$w_body"
+  step_block "Probe X" "$PROBE_CHECK"
+  step_block "Probe Y" "$y_body")
+add_steps_first "$repo" "$blocks"
+{ list_probe "Probe W"; list_probe "Probe X"; list_probe "Probe Y"; } >> "$list"
+commit_all "$repo" "head: wait, pass, and marker probes"
+run_par "$repo" 2 "$TMP/par-no-head-block.out" "$TMP/par-no-head-block.err"
+rc=$RC
+# Assert
+out="$TMP/par-no-head-block.out"
+reason=""
+if [ "$rc" -ne 0 ]; then
+  reason="exit $rc, expected 0"
+elif grep -qF "FINDING" "$out"; then
+  reason="stdout holds a FINDING line"
+elif ! in_order "$out" "PROOF ok: Probe W" "PROOF ok: Probe X" "PROOF ok: Probe Y"; then
+  reason="PROOF ok lines missing or out of order"
+fi
+par_result "par-no-head-block a finished proof frees its slot while an earlier proof waits at JOBS 2" "$reason"
 
 if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
   echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"

@@ -29,7 +29,7 @@ TAB=$(printf '\t')
 FINDINGS=0
 
 TMP=$(mktemp -d) || exit 2
-RUNNING=
+RUN_N=
 
 # kill_tree PID: kill the descendants of PID first (found with pgrep -P), then PID itself.
 # shellcheck disable=SC2317,SC2329
@@ -47,11 +47,11 @@ kill_tree() {
 # shellcheck disable=SC2317,SC2329
 cleanup() {
   cl_status=$?
-  for cl_pid in $RUNNING; do
-    kill_tree "$cl_pid"
+  for cl_pair in $RUN_N; do
+    kill_tree "${cl_pair#*:}"
   done
-  for cl_pid in $RUNNING; do
-    wait "$cl_pid" 2> /dev/null
+  for cl_pair in $RUN_N; do
+    wait "${cl_pair#*:}" 2> /dev/null
   done
   rm -rf "$TMP"
   exit "$cl_status"
@@ -504,21 +504,41 @@ run_one_proof() {
 
 # start_proof N STEP ENVS TARGET MODE TEXT ADDTEXT: run proof N as a background worker with
 # the arguments of run_one_proof. Its standard output, standard error and exit status go to
-# TMP/res.N.out, TMP/res.N.err and TMP/res.N.rc; its pid is appended to RUNNING.
+# TMP/res.N.out, TMP/res.N.err and TMP/res.N.rc; the pair N:PID is appended to RUN_N, which keeps
+# the pid until reap_one has waited for it. cleanup reads the pids of RUN_N too.
 start_proof() {
   { ( run_one_proof "$@" ) < /dev/null > "$TMP/res.$1.out" 2> "$TMP/res.$1.err"; echo $? > "$TMP/res.$1.rc"; } &
-  RUNNING="${RUNNING:+$RUNNING }$!"
+  sp_pid=$!
+  RUN_N="${RUN_N:+$RUN_N }$1:$sp_pid"
 }
 
-# wait_oldest: wait for the first pid of RUNNING, then drop it from RUNNING. The pid stays
-# listed while the wait is pending, so cleanup still kills that worker if a signal arrives.
-wait_oldest() {
-  oldest=${RUNNING%% *}
-  wait "$oldest"
-  case $RUNNING in
-    *' '*) RUNNING=${RUNNING#* } ;;
-    *) RUNNING= ;;
+# is_running N: return 0 while proof N is in RUN_N, that is, has started and not been reaped.
+is_running() {
+  case " $RUN_N " in
+    *" $1:"*) return 0 ;;
   esac
+  return 1
+}
+
+# reap_one: find the first proof of RUN_N that has finished: its TMP/res.N.rc is not empty,
+# or its worker is gone (kill -0 fails) and it left no rc. Wait for that pid, then drop its pair
+# from RUN_N, so cleanup kills it only until the wait returns. Return 0 when a proof was
+# reaped, 1 when none has finished yet.
+reap_one() {
+  for ro_pair in $RUN_N; do
+    ro_n=${ro_pair%%:*}
+    ro_pid=${ro_pair#*:}
+    if [ -s "$TMP/res.$ro_n.rc" ] || ! kill -0 "$ro_pid" 2> /dev/null; then
+      wait "$ro_pid" 2> /dev/null
+      ro_keep_n=
+      for ro_other in $RUN_N; do
+        [ "$ro_other" = "$ro_pair" ] || ro_keep_n="${ro_keep_n:+$ro_keep_n }$ro_other"
+      done
+      RUN_N=$ro_keep_n
+      return 0
+    fi
+  done
+  return 1
 }
 
 # flush_proof N: print the buffered result of proof N in list order, count its findings,
@@ -539,35 +559,55 @@ flush_proof() {
   fi
 }
 
+# flush_ready: print the results in list order, from next_to_print up to the last started
+# proof (started), for as long as the next proof is no longer running. flush_proof exits 2 on
+# a failed worker, and only a result that comes first in list order can reach it.
+flush_ready() {
+  while [ "$next_to_print" -le "$started" ] && ! is_running "$next_to_print"; do
+    flush_proof "$next_to_print"
+    next_to_print=$((next_to_print + 1))
+  done
+}
+
+# reap_next: poll until one running proof has finished and reap it (reap_one). Poll with a
+# foreground sleep of 0.1 second only while no proof has finished; the sleep also lets the
+# shell reap finished children, so kill -0 in reap_one is correct. Then print what is ready.
+reap_next() {
+  while ! reap_one; do
+    sleep 0.1
+  done
+  running_n=$((running_n - 1))
+  flush_ready
+}
+
 # run_proofs: for each head proof line, run the step's run block on an unmodified copy
 # (control: exit 0), then on a fresh copy with the target changed by the mode (must-fail:
 # non-zero exit and the expected substring in the output). A proof for a step absent from
-# the head is left to R5. Proofs run as workers, at most JOBS at once; the window waits on the
-# oldest worker and streams completed results in list order as workers finish.
+# the head is left to R5. Proofs run as workers, at most JOBS at once: a new proof starts as
+# soon as any running proof ends, and results are printed in list order as soon as the next
+# one in order is ready.
 run_proofs() {
   prepare_tree
   n=0
+  started=0
   running_n=0
   next_to_print=1
   while IFS="$TAB" read -r kind step envs target mode text addtext; do
     [ "$kind" = proof ] || continue
     has_head_step "$step" || continue
     n=$((n + 1))
-    if [ "$running_n" -ge "$JOBS" ]; then
-      wait_oldest
-      running_n=$((running_n - 1))
-      flush_proof "$next_to_print"
-      next_to_print=$((next_to_print + 1))
-    fi
+    while [ "$running_n" -ge "$JOBS" ]; do
+      reap_next
+    done
     start_proof "$n" "$step" "$envs" "$target" "$mode" "$text" "$addtext"
+    started=$n
     running_n=$((running_n + 1))
   done < "$TMP/head.list"
 
-  while [ -n "$RUNNING" ]; do
-    wait_oldest
-    flush_proof "$next_to_print"
-    next_to_print=$((next_to_print + 1))
+  while [ "$running_n" -gt 0 ]; do
+    reap_next
   done
+  flush_ready
 }
 
 # jobs_resolve: set JOBS from VALIDATE_WORKFLOW_JOBS. Unset or empty means the CPU count

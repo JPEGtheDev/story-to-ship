@@ -1,0 +1,348 @@
+"""Config validation and evaluation for the bash_command grader type.
+
+A bash_command check counts the shell commands (and file edits) of a trace that match a
+matcher, optionally only those in front of a gate event. Commands come from shell_reader; each
+Bash call is read once per evaluation.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
+from typing import Any
+
+from .shell_reader import UnreadableCommand, read_commands
+
+_TOP_KEYS = frozenset(
+    ("command", "flags", "without_flags", "args", "without_args", "writes", "min", "max", "before_first")
+)
+_MATCHER_KEYS = frozenset(("command", "flags", "without_flags", "args", "without_args", "writes"))
+_NEEDS_COMMAND = ("flags", "without_flags", "args", "without_args")
+_FILE_TOOLS = {"Edit": "file_path", "Write": "file_path", "NotebookEdit": "notebook_path"}
+_PYTHONS = frozenset(("python", "python3"))
+_PY_STOP = frozenset(("-m", "-c"))
+_GLOBAL_VALUES = {
+    "git": frozenset(("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source")),
+    "gh": frozenset(("-R", "--repo", "--hostname")),
+    "python": frozenset(("-W", "-X")),
+    "python3": frozenset(("-W", "-X")),
+}
+_DETAIL_CHARS = 80
+
+
+@dataclass(frozen=True)
+class _Matcher:
+    """A compiled matcher; commands is None when the matcher has no command key."""
+
+    commands: tuple[tuple[str, tuple[str, ...]], ...] | None
+    flags: tuple[tuple[str, ...], ...]
+    without_flags: tuple[tuple[str, ...], ...]
+    args: tuple[tuple[str, ...], ...]
+    without_args: tuple[tuple[str, ...], ...]
+    writes: tuple[str, ...] | None
+
+
+@dataclass(frozen=True)
+class _Event:
+    """One counted event: a shell command, a file edit, or an unreadable Bash call."""
+
+    argv: tuple[str, ...] | None
+    writes: tuple[str, ...]
+    unreadable: str | None = None
+    text: str = ""
+
+
+def _command_words(text: Any) -> tuple[str, ...]:
+    """Split one command string into words and refuse option-like command words."""
+    if not isinstance(text, str):
+        raise ValueError("command must be a string or a non-empty list of strings")
+    words = tuple(text.split())
+    if not words:
+        raise ValueError("command must not be empty")
+    program = words[0]
+    if program.startswith("-"):
+        raise ValueError(f"command word {program!r} must not start with '-'")
+    for word in words[1:]:
+        if word.startswith("-") and not (program in _PYTHONS and word in _PY_STOP):
+            raise ValueError(f"command word {word!r} must not start with '-'")
+    return words
+
+
+def _command_spec(value: Any) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """Return (program, further words) for each alternative of a command key."""
+    if isinstance(value, str):
+        texts = [value]
+    elif isinstance(value, list) and value:
+        texts = value
+    else:
+        raise ValueError("command must be a string or a non-empty list of strings")
+    specs = []
+    for text in texts:
+        words = _command_words(text)
+        specs.append((words[0], words[1:]))
+    return tuple(specs)
+
+
+def _writes_spec(value: Any) -> tuple[str, ...]:
+    """Return the glob alternatives of a writes key."""
+    items = [value] if isinstance(value, str) else value
+    if not isinstance(items, list) or not items:
+        raise ValueError("writes must be a non-empty glob string or list of glob strings")
+    for item in items:
+        if not isinstance(item, str) or not item:
+            raise ValueError("writes must be a non-empty glob string or list of glob strings")
+    return tuple(items)
+
+
+def _alternatives_spec(value: Any, key: str, dash: bool) -> tuple[tuple[str, ...], ...]:
+    """Return one tuple of alternatives per item; dash says whether items are flags or arguments."""
+    if not isinstance(value, list) or not value:
+        raise ValueError(f"{key} must be a non-empty list")
+    items = []
+    for item in value:
+        if not isinstance(item, str) or not item:
+            raise ValueError(f"{key} items must be non-empty strings")
+        alternatives = tuple(item.split("|"))
+        for alt in alternatives:
+            if not alt:
+                raise ValueError(f"{key} item {item!r} has an empty alternative")
+            if alt.startswith("-") != dash:
+                kind = "flag" if dash else "argument"
+                raise ValueError(f"{key} {kind} {alt!r} has the wrong leading '-'")
+        items.append(alternatives)
+    return tuple(items)
+
+
+def _int_bound(value: Any, key: str) -> int:
+    """Return value when it is an integer >= 0 (booleans are refused)."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"{key} must be an integer >= 0")
+    return value
+
+
+def _compile_matcher(config: dict[str, Any], where: str) -> _Matcher:
+    """Validate and compile a matcher (the check itself or a before_first mapping)."""
+    unknown = [key for key in config if key not in _MATCHER_KEYS]
+    if unknown:
+        raise ValueError(f"{where}: unknown key {unknown[0]!r}")
+    commands = _command_spec(config["command"]) if "command" in config else None
+    writes = _writes_spec(config["writes"]) if "writes" in config else None
+    if commands is None and writes is None:
+        raise ValueError(f"{where}: needs command or writes")
+    for key in _NEEDS_COMMAND:
+        if key in config and commands is None:
+            raise ValueError(f"{where}: {key} needs command")
+    return _Matcher(
+        commands=commands,
+        flags=_alternatives_spec(config["flags"], "flags", True) if "flags" in config else (),
+        without_flags=(
+            _alternatives_spec(config["without_flags"], "without_flags", True)
+            if "without_flags" in config
+            else ()
+        ),
+        args=_alternatives_spec(config["args"], "args", False) if "args" in config else (),
+        without_args=(
+            _alternatives_spec(config["without_args"], "without_args", False)
+            if "without_args" in config
+            else ()
+        ),
+        writes=writes,
+    )
+
+
+def _compile_gate(value: Any) -> _Matcher:
+    """Compile a before_first value: the word "write" or a matcher mapping."""
+    if value == "write":
+        return _Matcher(None, (), (), (), (), ("*",))
+    if isinstance(value, dict) and value:
+        return _compile_matcher(value, "before_first")
+    raise ValueError("before_first must be 'write' or a non-empty mapping of matcher keys")
+
+
+def _compile(config: Any) -> tuple[_Matcher, int, int | None, _Matcher | None]:
+    """Validate a bash_command config; return (check, min, max, gate) with defaults applied."""
+    if not isinstance(config, dict):
+        raise ValueError("bash_command config must be a mapping")
+    unknown = [key for key in config if key not in _TOP_KEYS]
+    if unknown:
+        raise ValueError(f"unknown key {unknown[0]!r} in bash_command config")
+    check = _compile_matcher({k: v for k, v in config.items() if k in _MATCHER_KEYS}, "check")
+    max_value = _int_bound(config["max"], "max") if "max" in config else None
+    if "min" in config:
+        min_value = _int_bound(config["min"], "min")
+    else:
+        min_value = 0 if max_value is not None else 1
+    if max_value is not None and min_value > max_value:
+        raise ValueError("min must be <= max")
+    gate = _compile_gate(config["before_first"]) if "before_first" in config else None
+    return check, min_value, max_value, gate
+
+
+def validate_bash_command_config(config: dict) -> None:
+    """Raise ValueError with the reason when a bash_command front matter config is not valid."""
+    _compile(config)
+
+
+def _strip_dot(path: str) -> str:
+    """Drop one leading './' from a path or pattern."""
+    return path[2:] if path.startswith("./") else path
+
+
+def _path_matches(word: str, pattern: str) -> bool:
+    """Match a path word against a glob; patterns without '/' also match the base name."""
+    word = _strip_dot(word)
+    pattern = _strip_dot(pattern)
+    if "/" not in pattern:
+        return fnmatchcase(word, pattern) or fnmatchcase(word.rpartition("/")[2], pattern)
+    return fnmatchcase(word, pattern) or fnmatchcase(word, "*/" + pattern)
+
+
+def _flag_matches(word: str, item: str) -> bool:
+    """Match one command word against one flag alternative."""
+    if item.startswith("--"):
+        return word == item or word.startswith(item + "=")
+    if len(item) == 2:
+        if len(word) < 2 or not word.startswith("-") or word.startswith("--"):
+            return False
+        letter = item[1]
+        return word[1] == letter or (word[1:].isalpha() and letter in word[1:])
+    return word == item or word.startswith(item + "=")
+
+
+def _globals_end(program: str, rest: tuple[str, ...]) -> int:
+    """Return how many leading words of rest are global options of program."""
+    value_options = _GLOBAL_VALUES.get(program)
+    if value_options is None:
+        return 0
+    index = 0
+    while index < len(rest) and rest[index].startswith("-"):
+        if program in _PYTHONS and rest[index] in _PY_STOP:
+            break
+        index += 2 if rest[index] in value_options else 1
+    return min(index, len(rest))
+
+
+def _rest_matches(matcher: _Matcher, body: tuple[str, ...], further_len: int) -> bool:
+    """Check flags and args of a matcher against the words after the global options."""
+    flag_words = []
+    for word in body:
+        if word == "--":
+            break
+        flag_words.append(word)
+    args = []
+    after_double_dash = False
+    for word in body[further_len:]:
+        if after_double_dash:
+            args.append(word)
+        elif word == "--":
+            after_double_dash = True
+        elif not word.startswith("-"):
+            args.append(word)
+    for item in matcher.flags:
+        if not any(_flag_matches(word, alt) for word in flag_words for alt in item):
+            return False
+    for item in matcher.without_flags:
+        if any(_flag_matches(word, alt) for word in flag_words for alt in item):
+            return False
+    for item in matcher.args:
+        if not any(_path_matches(arg, alt) for arg in args for alt in item):
+            return False
+    for item in matcher.without_args:
+        if any(_path_matches(arg, alt) for arg in args for alt in item):
+            return False
+    return True
+
+
+def _command_matches(matcher: _Matcher, argv: tuple[str, ...]) -> bool:
+    """Match a command's argv against the command alternatives and the other command keys."""
+    if not argv:
+        return False
+    program = argv[0].rpartition("/")[2]
+    rest = argv[1:]
+    body = rest[_globals_end(program, rest):]
+    for name, further in matcher.commands or ():
+        if name != program or body[: len(further)] != further:
+            continue
+        if _rest_matches(matcher, body, len(further)):
+            return True
+    return False
+
+
+def _event_matches(matcher: _Matcher, event: _Event) -> bool:
+    """Return True when a counted event satisfies a matcher."""
+    if event.unreadable is not None:
+        return False
+    if matcher.commands is not None:
+        if event.argv is None or not _command_matches(matcher, event.argv):
+            return False
+    if matcher.writes is not None:
+        paths = [_strip_dot(path) for path in event.writes]
+        if not any(_path_matches(path, pattern) for path in paths for pattern in matcher.writes):
+            return False
+    return True
+
+
+def _events(invocations: Any) -> list[_Event]:
+    """Turn recorded tool calls into events, in recorded order; each Bash call is read once."""
+    events: list[_Event] = []
+    for call in invocations:
+        tool = getattr(call, "tool", "")
+        tool_input = getattr(call, "input", None)
+        if not isinstance(tool_input, dict):
+            tool_input = {}
+        if tool == "Bash":
+            text = tool_input.get("command", "")
+            if not isinstance(text, str):
+                text = ""
+            try:
+                commands = read_commands(text)
+            except UnreadableCommand as exc:
+                events.append(_Event(None, (), unreadable=str(exc), text=text))
+                continue
+            events.extend(_Event(command.argv, command.writes) for command in commands)
+        elif tool in _FILE_TOOLS:
+            path = tool_input.get(_FILE_TOOLS[tool])
+            events.append(_Event(None, (path,) if isinstance(path, str) and path else ()))
+    return events
+
+
+def evaluate_bash_command(config: dict, invocations: Any) -> tuple[bool, str]:
+    """Evaluate a bash_command config against recorded tool calls; return (passed, details)."""
+    check, min_value, max_value, gate_matcher = _compile(config)
+    events = _events(invocations)
+    count = 0
+    gate_index: int | None = None
+    first_unreadable: int | None = None
+    first_unreadable_before_gate: int | None = None
+    for index, event in enumerate(events):
+        if event.unreadable is not None:
+            if first_unreadable is None:
+                first_unreadable = index
+            if gate_index is None and first_unreadable_before_gate is None:
+                first_unreadable_before_gate = index
+            continue
+        if gate_index is not None:
+            continue
+        hit = _event_matches(check, event)
+        if gate_matcher is not None and not hit and _event_matches(gate_matcher, event):
+            gate_index = index
+            continue
+        if hit:
+            count += 1
+
+    bounds = f"count {count}, min {min_value}, max {'none' if max_value is None else max_value}"
+    failing: int | None = None
+    if max_value is not None:
+        failing = first_unreadable
+    elif gate_matcher is not None:
+        failing = first_unreadable_before_gate
+    if failing is not None:
+        bad = events[failing]
+        return False, (
+            f"unreadable command ({bad.unreadable}): {bad.text[:_DETAIL_CHARS]}; {bounds}"
+        )
+    if gate_matcher is not None:
+        bounds += ", gate " + ("found" if gate_index is not None else "none")
+    gate_ok = gate_matcher is None or min_value < 1 or gate_index is not None
+    passed = gate_ok and count >= min_value and (max_value is None or count <= max_value)
+    return passed, bounds

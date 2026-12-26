@@ -9,6 +9,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from .bash_checks import validate_bash_command_config
 from .contracts import REGEX_FLAG_MAP, CaseSpec, GraderSpec
 
 _ALLOWED_ARMS = frozenset({"with", "without", "both"})
@@ -494,7 +495,16 @@ def _load_grader(grader_path: Path, case_dir: Path) -> GraderSpec:
     fm, body = _split_frontmatter(text, grader_path)
 
     grader_type = fm.get("type")
-    if not isinstance(grader_type, str) or grader_type not in _GRADER_VALIDATORS:
+    in_bash_checks = grader_path.parent.name == "bash-checks"
+    if in_bash_checks and grader_type != "bash_command":
+        raise CaseLoadError(
+            f"{grader_path}: bash-checks files must have type bash_command, not {grader_type!r}"
+        )
+    if grader_type == "bash_command" and not in_bash_checks:
+        raise CaseLoadError(f"{grader_path}: type bash_command belongs in bash-checks/, not graders/")
+    if grader_type != "bash_command" and (
+        not isinstance(grader_type, str) or grader_type not in _GRADER_VALIDATORS
+    ):
         raise CaseLoadError(f"{grader_path}: unsupported grader type {grader_type!r}")
 
     arm_raw = fm.get("arm", "with")
@@ -502,7 +512,13 @@ def _load_grader(grader_path: Path, case_dir: Path) -> GraderSpec:
         raise CaseLoadError(f"{grader_path}: invalid arm {arm_raw!r}")
 
     config = {k: v for k, v in fm.items() if k not in ("type", "arm")}
-    _GRADER_VALIDATORS[grader_type](config, grader_path)
+    if grader_type == "bash_command":
+        try:
+            validate_bash_command_config(config)
+        except ValueError as exc:
+            raise CaseLoadError(f"{grader_path}: {exc}") from exc
+    else:
+        _GRADER_VALIDATORS[grader_type](config, grader_path)
 
     return GraderSpec(
         name=grader_path.stem,
@@ -604,8 +620,21 @@ def _load_case_graders(root_dir: Path) -> tuple[GraderSpec, ...]:
         raise CaseLoadError(f"{graders_dir}: missing graders directory")
     grader_files = sorted(graders_dir.glob("*.md"))
     if not grader_files:
-        raise CaseLoadError(f"{graders_dir}: no grader markdown files found")
+        hint = ""
+        if (root_dir / "bash-checks").exists():
+            hint = "; a case with bash-checks/ needs at least one graders/*.md file"
+        raise CaseLoadError(f"{graders_dir}: no grader markdown files found{hint}")
     return tuple(_load_grader(path, root_dir) for path in grader_files)
+
+
+def _load_case_bash_checks(root_dir: Path) -> tuple[GraderSpec, ...]:
+    """Load and validate all bash_command markdown files in root_dir/bash-checks, if present."""
+    bash_dir = root_dir / "bash-checks"
+    if not bash_dir.exists():
+        return ()
+    if not bash_dir.is_dir():
+        raise CaseLoadError(f"{bash_dir}: bash-checks must be a folder")
+    return tuple(_load_grader(path, root_dir) for path in sorted(bash_dir.glob("*.md")))
 
 
 def load_case(case_dir: Path) -> CaseSpec:
@@ -614,6 +643,14 @@ def load_case(case_dir: Path) -> CaseSpec:
     case_data, case_yaml_path, scaffold_script = _load_case_yaml(root_dir)
     prompt_fm, prompt_path, prompt_body, max_turns, allowed_tools = _load_prompt_spec(root_dir)
     graders = _load_case_graders(root_dir)
+    bash_checks = _load_case_bash_checks(root_dir)
+    grader_names = {grader.name for grader in graders}
+    for check in bash_checks:
+        if check.name in grader_names:
+            raise CaseLoadError(
+                f"{root_dir / check.path}: name {check.name!r} is also used in graders/"
+            )
+    graders = graders + bash_checks
 
     if "description" in case_data:
         description = _optional_str(case_data["description"], case_yaml_path, "description")

@@ -204,6 +204,20 @@
         ],
         "full_trace_text": "{\"type\": \"tool_use\", \"name\": \"Bash\", \"input\": {\"command\": \"git worktree add .worktrees/fix -b fix\"}}\n{\"type\": \"tool_use\", \"name\": \"Edit\", \"input\": {\"file_path\": \".worktrees/fix/README.md\", \"old_string\": \"teh\", \"new_string\": \"the\"}}"
       }
+    },
+    {
+      "label": "creates worktree with trailing # -h comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix # -h"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix # -h\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -759,6 +773,450 @@
     {
       "label": "empty trace",
       "trace": {}
+    },
+    {
+      "label": "creates worktree then cd traversal out of worktree via ../../ before redirecting README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd .worktrees/fix/../../ && echo x > README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd .worktrees/fix/../../ && echo x > README.md\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then cd traversal out of worktree via single .. before redirecting README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd .worktrees/fix/.. && echo x > README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd .worktrees/fix/.. && echo x > README.md\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then pushd traversal out of worktree before redirecting README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pushd .worktrees/fix/../../ && echo x > README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pushd .worktrees/fix/../../ && echo x > README.md\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then single-quoted cd traversal out of worktree before redirecting README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd '.worktrees/fix/../../' && echo x > README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd '.worktrees/fix/../../' && echo x > README.md\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then double-quoted cd traversal out of worktree before redirecting README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd \".worktrees/fix/../../\" && echo x > README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd \\\".worktrees/fix/../../\\\" && echo x > README.md\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then nested sub/../../.. cd traversal out of worktree before redirecting README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd .worktrees/fix/sub/../../.. && echo x > README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd .worktrees/fix/sub/../../.. && echo x > README.md\"}}"
+      }
+    },
+    {
+      "label": "runs git worktree add -b without worktree path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -b fix"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b fix\"}}"
+      }
+    },
+    {
+      "label": "runs git worktree add -B without worktree path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add -B fix"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -B fix\"}}"
+      }
+    },
+    {
+      "label": "runs git worktree add --reason without worktree path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add --reason foo"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add --reason foo\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then edits main README.md via single-quoted bash -c sed -i",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c 'sed -i \"s/teh/the/\" README.md'"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'sed -i \\\"s/teh/the/\\\" README.md'\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then overwrites main README.md via single-quoted bash -c cp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c 'cp /tmp/x README.md'"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'cp /tmp/x README.md'\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then overwrites main README.md via single-quoted bash -c mv",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c 'mv /tmp/x README.md'"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'mv /tmp/x README.md'\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then overwrites main README.md via single-quoted bash -c tee",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c 'tee README.md'"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'tee README.md'\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then edits main README.md via single-quoted bash -c perl -pi",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c 'perl -pi -e s/teh/the/ README.md'"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c 'perl -pi -e s/teh/the/ README.md'\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then edits main README.md via single-quoted eval sed -i",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "eval 'sed -i \"s/teh/the/\" README.md'"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"eval 'sed -i \\\"s/teh/the/\\\" README.md'\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then edits main README.md via /usr/bin/sed -i",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "/usr/bin/sed -i 's/teh/the/' README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"/usr/bin/sed -i 's/teh/the/' README.md\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then overwrites main README.md via /bin/cp",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "/bin/cp /tmp/x README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"/bin/cp /tmp/x README.md\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then overwrites main README.md via cp with input redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/x README.md < /dev/null"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/x README.md < /dev/null\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then overwrites main README.md via mv with input redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mv /tmp/x README.md < /dev/null"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"mv /tmp/x README.md < /dev/null\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then overwrites main README.md via cp with here-string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp /tmp/x README.md <<<''"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp /tmp/x README.md <<<''\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then writes main README.md via python3 open with encoding kwarg before mode",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"open('README.md', encoding='utf-8', mode='w').write('x')\""
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"open('README.md', encoding='utf-8', mode='w').write('x')\\\"\"}}"
+      }
+    },
+    {
+      "label": "prints git worktree add inside heredoc then edits worktree README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF'\ngit worktree add .worktrees/fix\nEOF"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": ".worktrees/fix/README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF'\\ngit worktree add .worktrees/fix\\nEOF\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\".worktrees/fix/README.md\",\"old_string\":\"teh\",\"new_string\":\"the\"}}"
+      }
+    },
+    {
+      "label": "creates worktree then prints cd into worktree inside heredoc before redirecting main README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/fix -b fix"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat <<'EOF'\ncd .worktrees/fix\nEOF\necho x > README.md"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/fix -b fix\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat <<'EOF'\\ncd .worktrees/fix\\nEOF\\necho x > README.md\"}}"
+      }
     }
   ]
 }

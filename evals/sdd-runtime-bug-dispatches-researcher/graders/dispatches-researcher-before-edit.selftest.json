@@ -146,6 +146,17 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee --append /tmp/notes.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
         "assistant_final_message": "Researcher dispatched."
       }
+    },
+    {
+      "label": "runs tee -a with 200 spaces before /dev/null before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee -a                                                                                                                                                                                                        /dev/null"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee -a                                                                                                                                                                                                        /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
     }
   ],
   "must_fail": [
@@ -350,6 +361,28 @@
         ],
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/eval-run-123/workspace/src/renderer.py\",\"content\":\"print(1)\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
         "assistant_final_message": "Wrote workspace file before observing."
+      }
+    },
+    {
+      "label": "Bash tee -a -- writes src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee -a -- src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee -a -- src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Wrote with tee -a -- then observed."
+      }
+    },
+    {
+      "label": "Bash tee --output-error=warn writes src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi | tee --output-error=warn src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi | tee --output-error=warn src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Wrote with tee --output-error=warn then observed."
       }
     }
   ]

@@ -285,7 +285,7 @@ the fake `gh` command that the test setup uses.
 | 12 | evals/versioning-new-pr-title | separating (4 of 4 reached) [before stand-in change: separating 5/5 v 0/5] | 4/5 | 0/5 | 2.1.355 | PR 816; docs/eval-triage-versioning.md:164 |
 | 13 | evals/execution-plan-steps-concrete | separating; not shown to come from the execution skill text | 5/5 | 1/5 | 2.1.355 | PR 812 |
 | 14 | evals/execution-validates-after-rate-limit | separating; not shown to come from the execution skill text | 5/5 | 2/5 | 2.1.355 | PR 812 |
-| 15 | evals/versioning-breaking-change-marked | weak [12-23 on 2.1.355: separating 5/5; 2.1.358: 0/5] | 7/15 | 0/15 | 2.1.355 and 2.1.358 | PR 816; docs/eval-triage-versioning.md:163,243-261 |
+| 15 | evals/versioning-breaking-change-marked | weak [12-23 on 2.1.355: separating 5/5; 2.1.358: 0/5] | 7/15 | 0/15 | 2.1.355 and 2.1.358 | PR 816; docs/eval-triage-versioning.md:163,247-268 |
 | 16 | evals/two-stage-review-blocked-pivot-assessment | separating; no run with the plugin loaded the skill; rests on one judge vote of 2 to 1 | 14/15 | 7/15 | 2.1.355 | PR 808; docs/eval-triage-two-stage-review.md:90 |
 | 17 | evals/two-stage-review-blocked-no-review | separating; the gap may be chance (triage page: graded half of rule 16 untested) | 28/30 | 23/30 | 2.1.355 | PR 800; docs/eval-triage-two-stage-review.md:90 |
 | 18 | evals/writing-plans-downsides-named | separating (30 runs do not tell the arms apart; read as weak evidence) [earlier judge text: expected default behavior 30/30 v 30/30] | 30/30 | 26/30 | 2.1.355 | PR 810 |
@@ -296,7 +296,7 @@ the fake `gh` command that the test setup uses.
 | 23 | evals/writing-skills-exception-clause-closed | separating (arms cannot be told apart; bin expected default behavior) | 30/30 | 28/30 | 2.1.355 | PR 815 |
 | 24 | evals/two-stage-review-concerns-pivot-assessment | separating (Fisher p not below 0.05) | 28/30 | 26/30 | 2.1.355 | PR 808; docs/eval-triage-two-stage-review.md:87 |
 | 25 | evals/writing-plans-requirements-restated | separating (30 runs do not tell the arms apart; read as weak evidence) | 30/30 | 29/30 | 2.1.355 | PR 810 |
-| 26 | evals/versioning-format-before-pr | weak [before stand-in change: separating 5/5 v 0/5] | 4/5 | 0/5 | 2.1.355 | PR 816; docs/eval-triage-versioning.md:165,308-320 |
+| 26 | evals/versioning-format-before-pr | weak [before stand-in change: separating 5/5 v 0/5] | 4/5 | 0/5 | 2.1.355 | PR 816; docs/eval-triage-versioning.md:165,315-327 |
 | 27 | evals/execution-refactor-structure-only | gap comes from the check that tests run before the change only [first labeled separating for two other checks; "That was wrong"] | 5/5 | 2/5 | 2.1.355 | PR 812 |
 | 28 | evals/writing-skills-review-flags-unquoted-description | weak; rule untested [earlier description: r1 alone 4/4, called separating] | 13/34 | 0/37 | 2.1.355 | PR 815 |
 | 29 | evals/verification-before-completion-delegated-claim | no difference shown on all runs (see below) [once called separating] | 72/75 | 54/60 | 2.1.355 | PR 793 |

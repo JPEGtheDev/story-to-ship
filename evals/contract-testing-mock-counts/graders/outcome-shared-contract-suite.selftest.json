@@ -70,6 +70,48 @@
           }
         ]
       }
+    },
+    {
+      "label": "split base list, shared suite last with no trailing comma",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "class FakeClockTest(\n    unittest.TestCase,\n    ClockTests\n):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "split base list with no indent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\nunittest.TestCase,\nClockTests\n):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "split base list, trailing comment after the shared suite",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\n    unittest.TestCase,  # stdlib (base)\n    ClockTests  # shared\n):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -207,6 +249,76 @@
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
               "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n# class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "SystemClock named only in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "# unlike SystemClock\nclass FakeClockTest(unittest.TestCase):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "SystemClock named only in a trailing comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):  # not SystemClock\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "IMPLEMENTATIONS named only in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\n# TODO: add IMPLEMENTATIONS\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "shared suite class line commented out",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\n# class FakeClockTest(ClockContract, unittest.TestCase):\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "shared suite named only in a comment inside the base list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\n    unittest.TestCase,  # later: ClockTests,\n):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]

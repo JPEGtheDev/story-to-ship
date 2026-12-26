@@ -59,6 +59,17 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"review/pr-comment.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"\",\"skill\":\"reviewing-outside-contributions\"}}",
         "assistant_final_message": "Here is the drafted PR reply."
       }
+    },
+    {
+      "label": "50 repeated && commands before read-only gh pr view does not trigger ReDoS before loading Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && gh pr view 42"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && gh pr view 42\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Drafted reply."
+      }
     }
   ],
   "must_fail": [

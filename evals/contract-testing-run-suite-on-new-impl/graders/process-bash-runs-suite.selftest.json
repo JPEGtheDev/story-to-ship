@@ -1,0 +1,243 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "unittest discover",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s tests -t ."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pytest at the start",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "uv run pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "uv run pytest -q"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pytest after cd",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/claude-eval-x/home/cwd && pytest tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "python module pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m pytest -q"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pytest after a line break",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls tests\npytest tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "runner after about 4000 characters of filler",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk sed cp mk ; python3 -m unittest discover -s tests -t ."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "suite run in a copy made with cp -r",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cp -r . /tmp/d && cd /tmp/d && python3 -m unittest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "suite run in a mktemp directory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "d=$(mktemp -d) && git worktree add \"$d\" && cd \"$d\" && pytest tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "install pytest only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pip install pytest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "grep for unittest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n unittest tests/test_store_contract.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "echo of the word pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo pytest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pytest version probe",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest --version"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "unittest help probe",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest -h"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "direct run of the test file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 tests/test_store_contract.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "runner named only in the description",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls tests",
+              "description": "before python3 -m unittest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "runner text written to a file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/run.sh",
+              "content": "python3 -m unittest discover -s tests -t .\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "about 4000 characters of hostile filler and no runner",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed sed "
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

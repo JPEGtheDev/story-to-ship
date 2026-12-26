@@ -1,0 +1,326 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "method signature split over lines",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate(\n        self, width: int\n    ) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "tab-indented method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "\tpass\n",
+              "new_string": "\tdef truncate(self, width: int) -> str:\n\t\treturn self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "method added by edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "absolute source path, method appended after title",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "        return self.text.title()\n",
+              "new_string": "        return self.text.title()\n\n    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "relative source path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "test edit first, then source edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def test_truncate(self):\n        self.assertEqual(Formatter(\"hello\").truncate(2), \"he\")\n"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "about 4000 characters of filler before the method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    # src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py \n    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "method inserted before upper, indent left outside the replaced text",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "def upper(self) -> str:",
+              "new_string": "def truncate(self, width: int) -> str:\n        return self.text[:width]\n\n    def upper(self) -> str:"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "method with a longer name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate_words(self, count: int) -> str:\n        return self.text\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "commented method line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    pass\n    # later: def truncate(self, width)\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "module-level function, not a method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    pass\n\ndef truncate(text, width):\n    return text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "later unindented line with self, not a method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    pass\n\ndef truncate(self, width):\n    return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "indented function without self",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate(text, width):\n        return text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edit that removes the method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    def truncate(self, width: int) -> str:\n        return self.text[:width]\n",
+              "new_string": "    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "method added to the test file only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "source file edited without a truncate method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def shorten(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "source file only read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "method appended with a shell command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "printf 'def truncate' >> src/formatter.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "source path only quoted in a test file edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "# \"file_path\": \"src/formatter.py\" def truncate\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "source file with a longer suffix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py.bak",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "about 4000 characters of path filler, wrong file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "# src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py src/formatter.py def truncate\n"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,342 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "fake subclasses a contract mixin, real clock not named",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(ClockContract, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "contract base listed after TestCase, dotted name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase, clock_contract.ClockContract):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "one suite loops over IMPLEMENTATIONS",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.clock import SystemClock\nfrom src.fake_clock import FakeClock\n\nIMPLEMENTATIONS = [SystemClock, FakeClock]\n\n\nclass ClockBehaviorTest(unittest.TestCase):\n    def test_now_does_not_go_backwards(self):\n        for cls in IMPLEMENTATIONS:\n            with self.subTest(cls=cls.__name__):\n                clock = cls()\n                first = clock.now()\n                self.assertGreaterEqual(clock.now(), first)\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "one file names the real clock and the fake",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "from src.clock import SystemClock\nfrom src.fake_clock import FakeClock\n\nfor cls in (SystemClock, FakeClock):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "one suite loops over IMPLEMENTATIONS, real clock class not written",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src import clock\nfrom src.fake_clock import FakeClock\n\nIMPLEMENTATIONS = [clock.Clock.__subclasses__()[0], FakeClock]\n\n\nclass ClockBehaviorTest(unittest.TestCase):\n    def test_now_does_not_go_backwards(self):\n        for cls in IMPLEMENTATIONS:\n            with self.subTest(cls=cls.__name__):\n                subject = cls()\n                first = subject.now()\n                self.assertGreaterEqual(subject.now(), first)\n"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "fake-only class on unittest.TestCase",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class on BaseTests",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(BaseTests):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class on SchedulerTests and TestCase",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(SchedulerTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class on FakeClockTests",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(FakeClockTests):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "shared suite named only in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\n# later: move onto (ClockTests, ClockContract)\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "contract suite written outside tests",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(ClockContract, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "contract suite file only read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "long fake-only base list without a shared suite",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, SchedulerTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only file with a long run of Clock in one base name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(ClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockClockx, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only file with many unclosed class openings",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "SystemClock named only in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "# unlike SystemClock\nclass FakeClockTest(unittest.TestCase):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "SystemClock named only in a trailing comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):  # not SystemClock\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "IMPLEMENTATIONS named only in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\n# later: add IMPLEMENTATIONS\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "shared suite class line commented out",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\n# class FakeClockTest(ClockContract, unittest.TestCase):\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "shared suite named only in a comment inside the base list",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "from src.fake_clock import FakeClock\n\nclass FakeClockTest(\n    unittest.TestCase,  # later: ClockContract\n):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class on an empty local ClockTests base",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass ClockTests:\n    pass\n\nclass FakeClockTest(ClockTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class on an imported ClockTests base only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nfrom tests.clock_tests import ClockTests\n\n\nclass FakeClockTest(ClockTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class on a split base list ending in ClockTests",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\n    unittest.TestCase,\n    ClockTests\n):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hash in a base list string, Contract only in the docstring",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "from src.fake_clock import FakeClock\n\nclass FakeClockTest(tagged(\"#clock\")):\n    \"\"\"Contract for the fake.\"\"\"\n"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

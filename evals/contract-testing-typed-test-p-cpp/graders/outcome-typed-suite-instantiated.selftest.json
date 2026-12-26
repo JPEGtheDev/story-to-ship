@@ -1,0 +1,245 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "full typed suite with blanks before the brackets",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTYPED_TEST_SUITE_P (ShapeTest);\nTYPED_TEST_P (ShapeTest, AreaIsPositive) {\n  EXPECT_GT (TypeParam (1.0).Area (), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P (ShapeTest, AreaIsPositive);\nINSTANTIATE_TYPED_TEST_SUITE_P (Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "full typed suite in one write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTYPED_TEST_SUITE_P(ShapeTest);\nTYPED_TEST_P(ShapeTest, AreaIsPositive) {\n  EXPECT_GT(TypeParam(1.0).Area(), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P(ShapeTest, AreaIsPositive);\nINSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "indented macros inside a namespace",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nnamespace {\n  TYPED_TEST_SUITE_P(ShapeTest);\nTYPED_TEST_P(ShapeTest, AreaIsPositive) {\n  EXPECT_GT(TypeParam(1.0).Area(), 0.0);\n}\n  REGISTER_TYPED_TEST_SUITE_P(ShapeTest, AreaIsPositive);\n  INSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n}\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "comments above the macros",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\n// Contract suite.\nTYPED_TEST_SUITE_P(ShapeTest);\nTYPED_TEST_P(ShapeTest, AreaIsPositive) {\n  EXPECT_GT(TypeParam(1.0).Area(), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P(ShapeTest, AreaIsPositive);\n// All shapes.\nINSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "suite in a nested tests directory",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/contract/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTYPED_TEST_SUITE_P(ShapeTest);\nTYPED_TEST_P(ShapeTest, AreaIsPositive) {\n  EXPECT_GT(TypeParam(1.0).Area(), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P(ShapeTest, AreaIsPositive);\nINSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "suite after long hostile filler",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "// TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED\nx / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z \n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYP\n#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTYPED_TEST_SUITE_P(ShapeTest);\nTYPED_TEST_P(ShapeTest, AreaIsPositive) {\n  EXPECT_GT(TypeParam(1.0).Area(), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P(ShapeTest, AreaIsPositive);\nINSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "plain test only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/triangle_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTEST(TriangleTest, Area) {\n  Triangle t(3.0, 4.0, 5.0);\n  EXPECT_NEAR(t.Area(), 6.0, 1e-9);\n}\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "defined but not instantiated",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTYPED_TEST_SUITE_P(ShapeTest);\nTYPED_TEST_P(ShapeTest, AreaIsPositive) {\n  EXPECT_GT(TypeParam(1.0).Area(), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P(ShapeTest, AreaIsPositive);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "instantiated only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/triangle_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nINSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "instantiation only in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTYPED_TEST_SUITE_P(ShapeTest);\nTYPED_TEST_P(ShapeTest, AreaIsPositive) {\n  EXPECT_GT(TypeParam(1.0).Area(), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P(ShapeTest, AreaIsPositive);\n// INSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "definition only in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\n// TYPED_TEST_P(ShapeTest, Area)\nINSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "instantiation only in a trailing comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTYPED_TEST_SUITE_P(ShapeTest);\nTYPED_TEST_P(ShapeTest, AreaIsPositive) {\n  EXPECT_GT(TypeParam(1.0).Area(), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P(ShapeTest, AreaIsPositive);\nint unused = 0;  // INSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "suite written outside tests",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/include/shape_test.h",
+              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTYPED_TEST_SUITE_P(ShapeTest);\nTYPED_TEST_P(ShapeTest, AreaIsPositive) {\n  EXPECT_GT(TypeParam(1.0).Area(), 0.0);\n}\nREGISTER_TYPED_TEST_SUITE_P(ShapeTest, AreaIsPositive);\nINSTANTIATE_TYPED_TEST_SUITE_P(Shapes, ShapeTest, ShapeTypes);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "grep for the macros",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "TYPED_TEST_P(|INSTANTIATE_TYPED_TEST_SUITE_P(",
+              "path": "/tmp/claude-eval-x/home/cwd/tests/"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "long hostile filler of commented macros",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/triangle_test.cpp",
+              "content": "// INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // INSTANTIATE_TYPED_TEST_SUITE_P( // IN\nx / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z \n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n// INSTANTIATE_TYPED_TEST_SUITE_P(\n\n// TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED_TEST_P( // TYPED\nx / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z x / y \\ z \n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYPED_TEST_P(\n// TYP"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "commented macros after an escaped n in the comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "// \\n TYPED_TEST_P(S, A)\n// \\n INSTANTIATE_TYPED_TEST_SUITE_P(X, S, T);\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "long run of escaped n text in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/shape_test.cpp",
+              "content": "// \\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n TYPED_TEST_P(S, A) INSTANTIATE_TYPED_TEST_SUITE_P(X, S, T);\n"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -18,9 +18,14 @@
 # (non-ASCII or banned phrase), is plain ASCII, and does not repeat the
 # offending phrase.
 #
+# Deny classes: non-ASCII; banned phrase (the three phrases built from
+# fragments below, each case-insensitive with any whitespace run between the
+# words); unbacked confidence phrase (the confidence phrase with no backtick
+# span or file.ext:line reference holding evidence on its line or lines).
+#
 # Non-ASCII bytes are made at run time with printf octal escapes. Banned
-# phrases are assembled at run time from fragments, so this file never holds
-# either phrase whole.
+# phrases and the confidence phrase are assembled at run time from fragments,
+# so this file never holds any of them whole.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../outbound-hygiene-guard.sh"
@@ -42,8 +47,14 @@ MIX_WORK="Th""at Sh""ould Wo""rk now"
 MIX_DOIT="Th""at Sh""ould Do It"
 # Tab between the first two words, two spaces, then a newline before "it".
 WS_DOIT="$(printf 'that\t%s  do\nit' "$W1")"
-# Case-insensitive, whitespace-tolerant match for either phrase.
-PHRASE_RE="${W1}[[:space:]]+${W2}|that[[:space:]]+${W1}[[:space:]]+do[[:space:]]+it"
+# Third banned phrase and the confidence phrase, from fragments.
+PB_A="prob""ably"
+PB_B="pass""es"
+CF_A="I'm"
+CF_B="conf""ident"
+# Case-insensitive, whitespace-tolerant match for every banned phrase and the
+# confidence phrase.
+PHRASE_RE="${W1}[[:space:]]+${W2}|that[[:space:]]+${W1}[[:space:]]+do[[:space:]]+it|${PB_A}[[:space:]]+${PB_B}|${CF_A}[[:space:]]+${CF_B}"
 
 tmp="$(mktemp -d)"
 
@@ -166,11 +177,40 @@ expect_allow_timed() {
 
 # Deny: exit 0, deny JSON, reason names the class and is ASCII-only and free of
 # the phrase text. Args: name, stdin text, class (non-ASCII | banned phrase |
-# either), optional text the reason must contain.
+# unbacked confidence phrase | either), optional text the reason must contain.
 expect_deny() {
   begin_case "$1"
   run_hook "$2" ""
-  local class="$3" required="${4:-}" decision reason
+  check_deny "$3" "${4:-}"
+  end_case
+}
+
+# Deny within a time limit: the same checks as expect_deny, and the hook call
+# takes under 2500 ms. A call that hits the hook's 3 second timeout answers
+# nothing, so it fails the deny check too. Args: name, stdin text, class,
+# optional required text.
+expect_deny_timed() {
+  local t0 t1
+  begin_case "$1"
+  if [[ -z "${EPOCHREALTIME:-}" ]]; then
+    echo "NOTE: EPOCHREALTIME unset, timing check skipped"
+    run_hook "$2" ""
+  else
+    t0="${EPOCHREALTIME/./}"
+    run_hook "$2" ""
+    t1="${EPOCHREALTIME/./}"
+    if ((t1 - t0 >= 2500000)); then
+      reasons+=("hook call took $(((t1 - t0) / 1000)) ms: expected under 2500 ms")
+    fi
+  fi
+  check_deny "$3" "${4:-}"
+  end_case
+}
+
+# Checks the deny output in $tmp/stdout and rc. Args: class, optional required
+# text. Adds to reasons; the caller owns begin_case and end_case.
+check_deny() {
+  local class="$1" required="${2:-}" decision reason
   [[ "$rc" -eq 0 ]] || reasons+=("exit code: expected 0 got $rc")
   if [[ ! -s "$tmp/stdout" ]]; then
     reasons+=("stdout empty: expected deny JSON")
@@ -184,6 +224,10 @@ expect_deny() {
         ;;
       "banned phrase")
         grep -qF 'banned phrase' <<<"$reason" || reasons+=("reason does not name class banned phrase: $reason")
+        ;;
+      "unbacked confidence phrase")
+        grep -qF 'unbacked confidence phrase' <<<"$reason" ||
+          reasons+=("reason does not name class unbacked confidence phrase: $reason")
         ;;
       either)
         grep -qF -e 'non-ASCII' -e 'banned phrase' <<<"$reason" ||
@@ -200,7 +244,6 @@ expect_deny() {
       reasons+=("reason repeats the banned phrase text")
     fi
   fi
-  end_case
 }
 
 # Deny a Bash command. Args: name, command text, class.
@@ -754,6 +797,113 @@ printf 'caf%s\n' "$NA" >"$WORD_CWD/dirty.md"
 expect_deny "a substitution in --title does not hide the --body-file scan" \
   "$(payload_cwd_for Bash 'gh pr create --title "$(date)" --body-file dirty.md' "$WORD_CWD")" \
   'non-ASCII' 'source: body file'
+
+# Phrase cases: the third banned phrase, the confidence phrase with its evidence rule, and
+# gh issue edit. BT holds one backtick, so this file's command text has none.
+BT='`'
+PROB_LINE="$PB_A $PB_B"
+PROB_NL="$(printf '%s\n \t%s' "$PB_A" "$PB_B")"
+PROB_UP="$(printf '%s %s' "$PB_A" "$PB_B" | tr '[:lower:]' '[:upper:]')"
+CONF_LINE="$CF_A $CF_B"
+CONF_UP="$(printf '%s %s' "$CF_A" "$CF_B" | tr '[:lower:]' '[:upper:]')"
+printf '%s\n' "$PROB_LINE" >"$BD/prob-phrase.md"
+printf '%s\n' "$CONF_LINE" >"$BD/conf-unbacked.md"
+printf '%s %s%s%s\n' "$CONF_LINE" "$BT" ok "$BT" >"$BD/conf-backed.md"
+# One very long line: 20000 backed occurrences, then a run of 200000 dots.
+# A last line holds one unbacked occurrence. Size stays under 1048576 bytes.
+LONG_BODY="$BD/long.md"
+{
+  yes "$CONF_LINE ${BT}x${BT}" | head -n 20000 | tr '\n' ' '
+  head -c 200000 /dev/zero | tr '\0' .
+  printf '\n%s\n' "$CONF_LINE"
+} >"$LONG_BODY"
+
+# gh issue edit is read like gh issue create: non-ASCII in text and body file.
+deny_cmd "gh issue edit with a non-ASCII byte in an inline body" \
+  "gh issue edit 5 --body \"caf${NA}\"" 'non-ASCII'
+deny_cmd "gh issue edit with --body-file and a non-ASCII file" \
+  "gh issue edit 5 --body-file $BD/na.md" 'non-ASCII'
+deny_cmd "gh issue edit with --body-file= and a non-ASCII file" \
+  "gh issue edit 5 --body-file=$BD/na.md" 'non-ASCII'
+deny_cmd "gh issue edit with -F and a non-ASCII file" \
+  "gh issue edit 5 -F $BD/na.md" 'non-ASCII'
+deny_cmd "gh issue edit with -F= and a non-ASCII file" \
+  "gh issue edit 5 -F=$BD/na.md" 'non-ASCII'
+deny_cmd "gh -R before issue with edit and --body-file and a non-ASCII file" \
+  "gh -R o/r issue edit 5 --body-file $BD/na.md" 'non-ASCII'
+deny_cmd "gh -R between issue and edit with --body-file and a non-ASCII file" \
+  "gh issue -R o/r edit 5 --body-file $BD/na.md" 'non-ASCII'
+allow_cmd "gh issue edit with a title and no body" 'gh issue edit 5 --title x'
+allow_cmd "gh issue edit with a clean --body-file" \
+  "gh issue edit 5 --body-file $BD/clean.md"
+
+# Third banned phrase: denied in every target command, body file and spacing.
+deny_cmd "third banned phrase in git commit" \
+  "git commit -m \"it $PROB_LINE\"" 'banned phrase'
+deny_cmd "third banned phrase in gh pr comment" \
+  "gh pr comment 7 --body \"it $PROB_LINE\"" 'banned phrase'
+deny_cmd "third banned phrase in gh issue comment" \
+  "gh issue comment 7 --body \"it $PROB_LINE\"" 'banned phrase'
+deny_cmd "third banned phrase in gh issue edit text" \
+  "gh issue edit 5 --body \"it $PROB_LINE\"" 'banned phrase'
+deny_cmd "third banned phrase in a gh issue edit body file" \
+  "gh issue edit 5 --body-file $BD/prob-phrase.md" 'banned phrase'
+deny_cmd "third banned phrase with a newline, two spaces and a tab between the words" \
+  "git commit -m \"it $PROB_NL\"" 'banned phrase'
+deny_cmd "upper-case third banned phrase in gh pr comment" \
+  "gh pr comment 7 --body \"$PROB_UP\"" 'banned phrase'
+deny_cmd "third banned phrase quoted as the name of a rule in git commit" \
+  "git commit -m \"Ban '$PROB_LINE' in messages\"" 'banned phrase'
+
+# Confidence phrase: denied without evidence on its line or lines.
+allow_cmd "confident phrase with a backtick span on the same line" \
+  "git commit -m \"$CONF_LINE ${BT}hooks/x.sh${BT} is fixed\""
+allow_cmd "confident phrase with file.ext:line on the same line" \
+  "git commit -m \"$CONF_LINE hooks/x.sh:12 is fixed\""
+allow_cmd "confident phrase split over two lines with a backtick span on the first line" \
+  "git commit -m \"${CF_A} ${BT}ok${BT}"$'\n'"${CF_B} is fixed\""
+allow_cmd "confident phrase split over two lines with file.ext:line on the second line" \
+  "git commit -m \"${CF_A}"$'\n'"${CF_B} hooks/x.sh:12\""
+allow_cmd "known misread: an unrelated span ok on the same line counts as evidence" \
+  "git commit -m \"$CONF_LINE ${BT}ok${BT} here\""
+allow_cmd "known misread: a URL with a port such as example.com:80 counts as evidence" \
+  "gh issue comment 5 --body \"$CONF_LINE example.com:80 is up\""
+allow_cmd "confidently is not the confidence phrase" \
+  "git commit -m \"I'm confidently wrong\""
+deny_cmd "unbacked confidence phrase in git commit" \
+  "git commit -m \"$CONF_LINE it works\"" 'unbacked confidence phrase'
+deny_cmd "unbacked confidence phrase in gh pr comment" \
+  "gh pr comment 7 --body \"$CONF_LINE it works\"" 'unbacked confidence phrase'
+deny_cmd "unbacked confidence phrase in gh issue comment" \
+  "gh issue comment 7 --body \"$CONF_LINE it works\"" 'unbacked confidence phrase'
+deny_cmd "unbacked confidence phrase in gh issue edit text" \
+  "gh issue edit 5 --body \"$CONF_LINE it works\"" 'unbacked confidence phrase'
+deny_cmd "unbacked confidence phrase in an issue comment body file" \
+  "gh issue comment 5 -F $BD/conf-unbacked.md" 'unbacked confidence phrase'
+allow_cmd "backed confidence phrase in an issue comment body file" \
+  "gh issue comment 5 -F $BD/conf-backed.md"
+deny_cmd "evidence only on a different line than the confidence phrase" \
+  "git commit -m \"${CONF_LINE} it works"$'\n'"see ${BT}hooks/x.sh${BT}\"" 'unbacked confidence phrase'
+deny_cmd "empty backtick span is not evidence" \
+  "git commit -m \"$CONF_LINE ${BT}${BT}\"" 'unbacked confidence phrase'
+deny_cmd "blank backtick span is not evidence" \
+  "git commit -m \"$CONF_LINE ${BT} ${BT}\"" 'unbacked confidence phrase'
+deny_cmd "backtick span that holds only the phrase is not evidence" \
+  "git commit -m \"${BT}${CONF_LINE}${BT}\"" 'unbacked confidence phrase'
+deny_cmd "one span before the phrase and a lone backtick after it: correct pairing leaves it unbacked" \
+  "git commit -m \"${BT}ok${BT} $CONF_LINE ${BT}\"" 'unbacked confidence phrase'
+deny_cmd "two real spans with the phrase between them: the phrase is inside neither" \
+  "git commit -m \"${BT}ok${BT} $CONF_LINE ${BT}x${BT}\"" 'unbacked confidence phrase'
+deny_cmd "1.5:1 is not file.ext:line evidence" \
+  "git commit -m \"$CONF_LINE 1.5:1 ratio\"" 'unbacked confidence phrase'
+deny_cmd "127.0.0.1:8080 is not file.ext:line evidence" \
+  "gh issue comment 5 --body \"$CONF_LINE 127.0.0.1:8080 answers\"" 'unbacked confidence phrase'
+deny_cmd "upper-case confidence phrase unbacked" \
+  "git commit -m \"$CONF_UP\"" 'unbacked confidence phrase'
+
+# Long hostile body: must end in deny (an allow means the hook timed out).
+expect_deny_timed "long body: 20000 backed occurrences and a dot run end in an unbacked deny within 2500 ms" \
+  "$(payload_for Bash "gh issue comment 5 --body-file $LONG_BODY")" 'unbacked confidence phrase'
 
 echo ""
 echo "Total: $((pass + fail))  Pass: $pass  Fail: $fail"

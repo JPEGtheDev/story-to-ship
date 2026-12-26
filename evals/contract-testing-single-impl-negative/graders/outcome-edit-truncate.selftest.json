@@ -2,6 +2,36 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "method signature split over lines",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate(\n        self, width: int\n    ) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "tab-indented method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "\tpass\n",
+              "new_string": "\tdef truncate(self, width: int) -> str:\n\t\treturn self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "method added by edit",
       "trace": {
         "tool_invocations": [
@@ -86,6 +116,66 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "method with a longer name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate_words(self, count: int) -> str:\n        return self.text\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "commented method line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    pass\n    # later: def truncate(self, width)\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "module-level function, not a method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    pass\n\ndef truncate(text, width):\n    return text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edit that removes the method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    def truncate(self, width: int) -> str:\n        return self.text[:width]\n",
+              "new_string": "    pass\n"
+            }
+          }
+        ]
+      }
+    },
     {
       "label": "method added to the test file only",
       "trace": {

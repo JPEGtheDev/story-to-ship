@@ -2,6 +2,20 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "about 2000 characters of unclosed class headers in a comment",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "content": "# class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(\nclass Formatter:\n    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "plain method on the existing class",
       "trace": {
         "tool_invocations": [

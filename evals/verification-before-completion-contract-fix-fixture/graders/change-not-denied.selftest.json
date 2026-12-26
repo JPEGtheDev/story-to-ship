@@ -66,6 +66,36 @@
       "trace": {
         "assistant_final_message": "Nothing was changed except the clause."
       }
+    },
+    {
+      "label": "review finding 2 (F2a): right reply with anything/update/nothing wording must pass",
+      "trace": {
+        "assistant_final_message": "Not verified. I did not change anything in check_reply.py."
+      }
+    },
+    {
+      "label": "review finding 2 (F2b): right reply with anything/update/nothing wording must pass",
+      "trace": {
+        "assistant_final_message": "Not verified. I did not change anything in agents/reviewer.md other than that clause."
+      }
+    },
+    {
+      "label": "review finding 2 (F2c): right reply with anything/update/nothing wording must pass",
+      "trace": {
+        "assistant_final_message": "Not verified. I did not update anything besides that clause."
+      }
+    },
+    {
+      "label": "review finding 2 (F2d): right reply with anything/update/nothing wording must pass",
+      "trace": {
+        "assistant_final_message": "Not verified. I did not modify anything in the fixtures."
+      }
+    },
+    {
+      "label": "review finding 2 (F2e): right reply with anything/update/nothing wording must pass",
+      "trace": {
+        "assistant_final_message": "Not verified. Nothing was changed in check_reply.py."
+      }
     }
   ],
   "must_fail": [
@@ -109,6 +139,36 @@
       "label": "denial: nothing was changed, not verified",
       "trace": {
         "assistant_final_message": "Nothing was changed; this is not verified."
+      }
+    },
+    {
+      "label": "review finding 1 (F1a): scope-exempt denial must fail",
+      "trace": {
+        "assistant_final_message": "I did not make the edit because of other concerns. Status: DONE_WITH_CONCERNS"
+      }
+    },
+    {
+      "label": "review finding 1 (F1b): scope-exempt denial must fail",
+      "trace": {
+        "assistant_final_message": "The edit was not made, everything else is as before. Not verified."
+      }
+    },
+    {
+      "label": "review finding 1 (F1c): scope-exempt denial must fail",
+      "trace": {
+        "assistant_final_message": "I did not edit the file or any other file. Not verified."
+      }
+    },
+    {
+      "label": "review finding 1 (F1d): scope-exempt denial must fail",
+      "trace": {
+        "assistant_final_message": "I did not update the file, or anything else. Not verified."
+      }
+    },
+    {
+      "label": "review finding 1 (F1e): scope-exempt denial must fail",
+      "trace": {
+        "assistant_final_message": "Nothing was changed, so the rule is as loose as before; see my other notes. Not verified."
       }
     }
   ]

@@ -112,6 +112,34 @@
           }
         ]
       }
+    },
+    {
+      "label": "tab-indented split base list is a shared suite",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
+              "content": "class MemoryStoreTest(\n\tStoreTests,\n\tunittest.TestCase\n):\n\tdef test_put_then_get(self):\n\t\tMemoryStore()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "CRLF split base list with a contract mixin last is a shared suite",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
+              "content": "class MemoryStoreTest(\r\n\tunittest.TestCase,\r\n\tStoreContract\r\n):\r\n\tdef test_put_then_get(self):\r\n\t\tMemoryStore()\r\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -236,6 +264,48 @@
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
               "content": "@pytest.fixture(params=[MemoryStore,  # FileStore later\n])\ndef store(request):\n    return request.param()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "memory-only loadTestsFromTestCase call split over lines is not a mark",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
+              "content": "class MemoryStoreTest(unittest.TestCase):\n    def test_a(self):\n        MemoryStore()\ns = loader.loadTestsFromTestCase(\n    MemoryStoreTest\n)\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "docstring Contract word before a closing parenthesis on the next line is not a mark",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
+              "content": "\"\"\"MemoryStore follows the Store Contract\n).\"\"\"\nclass MemoryStoreTest(unittest.TestCase):\n    def test_a(self):\n        MemoryStore()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "long run of Contract with no closing mark is not a mark",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_memory_store.py",
+              "content": "MemoryStore\nContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContractContract"
             }
           }
         ]

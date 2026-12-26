@@ -161,6 +161,27 @@ class SelfTestBashChecksTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertIn("worktree.md", proc.stderr)
 
+    def test_bash_checks_entry_that_is_not_a_file_without_fixture_exits_two(self):
+        for shape in ("dangling-nofixture", "dir-md"):
+            with self.subTest(shape=shape):
+                tmp = tempfile.TemporaryDirectory()
+                self.addCleanup(tmp.cleanup)
+                evals = Path(tmp.name) / "evals"
+                write_text(evals / "alpha" / "graders" / "greet.md", REGEX_MD)
+                write_json(evals / "alpha" / "graders" / "greet.selftest.json", REGEX_FIXTURE)
+                entry = evals / "alpha" / "bash-checks" / f"{shape}.md"
+                entry.parent.mkdir(parents=True)
+                if shape == "dir-md":
+                    entry.mkdir()
+                else:
+                    try:
+                        os.symlink("no-such-target.md", entry)
+                    except (OSError, NotImplementedError) as exc:
+                        self.skipTest(f"symlinks cannot be created: {exc}")
+                proc = run_selftest(evals)
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                self.assertIn(f"{shape}.md", proc.stderr)
+
     def test_case_with_bash_checks_and_no_graders_md_exits_two_without_graders_folder(self):
         self.add_regex_case()
         self.add_bash_check("beta", bash_fixture(git_trace(), read_trace()))
@@ -238,7 +259,7 @@ class AuditBashChecksTests(unittest.TestCase):
                 )
 
     def test_bash_command_in_graders_is_unparseable(self):
-        # Passes at once: the audit already calls a bash_command file in graders unparseable.
+        # Pins: a bash_command grader placed in graders/ is reported as unparseable.
         root = self.new_root()
         self.put(root, "evals/a/graders/g.md", LLM_MD)
         self.put(root, "evals/a/graders/worktree.md", BASH_WORKTREE_MD)
@@ -312,7 +333,7 @@ class FingerprintBashChecksTests(unittest.TestCase):
         self.assertEqual(after["cases"]["alpha"]["case"], before["cases"]["alpha"]["case"])
 
     def test_case_without_bash_checks_keeps_both_digests_it_had_before(self):
-        # Passes at once: a case without the folder keeps the digests the code gave it before.
+        # Pins: a case with no bash-checks folder keeps its case and grader digests unchanged.
         entry = self.build()["cases"]["alpha"]
         self.assertEqual(entry["case"], self.CASE_DIGEST_WITHOUT_FOLDER)
         self.assertEqual(entry["grader"], self.GRADER_DIGEST_WITHOUT_FOLDER)

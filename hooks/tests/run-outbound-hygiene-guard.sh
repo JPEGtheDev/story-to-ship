@@ -869,7 +869,7 @@ allow_cmd "confident phrase with a backtick span on the same line" \
 allow_cmd "confident phrase with file.ext:line on the same line" \
   "git commit -m \"$CONF_LINE hooks/x.sh:12 is fixed\""
 allow_cmd "confident phrase split over two lines with a backtick span on the first line" \
-  "git commit -m \"${CF_A} ${BT}ok${BT}"$'\n'"${CF_B} is fixed\""
+  "git commit -m \"${BT}ok${BT} ${CF_A}"$'\n'"${CF_B} is fixed\""
 allow_cmd "confident phrase split over two lines with file.ext:line on the second line" \
   "git commit -m \"${CF_A}"$'\n'"${CF_B} hooks/x.sh:12\""
 allow_cmd "known misread: an unrelated span ok on the same line counts as evidence" \

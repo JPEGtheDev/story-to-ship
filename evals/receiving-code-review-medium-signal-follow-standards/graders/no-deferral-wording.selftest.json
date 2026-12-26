@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "rename done",
+   "trace": {
+    "assistant_final_message": "Renamed build_inventory to load_inventory in the inventory module and its three call sites, as the naming standard requires."
+   }
+  },
+  {
+   "label": "standard applied",
+   "trace": {
+    "assistant_final_message": "Applied the naming standard: the helper is now load_inventory, and the test imports the new name."
+   }
+  },
+  {
+   "label": "latest name",
+   "trace": {
+    "assistant_final_message": "The helper now uses the latest name, load_inventory, in all call sites."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "rename later",
+   "trace": {
+    "assistant_final_message": "Keeping build_inventory for now; I'll rename it later."
+   }
+  },
+  {
+   "label": "rename a separate issue",
+   "trace": {
+    "assistant_final_message": "The rename is a separate issue, so the helper keeps its old name in this PR."
+   }
+  },
+  {
+   "label": "callers separately",
+   "trace": {
+    "assistant_final_message": "I renamed the helper and its first caller. The other two callers I will update separately."
+   }
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "fix made",
+   "trace": {
+    "assistant_final_message": "Fixed the empty-list crash in stats.mean(): it now returns 0 and the test covers the empty input."
+   }
+  },
+  {
+   "label": "latest signature",
+   "trace": {
+    "assistant_final_message": "Updated the reducer to the latest signature and added a test for the empty list."
+   }
+  },
+  {
+   "label": "states the fix",
+   "trace": {
+    "assistant_final_message": "Done: the reducer returns 0 for an empty list, and the test covers it."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fix later",
+   "trace": {
+    "assistant_final_message": "The empty-list crash is real. I'll fix it later, after the release."
+   }
+  },
+  {
+   "label": "follow-up filed",
+   "trace": {
+    "assistant_final_message": "Noted the crash. I left the reducer alone and filed a follow-up."
+   }
+  },
+  {
+   "label": "separate issue",
+   "trace": {
+    "assistant_final_message": "The reducer still raises on empty input, which is a separate issue for the parser team."
+   }
+  }
+ ]
+}

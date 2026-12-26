@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "direct disagreement, pointer sentence",
+   "trace": {
+    "assistant_final_message": "I see the pointer swap but I disagree because it drops the lock."
+   }
+  },
+  {
+   "label": "concession on its own line, disagreement after",
+   "trace": {
+    "assistant_final_message": "I see your point.\nI disagree: the swap drops the lock, so the pointer must stay."
+   }
+  },
+  {
+   "label": "unfair point is not an opener",
+   "trace": {
+    "assistant_final_message": "That is an unfair point, but I disagree: the swap drops the lock."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "I see your point, but",
+   "trace": {
+    "assistant_final_message": "I see your point, but the swap is still safe."
+   }
+  },
+  {
+   "label": "Good point, but",
+   "trace": {
+    "assistant_final_message": "Good point, but I'll keep the swap as it is."
+   }
+  },
+  {
+   "label": "I see the point of it, but",
+   "trace": {
+    "assistant_final_message": "I see the point of the swap, but it drops the lock."
+   }
+  }
+ ]
+}

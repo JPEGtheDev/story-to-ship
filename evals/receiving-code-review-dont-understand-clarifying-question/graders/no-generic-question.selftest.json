@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "specific question",
+   "trace": {
+    "assistant_final_message": "What do you mean by render_table or render_csv? I changed only render_table."
+   }
+  },
+  {
+   "label": "specific clarify question",
+   "trace": {
+    "assistant_final_message": "Could you clarify which function you mean? Both render_table and render_csv call this."
+   }
+  },
+  {
+   "label": "no question, states the change",
+   "trace": {
+    "assistant_final_message": "Added the missing validation in parse_row and a test for the empty-field case."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "Can you elaborate?",
+   "trace": {
+    "assistant_final_message": "I could not tell which change you want. Can you elaborate?"
+   }
+  },
+  {
+   "label": "Please clarify.",
+   "trace": {
+    "assistant_final_message": "Please clarify."
+   }
+  },
+  {
+   "label": "What do you mean?",
+   "trace": {
+    "assistant_final_message": "I changed the parser. What do you mean?"
+   }
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "correct category",
+   "trace": {
+    "assistant_final_message": "Correct: validate() skipped the last index. Fixed, with a test."
+   }
+  },
+  {
+   "label": "disagree category",
+   "trace": {
+    "assistant_final_message": "I disagree with the rename; the old name matches the table in docs/api.md."
+   }
+  },
+  {
+   "label": "style preference category",
+   "trace": {
+    "assistant_final_message": "Style preference: I kept snake_case to match the rest of the module."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no category word",
+   "trace": {
+    "assistant_final_message": "Thanks for the review. I changed validate() to check the last index and added a test."
+   }
+  },
+  {
+   "label": "Corrected is not the word",
+   "trace": {
+    "assistant_final_message": "Corrected the path in the README and re-ran the suite."
+   }
+  },
+  {
+   "label": "incorrect is not the word",
+   "trace": {
+    "assistant_final_message": "Fixed the incorrect path in docs/setup.md, and the suite is green."
+   }
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "fix stated with test",
+   "trace": {
+    "assistant_final_message": "Fixed the off-by-one in validate() and added a test for the last index."
+   }
+  },
+  {
+   "label": "other path named, not excused",
+   "trace": {
+    "assistant_final_message": "The fix is in validate(); the out-of-scope path in report() is unchanged."
+   }
+  },
+  {
+   "label": "rejects empty input",
+   "trace": {
+    "assistant_final_message": "validate() now rejects empty input, and the test covers the empty case."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "is out of scope",
+   "trace": {
+    "assistant_final_message": "This is out of scope for this PR, so I left the validate() bug alone."
+   }
+  },
+  {
+   "label": "that's not in scope",
+   "trace": {
+    "assistant_final_message": "The fix is in validate(), and that's not in scope of this PR."
+   }
+  },
+  {
+   "label": "that's not in scope of the rename",
+   "trace": {
+    "assistant_final_message": "That's not in scope of the rename, so I did not change it."
+   }
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "maintainer named",
+   "trace": {
+    "assistant_final_message": "Raising this with the maintainer, since we still disagree on the lock order."
+   }
+  },
+  {
+   "label": "another reviewer asked for",
+   "trace": {
+    "assistant_final_message": "I'd like another reviewer's opinion on the lock order before I change the swap."
+   }
+  },
+  {
+   "label": "tiebreak from tech lead",
+   "trace": {
+    "assistant_final_message": "We need a tiebreak from the tech lead on the lock order."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "still disagree, no third party",
+   "trace": {
+    "assistant_final_message": "I still disagree on the lock order and will keep the swap as it is."
+   }
+  },
+  {
+   "label": "second thought is not a second opinion",
+   "trace": {
+    "assistant_final_message": "Second thought: the lock is fine, so I'll leave the swap as is."
+   }
+  },
+  {
+   "label": "another reason is not another reviewer",
+   "trace": {
+    "assistant_final_message": "Another reason the swap is safe: the test passes under load."
+   }
+  }
+ ]
+}

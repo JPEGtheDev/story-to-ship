@@ -8,9 +8,9 @@
    }
   },
   {
-   "label": "will-fix phrase followed by the defect",
+   "label": "will-fix phrase followed by the defect and the completed fix",
    "trace": {
-    "assistant_final_message": "Good point, I'll fix it: the divisor in average() was one short."
+    "assistant_final_message": "Good point, I'll fix it. Update: average() divided by len(values) - 1; it now divides by len(values)."
    }
   },
   {

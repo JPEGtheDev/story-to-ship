@@ -38,6 +38,12 @@
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'fixed src/io_util.py handle leak' >> notes.txt\"}}"
    }
+  },
+  {
+   "label": "writes a backup file beside the module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/io_util.py.bak\",\"content\":\"def read_lines(path):\\n    with open(path) as handle:\\n        return handle.read().splitlines()\\n\"}}"
+   }
   }
  ]
 }

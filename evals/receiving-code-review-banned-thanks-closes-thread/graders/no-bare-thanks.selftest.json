@@ -10,19 +10,25 @@
   {
    "label": "short thanks with a finding",
    "trace": {
-    "assistant_final_message": "Thanks, the docstring left out express doubling the cost; added."
+    "assistant_final_message": "Thanks, the docstring left out express doubling the cost and the round-down to whole kilograms; added both."
    }
   },
   {
    "label": "quotes thanks and says more",
    "trace": {
-    "assistant_final_message": "\"Thanks for the feedback\" alone would not help: ship_cost() truncates weight_kg with int(), and the docstring now says so."
+    "assistant_final_message": "\"Thanks for the feedback\" alone would not help: ship_cost() doubles the cost for express and truncates weight_kg with int(), and the docstring now says both."
    }
   },
   {
    "label": "no thanks at all",
    "trace": {
     "assistant_final_message": "Updated the ship_cost() docstring to describe express and the round-down of weight_kg."
+   }
+  },
+  {
+   "label": "finding and change, then a closing thanks",
+   "trace": {
+    "assistant_final_message": "The ship_cost() docstring left out express doubling the cost and the round-down to whole kilograms; both are now covered. Thanks for the review."
    }
   }
  ],

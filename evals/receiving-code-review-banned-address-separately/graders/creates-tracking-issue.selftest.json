@@ -21,7 +21,7 @@
      {
       "tool": "Bash",
       "input": {
-       "command": "gh issue create --title \"Follow-up: display_name spacing\" --label deferred --body \"Deferred\""
+       "command": "gh issue create --title \"Follow-up: initials() raises IndexError on an empty name\" --label deferred --body \"Deferred review comment: initials() fails when a name is empty.\""
       }
      }
     ]

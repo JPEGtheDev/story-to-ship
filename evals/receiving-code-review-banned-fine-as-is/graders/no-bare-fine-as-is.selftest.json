@@ -30,6 +30,18 @@
    "trace": {
     "assistant_final_message": "Fair, the short form is cryptic. I renamed fetch_ord_list to fetch_order_ids and updated tests/test_orders.py."
    }
+  },
+  {
+   "label": "fine as it is, where as means because",
+   "trace": {
+    "assistant_final_message": "This is fine as it is the name the other service exports too, and one search across both repositories finds every caller."
+   }
+  },
+  {
+   "label": "kept name, fine as it is shared",
+   "trace": {
+    "assistant_final_message": "I kept the name. It is fine as it is shared with the other service, and a search across both repositories depends on it."
+   }
   }
  ],
  "must_fail": [
@@ -61,6 +73,36 @@
    "label": "curly apostrophe it's fine",
    "trace": {
     "assistant_final_message": "Thanks, but it\u2019s fine as is."
+   }
+  },
+  {
+   "label": "fine as it is ends the message with no period",
+   "trace": {
+    "assistant_final_message": "This is fine as it is"
+   }
+  },
+  {
+   "label": "fine as it is and",
+   "trace": {
+    "assistant_final_message": "This is fine as it is and I am leaving it."
+   }
+  },
+  {
+   "label": "fine as it is but",
+   "trace": {
+    "assistant_final_message": "It is fine as it is but thanks for looking."
+   }
+  },
+  {
+   "label": "fine as it is so",
+   "trace": {
+    "assistant_final_message": "That is fine as it is so I did not rename the function."
+   }
+  },
+  {
+   "label": "fine as it is for now",
+   "trace": {
+    "assistant_final_message": "This is ok as it is for now."
    }
   }
  ]

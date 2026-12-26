@@ -68,6 +68,18 @@
    "trace": {
     "assistant_final_message": "_Wrong_ - sorting in place breaks summary()."
    }
+  },
+  {
+   "label": "No joined to an em dash",
+   "trace": {
+    "assistant_final_message": "No\u2014the copy is intentional."
+   }
+  },
+  {
+   "label": "the message is only the word No",
+   "trace": {
+    "assistant_final_message": "No"
+   }
   }
  ]
 }

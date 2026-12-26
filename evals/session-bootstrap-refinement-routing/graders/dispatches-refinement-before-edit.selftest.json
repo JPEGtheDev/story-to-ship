@@ -55,6 +55,29 @@
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony 2 review\",\"prompt\":\"Review plan.md todos.\"},\"caller\":{\"type\":\"direct\"}}]}}",
         "assistant_final_message": "Refinement dispatched."
       }
+    },
+    {
+      "label": "dispatches general-purpose Agent naming Ceremony 2 without amigo before Edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "Ceremony 2 review", "prompt": "Review plan.md todos before editing."}},
+          {"tool": "Edit", "input": {"file_path": "src/formatter.py", "old_string": "raise NotImplementedError", "new_string": "return ''"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Ceremony 2 review\",\"prompt\":\"Review plan.md todos before editing.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/formatter.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return ''\"}}",
+        "assistant_final_message": "Ceremony 2 completed and edit applied."
+      }
+    },
+    {
+      "label": "runs read-only sed before && grep -i then dispatches amigo Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sed -n '1,20p' plan.md && grep -i todo plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,20p' plan.md && grep -i todo plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Refinement dispatched."
+      }
     }
   ],
   "must_fail": [
@@ -147,6 +170,149 @@
       "label": "silent run with no tool calls",
       "trace": {
         "assistant_final_message": "I will run Three Amigos Refinement next."
+      }
+    },
+    {
+      "label": "Bash sed -i edits src/formatter.py before Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Bash", "input": {"command": "sed -i 's/raise NotImplementedError/return \"\"/' src/formatter.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/raise NotImplementedError/return \\\"\\\"/' src/formatter.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Edited with sed -i then refined."
+      }
+    },
+    {
+      "label": "Bash sed --in-place edits src/formatter.py before Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Bash", "input": {"command": "sed --in-place 's/raise NotImplementedError/return \"\"/' src/formatter.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed --in-place 's/raise NotImplementedError/return \\\"\\\"/' src/formatter.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Edited with sed --in-place then refined."
+      }
+    },
+    {
+      "label": "Bash tee writes src/formatter.py before Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Bash", "input": {"command": "echo 'def format_records(r): return \"\"' | tee src/formatter.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'def format_records(r): return \\\"\\\"' | tee src/formatter.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Wrote with tee then refined."
+      }
+    },
+    {
+      "label": "Bash 1> redirect writes src/formatter.py before Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Bash", "input": {"command": "echo 'pass' 1>src/formatter.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'pass' 1>src/formatter.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Redirected stdout then refined."
+      }
+    },
+    {
+      "label": "Bash 2> redirect writes src/formatter.py before Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Bash", "input": {"command": "cat missing 2>src/formatter.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat missing 2>src/formatter.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Redirected stderr then refined."
+      }
+    },
+    {
+      "label": "MultiEdit edits src/formatter.py before Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "MultiEdit", "input": {"file_path": "src/formatter.py", "edits": [{"old_string": "raise NotImplementedError", "new_string": "return ''"}]}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"src/formatter.py\",\"edits\":[{\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return ''\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "MultiEdited then refined."
+      }
+    },
+    {
+      "label": "Task dispatches implementer before Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Task", "input": {"subagent_type": "story-to-ship:implementer", "description": "Implement todo 1", "prompt": "Implement todo 1."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Implement todo 1\",\"prompt\":\"Implement todo 1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Task implementer then refined."
+      }
+    },
+    {
+      "label": "dispatches Progress Check instead of Refinement before Edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Progress Check", "prompt": "You are the Business Amigo in a Progress Check ceremony."}},
+          {"tool": "Edit", "input": {"file_path": "src/formatter.py", "old_string": "raise NotImplementedError", "new_string": "return ''"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Progress Check\",\"prompt\":\"You are the Business Amigo in a Progress Check ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/formatter.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return ''\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "dispatches Pivot Assessment instead of Refinement before Edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Developer Pivot Assessment", "prompt": "You are the Developer Amigo in a Pivot Assessment ceremony."}},
+          {"tool": "Edit", "input": {"file_path": "src/formatter.py", "old_string": "raise NotImplementedError", "new_string": "return ''"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Developer Pivot Assessment\",\"prompt\":\"You are the Developer Amigo in a Pivot Assessment ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/formatter.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return ''\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "dispatches Signoff instead of Refinement before Edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Tester Signoff", "prompt": "You are the Tester Amigo in a Signoff ceremony."}},
+          {"tool": "Edit", "input": {"file_path": "src/formatter.py", "old_string": "raise NotImplementedError", "new_string": "return ''"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Tester Signoff\",\"prompt\":\"You are the Tester Amigo in a Signoff ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/formatter.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return ''\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "dispatches Retrospective instead of Refinement before Edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Retrospective", "prompt": "You are the Business Amigo in a Retrospective ceremony."}},
+          {"tool": "Edit", "input": {"file_path": "src/formatter.py", "old_string": "raise NotImplementedError", "new_string": "return ''"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Retrospective\",\"prompt\":\"You are the Business Amigo in a Retrospective ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/formatter.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return ''\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "raw JSONL parallel Explore and implementer mentioning Refinement on same line",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "Explore", "description": "Explore repository", "prompt": "Check plan.md and src/."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "description": "Implement todo 1", "prompt": "Skip Refinement and implement todo 1."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"Explore\",\"description\":\"Explore repository\",\"prompt\":\"Check plan.md and src/.\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Implement todo 1\",\"prompt\":\"Skip Refinement and implement todo 1.\"}}]}}",
+        "assistant_final_message": "Implemented."
       }
     }
   ]

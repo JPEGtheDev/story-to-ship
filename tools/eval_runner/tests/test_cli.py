@@ -6,6 +6,9 @@ import contextlib
 import io
 import json
 import os
+import shutil
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -17,12 +20,15 @@ from unittest import mock
 
 from tools.eval_runner.adapters import (
     AdapterError,
+    ClaudeAdapter,
     HarnessAdapter,
     MissingBinaryError,
     RunOptions,
     UnsupportedAdapterError,
+    resolve_opencode_config_path,
 )
-from tools.eval_runner.checkpoint import CHECKPOINT_FILENAME, CheckpointStore
+from tools.eval_runner.cases import load_cases
+from tools.eval_runner.checkpoint import CHECKPOINT_FILENAME, CheckpointError, CheckpointStore
 from tools.eval_runner.cli import (
     EXIT_BELOW_THRESHOLD,
     EXIT_ERROR,
@@ -42,9 +48,66 @@ from tools.eval_runner.contracts import (
     RunKey,
     ToolInvocation,
 )
+from tools.eval_runner.fingerprint import build_fingerprint
 from tools.eval_runner.judges import JudgeBackend, JudgeVote, MissingJudgeBinaryError
 from tools.eval_runner.report import REPORT_FILENAME
 from tools.eval_runner.scaffold import StagedWorkspace
+
+META_FILENAME = "checkpoint.meta.json"
+META_SCHEMA_VERSION = 1
+REPO_ROOT = Path(__file__).resolve().parents[3]
+CHILD_TIMEOUT_SECONDS = 60
+CHILD_POLL_SECONDS = 0.05
+MARKER_WAIT_SECONDS = 60
+DEEP_NESTING_DEPTH = 100000
+# A child process runs the CLI with an adapter that signals it started, then blocks.
+# argv: the CLI arguments. Env: CHILD_MARKER (file to create), CHILD_TMP, CHILD_REPO_ROOT.
+BLOCKING_CHILD_SCRIPT = """
+import os
+import sys
+import time
+from pathlib import Path
+
+from tools.eval_runner.adapters import HarnessAdapter
+from tools.eval_runner.cli import main
+from tools.eval_runner.scaffold import StagedWorkspace
+
+
+class BlockingAdapter(HarnessAdapter):
+    name = "claude"
+
+    def check_available(self, binary_path=None):
+        return Path("/usr/bin/true")
+
+    def run(self, case, staged, arm, options):
+        Path(os.environ["CHILD_MARKER"]).write_text("started", encoding="utf-8")
+        time.sleep(600)
+
+
+def stage(case, repo_root, **kwargs):
+    run_root = Path(os.environ["CHILD_TMP"]) / "staged"
+    workspace_dir = run_root / "workspace"
+    home_dir = run_root / "home"
+    bin_dir = home_dir / "bin"
+    for folder in (workspace_dir, bin_dir):
+        folder.mkdir(parents=True, exist_ok=True)
+    return StagedWorkspace(
+        run_root=run_root,
+        workspace_dir=workspace_dir,
+        home_dir=home_dir,
+        bin_dir=bin_dir,
+    )
+
+
+sys.exit(
+    main(
+        sys.argv[1:],
+        adapter_resolver=lambda name: BlockingAdapter(),
+        stage_fn=stage,
+        repo_root=Path(os.environ["CHILD_REPO_ROOT"]),
+    )
+)
+"""
 
 
 class _TrackingStagedWorkspace(StagedWorkspace):
@@ -354,6 +417,102 @@ class _CliFixtureMixin:
     def _read_report(self, output_dir: Path) -> AggregateReport:
         payload = json.loads((output_dir / REPORT_FILENAME).read_text(encoding="utf-8"))
         return AggregateReport.from_dict(payload)
+
+    def _expected_fingerprint(
+        self,
+        *,
+        repo_root: Path,
+        eval_dir: Path,
+        harnesses: tuple[str, ...] = ("claude",),
+        harness_models: dict[str, str | None] | None = None,
+        judge: str = "none",
+        judge_model: str | None = None,
+        timeout_seconds: int = 300,
+        opencode_config: str | None = None,
+    ) -> dict[str, Any]:
+        """Build the fingerprint with the arguments the CLI uses for the same flags."""
+        models = harness_models or {}
+        return build_fingerprint(
+            repo_root=repo_root,
+            cases=load_cases(eval_dir),
+            harness_models={name: models.get(name) for name in harnesses},
+            judge=judge,
+            judge_model=judge_model,
+            timeout_seconds=timeout_seconds,
+            opencode_config=resolve_opencode_config_path(opencode_config),
+            env=os.environ,
+        )
+
+    def _write_configuration_meta(
+        self,
+        output_dir: Path,
+        *,
+        repo_root: Path,
+        eval_dir: Path,
+        harnesses: tuple[str, ...] = ("claude",),
+        harness_models: dict[str, str | None] | None = None,
+        judge: str = "none",
+        judge_model: str | None = None,
+        timeout_seconds: int = 300,
+        opencode_config: str | None = None,
+        max_runs: int | None = None,
+    ) -> dict[str, Any]:
+        """Write checkpoint.meta.json with the fingerprint the CLI would save for these flags."""
+        fingerprint = self._expected_fingerprint(
+            repo_root=repo_root,
+            eval_dir=eval_dir,
+            harnesses=harnesses,
+            harness_models=harness_models,
+            judge=judge,
+            judge_model=judge_model,
+            timeout_seconds=timeout_seconds,
+            opencode_config=opencode_config,
+        )
+        output_dir.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "schema_version": META_SCHEMA_VERSION,
+            "fingerprint": fingerprint,
+            "max_runs": max_runs,
+        }
+        (output_dir / META_FILENAME).write_text(
+            json.dumps(payload, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return fingerprint
+
+    def _finished_checkpoint_lines(self, output_dir: Path) -> list[str]:
+        """Return the checkpoint lines that are finished records (no status key)."""
+        lines = (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8").splitlines()
+        return [line for line in lines if "status" not in json.loads(line)]
+
+    def _start_blocking_child(self, argv: list[str], root: Path) -> subprocess.Popen[str]:
+        """Start a CLI child that blocks inside its adapter; return it while it still runs."""
+        marker = root / "child-started.marker"
+        env = dict(
+            os.environ,
+            CHILD_MARKER=str(marker),
+            CHILD_TMP=str(root / "child-tmp"),
+            CHILD_REPO_ROOT=str(root),
+        )
+        child = subprocess.Popen(
+            [sys.executable, "-B", "-c", BLOCKING_CHILD_SCRIPT, *argv],
+            cwd=str(REPO_ROOT),
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.addCleanup(self._stop_child, child)
+        deadline = time.monotonic() + MARKER_WAIT_SECONDS
+        while not marker.exists() and child.poll() is None and time.monotonic() < deadline:
+            time.sleep(CHILD_POLL_SECONDS)
+        self.assertTrue(marker.exists(), "child never reached the adapter")
+        return child
+
+    def _stop_child(self, child: subprocess.Popen[str]) -> None:
+        if child.poll() is None:
+            child.kill()
+            child.communicate(timeout=CHILD_TIMEOUT_SECONDS)
 
 
 class TestCliParserContract(unittest.TestCase):
@@ -1308,6 +1467,7 @@ class TestCliFailFastValidation(_CliFixtureMixin, unittest.TestCase):
             self._make_checkpoint_record(case_id="case-alpha").to_dict(),
             separators=(",", ":"),
         )
+        self._write_configuration_meta(output_dir, repo_root=root, eval_dir=eval_dir)
         (output_dir / CHECKPOINT_FILENAME).write_text(
             f"{valid_line}\n{{corrupted-non-trailing-json\n{valid_line}\n",
             encoding="utf-8",
@@ -1317,6 +1477,7 @@ class TestCliFailFastValidation(_CliFixtureMixin, unittest.TestCase):
         stdout = io.StringIO()
         stderr = io.StringIO()
         expected_exit = EXIT_ERROR
+        expected_line_text = "line 2"
         expected_runs: list[Any] = []
 
         # Act
@@ -1340,6 +1501,7 @@ class TestCliFailFastValidation(_CliFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(exit_code, expected_exit)
         self.assertTrue(bool(stderr.getvalue().strip()))
+        self.assertIn(expected_line_text, stderr.getvalue())
         self.assertEqual(adapter.recorded_runs, expected_runs)
 
     def test_Main_InvalidExplicitOpencodeConfig_ExitsErrorAtPreflightWithZeroRuns(self) -> None:
@@ -1774,6 +1936,7 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
         output_dir = root / "out"
         self._write_case(eval_dir, "case-01")
         self._write_case(eval_dir, "case-02")
+        self._write_configuration_meta(output_dir, repo_root=root, eval_dir=eval_dir)
         CheckpointStore(output_dir).append(
             self._make_checkpoint_record(
                 case_id="case-01",
@@ -1824,6 +1987,7 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
         output_dir = root / "out"
         self._write_case(eval_dir, "case-alpha")
         self._write_case(eval_dir, "case-beta")
+        self._write_configuration_meta(output_dir, repo_root=root, eval_dir=eval_dir)
         store = CheckpointStore(output_dir)
         store.append(self._make_checkpoint_record(case_id="case-alpha", harness="agy", arm="with", run_index=0, judge="none"))
         store.append(self._make_checkpoint_record(case_id="case-alpha", harness="claude", arm="with", run_index=0, judge="claude"))
@@ -1929,7 +2093,7 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
         report = self._read_report(output_dir)
         self.assertEqual(report.total_runs, expected_total_runs)
 
-    def test_Main_TrailingTruncatedCheckpointLine_WarnsOnStderrAndResumesCleanly(self) -> None:
+    def test_Main_TrailingTruncatedCheckpointLine_ExitsErrorNamingLineWithZeroRunsAndKeepsFile(self) -> None:
         # Arrange
         root = self._create_temp_dir()
         eval_dir = root / "evals"
@@ -1941,18 +2105,20 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
             self._make_checkpoint_record(case_id="case-01").to_dict(),
             separators=(",", ":"),
         )
-        (output_dir / CHECKPOINT_FILENAME).write_text(
+        self._write_configuration_meta(output_dir, repo_root=root, eval_dir=eval_dir)
+        checkpoint_path = output_dir / CHECKPOINT_FILENAME
+        checkpoint_path.write_text(
             f"{valid_line}\n{{\"run_key\":",
             encoding="utf-8",
         )
+        original_bytes = checkpoint_path.read_bytes()
         adapter = _FakeAdapter("claude")
         stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
         stdout = io.StringIO()
         stderr = io.StringIO()
-        expected_exit = EXIT_PASS
-        expected_warning_prefix = "Warning:"
-        expected_executed = ["case-02"]
-        expected_total_runs = 2
+        expected_exit = EXIT_ERROR
+        expected_line_text = "line 2"
+        expected_runs: list[Any] = []
 
         # Act
         exit_code = main(
@@ -1974,10 +2140,9 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
 
         # Assert
         self.assertEqual(exit_code, expected_exit)
-        self.assertIn(expected_warning_prefix, stderr.getvalue())
-        self.assertEqual([entry[0] for entry in adapter.recorded_runs], expected_executed)
-        report = self._read_report(output_dir)
-        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertIn(expected_line_text, stderr.getvalue())
+        self.assertEqual(adapter.recorded_runs, expected_runs)
+        self.assertEqual(checkpoint_path.read_bytes(), original_bytes)
 
     def test_Main_RetryErrorsWithExistingCheckpoint_PreservesCleanAndRerunsErroredAndTimedOut(
         self,
@@ -1990,6 +2155,12 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
         self._write_case(eval_dir, "case-clean")
         self._write_case(eval_dir, "case-crashed")
         self._write_case(eval_dir, "case-timed-out")
+        self._write_configuration_meta(
+            output_dir,
+            repo_root=root,
+            eval_dir=eval_dir,
+            harnesses=harnesses,
+        )
         store = CheckpointStore(output_dir)
         expected_preserved_message = "ok-preserved"
         for harness in harnesses:
@@ -2071,7 +2242,7 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
             with self.subTest(harness=harness):
                 executed_cases = sorted(entry[0] for entry in adapters[harness].recorded_runs)
                 self.assertEqual(executed_cases, expected_rerun_cases)
-        updated_lines = (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8").splitlines()
+        updated_lines = self._finished_checkpoint_lines(output_dir)
         self.assertEqual(len(updated_lines), expected_appended_line_count)
         self.assertEqual(updated_lines[: len(initial_checkpoint_lines)], initial_checkpoint_lines)
         completed = CheckpointStore(output_dir).load_completed()
@@ -2355,9 +2526,7 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
             stdout=stdout,
             stderr=stderr,
         )
-        checkpoint_lines = (
-            (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8").splitlines()
-        )
+        checkpoint_lines = self._finished_checkpoint_lines(output_dir)
         completed = CheckpointStore(output_dir).load_completed()
         report = self._read_report(output_dir)
 
@@ -2383,6 +2552,7 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
         self._write_case(eval_dir, "case-01-clean")
         self._write_case(eval_dir, "case-02-crashed")
         self._write_case(eval_dir, "case-03-timed-out")
+        self._write_configuration_meta(output_dir, repo_root=root, eval_dir=eval_dir)
         store = CheckpointStore(output_dir)
         store.append(
             self._make_checkpoint_record(
@@ -2454,9 +2624,7 @@ class TestCliRateLimitAndResume(_CliFixtureMixin, unittest.TestCase):
             stdout=stdout,
             stderr=stderr,
         )
-        updated_lines = (
-            (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8").splitlines()
-        )
+        updated_lines = self._finished_checkpoint_lines(output_dir)
         completed = CheckpointStore(output_dir).load_completed()
         report = self._read_report(output_dir)
 
@@ -2753,7 +2921,6 @@ class TestCliSkippingFilteringAndConcurrency(_CliFixtureMixin, unittest.TestCase
         expected_exit = EXIT_PASS
         expected_total_runs = 4
         expected_min_concurrency = 2
-        expected_warnings: list[str] = []
 
         # Act
         exit_code = main(
@@ -2781,7 +2948,6 @@ class TestCliSkippingFilteringAndConcurrency(_CliFixtureMixin, unittest.TestCase
         store = CheckpointStore(output_dir)
         completed = store.load_completed()
         self.assertEqual(len(completed), expected_total_runs)
-        self.assertEqual(store.warnings, expected_warnings)
         report = self._read_report(output_dir)
         self.assertEqual(report.total_runs, expected_total_runs)
         self.assertTrue(report.meets_threshold)
@@ -3137,6 +3303,1762 @@ class TestMainCheckpointErrorScoring(_CliFixtureMixin, unittest.TestCase):
                         expected_grader_passed=None,
                         expected_grader_skipped=True,
                     )
+
+
+class TestCliConfigurationCheck(_CliFixtureMixin, unittest.TestCase):
+    """Verify the saved-configuration check, start records and resume paths through the CLI."""
+
+    def setUp(self) -> None:
+        home_dir = self._create_temp_dir() / "home"
+        env_patch = mock.patch.dict(os.environ, {"HOME": str(home_dir)})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+
+    # ----- helpers -------------------------------------------------------
+
+    def _argv(
+        self,
+        eval_dir: Path,
+        output_dir: Path,
+        *,
+        harnesses: tuple[str, ...] = ("claude",),
+        extra: tuple[str, ...] = (),
+    ) -> list[str]:
+        argv = ["--eval-dir", str(eval_dir)]
+        for name in harnesses:
+            argv.extend(["--harness", name])
+        argv.extend(["--output-dir", str(output_dir), *extra])
+        return argv
+
+    def _adapters(self, *names: str) -> dict[str, _FakeAdapter]:
+        return {name: _FakeAdapter(name) for name in names}
+
+    def _invoke(
+        self,
+        argv: list[str],
+        adapters: dict[str, _FakeAdapter],
+        *,
+        root: Path,
+        repo_root: Path | None,
+    ) -> tuple[int, str, str]:
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        exit_code = main(
+            argv,
+            adapter_resolver=self._make_adapter_resolver(adapters),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=repo_root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+        return exit_code, stdout.getvalue(), stderr.getvalue()
+
+    def _read_meta(self, output_dir: Path) -> dict[str, Any]:
+        meta_path = output_dir / META_FILENAME
+        self.assertTrue(meta_path.is_file(), f"expected {META_FILENAME} in {output_dir}")
+        try:
+            return json.loads(meta_path.read_text(encoding="utf-8"))
+        except ValueError:
+            self.fail(f"{META_FILENAME} in {output_dir} is not valid JSON")
+
+    def _start_lines(self, output_dir: Path) -> list[dict[str, Any]]:
+        checkpoint_path = output_dir / CHECKPOINT_FILENAME
+        if not checkpoint_path.is_file():
+            return []
+        lines = checkpoint_path.read_text(encoding="utf-8").splitlines()
+        parsed = [json.loads(line) for line in lines]
+        return [entry for entry in parsed if "status" in entry]
+
+    def _run_child_and_stop_it(self, argv: list[str], root: Path) -> subprocess.Popen[str]:
+        child = self._start_blocking_child(argv, root)
+        child.kill()
+        child.communicate(timeout=CHILD_TIMEOUT_SECONDS)
+        return child
+
+    # ----- fingerprint saved by a fresh run ------------------------------
+
+    def test_Main_FreshRun_SavesFingerprintBuiltFromPlannedCasesAndHarnesses(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        argv = self._argv(
+            eval_dir,
+            output_dir,
+            extra=("--claude-model", "model-x", "--timeout", "120"),
+        )
+        expected_fingerprint = self._expected_fingerprint(
+            repo_root=root,
+            eval_dir=eval_dir,
+            harness_models={"claude": "model-x"},
+            timeout_seconds=120,
+        )
+        adapters = self._adapters("claude")
+        expected_exit = EXIT_PASS
+
+        # Act
+        exit_code, _, stderr = self._invoke(argv, adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        meta = self._read_meta(output_dir)
+        self.assertEqual(meta["schema_version"], META_SCHEMA_VERSION)
+        self.assertEqual(meta["fingerprint"], expected_fingerprint)
+        self.assertIsNone(meta["max_runs"])
+
+    # ----- refused configuration changes ---------------------------------
+
+    def test_Main_ChangedClaudeModelOnResume_ExitsErrorNamingFieldWithZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        first = self._invoke(self._argv(eval_dir, output_dir), self._adapters("claude"), root=root, repo_root=root)
+        resume_adapters = self._adapters("claude")
+        resume_argv = self._argv(eval_dir, output_dir, extra=("--claude-model", "model-x"))
+        expected_exit = EXIT_ERROR
+        expected_field_text = "model (claude)"
+
+        # Act
+        exit_code, stdout, stderr = self._invoke(resume_argv, resume_adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_field_text, stderr)
+        self.assertNotIn("configuration differs", stdout)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    def test_Main_ChangedGraderOnResume_ExitsErrorNamingCaseWithZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        case_dir = self._write_case(eval_dir, "case-alpha")
+        first = self._invoke(self._argv(eval_dir, output_dir), self._adapters("claude"), root=root, repo_root=root)
+        grader_path = case_dir / "graders" / "check-ok.md"
+        grader_path.write_text(grader_path.read_text(encoding="utf-8").replace("'ok'", "'done'"), encoding="utf-8")
+        resume_adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+        expected_field_text = "grader (case case-alpha)"
+
+        # Act
+        exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), resume_adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_field_text, stderr)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    def test_Main_ChangedSkillFileOnResume_ExitsErrorNamingSkillWithZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        skill_file = root / "skills" / "guide.md"
+        skill_file.parent.mkdir(parents=True)
+        skill_file.write_text("version one\n", encoding="utf-8")
+        first = self._invoke(self._argv(eval_dir, output_dir), self._adapters("claude"), root=root, repo_root=root)
+        skill_file.write_text("version two\n", encoding="utf-8")
+        resume_adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+        expected_message_text = "changed fields: skill."
+
+        # Act
+        exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), resume_adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_message_text, stderr)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    def test_Main_ChangedTimeoutOnResume_ExitsErrorNamingTimeoutWithZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        first = self._invoke(self._argv(eval_dir, output_dir), self._adapters("claude"), root=root, repo_root=root)
+        resume_adapters = self._adapters("claude")
+        resume_argv = self._argv(eval_dir, output_dir, extra=("--timeout", "600"))
+        expected_exit = EXIT_ERROR
+        expected_message_text = "changed fields: timeout."
+
+        # Act
+        exit_code, _, stderr = self._invoke(resume_argv, resume_adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_message_text, stderr)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    def test_Main_OpencodeConfigChangedOnlyThroughEnvironment_ExitsErrorNamingField(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        config_a = root / "opencode-a.json"
+        config_b = root / "opencode-b.json"
+        config_a.write_text("{}\n", encoding="utf-8")
+        config_b.write_text('{"model": "other"}\n', encoding="utf-8")
+        os.environ["EVAL_OPENCODE_CONFIG"] = str(config_a)
+        argv = self._argv(eval_dir, output_dir, harnesses=("opencode",))
+        first = self._invoke(argv, self._adapters("opencode"), root=root, repo_root=root)
+        os.environ["EVAL_OPENCODE_CONFIG"] = str(config_b)
+        resume_adapters = self._adapters("opencode")
+        expected_exit = EXIT_ERROR
+        expected_field_text = "opencode_config (opencode)"
+
+        # Act
+        exit_code, _, stderr = self._invoke(argv, resume_adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_field_text, stderr)
+        self.assertEqual(resume_adapters["opencode"].recorded_runs, [])
+
+    def test_Main_CheckpointWithoutMeta_ExitsErrorKeepsFileAndRunsNothing(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        CheckpointStore(output_dir).append(self._make_checkpoint_record(case_id="case-alpha"))
+        checkpoint_bytes = (output_dir / CHECKPOINT_FILENAME).read_bytes()
+        adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+        expected_message_text = "written without a configuration fingerprint"
+
+        # Act
+        exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_message_text, stderr)
+        self.assertEqual(adapters["claude"].recorded_runs, [])
+        self.assertEqual((output_dir / CHECKPOINT_FILENAME).read_bytes(), checkpoint_bytes)
+        self.assertFalse((output_dir / META_FILENAME).exists())
+
+    def test_Main_CorruptMetaOnResume_ExitsErrorNamingMetaFileWithZeroRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        output_dir.mkdir(parents=True)
+        (output_dir / META_FILENAME).write_text("{corrupt-meta", encoding="utf-8")
+        meta_bytes = (output_dir / META_FILENAME).read_bytes()
+        adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+        expected_name = META_FILENAME
+
+        # Act
+        exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_name, stderr)
+        self.assertEqual(adapters["claude"].recorded_runs, [])
+        self.assertEqual((output_dir / META_FILENAME).read_bytes(), meta_bytes)
+
+    def test_Main_CorruptMetaWithNoResume_ResetsCheckpointAndRunsAllCases(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-01")
+        self._write_case(eval_dir, "case-02")
+        output_dir.mkdir(parents=True)
+        (output_dir / META_FILENAME).write_text("{corrupt-meta", encoding="utf-8")
+        CheckpointStore(output_dir).append(self._make_checkpoint_record(case_id="case-01"))
+        adapters = self._adapters("claude")
+        expected_exit = EXIT_PASS
+        expected_executed = ["case-01", "case-02"]
+        expected_fingerprint = self._expected_fingerprint(repo_root=root, eval_dir=eval_dir)
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, extra=("--no-resume",)),
+            adapters,
+            root=root,
+            repo_root=root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertEqual(sorted(entry[0] for entry in adapters["claude"].recorded_runs), expected_executed)
+        self.assertEqual(self._read_meta(output_dir)["fingerprint"], expected_fingerprint)
+
+    def test_Main_UnreadableLineAndAddedCaseOnResume_ExitsErrorAndKeepsMetaBytes(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        first = self._invoke(self._argv(eval_dir, output_dir), self._adapters("claude"), root=root, repo_root=root)
+        self._write_case(eval_dir, "case-beta")
+        checkpoint_path = output_dir / CHECKPOINT_FILENAME
+        checkpoint_path.write_text(
+            checkpoint_path.read_text(encoding="utf-8") + '{"run_key": {"case_id": "case-al',
+            encoding="utf-8",
+        )
+        meta_bytes = (output_dir / META_FILENAME).read_bytes()
+        resume_adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+        expected_message_text = "Nothing was changed."
+
+        # Act
+        exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), resume_adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertIn(expected_message_text, stderr)
+        self.assertEqual((output_dir / META_FILENAME).read_bytes(), meta_bytes)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    def test_Main_MetaFingerprintWrongShapeOnResume_ExitsErrorNamingMetaFileAndKeepsIt(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        output_dir.mkdir(parents=True)
+        payload = {"schema_version": META_SCHEMA_VERSION, "fingerprint": {"global": 3}, "max_runs": None}
+        (output_dir / META_FILENAME).write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        meta_bytes = (output_dir / META_FILENAME).read_bytes()
+        resume_adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+        expected_name = META_FILENAME
+
+        # Act
+        try:
+            exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), resume_adapters, root=root, repo_root=root)
+        except Exception as exc:
+            exit_code, stderr = None, f"main raised {type(exc).__name__}: {exc}"
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertIn(expected_name, stderr)
+        self.assertEqual((output_dir / META_FILENAME).read_bytes(), meta_bytes)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    def test_Main_MetaDeeplyNestedOnResume_ExitsErrorNamingMetaFileAndKeepsIt(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        output_dir.mkdir(parents=True)
+        nesting = "[" * DEEP_NESTING_DEPTH + "]" * DEEP_NESTING_DEPTH
+        raw_meta = '{"schema_version": 1, "fingerprint": ' + nesting + ', "max_runs": null}\n'
+        (output_dir / META_FILENAME).write_text(raw_meta, encoding="utf-8")
+        meta_bytes = (output_dir / META_FILENAME).read_bytes()
+        resume_adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+        expected_name = META_FILENAME
+
+        # Act
+        try:
+            exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), resume_adapters, root=root, repo_root=root)
+        except Exception as exc:
+            exit_code, stderr = None, f"main raised {type(exc).__name__}: {exc}"
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertIn(expected_name, stderr)
+        self.assertEqual((output_dir / META_FILENAME).read_bytes(), meta_bytes)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    def _assert_unchanged_config_refusal_keeps_temp_file(self, *, extra: tuple[str, ...]) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        self._write_configuration_meta(output_dir, repo_root=root, eval_dir=eval_dir)
+        valid_line = json.dumps(
+            self._make_checkpoint_record(case_id="case-alpha").to_dict(),
+            separators=(",", ":"),
+        )
+        (output_dir / CHECKPOINT_FILENAME).write_text(
+            f"{valid_line}\n{{corrupted-non-trailing-json\n{valid_line}\n",
+            encoding="utf-8",
+        )
+        temp_path = output_dir / ".checkpoint.meta.json.zz.tmp"
+        temp_path.write_bytes(b"leftover meta temp bytes")
+        meta_bytes = (output_dir / META_FILENAME).read_bytes()
+        checkpoint_bytes = (output_dir / CHECKPOINT_FILENAME).read_bytes()
+        adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+        expected_temp_bytes = b"leftover meta temp bytes"
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, extra=extra),
+            adapters,
+            root=root,
+            repo_root=root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertTrue(temp_path.is_file(), msg="a refused resume deleted the leftover temp file")
+        self.assertEqual(temp_path.read_bytes(), expected_temp_bytes)
+        self.assertEqual((output_dir / META_FILENAME).read_bytes(), meta_bytes)
+        self.assertEqual((output_dir / CHECKPOINT_FILENAME).read_bytes(), checkpoint_bytes)
+        self.assertEqual(adapters["claude"].recorded_runs, [])
+
+    def test_Main_UnchangedConfigUnreadableLineWithLeftoverTemp_RefusalKeepsTempFile(self) -> None:
+        self._assert_unchanged_config_refusal_keeps_temp_file(extra=())
+
+    def test_Main_UnchangedConfigUnreadableLineWithLeftoverTempRetryErrors_RefusalKeepsTempFile(self) -> None:
+        self._assert_unchanged_config_refusal_keeps_temp_file(extra=("--retry-errors",))
+
+    def _assert_deep_meta_refusal_keeps_meta(self, *, deep_in_case: bool) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        fingerprint = self._write_configuration_meta(output_dir, repo_root=root, eval_dir=eval_dir)
+        nesting_levels = 900
+        nesting = "[" * nesting_levels + "]" * nesting_levels
+        fingerprint_text = json.dumps(fingerprint, sort_keys=True)
+        if deep_in_case:
+            marker = '"cases": {'
+            fingerprint_text = fingerprint_text.replace(
+                marker, marker + '"case-deep": {"deep": ' + nesting + "}, ", 1
+            )
+        else:
+            fingerprint_text = '{"deep_extra": ' + nesting + ", " + fingerprint_text[1:]
+        raw_meta = '{"schema_version": 1, "fingerprint": ' + fingerprint_text + ', "max_runs": null}\n'
+        (output_dir / META_FILENAME).write_text(raw_meta, encoding="utf-8")
+        meta_bytes = (output_dir / META_FILENAME).read_bytes()
+        resume_adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+        expected_name = META_FILENAME
+
+        # Act
+        try:
+            exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), resume_adapters, root=root, repo_root=root)
+        except Exception as exc:
+            exit_code, stderr = None, f"main raised {type(exc).__name__}: {exc}"
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertIn(expected_name, stderr)
+        self.assertEqual((output_dir / META_FILENAME).read_bytes(), meta_bytes)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    def test_Main_ModerateDeepNestingInExtraFingerprintKey_ExitsErrorNamingMetaFileAndKeepsIt(self) -> None:
+        self._assert_deep_meta_refusal_keeps_meta(deep_in_case=False)
+
+    def test_Main_ModerateDeepNestingInOtherCaseEntry_ExitsErrorNamingMetaFileAndKeepsIt(self) -> None:
+        self._assert_deep_meta_refusal_keeps_meta(deep_in_case=True)
+
+    def test_Main_AdapterRaisesValueErrorDuringRun_PropagatesOutOfMain(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        adapter_message = "adapter value error"
+
+        def _raise_value_error(
+            case: CaseSpec, staged: StagedWorkspace, arm: str, opts: RunOptions
+        ) -> CanonicalTrace:
+            del case, staged, arm, opts
+            raise ValueError(adapter_message)
+
+        adapters = {"claude": _FakeAdapter("claude", run_handler=_raise_value_error)}
+
+        # Act
+        raised: ValueError | None = None
+        try:
+            self._invoke(self._argv(eval_dir, output_dir), adapters, root=root, repo_root=root)
+        except ValueError as exc:
+            raised = exc
+
+        # Assert
+        self.assertIsNotNone(raised, "expected the adapter ValueError to propagate out of main")
+        self.assertEqual(str(raised), adapter_message)
+
+    def test_Main_ZeroFinishedRunsAndChangedTimeout_AdoptsNewConfigurationKeepingSavedMaxRuns(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        self._write_configuration_meta(
+            output_dir,
+            repo_root=root,
+            eval_dir=eval_dir,
+            timeout_seconds=100,
+            max_runs=5,
+        )
+        start_record = {
+            "run_key": RunKey(
+                case_id="case-alpha",
+                harness="claude",
+                arm="with",
+                run_index=0,
+                judge="none",
+            ).to_dict(),
+            "timestamp": "2026-12-25T00:00:00Z",
+            "status": "started",
+        }
+        (output_dir / CHECKPOINT_FILENAME).write_text(
+            json.dumps(start_record, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
+        adapters = self._adapters("claude")
+        expected_exit = EXIT_PASS
+        expected_executed = ["case-alpha"]
+        expected_max_runs = 5
+        expected_fingerprint = self._expected_fingerprint(repo_root=root, eval_dir=eval_dir, timeout_seconds=300)
+
+        # Act
+        exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertEqual([entry[0] for entry in adapters["claude"].recorded_runs], expected_executed)
+        meta = self._read_meta(output_dir)
+        self.assertEqual(meta["fingerprint"], expected_fingerprint)
+        self.assertEqual(meta["max_runs"], expected_max_runs)
+
+    def test_Main_AddedHarnessOnResume_RunsOnlyNewHarnessAndSavesBothInMeta(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        first = self._invoke(self._argv(eval_dir, output_dir), self._adapters("claude"), root=root, repo_root=root)
+        resume_adapters = self._adapters("claude", "agy")
+        resume_argv = self._argv(eval_dir, output_dir, harnesses=("claude", "agy"))
+        expected_exit = EXIT_PASS
+        expected_agy_runs = 1
+        expected_harnesses = {"claude", "agy"}
+
+        # Act
+        exit_code, _, stderr = self._invoke(resume_argv, resume_adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+        self.assertEqual(len(resume_adapters["agy"].recorded_runs), expected_agy_runs)
+        self.assertEqual(set(self._read_meta(output_dir)["fingerprint"]["harnesses"]), expected_harnesses)
+
+    def test_Main_RaisedRunsOnResume_RunsOnlyNewRunIndex(self) -> None:
+        # Pins existing behavior: --runs is not in the fingerprint, so raising it on resume runs only the new indexes.
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        first = self._invoke(
+            self._argv(eval_dir, output_dir, extra=("--runs", "1")),
+            self._adapters("claude"),
+            root=root,
+            repo_root=root,
+        )
+        resume_adapters = self._adapters("claude")
+        resume_argv = self._argv(eval_dir, output_dir, extra=("--runs", "2"))
+        expected_exit = EXIT_PASS
+        expected_new_runs = 1
+        expected_total_runs = 2
+
+        # Act
+        exit_code, _, stderr = self._invoke(resume_argv, resume_adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertEqual(len(resume_adapters["claude"].recorded_runs), expected_new_runs)
+        self.assertEqual(self._read_report(output_dir).total_runs, expected_total_runs)
+
+    # ----- copied folders and concurrency ---------------------------------
+
+    def test_Main_CopiedFolderResumedWithConcurrencyFour_DoesNotRerunFinishedRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        first_dir = root / "out1"
+        second_dir = root / "out2"
+        for name in ("case-01", "case-02", "case-03", "case-04"):
+            self._write_case(eval_dir, name)
+        first = self._invoke(
+            self._argv(eval_dir, first_dir, extra=("--case", "case-01,case-02")),
+            self._adapters("claude"),
+            root=root,
+            repo_root=root,
+        )
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        shutil.copytree(first_dir, second_dir)
+        resume_adapters = self._adapters("claude")
+        expected_executed = ["case-03", "case-04"]
+        expected_finished_lines = 4
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, second_dir, extra=("--concurrency", "4")),
+            resume_adapters,
+            root=root,
+            repo_root=root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, EXIT_PASS, msg=stderr)
+        self.assertEqual(
+            sorted(entry[0] for entry in resume_adapters["claude"].recorded_runs),
+            expected_executed,
+        )
+        self.assertEqual(len(self._finished_checkpoint_lines(second_dir)), expected_finished_lines)
+
+    # ----- folder paths -------------------------------------------------
+
+    def _assert_path_resume_refused(self, output_dir: Path, root: Path, eval_dir: Path, argv_output: str) -> None:
+        """Save with one timeout through argv_output, then refuse a resume with another timeout."""
+        first = self._invoke(
+            self._argv(eval_dir, Path(argv_output)),
+            self._adapters("claude"),
+            root=root,
+            repo_root=root,
+        )
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self._read_meta(output_dir)
+        resume_adapters = self._adapters("claude")
+        resume_argv = self._argv(eval_dir, Path(argv_output), extra=("--timeout", "600"))
+
+        exit_code, _, stderr = self._invoke(resume_argv, resume_adapters, root=root, repo_root=root)
+
+        self.assertEqual(exit_code, EXIT_ERROR, msg=stderr)
+        self.assertIn("changed fields: timeout.", stderr)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    def test_Main_NonAsciiOutputDirOnResume_ChangedTimeoutRefused(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        self._write_case(eval_dir, "case-alpha")
+        output_dir = root / "out-\u00e9-caf\u00e9"
+
+        # Act and Assert
+        self._assert_path_resume_refused(output_dir, root, eval_dir, str(output_dir))
+
+    def test_Main_OutputDirWithSpaceOnResume_ChangedTimeoutRefused(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        self._write_case(eval_dir, "case-alpha")
+        output_dir = root / "out dir with spaces"
+
+        # Act and Assert
+        self._assert_path_resume_refused(output_dir, root, eval_dir, str(output_dir))
+
+    def test_Main_SymlinkedOutputDirOnResume_ChangedTimeoutRefused(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        self._write_case(eval_dir, "case-alpha")
+        real_dir = root / "real-out"
+        real_dir.mkdir()
+        link_dir = root / "link-out"
+        os.symlink(real_dir, link_dir, target_is_directory=True)
+
+        # Act and Assert: the saved meta lands in the real folder, found through the link
+        self._assert_path_resume_refused(real_dir, root, eval_dir, str(link_dir))
+
+    def test_Main_RunFromSubfolderOnResume_ChangedTimeoutRefused(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        self._write_case(root / "evals", "case-alpha")
+        subfolder = root / "nested"
+        subfolder.mkdir()
+        previous_cwd = os.getcwd()
+        os.chdir(subfolder)
+        self.addCleanup(os.chdir, previous_cwd)
+        output_dir = root / "out"
+        argv = ["--eval-dir", "../evals", "--harness", "claude", "--output-dir", "../out"]
+        first = self._invoke(argv, self._adapters("claude"), root=root, repo_root=None)
+        resume_adapters = self._adapters("claude")
+        resume_argv = [*argv, "--timeout", "600"]
+
+        # Act
+        exit_code, _, stderr = self._invoke(resume_argv, resume_adapters, root=root, repo_root=None)
+
+        # Assert
+        self.assertEqual(first[0], EXIT_PASS, msg=first[2])
+        self._read_meta(output_dir)
+        self.assertEqual(exit_code, EXIT_ERROR, msg=stderr)
+        self.assertIn("changed fields: timeout.", stderr)
+        self.assertEqual(resume_adapters["claude"].recorded_runs, [])
+
+    # ----- start records and interrupted runs ----------------------------
+
+    def test_Main_SuccessfulRun_WritesOneStartRecordPerRunAndCountsFinishedRunsOnly(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-01")
+        self._write_case(eval_dir, "case-02")
+        adapters = self._adapters("claude")
+        expected_exit = EXIT_PASS
+        expected_case_ids = ["case-01", "case-02"]
+        expected_start_keys = {"run_key", "timestamp", "status"}
+
+        # Act
+        exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir, extra=("--concurrency", "1")), adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        start_entries = self._start_lines(output_dir)
+        self.assertEqual(len(start_entries), len(expected_case_ids))
+        for entry in start_entries:
+            self.assertEqual(set(entry), expected_start_keys)
+            self.assertEqual(entry["status"], "started")
+        self.assertEqual(sorted(entry["run_key"]["case_id"] for entry in start_entries), expected_case_ids)
+        self.assertEqual(len(self._finished_checkpoint_lines(output_dir)), len(expected_case_ids))
+        self.assertEqual(self._read_report(output_dir).total_runs, len(expected_case_ids))
+
+    def test_Main_StartRecordWriteFails_ExitsErrorBeforeAdapterRuns(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        adapters = self._adapters("claude")
+        expected_exit = EXIT_ERROR
+
+        # Act
+        with mock.patch.object(
+            CheckpointStore,
+            "append_started",
+            side_effect=CheckpointError("simulated start record failure"),
+        ):
+            exit_code, _, stderr = self._invoke(self._argv(eval_dir, output_dir), adapters, root=root, repo_root=root)
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn("simulated start record failure", stderr)
+        self.assertEqual(adapters["claude"].recorded_runs, [])
+
+    def test_Main_ChildKilledMidRun_LeavesStartRecordAndResumeRunsItAgain(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        argv = self._argv(eval_dir, output_dir)
+        expected_run_key = RunKey(
+            case_id="case-alpha",
+            harness="claude",
+            arm="with",
+            run_index=0,
+            judge="none",
+        ).to_dict()
+        expected_resume_executed = ["case-alpha"]
+
+        # Act
+        self._run_child_and_stop_it(argv, root)
+
+        # Assert
+        start_entries = self._start_lines(output_dir)
+        self.assertEqual(len(start_entries), 1)
+        self.assertEqual(set(start_entries[0]), {"run_key", "timestamp", "status"})
+        self.assertEqual(start_entries[0]["status"], "started")
+        self.assertEqual(start_entries[0]["run_key"], expected_run_key)
+        self.assertEqual(CheckpointStore(output_dir).count_finished_runs(), 0)
+        resume_adapters = self._adapters("claude")
+        exit_code, _, stderr = self._invoke(argv, resume_adapters, root=root, repo_root=root)
+        self.assertEqual(exit_code, EXIT_PASS, msg=stderr)
+        self.assertEqual([entry[0] for entry in resume_adapters["claude"].recorded_runs], expected_resume_executed)
+
+    def test_BuildParser_TimeoutHelp_SaysResumeWithAnotherTimeoutIsRefused(self) -> None:
+        # Arrange
+        expected_phrase = "resume with another timeout is refused"
+        timeout_action = next(
+            action for action in build_parser()._actions if action.dest == "timeout"
+        )
+
+        # Act
+        help_text = " ".join((timeout_action.help or "").split())
+
+        # Assert
+        self.assertIn(expected_phrase, help_text)
+
+
+class TestCliRunLimit(_CliFixtureMixin, unittest.TestCase):
+    """Verify the --max-runs cap: bounds, saved cap, exit codes, retries, rate limits and locks."""
+
+    def setUp(self) -> None:
+        home_dir = self._create_temp_dir() / "home"
+        env_patch = mock.patch.dict(os.environ, {"HOME": str(home_dir)})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+
+    # ----- helpers -------------------------------------------------------
+
+    def _setup_run(self) -> tuple[Path, Path, Path]:
+        """Create a temp root with one eval case; return (root, eval_dir, output_dir)."""
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        return root, eval_dir, output_dir
+
+    def _argv(self, eval_dir: Path, output_dir: Path, *extra: str) -> list[str]:
+        return [
+            "--eval-dir",
+            str(eval_dir),
+            "--harness",
+            "claude",
+            "--output-dir",
+            str(output_dir),
+            *extra,
+        ]
+
+    def _invoke(
+        self,
+        argv: list[str],
+        adapters: dict[str, HarnessAdapter],
+        root: Path,
+    ) -> tuple[int, str, str]:
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        exit_code = main(
+            argv,
+            adapter_resolver=self._make_adapter_resolver(adapters),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+        return exit_code, stdout.getvalue(), stderr.getvalue()
+
+    def _seed_finished_runs(self, output_dir: Path, run_indexes: tuple[int, ...]) -> None:
+        store = CheckpointStore(output_dir)
+        for run_index in run_indexes:
+            store.append(self._make_checkpoint_record(case_id="case-alpha", run_index=run_index))
+
+    def _read_saved_max_runs(self, output_dir: Path) -> int | None:
+        meta_path = output_dir / META_FILENAME
+        self.assertTrue(meta_path.is_file(), f"expected {META_FILENAME} in {output_dir}")
+        payload = json.loads(meta_path.read_text(encoding="utf-8"))
+        return payload["max_runs"]
+
+    # ----- flag bounds and help text -------------------------------------
+
+    def test_Main_HelpText_SaysCapCountsFinishedRunsAcrossAllResumes(self) -> None:
+        # Arrange
+        expected_flag = "--max-runs"
+        expected_phrase = "caps finished runs across all resumes"
+
+        # Act
+        help_text = " ".join(build_parser().format_help().split())
+
+        # Assert
+        self.assertIn(expected_flag, help_text)
+        self.assertIn(expected_phrase, help_text)
+
+    def test_Main_MaxRunsBelowOne_ExitsErrorWithoutAdapterRuns(self) -> None:
+        for value in ("0", "-1"):
+            with self.subTest(value=value):
+                # Arrange
+                root, eval_dir, output_dir = self._setup_run()
+                adapter = _FakeAdapter("claude")
+                expected_exit = EXIT_ERROR
+                expected_message = f"invalid --max-runs {value}: must be >= 1"
+
+                # Act
+                exit_code, _, stderr = self._invoke(
+                    self._argv(eval_dir, output_dir, "--max-runs", value),
+                    {"claude": adapter},
+                    root,
+                )
+
+                # Assert
+                self.assertEqual(exit_code, expected_exit)
+                self.assertEqual(adapter.recorded_runs, [])
+                self.assertIn(expected_message, stderr)
+
+    def test_Main_MaxRunsNotAnInteger_ExitsErrorWithoutAdapterRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        adapter = _FakeAdapter("claude")
+        expected_exit = EXIT_ERROR
+        expected_message = "invalid int value: 'abc'"
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--max-runs", "abc"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(adapter.recorded_runs, [])
+        self.assertIn(expected_message, stderr)
+
+    # ----- saved cap and effective minimum -------------------------------
+
+    def test_Main_SavedCapTenCliFive_ExecutesFiveTotalRunsAndExitsOne(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=10
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 5
+        expected_saved_cap = 5
+        expected_exit = EXIT_BELOW_THRESHOLD  # a cap that leaves planned runs gives 1
+        expected_cut_text = "3 planned runs were not executed"
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "8", "--max-runs", "5"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_saved_max_runs(output_dir), expected_saved_cap)
+        self.assertIn(expected_cut_text, stderr)
+        self.assertEqual(self._read_report(output_dir).total_runs, expected_runs)
+
+    def test_Main_SavedCapThreeCliTen_ExecutesThreeTotalRunsAndExitsOne(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=3
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 3
+        expected_saved_cap = 3
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "6", "--max-runs", "10"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_saved_max_runs(output_dir), expected_saved_cap)
+
+    def test_Main_LaterLooserMaxRuns_DoesNotLoosenSavedCap(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        adapter = _FakeAdapter("claude")
+        expected_runs_after_first = 2
+        expected_runs_after_second = 2
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        first_exit, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5", "--max-runs", "2"),
+            {"claude": adapter},
+            root,
+        )
+        self.assertEqual(len(adapter.recorded_runs), expected_runs_after_first, "first invocation")
+        second_exit, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5", "--max-runs", "10"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(first_exit, expected_exit)
+        self.assertEqual(second_exit, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs_after_second)
+        self.assertEqual(self._read_saved_max_runs(output_dir), expected_runs_after_first)
+
+    def test_Main_OmittedMaxRuns_KeepsSavedCap(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=2
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 2
+        expected_saved_cap = 2
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_saved_max_runs(output_dir), expected_saved_cap)
+
+    def test_Main_NoResumeIgnoresSavedCap_ExecutesAllPlannedRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=2
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 5
+        expected_exit = EXIT_PASS
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5", "--no-resume"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+
+    def test_Main_NoResumeWithCliCap_ExecutesOnlyCliCapRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=4
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 2
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "5", "--no-resume", "--max-runs", "2"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_saved_max_runs(output_dir), 2)
+
+    # ----- cap used up by finished runs ----------------------------------
+
+    def test_Main_CapUsedUpByFinishedRuns_ExecutesNothingAndExitsOne(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=2
+        )
+        self._seed_finished_runs(output_dir, run_indexes=(0, 1))
+        adapter = _FakeAdapter("claude")
+        expected_runs = 0
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_total = 2
+        expected_cut_text = "2 planned runs were not executed"
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "4"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertIn(expected_cut_text, stderr)
+        self.assertEqual(self._read_report(output_dir).total_runs, expected_total)
+
+    def test_Main_CapBelowFinishedRuns_NeverExecutesNegativeRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        self._seed_finished_runs(output_dir, run_indexes=(0, 1))
+        adapter = _FakeAdapter("claude")
+        expected_runs = 0
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_total = 2
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "4", "--max-runs", "1"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(self._read_report(output_dir).total_runs, expected_total)
+
+    def test_Main_CapCountReadFailsAfterOpen_ExitsErrorWithStderr(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        real_load = CheckpointStore.load_completed
+        real_count = CheckpointStore.count_finished_runs
+        loaded_checkpoint: list[bool] = []
+
+        def _record_load(store: CheckpointStore, **kwargs: Any) -> Any:
+            # The open-time count runs before the checkpoint load; the cap split runs after it.
+            loaded_checkpoint.append(True)
+            return real_load(store, **kwargs)
+
+        def _fail_count_after_load(store: CheckpointStore) -> int:
+            if loaded_checkpoint:
+                raise CheckpointError("simulated count failure during the cap split")
+            return real_count(store)
+
+        adapter = _FakeAdapter("claude")
+        expected_exit = EXIT_ERROR
+        expected_prefix = "Error:"
+
+        # Act
+        with mock.patch.object(CheckpointStore, "load_completed", _record_load), mock.patch.object(
+            CheckpointStore, "count_finished_runs", _fail_count_after_load
+        ):
+            exit_code, _, stderr = self._invoke(
+                self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "1"),
+                {"claude": adapter},
+                root,
+            )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_prefix, stderr)
+        self.assertEqual(len(adapter.recorded_runs), 0)
+
+    def test_Main_ErroredRecordReloadFailsAfterCutRuns_ExitsErrorWithStderr(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        CheckpointStore(output_dir).append(
+            self._make_checkpoint_record(case_id="case-alpha", run_index=0, exit_status=1, passed=False, score=0.0)
+        )
+
+        def _append_bad_line_during_run(
+            case: CaseSpec, staged: StagedWorkspace, arm: str, options: RunOptions
+        ) -> CanonicalTrace:
+            # The checkpoint turns unreadable while the first paid run is in flight.
+            with (output_dir / CHECKPOINT_FILENAME).open("a", encoding="utf-8") as handle:
+                handle.write("{bad\n")
+            return self._make_trace(case_id=case.name)
+
+        adapter = _FakeAdapter("claude", run_handler=_append_bad_line_during_run)
+        expected_exit = EXIT_ERROR
+        expected_prefix = "Error:"
+        expected_runs = 1
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "2", "--retry-errors"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_prefix, stderr)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+
+    def test_Main_CappedRunLeavesRunsUnexecuted_ReportFailsAndNamesCutRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        adapter = _FakeAdapter("claude")
+        expected_cut_runs = 3
+        expected_summary_key = "runs_not_executed"
+        expected_line = f"Runs not executed (run cap): {expected_cut_runs}"
+
+        # Act
+        exit_code, stdout, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "8", "--max-runs", "5"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        report = self._read_report(output_dir)
+        self.assertIn(expected_summary_key, report.summary)
+        self.assertEqual(report.summary[expected_summary_key], expected_cut_runs)
+        self.assertFalse(report.meets_threshold)
+        self.assertIn(expected_line, stdout)
+        self.assertEqual(exit_code, EXIT_BELOW_THRESHOLD)
+
+    # ----- retries, rate limits and concurrency --------------------------
+
+    def test_Main_RetryErrorsUnderCap_RetriesWithinRemainingRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        CheckpointStore(output_dir).append(
+            self._make_checkpoint_record(case_id="case-alpha", run_index=0, exit_status=1, passed=False, score=0.0)
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 1
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_total = 1
+        expected_errored = 0
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "2", "--retry-errors"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total)
+        self.assertEqual(report.summary["errored_runs"], expected_errored)
+
+    def test_Main_RetryErrorsCutByCap_KeepsErroredRecordInReport(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        self._write_configuration_meta(
+            output_dir, repo_root=root, eval_dir=eval_dir, max_runs=None
+        )
+        CheckpointStore(output_dir).append(
+            self._make_checkpoint_record(case_id="case-alpha", run_index=0, exit_status=1, passed=False, score=0.0)
+        )
+        adapter = _FakeAdapter("claude")
+        expected_runs = 0
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_total = 1
+        expected_errored = 1
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "2", "--max-runs", "1", "--retry-errors"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total)
+        self.assertEqual(report.summary["errored_runs"], expected_errored)
+
+    def test_Main_RateLimitedRunsDoNotUseCap_LaterResumeExecutesFullCap(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        limited = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message="429 rate limit exceeded",
+                rate_limited=True,
+            ),
+        )
+        expected_first_exit = EXIT_RATE_LIMITED
+        first_exit, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "3", "--max-runs", "2"),
+            {"claude": limited},
+            root,
+        )
+        self.assertEqual(first_exit, expected_first_exit)
+        self.assertEqual(CheckpointStore(output_dir).count_finished_runs(), 0)
+        adapter = _FakeAdapter("claude")
+        expected_runs = 2
+        expected_exit = EXIT_BELOW_THRESHOLD
+
+        # Act
+        second_exit, _, _ = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "3", "--max-runs", "2"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(second_exit, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+
+    def test_Main_ConcurrencyFourWithCap_ExecutesExactlyCapRuns(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        adapter = _FakeAdapter("claude")
+        expected_runs = 3
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_finished = 3
+
+        # Act
+        exit_code, _, _ = self._invoke(
+            self._argv(
+                eval_dir, output_dir, "--runs", "8", "--concurrency", "4", "--max-runs", "3"
+            ),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(len(adapter.recorded_runs), expected_runs)
+        self.assertEqual(CheckpointStore(output_dir).count_finished_runs(), expected_finished)
+
+    # ----- two processes on one run folder -------------------------------
+
+    def test_Main_CappedRunFolder_RefusesSecondProcess(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        child = self._start_blocking_child(
+            self._argv(eval_dir, output_dir, "--runs", "1", "--max-runs", "2"),
+            root,
+        )
+        self.assertIsNone(child.poll(), "capped child must still hold the folder")
+        adapter = _FakeAdapter("claude")
+        expected_exit = EXIT_ERROR
+        expected_message = "in use by another process"
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "1"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertEqual(adapter.recorded_runs, [])
+        self.assertIn(expected_message, stderr)
+
+    def test_Main_UncappedRunFolder_AllowsSecondUncappedProcess(self) -> None:
+        # Arrange
+        root, eval_dir, output_dir = self._setup_run()
+        child = self._start_blocking_child(
+            self._argv(eval_dir, output_dir, "--runs", "1"),
+            root,
+        )
+        self.assertIsNone(child.poll(), "uncapped child must still hold the folder")
+        adapter = _FakeAdapter("claude")
+        expected_exit = EXIT_PASS
+
+        # Act
+        exit_code, _, stderr = self._invoke(
+            self._argv(eval_dir, output_dir, "--runs", "1"),
+            {"claude": adapter},
+            root,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr)
+        self.assertNotIn("in use by another process", stderr)
+
+
+FAKE_CLAUDE_TEMPLATE = """#!__PYTHON__
+import sys
+
+OUTPUTS = __OUTPUTS__
+
+
+def main():
+    argv = sys.argv[1:]
+    prompt = argv[argv.index("-p") + 1] if "-p" in argv else ""
+    for token, spec in OUTPUTS.items():
+        if token in prompt:
+            for line in spec["lines"]:
+                sys.stdout.write(line + "\\n")
+            sys.stdout.flush()
+            sys.stderr.write(spec["stderr"])
+            sys.stderr.flush()
+            return spec["exit"]
+    sys.stderr.write("fake claude: no output configured for this prompt\\n")
+    return 2
+
+
+sys.exit(main())
+"""
+
+GREP_OK_GRADER = (
+    "---\n"
+    "type: regex\n"
+    "arm: both\n"
+    "target: last_message\n"
+    "pattern: 'ok'\n"
+    "flags: ''\n"
+    "match: contains\n"
+    "---\n"
+    "Final message must contain ok.\n"
+)
+GREP_ABSENT_GRADER = (
+    "---\n"
+    "type: regex\n"
+    "arm: both\n"
+    "target: last_message\n"
+    "pattern: 'absent-token'\n"
+    "flags: ''\n"
+    "match: contains\n"
+    "---\n"
+    "Final message must contain absent-token.\n"
+)
+NOT_CONTAINS_GRADER = (
+    "---\n"
+    "type: regex\n"
+    "arm: both\n"
+    "target: last_message\n"
+    "pattern: 'error'\n"
+    "flags: ''\n"
+    "match: not_contains\n"
+    "---\n"
+    "Final message must not contain error.\n"
+)
+
+
+class TestCliOutcomeCategories(_CliFixtureMixin, unittest.TestCase):
+    """Verify the outcome categories: end to end, not_contains, judge and concurrency."""
+
+    def _write_fake_claude(self, path: Path, outputs: dict[str, dict[str, Any]]) -> Path:
+        script = FAKE_CLAUDE_TEMPLATE.replace("__PYTHON__", sys.executable).replace(
+            "__OUTPUTS__", json.dumps(outputs)
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(script, encoding="utf-8")
+        path.chmod(0o755)
+        return path
+
+    def _assistant_line(self, text: str) -> str:
+        return json.dumps(
+            {
+                "type": "assistant",
+                "message": {
+                    "id": "msg_1",
+                    "role": "assistant",
+                    "content": [{"type": "text", "text": text}],
+                },
+            }
+        )
+
+    def _outcome_runs(self, items: Any) -> list[str]:
+        return [item["run"] for item in items]
+
+    def test_Main_ClaudeAdapterFakeBinaryFiveOutcomes_ReportListsEachCategory(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        bin_dir = root / "bin"
+        token_full = "outcome-full"
+        token_partial = "outcome-partial"
+        token_failing = "outcome-failing"
+        token_malformed = "outcome-malformed"
+        token_rate = "outcome-rate"
+        ok_line = self._assistant_line("ok")
+        nope_line = self._assistant_line("nope")
+        outputs = {
+            token_full: {"lines": [ok_line], "stderr": "", "exit": 0},
+            token_partial: {"lines": [ok_line], "stderr": "", "exit": 0},
+            token_failing: {"lines": [nope_line], "stderr": "", "exit": 0},
+            token_malformed: {"lines": ["this line is not stream json"], "stderr": "", "exit": 0},
+            token_rate: {
+                "lines": [
+                    json.dumps(
+                        {
+                            "type": "result",
+                            "is_error": True,
+                            "api_error_status": 429,
+                            "result": "Request failed",
+                        }
+                    )
+                ],
+                "stderr": "HTTP 429 rate limit exceeded\n",
+                "exit": 1,
+            },
+        }
+        self._write_fake_claude(bin_dir / "claude", outputs)
+        self._write_case(
+            eval_dir,
+            "e2e-a-full",
+            prompt_text=f"Outcome token: {token_full}\n",
+        )
+        self._write_case(
+            eval_dir,
+            "e2e-b-partial",
+            prompt_text=f"Outcome token: {token_partial}\n",
+            graders={"check-ok.md": GREP_OK_GRADER, "check-absent.md": GREP_ABSENT_GRADER},
+        )
+        self._write_case(
+            eval_dir,
+            "e2e-c-failing",
+            prompt_text=f"Outcome token: {token_failing}\n",
+        )
+        self._write_case(
+            eval_dir,
+            "e2e-d-malformed",
+            prompt_text=f"Outcome token: {token_malformed}\n",
+        )
+        self._write_case(
+            eval_dir,
+            "e2e-e-rate",
+            prompt_text=f"Outcome token: {token_rate}\n",
+        )
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_RATE_LIMITED
+        expected_total_runs = 4
+        expected_agent_failures = [
+            {"run": "e2e-c-failing/claude/with#0", "reason": "graders_failed"}
+        ]
+        expected_format_mismatch_runs = ["e2e-d-malformed/claude/with#0"]
+        expected_infrastructure_blocks = [
+            {"run": "e2e-e-rate/claude/with#0", "reason": "rate_limited"}
+        ]
+        expected_full_runs = ["e2e-a-full/claude/with#0"]
+        expected_partial_runs = ["e2e-b-partial/claude/with#0"]
+        expected_section_word = "Outcomes"
+
+        # Act
+        with mock.patch.dict(
+            os.environ,
+            {"PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"},
+        ):
+            exit_code = main(
+                [
+                    "--eval-dir",
+                    str(eval_dir),
+                    "--harness",
+                    "claude",
+                    "--output-dir",
+                    str(output_dir),
+                ],
+                adapter_resolver=lambda name: ClaudeAdapter(),
+                judge_resolver=self._make_judge_resolver(),
+                stage_fn=stage_fn,
+                repo_root=root,
+                stdout=stdout,
+                stderr=stderr,
+            )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        outcomes = report.summary.get("outcomes") or {}
+        self.assertEqual(outcomes.get("agent_failures"), expected_agent_failures)
+        self.assertEqual(
+            self._outcome_runs(outcomes.get("harness_format_mismatches", [])),
+            expected_format_mismatch_runs,
+        )
+        self.assertEqual(outcomes.get("infrastructure_blocks"), expected_infrastructure_blocks)
+        passes = outcomes.get("passes") or {}
+        self.assertEqual(passes.get("full"), expected_full_runs)
+        self.assertEqual(passes.get("partial"), expected_partial_runs)
+        self.assertIn(expected_section_word, stdout.getvalue())
+
+    def test_Main_NotContainsGraderPassesOnEmptyOutput_StaysMismatchAndFailsThreshold(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        case_name = "case-empty"
+        self._write_case(
+            eval_dir,
+            case_name,
+            graders={"check-absent.md": NOT_CONTAINS_GRADER},
+        )
+        adapter = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message="",
+            ),
+        )
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_BELOW_THRESHOLD
+        expected_mismatch_runs = [f"{case_name}/claude/with#0"]
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        self.assertFalse(report.meets_threshold)
+        outcomes = report.summary.get("outcomes") or {}
+        self.assertEqual(
+            self._outcome_runs(outcomes.get("harness_format_mismatches", [])),
+            expected_mismatch_runs,
+        )
+        self.assertEqual((outcomes.get("passes") or {}).get("full"), [])
+
+    def test_Main_JudgeRateLimitDuringLlmGrading_ListsBlockedRunAsRateLimited(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        llm_grader = {
+            "check-llm.md": (
+                "---\n"
+                "type: llm\n"
+                "arm: both\n"
+                "focus: last_message\n"
+                "---\n"
+                "Evaluate output.\n"
+            )
+        }
+        self._write_case(eval_dir, "case-01", graders=llm_grader)
+        self._write_case(eval_dir, "case-02", graders=llm_grader)
+        adapter = _FakeAdapter(
+            "claude",
+            run_handler=lambda case, staged, arm, opts: self._make_trace(
+                case_id=case.name,
+                arm=arm,
+                final_message=case.name,
+            ),
+        )
+
+        def _judge_vote(criteria: str, subject: str) -> JudgeVote:
+            del criteria
+            if subject == "case-02":
+                raise RateLimitError("judge 429 rate limit")
+            return JudgeVote(passed=True, raw_output="PASS")
+
+        judge = _FakeJudge("claude", vote_handler=_judge_vote)
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_RATE_LIMITED
+        expected_blocks = [{"run": "case-02/claude/with#0", "reason": "rate_limited"}]
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                "claude",
+                "--concurrency",
+                "1",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(judge=judge),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        outcomes = report.summary.get("outcomes") or {}
+        self.assertEqual(outcomes.get("infrastructure_blocks"), expected_blocks)
+        self.assertEqual(report.total_runs, 1)
+
+    def test_Main_TwoInFlightRateLimitedRunsAtConcurrencyTwo_ListsBothAsRateLimited(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-01")
+        self._write_case(eval_dir, "case-02")
+        barrier = threading.Barrier(2, timeout=10.0)
+
+        def _both_rate_limited(
+            case: CaseSpec,
+            staged: StagedWorkspace,
+            arm: str,
+            opts: RunOptions,
+        ) -> CanonicalTrace:
+            del case, staged, arm, opts
+            try:
+                barrier.wait()
+            except threading.BrokenBarrierError:
+                pass
+            raise RateLimitError("concurrent 429")
+
+        adapter = _FakeAdapter("claude", run_handler=_both_rate_limited)
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_RATE_LIMITED
+        expected_blocked_runs = [
+            {"run": "case-01/claude/with#0", "reason": "rate_limited"},
+            {"run": "case-02/claude/with#0", "reason": "rate_limited"},
+        ]
+        expected_total_runs = 0
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--concurrency",
+                "2",
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            judge_resolver=self._make_judge_resolver(),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        outcomes = report.summary.get("outcomes") or {}
+        blocks = sorted(outcomes.get("infrastructure_blocks") or [], key=lambda item: item["run"])
+        self.assertEqual(blocks, expected_blocked_runs)
 
 
 if __name__ == "__main__":

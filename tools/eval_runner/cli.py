@@ -7,12 +7,13 @@ import concurrent.futures
 import contextlib
 import itertools
 import math
+import os
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TextIO
+from typing import Any, TextIO
 
 from .adapters import (
     AdapterError,
@@ -35,9 +36,11 @@ from .contracts import (
     is_trace_error,
     utc_timestamp_now,
 )
+from .fingerprint import build_fingerprint
 from .graders import evaluate_all
 from .judges import JudgeBackend, JudgeError, get_judge
 from .report import REPORT_FILENAME, build_aggregate_report, render_comparison_table, write_report
+from .run_state import RunState, open_run_state, split_by_run_cap
 from .scaffold import ScaffoldError, StagedWorkspace, stage_workspace
 
 EXIT_PASS = 0
@@ -69,6 +72,7 @@ class _RunOutcome:
 
     record: CheckpointRecord | None
     rate_limited: bool
+    blocked_run: RunKey | None = None
 
 
 @dataclass(frozen=True)
@@ -153,6 +157,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Discard any existing checkpoint and re-run all planned runs.",
     )
     parser.add_argument(
+        "--max-runs",
+        type=int,
+        default=None,
+        help=(
+            "Maximum runs; caps finished runs across all resumes of the output folder "
+            "and only tightens a saved cap."
+        ),
+    )
+    parser.add_argument(
         "--retry-errors",
         action="store_true",
         help="Re-run errored or timed-out checkpoint entries while preserving clean runs.",
@@ -178,7 +191,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--timeout",
         type=int,
         default=300,
-        help="Per-run timeout in seconds (default: 300).",
+        help="Per-run timeout in seconds (default: 300); a resume with another timeout is refused.",
     )
     parser.add_argument(
         "--claude-model",
@@ -198,7 +211,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--opencode-config",
         default=None,
-        help="Optional OpenCode config file path copied into staged workspaces (falls back to EVAL_OPENCODE_CONFIG).",
+        help=(
+            "Optional OpenCode config file path copied into staged workspaces "
+            "(falls back to EVAL_OPENCODE_CONFIG)."
+        ),
     )
     parser.add_argument(
         "--keep-temp",
@@ -255,6 +271,8 @@ def _validate_numeric_bounds(args: argparse.Namespace) -> str | None:
         return f"invalid --threshold {args.threshold}: must be between 0.0 and 1.0"
     if args.timeout < 1:
         return f"invalid --timeout {args.timeout}: must be >= 1"
+    if args.max_runs is not None and args.max_runs < 1:
+        return f"invalid --max-runs {args.max_runs}: must be >= 1"
     return None
 
 
@@ -351,21 +369,49 @@ def _run_preflight(
 
 
 def _initialize_checkpoint(
-    output_dir: Path,
+    store: CheckpointStore,
     *,
     no_resume: bool,
-    err_stream: TextIO,
     retry_errors: bool = False,
-) -> tuple[CheckpointStore, dict[RunKey, CheckpointRecord]]:
-    """Initialize checkpoint storage and load or reset prior completed records."""
-    store = CheckpointStore(output_dir)
+) -> dict[RunKey, CheckpointRecord]:
+    """Load prior completed records; a no-resume run starts empty (open_run_state reset them)."""
     if no_resume:
-        store.reset()
-        return store, {}
-    completed = store.load_completed(retry_errors=retry_errors)
-    for warning in store.warnings:
-        _write_line(err_stream, f"Warning: {warning}")
-    return store, completed
+        return {}
+    return store.load_completed(retry_errors=retry_errors)
+
+
+def _harness_models(
+    args: argparse.Namespace,
+    adapters: Mapping[str, HarnessAdapter],
+) -> dict[str, str | None]:
+    """Return the model override each resolved harness runs with, or None for its default."""
+    model_overrides = {
+        "claude": args.claude_model,
+        "agy": args.agy_model,
+        "opencode": args.opencode_model,
+    }
+    return {name: model_overrides.get(name) for name in adapters}
+
+
+def _invocation_fingerprint(
+    args: argparse.Namespace,
+    resources: _PreflightResources,
+) -> dict[str, Any]:
+    """Build the configuration fingerprint saved with the run folder for these flags."""
+    # Only an opencode harness reads the config file, so only then is its path resolved.
+    opencode_config = None
+    if "opencode" in resources.adapters:
+        opencode_config = resolve_opencode_config_path(args.opencode_config)
+    return build_fingerprint(
+        repo_root=resources.repo_root,
+        cases=resources.cases,
+        harness_models=_harness_models(args, resources.adapters),
+        judge=args.judge,
+        judge_model=args.judge_model,
+        timeout_seconds=args.timeout,
+        opencode_config=opencode_config,
+        env=os.environ,
+    )
 
 
 def _plan_invocation_runs(
@@ -380,11 +426,7 @@ def _plan_invocation_runs(
     active_cases = [
         case for case in all_cases if args.include_skipped or case.skip is None
     ]
-    model_overrides = {
-        "claude": args.claude_model,
-        "agy": args.agy_model,
-        "opencode": args.opencode_model,
-    }
+    model_overrides = _harness_models(args, adapters)
     arms = _ABLATION_ARMS[args.ablation]
     planned = [
         _PlannedRun(
@@ -442,10 +484,10 @@ def _build_checkpoint_record(
     )
 
 
-def _halt_on_rate_limit(stop_event: threading.Event) -> _RunOutcome:
-    """Signal sibling workers to stop and return a rate-limited outcome."""
+def _halt_on_rate_limit(stop_event: threading.Event, run_key: RunKey) -> _RunOutcome:
+    """Signal sibling workers to stop and return a rate-limited outcome for the run."""
     stop_event.set()
-    return _RunOutcome(record=None, rate_limited=True)
+    return _RunOutcome(record=None, rate_limited=True, blocked_run=run_key)
 
 
 def _run_adapter_in_staged_workspace(
@@ -480,13 +522,14 @@ def _execute_single_run(
     if context.stop_event.is_set():
         return _RunOutcome(record=None, rate_limited=False)
 
+    context.store.append_started(planned.run_key)
     try:
         trace = _run_adapter_in_staged_workspace(planned, context)
     except RateLimitError:
-        return _halt_on_rate_limit(context.stop_event)
+        return _halt_on_rate_limit(context.stop_event, planned.run_key)
 
     if trace.rate_limited:
-        return _halt_on_rate_limit(context.stop_event)
+        return _halt_on_rate_limit(context.stop_event, planned.run_key)
 
     if context.stop_event.is_set() and context.judge is not None:
         return _RunOutcome(record=None, rate_limited=False)
@@ -494,7 +537,7 @@ def _execute_single_run(
     try:
         grader_results = evaluate_all(planned.case.graders, trace, judge=context.judge)
     except RateLimitError:
-        return _halt_on_rate_limit(context.stop_event)
+        return _halt_on_rate_limit(context.stop_event, planned.run_key)
 
     record = _build_checkpoint_record(planned.run_key, trace, grader_results)
     context.store.append(record)
@@ -504,7 +547,7 @@ def _execute_single_run(
 def _run_sequential(
     pending: Sequence[_PlannedRun],
     context: _ExecutionContext,
-) -> tuple[list[CheckpointRecord], bool]:
+) -> tuple[list[CheckpointRecord], list[RunKey]]:
     """Execute pending runs sequentially, halting immediately on rate limit."""
     new_records: list[CheckpointRecord] = []
     for planned in pending:
@@ -512,10 +555,15 @@ def _run_sequential(
             break
         outcome = _execute_single_run(planned, context)
         if outcome.rate_limited:
-            return new_records, True
+            return new_records, _blocked_runs_of([outcome])
         if outcome.record is not None:
             new_records.append(outcome.record)
-    return new_records, False
+    return new_records, []
+
+
+def _blocked_runs_of(outcomes: Sequence[_RunOutcome]) -> list[RunKey]:
+    """Return the run keys of the rate-limited outcomes, in order."""
+    return [outcome.blocked_run for outcome in outcomes if outcome.blocked_run is not None]
 
 
 def _cancel_futures(futures: Sequence[concurrent.futures.Future[_RunOutcome]]) -> None:
@@ -527,17 +575,20 @@ def _cancel_futures(futures: Sequence[concurrent.futures.Future[_RunOutcome]]) -
 def _collect_concurrent_outcomes(
     futures: Sequence[concurrent.futures.Future[_RunOutcome]],
     stop_event: threading.Event,
-) -> tuple[list[CheckpointRecord], bool]:
-    """Collect completed future outcomes, cancelling remaining work on rate limit or error."""
+) -> tuple[list[CheckpointRecord], list[RunKey]]:
+    """Collect completed future outcomes, cancelling remaining work on rate limit or error.
+
+    Every in-flight run that was rate limited is returned, so each one is listed.
+    """
     new_records: list[CheckpointRecord] = []
-    rate_limited_hit = False
+    blocked_runs: list[RunKey] = []
     try:
         for future in concurrent.futures.as_completed(futures):
             if future.cancelled():
                 continue
             outcome = future.result()
             if outcome.rate_limited:
-                rate_limited_hit = True
+                blocked_runs.extend(_blocked_runs_of([outcome]))
                 _cancel_futures(futures)
             elif outcome.record is not None:
                 new_records.append(outcome.record)
@@ -545,14 +596,14 @@ def _collect_concurrent_outcomes(
         stop_event.set()
         _cancel_futures(futures)
         raise
-    return new_records, rate_limited_hit
+    return new_records, blocked_runs
 
 
 def _run_concurrent(
     pending: Sequence[_PlannedRun],
     concurrency: int,
     context: _ExecutionContext,
-) -> tuple[list[CheckpointRecord], bool]:
+) -> tuple[list[CheckpointRecord], list[RunKey]]:
     """Execute pending runs using a ThreadPoolExecutor with a shared stop flag."""
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
         futures = [
@@ -567,10 +618,10 @@ def _execute_pending_runs(
     *,
     concurrency: int,
     context: _ExecutionContext,
-) -> tuple[list[CheckpointRecord], bool]:
+) -> tuple[list[CheckpointRecord], list[RunKey]]:
     """Execute pending runs sequentially or concurrently based on concurrency."""
     if not pending_runs:
-        return [], False
+        return [], []
     if concurrency == 1:
         return _run_sequential(pending_runs, context)
     return _run_concurrent(pending_runs, concurrency, context)
@@ -610,27 +661,82 @@ def main(
     if parse_exit is not None or args is None:
         return parse_exit if parse_exit is not None else EXIT_ERROR
 
-    try:
-        resources = _run_preflight(
+    with contextlib.ExitStack() as stack:
+        try:
+            resources = _run_preflight(
+                args,
+                repo_root=repo_root,
+                adapter_resolver=adapter_resolver if adapter_resolver is not None else get_adapter,
+                judge_resolver=judge_resolver,
+            )
+            store = CheckpointStore(resources.output_dir)
+            fingerprint = _invocation_fingerprint(args, resources)
+            # The users lock is held from here until the report is written.
+            run_state = stack.enter_context(
+                open_run_state(
+                    store,
+                    fingerprint,
+                    no_resume=args.no_resume,
+                    cli_max_runs=args.max_runs,
+                )
+            )
+        except (
+            AdapterError,
+            JudgeError,
+            CaseLoadError,
+            CheckpointError,
+            ValueError,
+            ScaffoldError,
+            OSError,
+        ) as exc:
+            _write_line(err_stream, f"Error: {exc}")
+            return EXIT_ERROR
+        return _run_invocation(
             args,
-            repo_root=repo_root,
-            adapter_resolver=adapter_resolver if adapter_resolver is not None else get_adapter,
-            judge_resolver=judge_resolver,
-        )
-        store, completed = _initialize_checkpoint(
-            resources.output_dir,
-            no_resume=args.no_resume,
+            resources,
+            store,
+            run_state,
+            stage_fn=stage_fn,
+            out_stream=out_stream,
             err_stream=err_stream,
+        )
+
+
+def _run_invocation(
+    args: argparse.Namespace,
+    resources: _PreflightResources,
+    store: CheckpointStore,
+    run_state: RunState,
+    *,
+    stage_fn: Callable[..., StagedWorkspace] | None,
+    out_stream: TextIO,
+    err_stream: TextIO,
+) -> int:
+    """Execute the pending runs of an invocation whose run folder is open and write the report."""
+    try:
+        completed = _initialize_checkpoint(
+            store,
+            no_resume=args.no_resume,
             retry_errors=args.retry_errors,
         )
-    except (AdapterError, JudgeError, CaseLoadError, CheckpointError, ValueError, OSError) as exc:
+    except (CheckpointError, OSError, ValueError) as exc:
         _write_line(err_stream, f"Error: {exc}")
         return EXIT_ERROR
-
     skipped_cases, planned_runs = _plan_invocation_runs(
         resources.cases, resources.adapters, args
     )
     pending_runs = [item for item in planned_runs if item.run_key not in completed]
+    try:
+        pending_runs, cut_runs = split_by_run_cap(store, run_state, pending_runs)
+    except (CheckpointError, OSError, ValueError) as exc:
+        _write_line(err_stream, f"Error: {exc}")
+        return EXIT_ERROR
+    if cut_runs:
+        _write_line(
+            err_stream,
+            f"{len(cut_runs)} planned runs were not executed: --max-runs "
+            f"{run_state.max_runs} caps finished runs across all resumes of this folder.",
+        )
 
     context = _ExecutionContext(
         resolve_stage=stage_fn if stage_fn is not None else stage_workspace,
@@ -643,7 +749,7 @@ def main(
         opencode_config=args.opencode_config,
     )
     try:
-        new_records, rate_limited_hit = _execute_pending_runs(
+        new_records, blocked_runs = _execute_pending_runs(
             pending_runs,
             concurrency=args.concurrency,
             context=context,
@@ -654,6 +760,12 @@ def main(
 
     for record in new_records:
         completed[record.run_key] = record
+    if cut_runs and args.retry_errors:
+        try:
+            _keep_errored_records_of_cut_runs(store, cut_runs, completed)
+        except (CheckpointError, OSError, ValueError) as exc:
+            _write_line(err_stream, f"Error: {exc}")
+            return EXIT_ERROR
 
     scoped_records = [
         completed[item.run_key] for item in planned_runs if item.run_key in completed
@@ -662,10 +774,27 @@ def main(
         scoped_records,
         threshold=args.threshold,
         skipped_cases=skipped_cases,
+        blocked_runs=tuple(blocked_runs),
+        runs_not_executed=len(cut_runs),
     )
     if not _write_and_render_report(report, resources.output_dir, out_stream, err_stream):
         return EXIT_ERROR
 
-    if rate_limited_hit:
+    if blocked_runs:
         return EXIT_RATE_LIMITED
+    if cut_runs:
+        return EXIT_BELOW_THRESHOLD  # An incomplete suite: the cap left planned runs unexecuted.
     return EXIT_PASS if report.meets_threshold else EXIT_BELOW_THRESHOLD
+
+
+def _keep_errored_records_of_cut_runs(
+    store: CheckpointStore,
+    cut_runs: Sequence[_PlannedRun],
+    completed: dict[RunKey, CheckpointRecord],
+) -> None:
+    """Put back the errored record of each retry that the cap cut, so the report keeps it."""
+    unfiltered = store.load_completed()
+    for planned in cut_runs:
+        record = unfiltered.get(planned.run_key)
+        if record is not None:
+            completed[planned.run_key] = record

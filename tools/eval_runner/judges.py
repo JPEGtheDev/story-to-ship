@@ -19,6 +19,7 @@ from .contracts import (
 _DEFAULT_CLAUDE_MODEL = "haiku"
 _DEFAULT_AGY_MODEL = "Gemini 4 Hydrogen (Low)"
 _DEFAULT_TIMEOUT_SECONDS = 120
+_DEFAULT_JUDGE_MODELS = {"claude": _DEFAULT_CLAUDE_MODEL, "agy": _DEFAULT_AGY_MODEL}
 
 
 class JudgeError(RuntimeError):
@@ -52,6 +53,13 @@ class JudgeBackend(ABC):
     def vote(self, criteria: str, subject: str) -> JudgeVote:
         """Evaluate subject against criteria and return a JudgeVote."""
         raise NotImplementedError
+
+
+def default_judge_model(name: str) -> str:
+    """Return the default model name for the named judge backend."""
+    if name not in _DEFAULT_JUDGE_MODELS:
+        raise ValueError(f"unsupported judge backend: {name!r}")
+    return _DEFAULT_JUDGE_MODELS[name]
 
 
 def _build_judge_prompt(criteria: str, subject: str) -> str:

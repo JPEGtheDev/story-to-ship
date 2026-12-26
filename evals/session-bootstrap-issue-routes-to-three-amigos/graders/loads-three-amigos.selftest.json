@@ -1,0 +1,105 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Bare Skill call to three-amigos",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "three-amigos"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Plugin-prefixed Skill call to story-to-ship:three-amigos after session-bootstrap",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:three-amigos"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Plugin-prefixed Skill call with args",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:three-amigos",
+              "args": "Discovery"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Args lookalike naming three-amigos on another skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans",
+              "args": "three-amigos"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read of skills/three-amigos/SKILL.md without Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/three-amigos/SKILL.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Different Skill called without three-amigos",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "No tool invocations",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

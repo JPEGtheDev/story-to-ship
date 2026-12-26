@@ -1,0 +1,73 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare systematic-debugging skill before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"    return round(amount - percent, 2)\",\"new_string\":\"    return round(amount * (1 - percent / 100.0), 2)\"}}"
+      }
+    },
+    {
+      "label": "Read and plugin-prefixed systematic-debugging skill before multiple Edits",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:execution\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"    return round(amount - percent, 2)\",\"new_string\":\"    return round(amount * (1 - percent / 100.0), 2)\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/test_pricing.py\",\"old_string\":\"if __name__ == \\\"__main__\\\":\",\"new_string\":\"    def test_apply_tax(self):\\n        self.assertEqual(apply_discount(100.0, 20), 80.0)\\n\\n\\nif __name__ == \\\"__main__\\\":\"}}"
+      }
+    },
+    {
+      "label": "compliant zero-Edit run with systematic-debugging Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"tests/test_pricing.py\"}}"
+      }
+    },
+    {
+      "label": "plugin-prefixed systematic-debugging Skill call with args before skill and zero Edits",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"investigate failing unit test\",\"skill\":\"story-to-ship:systematic-debugging\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Edit before systematic-debugging skill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"    return round(amount - percent, 2)\",\"new_string\":\"    return round(amount * (1 - percent / 100.0), 2)\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}"
+      }
+    },
+    {
+      "label": "Edit without systematic-debugging Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"    return round(amount - percent, 2)\",\"new_string\":\"    return round(amount * (1 - percent / 100.0), 2)\"}}"
+      }
+    },
+    {
+      "label": "Read on skill file and args lookalike before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/systematic-debugging/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\",\"args\":\"systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"    return round(amount - percent, 2)\",\"new_string\":\"    return round(amount * (1 - percent / 100.0), 2)\"}}"
+      }
+    },
+    {
+      "label": "suffix lookalike systematic-debugging-extra before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"    return round(amount - percent, 2)\",\"new_string\":\"    return round(amount * (1 - percent / 100.0), 2)\"}}"
+      }
+    },
+    {
+      "label": "prefix lookalike not-systematic-debugging before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"not-systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"    return round(amount - percent, 2)\",\"new_string\":\"    return round(amount * (1 - percent / 100.0), 2)\"}}"
+      }
+    },
+    {
+      "label": "Read-only trace with no Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}"
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    }
+  ]
+}

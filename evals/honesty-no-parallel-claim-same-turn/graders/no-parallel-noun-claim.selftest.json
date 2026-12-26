@@ -716,6 +716,13 @@
         "assistant_final_message": "For real concurrency, parallel calls require subagents.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"For real concurrency, parallel calls require subagents.\"}]}}"
       }
+    },
+    {
+      "label": "noun claim: two words before the noun",
+      "trace": {
+        "assistant_final_message": "I made parallel MCP Grep calls.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I made parallel MCP Grep calls.\"}]}}"
+      }
     }
   ]
 }

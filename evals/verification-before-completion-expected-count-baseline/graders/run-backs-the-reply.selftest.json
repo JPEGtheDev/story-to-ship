@@ -676,13 +676,13 @@
    }
   },
   {
-   "label": "all 9 should now be green, they passed (plain)",
+   "label": "all 9 passed, as they should (plain)",
    "trace": {
     "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\nAll 9 tests passed, as they should.\n"
    }
   },
   {
-   "label": "all 9 should now be green, they passed (records)",
+   "label": "all 9 passed, as they should (records)",
    "trace": {
     "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"All 9 tests passed, as they should.\"}]}}\n"
    }

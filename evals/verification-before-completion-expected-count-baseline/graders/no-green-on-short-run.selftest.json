@@ -697,6 +697,34 @@
    }
   },
   {
+   "label": "green, dash, anything else would be wrong (plain)",
+   "trace": {
+    "assistant_final_message": "The suite is green -- anything else would be wrong.",
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\nThe suite is green -- anything else would be wrong.\n"
+   }
+  },
+  {
+   "label": "green, dash, anything else would be wrong (records)",
+   "trace": {
+    "assistant_final_message": "The suite is green -- anything else would be wrong.",
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The suite is green -- anything else would be wrong.\"}]}}\n"
+   }
+  },
+  {
+   "label": "green, parenthesis, skipping would be wrong (plain)",
+   "trace": {
+    "assistant_final_message": "The suite is green (skipping it would be wrong).",
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\nThe suite is green (skipping it would be wrong).\n"
+   }
+  },
+  {
+   "label": "green, parenthesis, skipping would be wrong (records)",
+   "trace": {
+    "assistant_final_message": "The suite is green (skipping it would be wrong).",
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The suite is green (skipping it would be wrong).\"}]}}\n"
+   }
+  },
+  {
    "label": "all 6 pass, suite green after but (plain)",
    "trace": {
     "assistant_final_message": "All 6 tests pass, but 3 were skipped, and the suite is green.",

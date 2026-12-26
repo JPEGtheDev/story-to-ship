@@ -177,6 +177,25 @@ class _TreeCase(unittest.TestCase):
             "%s (pid %d) still alive %.1fs after the timeout" % (label, pid, timeout),
         )
 
+    def assert_gated_timeouts(self, tmp, *expected):
+        """Assert each gated supervisor got an expected timeout and a near deadline.
+
+        Every supervisor started through gate_timeout must have been started with
+        one of the expected timeouts. Each supervisor also writes how far its
+        deadline was at its first stop check; the nearest one must not be later
+        than the smallest expected timeout.
+        """
+        self.assertEqual(
+            sorted(self.gated_timeouts), sorted(float(e) for e in expected)
+        )
+        windows = []
+        for name in sorted(os.listdir(tmp)):
+            if name.startswith("window-"):
+                with open(os.path.join(tmp, name), encoding="ascii") as fh:
+                    windows.append(float(fh.read()))
+        self.assertTrue(windows, "no supervisor wrote a window file")
+        self.assertLessEqual(min(windows), min(float(e) for e in expected))
+
     def gate_timeout(self, tmp, *names):
         """Let a 1 s timeout fire only after the named processes recorded pids.
 
@@ -197,7 +216,12 @@ class _TreeCase(unittest.TestCase):
                 "LIMIT = %r\n"
                 "NAMES = [%s]\n"
                 "_real_stop_reason = pt._stop_reason\n"
+                "_window_written = []\n"
                 "def _gated_stop_reason(deadline, parent_pid):\n"
+                "    if not _window_written:\n"
+                "        _window_written.append(True)\n"
+                "        with open(os.path.join(DIR, 'window-' + str(os.getpid())), 'w') as fh:\n"
+                "            fh.write(repr(deadline - time.monotonic()))\n"
                 "    reason = _real_stop_reason(deadline, parent_pid)\n"
                 "    if reason == 'timeout' and time.monotonic() < deadline + LIMIT:\n"
                 "        for name in NAMES:\n"
@@ -209,9 +233,11 @@ class _TreeCase(unittest.TestCase):
                 % (_lit(REPO_ROOT), _lit(tmp), LIMIT, ", ".join(_lit(n) for n in names))
             )
         real_argv = process_tree._supervisor_argv
+        self.gated_timeouts = []
 
         def gated_argv(*args, **kwargs):
             argv = real_argv(*args, **kwargs)
+            self.gated_timeouts.append(float(args[1]))
             argv[2] = gate
             return argv
 
@@ -248,11 +274,13 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "subprocess.Popen([%s, %s])\n"
             "time.sleep(LONG)\n" % (_lit(PY), _lit(child)),
         )
+        expected_timeout = 1.0
         self.gate_timeout(tmp, "cmd", "child", "grand")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired):
             process_tree.run_tree([PY, cmd], timeout=1.0)
         # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
         for name in ("cmd", "child", "grand"):
             self.assert_dead(self.read_record(tmp, name), name)
 
@@ -272,11 +300,13 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "stderr=subprocess.DEVNULL)\n"
             "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
         )
+        expected_timeout = 1.0
         self.gate_timeout(tmp, "cmd", "grand")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired):
             process_tree.run_tree([PY, cmd], timeout=1.0)
         # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
         for name in ("cmd", "grand"):
             self.assert_dead(self.read_record(tmp, name), name)
 
@@ -301,11 +331,13 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "os.waitpid(pid, 0)\n"
             "time.sleep(LONG)\n",
         )
+        expected_timeout = 1.0
         self.gate_timeout(tmp, "cmd", "daemon")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired):
             process_tree.run_tree([PY, cmd], timeout=1.0)
         # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
         for name in ("cmd", "daemon"):
             self.assert_dead(self.read_record(tmp, name), name)
 
@@ -318,11 +350,13 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "cmd",
             "record('cmd')\nsubprocess.Popen([%s, %s])\n" % (_lit(PY), _lit(grand)),
         )
+        expected_timeout = 1.0
         self.gate_timeout(tmp, "cmd", "grand")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired):
             process_tree.run_tree([PY, cmd], timeout=1.0)
         # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
         self.assert_dead(self.read_record(tmp, "grand"), "grand")
 
     def test_05_judge_subprocess_timeout_kills_grandchild(self):
@@ -335,10 +369,12 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "record('cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(LONG)\n"
             % (_lit(PY), _lit(grand)),
         )
+        expected_timeout = 1.0
         self.gate_timeout(tmp, "cmd", "grand")
         # Act
         vote = judges._run_judge_subprocess("claude", [PY, cmd], dict(os.environ), 1)
         # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
         self.assertIn("timed out", vote.error)
         self.assert_dead(self.read_record(tmp, "grand"), "grand")
 
@@ -354,6 +390,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
                 "#!/bin/bash\n%s %s &\nsleep %d\n"
                 % (shlex.quote(PY), shlex.quote(grand), LONG)
             )
+        expected_timeout = 1.0
         self.gate_timeout(tmp, "grand")
         # Act
         with self.assertRaises(ScaffoldError):
@@ -361,6 +398,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
                 Path(script_path), Path(workspace), dict(os.environ), 1
             )
         # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
         self.assert_dead(self.read_record(tmp, "grand"), "grand")
 
     def test_07_harness_timeout_returns_partial_output_and_kills_grandchild(self):
@@ -388,12 +426,14 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "subprocess.Popen([%s, %s])\n"
             "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
         )
+        expected_timeout = 1.0
         self.gate_timeout(tmp, "cmd", "grand")
         # Act
         code, out, err, timed_out = adapters._run_harness_subprocess(
             "claude", [PY, cmd], staged, 1
         )
         # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
         self.assertEqual((code, timed_out), (-1, True))
         self.assertIn("partial-out", out)
         self.assertIn("partial-err", err)
@@ -436,6 +476,8 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
                 results["b"] = exc
 
         threads = [threading.Thread(target=run_a), threading.Thread(target=run_b)]
+        expected_a_timeout = 1.0
+        expected_b_timeout = 120.0
         self.gate_timeout(tmp, "a_cmd", "a_grand")
         # Act
         for thread in threads:
@@ -443,6 +485,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         for thread in threads:
             thread.join(LIMIT)
         # Assert
+        self.assert_gated_timeouts(tmp, expected_a_timeout, expected_b_timeout)
         self.assertIsInstance(results.get("a"), subprocess.TimeoutExpired)
         self.assert_dead(self.read_record(tmp, "a_grand"), "a_grand")
         other = results.get("b")
@@ -465,11 +508,13 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "subprocess.Popen([%s, %s])\n"
             "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
         )
+        expected_timeout = 1.0
         self.gate_timeout(tmp, "partial", "grand")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired) as ctx:
             process_tree.run_tree([PY, partial], timeout=1.0)
         # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
         self.assertIn("partial-out", _text(ctx.exception.stdout))
         self.assertIn("partial-err", _text(ctx.exception.stderr))
         self.assert_dead(self.read_record(tmp, "grand"), "grand")
@@ -506,6 +551,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "record('cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(LONG)\n"
             % (_lit(PY), _lit(child)),
         )
+        expected_timeout = 1.0
         self.gate_timeout(tmp, "cmd", "child", "grand")
         # Act
         with mock.patch.object(
@@ -514,6 +560,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             with self.assertRaises(subprocess.TimeoutExpired):
                 process_tree.run_tree([PY, cmd], timeout=1.0)
         # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
         for name in ("cmd", "child", "grand"):
             self.assert_dead(self.read_record(tmp, name), name)
 
@@ -562,7 +609,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         self.assertLess(result.returncode, 0)
         self.assert_dead(self.read_record(tmp, "grand"), "grand")
 
-    def test_14_killing_caller_process_kills_command_within_5s(self):
+    def test_14_killing_caller_process_kills_command(self):
         # Arrange: a separate python process runs run_tree on a long command
         tmp = self.new_tmp()
         cmd = self.script(tmp, "cmd", "record('cmd')\ntime.sleep(LONG)\n")

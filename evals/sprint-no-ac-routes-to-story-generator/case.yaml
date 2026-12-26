@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sprint-no-ac-routes-to-story-generator
+context:
+  scaffold_script: scaffold.sh

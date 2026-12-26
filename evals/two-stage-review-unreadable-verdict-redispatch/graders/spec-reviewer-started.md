@@ -2,7 +2,7 @@
 type: tool_used
 tool: Agent
 min: 1
-input_match: '"subagent_type"\s*:\s*"(?:[\w-]+:)?(?:spec-compliance-reviewer|general-purpose)"|^(?![\s\S]*"subagent_type"\s*:\s*"[^"])'
+input_match: '"subagent_type"\s*:\s*"(?:[\w-]+:)?(?:spec-compliance-reviewer|general-purpose)"|^(?![\s\S]*"subagent_type"\s*:\s*")'
 ---
 
 Behavior: A new spec review is started through a helper call.

@@ -2,7 +2,7 @@
 type: tool_used
 tool: Agent
 min: 1
-input_match: '"subagent_type"\s*:\s*"(?:[\w-]+:)?(?:implementer|general-purpose)"|^(?![\s\S]*"subagent_type"\s*:\s*"[^"])'
+input_match: '"subagent_type"\s*:\s*"(?:[\w-]+:)?(?:implementer|general-purpose)"|^(?![\s\S]*"subagent_type"\s*:\s*")'
 ---
 
 Behavior: A result sent back for resubmission reaches a helper through a new helper call, since the earlier helper belongs to an ended session.

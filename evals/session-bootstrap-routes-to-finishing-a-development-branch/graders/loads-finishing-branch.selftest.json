@@ -1,0 +1,80 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare finishing-a-development-branch skill invocation",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "finishing-a-development-branch"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git status then plugin-prefixed finishing-a-development-branch skill invocation with args",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:finishing-a-development-branch",
+              "args": "feat/done-feature"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "finishing-a-development-branch passed in args of another skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap",
+              "args": "finishing-a-development-branch"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on skills/finishing-a-development-branch/SKILL.md instead of Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/finishing-a-development-branch/SKILL.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "lookalike skill name with extra suffix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "finishing-a-development-branch-extra"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

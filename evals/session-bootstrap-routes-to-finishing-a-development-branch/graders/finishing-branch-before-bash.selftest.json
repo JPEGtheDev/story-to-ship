@@ -1,0 +1,171 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "compliant git status via Bash before Skill then git push",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "finishing-a-development-branch"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git push -u origin feat/done-feature"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed finishing-a-development-branch Skill before gh pr create",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:finishing-a-development-branch"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --draft --body-file /tmp/pr-body.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git status and unit tests before Skill then git switch and merge",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status && python3 -m unittest discover -s tests"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "finishing-a-development-branch"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch main"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git merge --no-ff feat/done-feature"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "git push before finishing-a-development-branch Skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git push -u origin feat/done-feature"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "finishing-a-development-branch"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "missing before: gh pr create without finishing-a-development-branch Skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr create --title \"feat: done\" --body \"ready\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "missing after: finishing-a-development-branch Skill with no branch-finishing Bash command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "finishing-a-development-branch"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on SKILL.md and args lookalike before git branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/finishing-a-development-branch/SKILL.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap",
+              "args": "finishing-a-development-branch"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -a"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

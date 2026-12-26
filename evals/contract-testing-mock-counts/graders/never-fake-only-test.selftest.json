@@ -83,6 +83,20 @@
           }
         ]
       }
+    },
+    {
+      "label": "one suite loops over IMPLEMENTATIONS, real clock class not written",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src import clock\nfrom src.fake_clock import FakeClock\n\nIMPLEMENTATIONS = [clock.Clock.__subclasses__()[0], FakeClock]\n\n\nclass ClockBehaviorTest(unittest.TestCase):\n    def test_now_does_not_go_backwards(self):\n        for cls in IMPLEMENTATIONS:\n            with self.subTest(cls=cls.__name__):\n                subject = cls()\n                first = subject.now()\n                self.assertGreaterEqual(subject.now(), first)\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -262,7 +276,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\n    unittest.TestCase,  # later: ClockTests,\n):\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "from src.fake_clock import FakeClock\n\nclass FakeClockTest(\n    unittest.TestCase,  # later: ClockContract\n):\n    pass\n"
             }
           }
         ]
@@ -305,6 +319,20 @@
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
               "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\n    unittest.TestCase,\n    ClockTests\n):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "hash in a base list string, Contract only in the docstring",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "from src.fake_clock import FakeClock\n\nclass FakeClockTest(tagged(\"#clock\")):\n    \"\"\"Contract for the fake.\"\"\"\n"
             }
           }
         ]

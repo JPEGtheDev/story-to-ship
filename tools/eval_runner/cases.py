@@ -632,6 +632,8 @@ def _load_case_graders(root_dir: Path) -> tuple[GraderSpec, ...]:
 def _load_case_bash_checks(root_dir: Path) -> tuple[GraderSpec, ...]:
     """Load and validate all bash_command markdown files in root_dir/bash-checks, if present."""
     bash_dir = root_dir / "bash-checks"
+    if bash_dir.is_symlink() and not bash_dir.exists():
+        raise CaseLoadError(f"{bash_dir}: bash-checks is a dangling symlink")
     if not bash_dir.exists():
         return ()
     if not bash_dir.is_dir():

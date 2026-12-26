@@ -217,33 +217,46 @@ def _flag_matches(word: str, item: str) -> bool:
     return word == item or word.startswith(item + "=")
 
 
-def _python_words(rest: tuple[str, ...]) -> tuple[str, ...]:
+def _python_words(rest: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
     """Split python's leading option clusters (-Im, -mpip, -Bc) into separate option words.
 
     Each letter is one flag. -m or -c ends the cluster and its attached rest is the next word.
-    -W and -X take the rest of their word as a value, so they end the cluster too.
+    -W and -X take the rest of their word as a value, so they end the cluster too; when nothing
+    is attached, the next word is their value and is kept as is.
+    Return (split word, word as written) pairs; the as-written word is the original argv word
+    the split word came from, so a flag item can match a cluster such as -Im in one piece.
     """
-    words: list[str] = []
-    for index, word in enumerate(rest):
+    pairs: list[tuple[str, str]] = []
+    index = 0
+    while index < len(rest):
+        word = rest[index]
         if len(word) < 2 or not word.startswith("-") or word.startswith("--"):
-            words.extend(rest[index:])
+            pairs.extend((item, item) for item in rest[index:])
             break
         ends_at_switch = False
+        skips_value = False
         for pos in range(1, len(word)):
             letter = word[pos]
             if letter in ("W", "X"):
-                words.append("-" + letter + word[pos + 1 :])
+                if pos + 1 < len(word):
+                    pairs.append(("-" + letter + word[pos + 1 :], word))
+                else:
+                    pairs.append(("-" + letter, word))
+                    if index + 1 < len(rest):
+                        pairs.append((rest[index + 1], rest[index + 1]))
+                        skips_value = True
                 break
-            words.append("-" + letter)
+            pairs.append(("-" + letter, word))
             if letter in ("m", "c"):
                 if pos + 1 < len(word):
-                    words.append(word[pos + 1 :])
+                    pairs.append((word[pos + 1 :], word))
                 ends_at_switch = True
                 break
         if ends_at_switch:
-            words.extend(rest[index + 1 :])
+            pairs.extend((item, item) for item in rest[index + 1 :])
             break
-    return tuple(words)
+        index += 2 if skips_value else 1
+    return tuple(pairs)
 
 
 def _globals_end(program: str, rest: tuple[str, ...]) -> int:
@@ -264,13 +277,19 @@ def _item_hit(item: tuple[str, ...], words: list[str], hit: Callable[[str, str],
     return any(hit(word, alt) for word in words for alt in item)
 
 
-def _rest_matches(matcher: _Matcher, body: tuple[str, ...], further_len: int) -> bool:
-    """Check flags and args of a matcher against the words after the global options."""
+def _rest_matches(
+    matcher: _Matcher, body: tuple[str, ...], written: tuple[str, ...], further_len: int
+) -> bool:
+    """Check flags and args of a matcher against the words after the global options.
+
+    Flags match the split words and the words as written (written runs parallel to body).
+    """
     flag_words = []
-    for word in body:
+    for word, raw in zip(body, written):
         if word == "--":
             break
         flag_words.append(word)
+        flag_words.append(raw)
     args = []
     after_double_dash = False
     for word in body[further_len:]:
@@ -294,16 +313,20 @@ def _command_matches(matcher: _Matcher, argv: tuple[str, ...]) -> bool:
         return False
     program = argv[0].rpartition("/")[2]
     rest = argv[1:]
+    written = rest
     if program in _PYTHONS:
-        rest = _python_words(rest)
+        pairs = _python_words(rest)
+        rest = tuple(split for split, _ in pairs)
+        written = tuple(raw for _, raw in pairs)
     for name, further in matcher.commands or ():
         if name != program:
             continue
         # Global options are skipped only for an entry with a further word; a bare entry sees them.
-        body = rest[_globals_end(program, rest) :] if further else rest
+        start = _globals_end(program, rest) if further else 0
+        body = rest[start:]
         if body[: len(further)] != further:
             continue
-        if _rest_matches(matcher, body, len(further)):
+        if _rest_matches(matcher, body, written[start:], len(further)):
             return True
     return False
 

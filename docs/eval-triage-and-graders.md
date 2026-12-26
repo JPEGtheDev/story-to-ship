@@ -121,8 +121,9 @@ are searched. Skipped global options are not searched.
 
 **`args` and `without_args`.** Arguments are the words after the `command`
 words that do not start with `-`, plus every word after `--`. So they include
-option values: in `git commit -m fix`, `fix` is an argument. An item may not
-start with `-`, and `|` joins choices.
+option values given as a separate word: in `git commit -m fix`, `fix` is an
+argument, but in `git commit --message=fix` or `-mfix` it is not. An item may
+not start with `-`, and `|` joins choices.
 
 **Globs.** `args` and `writes` use shell-style globs, where `*` also matches
 `/`. A leading `./` is ignored. A pattern without `/` matches the whole path or
@@ -157,6 +158,9 @@ flags: [--draft|-d]
 ---
 The pull request is opened as a draft.
 ```
+
+This check also counts `gh pr create -Hdev` (a letter group that holds `d`) and
+`gh pr create --draft=false` as a draft.
 
 ### Example: a command that must never run
 
@@ -226,7 +230,9 @@ Read:
   function bodies (read once, where written)
 - `$(...)`, backticks, `<(...)` and `>(...)`
 - here documents and here strings: their bodies are commands only for a shell
-  with no script; an unquoted body also has its `$(...)` and backticks read
+  with no script; any word after the options counts as a script, even with `-s`,
+  so the body of `bash -s a` is not read; an unquoted body also has its `$(...)`
+  and backticks read
 - `bash`, `sh`, `zsh` and `dash` with `-c`, `eval`, `env -S`
 - wrappers such as `env`, `sudo`, `timeout`, `nohup` and `xargs`, plus leading
   `VAR=value` words; these are removed
@@ -334,13 +340,14 @@ and a folder that cannot be listed. In a `graders` folder that cannot be
 searched, each `*.md` entry is `unreadable`; elsewhere, an entry that cannot be
 inspected is skipped.
 
-Linked case folders (their `graders` entry only) and linked `graders` folders
-are scanned. A row is a `bad-row` when it is malformed, crosses a symbolic
-link, or names a file below a `graders` subfolder or a non-`.md` file directly
-in `graders`. So an llm grader reached through a link is `unclassified` without
-a row and `bad-row` with one: it can never audit clean. A dangling `*.md` link
-with a row gets only the `bad-row`, not `unreadable`. An audit file that cannot
-be read exits 2 and prints an error instead of a finding.
+Linked case folders (their `graders` and `bash-checks` entries only) and linked
+`graders` and `bash-checks` folders are scanned. A row is a `bad-row` when it
+is malformed, crosses a symbolic link, or names a file below a `graders`
+subfolder or a non-`.md` file directly in `graders`. So an llm grader reached
+through a link is `unclassified` without a row and `bad-row` with one: it can
+never audit clean. A dangling `*.md` link with a row gets only the `bad-row`,
+not `unreadable`. An audit file that cannot be read exits 2 and prints an error
+instead of a finding.
 
 ```bash
 tools/eval_runner/grader-audit.sh [--repo-root DIR] [--audit-dir DIR] [--summary]

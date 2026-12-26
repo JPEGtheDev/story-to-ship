@@ -456,7 +456,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         expected_timeout = 1.0
         self.gate_timeout(tmp, "cmd", "grand")
         # Act
-        code, out, err, timed_out = adapters._run_harness_subprocess(
+        code, out, err, timed_out = adapters.run_harness_subprocess(
             "claude", [PY, cmd], staged, 1
         )
         # Assert

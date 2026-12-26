@@ -840,7 +840,7 @@ def _parse_opencode_stream(stdout_text: str) -> tuple[list[ToolInvocation], str,
     return invocations, "\n".join(assistant_texts), "\n".join(trace_lines)
 
 
-def _run_harness_subprocess(
+def run_harness_subprocess(
     harness_name: str,
     cmd: list[str],
     staged: StagedWorkspace,
@@ -849,7 +849,10 @@ def _run_harness_subprocess(
     extra_env: Mapping[str, str] | None = None,
     unset_env: Iterable[str] = (),
 ) -> tuple[int, str, str, bool]:
-    """Run a harness CLI command inside staged workspace and return process outputs."""
+    """Run a harness CLI command inside staged workspace and return process outputs.
+
+    The name is public because the process tree tests call it directly.
+    """
     env = build_isolated_child_env(staged.home_dir)
     for key in unset_env:
         env.pop(key, None)
@@ -884,7 +887,7 @@ def _execute_harness(
 ) -> CanonicalTrace:
     """Execute a harness subprocess and return a normalized CanonicalTrace."""
     start = time.monotonic()
-    exit_status, stdout_text, stderr_text, timed_out = _run_harness_subprocess(
+    exit_status, stdout_text, stderr_text, timed_out = run_harness_subprocess(
         harness_name,
         cmd,
         staged,

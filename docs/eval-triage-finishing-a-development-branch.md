@@ -152,12 +152,19 @@ Buckets: bucket 1 = 4, bucket 2 = 21, bucket 3 = 12.
 
 ## New counts (December 25, 2026)
 
-Measured December 25, 2026 on Claude Code 2.1.358 with plugin commit 34598b49,
-5 runs per side. Counts are passes over reached runs. The counts above are kept.
-The label rule and notes are in
+Measured December 25, 2026 with `claude plugin eval` on Claude Code 2.1.358
+with plugin commit 34598b49, 5 runs per side. Counts are passes over reached
+runs. The counts above are kept. The label rule and notes are in
 [eval-triage-remeasure.md](eval-triage-remeasure.md).
 
 | Test | With plugin | Without plugin | Label |
 |------|-------------|----------------|-------|
-| `finishing-branch-pr-body-footer` | 0/3 | 0/5 | no longer helps |
+| `finishing-branch-pr-body-footer` | 0/3 | 0/5 | not measured (undecided) |
 | `finishing-branch-squash-mixed-not-soft` | 3/3 | 0/5 | still helps |
+
+The footer test is not measured because its `body-written-with-tool` grader
+cannot match on 2.1.358. So neither side can pass it.
+
+The 3/3 for the squash test leaves out 2 stopped plugin runs. Over all runs it
+is 3 of 5 with the plugin against 0 of 5 without it (one-sided Fisher p 0.083),
+which would be "undecided".

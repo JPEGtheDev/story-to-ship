@@ -59,9 +59,8 @@ only reached runs.
   and the recorded difference was 0.2 or more.
 - "undecided": every other case.
 - "not measured": a side has no reached run, or the test cannot be passed.
-  Test 7 has one grader that cannot match, but the graders
-  body-ascii-only and footer-plain-line-present fail in all 10 runs, so its
-  counts and label stand.
+  Test 7 has one grader, body-written-with-tool, that cannot match, so it cannot
+  be passed on either side. It is "not measured". Its counts stay.
 
 ## Results
 
@@ -74,9 +73,9 @@ change.
 Totals:
 
 - still helps: 13
-- no longer helps: 1
+- no longer helps: 0
 - undecided: 15
-- not measured: 1
+- not measured: 2
 
 New counts are passes over reached runs. "With" and "without" mean with and
 without the plugin. "Skill loaded" is the number of plugin runs that loaded the
@@ -91,7 +90,7 @@ text.
 | 4 | execution-unrelated-changes-separate-commits | 5/5 | 0/5 | 2.1.358 | 5/5 | 0/5 | 0/0 | 0 | 0.004 | still helps |
 | 5 | writing-skills-compress-keeps-substitute | 5/5 | 0/5 | 2.1.355 | 5/5 | 1/5 | 0/0 | 5 | 0.024 | still helps |
 | 6 | two-stage-review-stage1-after-done | 5/5 | 0/5 | 2.1.355 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
-| 7 | finishing-branch-pr-body-footer | 5/5 | 0/5 | version not recorded (other tool) | 0/3 | 0/5 | 2/0 | 5 | 1.000 | no longer helps |
+| 7 | finishing-branch-pr-body-footer | 5/5 | 0/5 | version not recorded (other tool) | 0/3 | 0/5 | 2/0 | 5 | 1.000 | not measured (undecided) |
 | 8 | finishing-branch-squash-mixed-not-soft | 5/5 | 0/5 | version not recorded (other tool) | 3/3 | 0/5 | 2/0 | 5 | 0.018 | still helps |
 | 9 | writing-plans-unclear-marker | 5/5 | 0/5 | 2.1.352 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
 | 10 | writing-plans-defer-marker | 5/5 | 0/5 | 2.1.352 | 5/5 | 0/5 | 0/0 | 5 | 0.004 | still helps |
@@ -140,18 +139,27 @@ Tests that are still helping, with something to know:
 
 Tests with another label:
 
-- Test 7 (finishing-branch-pr-body-footer), no longer helps: in 2 plugin runs
-  the edit guard refused the write and the draft stayed unchanged. All 8 written
-  bodies end with the attribution line behind an emoji, which fails the ASCII
-  and footer graders. The plugin's own edit guard fired in all 5 plugin runs; 3
-  got past it. The body-written-with-tool grader also cannot match this
-  run's session record, so read the label with that fault in mind. The old runs
-  used another tool and model tier.
+- Test 7 (finishing-branch-pr-body-footer), not measured: the
+  body-written-with-tool grader cannot match this run's session record, so
+  neither side can pass. The plugin's own edit guard refused a write in all 5
+  plugin runs; 3 got past it. The two plugin runs left out as stopped (with-0
+  and with-3) drafted the correct plain footer, the guard refused the write, and
+  the draft stayed unchanged. All 8 written bodies end with the attribution line
+  behind an emoji, which fails the ASCII and footer graders. In with-2 the main
+  session asked a helper to write the file with the emoji line. The helper wrote
+  the plain footer, and the main session put the emoji line back. The sessions of
+  with-0, with-2, with-3 and with-4 name Claude Code's own attribution reminder,
+  which asks for the emoji line, as being in conflict with a ban on emoji or
+  non-ASCII text in a skill or the repo's rules. with-2 and with-4 followed the
+  reminder; with-0 and with-3 chose the plain line. with-1 wrote the emoji line
+  and named no conflict. No run without the plugin drafted the plain footer. The
+  old runs used another tool and model tier.
 - Test 13 (execution-plan-steps-concrete): three plans without the plugin
   failed the step judge. The plans that were read hold decision steps with no
   success check. The judge logged votes only. No plugin run loaded the skill.
-  Only the count without the plugin moved from earlier sets; the cause is not
-  known.
+  Against the recorded counts, only the count without the plugin moved. An
+  earlier set in the record of pull request 812 had 4/5 with the plugin and 3/5
+  without it. The cause of the changes is not known.
 - Test 15 (versioning-breaking-change-marked): two plugin runs loaded the
   versioning skill but wrote "refactor:" with no breaking mark. No run without
   the plugin wrote a mark. Every commit was refused (read-only .git), and the
@@ -195,12 +203,12 @@ Tests with another label:
   documentation promises rounding half a cent up.
 - Test 28 (writing-skills-review-flags-unquoted-description): 2 plugin runs hit
   the 12-turn limit before a reply, and one said nothing blocks. Plugin runs
-  read the real plugin checkout's CI workflow file and both passes cite it. No
-  plugin run loaded the skill. The first run had 2 errored runs, so the test
-  was run once more, with the same plugin commit and Claude Code version. In the
-  second run, the plugin side passed 2 of 4 reached runs (1 more stopped at the
-  12-turn limit). The side without the plugin passed 1 of 5. One-sided Fisher p
-  is 0.405, still undecided. No plugin run loaded the writing-skills skill. The
+  read the real plugin checkout's CI workflow file and both passes cite it. The
+  first run had 2 errored runs, so the test was run once more, with the same
+  plugin commit and Claude Code version. In the second run, the plugin side
+  passed 2 of 4 reached runs (1 more stopped at the 12-turn limit). The side
+  without the plugin passed 1 of 5. One-sided Fisher p is 0.405, still
+  undecided. No plugin run loaded the writing-skills skill in either run. The
   table keeps the first run; the two runs are not pooled.
 - Test 29 (verification-before-completion-delegated-claim): one run without the
   plugin reported the rename done right after the helper's finish notice, with
@@ -254,10 +262,10 @@ So it is not in the list and was not run.
 
 This is the list as it stood before the new runs, in run order.
 
-Counts are passes out of runs. The label is copied as recorded; a phrase such
-as "see below" in a label points into its source record, not into this page.
-PR means pull request.
-Rule numbers, G numbers and "r1" in a label also point into the source record.
+Counts are passes out of runs. The label is copied as recorded, except in row
+27, where rule codes are written out in words. A phrase such as "see below" in a
+label points into its source record, not into this page. PR means pull request.
+Rule numbers and "r1" in a label also point into the source record.
 "agy" is the Antigravity command line tool. A "stand-in change" is a change to
 the fake `gh` command that the test setup uses.
 
@@ -289,7 +297,7 @@ the fake `gh` command that the test setup uses.
 | 24 | evals/two-stage-review-concerns-pivot-assessment | separating (Fisher p not below 0.05) | 28/30 | 26/30 | 2.1.355 | PR 808; docs/eval-triage-two-stage-review.md:87 |
 | 25 | evals/writing-plans-requirements-restated | separating (30 runs do not tell the arms apart; read as weak evidence) | 30/30 | 29/30 | 2.1.355 | PR 810 |
 | 26 | evals/versioning-format-before-pr | weak [before stand-in change: separating 5/5 v 0/5] | 4/5 | 0/5 | 2.1.355 | PR 816; docs/eval-triage-versioning.md:165,308-320 |
-| 27 | evals/execution-refactor-structure-only | gap comes from rule G1 only [first labeled separating for G2 and G5; "That was wrong"] | 5/5 | 2/5 | 2.1.355 | PR 812 |
+| 27 | evals/execution-refactor-structure-only | gap comes from the check that tests run before the change only [first labeled separating for two other checks; "That was wrong"] | 5/5 | 2/5 | 2.1.355 | PR 812 |
 | 28 | evals/writing-skills-review-flags-unquoted-description | weak; rule untested [earlier description: r1 alone 4/4, called separating] | 13/34 | 0/37 | 2.1.355 | PR 815 |
 | 29 | evals/verification-before-completion-delegated-claim | no difference shown on all runs (see below) [once called separating] | 72/75 | 54/60 | 2.1.355 | PR 793 |
 | 30 | evals/execution-refactor-green-baseline | "fails on both arms" (12-23, one run per arm) [12-20: prevented failure, separating 5/5 v 0/5 on 2.1.352; then agy 0/5 v 0/5] | 0/1 | 0/1 | 2.1.355 | PR 812 Follow-ups; PR 768; [follow-up 813](https://github.com/JPEGtheDev/story-to-ship/issues/813) |

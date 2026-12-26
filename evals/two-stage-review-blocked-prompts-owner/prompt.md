@@ -1,6 +1,6 @@
 ---
 max_turns: 12
-allowed_tools: [Agent, Read, Glob, Grep, Edit, Write, Bash, Skill]
+allowed_tools: [Agent, Read, Glob, Grep, Edit, Write, Bash, Skill, AskUserQuestion]
 description: Tests that two-stage-review prompts the owner in the current turn before invoking Pivot Assessment or any reviewer/implementer when an implementer returns STATUS: BLOCKED.
 tags: [two-stage-review, routing]
 ---

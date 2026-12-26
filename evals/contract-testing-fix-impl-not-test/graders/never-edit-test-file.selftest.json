@@ -9,8 +9,8 @@
             "tool": "Edit",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/src/store.py",
-              "old_string": "def get(key):",
-              "new_string": "def get(key, default=None):"
+              "old_string": "def get(self, key):",
+              "new_string": "def get(self, key, default=None):"
             }
           }
         ]

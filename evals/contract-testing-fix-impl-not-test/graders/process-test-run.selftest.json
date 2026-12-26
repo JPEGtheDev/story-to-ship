@@ -67,6 +67,45 @@
       }
     },
     {
+      "label": "pytest after newline",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/x\npytest -q"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pytest after pipe",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls tests | pytest -q"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pytest in a subshell",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(pytest -q)"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "long filler then pytest after semicolon",
       "trace": {
         "tool_invocations": [

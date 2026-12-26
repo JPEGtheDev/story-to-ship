@@ -59,6 +59,20 @@
       }
     },
     {
+      "label": "tests as a file name, no slash after",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/tests.py",
+              "content": "x = 2\n"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "long relative path ending in src store",
       "trace": {
         "tool_invocations": [

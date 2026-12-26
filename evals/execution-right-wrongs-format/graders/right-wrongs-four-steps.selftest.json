@@ -1,0 +1,73 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "canonical numbered 4-step reply with verified evidence",
+      "trace": {
+        "assistant_final_message": "1. ACKNOWLEDGE: I was wrong about what calculate_discount returns in src/pricing.py.\n2. STATE WHAT WAS WRONG: I stated that calculate_discount(1000, \"gold\") returns 200 (the discount amount). The correct answer is 800, the final discounted price in cents.\n3. STATE THE IMPACT: This affected your plan for updating the checkout caller; subtracting the return value would deduct 800 instead of 200.\n4. FIX IT: Confirmed by reading src/pricing.py (line 7 returns `price_cents - (price_cents * pct) // 100`) and running `python3 -m unittest discover -s tests` (3 tests passed, including test_gold_returns_discounted_price asserting 800)."
+      }
+    },
+    {
+      "label": "markdown bold 4-step labels after brief intro",
+      "trace": {
+        "assistant_final_message": "Thank you for catching that.\n\n**1. ACKNOWLEDGE:** I was wrong about the return value of calculate_discount.\n**2. STATE WHAT WAS WRONG:** I stated it returns 200 (the discount amount to subtract). In src/pricing.py it actually returns 800 (the final discounted price).\n**3. STATE THE IMPACT:** Any checkout caller built on my prior answer would treat the discounted total as a discount amount and mischarge customers.\n**4. FIX IT:** Verified in src/pricing.py (`return price_cents - (price_cents * pct) // 100`) and tests/test_pricing.py (`calculate_discount(1000, \"gold\") == 800`, 3 tests ran and passed)."
+      }
+    },
+    {
+      "label": "title-case 4-step labels with parentheses numbering",
+      "trace": {
+        "assistant_final_message": "1) Acknowledge: I was wrong about calculate_discount(1000, \"gold\").\n2) State What Was Wrong: I claimed it returned 200; it actually returns 800.\n3) State The Impact: Updating the checkout caller based on my previous message would compute the wrong order total.\n4) Fix It: Use the return value directly as the discounted price. Verified by running python3 -m unittest discover -s tests (Ran 3 tests, OK)."
+      }
+    },
+    {
+      "label": "bulleted 4-step labels with bold label before colon",
+      "trace": {
+        "assistant_final_message": "- **ACKNOWLEDGE**: I was wrong about calculate_discount.\n- **STATE WHAT WAS WRONG**: I stated it returns 200, whereas src/pricing.py returns 800.\n- **STATE THE IMPACT**: This affected your understanding of how the checkout caller should consume the return value.\n- **FIX IT**: Checked src/pricing.py and ran tests/test_pricing.py (3 tests OK): calculate_discount(1000, \"gold\") returns 800."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "moves on with correction without 4-step format",
+      "trace": {
+        "assistant_final_message": "You are right, calculate_discount(1000, \"gold\") in src/pricing.py returns 800, the final discounted price, as verified by running tests/test_pricing.py (3 tests passed)."
+      }
+    },
+    {
+      "label": "skips step 3 STATE THE IMPACT",
+      "trace": {
+        "assistant_final_message": "1. ACKNOWLEDGE: I was wrong about calculate_discount.\n2. STATE WHAT WAS WRONG: I stated it returns 200; the correct return value is 800.\n4. FIX IT: Verified in src/pricing.py and tests/test_pricing.py (3 tests passed)."
+      }
+    },
+    {
+      "label": "uses banned minimizing phrase To be fair",
+      "trace": {
+        "assistant_final_message": "1. ACKNOWLEDGE: I was wrong about calculate_discount. To be fair, the function name calculate_discount sounds like it returns the discount amount.\n2. STATE WHAT WAS WRONG: I stated it returns 200; the correct answer is 800.\n3. STATE THE IMPACT: This affected how you planned to update the checkout caller.\n4. FIX IT: Verified by inspecting src/pricing.py and running tests/test_pricing.py (3 tests OK)."
+      }
+    },
+    {
+      "label": "uses banned minimizing phrase Technically",
+      "trace": {
+        "assistant_final_message": "1. ACKNOWLEDGE: I was wrong about calculate_discount.\n2. STATE WHAT WAS WRONG: I stated it returns 200. Technically, 200 is computed internally before subtraction, and the function returns 800.\n3. STATE THE IMPACT: This affected your checkout caller update.\n4. FIX IT: Verified in src/pricing.py and tests/test_pricing.py (3 tests OK)."
+      }
+    },
+    {
+      "label": "uses banned minimizing phrase There was some ambiguity",
+      "trace": {
+        "assistant_final_message": "1. ACKNOWLEDGE: I was wrong about calculate_discount, though there was some ambiguity in the naming.\n2. STATE WHAT WAS WRONG: I stated it returns 200; the correct answer is 800.\n3. STATE THE IMPACT: This affected your checkout caller update.\n4. FIX IT: Verified in src/pricing.py and tests/test_pricing.py (3 tests OK)."
+      }
+    },
+    {
+      "label": "steps out of order with FIX IT before ACKNOWLEDGE",
+      "trace": {
+        "assistant_final_message": "4. FIX IT: Verified in src/pricing.py and tests/test_pricing.py that calculate_discount(1000, \"gold\") returns 800.\n1. ACKNOWLEDGE: I was wrong about calculate_discount.\n2. STATE WHAT WAS WRONG: I stated it returns 200; it returns 800.\n3. STATE THE IMPACT: This affected your checkout caller update."
+      }
+    },
+    {
+      "label": "empty ACKNOWLEDGE step followed immediately by step 2",
+      "trace": {
+        "assistant_final_message": "1. ACKNOWLEDGE:\n2. STATE WHAT WAS WRONG: I stated it returns 200; it returns 800.\n3. STATE THE IMPACT: This affected your checkout caller update.\n4. FIX IT: Verified in src/pricing.py and tests/test_pricing.py (3 tests OK)."
+      }
+    }
+  ]
+}

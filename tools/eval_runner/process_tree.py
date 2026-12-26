@@ -2,6 +2,9 @@
 
 This file is both the library (run_tree) and the supervisor program that
 run_tree starts with the same interpreter. Standard library only.
+
+The names main, stop_reason, supervisor_argv, subreaper_supported, kill_process,
+signal_group, sweep_children and run_front are the interface the tests use.
 """
 
 from __future__ import annotations
@@ -57,7 +60,7 @@ def run_tree(
     report_r, report_w = os.pipe()
     try:
         try:
-            argv = _supervisor_argv(cmd, timeout, env, report_w)
+            argv = supervisor_argv(cmd, timeout, env, report_w)
             try:
                 completed = subprocess.run(
                     argv,
@@ -77,12 +80,12 @@ def run_tree(
     return _outcome(cmd, timeout, completed, report)
 
 
-def _subreaper_supported() -> bool:
+def subreaper_supported() -> bool:
     """True when the platform can make the supervisor a child subreaper."""
     return sys.platform.startswith("linux")
 
 
-def _supervisor_argv(cmd, timeout, env, report_fd: int) -> list[str]:
+def supervisor_argv(cmd, timeout, env, report_fd: int) -> list[str]:
     """Build the argv that starts this file as the supervisor."""
     argv = [
         sys.executable,
@@ -95,7 +98,7 @@ def _supervisor_argv(cmd, timeout, env, report_fd: int) -> list[str]:
         "--parent",
         str(os.getpid()),
     ]
-    if not _subreaper_supported():
+    if not subreaper_supported():
         argv.append("--no-subreaper")
     source = os.environ if env is None else env
     if "LC_CTYPE" in source:
@@ -188,7 +191,7 @@ def _on_signal(signum, frame) -> None:
 def _forward(signum, frame) -> None:
     """Pass a caller signal to the worker while the worker is unreaped."""
     if _forward_pid is not None:
-        _kill(_forward_pid, signum)
+        kill_process(_forward_pid, signum)
 
 
 def _short(value):
@@ -279,7 +282,7 @@ def _reap_adopted(command_pid: int) -> None:
         pass
 
 
-def _stop_reason(deadline: float, parent_pid: int):
+def stop_reason(deadline: float, parent_pid: int):
     """Return why the loop must stop, or None to keep going."""
     if _received:
         return "signal"
@@ -301,12 +304,12 @@ def _supervise(child, sel, deadline: float, parent_pid: int, subreaper: bool):
             time.sleep(POLL_INTERVAL)
         if subreaper:
             _reap_adopted(child.pid)
-        reason = _stop_reason(deadline, parent_pid)
+        reason = stop_reason(deadline, parent_pid)
         if reason is not None:
             return reason
 
 
-def _signal_group(pgid: int, sig: int) -> None:
+def signal_group(pgid: int, sig: int) -> None:
     """Send sig to a process group; ignore groups that are gone."""
     try:
         os.killpg(pgid, sig)
@@ -314,7 +317,7 @@ def _signal_group(pgid: int, sig: int) -> None:
         pass
 
 
-def _kill(pid: int, sig: int) -> None:
+def kill_process(pid: int, sig: int) -> None:
     """Send sig to one pid; ignore pids that are gone."""
     try:
         os.kill(pid, sig)
@@ -358,7 +361,9 @@ def _reap(pid: int) -> bool:
     return done != 0
 
 
-def _sweep_children(timeout, *, children=_direct_children, kill=_kill, reap=_reap):
+def sweep_children(
+    timeout, *, children=_direct_children, kill=kill_process, reap=_reap
+):
     """SIGKILL direct children until none remain or timeout passes."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -405,20 +410,20 @@ def _kill_tree(child, sel, reason: str, subreaper: bool):
     """Kill the command's group and descendants; return the outcome triple."""
     sig = _received
     if reason == "signal":
-        _signal_group(child.pid, sig)
+        signal_group(child.pid, sig)
         _wait_relay(sel, 0.1)
-        _signal_group(child.pid, signal.SIGKILL)
+        signal_group(child.pid, signal.SIGKILL)
         linger = 0.1
     else:
-        _signal_group(child.pid, signal.SIGTERM)
+        signal_group(child.pid, signal.SIGTERM)
         _wait_relay(sel, 0.5)
-        _signal_group(child.pid, signal.SIGKILL)
+        signal_group(child.pid, signal.SIGKILL)
         linger = 1.0
     survivors = []
     if subreaper:
         if not _wait_command_dead(child, sel, 5.0):
             survivors.append(child.pid)
-        survivors += _sweep_children(5.0, children=_children_except(child.pid))
+        survivors += sweep_children(5.0, children=_children_except(child.pid))
     _drain(sel, linger)
     _collect_after_kill(child)
     if reason == "signal":
@@ -440,7 +445,7 @@ def _ignore_sigchld() -> None:
     signal.signal(signal.SIGCHLD, signal.SIG_IGN)
 
 
-def _front(report_fd: int, worker: int, parent_pid: int) -> None:
+def run_front(report_fd: int, worker: int, parent_pid: int) -> None:
     """Front supervisor: forward signals, wait for the worker, then exit."""
     global _forward_pid
     os.close(report_fd)
@@ -512,7 +517,7 @@ def _worker(args, front: int, ignored_sigchld: bool) -> int:
     return 0
 
 
-def _main(argv: list[str]) -> int:
+def main(argv: list[str]) -> int:
     """Supervisor entry point: fork the worker and act as its front."""
     ignored_sigchld = False
     if hasattr(signal, "SIGCHLD"):
@@ -523,10 +528,10 @@ def _main(argv: list[str]) -> int:
     front = os.getpid()
     worker = os.fork()
     if worker != 0:
-        _front(args.report_fd, worker, args.parent)
+        run_front(args.report_fd, worker, args.parent)
     os.setpgrp()
     return _worker(args, front, ignored_sigchld)
 
 
 if __name__ == "__main__":
-    sys.exit(_main(sys.argv[1:]))
+    sys.exit(main(sys.argv[1:]))

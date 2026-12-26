@@ -162,6 +162,17 @@ class _TreeCase(unittest.TestCase):
             )
         return path
 
+    def fake_binary(self, tmp, name, script_path):
+        """Write an executable shell wrapper that runs script_path with Python."""
+        path = os.path.join(tmp, name)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(
+                "#!/bin/sh\nexec %s %s \"$@\"\n"
+                % (shlex.quote(PY), shlex.quote(script_path))
+            )
+        os.chmod(path, 0o755)
+        return path
+
     def read_record(self, tmp, name, timeout=LIMIT):
         path = os.path.join(tmp, name + ".pid")
         self.assertTrue(
@@ -222,7 +233,7 @@ class _TreeCase(unittest.TestCase):
                 "DIR = %s\n"
                 "LIMIT = %r\n"
                 "NAMES = [%s]\n"
-                "_real_stop_reason = pt._stop_reason\n"
+                "_real_stop_reason = pt.stop_reason\n"
                 "_window_written = []\n"
                 "def _gated_stop_reason(deadline, parent_pid):\n"
                 "    if not _window_written:\n"
@@ -235,20 +246,21 @@ class _TreeCase(unittest.TestCase):
                 "            if not os.path.exists(os.path.join(DIR, name + '.pid')):\n"
                 "                return None\n"
                 "    return reason\n"
-                "pt._stop_reason = _gated_stop_reason\n"
-                "sys.exit(pt._main(sys.argv[1:]))\n"
+                "pt.stop_reason = _gated_stop_reason\n"
+                "sys.exit(pt.main(sys.argv[1:]))\n"
                 % (_lit(REPO_ROOT), _lit(tmp), LIMIT, ", ".join(_lit(n) for n in names))
             )
-        real_argv = process_tree._supervisor_argv
+        real_argv = process_tree.supervisor_argv
         self.gated_timeouts = []
+        script = os.path.abspath(process_tree.__file__)
 
         def gated_argv(*args, **kwargs):
             argv = real_argv(*args, **kwargs)
             self.gated_timeouts.append(float(args[1]))
-            argv[2] = gate
+            argv[argv.index(script)] = gate
             return argv
 
-        patcher = mock.patch.object(process_tree, "_supervisor_argv", new=gated_argv)
+        patcher = mock.patch.object(process_tree, "supervisor_argv", new=gated_argv)
         patcher.start()
         self.addCleanup(patcher.stop)
         # The caller's own limit is PARENT_SLACK past the timeout. Widen it so only
@@ -355,7 +367,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             self.assert_dead(self.read_record(tmp, name), name)
 
     def test_04_exit_zero_with_grandchild_holding_stdout_times_out(self):
-        # Arrange: command exits 0 at once; grandchild keeps stdout open
+        # Arrange: command exits 0 at once; grandchild holds stdout open
         tmp = self.new_tmp()
         grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         cmd = self.script(
@@ -382,10 +394,12 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "record('cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(LONG)\n"
             % (_lit(PY), _lit(grand)),
         )
+        binary = self.fake_binary(tmp, "claude", cmd)
         expected_timeout = 1.0
         self.gate_timeout(tmp, "cmd", "grand")
         # Act
-        vote = judges._run_judge_subprocess("claude", [PY, cmd], dict(os.environ), 1)
+        judge = judges.ClaudeCliJudge(timeout_seconds=1, binary_path=binary)
+        vote = judge.vote("criteria", "subject")
         # Assert
         self.assert_gated_timeouts(tmp, expected_timeout)
         self.assertIn("timed out", vote.error)
@@ -506,7 +520,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         self.assertEqual(other.returncode, 7)
         self.assertEqual(other.stdout, "ok\n")
 
-    def test_09_partial_output_is_on_exception_and_large_output_is_kept(self):
+    def test_09_partial_output_is_on_timeout_exception(self):
         # Arrange: partial output printed before the timeout
         tmp = self.new_tmp()
         grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
@@ -531,24 +545,12 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         self.assertIn("partial-out", _text(ctx.exception.stdout))
         self.assertIn("partial-err", _text(ctx.exception.stderr))
         self.assert_dead(self.read_record(tmp, "grand"), "grand")
-        # Arrange (keeps): more than 200000 bytes on both streams, exit 0
-        big = self.script(
-            tmp,
-            "big",
-            "sys.stdout.write('o' * 250000)\nsys.stderr.write('e' * 250000)\n",
-        )
-        # Act
-        result = process_tree.run_tree([PY, big], timeout=120)
-        # Assert
-        self.assertEqual(result.returncode, 0)
-        self.assertEqual(len(result.stdout), 250000)
-        self.assertEqual(len(result.stderr), 250000)
 
     def test_10_without_subreaper_process_group_fallback_kills_tree(self):
         # Arrange: child and grandchild share the process group
         self.assertTrue(
-            hasattr(process_tree, "_subreaper_supported"),
-            "process_tree has no _subreaper_supported",
+            hasattr(process_tree, "subreaper_supported"),
+            "process_tree has no subreaper_supported",
         )
         tmp = self.new_tmp()
         grand = self.script(
@@ -574,7 +576,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         self.gate_timeout(tmp, "cmd", "child", "grand")
         # Act
         with mock.patch.object(
-            process_tree, "_subreaper_supported", return_value=False, create=True
+            process_tree, "subreaper_supported", return_value=False
         ):
             with self.assertRaises(subprocess.TimeoutExpired):
                 process_tree.run_tree([PY, cmd], timeout=1.0)
@@ -652,8 +654,8 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         # Assert
         self.assert_dead((pid, start), "command")
 
-    def test_15_keeps_normal_end_returns_status_and_output(self):
-        # Arrange (keeps): command prints to both streams and exits 3
+    def test_15_normal_end_returns_status_and_output(self):
+        # Arrange: command prints to both streams and exits 3
         tmp = self.new_tmp()
         cmd = self.script(
             tmp,
@@ -667,8 +669,8 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         self.assertEqual(result.stdout, "out\n")
         self.assertEqual(result.stderr, "err\n")
 
-    def test_16_keeps_detached_grandchild_survives_normal_end(self):
-        # Arrange (keeps): detached grandchild with redirected output
+    def test_16_detached_grandchild_survives_normal_end(self):
+        # Arrange: detached grandchild with redirected output
         tmp = self.new_tmp()
         grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         cmd = self.script(
@@ -686,8 +688,8 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         pid, start = self.read_record(tmp, "grand")
         self.assertTrue(_alive(pid, start), "detached grandchild should still be alive")
 
-    def test_17_keeps_self_sigkill_gives_returncode_minus_nine(self):
-        # Arrange (keeps): command kills itself with SIGKILL
+    def test_17_self_sigkill_gives_returncode_minus_nine(self):
+        # Arrange: command kills itself with SIGKILL
         tmp = self.new_tmp()
         cmd = self.script(tmp, "cmd", "os.kill(os.getpid(), signal.SIGKILL)\n")
         # Act
@@ -695,16 +697,16 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         # Assert
         self.assertEqual(result.returncode, -9)
 
-    def test_18_keeps_missing_binary_raises_file_not_found(self):
-        # Arrange (keeps): absolute path to a binary that does not exist
+    def test_18_missing_binary_raises_file_not_found(self):
+        # Arrange: absolute path to a binary that does not exist
         tmp = self.new_tmp()
         missing = os.path.join(tmp, "no-such-binary")
         # Act / Assert
         with self.assertRaises(FileNotFoundError):
             process_tree.run_tree([missing], timeout=120)
 
-    def test_19_keeps_test_process_is_not_child_subreaper(self):
-        # Arrange (keeps): run one command first
+    def test_19_test_process_is_not_child_subreaper(self):
+        # Arrange: run one command first
         process_tree.run_tree([PY, "-c", "pass"], timeout=120)
         # Act
         libc = ctypes.CDLL(None, use_errno=True)
@@ -714,8 +716,8 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         self.assertEqual(rc, 0)
         self.assertEqual(value.value, 0)
 
-    def test_20_keeps_env_without_lc_ctype_is_passed_through(self):
-        # Arrange (keeps): explicit env with no LC_CTYPE; sh does not coerce locale
+    def test_20_env_without_lc_ctype_is_passed_through(self):
+        # Arrange: explicit env with no LC_CTYPE; sh does not coerce locale
         env = {"PATH": os.environ.get("PATH", ""), "LANG": "C"}
         # Act
         result = process_tree.run_tree(
@@ -727,8 +729,8 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "absent\n")
 
-    def test_21_keeps_sighup_ignored_in_caller_is_not_fatal(self):
-        # Arrange (keeps): SIGHUP ignored in the test process, restored after
+    def test_21_sighup_ignored_in_caller_is_not_fatal(self):
+        # Arrange: SIGHUP ignored in the test process, restored after
         previous = signal.signal(signal.SIGHUP, signal.SIG_IGN)
         self.addCleanup(signal.signal, signal.SIGHUP, previous)
         tmp = self.new_tmp()
@@ -743,8 +745,8 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("done", result.stdout)
 
-    def test_22_keeps_symlinked_command_runs_from_subfolder(self):
-        # Arrange (keeps): command path is a symlink; cwd is a subfolder
+    def test_22_symlinked_command_runs_from_subfolder(self):
+        # Arrange: command path is a symlink; cwd is a subfolder
         tmp = self.new_tmp()
         real = self.script(tmp, "real", "print(os.getcwd())\n")
         link = os.path.join(tmp, "link.py")
@@ -835,23 +837,25 @@ class SeamHelperTests(unittest.TestCase):
 
     def test_11_signal_helpers_swallow_process_lookup_error(self):
         # Arrange: helpers must exist before they can be exercised
-        self.assertTrue(hasattr(process_tree, "_signal_group"), "_signal_group missing")
-        self.assertTrue(hasattr(process_tree, "_kill"), "_kill missing")
+        self.assertTrue(hasattr(process_tree, "signal_group"), "signal_group missing")
+        self.assertTrue(hasattr(process_tree, "kill_process"), "kill_process missing")
         # Act
         with mock.patch("os.killpg", side_effect=ProcessLookupError), mock.patch(
             "os.kill", side_effect=ProcessLookupError
         ):
             try:
-                process_tree._signal_group(999999999, signal.SIGKILL)
-                process_tree._kill(999999999, signal.SIGKILL)
+                process_tree.signal_group(999999999, signal.SIGKILL)
+                process_tree.kill_process(999999999, signal.SIGKILL)
             except ProcessLookupError as exc:
                 self.fail("helper raised %r instead of returning" % (exc,))
 
     def test_12_sweep_children_returns_pids_still_left(self):
-        # Arrange: _sweep_children must exist before it can be exercised
-        self.assertTrue(hasattr(process_tree, "_sweep_children"), "_sweep_children missing")
+        # Arrange: sweep_children must exist before it can be exercised
+        self.assertTrue(
+            hasattr(process_tree, "sweep_children"), "sweep_children missing"
+        )
         # Act
-        left = process_tree._sweep_children(
+        left = process_tree.sweep_children(
             0.2,
             children=lambda: [999999999],
             kill=lambda pid, sig: None,
@@ -941,12 +945,12 @@ class SeamHelperTests(unittest.TestCase):
             "os.waitpid = waitpid\n"
             "def fake_kill(pid, sig):\n"
             "    os.write(1, b'forwarded\\n')\n"
-            "process_tree._kill = fake_kill\n"
+            "process_tree.kill_process = fake_kill\n"
             "worker = os.fork()\n"
             "if worker == 0:\n"
             "    os._exit(0)\n"
             "devnull = os.open(os.devnull, os.O_WRONLY)\n"
-            "process_tree._front(devnull, worker, os.getppid())\n"
+            "process_tree.run_front(devnull, worker, os.getppid())\n"
         ) % _lit(REPO_ROOT)
         # Act
         result = subprocess.run(
@@ -1055,6 +1059,25 @@ class InputTextTests(_TreeCase):
         self.assertIn("E2BIG", vote.error)
         self.assertIn(binary, vote.error)
         self.assertNotIn(PY, vote.error)
+
+
+class LargeOutputTests(_TreeCase):
+    """run_tree returns the whole output of a command that exits normally."""
+
+    def test_35_large_output_on_success_is_returned_whole(self):
+        # Arrange: more than 200000 bytes on both streams, exit 0
+        tmp = self.new_tmp()
+        big = self.script(
+            tmp,
+            "big",
+            "sys.stdout.write('o' * 250000)\nsys.stderr.write('e' * 250000)\n",
+        )
+        # Act
+        result = process_tree.run_tree([PY, big], timeout=120)
+        # Assert
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(len(result.stdout), 250000)
+        self.assertEqual(len(result.stderr), 250000)
 
 
 if __name__ == "__main__":

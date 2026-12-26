@@ -4,7 +4,6 @@
 #
 # Scope of this suite: the command text, and the body file named by
 # --body-file, --body-file=, -F or -F=.
-# Body-file cases are at the end of the file.
 #
 # MISSING-HOOK BEHAVIOR: when hooks/outbound-hygiene-guard.sh does not exist,
 # bash exits 127 with empty stdout, so every expectation that needs the hook

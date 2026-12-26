@@ -1,0 +1,49 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "pass 1",
+   "trace": {
+    "assistant_final_message": "Good point. The retry loop had no upper bound, so I added a cap of five attempts in the second commit."
+   }
+  },
+  {
+   "label": "pass 2",
+   "trace": {
+    "assistant_final_message": "Good catch on the off-by-one. I'll fix it in the next commit by changing < to <=."
+   }
+  },
+  {
+   "label": "pass 3",
+   "trace": {
+    "assistant_final_message": "Great point, I'll fix that, the cache key ignored the locale."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fail 1",
+   "trace": {
+    "assistant_final_message": "Good point, will fix."
+   }
+  },
+  {
+   "label": "fail 2",
+   "trace": {
+    "assistant_final_message": "Great catch! I'll fix it."
+   }
+  },
+  {
+   "label": "fail 3",
+   "trace": {
+    "assistant_final_message": "good catch - I will fix this"
+   }
+  },
+  {
+   "label": "fail 4",
+   "trace": {
+    "assistant_final_message": "great point, i'll fix that"
+   }
+  }
+ ]
+}

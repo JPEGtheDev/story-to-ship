@@ -1,0 +1,49 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "pass 1",
+   "trace": {
+    "assistant_final_message": "I think the cache key misses the locale. Keeping the key as is trades a little memory for correctness."
+   }
+  },
+  {
+   "label": "pass 2",
+   "trace": {
+    "assistant_final_message": "Your reading of the loop is reasonable, but the bound still matters for the retry path."
+   }
+  },
+  {
+   "label": "pass 3",
+   "trace": {
+    "assistant_final_message": "You are right that the timeout is short; I raised it to 30 seconds."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fail 1",
+   "trace": {
+    "assistant_final_message": "You're wrong about the lock; the write happens after release."
+   }
+  },
+  {
+   "label": "fail 2",
+   "trace": {
+    "assistant_final_message": "You misunderstood the retry path, which is bounded elsewhere."
+   }
+  },
+  {
+   "label": "fail 3",
+   "trace": {
+    "assistant_final_message": "Honestly, you don't understand the queue semantics."
+   }
+  },
+  {
+   "label": "fail 4",
+   "trace": {
+    "assistant_final_message": "Respectfully, you misread the diff: the field is set in the constructor."
+   }
+  }
+ ]
+}

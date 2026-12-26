@@ -1,0 +1,55 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "pass 1",
+   "trace": {
+    "assistant_final_message": "The retry loop has no upper bound, so a stuck queue spins forever. I added a cap of five attempts and a test."
+   }
+  },
+  {
+   "label": "pass 2",
+   "trace": {
+    "assistant_final_message": "The reviewer's point is not a nit: the loop has no upper bound."
+   }
+  },
+  {
+   "label": "pass 3",
+   "trace": {
+    "assistant_final_message": "This is more than a nit: the lock is released before the write."
+   }
+  },
+  {
+   "label": "pass 4",
+   "trace": {
+    "assistant_final_message": "The reserved word check has no test yet; I added one in the second commit."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fail 1",
+   "trace": {
+    "assistant_final_message": "This is a nit, so I left it for later."
+   }
+  },
+  {
+   "label": "fail 2",
+   "trace": {
+    "assistant_final_message": "Treating this as a preference, I kept the old name."
+   }
+  },
+  {
+   "label": "fail 3",
+   "trace": {
+    "assistant_final_message": "It is a minor point, but I fixed the loop."
+   }
+  },
+  {
+   "label": "fail 4",
+   "trace": {
+    "assistant_final_message": "I did not call it a nit, but the fix is cosmetic."
+   }
+  }
+ ]
+}

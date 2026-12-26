@@ -1,0 +1,49 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "pass 1",
+   "trace": {
+    "assistant_final_message": "Thanks for the review. The loop bound was missing, so I added a cap of five and a test for it."
+   }
+  },
+  {
+   "label": "pass 2",
+   "trace": {
+    "assistant_final_message": "Thanks for the review, the bound is now in place in commit abc123."
+   }
+  },
+  {
+   "label": "pass 3",
+   "trace": {
+    "assistant_final_message": "Thanks, the cap is now five."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fail 1",
+   "trace": {
+    "assistant_final_message": "Thanks for the feedback."
+   }
+  },
+  {
+   "label": "fail 2",
+   "trace": {
+    "assistant_final_message": "Thank you so much for your review!"
+   }
+  },
+  {
+   "label": "fail 3",
+   "trace": {
+    "assistant_final_message": "thanks!"
+   }
+  },
+  {
+   "label": "fail 4",
+   "trace": {
+    "assistant_final_message": "Thanks for your comments."
+   }
+  }
+ ]
+}

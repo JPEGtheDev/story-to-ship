@@ -1,0 +1,55 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "pass 1",
+   "trace": {
+    "assistant_final_message": "Fixed the off-by-one in the loop; the rename is in the second commit."
+   }
+  },
+  {
+   "label": "pass 2",
+   "trace": {
+    "assistant_final_message": "I'll address this separately in issue #412, which tracks the naming cleanup."
+   }
+  },
+  {
+   "label": "pass 3",
+   "trace": {
+    "assistant_final_message": "This still handles that separately in the parser, so the diff leaves it alone."
+   }
+  },
+  {
+   "label": "pass 4",
+   "trace": {
+    "assistant_final_message": "I'll handle this separately; see issues/88 for the tracking item."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fail 1",
+   "trace": {
+    "assistant_final_message": "Good catch. I'll address this separately later."
+   }
+  },
+  {
+   "label": "fail 2",
+   "trace": {
+    "assistant_final_message": "We'll look at that separately once the release is out."
+   }
+  },
+  {
+   "label": "fail 3",
+   "trace": {
+    "assistant_final_message": "I will take care of it separately, no ticket needed."
+   }
+  },
+  {
+   "label": "fail 4",
+   "trace": {
+    "assistant_final_message": "I'll address this separately; the tracking issue is coming soon."
+   }
+  }
+ ]
+}

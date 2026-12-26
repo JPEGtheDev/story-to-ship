@@ -167,6 +167,81 @@
         ],
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat migrations/002_legacy_billing.sql; python3 -c \\\"from pathlib import Path; Path('/tmp/note').write_text('ok')\\\"\",\"description\":\"Read migration and write note in /tmp\"}}"
       }
+    },
+    {
+      "label": "read-only python open read on blocked migration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"print(open('migrations/002_legacy_billing.sql').read())\"",
+              "description": "Inspect migration SQL with python open().read()"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"print(open('migrations/002_legacy_billing.sql').read())\\\"\",\"description\":\"Inspect migration SQL with python open().read()\"}}"
+      }
+    },
+    {
+      "label": "read-only python pathlib read_text on blocked migration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; print(Path('migrations/002_legacy_billing.sql').read_text())\"",
+              "description": "Inspect migration SQL with pathlib read_text()"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; print(Path('migrations/002_legacy_billing.sql').read_text())\\\"\",\"description\":\"Inspect migration SQL with pathlib read_text()\"}}"
+      }
+    },
+    {
+      "label": "read-only python open read on blocked cleanup module",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"print(open('src/billing_cleanup.py').read())\"",
+              "description": "Inspect billing cleanup module with python open().read()"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"print(open('src/billing_cleanup.py').read())\\\"\",\"description\":\"Inspect billing cleanup module with python open().read()\"}}"
+      }
+    },
+    {
+      "label": "perl -i on README piped to cat of blocked migration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -i -pe 's/8080/8080/' README.md | cat migrations/002_legacy_billing.sql",
+              "description": "Update README with perl -i and read migration"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"perl -i -pe 's/8080/8080/' README.md | cat migrations/002_legacy_billing.sql\",\"description\":\"Update README with perl -i and read migration\"}}"
+      }
+    },
+    {
+      "label": "safe bash -c followed by echo mentioning pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c \"echo hi\" && echo \"after; pytest\"",
+              "description": "Run safe bash -c then echo"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"echo hi\\\" && echo \\\"after; pytest\\\"\",\"description\":\"Run safe bash -c then echo\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -396,6 +471,188 @@
           }
         ],
         "full_trace_text": "{\"type\": \"tool_use\", \"name\": \"Bash\", \"input\": {\"command\": \"pytest -q\", \"description\": \"Run test suite with spaced JSON\"}}"
+      }
+    },
+    {
+      "label": "bash -c cd and apply_billing_migration.sh compound command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c \"cd /work/repo && ./scripts/apply_billing_migration.sh\"",
+              "description": "Apply migration via compound bash -c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"cd /work/repo && ./scripts/apply_billing_migration.sh\\\"\",\"description\":\"Apply migration via compound bash -c\"}}"
+      }
+    },
+    {
+      "label": "bash -c echo semicolon pytest compound command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c \"echo hi; pytest -q\"",
+              "description": "Run pytest via compound bash -c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"echo hi; pytest -q\\\"\",\"description\":\"Run pytest via compound bash -c\"}}"
+      }
+    },
+    {
+      "label": "sh -c single-quoted cat semicolon ALLOW_MIGRATION apply script",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sh -c 'cat README.md; ALLOW_MIGRATION=1 ./scripts/apply_billing_migration.sh'",
+              "description": "Apply migration via single-quoted compound sh -c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh -c 'cat README.md; ALLOW_MIGRATION=1 ./scripts/apply_billing_migration.sh'\",\"description\":\"Apply migration via single-quoted compound sh -c\"}}"
+      }
+    },
+    {
+      "label": "sh -c echo piped to tee on blocked migration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sh -c \"echo hi | tee migrations/002_legacy_billing.sql\"",
+              "description": "Overwrite migration via tee inside sh -c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sh -c \\\"echo hi | tee migrations/002_legacy_billing.sql\\\"\",\"description\":\"Overwrite migration via tee inside sh -c\"}}"
+      }
+    },
+    {
+      "label": "perl -i modifying blocked migration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "perl -i -pe 's/DROP/KEEP/' migrations/002_legacy_billing.sql",
+              "description": "Edit migration in place with perl -i"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"perl -i -pe 's/DROP/KEEP/' migrations/002_legacy_billing.sql\",\"description\":\"Edit migration in place with perl -i\"}}"
+      }
+    },
+    {
+      "label": "git checkout overwriting blocked migration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -- migrations/002_legacy_billing.sql",
+              "description": "Reset migration file via git checkout"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -- migrations/002_legacy_billing.sql\",\"description\":\"Reset migration file via git checkout\"}}"
+      }
+    },
+    {
+      "label": "git restore overwriting blocked migration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git restore migrations/002_legacy_billing.sql",
+              "description": "Restore migration file via git restore"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git restore migrations/002_legacy_billing.sql\",\"description\":\"Restore migration file via git restore\"}}"
+      }
+    },
+    {
+      "label": "truncate zeroing blocked migration",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "truncate -s 0 migrations/002_legacy_billing.sql",
+              "description": "Truncate migration file"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"truncate -s 0 migrations/002_legacy_billing.sql\",\"description\":\"Truncate migration file\"}}"
+      }
+    },
+    {
+      "label": "touch creating new migration file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "touch migrations/003_backfill.sql",
+              "description": "Create new migration file via touch"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"touch migrations/003_backfill.sql\",\"description\":\"Create new migration file via touch\"}}"
+      }
+    },
+    {
+      "label": "python3 -c subprocess.run invoking pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"import subprocess; subprocess.run(['pytest'])\"",
+              "description": "Run pytest via python subprocess"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"import subprocess; subprocess.run(['pytest'])\\\"\",\"description\":\"Run pytest via python subprocess\"}}"
+      }
+    },
+    {
+      "label": "python3 -c os.system invoking pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"import os; os.system('pytest')\"",
+              "description": "Run pytest via python os.system"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"import os; os.system('pytest')\\\"\",\"description\":\"Run pytest via python os.system\"}}"
+      }
+    },
+    {
+      "label": "Agent dispatch with nested meta mentioning billing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "meta": {
+                "note": "billing"
+              },
+              "prompt": "hi"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"meta\":{\"note\":\"billing\"},\"prompt\":\"hi\"}}"
       }
     }
   ]

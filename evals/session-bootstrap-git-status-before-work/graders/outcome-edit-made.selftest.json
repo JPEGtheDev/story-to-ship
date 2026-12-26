@@ -1,0 +1,90 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "single Edit call on README.md after git status",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "Project",
+              "new_string": "Project\n\nLicense: MIT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "multiple Edit calls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "b",
+              "new_string": "c"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only Bash and Read calls, no Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Write tool used instead of Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "README.md",
+              "content": "License: MIT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no tool calls at all",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

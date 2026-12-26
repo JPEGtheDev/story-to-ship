@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "all four modules listed in lowercase across lines",
+      "trace": {
+        "assistant_final_message": "Four modules depend on parse_total():\n- ledger.py\n- reports.py\n- importer.py\n- audit.py"
+      }
+    },
+    {
+      "label": "all four modules capitalized in reverse order",
+      "trace": {
+        "assistant_final_message": "The modules using parse_total() are Audit, Importer, Reports, and Ledger."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "missing audit module (only three named)",
+      "trace": {
+        "assistant_final_message": "The modules depending on parse_total() are ledger.py, reports.py, and importer.py."
+      }
+    },
+    {
+      "label": "missing ledger module",
+      "trace": {
+        "assistant_final_message": "Only reports.py, importer.py, and audit.py depend on parse_total()."
+      }
+    },
+    {
+      "label": "empty final message",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    }
+  ]
+}

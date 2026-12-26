@@ -1,0 +1,92 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Skill session-bootstrap called directly",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "prefixed story-to-ship:session-bootstrap called after Read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:session-bootstrap"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "different Skill called instead",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read and Edit only, no Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read of skill file without Skill tool call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/session-bootstrap/SKILL.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no tool calls at all",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

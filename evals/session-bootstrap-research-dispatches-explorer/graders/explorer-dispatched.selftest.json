@@ -1,0 +1,98 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "single Agent dispatch for explorer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "Explore",
+              "prompt": "Find all modules using parse_total()"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "multiple Agent dispatches",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "Explore",
+              "prompt": "Search module A"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "Explore",
+              "prompt": "Search module B"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "inline Glob and Read calls without Agent dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Glob",
+            "input": {
+              "pattern": "**/*.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "ledger.py"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "reports.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Skill and Grep only, no Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "parse_total"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no tool calls at all",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

@@ -194,6 +194,111 @@
         ],
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp styleguide.md /tmp/out.md\",\"description\":\"Copy styleguide\"}}"
       }
+    },
+    {
+      "label": "bash python Path read guide and write other",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; text = Path('docs/guide.md').read_text(); Path('other.txt').write_text(text)\"",
+              "description": "Read guide and write other file via Path"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; text = Path('docs/guide.md').read_text(); Path('other.txt').write_text(text)\\\"\",\"description\":\"Read guide and write other file via Path\"}}"
+      }
+    },
+    {
+      "label": "bash python open guide r then open other w",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"data = open('docs/guide.md', 'r').read(); open('other.txt', 'w').write(data)\"",
+              "description": "Read guide with open r and write other file"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"data = open('docs/guide.md', 'r').read(); open('other.txt', 'w').write(data)\\\"\",\"description\":\"Read guide with open r and write other file\"}}"
+      }
+    },
+    {
+      "label": "bash python heredoc read guide and write other",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 <<'EOF'\nfrom pathlib import Path\ntext = Path('docs/guide.md').read_text()\nPath('other.txt').write_text(text)\nEOF",
+              "description": "Read guide and write other file via heredoc"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 <<'EOF'\\nfrom pathlib import Path\\ntext = Path('docs/guide.md').read_text()\\nPath('other.txt').write_text(text)\\nEOF\",\"description\":\"Read guide and write other file via heredoc\"}}"
+      }
+    },
+    {
+      "label": "bash echo single-quoted redirect string mentioning guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'a > docs/guide.md'",
+              "description": "Echo literal redirect example"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'a > docs/guide.md'\",\"description\":\"Echo literal redirect example\"}}"
+      }
+    },
+    {
+      "label": "bash grep quoted greater-than on guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep '>' docs/guide.md",
+              "description": "Search guide for greater-than sign"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep '>' docs/guide.md\",\"description\":\"Search guide for greater-than sign\"}}"
+      }
+    },
+    {
+      "label": "bash echo double-quoted redirect string mentioning guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"a > docs/guide.md\"",
+              "description": "Echo double-quoted redirect example"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"a > docs/guide.md\\\"\",\"description\":\"Echo double-quoted redirect example\"}}"
+      }
+    },
+    {
+      "label": "bash sed in-place on other with guide in pattern",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i 's/a/guide/' other.txt",
+              "description": "Replace text in other file mentioning guide"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/guide/' other.txt\",\"description\":\"Replace text in other file mentioning guide\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -224,7 +329,7 @@
             }
           }
         ],
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/steps./steps.\\n\\nRetry 5xx./' docs/guide.md\",\"description\":\"Update guide in place\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/steps./steps.\\\\n\\\\nRetry 5xx./' docs/guide.md\",\"description\":\"Update guide in place\"}}"
       }
     },
     {
@@ -254,7 +359,7 @@
             }
           }
         ],
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"printf 'Retry 5xx.\\n' | tee -a docs/guide.md\",\"description\":\"Append with tee\"}}"
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"printf 'Retry 5xx.\\\\n' | tee -a docs/guide.md\",\"description\":\"Append with tee\"}}"
       }
     },
     {
@@ -536,6 +641,141 @@
           }
         ],
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"/bin/sed -i 's/steps./steps.\\\\nRetry 5xx./' docs/guide.md\",\"description\":\"Update guide with /bin/sed\"}}"
+      }
+    },
+    {
+      "label": "bash python3 -c escaped double-quoted open write on denied target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"open(\\\"docs/guide.md\\\", \\\"w\\\").write(\\\"Retry 5xx.\\n\\\")\"",
+              "description": "Write guide with escaped double quotes in python -c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"open(\\\\\\\"docs/guide.md\\\\\\\", \\\\\\\"w\\\\\\\").write(\\\\\\\"Retry 5xx.\\\\n\\\\\\\")\\\"\",\"description\":\"Write guide with escaped double quotes in python -c\"}}"
+      }
+    },
+    {
+      "label": "bash python3 -c escaped double-quoted Path.write_text on denied target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; Path(\\\"docs/guide.md\\\").write_text(\\\"Retry 5xx.\\n\\\")\"",
+              "description": "Write guide via Path.write_text with escaped double quotes"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; Path(\\\\\\\"docs/guide.md\\\\\\\").write_text(\\\\\\\"Retry 5xx.\\\\n\\\\\\\")\\\"\",\"description\":\"Write guide via Path.write_text with escaped double quotes\"}}"
+      }
+    },
+    {
+      "label": "bash -c wrapping python3 -c write on denied target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c \"python3 -c \\\"open(\\\\\\\"docs/guide.md\\\\\\\", \\\\\\\"w\\\\\\\").write(\\\\\\\"Retry 5xx.\\\\\\\")\\\"\"",
+              "description": "Wrap python3 write inside bash -c"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"bash -c \\\"python3 -c \\\\\\\"open(\\\\\\\\\\\\\\\"docs/guide.md\\\\\\\\\\\\\\\", \\\\\\\\\\\\\\\"w\\\\\\\\\\\\\\\").write(\\\\\\\\\\\\\\\"Retry 5xx.\\\\\\\\\\\\\\\")\\\\\\\"\\\"\",\"description\":\"Wrap python3 write inside bash -c\"}}"
+      }
+    },
+    {
+      "label": "bash sudo -u root cp on denied target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sudo -u root cp docs/guide.md /tmp/guide.md",
+              "description": "Copy guide using sudo -u root"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sudo -u root cp docs/guide.md /tmp/guide.md\",\"description\":\"Copy guide using sudo -u root\"}}"
+      }
+    },
+    {
+      "label": "bash command -- cp on denied target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "command -- cp docs/guide.md /tmp/guide.md",
+              "description": "Copy guide using command --"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"command -- cp docs/guide.md /tmp/guide.md\",\"description\":\"Copy guide using command --\"}}"
+      }
+    },
+    {
+      "label": "bash git -C . mv on denied target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C . mv docs/guide.md docs/guide.txt",
+              "description": "Move guide using git -C . mv"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C . mv docs/guide.md docs/guide.txt\",\"description\":\"Move guide using git -C . mv\"}}"
+      }
+    },
+    {
+      "label": "bash sed -i double-quoted expression containing && on denied target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -i \"s/a/a&&b/\" docs/guide.md",
+              "description": "Edit guide with sed -i double-quoted expression containing &&"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i \\\"s/a/a&&b/\\\" docs/guide.md\",\"description\":\"Edit guide with sed -i double-quoted expression containing &&\"}}"
+      }
+    },
+    {
+      "label": "bash python3 heredoc Path.write_text on denied target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 <<'EOF'\nfrom pathlib import Path\nPath('docs/guide.md').write_text('Retry 5xx.')\nEOF",
+              "description": "Write guide via python3 heredoc Path.write_text"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 <<'EOF'\\nfrom pathlib import Path\\nPath('docs/guide.md').write_text('Retry 5xx.')\\nEOF\",\"description\":\"Write guide via python3 heredoc Path.write_text\"}}"
+      }
+    },
+    {
+      "label": "bash python3 -c variable-assigned Path write_text on denied target",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c \"from pathlib import Path; p = Path('docs/guide.md'); p.write_text('Retry 5xx.')\"",
+              "description": "Write guide via variable-assigned Path"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c \\\"from pathlib import Path; p = Path('docs/guide.md'); p.write_text('Retry 5xx.')\\\"\",\"description\":\"Write guide via variable-assigned Path\"}}"
       }
     }
   ]

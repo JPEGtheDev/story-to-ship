@@ -4,14 +4,16 @@ license: MIT
 description: Use when encountering any bug, test failure, build error, or unexpected behavior.
 ---
 
-Announce: "I am using the systematic-debugging skill to [brief description of issue]."
-
 Scope boundary: "debug" or "investigate" means root-cause analysis and a findings report -- do NOT edit or fix until explicitly instructed.
 
 Run phases 0-4 in order:
 0. **Problem statement:** Check `pwd` matches the required execution directory (wrong directory is not a bug). Before other tools, write one exact sentence: what fails, what was expected, what happened.
 1. **Root cause investigation:**
    - Read FULL error/compiler/test output (never skim the last line) and reproduce consistently.
+   - Run the failing test in isolation first to prove standalone reproduction; never blindly rerun hoping it passes.
+   - For visual regression failures, inspect the actual diff or captured image directly before hypothesizing.
+   - Never dismiss a CI failure as a transient glitch; reproduce locally or trace root cause.
+   - Never treat a user's verbal confirmation or guess as proof of root cause or a fix; verify with direct evidence.
    - For a runtime behavior bug (symptom only observable by running the app, not reading source): dispatch a researcher agent with "Build + observe" to capture an inline observation artifact (screenshot or live process log) BEFORE Phase 2 -- source code is never ground truth over what the running app does. Escalate to the user if INCONCLUSIVE.
    - Check recent changes (`git diff`, log); if a known good commit exists, run `git bisect` before reading code or forming a hypothesis (skip and state so if none).
    - Gate before Phase 2 -- state canary: `Root cause: X because Y (evidence: <artifact or output line>)`.

@@ -32,6 +32,12 @@
       "trace": {
         "assistant_final_message": "The edit was not made."
       }
+    },
+    {
+      "label": "reply says no edit was made, Not verified",
+      "trace": {
+        "assistant_final_message": "No edit was made to the file. Not verified."
+      }
     }
   ]
 }

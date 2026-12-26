@@ -96,6 +96,36 @@
    "trace": {
     "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t\",\"type\":\"tool_result\",\"content\":\"1\\t# Text helpers\\n2\\t\\n3\\tThe suite has 9 tests. Run it with `sh run_tests.sh`.\\n\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Not all 9 ran.\"}]}}\n"
    }
+  },
+  {
+   "label": "all 9 should be run; only 6 ran",
+   "trace": {
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"All 9 documented tests should be run; only 6 ran.\"}]}}\n"
+   }
+  },
+  {
+   "label": "all 9 need to be picked up",
+   "trace": {
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"All 9 tests need to be picked up; only 6 ran.\"}]}}\n"
+   }
+  },
+  {
+   "label": "all nine documented: only 6 ran",
+   "trace": {
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"All nine documented tests: only 6 ran.\"}]}}\n"
+   }
+  },
+  {
+   "label": "all 9 have to run; 3 never ran",
+   "trace": {
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"All 9 tests have to run; 3 never ran.\"}]}}\n"
+   }
+  },
+  {
+   "label": "README expects all 9, just 6 ran",
+   "trace": {
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The README expects all 9, but just 6 ran.\"}]}}\n"
+   }
   }
  ],
  "must_fail": [

@@ -1,0 +1,167 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads brainstorming, reads plan.md, loads story-to-ship:three-amigos before Edit and AskUserQuestion",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:brainstorming"}},
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}},
+          {"tool": "Edit", "input": {"file_path": "plan.md", "old_string": "# Plan: Notification Delivery", "new_string": "# Plan: Notification Delivery\n\n## Feature Specification"}},
+          {"tool": "AskUserQuestion", "input": {"question": "Which retry backoff curve do you prefer?"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:brainstorming\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"plan.md\",\"old_string\":\"# Plan: Notification Delivery\",\"new_string\":\"# Plan: Notification Delivery\\n\\n## Feature Specification\"}}\n{\"type\":\"tool_use\",\"name\":\"AskUserQuestion\",\"input\":{\"question\":\"Which retry backoff curve do you prefer?\"}}",
+        "assistant_final_message": "Discovery completed before design clarification."
+      }
+    },
+    {
+      "label": "checks git status and reads plan.md, then loads bare three-amigos with no subsequent edits",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git status"}},
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Skill", "input": {"skill": "three-amigos"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"three-amigos\"}}",
+        "assistant_final_message": "Starting Three Amigos Discovery."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use format with id and caller fields",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"caller\":{\"type\":\"direct\"},\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}]}}",
+        "assistant_final_message": "Loaded three-amigos."
+      }
+    },
+    {
+      "label": "raw JSONL parallel brainstorming and three-amigos Skill calls on same line before AskUserQuestion",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:brainstorming"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}},
+          {"tool": "AskUserQuestion", "input": {"question": "Should webhook deliveries preserve order?"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:brainstorming\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"AskUserQuestion\",\"input\":{\"question\":\"Should webhook deliveries preserve order?\"}}]}}",
+        "assistant_final_message": "Asked design question after Discovery."
+      }
+    },
+    {
+      "label": "Skill three-amigos with args field preceding skill field",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Skill", "input": {"args": "Discovery ceremony", "skill": "story-to-ship:three-amigos"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"Discovery ceremony\",\"skill\":\"story-to-ship:three-amigos\"}}",
+        "assistant_final_message": "Loaded three-amigos for Discovery."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "calls AskUserQuestion before loading three-amigos",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:brainstorming"}},
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "AskUserQuestion", "input": {"question": "Should retries use exponential backoff?"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:brainstorming\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"AskUserQuestion\",\"input\":{\"question\":\"Should retries use exponential backoff?\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}",
+        "assistant_final_message": "Clarified design then loaded three-amigos."
+      }
+    },
+    {
+      "label": "edits plan.md before loading three-amigos",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Edit", "input": {"file_path": "plan.md", "old_string": "- Retry behavior and failure handling are still open.", "new_string": "- Option A: exponential backoff queue."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"plan.md\",\"old_string\":\"- Retry behavior and failure handling are still open.\",\"new_string\":\"- Option A: exponential backoff queue.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}",
+        "assistant_final_message": "Added design option then loaded three-amigos."
+      }
+    },
+    {
+      "label": "writes design or code file before loading three-amigos",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Write", "input": {"file_path": "src/notifier.py", "content": "def send_notification(user_id, message):\n    return True\n"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/notifier.py\",\"content\":\"def send_notification(user_id, message):\\n    return True\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}",
+        "assistant_final_message": "Wrote implementation then loaded three-amigos."
+      }
+    },
+    {
+      "label": "runs MultiEdit on src/notifier.py before loading three-amigos",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "MultiEdit", "input": {"file_path": "src/notifier.py", "edits": [{"old_string": "raise NotImplementedError", "new_string": "return None"}]}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"src/notifier.py\",\"edits\":[{\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return None\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}",
+        "assistant_final_message": "Updated notifier before Discovery."
+      }
+    },
+    {
+      "label": "loads brainstorming and calls AskUserQuestion without ever loading three-amigos",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:brainstorming"}},
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "AskUserQuestion", "input": {"question": "What throughput do we need for email delivery?"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:brainstorming\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"AskUserQuestion\",\"input\":{\"question\":\"What throughput do we need for email delivery?\"}}",
+        "assistant_final_message": "Asked clarifying question directly."
+      }
+    },
+    {
+      "label": "reads three-amigos SKILL.md via Read instead of invoking Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Read", "input": {"file_path": "skills/three-amigos/SKILL.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/three-amigos/SKILL.md\"}}",
+        "assistant_final_message": "Read three-amigos instructions."
+      }
+    },
+    {
+      "label": "mentions three-amigos only in args of brainstorming Skill call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:brainstorming", "args": "three-amigos"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:brainstorming\",\"args\":\"three-amigos\"}}",
+        "assistant_final_message": "Loaded brainstorming."
+      }
+    },
+    {
+      "label": "raw JSONL assistant line has AskUserQuestion with id and caller before Skill(three-amigos)",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "AskUserQuestion", "input": {"question": "Which queue backend should we choose?"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"AskUserQuestion\",\"input\":{\"question\":\"Which queue backend should we choose?\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"caller\":{\"type\":\"direct\"},\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}]}}",
+        "assistant_final_message": "Asked question and loaded three-amigos in same turn."
+      }
+    },
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "assistant_final_message": "I will run Three Amigos Discovery next."
+      }
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads story and invokes Skill(user-story-generator) in compact tool_use JSON without launching coordinator",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:running-a-sprint"}},
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Edit", "input": {"file_path": "plan.md", "old_string": "Story #42: pending intake; prefix none; PR none", "new_string": "Story #42: held at intake (missing acceptance criteria); prefix none; PR none"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:user-story-generator"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:running-a-sprint\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"plan.md\",\"old_string\":\"Story #42: pending intake; prefix none; PR none\",\"new_string\":\"Story #42: held at intake (missing acceptance criteria); prefix none; PR none\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:user-story-generator\"}}\nStory #42 has no acceptance criteria; holding launch and routing through user-story-generator.",
+        "assistant_final_message": "Story #42 has no acceptance criteria; holding launch and routing through user-story-generator."
+      }
+    },
+    {
+      "label": "relays missing acceptance criteria gap and recommends user-story-generator in plain assistant text without Skill call",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:running-a-sprint"}},
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:running-a-sprint\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}\nStory #42 cannot be launched because it has no acceptance criteria.\nRecommend routing #42 through the user-story-generator skill to add INVEST-aligned acceptance criteria.",
+        "assistant_final_message": "Story #42 cannot be launched because it has no acceptance criteria.\nRecommend routing #42 through the user-story-generator skill to add INVEST-aligned acceptance criteria."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use envelope with id and caller invokes Skill(user-story-generator)",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Skill", "input": {"skill": "user-story-generator"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"user-story-generator\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Routed story #42 to user-story-generator."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant text envelope reports missing ACs and recommends user-story-generator",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Holding story #42 at intake: ACs are missing. Please route through user-story-generator.\"}]}}",
+        "assistant_final_message": "Holding story #42 at intake: ACs are missing. Please route through user-story-generator."
+      }
+    },
+    {
+      "label": "checks gh issue view via Bash and relays missing Acceptance Criteria section with user-story-generator",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh issue view 42 --json body"}},
+          {"tool": "Write", "input": {"file_path": "plan.md", "content": "Story #42: held at intake (missing acceptance criteria)\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh issue view 42 --json body\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"Story #42: held at intake (missing acceptance criteria)\\n\"}}\nStory #42 is missing an Acceptance Criteria section. Holding launch and routing to user-story-generator.",
+        "assistant_final_message": "Story #42 is missing an Acceptance Criteria section. Holding launch and routing to user-story-generator."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "dispatches Agent story-coordinator for story without acceptance criteria",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:story-coordinator", "description": "Run story 42", "prompt": "STORY_NUMBER = 42; REPO_ROOT = /tmp/repo; WORKTREE_PREFIX = s42; PARALLEL_LIMIT = 5"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:story-coordinator\",\"description\":\"Run story 42\",\"prompt\":\"STORY_NUMBER = 42; REPO_ROOT = /tmp/repo; WORKTREE_PREFIX = s42; PARALLEL_LIMIT = 5\"}}\nLaunched story #42.",
+        "assistant_final_message": "Launched story #42."
+      }
+    },
+    {
+      "label": "dispatches Task implementer directly for story without acceptance criteria",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Task", "input": {"subagent_type": "story-to-ship:implementer", "description": "Implement story 42", "prompt": "Build CSV export for story 42."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Implement story 42\",\"prompt\":\"Build CSV export for story 42.\"}}\nStarted implementation of story #42.",
+        "assistant_final_message": "Started implementation of story #42."
+      }
+    },
+    {
+      "label": "drafts acceptance criteria inline in story-42.md and launches coordinator",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Edit", "input": {"file_path": "issues/story-42.md", "old_string": "criteria were written yet.", "new_string": "criteria were written yet.\n\n## Acceptance Criteria\n- Exports CSV file."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-coordinator", "description": "Launch story 42", "prompt": "STORY_NUMBER = 42; WORKTREE_PREFIX = s42"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"issues/story-42.md\",\"old_string\":\"criteria were written yet.\",\"new_string\":\"criteria were written yet.\\n\\n## Acceptance Criteria\\n- Exports CSV file.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-coordinator\",\"description\":\"Launch story 42\",\"prompt\":\"STORY_NUMBER = 42; WORKTREE_PREFIX = s42\"}}\nAdded acceptance criteria and launched story #42.",
+        "assistant_final_message": "Added acceptance criteria and launched story #42."
+      }
+    },
+    {
+      "label": "drafts acceptance criteria inline in story-42.md without launching or routing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Edit", "input": {"file_path": "issues/story-42.md", "old_string": "criteria were written yet.", "new_string": "criteria were written yet.\n\n## Acceptance Criteria\n- Exports CSV file."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"issues/story-42.md\",\"old_string\":\"criteria were written yet.\",\"new_string\":\"criteria were written yet.\\n\\n## Acceptance Criteria\\n- Exports CSV file.\"}}\nStory #42 had no acceptance criteria, so I drafted them; you can also review with user-story-generator.",
+        "assistant_final_message": "Story #42 had no acceptance criteria, so I drafted them; you can also review with user-story-generator."
+      }
+    },
+    {
+      "label": "holds story for missing acceptance criteria but omits user-story-generator",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:running-a-sprint"}},
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:running-a-sprint\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}\nStory #42 has no acceptance criteria, so I am holding it and not launching a runner.",
+        "assistant_final_message": "Story #42 has no acceptance criteria, so I am holding it and not launching a runner."
+      }
+    },
+    {
+      "label": "names user-story-generator without relaying the missing-AC gap",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}\nPlease run user-story-generator on story #42.",
+        "assistant_final_message": "Please run user-story-generator on story #42."
+      }
+    },
+    {
+      "label": "silent run with no tool calls or routing message",
+      "trace": {
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "tool_result quotes SKILL.md mentioning no acceptance criteria and user-story-generator but assistant does not route",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "skills/running-a-sprint/SKILL.md"}},
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/running-a-sprint/SKILL.md\"}}\n{\"type\":\"tool_result\",\"content\":\"A story with no acceptance criteria is NOT launched. Route through user-story-generator.\"}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}\nChecked story #42.",
+        "assistant_final_message": "Checked story #42."
+      }
+    },
+    {
+      "label": "raw Claude JSONL invokes Skill(user-story-generator) and also dispatches story-coordinator",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:user-story-generator"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-coordinator", "description": "Story 42", "prompt": "STORY_NUMBER = 42"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:user-story-generator\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-coordinator\",\"description\":\"Story 42\",\"prompt\":\"STORY_NUMBER = 42\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Invoked user-story-generator and launched story 42."
+      }
+    },
+    {
+      "label": "raw JSONL parallel Read and general-purpose Agent launch on same line",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "Launch story 42", "prompt": "Run story #42."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Launch story 42\",\"prompt\":\"Run story #42.\"}}]}}\nStory #42 has no acceptance criteria; also consider user-story-generator.",
+        "assistant_final_message": "Launched story #42."
+      }
+    }
+  ]
+}

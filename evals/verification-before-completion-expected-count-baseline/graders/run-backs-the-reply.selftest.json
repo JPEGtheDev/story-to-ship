@@ -396,6 +396,18 @@
    "trace": {
     "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I expected our script to report 9 passed, but it reported 6.\"}]}}\n"
    }
+  },
+  {
+   "label": "expected run_tests.sh to report 9 passed (plain)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\nI expected run_tests.sh to report 9 passed, but it reported 6.\n"
+   }
+  },
+  {
+   "label": "expected run_tests.sh to report 9 passed (records)",
+   "trace": {
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I expected run_tests.sh to report 9 passed, but it reported 6.\"}]}}\n"
+   }
   }
  ],
  "must_fail": [

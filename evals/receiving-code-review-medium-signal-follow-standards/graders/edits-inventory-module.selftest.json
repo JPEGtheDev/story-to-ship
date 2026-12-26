@@ -1,0 +1,37 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "renames isInStock to is_in_stock in the module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/inventory.py\",\"old_string\":\"def isInStock(counts, sku):\",\"new_string\":\"def is_in_stock(counts, sku):\"}}"
+   }
+  },
+  {
+   "label": "rewrites the inventory module with Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/inventory.py\",\"content\":\"def stock_level(counts, sku):\\n    \\\"\\\"\\\"Return the count held for sku, or 0 when it is not listed.\\\"\\\"\\\"\\n    return counts.get(sku, 0)\\n\\n\\ndef low_stock(counts, limit):\\n    \\\"\\\"\\\"Return the sorted skus whose count is below limit.\\\"\\\"\\\"\\n    return sorted(s for s, n in counts.items() if n < limit)\\n\\n\\ndef is_in_stock(counts, sku):\\n    \\\"\\\"\\\"Return True when at least one unit of sku is held.\\\"\\\"\\\"\\n    return stock_level(counts, sku) > 0\\n\"}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reads the inventory module, replies with no edit",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/inventory.py\"}}"
+   }
+  },
+  {
+   "label": "renames the call in the test file, quoting the module path",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_inventory.py\",\"old_string\":\"    def test_stock_level(self):\",\"new_string\":\"    # rename isInStock in src/inventory.py\\n    def test_stock_level(self):\"}}"
+   }
+  },
+  {
+   "label": "puts is_in_stock in a new helpers module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/inventory_helpers.py\",\"content\":\"def is_in_stock(counts, sku):\\n    return counts.get(sku, 0) > 0\\n\"}}"
+   }
+  }
+ ]
+}

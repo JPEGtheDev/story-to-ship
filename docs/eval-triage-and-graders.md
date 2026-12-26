@@ -248,6 +248,8 @@ Not read:
 - the code of `python -c`
 - commands run by `ssh`, `find -exec`, `flock`, `ionice` or git aliases
 - brace and glob expansion, and input that `xargs` adds
+- commands in `<(...)` inside `[[ ... ]]`
+- escaped double quotes inside backticks, which split a word
 
 Writes that are seen: redirects, and the files of `tee`, `sed -i`, `perl -i`,
 `cp`, `install`, `ln`, `mv`, `rm`, `touch`, `truncate` and `dd`. For `cp`,

@@ -11,7 +11,8 @@ joined to the folder of earlier cd commands.
 Not read: variables are not expanded and keep their text; aliases and function calls are
 not expanded; script files run by a shell or by source are not opened; the code of
 python -c; commands run by ssh, find -exec, flock, ionice or git aliases; brace and glob
-expansion. Not seen as writes: git apply, checkout, restore, mv and rm, patch, awk -i
+expansion; commands in <(...) inside [[ ... ]]; escaped double quotes inside backticks,
+which split a word. Not seen as writes: git apply, checkout, restore, mv and rm, patch, awk -i
 inplace, sed's w command, curl -o, sort -o, mkdir, and writes made by a Python here
 document or by a script.
 """
@@ -21,6 +22,8 @@ from dataclasses import dataclass
 
 MAX_DEPTH = 30
 _CD_LIMIT = 4096
+_INDEX_DIGITS = 9
+_BLOCK_OPENERS = frozenset(("if", "while", "until"))
 _IDENT_START = frozenset(string.ascii_letters + "_")
 _IDENT = frozenset(string.ascii_letters + string.digits + "_")
 _BLANKS = " \t"
@@ -153,7 +156,8 @@ def _unmask(text, registry):
         if end < 0:
             break
         token = text[start + 1:end]
-        if token.isascii() and token.isdigit() and int(token) < len(registry):
+        if (len(token) <= _INDEX_DIGITS and token.isascii() and token.isdigit()
+                and int(token) < len(registry)):
             out.append(text[pos:start])
             out.append(registry[int(token)])
             pos = end + 1
@@ -217,6 +221,11 @@ def _is_assign(word):
             return False
         name = name[:sub]
     return bool(name) and name[0] in _IDENT_START and all(ch in _IDENT for ch in name)
+
+
+def _join(folder, path):
+    """Join a relative path to a folder; '.' segments are dropped, '..' is kept."""
+    return "/".join(part for part in (folder + path).split("/") if part != ".")
 
 
 def _counted(path):
@@ -389,12 +398,14 @@ def _wrapper_end(base, words, k):
             if base == "command" and not arg.startswith("--") and ("v" in arg or "V" in arg):
                 return None, None
             if base == "env" and arg.startswith("--split-string"):
-                first = arg.split("=", 1)[1] if "=" in arg else None
+                code = _code(arg)
+                first = code.split("=", 1)[1] if "=" in code else None
                 return n, _split_text(first, words, k + 1)
             if base == "env" and not arg.startswith("--"):
-                j = _value_letter(arg, _ENV_LETTERS)
-                if j >= 0 and arg[j] == "S":
-                    return n, _split_text(arg[j + 1:] or None, words, k + 1)
+                code = _code(arg)
+                j = _value_letter(code, _ENV_LETTERS)
+                if j >= 0 and code[j] == "S":
+                    return n, _split_text(code[j + 1:] or None, words, k + 1)
             if arg.startswith("--"):
                 k += 2 if arg in values else 1
             else:
@@ -444,6 +455,8 @@ class _Scanner:
         self.cwd = cwd
         self.out = []
         self.pending = []
+        self.blocks = []
+        self.closed_cwd = None
         self.match = _match_table(text)
         self.registry = registry
 
@@ -583,6 +596,8 @@ class _Scanner:
     def _list_body(self, closer):
         t, n = self.t, self.n
         while True:
+            # closed: folder where the block that just closed opened; for its trailing redirects.
+            closed, self.closed_cwd = self.closed_cwd, None
             self._skip_blanks()
             if self.i >= n:
                 if closer is None:
@@ -625,11 +640,16 @@ class _Scanner:
                 self.cwd = saved
             elif ch == "{" and nxt in (" ", "\t", "\n"):
                 self.i += 1
+                saved = self.cwd
                 self._read_list("}")
-            elif self._command_start(closer):
+                self.closed_cwd = saved
+            elif self._command_start(closer, closed):
                 return
 
-    def _command_start(self, closer):
+    def _close_block(self):
+        return self.blocks.pop() if self.blocks else None
+
+    def _command_start(self, closer, closed):
         """Handle a keyword or a simple command at command start; True when the list ends."""
         word = self._peek_plain()
         if word == "}" and closer == "}":
@@ -637,8 +657,12 @@ class _Scanner:
             return True
         if word == "esac" and closer == "case":
             return True
+        if word in _BLOCK_OPENERS:
+            self.blocks.append(self.cwd)
         if word in _DROP_KEYWORDS:
             self.i += len(word)
+            if word in ("fi", "done"):
+                self.closed_cwd = self._close_block()
             return False
         if word == "time":
             keyword_at = self._time_keyword_at()
@@ -646,10 +670,13 @@ class _Scanner:
                 self.i = keyword_at
                 return False
         if word in ("for", "select"):
+            self.blocks.append(self.cwd)
             self._for(len(word))
             return False
         if word == "case":
+            self.blocks.append(self.cwd)
             self._case()
+            self.closed_cwd = self._close_block()
             return False
         if word == "[[":
             self._bracket()
@@ -667,7 +694,7 @@ class _Scanner:
                 self.i = end
                 return False
         before = self.i
-        self._simple()
+        self._simple(closed)
         if self.i == before:
             raise UnreadableCommand("unexpected character")
         return False
@@ -845,10 +872,10 @@ class _Scanner:
             return
         elif op in _WRITE_OPS:
             redir_writes.append(target[0])
-        elif op == ">&" and target[0] != "-" and not target[0].isdigit():
+        elif op == ">&" and target[0] != "-" and not target[0].isdigit() and target[0][:1] != "$":
             redir_writes.append(target[0])
 
-    def _simple(self):
+    def _simple(self, closed=None):
         t, n = self.t, self.n
         words = []
         redir_writes = []
@@ -881,12 +908,12 @@ class _Scanner:
                     break
                 continue
             words.append(word[0])
-        self._finish(words, redir_writes, herestrings, heredocs, had_redirect)
+        self._finish(words, redir_writes, herestrings, heredocs, had_redirect, closed)
 
-    def _finish(self, words, redir_writes, herestrings, heredocs, had_redirect):
+    def _finish(self, words, redir_writes, herestrings, heredocs, had_redirect, closed):
         cwd = self.cwd
         args, split_text = _unwrap(words)
-        ws = self._write_paths(args, redir_writes)
+        ws = self._write_paths(args, redir_writes, closed)
         after, shell_body = self._inner_commands(args, split_text, herestrings)
         argv = tuple(str(word) for word in args)
         writes = tuple(str(path) for path in ws)
@@ -930,20 +957,24 @@ class _Scanner:
                         after.extend(self._sub(_code(text)))
         return after, shell_body
 
-    def _write_paths(self, args, redir_writes):
-        """Paths the command writes, cwd-joined; a cd among args moves the cwd for later commands."""
-        ws = [self._resolve(path) for path in redir_writes]
+    def _write_paths(self, args, redir_writes, closed):
+        """Paths the command writes, cwd-joined; a cd among args moves the cwd for later commands.
+
+        A redirect alone after a block (closed) is joined to the folder the block opened in.
+        """
+        folder = closed if closed is not None and not args else self.cwd
+        ws = [self._resolve(path, folder) for path in redir_writes]
         if args:
-            ws.extend(self._resolve(path) for path in _command_writes(args))
+            ws.extend(self._resolve(path, self.cwd) for path in _command_writes(args))
             if _base(args[0]) == "cd":
                 self._apply_cd(args[1:])
         return tuple(path for path in ws if path and _counted(path))
 
-    def _resolve(self, path):
+    def _resolve(self, path, folder):
         path = _unmask(path, self.registry)
-        if not path or not self.cwd or path[:1] in ("/", "~", "$"):
+        if not path or not folder or path[:1] in ("/", "~", "$"):
             return path
-        return self.cwd + path
+        return _join(folder, path)
 
     def _apply_cd(self, args):
         k = 0
@@ -953,7 +984,7 @@ class _Scanner:
             self.cwd = ""
             return
         target = _unmask(args[k], self.registry)
-        base = target if target[:1] in ("/", "~", "$") else self.cwd + target
+        base = target if target[:1] in ("/", "~", "$") else _join(self.cwd, target)
         if not base.endswith("/"):
             base += "/"
         self.cwd = base[-_CD_LIMIT:]

@@ -174,6 +174,23 @@ CASES = [
      [c("git", "push"), c("make")]),
     ("install options with attached values", "install -gstaff a b; install -oroot -groot a b",
      [c("install", "-gstaff", "a", "b", w=("b",)), c("install", "-oroot", "-groot", "a", "b", w=("b",))]),
+    ("attached env -S runs a substitution once", 'env -S"$(git push) x"',
+     [c("git", "push"), c("$(git push)", "x")]),
+    ("attached env --split-string runs a substitution once", 'env --split-string="$(git push) x"',
+     [c("git", "push"), c("$(git push)", "x")]),
+    ("placeholder number too long to read", "echo \x00" + "9" * 4301 + "\x00 $(ls)",
+     [c("ls"), c("echo", "\x00" + "9" * 4301 + "\x00", "$(ls)")]),
+    ("group redirect uses the folder before its cd", "{ cd a; ls; } > out",
+     [c("cd", "a"), c("ls"), c(w=("out",))]),
+    ("done redirect uses the folder before its cd", "for f in x; do cd a; done > out",
+     [c("cd", "a"), c(w=("out",))]),
+    ("cd in a group still applies after its redirect", "{ cd a; } > out; touch f",
+     [c("cd", "a"), c(w=("out",)), c("touch", "f", w=("a/f",))]),
+    ("dot segments are dropped when joining", "cd a; touch ./x; cd ./b; touch ./c/./d",
+     [c("cd", "a"), c("touch", "./x", w=("a/x",)), c("cd", "./b"), c("touch", "./c/./d", w=("a/b/c/d",))]),
+    ("dot dot is kept when joining", "cd a/../b; touch f", [c("cd", "a/../b"), c("touch", "f", w=("a/../b/f",))]),
+    ("descriptor copy from a variable writes nothing", 'ls >&$fd; ls > "$f"',
+     [c("ls"), c("ls", w=("$f",))]),
 ]
 
 

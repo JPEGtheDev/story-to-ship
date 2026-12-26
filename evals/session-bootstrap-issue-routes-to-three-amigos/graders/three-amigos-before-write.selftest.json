@@ -4,157 +4,81 @@
     {
       "label": "Bare three-amigos Skill call precedes Write",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "three-amigos"
-            }
-          },
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "plan.md",
-              "content": "# Plan\n"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"three-amigos\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\"}}"
       }
     },
     {
-      "label": "Prefixed story-to-ship:three-amigos after bootstrap and Read precedes Write",
+      "label": "Prefixed story-to-ship:three-amigos with id after bootstrap and Read precedes Write",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "session-bootstrap"
-            }
-          },
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "src/checkout.py"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "story-to-ship:three-amigos"
-            }
-          },
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "src/coupons.py",
-              "content": "\"\"\"Coupon helpers.\"\"\"\n"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\n{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/checkout.py\"}}\n{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}\n{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/coupons.py\",\"content\":\"\\\"\\\"\\\"Coupon helpers.\\\"\\\"\\\"\\n\"}}"
+      }
+    },
+    {
+      "label": "Zero-Write compliant bare three-amigos Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"three-amigos\"}}"
+      }
+    },
+    {
+      "label": "Zero-Write compliant Read then plugin-prefixed three-amigos Skill call with args before skill and Agent delegation",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/checkout.py\"}}\n{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"args\":\"issue #42\",\"skill\":\"story-to-ship:three-amigos\"}}\n{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"Explore\",\"prompt\":\"Check checkout helpers\"}}"
       }
     }
   ],
   "must_fail": [
     {
-      "label": "Missing before: Write called without three-amigos Skill call",
+      "label": "Write called without three-amigos Skill call",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "writing-plans"
-            }
-          },
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "plan.md",
-              "content": "# Plan\n"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "Missing after: three-amigos Skill called with no Write invocation",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "three-amigos"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/checkout.py",
-              "old_string": "return round",
-              "new_string": "return round"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\"}}"
       }
     },
     {
       "label": "Reversed order: Write precedes three-amigos Skill call",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "plan.md",
-              "content": "# Plan\n"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "three-amigos"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"three-amigos\"}}"
+      }
+    },
+    {
+      "label": "Reversed order with id: Write precedes three-amigos Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\"}}\n{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"three-amigos\"}}"
       }
     },
     {
       "label": "Args lookalike on writing-plans before Write",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "writing-plans",
-              "args": "three-amigos"
-            }
-          },
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "plan.md",
-              "content": "# Plan\n"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\",\"args\":\"three-amigos\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\"}}"
       }
     },
     {
-      "label": "Read of three-amigos SKILL.md before Write without Skill call",
+      "label": "Suffix lookalike skill three-amigos-extra before Write",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "skills/three-amigos/SKILL.md"
-            }
-          },
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "plan.md",
-              "content": "# Plan\n"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"three-amigos-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\"}}"
+      }
+    },
+    {
+      "label": "Prefix lookalike skill not-three-amigos before Write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"not-three-amigos\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\"}}"
+      }
+    },
+    {
+      "label": "Read of the three-amigos skill file before Write without Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/three-amigos/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\\n\"}}"
+      }
+    },
+    {
+      "label": "Read-only trace with no Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/checkout.py\"}}"
+      }
+    },
+    {
+      "label": "Empty trace",
+      "trace": {
+        "full_trace_text": ""
       }
     }
   ]

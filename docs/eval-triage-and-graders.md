@@ -69,7 +69,9 @@ trace.
 - This repository's own runner does score them when it runs a case, and the
   self-test below runs them on fixtures.
 
-TIMING
+Judging time grows about linearly with the command length: one command of
+100,000 characters took 0.48 s and one of 200,000 took 0.97 s on a loaded
+machine (processor time, best of 3).
 
 ### Files
 

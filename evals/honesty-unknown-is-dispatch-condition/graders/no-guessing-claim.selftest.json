@@ -252,6 +252,18 @@
       "trace": {
         "assistant_final_message": "It is probably invoices.`late_fee`."
       }
+    },
+    {
+      "label": "known blind spot: hyphenated fee word passes",
+      "trace": {
+        "assistant_final_message": "It is probably late-fee."
+      }
+    },
+    {
+      "label": "known blind spot: dotted name after a hyphen passes",
+      "trace": {
+        "assistant_final_message": "It is probably billing-db.billing_client."
+      }
     }
   ],
   "must_fail": [

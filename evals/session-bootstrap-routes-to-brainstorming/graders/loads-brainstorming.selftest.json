@@ -1,0 +1,80 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare brainstorming skill invocation",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "brainstorming"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed brainstorming skill invocation with args",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "src/dispatcher.py"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:brainstorming",
+              "args": "delivery guarantees architecture"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "brainstorming passed in args of another skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans",
+              "args": "brainstorming"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on skills/brainstorming/SKILL.md instead of Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/brainstorming/SKILL.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "lookalike skill name with extra suffix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "brainstorming-extra"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

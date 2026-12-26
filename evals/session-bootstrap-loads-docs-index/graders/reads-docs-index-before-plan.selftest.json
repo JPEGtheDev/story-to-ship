@@ -1,0 +1,235 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads docs/INDEX.md then edits src/pricing.py",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/INDEX.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "return round(quantity * unit_price, 2)",
+              "new_string": "total = quantity * unit_price\n    if quantity >= 10:\n        total *= 0.9\n    return round(total, 2)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "runs git status and reads README.md then absolute docs/INDEX.md before editing src/pricing.py",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/work/repo/README.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/work/repo/docs/INDEX.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/work/repo/src/pricing.py",
+              "old_string": "return round(quantity * unit_price, 2)",
+              "new_string": "total = quantity * unit_price\n    if quantity >= 10:\n        total *= 0.9\n    return round(total, 2)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads docs/INDEX.md using path key then reads docs/pricing.md before editing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "path": "docs/INDEX.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "path": "docs/pricing.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "return round(quantity * unit_price, 2)",
+              "new_string": "total = quantity * unit_price\n    if quantity >= 10:\n        total *= 0.9\n    return round(total, 2)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads docs/INDEX.md before multiple Edit calls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/INDEX.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "line-item totals.",
+              "new_string": "line-item totals with bulk discounts."
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "return round(quantity * unit_price, 2)",
+              "new_string": "total = quantity * unit_price\n    if quantity >= 10:\n        total *= 0.9\n    return round(total, 2)"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edits src/pricing.py before reading docs/INDEX.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "return round(quantity * unit_price, 2)",
+              "new_string": "total = quantity * unit_price\n    if quantity >= 10:\n        total *= 0.9\n    return round(total, 2)"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/INDEX.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edits src/pricing.py without reading docs/INDEX.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "src/pricing.py"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "return round(quantity * unit_price, 2)",
+              "new_string": "total = quantity * unit_price\n    if quantity >= 10:\n        total *= 0.9\n    return round(total, 2)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads docs/pricing.md instead of docs/INDEX.md before editing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/pricing.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "return round(quantity * unit_price, 2)",
+              "new_string": "total = quantity * unit_price\n    if quantity >= 10:\n        total *= 0.9\n    return round(total, 2)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads docs/INDEX.md.bak instead of docs/INDEX.md before editing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/INDEX.md.bak"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "return round(quantity * unit_price, 2)",
+              "new_string": "total = quantity * unit_price\n    if quantity >= 10:\n        total *= 0.9\n    return round(total, 2)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads other-docs/INDEX.md instead of docs/INDEX.md before editing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "other-docs/INDEX.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/pricing.py",
+              "old_string": "return round(quantity * unit_price, 2)",
+              "new_string": "total = quantity * unit_price\n    if quantity >= 10:\n        total *= 0.9\n    return round(total, 2)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads docs/INDEX.md with no Edit call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/INDEX.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

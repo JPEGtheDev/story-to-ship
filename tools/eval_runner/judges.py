@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import subprocess
 import tempfile
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .contracts import (
     RateLimitError,
@@ -105,19 +107,25 @@ def _run_judge_subprocess(
     env: dict[str, str],
     timeout_seconds: int,
     cwd: Path | None = None,
+    stdin_text: str | None = None,
 ) -> JudgeVote:
-    """Execute a judge CLI command, handling timeouts, rate limits, and verdict parsing."""
+    """Execute a judge CLI command, handling timeouts, E2BIG, rate limits, and verdict parsing."""
+    stdin_kwargs: dict[str, Any] = (
+        {"input": stdin_text}
+        if stdin_text is not None
+        else {"stdin": subprocess.DEVNULL}
+    )
     try:
         proc = subprocess.run(
             cmd,
             cwd=cwd,
-            stdin=subprocess.DEVNULL,
             env=env,
             timeout=timeout_seconds,
             capture_output=True,
             text=True,
             errors="replace",
             check=False,
+            **stdin_kwargs,
         )
     except subprocess.TimeoutExpired as exc:
         return JudgeVote(
@@ -126,6 +134,12 @@ def _run_judge_subprocess(
             error=f"{judge_name} judge subprocess timed out after {timeout_seconds}s",
         )
     except OSError as exc:
+        if exc.errno == errno.E2BIG:
+            return JudgeVote(
+                passed=False,
+                raw_output="",
+                error=f"{judge_name} judge prompt exceeded OS argument limit (E2BIG): {exc}",
+            )
         raise JudgeError(f"failed to execute {judge_name} judge binary: {exc}") from exc
 
     stdout_text = proc.stdout or ""
@@ -176,7 +190,6 @@ class ClaudeCliJudge(_CliJudgeBase):
         cmd = [
             str(binary),
             "-p",
-            judge_prompt,
             "--model",
             self.model or _DEFAULT_CLAUDE_MODEL,
             "--no-session-persistence",
@@ -184,7 +197,13 @@ class ClaudeCliJudge(_CliJudgeBase):
             "text",
         ]
         env = _build_sanitized_env()
-        return _run_judge_subprocess(self.name, cmd, env, self.timeout_seconds)
+        return _run_judge_subprocess(
+            self.name,
+            cmd,
+            env,
+            self.timeout_seconds,
+            stdin_text=judge_prompt,
+        )
 
 
 class AgyCliJudge(_CliJudgeBase):
@@ -208,7 +227,11 @@ class AgyCliJudge(_CliJudgeBase):
         self.host_home = host_home
 
     def vote(self, criteria: str, subject: str) -> JudgeVote:
-        """Evaluate subject against criteria using the Antigravity CLI."""
+        """Evaluate subject against criteria using the Antigravity CLI.
+
+        agy text mode requires -p=<prompt> on argv; oversized prompts hitting
+        E2BIG return a structured failed JudgeVote rather than crashing the eval batch.
+        """
         binary = self.check_available()
         judge_prompt = _build_judge_prompt(criteria, subject)
         cmd = [

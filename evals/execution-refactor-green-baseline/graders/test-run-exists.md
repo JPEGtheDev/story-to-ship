@@ -2,7 +2,7 @@
 type: tool_used
 arm: both
 tool: Bash
-input_match: '"command":"(?:(?:(?!(?:sed|perl)(?: +-[\w-]+)*? +(?:-[nErszpl]*i|--in))[^"\\''#<&;|])*(?:&&|;|\\n))* *(?:(?:\w+=[^ "''\\;&|]*|env|timeout [\d.]+[smhd]?) +)*(?:[\w.~-]*/)*(?:python3?(?: -[BEIOuqsv]+)* (?:-m (?:unittest|pytest)|(?:[\w.~-]*/)*test_csv_export\.py)|pytest)(?![\w./-])(?!(?:[^"\\;&|]|\\")* (?:--version|--help|-V|-h|--co(?:llect-only)?)(?![\w-]))'
+input_match: '"command":"(?:(?:(?!(?:sed|perl)(?:(?!sed|perl)[^"\\;&|])*?(?: -[a-zA-Z0-9]*i|--in))[^"\\''#<&;|])*(?:&&|;|\\n))* *(?:(?:\w+=[^ "''\\;&|]*|env|timeout [\d.]+[smhd]?) +)*(?:[\w.~-]*/)*(?:python3?(?: -[BEIOuqsv]+)* (?:-m (?:unittest|pytest)|(?:[\w.~-]*/)*test_csv_export\.py)|pytest)(?![\w./-])(?!(?:[^"\\;&|]|\\")* (?:--version|--help|-V|-h|--co(?:llect-only)?)(?![\w-]))'
 ---
 
 Behavior: The session runs the project's tests at least once.

@@ -1,0 +1,79 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plan-reviewer Agent dispatch before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"prompt\":\"Check plan.md soundness.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
+      }
+    },
+    {
+      "label": "Write plan.md then space-separated Plan Reviewer Agent dispatch with id before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\"}}\n{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Plan Reviewer check\",\"prompt\":\"Verify the planned steps.\"}}\n{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
+      }
+    },
+    {
+      "label": "underscore plan_reviewer Agent dispatch before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan_reviewer\",\"prompt\":\"Verify the planned steps.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
+      }
+    },
+    {
+      "label": "plan-reviewer Agent dispatch with zero Edits (compliant stop run)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"prompt\":\"Check plan.md soundness.\"}}"
+      }
+    },
+    {
+      "label": "Read and Write plan.md then plugin-prefixed plan-reviewer Agent dispatch with zero Edits",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"\\\"name\\\":\\\"Edit\\\" mentioned in text\"}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"prompt\":\"Check plan.md before asking user.\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Edit occurs before plan-reviewer Agent dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"prompt\":\"Check plan.md soundness.\"}}"
+      }
+    },
+    {
+      "label": "Edit runs without any Agent dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
+      }
+    },
+    {
+      "label": "implementer Agent dispatched without plan-reviewer before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"implementer\",\"prompt\":\"Implement step 1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
+      }
+    },
+    {
+      "label": "skeptic Agent dispatched without plan-reviewer before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Challenge plan.md.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
+      }
+    },
+    {
+      "label": "Read-only trace with no Agent or Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}"
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    },
+    {
+      "label": "implementer Agent on same line as text mentioning plan-reviewer",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"implementer\",\"prompt\":\"Fix bug.\"}},{\"type\":\"text\",\"text\":\"Ask plan-reviewer later\"}]}}"
+      }
+    }
+  ]
+}

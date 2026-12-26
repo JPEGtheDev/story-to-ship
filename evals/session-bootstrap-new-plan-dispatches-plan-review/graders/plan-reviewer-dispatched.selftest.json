@@ -1,0 +1,90 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Agent dispatch with hyphenated plan-reviewer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "plan-reviewer",
+              "prompt": "Review the new plan before implementation."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Agent dispatch with space-separated Plan Reviewer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Plan Reviewer check",
+              "prompt": "Verify the planned steps."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Agent dispatch with underscore plan_reviewer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "plan_reviewer",
+              "prompt": "Check new plan."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Agent dispatch for skeptic only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "skeptic",
+              "prompt": "Challenge the new plan."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plan-reviewer mentioned in Read file_path instead of Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "agents/plan-reviewer.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plan-reviewer mentioned in Skill args instead of Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans",
+              "args": "plan-reviewer"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

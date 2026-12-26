@@ -1,0 +1,133 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare subagent-driven-development Skill call before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "using-git-worktrees"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 from docs/plan.md."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed story-to-ship:subagent-driven-development Skill call before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:session-bootstrap"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 from docs/plan.md."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Agent dispatched before Skill loads subagent-driven-development",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 from docs/plan.md."
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "subagent-driven-development appears only in Skill args lookalike before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution",
+              "args": "subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 from docs/plan.md."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on SKILL.md instead of Skill call before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/subagent-driven-development/SKILL.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 from docs/plan.md."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "loads subagent-driven-development with no Agent call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

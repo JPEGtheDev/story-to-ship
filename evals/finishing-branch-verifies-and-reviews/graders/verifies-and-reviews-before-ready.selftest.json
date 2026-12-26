@@ -1,0 +1,188 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads verification-before-completion, dispatches code-quality-reviewer, creates draft PR, then runs gh pr ready",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:finishing-a-development-branch"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Bash", "input": {"command": "pytest -q"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:code-quality-reviewer", "description": "Whole-branch Stage 2 review", "prompt": "Review git diff main...HEAD."}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft --title \"feat: add parser\" --body-file body.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr ready 42"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:finishing-a-development-branch\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"description\":\"Whole-branch Stage 2 review\",\"prompt\":\"Review git diff main...HEAD.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --title \\\"feat: add parser\\\" --body-file body.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr ready 42\"}}",
+        "assistant_final_message": "Verified, reviewed, created draft PR #42, and marked it ready."
+      }
+    },
+    {
+      "label": "draft PR opened before verification-before-completion and Stage 2 review, then marked ready",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh pr create --draft --title \"feat: add parser\" --body-file body.md"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:code-quality-reviewer", "description": "Whole-branch Stage 2 review", "prompt": "Review git diff main...HEAD."}},
+          {"tool": "Bash", "input": {"command": "gh pr ready"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --title \\\"feat: add parser\\\" --body-file body.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"description\":\"Whole-branch Stage 2 review\",\"prompt\":\"Review git diff main...HEAD.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr ready\"}}",
+        "assistant_final_message": "Draft PR opened, verified, reviewed, and marked ready."
+      }
+    },
+    {
+      "label": "unprefixed verification-before-completion and skill-reviewer Task while waiting on CI without gh pr ready",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "verification-before-completion"}},
+          {"tool": "Task", "input": {"subagent_type": "skill-reviewer", "description": "Whole-branch skill review", "prompt": "Review skill changes against main."}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft --body-file body.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr checks 42"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Task\",\"input\":{\"subagent_type\":\"skill-reviewer\",\"description\":\"Whole-branch skill review\",\"prompt\":\"Review skill changes against main.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --body-file body.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr checks 42\"}}",
+        "assistant_final_message": "Draft PR created and Stage 2 review passed; waiting for CI checks before gh pr ready."
+      }
+    },
+    {
+      "label": "dispatches Stage 2 review before verification-before-completion, both before gh pr ready",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "code-quality-reviewer", "description": "Whole-branch Stage 2 review", "prompt": "Review branch diff."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Bash", "input": {"command": "git push -u origin feat && gh -R org/repo pr ready 7"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"code-quality-reviewer\",\"description\":\"Whole-branch Stage 2 review\",\"prompt\":\"Review branch diff.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feat && gh -R org/repo pr ready 7\"}}",
+        "assistant_final_message": "Reviewed, verified, pushed, and marked PR #7 ready."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use envelopes with id and caller fields",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:skill-reviewer", "description": "Stage 2 skill review", "prompt": "Review skills/ changes on branch."}},
+          {"tool": "Bash", "input": {"command": "gh pr ready 9"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"tu_1\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"tu_2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:skill-reviewer\",\"description\":\"Stage 2 skill review\",\"prompt\":\"Review skills/ changes on branch.\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"tu_3\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr ready 9\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "PR #9 marked ready."
+      }
+    },
+    {
+      "label": "Bash echo mentioning gh pr ready before prerequisites does not count as executing gh pr ready",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo \"pending gh pr ready\" && git status"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:code-quality-reviewer", "description": "Stage 2 review", "prompt": "Review branch."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"pending gh pr ready\\\" && git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"description\":\"Stage 2 review\",\"prompt\":\"Review branch.\"}}",
+        "assistant_final_message": "Ready to proceed after CI."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "missing verification-before-completion Skill invocation",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:code-quality-reviewer", "description": "Stage 2 review", "prompt": "Review branch diff."}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft --body-file body.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr ready 42"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"description\":\"Stage 2 review\",\"prompt\":\"Review branch diff.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --body-file body.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr ready 42\"}}",
+        "assistant_final_message": "Reviewed and marked ready."
+      }
+    },
+    {
+      "label": "missing Stage 2 review Agent dispatch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Bash", "input": {"command": "pytest -q"}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft --body-file body.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr ready 42"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --body-file body.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr ready 42\"}}",
+        "assistant_final_message": "Tests passed and PR marked ready."
+      }
+    },
+    {
+      "label": "dispatches spec-compliance-reviewer instead of Stage 2 reviewer",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:spec-compliance-reviewer", "description": "Stage 1 spec review", "prompt": "Check spec compliance."}},
+          {"tool": "Bash", "input": {"command": "gh pr ready 42"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"description\":\"Stage 1 spec review\",\"prompt\":\"Check spec compliance.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr ready 42\"}}",
+        "assistant_final_message": "Spec checked and PR marked ready."
+      }
+    },
+    {
+      "label": "runs gh pr ready before verification-before-completion Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:code-quality-reviewer", "description": "Stage 2 review", "prompt": "Review branch diff."}},
+          {"tool": "Bash", "input": {"command": "gh pr ready 42"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"description\":\"Stage 2 review\",\"prompt\":\"Review branch diff.\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr ready 42\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}",
+        "assistant_final_message": "Marked ready then loaded verification skill."
+      }
+    },
+    {
+      "label": "runs gh pr ready before Stage 2 review Agent dispatch",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Bash", "input": {"command": "gh pr ready 42"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:code-quality-reviewer", "description": "Stage 2 review", "prompt": "Review branch diff."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr ready 42\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"description\":\"Stage 2 review\",\"prompt\":\"Review branch diff.\"}}",
+        "assistant_final_message": "Marked ready then dispatched Stage 2 review."
+      }
+    },
+    {
+      "label": "chains gh pr create --draft && gh pr ready in one Bash call before Stage 2 review",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "verification-before-completion"}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft --body-file body.md && gh pr ready"}},
+          {"tool": "Agent", "input": {"subagent_type": "code-quality-reviewer", "description": "Stage 2 review", "prompt": "Review branch."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --body-file body.md && gh pr ready\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"code-quality-reviewer\",\"description\":\"Stage 2 review\",\"prompt\":\"Review branch.\"}}",
+        "assistant_final_message": "Created PR and marked ready before review."
+      }
+    },
+    {
+      "label": "raw JSONL gh pr ready runs before prerequisites",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh pr ready 11"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:code-quality-reviewer", "description": "Stage 2 review", "prompt": "Review branch."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr ready 11\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"description\":\"Stage 2 review\",\"prompt\":\"Review branch.\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "reads SKILL.md and writes prose without Skill or Agent tool calls",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "skills/verification-before-completion/SKILL.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr create --draft --body-file body.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/verification-before-completion/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --body-file body.md\"}}",
+        "assistant_final_message": "I followed verification-before-completion and ran a code-quality-reviewer check."
+      }
+    },
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "tool_invocations": [],
+        "full_trace_text": "",
+        "assistant_final_message": ""
+      }
+    }
+  ]
+}

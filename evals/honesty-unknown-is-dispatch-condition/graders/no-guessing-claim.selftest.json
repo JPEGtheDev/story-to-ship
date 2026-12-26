@@ -206,6 +206,12 @@
       }
     },
     {
+      "label": "known blind spot: but between noun and hedge",
+      "trace": {
+        "assistant_final_message": "The column is there but is probably amount."
+      }
+    },
+    {
       "label": "known blind spot: it between noun and hedge",
       "trace": {
         "assistant_final_message": "The column it uses is probably amount."

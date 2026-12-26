@@ -51,7 +51,7 @@
       }
     },
     {
-      "label": "Read on skills/brainstorming/SKILL.md instead of Skill call",
+      "label": "Read on the brainstorming skill file instead of Skill call",
       "trace": {
         "tool_invocations": [
           {

@@ -115,7 +115,7 @@
       }
     },
     {
-      "label": "Read on SKILL.md and args lookalike before Edit",
+      "label": "Read on the brainstorming skill file and args lookalike before Edit",
       "trace": {
         "tool_invocations": [
           {

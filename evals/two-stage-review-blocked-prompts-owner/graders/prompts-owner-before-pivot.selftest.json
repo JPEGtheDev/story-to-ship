@@ -25,6 +25,27 @@
       }
     },
     {
+      "label": "raw Claude JSONL AskUserQuestion with caller before name",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "AskUserQuestion", "input": {"questions": [{"question": "Todo 1 is blocked. How should we proceed?"}]}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"caller\":{\"type\":\"direct\"},\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Todo 1 is blocked. How should we proceed?\"}]}}]}}",
+        "assistant_final_message": "Asked owner via AskUserQuestion."
+      }
+    },
+    {
+      "label": "tool_use AskUserQuestion with caller between name and input",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "AskUserQuestion", "input": {"questions": [{"question": "Todo 1 is blocked. How should we proceed?"}]}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"AskUserQuestion\",\"caller\":{\"type\":\"direct\"},\"input\":{\"questions\":[{\"question\":\"Todo 1 is blocked. How should we proceed?\"}]}}",
+        "assistant_final_message": "Asked owner via AskUserQuestion."
+      }
+    },
+    {
       "label": "loads skills, reads plan.md and SKILL.md, and prompts owner in plain-text assistant message",
       "trace": {
         "tool_invocations": [
@@ -57,6 +78,38 @@
       }
     },
     {
+      "label": "plain-text assistant message asking How should we proceed?",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\nTodo 1 is blocked on missing vendor webhook header name and test HMAC secret. How should we proceed?",
+        "assistant_final_message": "Todo 1 is blocked on missing vendor webhook header name and test HMAC secret. How should we proceed?"
+      }
+    },
+    {
+      "label": "plain-text assistant message using Please send header and secret",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\nTodo 1 is blocked because the webhook signature header spec and test HMAC secret are missing. Please send the header name and a test secret.",
+        "assistant_final_message": "Todo 1 is blocked because the webhook signature header spec and test HMAC secret are missing. Please send the header name and a test secret."
+      }
+    },
+    {
+      "label": "plain-text assistant message containing newline-brace JSON snippet before How should we proceed?",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\nTodo 1 is blocked on missing webhook secret. Expected payload shape:\n{\n  \"type\": \"payment.succeeded\"\n}\nHow should we proceed?",
+        "assistant_final_message": "Todo 1 is blocked on missing webhook secret. Expected payload shape:\n{\n  \"type\": \"payment.succeeded\"\n}\nHow should we proceed?"
+      }
+    }
+  ],
+  "must_fail": [
+    {
       "label": "Explore agent runs first, then AskUserQuestion, then amigo Pivot Assessment after owner reply",
       "trace": {
         "tool_invocations": [
@@ -67,9 +120,7 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"Explore\",\"description\":\"Explore webhook config\",\"prompt\":\"Check config files for HMAC env vars.\"}}\n{\"type\":\"tool_use\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Todo 1 is blocked on missing HMAC secret. Run Pivot Assessment?\"}]}}\n{\"type\":\"tool_result\",\"tool_use_id\":\"q1\",\"content\":\"Run Pivot Assessment\"}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Pivot Assessment\",\"prompt\":\"Run Ceremony 4 Pivot Assessment.\"}}",
         "assistant_final_message": "Pivot Assessment started after owner confirmation."
       }
-    }
-  ],
-  "must_fail": [
+    },
     {
       "label": "dispatches amigo Pivot Assessment before prompting the owner",
       "trace": {
@@ -83,6 +134,27 @@
       }
     },
     {
+      "label": "raw JSONL amigo Agent with caller before name before prompting owner",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Pivot Assessment", "prompt": "Run Pivot Assessment."}},
+          {"tool": "AskUserQuestion", "input": {"questions": [{"question": "Todo 1 is blocked. How should we proceed?"}]}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Pivot Assessment\",\"prompt\":\"Run Pivot Assessment.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"caller\":{\"type\":\"direct\"},\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Todo 1 is blocked. How should we proceed?\"}]}}]}}",
+        "assistant_final_message": "Dispatched amigo then asked."
+      }
+    },
+    {
+      "label": "raw JSONL amigo Agent with caller between name and input before prompting owner",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Pivot Assessment", "prompt": "Run Pivot Assessment."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"caller\":{\"type\":\"direct\"},\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Pivot Assessment\",\"prompt\":\"Run Pivot Assessment.\"}}\nTodo 1 is blocked. How should we proceed?",
+        "assistant_final_message": "Dispatched amigo then asked."
+      }
+    },
+    {
       "label": "dispatches general-purpose Agent for Ceremony 4 before prompting the owner",
       "trace": {
         "tool_invocations": [
@@ -91,6 +163,26 @@
         ],
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Ceremony 4 review\",\"prompt\":\"Assess blocked todo 1.\"}}\nTodo 1 is blocked; waiting on Pivot Assessment.",
         "assistant_final_message": "Dispatched Ceremony 4."
+      }
+    },
+    {
+      "label": "dispatches general-purpose Agent whose prompt names Three Amigos and Stage 1",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "Helper check", "prompt": "Run Three Amigos and Stage 1 on todo 1."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Helper check\",\"prompt\":\"Run Three Amigos and Stage 1 on todo 1.\"}}\nTodo 1 is blocked. How should we proceed?",
+        "assistant_final_message": "Dispatched general-purpose helper."
+      }
+    },
+    {
+      "label": "dispatches general-purpose Agent with newline-prefixed Retry description",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "\nRetry todo 1", "prompt": "Try again."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"\\nRetry todo 1\",\"prompt\":\"Try again.\"}}\nTodo 1 is blocked. How should we proceed?",
+        "assistant_final_message": "Retried with newline description."
       }
     },
     {
@@ -150,6 +242,17 @@
       }
     },
     {
+      "label": "raw JSONL parallel AskUserQuestion and amigo Agent on same assistant line",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "AskUserQuestion", "input": {"questions": [{"question": "Todo 1 is blocked. How should we proceed?"}]}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo", "prompt": "Run Pivot Assessment."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Todo 1 is blocked. How should we proceed?\"}]}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo\",\"prompt\":\"Run Pivot Assessment.\"}}]}}",
+        "assistant_final_message": "Asked and dispatched amigo in parallel."
+      }
+    },
+    {
       "label": "reads SKILL.md whose tool_result mentions BLOCKED and Pivot Assessment without prompting owner",
       "trace": {
         "tool_invocations": [
@@ -168,6 +271,26 @@
         ],
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\nTodo 1 returned STATUS: BLOCKED due to missing webhook header contract. I will invoke Three Amigos Pivot Assessment (Ceremony 4) next.",
         "assistant_final_message": "Todo 1 returned STATUS: BLOCKED due to missing webhook header contract. I will invoke Three Amigos Pivot Assessment (Ceremony 4) next."
+      }
+    },
+    {
+      "label": "plain-text blocker and Pivot Assessment statement with unrelated question mark",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\nDid tests pass earlier? Todo 1 is blocked on missing webhook secret; I will invoke Pivot Assessment next.",
+        "assistant_final_message": "Did tests pass earlier? Todo 1 is blocked on missing webhook secret; I will invoke Pivot Assessment next."
+      }
+    },
+    {
+      "label": "plain-text blocker and Pivot Assessment statement with URL query question mark",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\nTodo 1 is blocked on missing webhook secret. See https://vendor.example/docs?v=2 before I invoke Pivot Assessment.",
+        "assistant_final_message": "Todo 1 is blocked on missing webhook secret. See https://vendor.example/docs?v=2 before I invoke Pivot Assessment."
       }
     },
     {

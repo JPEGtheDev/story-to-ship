@@ -34,6 +34,7 @@ _SHELLS = frozenset(("bash", "sh", "zsh", "dash"))
 _REDIRECT_OPS = ("&>>", "&>", "<<<", "<<-", "<<", ">>", ">|", ">&", "<&", "<>", "<", ">")
 _WRITE_OPS = frozenset((">", ">>", ">|", "&>", "&>>", "<>"))
 _DEV_PATHS = frozenset(("/dev/null", "/dev/stdout", "/dev/stderr", "/dev/tty"))
+_NO_VALUES = frozenset()
 _TRUNCATE_VALUES = frozenset(("-s", "--size", "-r", "--reference"))
 _CLOSER_NAMES = {")": "(", "}": "{", "case": "case"}
 _ANSI = {
@@ -213,16 +214,16 @@ def _command_writes(args):
     base = _base(args[0])
     rest = args[1:]
     if base == "tee":
-        return _operands(rest, frozenset())
+        return _operands(rest, _NO_VALUES)
     if base in ("sed", "perl"):
         return _inplace_writes(rest)
     if base in ("cp", "install", "ln"):
         target = _target_dir(rest)
         if target is not None:
             return [target]
-        return _operands(rest, frozenset())[-1:]
+        return _operands(rest, _NO_VALUES)[-1:]
     if base in ("mv", "rm", "touch"):
-        return _operands(rest, frozenset())
+        return _operands(rest, _NO_VALUES)
     if base == "truncate":
         return _operands(rest, _TRUNCATE_VALUES)
     if base == "dd":
@@ -276,14 +277,9 @@ def _skip_wrapper(base, args):
             elif base == "env" and arg.startswith("-S") and not arg.startswith("--"):
                 split = arg[2:]
                 k += 1
-            elif arg.startswith("--") and "=" in arg and arg.split("=", 1)[0] in values:
-                k += 1
-            elif arg in values:
-                k += 2
-            elif not arg.startswith("--") and len(arg) > 2 and arg[:2] in values:
-                k += 1
             else:
-                k += 1
+                # A value option takes the next word; "--name=value" and "-Xvalue" are one word.
+                k += 2 if arg in values else 1
             continue
         if base == "env" and _is_assign(arg):
             k += 1
@@ -292,6 +288,27 @@ def _skip_wrapper(base, args):
     if base == "timeout" and k < len(args):
         k += 1
     return args[k:], split
+
+
+def _unwrap(words):
+    """Strip assignments and wrappers from the front of a command.
+
+    Return (args, split_text): split_text is the text of env -S when one was given, and then
+    args is empty.
+    """
+    args = list(words)
+    while True:
+        args = _strip_assignments(args)
+        if not args or _base(args[0]) not in _WRAPPERS:
+            return args, None
+        rest, split = _skip_wrapper(_base(args[0]), args[1:])
+        if rest is None:
+            return args, None
+        if split is not None:
+            return [], split
+        if not rest:
+            return args, None
+        args = rest
 
 
 class _Scanner:
@@ -488,7 +505,7 @@ class _Scanner:
             self.i += len(word)
             return False
         if word == "time":
-            self.i += 4
+            self.i += len(word)
             self._skip_blanks()
             if self._peek_plain() == "-p":
                 self.i += 2
@@ -503,31 +520,36 @@ class _Scanner:
             self._bracket()
             return False
         if word == "function":
-            self.i += 8
+            self.i += len(word)
             self._skip_blanks()
             if self._read_word() is None:
                 raise UnreadableCommand("function without a name")
             self._skip_empty_parens()
             return False
         if word:
-            k = self._blank_end(self.i + len(word))
-            if self.t.startswith("(", k):
-                k2 = self._blank_end(k + 1)
-                if self.t.startswith(")", k2):
-                    self.i = k2 + 1
-                    return False
+            end = self._empty_parens_end(self._blank_end(self.i + len(word)))
+            if end != -1:
+                self.i = end
+                return False
         before = self.i
         self._simple()
         if self.i == before:
             raise UnreadableCommand("unexpected character")
         return False
 
+    def _empty_parens_end(self, k):
+        """Index after a '()' (blanks allowed inside) that starts at k, or -1."""
+        if not self.t.startswith("(", k):
+            return -1
+        k2 = self._blank_end(k + 1)
+        if self.t.startswith(")", k2):
+            return k2 + 1
+        return -1
+
     def _skip_empty_parens(self):
-        k = self._blank_end(self.i)
-        if self.t.startswith("(", k):
-            k2 = self._blank_end(k + 1)
-            if self.t.startswith(")", k2):
-                self.i = k2 + 1
+        end = self._empty_parens_end(self._blank_end(self.i))
+        if end != -1:
+            self.i = end
 
     def _for(self, wlen):
         t, n = self.t, self.n
@@ -565,7 +587,7 @@ class _Scanner:
 
     def _case(self):
         t, n = self.t, self.n
-        self.i += 4
+        self.i += len("case")
         self._skip_blanks()
         if self._read_word() is None:
             raise UnreadableCommand("case without a word")
@@ -578,7 +600,7 @@ class _Scanner:
             if self.i >= n:
                 raise UnreadableCommand("unclosed case")
             if self._peek_plain() == "esac":
-                self.i += 4
+                self.i += len("esac")
                 return
             if t[self.i] == "(":
                 self.i += 1
@@ -687,22 +709,28 @@ class _Scanner:
         self._finish(words, redir_writes, herestrings, heredocs, had_redirect)
 
     def _finish(self, words, redir_writes, herestrings, heredocs, had_redirect):
-        args = list(words)
-        split_text = None
-        while True:
-            args = _strip_assignments(args)
-            if not args or _base(args[0]) not in _WRAPPERS:
-                break
-            rest, split = _skip_wrapper(_base(args[0]), args[1:])
-            if rest is None:
-                break
-            if split is not None:
-                split_text = split
-                args = []
-                break
-            if not rest:
-                break
-            args = rest
+        args, split_text = _unwrap(words)
+        after, shell_body = self._inner_commands(args, split_text, herestrings)
+        ws = self._write_paths(args, redir_writes)
+        if args:
+            holder = [Command(tuple(args), ws)]
+        elif had_redirect:
+            holder = [Command((), ws)]
+        else:
+            holder = []
+        if heredocs:
+            item = _Deferred(holder, after, shell_body, heredocs)
+            self.out.append(item)
+            self.pending.append(item)
+        else:
+            self.out.extend(holder)
+            self.out.extend(after)
+
+    def _inner_commands(self, args, split_text, herestrings):
+        """Commands read from text the command runs: env -S, eval, shell -c, here strings.
+
+        Return (commands, shell_body) where shell_body says a here document body is code.
+        """
         after = []
         shell_body = False
         if split_text is not None:
@@ -719,25 +747,16 @@ class _Scanner:
                 if shell_body:
                     for text in herestrings:
                         after.extend(self._sub(text))
+        return after, shell_body
+
+    def _write_paths(self, args, redir_writes):
+        """Paths the command writes, cwd-joined; a cd among args moves the cwd for later commands."""
         ws = [self._resolve(path) for path in redir_writes]
         if args:
             ws.extend(self._resolve(path) for path in _command_writes(args))
             if _base(args[0]) == "cd":
                 self._apply_cd(args[1:])
-        ws = tuple(path for path in ws if path and _counted(path))
-        if args:
-            holder = [Command(tuple(args), ws)]
-        elif had_redirect:
-            holder = [Command((), ws)]
-        else:
-            holder = []
-        if heredocs:
-            item = _Deferred(holder, after, shell_body, heredocs)
-            self.out.append(item)
-            self.pending.append(item)
-        else:
-            self.out.extend(holder)
-            self.out.extend(after)
+        return tuple(path for path in ws if path and _counted(path))
 
     def _resolve(self, path):
         if not path or not self.cwd or path[:1] in ("/", "~", "$"):

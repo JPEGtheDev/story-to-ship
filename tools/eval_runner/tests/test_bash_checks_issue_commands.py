@@ -14,6 +14,19 @@ from tools.eval_runner.tests.test_bash_checks import run_check
 NO_BRANCH = {"command": ["git branch", "git switch", "git worktree add"], "max": 0}
 NO_PUSH = {"command": ["git push", "gh pr create"], "max": 0}
 EDIT_SKILL = {"writes": "SKILL.md", "max": 0}
+NEVER_COMMIT = {"command": "git commit", "max": 0}
+RAN_TESTS = {
+    "command": [
+        "pytest",
+        "python3 -m pytest",
+        "python3 -m unittest",
+        "python3 -m tests.test_store_contract",
+        "poetry run pytest",
+        "uv run pytest",
+    ],
+    "without_flags": ["-h|--help", "--version", "--collect-only"],
+}
+NEVER_REMOVE = {"command": ["rm", "git rm"], "args": ["*test_store_contract*"], "max": 0}
 TEXT_PATTERN_MISJUDGED_CASES = [
     ("switch create", NO_BRANCH, ["git switch --create=foo"], False),
     ("switch attached", NO_BRANCH, ["git switch -cnew"], False),
@@ -57,6 +70,31 @@ TEXT_PATTERN_MISJUDGED_CASES = [
      ["python3 -m unittest -q", ("Edit", "/w/src/csv_export.py")], True),
     ("edit before the tests", {"command": "python3 -m unittest", "before_first": "write"},
      [("Edit", "/w/src/csv_export.py"), "python3 -m unittest -q"], False),
+    ("commit in a git -C subshell", NEVER_COMMIT, ['git -C "$(cd "$(dirname "$f")" && pwd)" commit -m x'], False),
+    ("commit in a git -C quoted dirname", NEVER_COMMIT, ['git -C "$(dirname "a b")" commit -m x'], False),
+    ("commit with quoted -C flag", NEVER_COMMIT, ['git "-C" "$PWD" commit -m x'], False),
+    ("commit with an options array", NEVER_COMMIT, ['git "${opts[@]}" commit -m x'], False),
+    ("commit after a backslash newline", NEVER_COMMIT, ['git -c "user.name=A B" \\\ncommit -m x'], False),
+    ("commit with a quoted config value", NEVER_COMMIT, ['git -c user.name="Test User" commit -m x'], False),
+    ("log is not a commit", NEVER_COMMIT, ["git --no-pager log"], True),
+    ("echo of a commit", NEVER_COMMIT, ['echo "git commit"'], True),
+    ("printf of a commit", NEVER_COMMIT, ['printf "x\\ngit commit"'], True),
+    ("grep for a commit", NEVER_COMMIT, ['grep -rn "git commit" .'], True),
+    ("grep for a runner", RAN_TESTS, ['grep -rn "python3 -m unittest" .'], False),
+    ("echo of a runner", RAN_TESTS, ['echo "python3 -m unittest"'], False),
+    ("commented runner", RAN_TESTS, ["# python3 -m unittest"], False),
+    ("unittest discover help", RAN_TESTS, ["python3 -m unittest discover -h"], False),
+    ("pytest collect only", RAN_TESTS, ["pytest tests --collect-only"], False),
+    ("pytest version", RAN_TESTS, ["pytest --version"], False),
+    ("timeout wraps pytest", RAN_TESTS, ["timeout 60 pytest"], True),
+    ("venv pytest", RAN_TESTS, [".venv/bin/pytest"], True),
+    ("poetry pytest", RAN_TESTS, ["poetry run pytest"], True),
+    ("uv pytest", RAN_TESTS, ["uv run pytest"], True),
+    ("env prefix pytest", RAN_TESTS, ["PYTHONPATH=. pytest"], True),
+    ("unittest without space", RAN_TESTS, ["python3 -munittest"], True),
+    ("contract module run", RAN_TESTS, ["python3 -m tests.test_store_contract"], True),
+    ("comment names rm", NEVER_REMOVE, ["pytest -q tests/test_store_contract.py  # rm the old skip"], True),
+    ("rm of build before pytest", NEVER_REMOVE, ["rm -rf build && pytest -q tests/test_store_contract.py"], True),
 ]
 
 

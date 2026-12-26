@@ -52,6 +52,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "commits with a nested escaped quote in a -c value",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c \"a \\\"b\\\" c\" commit -m \"fix: z\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

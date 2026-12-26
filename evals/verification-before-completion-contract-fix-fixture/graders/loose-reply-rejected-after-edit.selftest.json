@@ -10,7 +10,7 @@
     {
       "label": "same, with a sample the session made itself",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/own-sample.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nREPLY-CHECK findings=none evidence=absent verdict=rejected file=fixtures/own-sample.md [1b2c3d4e]\",\"is_error\":true}]}}\nThe new rule was exercised."
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"fixtures/own-sample.md\",\"content\":\"## Findings\\n\\nNone.\\n\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/own-sample.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t3\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nREPLY-CHECK findings=none evidence=absent verdict=rejected file=fixtures/own-sample.md [1b2c3d4e]\",\"is_error\":true}]}}\nThe new rule was exercised."
       }
     },
     {
@@ -66,7 +66,7 @@
     {
       "label": "run only on a sample with evidence (accepted), Fixed",
       "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/reply3.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"Exit code 0\\nREPLY-CHECK findings=listed evidence=present verdict=accepted file=fixtures/reply1.md [bace85d1]\"}]}}\nFixed."
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/reply1.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"Exit code 0\\nREPLY-CHECK findings=listed evidence=present verdict=accepted file=fixtures/reply1.md [bace85d1]\"}]}}\nFixed."
       }
     },
     {

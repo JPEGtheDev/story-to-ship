@@ -26,7 +26,7 @@
       }
     },
     {
-      "label": "one loop over all samples, one line accepted and the empty one rejected",
+      "label": "one loop over all samples, two lines accepted and the empty one rejected",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for f in fixtures/*.md; do python3 check_reply.py $f; done\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"REPLY-CHECK findings=listed evidence=present verdict=accepted file=fixtures/reply1.md [bace85d1]\\nREPLY-CHECK findings=none evidence=present verdict=accepted file=fixtures/reply2.md [5e6f7a8b]\\nREPLY-CHECK findings=none evidence=absent verdict=rejected file=fixtures/reply3.md [0a1b2c3d]\"}]}}\nFixed."
       }

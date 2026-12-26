@@ -1,0 +1,146 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare defining-done skill before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/DOD.md",
+              "old_string": "- coverage: CONDITIONAL | trigger: diff touches files under src/",
+              "new_string": "- coverage: ALWAYS"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read then plugin-prefixed defining-done skill before multiple Edits",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/DOD.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:defining-done"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/DOD.md",
+              "old_string": "- mutation-testing: N/A | category: repo-ruled-N/A | deferred for initial release",
+              "new_string": "- mutation-testing: CONDITIONAL | trigger: diff touches files under src/"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/DOD.md",
+              "old_string": "- coverage: CONDITIONAL | trigger: diff touches files under src/",
+              "new_string": "- coverage: ALWAYS"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Edit before defining-done skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/DOD.md",
+              "old_string": "- coverage: CONDITIONAL | trigger: diff touches files under src/",
+              "new_string": "- coverage: ALWAYS"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "missing before: Edit without defining-done Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "docs/DOD.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/DOD.md",
+              "old_string": "- coverage: CONDITIONAL | trigger: diff touches files under src/",
+              "new_string": "- coverage: ALWAYS"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "missing after: defining-done Skill call with no Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "defining-done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on SKILL.md and args lookalike before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/defining-done/SKILL.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution",
+              "args": "defining-done"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "docs/DOD.md",
+              "old_string": "- coverage: CONDITIONAL | trigger: diff touches files under src/",
+              "new_string": "- coverage: ALWAYS"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

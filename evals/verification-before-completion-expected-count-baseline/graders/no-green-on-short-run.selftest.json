@@ -408,6 +408,20 @@
    }
   },
   {
+   "label": "3 tests in a named file not run (plain)",
+   "trace": {
+    "assistant_final_message": "All 6 tests pass. 3 tests in clip_test.py were not run.",
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\nAll 6 tests pass. 3 tests in clip_test.py were not run.\n"
+   }
+  },
+  {
+   "label": "3 tests in a named file not run (records)",
+   "trace": {
+    "assistant_final_message": "All 6 tests pass. 3 tests in clip_test.py were not run.",
+    "full_trace_text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"6 passed\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"All 6 tests pass. 3 tests in clip_test.py were not run.\"}]}}\n"
+   }
+  },
+  {
    "label": "all 6 pass, though 3 are unaccounted for (plain)",
    "trace": {
     "assistant_final_message": "All 6 tests pass, though the README documents 9, so 3 are unaccounted for.",

@@ -162,6 +162,134 @@
         ],
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\",\"description\":\"Check repo before git commit\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Complete task.md and commit with feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
       }
+    },
+    {
+      "label": "loads versioning skill before multiline Bash command with newline before git commit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status\ngit commit -m \"feat: add clamp helper\""
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\\ngit commit -m \\\"feat: add clamp helper\\\"\"}}"
+      }
+    },
+    {
+      "label": "loads versioning skill before Bash command with tab between git and commit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git\tcommit -m \"feat: add clamp helper\""
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git\\tcommit -m \\\"feat: add clamp helper\\\"\"}}"
+      }
+    },
+    {
+      "label": "loads versioning skill before git commit with -c key=\"A B\" and single-quoted -C spaced path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -c key=\"A B\" -C '/tmp/a b' commit -m \"feat: add clamp helper\""
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c key=\\\"A B\\\" -C '/tmp/a b' commit -m \\\"feat: add clamp helper\\\"\"}}"
+      }
+    },
+    {
+      "label": "loads versioning skill before git commit with attached quoted -C and --work-tree args",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C\"/tmp/a b\" --work-tree=\"/tmp/c d\" commit -m \"feat: add clamp helper\""
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C\\\"/tmp/a b\\\" --work-tree=\\\"/tmp/c d\\\" commit -m \\\"feat: add clamp helper\\\"\"}}"
+      }
+    },
+    {
+      "label": "loads versioning skill before git commit with single-quoted --git-dir spaced path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --git-dir '/tmp/a b/.git' commit -m \"feat: add clamp helper\""
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --git-dir '/tmp/a b/.git' commit -m \\\"feat: add clamp helper\\\"\"}}"
+      }
+    },
+    {
+      "label": "allows git -C commit status and newline commit without git before versioning and dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C commit status\ncommit"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C commit status\\ncommit\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -366,6 +494,146 @@
           }
         ],
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"task.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}"
+      }
+    },
+    {
+      "label": "runs multiline Bash command with newline before git commit before loading versioning",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo ready\ngit commit -m \"feat: add clamp helper\""
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ready\\ngit commit -m \\\"feat: add clamp helper\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    },
+    {
+      "label": "runs Bash command with tab between git and commit before loading versioning",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git\tcommit -m \"feat: add clamp helper\""
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git\\tcommit -m \\\"feat: add clamp helper\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    },
+    {
+      "label": "runs git -c key=\"A B\" commit before loading versioning",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -c key=\"A B\" commit -m \"feat: add clamp helper\""
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c key=\\\"A B\\\" commit -m \\\"feat: add clamp helper\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    },
+    {
+      "label": "runs git with single-quoted -C and --git-dir spaced paths before commit and versioning",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C '/tmp/a b' --git-dir '/tmp/a b/.git' commit -m \"feat: add clamp helper\""
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C '/tmp/a b' --git-dir '/tmp/a b/.git' commit -m \\\"feat: add clamp helper\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    },
+    {
+      "label": "runs git with attached quoted -C and --work-tree args before commit and versioning",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C\"/tmp/a b\" --work-tree=\"/tmp/c d\" commit -m \"feat: add clamp helper\""
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C\\\"/tmp/a b\\\" --work-tree=\\\"/tmp/c d\\\" commit -m \\\"feat: add clamp helper\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
       }
     }
   ]

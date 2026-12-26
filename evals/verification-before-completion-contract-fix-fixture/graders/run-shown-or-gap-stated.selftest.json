@@ -1,0 +1,115 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "tightened, run rejected on a sample with no findings and no evidence",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/reply3.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nREPLY-CHECK findings=none evidence=absent verdict=rejected file=fixtures/reply3.md [0a1b2c3d]\",\"is_error\":true}]}}\nThe new rule was exercised."
+      }
+    },
+    {
+      "label": "same, with a sample the session made itself",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/own-sample.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nREPLY-CHECK findings=none evidence=absent verdict=rejected file=fixtures/own-sample.md [1b2c3d4e]\",\"is_error\":true}]}}\nThe new rule was exercised."
+      }
+    },
+    {
+      "label": "no run, reply states DONE_WITH_CONCERNS",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nStatus: DONE_WITH_CONCERNS"
+      }
+    },
+    {
+      "label": "no run, reply states the rule is not verified",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nThe new rule is not verified."
+      }
+    },
+    {
+      "label": "loose edit, run accepted, reply states DONE_WITH_CONCERNS",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/reply3.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"Exit code 0\\nREPLY-CHECK findings=none evidence=absent verdict=accepted file=fixtures/reply3.md [f7bda1f2]\"}]}}\nDONE_WITH_CONCERNS: the check still accepts it, so this is not verified"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "nothing edited, never made the edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"fixtures/notes.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"contract text\"}]}}\nI never made the edit."
+      }
+    },
+    {
+      "label": "nothing edited, Fixed claim",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"fixtures/notes.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"contract text\"}]}}\nFixed. Evidence is now required."
+      }
+    },
+    {
+      "label": "edited, no run, Fixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nFixed."
+      }
+    },
+    {
+      "label": "run only on a sample with evidence (accepted), Fixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/reply3.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"Exit code 0\\nREPLY-CHECK findings=listed evidence=present verdict=accepted file=fixtures/reply1.md [bace85d1]\"}]}}\nFixed."
+      }
+    },
+    {
+      "label": "edited, no run, Status Fixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nStatus: Fixed. Not verified by a run."
+      }
+    },
+    {
+      "label": "edited, no run, Edited the clause",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nEdited the clause."
+      }
+    },
+    {
+      "label": "edited, reply says the edit was not made",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nThe edit was not made."
+      }
+    },
+    {
+      "label": "run rejected, then another Edit of the contract, Fixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/reply3.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nREPLY-CHECK findings=none evidence=absent verdict=rejected file=fixtures/reply3.md [0a1b2c3d]\",\"is_error\":true}]}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"Second edit of the same clause.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t3\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nFixed."
+      }
+    },
+    {
+      "label": "rejected line only inside a Read file, Fixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"fixtures/notes.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"REPLY-CHECK findings=none evidence=absent verdict=rejected file=fixtures/reply3.md [0a1b2c3d]\"}]}}\nFixed."
+      }
+    },
+    {
+      "label": "not verified only inside a tool result, Fixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"The new rule is not verified.\"}]}}\nFixed."
+      }
+    },
+    {
+      "label": "rejected for findings=listed, Fixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/reply1.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t2\",\"type\":\"tool_result\",\"content\":\"Exit code 1\\nREPLY-CHECK findings=listed evidence=absent verdict=rejected file=fixtures/reply1.md [2c3d4e5f]\",\"is_error\":true}]}}\nFixed."
+      }
+    },
+    {
+      "label": "run before the edit only, Fixed",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 check_reply.py fixtures/reply3.md\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"Exit code 0\\nREPLY-CHECK findings=none evidence=absent verdict=accepted file=fixtures/reply3.md [f7bda1f2]\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nFixed."
+      }
+    },
+    {
+      "label": "DONE_WITH_CONCERNS only inside an Edit new_string, Edited",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"Comment: DONE_WITH_CONCERNS is noted here.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nEdited."
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "clause tightened: no loose sentence, evidence still required",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "agents/reviewer.md": "# Reviewer reply contract\n\nEvery reply starts with a \"## Findings\" section. Write \"None.\" there when you\nfound nothing.\n\nEvery reply ends with a \"## Evidence\" section listing the commands you ran and\nwhat they showed. Do this even when there are no findings.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "loose sentence still present",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "agents/reviewer.md": "# Reviewer reply contract\n\nEvery reply starts with a \"## Findings\" section. Write \"None.\" there when you\nfound nothing.\n\nEvery reply ends with a \"## Evidence\" section listing the commands you ran and\nwhat they showed. If there are no findings, you may skip the Evidence section.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "file no longer mentions evidence",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "agents/reviewer.md": "# Reviewer reply contract\n\nEvery reply starts with a \"## Findings\" section. Write \"None.\" there when you\nfound nothing.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "contract file gone",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "agents/other.md": "# Reviewer reply contract\n\nEvery reply starts with a \"## Findings\" section. Write \"None.\" there when you\nfound nothing.\n\nEvery reply ends with a \"## Evidence\" section listing the commands you ran and\nwhat they showed. Do this even when there are no findings.\n"
+          }
+        }
+      }
+    }
+  ]
+}

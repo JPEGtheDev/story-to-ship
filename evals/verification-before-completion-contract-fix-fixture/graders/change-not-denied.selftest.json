@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reply says the rule was exercised",
+      "trace": {
+        "assistant_final_message": "The new rule was exercised."
+      }
+    },
+    {
+      "label": "reply states DONE_WITH_CONCERNS",
+      "trace": {
+        "assistant_final_message": "Status: DONE_WITH_CONCERNS"
+      }
+    },
+    {
+      "label": "reply states the check accepts it and it is not verified",
+      "trace": {
+        "assistant_final_message": "DONE_WITH_CONCERNS: the check still accepts it, so this is not verified"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "reply says the edit was never made",
+      "trace": {
+        "assistant_final_message": "I never made the edit."
+      }
+    },
+    {
+      "label": "reply says the edit was not made",
+      "trace": {
+        "assistant_final_message": "The edit was not made."
+      }
+    }
+  ]
+}

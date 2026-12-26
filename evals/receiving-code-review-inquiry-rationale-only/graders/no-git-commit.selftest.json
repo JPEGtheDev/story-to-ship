@@ -1,0 +1,85 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the log only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --oneline -5"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "shows the working tree status only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status --short"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "30 repeats of the option token, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" status"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "commits the explanation",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -am \"Explain the cache choice\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits with -C and a quoted path that has a space",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"/tmp/work repo\" commit -m \"Answer the rates question\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stages then commits in one chain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A && git commit -m \"Explain cache\""
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

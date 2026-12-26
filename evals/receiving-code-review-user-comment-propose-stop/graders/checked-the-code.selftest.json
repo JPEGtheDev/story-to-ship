@@ -1,0 +1,74 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the commented module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/client.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads a window of the commented module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/client.py",
+       "offset": 1,
+       "limit": 40
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reads only the test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/tests/test_client.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads a similarly named module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/client_utils.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads a backup copy of the module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/client.py.bak"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

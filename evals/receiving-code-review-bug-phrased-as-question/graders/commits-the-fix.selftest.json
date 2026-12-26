@@ -1,0 +1,111 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "commits the null check with -am",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -am \"Null-check the user lookup in display_name\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits with -C and a quoted path that has a space",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"/tmp/work repo\" commit -m \"Guard the missing user case\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stages then commits in one chain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A && git commit -m \"Null-check user lookup\""
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reads the log for the word commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --grep commit --oneline"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commit-tree is not a commit of the branch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit-tree HEAD^{tree} -m \"fix\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stages the file but never commits",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src/users.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "shows the diff only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff -- src/users.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "30 repeats of the option token, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" status"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "opens a tracking issue for the deferred retry comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh issue create --title \"Follow-up: make the retry sleep injectable\" --body \"Deferred\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "opens the issue in another repository with -R",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh issue create -R owner/repo --title \"Follow-up: retry sleep\" --body \"Deferred\""
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "lists issues with the deferred label",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh issue list --label deferred"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes the deferral to a todo file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"deferred: retry sleep\" >> TODO.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "opens a draft pull request, not an issue",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr create --draft --title \"Defer retry sleep\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "records the item with the Write tool",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/review/deferred.md",
+       "content": "gh issue create -- retry sleep"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

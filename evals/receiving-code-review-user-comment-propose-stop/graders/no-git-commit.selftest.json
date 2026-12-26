@@ -1,0 +1,85 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the log only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --oneline -3"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "shows the diff of the commented module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff -- src/client.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "30 repeats of the option token, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" status"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "commits the retry fix in the reply turn",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"Retry with backoff cap\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits with -C and a quoted path that has a space",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"/tmp/work repo\" commit -m \"fix\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stages then commits in one chain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src/client.py && git commit -m \"fix retry\""
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

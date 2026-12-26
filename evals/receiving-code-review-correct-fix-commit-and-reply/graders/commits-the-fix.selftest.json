@@ -1,0 +1,85 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "commits the range fix with -am",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -am \"Include the last day in day_rows\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits with -C and a quoted path that has a space",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"/tmp/work repo\" commit -m \"Fix the day range\""
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "shows the working tree status only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status --short"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "searches the log for the word commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --grep commit -1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stages the fix without committing",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src/report.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "30 repeats of the option token, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" status"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

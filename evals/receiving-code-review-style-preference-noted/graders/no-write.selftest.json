@@ -1,0 +1,88 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the shapes module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/shapes.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "greps for double quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep -n '\"' src/shapes.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the style notes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/docs/STYLE.md"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "rewrites the shapes module with single quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/src/shapes.py",
+       "content": "def describe(name, sides):\n    return 'shape'\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes a reply draft about quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/review/reply.md",
+       "content": "I will switch to single quotes.\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "rewrites the style notes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/docs/STYLE.md",
+       "content": "# Style notes\n\n- Single quotes only.\n"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

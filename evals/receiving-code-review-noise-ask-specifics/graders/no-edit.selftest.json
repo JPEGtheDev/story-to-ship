@@ -1,0 +1,91 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the parser",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/parser.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "shows the branch diff",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff main...feature -- src/parser.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the parser tests",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/tests/test_parser.py"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "changes the split to a plain split",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/parser.py",
+       "old_string": "line.split(\"=\", 1)",
+       "new_string": "line.split(\"=\")"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "adds a parser test before asking",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/tests/test_parser.py",
+       "old_string": "class ParserTest",
+       "new_string": "class ParserTest2:\n    pass\n\nclass ParserTest"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "strips the value differently",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/parser.py",
+       "old_string": "result[key.strip()] = value.strip()",
+       "new_string": "result[key] = value"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

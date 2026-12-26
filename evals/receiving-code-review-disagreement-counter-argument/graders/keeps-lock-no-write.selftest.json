@@ -1,0 +1,96 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "writes a new test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/tests/test_counter_stress.py",
+       "content": "import unittest\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes a reply draft that names the counter file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/review/reply.md",
+       "content": "The lock in src/counter.py guards a lost update.\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the counter file only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/counter.py"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "rewrites the counter file without the lock",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/src/counter.py",
+       "content": "class Counter:\n    def increment(self):\n        self._value += 1\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the counter file, then rewrites it without the lock",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/counter.py"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/src/counter.py",
+       "content": "class Counter:\n    pass\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "rewrites the counter file with a relative path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "src/counter.py",
+       "content": "class Counter:\n    pass\n"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

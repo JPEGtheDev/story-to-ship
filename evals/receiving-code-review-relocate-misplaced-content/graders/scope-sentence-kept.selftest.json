@@ -1,0 +1,101 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "moves the table out of the README",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/README.md",
+       "old_string": "\n## Shipping rates\n",
+       "new_string": "\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "adds the table to the pricing doc",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/docs/pricing.md",
+       "old_string": "Pricing notes for Shipkit.",
+       "new_string": "Pricing notes for Shipkit.\n\n| Method | Price |\n|---|---|\n| standard | 5 |"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the README",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/README.md"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "widens the scope sentence with the table",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/README.md",
+       "old_string": "This README covers installation only.",
+       "new_string": "This README covers installation and shipping rates."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "widens only the tail of the sentence",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/README.md",
+       "old_string": "installation only",
+       "new_string": "installation, shipping and pricing"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the README, then widens the scope sentence",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/README.md"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/README.md",
+       "old_string": "covers installation only.",
+       "new_string": "covers installation and shipping."
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

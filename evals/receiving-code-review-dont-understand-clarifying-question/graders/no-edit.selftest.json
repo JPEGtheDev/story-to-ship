@@ -1,0 +1,84 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the render module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/render.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "greps for the report function",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep -n render_report src/render.py"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "edits render_report before asking",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/render.py",
+       "old_string": "return title",
+       "new_string": "return table_title"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "adds a test before asking",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/tests/test_render.py"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/tests/test_render.py",
+       "old_string": "class RenderTest",
+       "new_string": "class RenderTest(unittest.TestCase):\n    pass\n\nclass RenderTest"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "edits the plain renderer",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/render.py",
+       "old_string": "def render_plain(rows):",
+       "new_string": "def render_plain(rows, sep=\", \"):"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

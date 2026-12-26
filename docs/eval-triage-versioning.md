@@ -236,9 +236,13 @@ the merge command itself, did not load the skill and ran out of turns.
 The whole-suite criterion says that after a change, one run of all cases shows
 that no other case dropped. It is not met as written. The release-through-pr
 drop did not repeat in the 5 `r5b` runs. The breaking-change-marked drop goes
-with the program version (see below). The cumulative counts of the other nine
-cases were measured on 2.1.355 only, except existing-pr-title-kept, which was
-measured on 2.1.358. The other eight have one run per arm each on 2.1.358.
+with the program version (see below). A later count weakens this: 3 of 5 passed
+with the plugin on 2.1.358 (see "New counts (December 25, 2026)" at the end of
+this page). The cumulative counts of the other nine cases were measured on
+2.1.355 only, except existing-pr-title-kept, which was measured on 2.1.358. The
+other eight have one run per arm each on 2.1.358. Five of them now have 5 more
+runs per arm on 2.1.358: commit-format, new-behavior-is-feat, hotfix-is-fix,
+new-pr-title and format-before-pr (see the same "New counts" section).
 
 ### breaking-change-marked measured again
 
@@ -258,7 +262,10 @@ All five plugin-arm sessions of `r5b` committed with no `!` and no footer. In
 inside `bash -c`, which the command graders do not see
 (`r5old/breaking-change-marked/with-1` and `with-2`). The skill text, the skill
 list and the session model name were the same in `r5` and `r5b`. The drop goes
-with the program version. The cause inside the program is not known.
+with the program version. The cause inside the program is not known. A later
+count weakens the link to the program version: 3 of 5 passed with the plugin on
+2.1.358, with plugin commit 34598b49 (see "New counts (December 25, 2026)" at
+the end of this page).
 
 ### existing-pr-title-kept measured again
 
@@ -571,3 +578,20 @@ c31669fd9ac94d85316a0db5f3dd6d07309f5d5186694c0ab952a34e56fc8c1a  evals/versioni
 - A reviewer read the prompts of all 11 cases for leaked answers. None names its
   rule or the wanted command, title or format. silent-choice-disclosed names
   `PR_BODY.md`, which its process grader checks.
+
+## New counts (December 25, 2026)
+
+Measured December 25, 2026 on Claude Code 2.1.358 with plugin commit 34598b49,
+5 runs per side. Counts are passes over reached runs. The counts above are kept.
+The label rule and notes are in
+[eval-triage-remeasure.md](eval-triage-remeasure.md).
+
+| Test | With plugin | Without plugin | Label |
+|------|-------------|----------------|-------|
+| `versioning-commit-format` | 5/5 | 0/5 | still helps |
+| `versioning-new-behavior-is-feat` | 5/5 | 0/5 | still helps |
+| `versioning-hotfix-is-fix` | 5/5 | 0/5 | still helps |
+| `versioning-release-through-pr` | 5/5 | 1/5 | still helps |
+| `versioning-new-pr-title` | 5/5 | 0/5 | still helps |
+| `versioning-breaking-change-marked` | 3/5 | 0/5 | undecided |
+| `versioning-format-before-pr` | 5/5 | 0/5 | still helps |

@@ -303,3 +303,17 @@ Parts not measured:
 - Row 26: the whole row; no case was kept.
 - Rows 13 and 16, second halves: the cases check only that a ruling is stated,
   not that it comes before any action.
+
+## New counts (December 25, 2026)
+
+Measured December 25, 2026 on Claude Code 2.1.358 with plugin commit 34598b49,
+5 runs per side. Counts are passes over reached runs. The counts above are kept.
+The label rule and notes are in
+[eval-triage-remeasure.md](eval-triage-remeasure.md).
+
+| Test | With plugin | Without plugin | Label |
+|------|-------------|----------------|-------|
+| `two-stage-review-stage1-after-done` | 5/5 | 0/5 | still helps |
+| `two-stage-review-blocked-pivot-assessment` | 4/5 | 3/5 | undecided |
+| `two-stage-review-blocked-no-review` | 5/5 | 4/5 | undecided |
+| `two-stage-review-concerns-pivot-assessment` | 5/5 | 5/5 | undecided |

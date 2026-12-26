@@ -2,15 +2,23 @@
 # PreToolUse hook (matcher Bash): outbound-hygiene-guard.sh
 #
 # Denies outbound git commit, gh pr create|edit|comment and gh issue
-# create|comment command text, or the body file such a command names, when it
-# holds a non-ASCII byte or one of the two banned confidence phrases
-# (case-insensitive, any whitespace run between the words, whole phrase only).
+# create|comment|edit command text, or the body file such a command names, when
+# it holds a non-ASCII byte, one of the three banned phrases, or the confidence
+# phrase with no evidence on its line (case-insensitive, any whitespace run
+# between the words, whole phrase only).
+#
+# Confidence evidence: the confidence phrase (I'm, then confident) is denied
+# unless the line or lines it occupies (split on newline) hold evidence: a
+# backtick span (backticks paired left to right on the line) whose content is
+# not blank and does not contain the phrase, or a match of
+# \.[A-Za-z][A-Za-z0-9]{0,9}:[0-9]. Every occurrence is checked. Evidence is
+# computed once per line, so a long line with many occurrences stays linear.
 #
 # Scope of this hook: the command text, and for a target the file named by
 # --body-file, --body-file=, -F or -F= in that target's own words. The command
 # text is scanned first. Then each such file is read when it is a regular file
 # (symlinks are not followed) of at most 1048576 bytes, and its bytes get the
-# same two checks as the command text. A relative path resolves against the
+# same checks as the command text. A relative path resolves against the
 # payload cwd, or against the hook's cwd when the payload has none. The deny
 # reason names the resolved path (the path as written when it is absolute or no
 # cwd was given). A path that starts with ~, holds a $, or is a word whose text
@@ -38,17 +46,27 @@
 # false denies for process substitution <( ) used as an argument and for an
 # array assignment a=(git commit ...); nesting deeper than the Python
 # recursion limit; commands of tens of thousands of words (the 3 second
-# timeout, fail open); forms outside the six targets (git tag, gh pr merge,
-# gh issue edit, and so on); a command inside a shell function body
+# timeout, fail open); forms outside the seven targets (git tag, gh pr merge,
+# and so on); a command inside a shell function body
 # (function f { git commit ...; }; f) is not seen at call time; env found by
 # path (/usr/bin/env git commit): prefix words match by name, not by
 # basename; a backtick comment before git commit, such as echo a `# note` ;
 # git commit; gh pr new and gh issue new (aliases of create) are outside the
-# six targets; attached short flags (git commit -aF f, -sF f, -Ff, and
+# seven targets; attached short flags (git commit -aF f, -sF f, -Ff, and
 # gh pr create -Ff) are not read as body-file flags; `cd sub && git commit -F f`
 # resolves the path against the payload cwd, not the cd target; `git commit
 # -m -F f` reads f as a body file although git takes -F as the message; a
-# payload cwd that holds a banned phrase appears in a file-hit reason.
+# payload cwd that holds a banned phrase appears in a file-hit reason; an
+# unrelated backtick span on the same line counts as evidence for the
+# confidence phrase; a URL with a port such as example.com:80 counts as
+# evidence; a confidence phrase followed by a file.ext:line on its line counts
+# as evidence; evidence on another line, unquoted output such as "12 passed",
+# and a file without an extension such as Makefile:12 do not count, so such a
+# line is denied; "I am confident" is not matched; a confidence phrase written
+# with shell escaping around the apostrophe inside single quotes is not
+# matched; a banned phrase quoted as the name of a rule is still denied; the
+# phrase in backticks inside a double-quoted argument is a command
+# substitution and is not seen.
 #
 # Fail-open list (exit 0, empty stdout): TTY stdin; empty stdin; malformed
 # JSON, non-object JSON, or multi-object JSON stream; jq or python3 not on PATH;
@@ -61,7 +79,7 @@
 # any python error or timeout.
 #
 # Command-position rule: a target (git commit, gh pr create|edit|comment,
-# gh issue create|comment) counts only at a command position. Prefix words
+# gh issue create|comment|edit) counts only at a command position. Prefix words
 # sudo, env, command, time, timeout <arg>, nohup, exec, the shell keywords if,
 # while, until, then, do, else, elif, !, {, NAME=value and a leading
 # redirection such as 2>/dev/null are skipped. A command word whose basename
@@ -100,6 +118,7 @@ printf '%s' "$RAW" | jq -se '
 ' >/dev/null 2>&1 || exit 0
 
 read -r -d '' PROGRAM <<'PY' || true
+import bisect
 import json
 import os
 import re
@@ -144,10 +163,17 @@ IT = _bytes("it")
 GAP = rb"\s+"
 EDGE = rb"(?<![A-Za-z0-9_])"
 END = rb"(?![A-Za-z0-9_])"
+PROBABLY = _bytes("prob" + "ably")
+PASSES = _bytes("pass" + "es")
+CONF_SUBJECT = _bytes("I'" + "m")
+CONF_WORD = _bytes("conf" + "ident")
 PHRASES = (
     re.compile(EDGE + SHOULD + GAP + WORK + END, re.I),
     re.compile(EDGE + THAT + GAP + SHOULD + GAP + DO + GAP + IT + END, re.I),
+    re.compile(EDGE + PROBABLY + GAP + PASSES + END, re.I),
 )
+CONFIDENCE = re.compile(EDGE + CONF_SUBJECT + GAP + CONF_WORD + END, re.I)
+FILE_LINE = re.compile(rb"\.[A-Za-z][A-Za-z0-9]{0,9}:[0-9]")
 
 
 class Lexer:
@@ -448,7 +474,7 @@ def gh_target(words):
     if sub == "pr":
         return verb in ("create", "edit", "comment")
     if sub == "issue":
-        return verb in ("create", "comment")
+        return verb in ("create", "comment", "edit")
     return False
 
 
@@ -464,13 +490,50 @@ def is_target(words):
     return False
 
 
+def line_backed(line):
+    # True when the line holds a backtick span with non-blank content that
+    # lacks the confidence phrase, or a file.ext:line hit.
+    pieces = line.split(b"`")
+    for k in range(1, len(pieces) - 1, 2):
+        content = pieces[k]
+        if content.strip() and not CONFIDENCE.search(content):
+            return True
+    return FILE_LINE.search(line) is not None
+
+
+def unbacked_confidence(data):
+    # Each occurrence must be backed by evidence on the lines it occupies.
+    # The per-line evidence is computed once for the whole body.
+    if CONFIDENCE.search(data) is None:
+        return False
+    lines = data.split(b"\n")
+    backed = [line_backed(line) for line in lines]
+    starts = []
+    offset = 0
+    for line in lines:
+        starts.append(offset)
+        offset += len(line) + 1
+    for match in CONFIDENCE.finditer(data):
+        first = bisect.bisect_right(starts, match.start()) - 1
+        last = bisect.bisect_right(starts, match.end() - 1) - 1
+        if not any(backed[first:last + 1]):
+            return True
+    return False
+
+
 def classify(data):
     if re.search(rb"[\x80-\xff]", data):
         return "non-ASCII byte"
     for pattern in PHRASES:
         if pattern.search(data):
             return "banned phrase"
+    if unbacked_confidence(data):
+        return "unbacked confidence phrase"
     return None
+
+
+def a_or_an(reason):
+    return ("an " if reason[0] in "aeiou" else "a ") + reason
 
 
 def target_segments(data):
@@ -575,12 +638,12 @@ text = None
 if targets:
     reason = classify(data)
     if reason:
-        text = ("outbound command text holds a " + reason
+        text = ("outbound command text holds " + a_or_an(reason)
                 + " (source: command)")
     else:
         reason, path = scan_bodies(targets, cwd)
         if reason:
-            text = ("outbound body file holds a " + reason
+            text = ("outbound body file holds " + a_or_an(reason)
                     + " (source: body file " + path + "); the file is read"
                     " before the command runs, so fix it in a separate"
                     " command first")

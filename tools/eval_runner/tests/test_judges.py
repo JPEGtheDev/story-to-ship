@@ -107,6 +107,7 @@ class TestClaudeCliJudgeLargePrompt(unittest.TestCase, _JudgeTestMixin):
         self.assertEqual(vote, expected_vote)
         recorded = json.loads(record_path.read_text(encoding="utf-8"))
         self.assertFalse(recorded["has_api_key"])
+        self.assertTrue(all(criteria not in arg for arg in recorded["argv"]))
         self.assertTrue(all(subject not in arg for arg in recorded["argv"]))
         self.assertIn(criteria, recorded["stdin"])
         self.assertIn(subject, recorded["stdin"])
@@ -137,6 +138,7 @@ class TestClaudeCliJudgeLargePrompt(unittest.TestCase, _JudgeTestMixin):
         self.assertEqual(vote, expected_vote)
         recorded = json.loads(record_path.read_text(encoding="utf-8"))
         self.assertFalse(recorded["has_api_key"])
+        self.assertTrue(all(criteria not in arg for arg in recorded["argv"]))
         self.assertTrue(all(subject not in arg for arg in recorded["argv"]))
         self.assertIn(criteria, recorded["stdin"])
         self.assertIn(subject, recorded["stdin"])
@@ -304,30 +306,23 @@ class TestJudgeBehaviorPreservation(unittest.TestCase, _JudgeTestMixin):
     def _run_api_key_stripped_case(self, backend_name: str) -> None:
         # Arrange
         tmp_dir = self._create_temp_dir()
-        fake_bin = self._write_fake_judge_cli(tmp_dir, name=backend_name)
+        record_path = tmp_dir / "record.json"
+        fake_bin = self._write_fake_judge_cli(
+            tmp_dir,
+            name=backend_name,
+            record_path=record_path,
+        )
         host_home = tmp_dir / "host-home"
         host_home.mkdir()
         judge = self._make_judge(backend_name, fake_bin, host_home)
-        completed = subprocess.CompletedProcess(
-            args=[str(fake_bin)],
-            returncode=0,
-            stdout="PASS\n",
-            stderr="",
-        )
 
         # Act
-        with (
-            mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "should-be-stripped"}),
-            mock.patch(
-                "tools.eval_runner.judges.subprocess.run",
-                return_value=completed,
-            ) as mock_run,
-        ):
+        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "should-be-stripped"}):
             judge.vote("Criteria text", "Subject text")
 
         # Assert
-        child_env = mock_run.call_args.kwargs["env"]
-        self.assertNotIn("ANTHROPIC_API_KEY", child_env)
+        recorded = json.loads(record_path.read_text(encoding="utf-8"))
+        self.assertFalse(recorded["has_api_key"])
 
     def test_ClaudeCliJudge_NormalPromptPass_ReturnsPassVote(self) -> None:
         self._run_normal_prompt_case("claude", "PASS\n", expected_passed=True)

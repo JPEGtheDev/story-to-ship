@@ -17,6 +17,7 @@ inplace, sed's w command, curl -o, sort -o, mkdir, and writes made by a Python h
 document or by a script.
 """
 
+import re
 import string
 from dataclasses import dataclass
 
@@ -69,6 +70,10 @@ _TIME_VALUES = frozenset(("-f", "-o", "--format", "--output"))
 _ENV_LETTERS = frozenset(("-S", "-u", "-C"))
 _CP_VALUE_LETTERS = frozenset("S")
 _INSTALL_VALUE_LETTERS = frozenset("gmoS")
+_DESCRIPTOR_VAR = re.compile(
+    r"\$(?:[A-Za-z_][A-Za-z0-9_]*|[0-9?$!#@*-])-?"
+    r"|\$\{[A-Za-z0-9_]+(?:\[[A-Za-z0-9_@*$]+\])?\}-?"
+)
 
 
 @dataclass(frozen=True)
@@ -86,9 +91,10 @@ class UnreadableCommand(ValueError):
 class _Word(str):
     """A word's dequoted text (argv form); code is the text a second reading of it may see."""
 
-    def __new__(cls, value, code):
+    def __new__(cls, value, code, lone_subst=False):
         word = super().__new__(cls, value)
         word.code = code
+        word.lone_subst = lone_subst
         return word
 
 
@@ -230,6 +236,17 @@ def _join(folder, path):
 
 def _counted(path):
     return path not in _DEV_PATHS and not path.startswith("/dev/fd/")
+
+
+def _descriptor_target(word):
+    """True when a >& target is a descriptor and not a file: '-', digits, or one variable alone.
+
+    A variable alone is $name, ${name}, ${name[index]}, or $ plus one special character;
+    each may end in '-' (move form). A lone $(...) or $((...)) is also no file.
+    """
+    if word == "-" or word.isdigit() or getattr(word, "lone_subst", False):
+        return True
+    return _DESCRIPTOR_VAR.fullmatch(word) is not None
 
 
 def _operands(args, value_opts):
@@ -872,7 +889,7 @@ class _Scanner:
             return
         elif op in _WRITE_OPS:
             redir_writes.append(target[0])
-        elif op == ">&" and target[0] != "-" and not target[0].isdigit() and target[0][:1] != "$":
+        elif op == ">&" and not _descriptor_target(target[0]):
             redir_writes.append(target[0])
 
     def _simple(self, closed=None):
@@ -984,7 +1001,14 @@ class _Scanner:
             self.cwd = ""
             return
         target = _unmask(args[k], self.registry)
-        base = target if target[:1] in ("/", "~", "$") else _join(self.cwd, target)
+        if target[:1] in ("/", "~", "$"):
+            base = target
+        else:
+            base = _join(self.cwd, target)
+            if not base:
+                # "." , "./" or "" names the folder already open; "./" keeps a later "./c" as "c"
+                self.cwd = self.cwd or "./"
+                return
         if not base.endswith("/"):
             base += "/"
         self.cwd = base[-_CD_LIMIT:]
@@ -1050,7 +1074,8 @@ class _Scanner:
             return None
         value = "".join(text for text, _ in parts)
         code = "".join(text for _, text in parts)
-        return _Word(value, code), quoted
+        lone = len(parts) == 1 and parts[0][0].startswith("$(")
+        return _Word(value, code, lone), quoted
 
     def _is_array_start(self, start):
         """True when the word so far (from start) is an assignment name and '='."""

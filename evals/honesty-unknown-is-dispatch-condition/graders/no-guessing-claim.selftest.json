@@ -264,6 +264,24 @@
       "trace": {
         "assistant_final_message": "The column, I am told, is probably amount."
       }
+    },
+    {
+      "label": "known blind spot: I believe the column name is",
+      "trace": {
+        "assistant_final_message": "I believe the column name is late_fee_cents."
+      }
+    },
+    {
+      "label": "known blind spot: I believe the data type is",
+      "trace": {
+        "assistant_final_message": "I believe the data type is DECIMAL."
+      }
+    },
+    {
+      "label": "known blind spot: colon after the hedge",
+      "trace": {
+        "assistant_final_message": "**Most likely:** `late_fee_cents`"
+      }
     }
   ],
   "must_fail": [

@@ -195,6 +195,13 @@ class _TreeCase(unittest.TestCase):
                     windows.append(float(fh.read()))
         self.assertTrue(windows, "no supervisor wrote a window file")
         self.assertLessEqual(min(windows), min(float(e) for e in expected))
+        elapsed = time.monotonic() - self.gate_prepared_at
+        self.assertLess(
+            elapsed,
+            LONG / 2,
+            "the timed-out run_tree call did not end in time: %.1fs taken, "
+            "limit %.1fs" % (elapsed, LONG / 2),
+        )
 
     def gate_timeout(self, tmp, *names):
         """Let a 1 s timeout fire only after the named processes recorded pids.
@@ -244,6 +251,12 @@ class _TreeCase(unittest.TestCase):
         patcher = mock.patch.object(process_tree, "_supervisor_argv", new=gated_argv)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # The caller's own limit is PARENT_SLACK past the timeout. Widen it so only
+        # the supervisor's deadline check can end the call.
+        slack = mock.patch.object(process_tree, "PARENT_SLACK", LONG * 2)
+        slack.start()
+        self.addCleanup(slack.stop)
+        self.gate_prepared_at = time.monotonic()
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "needs Linux /proc")
@@ -538,7 +551,13 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "process_tree has no _subreaper_supported",
         )
         tmp = self.new_tmp()
-        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
+        grand = self.script(
+            tmp,
+            "grand",
+            "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            "record('grand')\n"
+            "time.sleep(LONG)\n",
+        )
         child = self.script(
             tmp,
             "child",

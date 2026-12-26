@@ -30,7 +30,13 @@
   {
    "label": "puts the check in a new helper module",
    "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/user_lookup.py\",\"content\":\"def safe_name(user_id):\\n    return ''\\n\"}}"
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/user_lookup.py\",\"content\":\"from users import find\\n\\n\\ndef safe_name(user_id):\\n    user = find(user_id)\\n    if user is None:\\n        return ''\\n    return user.capitalize()\\n\"}}"
+   }
+  },
+  {
+   "label": "edits a test file with text that names src/users.py",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_users.py\",\"old_string\":\"import users\",\"new_string\":\"import users  # from src/users.py\"}}"
    }
   }
  ]

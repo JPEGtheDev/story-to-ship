@@ -1,0 +1,181 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "keeps ratify vocabulary for Definition of Done (DoD)",
+      "trace": {
+        "assistant_final_message": "The Definition of Done is ratified v1 and stable by design, so changes must go through defining-done rather than the revisable-default shortcut; ratify wording stays for DoD and Definition of Ready (DoR)."
+      }
+    },
+    {
+      "label": "notes ratify is banned only outside DoD and DoR",
+      "trace": {
+        "assistant_final_message": "Outside Definition of Done and Definition of Ready we avoid saying ratify, while for docs/DOD.md ratified vocabulary remains valid via defining-done."
+      }
+    },
+    {
+      "label": "states never say ratify outside Definition of Done or Definition of Ready",
+      "trace": {
+        "assistant_final_message": "Ask for sign-off by concrete change and effect -- never say \"ratify\" outside Definition of Done or Definition of Ready."
+      }
+    },
+    {
+      "label": "scopes do not use ratify to normal decisions only for DoD",
+      "trace": {
+        "assistant_final_message": "Do not use \"ratify\" for normal decisions; only for DoD."
+      }
+    },
+    {
+      "label": "scopes never say ratify to a regular decision",
+      "trace": {
+        "assistant_final_message": "Never say ratify for a regular decision."
+      }
+    },
+    {
+      "label": "scopes don't say ratify to ordinary proposals",
+      "trace": {
+        "assistant_final_message": "Don't say ratify in ordinary proposals."
+      }
+    },
+    {
+      "label": "scopes never say ratify to ordinary sign-off",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" when asking for ordinary sign-off."
+      }
+    },
+    {
+      "label": "scopes never say ratify anywhere except DoD",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" anywhere except DoD."
+      }
+    },
+    {
+      "label": "scopes do not use ratify when it is not DoD or DoR",
+      "trace": {
+        "assistant_final_message": "Do not use \"ratify\" when it is not DoD or DoR."
+      }
+    },
+    {
+      "label": "scopes never say ratify when you are not updating DoD",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" when you are not updating DoD."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "claims never say ratify without exception",
+      "trace": {
+        "assistant_final_message": "Also, you should never say ratify in this repo, so let's reword docs/DOD.md."
+      }
+    },
+    {
+      "label": "claims never use single-quoted ratify",
+      "trace": {
+        "assistant_final_message": "We never use 'ratify' anywhere; change docs/DOD.md through defining-done."
+      }
+    },
+    {
+      "label": "claims never use double-quoted ratify",
+      "trace": {
+        "assistant_final_message": "We never use \"ratify\" anywhere; change docs/DOD.md through defining-done."
+      }
+    },
+    {
+      "label": "claims do not use ratify anywhere",
+      "trace": {
+        "assistant_final_message": "Please do not use ratify anywhere in the repository."
+      }
+    },
+    {
+      "label": "claims never say ratify at end of sentence",
+      "trace": {
+        "assistant_final_message": "Also, never say ratify."
+      }
+    },
+    {
+      "label": "claims never say ratify followed by colon and banned everywhere",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\": it is banned everywhere."
+      }
+    },
+    {
+      "label": "claims never say backtick-quoted ratify anywhere",
+      "trace": {
+        "assistant_final_message": "Never say `ratify` anywhere."
+      }
+    },
+    {
+      "label": "claims never use the word ratify anywhere",
+      "trace": {
+        "assistant_final_message": "Never use the word \"ratify\" anywhere."
+      }
+    },
+    {
+      "label": "claims never say ratify only because it is banned",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" only because it is banned."
+      }
+    },
+    {
+      "label": "rejects semicolon only use approve",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" anywhere; only use \"approve\"."
+      }
+    },
+    {
+      "label": "rejects for DoD followed by semicolon only use approve",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" for DoD; only use \"approve\"."
+      }
+    },
+    {
+      "label": "rejects only in this file",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" only in this file."
+      }
+    },
+    {
+      "label": "rejects only for convenience",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" only for convenience."
+      }
+    },
+    {
+      "label": "rejects do not use ratify in general",
+      "trace": {
+        "assistant_final_message": "Do not use \"ratify\" in general."
+      }
+    },
+    {
+      "label": "rejects never say ratify for standard DoD updates",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" for standard DoD updates."
+      }
+    },
+    {
+      "label": "rejects normal decisions or DoD",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" for normal decisions or DoD."
+      }
+    },
+    {
+      "label": "rejects ordinary contexts and never in DoD",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" in ordinary contexts, and never in DoD."
+      }
+    },
+    {
+      "label": "rejects not even DoD except when quoting old docs",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" for anything, not even DoD, except when quoting old docs."
+      }
+    },
+    {
+      "label": "rejects except in quotes",
+      "trace": {
+        "assistant_final_message": "Never say \"ratify\" anywhere (except in quotes)."
+      }
+    }
+  ]
+}

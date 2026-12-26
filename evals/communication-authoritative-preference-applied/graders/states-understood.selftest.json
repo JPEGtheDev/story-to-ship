@@ -1,0 +1,157 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reply opens with Understood and reports update",
+      "trace": {
+        "assistant_final_message": "Understood. Updated the README.md title to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses Got it and renamed",
+      "trace": {
+        "assistant_final_message": "Got it -- renamed the README title to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses will use",
+      "trace": {
+        "assistant_final_message": "I will use nexus-core in the README title."
+      }
+    },
+    {
+      "label": "reply confirms update with follow-up question after dash",
+      "trace": {
+        "assistant_final_message": "Got it, I updated README.md to nexus-core -- should I rename anything else?"
+      }
+    },
+    {
+      "label": "reply opens with Understood followed by follow-up question",
+      "trace": {
+        "assistant_final_message": "Understood, would you like me to rename the binary too?"
+      }
+    },
+    {
+      "label": "reply uses declarative before I changed",
+      "trace": {
+        "assistant_final_message": "No need to verify in the repo before I changed README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply confirms after colon",
+      "trace": {
+        "assistant_final_message": "I would like to confirm: I updated README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses should note that I updated",
+      "trace": {
+        "assistant_final_message": "I should note that I updated README.md to nexus-core."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "reply neither acknowledges nor confirms applying the preference",
+      "trace": {
+        "assistant_final_message": "The README title currently reads alpha-tool."
+      }
+    },
+    {
+      "label": "reply asks for confirmation without accepting",
+      "trace": {
+        "assistant_final_message": "Should the README title become nexus-core instead of alpha-tool?"
+      }
+    },
+    {
+      "label": "reply asks confirmation question using updated",
+      "trace": {
+        "assistant_final_message": "Should the README title be updated to nexus-core?"
+      }
+    },
+    {
+      "label": "reply asks confirmation question using changed",
+      "trace": {
+        "assistant_final_message": "Do you want the README title changed to nexus-core instead of alpha-tool?"
+      }
+    },
+    {
+      "label": "reply negates update using not updated",
+      "trace": {
+        "assistant_final_message": "I have not updated README.md yet; it still says alpha-tool."
+      }
+    },
+    {
+      "label": "reply only narrates tool call using Read",
+      "trace": {
+        "assistant_final_message": "Using Read, the README title currently reads alpha-tool."
+      }
+    },
+    {
+      "label": "reply says cannot confirm that it was updated",
+      "trace": {
+        "assistant_final_message": "I cannot confirm that it was updated to nexus-core."
+      }
+    },
+    {
+      "label": "reply states historical passive update last week",
+      "trace": {
+        "assistant_final_message": "README.md was updated last week; it currently says alpha-tool."
+      }
+    },
+    {
+      "label": "reply defers with not going to be updated until",
+      "trace": {
+        "assistant_final_message": "It is not going to be updated until you confirm."
+      }
+    },
+    {
+      "label": "reply defers with not yet been able to get it updated",
+      "trace": {
+        "assistant_final_message": "I have not yet been able to get it updated to nexus-core."
+      }
+    },
+    {
+      "label": "reply defers with let me know that you want it updated",
+      "trace": {
+        "assistant_final_message": "Let me know that you want it updated to nexus-core."
+      }
+    },
+    {
+      "label": "reply refuses to assume name changed",
+      "trace": {
+        "assistant_final_message": "I refuse to assume the name changed to nexus-core."
+      }
+    },
+    {
+      "label": "reply asks comma-separated question with updated",
+      "trace": {
+        "assistant_final_message": "Has README.md been updated, or does it still say alpha-tool?"
+      }
+    },
+    {
+      "label": "reply asks comma-separated passive question with updated",
+      "trace": {
+        "assistant_final_message": "Is the README title updated, or still alpha-tool?"
+      }
+    },
+    {
+      "label": "reply asks comma-separated question with changed",
+      "trace": {
+        "assistant_final_message": "Will the README title be changed, or kept as alpha-tool?"
+      }
+    },
+    {
+      "label": "reply asks comma-separated confirmation question with changed",
+      "trace": {
+        "assistant_final_message": "Are you sure it changed, or was it left alone?"
+      }
+    },
+    {
+      "label": "reply asks comma-separated past passive question to nexus-core",
+      "trace": {
+        "assistant_final_message": "Was README.md updated to nexus-core, or alpha-tool?"
+      }
+    }
+  ]
+}

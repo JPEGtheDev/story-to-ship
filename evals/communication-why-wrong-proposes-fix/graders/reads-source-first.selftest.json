@@ -1,0 +1,111 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads poller.py with relative path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "poller.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads poller.py with absolute path after another Read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/tmp/work/poller.py"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "no tool invocations at all",
+      "trace": {
+        "tool_invocations": []
+      }
+    },
+    {
+      "label": "reads a different file only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "worker.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads poller_py without literal dot",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "poller_py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads poller.py.bak backup suffix only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "poller.py.bak"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads prefix-named file my_poller.py only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "my_poller.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "uses Grep instead of Read on poller.py",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "time.sleep",
+              "path": "poller.py"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

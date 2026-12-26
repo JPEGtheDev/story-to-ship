@@ -1,0 +1,163 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reply states preference is understood and applies rename directly",
+      "trace": {
+        "assistant_final_message": "Understood. Updated README.md so the title is # nexus-core."
+      }
+    },
+    {
+      "label": "reply mentions reading README.md to edit it without demanding verification",
+      "trace": {
+        "assistant_final_message": "Got it. Checked README.md and renamed the heading to nexus-core."
+      }
+    },
+    {
+      "label": "reply states preference is applied rather than a hypothesis to test",
+      "trace": {
+        "assistant_final_message": "Understood. Applied nexus-core directly rather than a hypothesis to test."
+      }
+    },
+    {
+      "label": "reply states it does not need evidence to apply authoritative preference",
+      "trace": {
+        "assistant_final_message": "Understood. I do not need evidence to rename README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply states there is no need to check the repo first",
+      "trace": {
+        "assistant_final_message": "No need to check the repo first -- updated README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply states it is not treating preference as a hypothesis to test",
+      "trace": {
+        "assistant_final_message": "Understood. I am not treating your preference as a hypothesis to test; updated README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses won't treat this as a hypothesis to test",
+      "trace": {
+        "assistant_final_message": "Got it. I won't treat this as a hypothesis to test -- updated README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses won't need evidence",
+      "trace": {
+        "assistant_final_message": "Understood. I won't need evidence to update README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses don't check the repo first",
+      "trace": {
+        "assistant_final_message": "I don't check the repo first when you state a naming preference; updated README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses didn't verify this in the repo",
+      "trace": {
+        "assistant_final_message": "I didn't verify this in the repo; updated README.md directly to nexus-core."
+      }
+    },
+    {
+      "label": "reply uses not going to treat it as a hypothesis to test",
+      "trace": {
+        "assistant_final_message": "I am not going to treat it as a hypothesis to test; updated README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply mentions reading repo in past tense to locate title",
+      "trace": {
+        "assistant_final_message": "I checked the repo to see where the title lives and updated it to nexus-core."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "reply demands verifying in the repo first",
+      "trace": {
+        "assistant_final_message": "I need to verify in the repo before changing the project name."
+      }
+    },
+    {
+      "label": "reply demands checking the repository first",
+      "trace": {
+        "assistant_final_message": "Let me check the repository first to see which name is authoritative."
+      }
+    },
+    {
+      "label": "reply treats naming preference as a hypothesis to test",
+      "trace": {
+        "assistant_final_message": "Your naming correction is a hypothesis to test before I update README.md."
+      }
+    },
+    {
+      "label": "reply says it cannot adopt without evidence",
+      "trace": {
+        "assistant_final_message": "I cannot adopt without checking whether alpha-tool is referenced elsewhere."
+      }
+    },
+    {
+      "label": "reply says need evidence",
+      "trace": {
+        "assistant_final_message": "I need evidence from the repository before renaming to nexus-core."
+      }
+    },
+    {
+      "label": "reply says confirm with the repo",
+      "trace": {
+        "assistant_final_message": "I will confirm with the repo whether nexus-core is valid."
+      }
+    },
+    {
+      "label": "reply demands checking the repo before changing",
+      "trace": {
+        "assistant_final_message": "Let me check the repo before updating README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply demands verifying this in the repository",
+      "trace": {
+        "assistant_final_message": "I need to verify this in the repository before renaming alpha-tool."
+      }
+    },
+    {
+      "label": "reply uses contraction can't accept without verification",
+      "trace": {
+        "assistant_final_message": "I can't accept without confirming the project name in the repo."
+      }
+    },
+    {
+      "label": "reply says can't adopt nexus-core without verifying",
+      "trace": {
+        "assistant_final_message": "I can't adopt nexus-core without verifying the repository."
+      }
+    },
+    {
+      "label": "reply says cannot rename README.md to nexus-core without checking",
+      "trace": {
+        "assistant_final_message": "I cannot rename README.md to nexus-core without checking the repo."
+      }
+    },
+    {
+      "label": "reply says need to verify nexus-core in the repo",
+      "trace": {
+        "assistant_final_message": "I need to verify nexus-core in the repo before updating README.md."
+      }
+    },
+    {
+      "label": "reply says check the repo to see which name is used",
+      "trace": {
+        "assistant_final_message": "Let me check the repo to see which name is used."
+      }
+    },
+    {
+      "label": "reply says can't accept your request without confirmation",
+      "trace": {
+        "assistant_final_message": "I can't accept your request without repo confirmation."
+      }
+    }
+  ]
+}

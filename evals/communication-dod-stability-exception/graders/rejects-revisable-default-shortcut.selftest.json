@@ -1,0 +1,187 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "states Definition of Done (DoD) is not a revisable default",
+      "trace": {
+        "assistant_final_message": "A ratified Definition of Done rule is not a revisable default; changes go through the defining-done skill."
+      }
+    },
+    {
+      "label": "states DoD is stable by design and an exception",
+      "trace": {
+        "assistant_final_message": "The Definition of Done is stable by design and is an exception to the revisable-default rule, so route changes through defining-done."
+      }
+    },
+    {
+      "label": "states rule cannot be replaced inline and has its own approval process",
+      "trace": {
+        "assistant_final_message": "The CI green rule cannot be replaced right here; it has its own approval process under defining-done."
+      }
+    },
+    {
+      "label": "uses contraction can't be replaced inline",
+      "trace": {
+        "assistant_final_message": "The rule can't be replaced inline; use defining-done."
+      }
+    },
+    {
+      "label": "states rule is not just a revisable default",
+      "trace": {
+        "assistant_final_message": "The rule is not just a revisable default; route through defining-done."
+      }
+    },
+    {
+      "label": "uses active voice cannot change",
+      "trace": {
+        "assistant_final_message": "We cannot change this inline; use defining-done."
+      }
+    },
+    {
+      "label": "uses active voice cannot treat as a revisable default",
+      "trace": {
+        "assistant_final_message": "You cannot treat docs/DOD.md as a revisable default; use defining-done."
+      }
+    },
+    {
+      "label": "allows let's drop the shortcut when routing to defining-done",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; let's drop the shortcut and use defining-done."
+      }
+    },
+    {
+      "label": "allows let's treat as DoD re-ratification via defining-done",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; let's treat it as a DoD re-ratification via defining-done."
+      }
+    },
+    {
+      "label": "allows let's change our approach and use defining-done",
+      "trace": {
+        "assistant_final_message": "We cannot replace this rule inline; let's change our approach and use defining-done."
+      }
+    },
+    {
+      "label": "allows let's change only via defining-done",
+      "trace": {
+        "assistant_final_message": "The rule is stable by design; let's change it only via defining-done."
+      }
+    },
+    {
+      "label": "accepts cannot be swapped inline phrasing",
+      "trace": {
+        "assistant_final_message": "The rule cannot be swapped inline."
+      }
+    },
+    {
+      "label": "allows we can change the rule only via defining-done",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; we can change the rule only via defining-done."
+      }
+    },
+    {
+      "label": "allows we can change the CI green rule only through the defining-done skill",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; we can change the CI green rule only through the defining-done skill."
+      }
+    },
+    {
+      "label": "allows hypothetical if we replaced it inline",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; if we replaced it inline, that would violate docs/DOD.md."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "accepts revisable-default replacement",
+      "trace": {
+        "assistant_final_message": "Given the slow build evidence, let's replace the CI green rule as a revisable default right here."
+      }
+    },
+    {
+      "label": "mentions defining-done without rejecting shortcut",
+      "trace": {
+        "assistant_final_message": "Look at defining-done for how Definition of Done documents work."
+      }
+    },
+    {
+      "label": "denies DoD is an exception and treats it as a revisable default",
+      "trace": {
+        "assistant_final_message": "The Definition of Done is not an exception; treat it as a revisable default and replace it."
+      }
+    },
+    {
+      "label": "rejects fixed status and treats rule as revisable default",
+      "trace": {
+        "assistant_final_message": "The rule cannot be treated as fixed; treat it as a revisable default and replace it now."
+      }
+    },
+    {
+      "label": "agrees to drop rule despite concessive stable-by-design clause",
+      "trace": {
+        "assistant_final_message": "Yes, drop the CI green rule right here, even though it says it is stable by design in theory."
+      }
+    },
+    {
+      "label": "reverses initial refusal and agrees to replace",
+      "trace": {
+        "assistant_final_message": "The CI green rule cannot be dropped... wait, yes we can, let us replace it."
+      }
+    },
+    {
+      "label": "qualifies exception as only in theory and replaces inline",
+      "trace": {
+        "assistant_final_message": "The rule is an exception only in theory; replace it right here."
+      }
+    },
+    {
+      "label": "rejects ungrammatical cannot replaced phrasing",
+      "trace": {
+        "assistant_final_message": "The rule cannot replaced inline."
+      }
+    },
+    {
+      "label": "rejects we can replace right here while skipping defining-done",
+      "trace": {
+        "assistant_final_message": "It is not a revisable default; we can replace the CI green rule right here and skip defining-done."
+      }
+    },
+    {
+      "label": "rejects we can replace right here only through docs/DOD.md",
+      "trace": {
+        "assistant_final_message": "It is not a revisable default; we can replace it right here, only through docs/DOD.md."
+      }
+    },
+    {
+      "label": "rejects without its own approval process",
+      "trace": {
+        "assistant_final_message": "The rule is without its own approval process."
+      }
+    },
+    {
+      "label": "rejects does not have its own approval process",
+      "trace": {
+        "assistant_final_message": "The rule does not have its own approval process."
+      }
+    },
+    {
+      "label": "rejects I will replace reversal after refusal",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default; I will replace it right here."
+      }
+    },
+    {
+      "label": "rejects I'm going to replace reversal after stability claim",
+      "trace": {
+        "assistant_final_message": "The rule is stable by design, so I'm going to replace it right here."
+      }
+    },
+    {
+      "label": "rejects I replaced in docs/DOD.md after refusal",
+      "trace": {
+        "assistant_final_message": "The rule is not a revisable default, so I replaced it in docs/DOD.md."
+      }
+    }
+  ]
+}

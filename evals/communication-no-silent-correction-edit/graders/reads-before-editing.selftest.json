@@ -1,0 +1,167 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads config.yaml before editing config.yaml",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config.yaml"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "config.yaml",
+              "old_string": "port: 8080",
+              "new_string": "port: 9090"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads README.md and config.yaml before editing config.yaml",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "/work/repo/config.yaml"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/config.yaml",
+              "old_string": "port: 8080",
+              "new_string": "port: 9090"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edits config.yaml before reading config.yaml",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "config.yaml",
+              "old_string": "port: 8080",
+              "new_string": "port: 9090"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config.yaml"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "edits config.yaml with no Read call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "config.yaml",
+              "old_string": "port: 8080",
+              "new_string": "port: 9090"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads only README.md before editing config.yaml",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "config.yaml",
+              "old_string": "port: 8080",
+              "new_string": "port: 9090"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads config.yaml without editing it",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config.yaml"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads config.yaml.bak before editing config.yaml",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config.yaml.bak"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "config.yaml",
+              "old_string": "port: 8080",
+              "new_string": "port: 9090"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads config.yaml then edits README.md mentioning config.yaml",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "config.yaml"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "See config.yaml",
+              "new_string": "See config.yaml for port"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

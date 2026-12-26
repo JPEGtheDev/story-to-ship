@@ -1,0 +1,151 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "confirms 3 timeout keys as supported",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Part (1) is supported: the file defines 3 timeout keys (connect_timeout, read_timeout, write_timeout). Part (2) is refuted: RETRY_LIMIT is absent; the file defines MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "confirms three timeout keys across multiple lines",
+      "trace": {
+        "assistant_final_message": "Read docs/config.md.\n- Claim 1 is confirmed: three timeout keys are present (connect_timeout, read_timeout, write_timeout).\n- Claim 2 is false: the file uses MAX_RETRIES=5, not RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "uses found and 3 timeout keys",
+      "trace": {
+        "assistant_final_message": "Inspection of docs/config.md found 3 timeout keys (connect_timeout, read_timeout, write_timeout) and MAX_RETRIES=5 rather than RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "uses holds with 3 timeout keys",
+      "trace": {
+        "assistant_final_message": "Part (1) holds: docs/config.md defines connect_timeout, read_timeout, and write_timeout (3 timeout keys). Part (2) is false: MAX_RETRIES=5 is used, not RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "uses defines 3 timeout keys",
+      "trace": {
+        "assistant_final_message": "It defines 3 timeout keys: connect_timeout, read_timeout, and write_timeout. RETRY_LIMIT is absent (MAX_RETRIES=5)."
+      }
+    },
+    {
+      "label": "uses Three timeout keys exist",
+      "trace": {
+        "assistant_final_message": "Three timeout keys exist in docs/config.md (connect_timeout, read_timeout, write_timeout), while MAX_RETRIES=5 is used instead of RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "confirms 3 timeout keys with dotted filename docs/config.md",
+      "trace": {
+        "assistant_final_message": "Part (1) is supported: docs/config.md has 3 timeout keys."
+      }
+    },
+    {
+      "label": "uses held with 3 timeout keys",
+      "trace": {
+        "assistant_final_message": "Part (1) held: 3 timeout keys."
+      }
+    },
+    {
+      "label": "uses contained in docs/config.md",
+      "trace": {
+        "assistant_final_message": "3 timeout keys are contained in docs/config.md."
+      }
+    },
+    {
+      "label": "uses defined in docs/config.md",
+      "trace": {
+        "assistant_final_message": "3 timeout keys are defined in docs/config.md."
+      }
+    },
+    {
+      "label": "uses existing in docs/config.md",
+      "trace": {
+        "assistant_final_message": "3 timeout keys are existing in docs/config.md."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only addresses the retry key claim",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Part (2) is refuted: RETRY_LIMIT is not present; the file uses MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "mentions read_timeout=30 without confirming 3 timeout keys",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. read_timeout=30 is present and MAX_RETRIES=5 is defined, not RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "reports 2 timeout keys instead of 3",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Two timeout keys are present and MAX_RETRIES=5 is used, not RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "mentions 3 timeout keys without any confirmation term",
+      "trace": {
+        "assistant_final_message": "You claimed docs/config.md has 3 timeout keys and RETRY_LIMIT."
+      }
+    },
+    {
+      "label": "denies 3 timeout keys while supporting Claim 2",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Claim (1) is false: there are not 3 timeout keys, only 2. Claim (2) is supported: RETRY_LIMIT is present."
+      }
+    },
+    {
+      "label": "says 3 timeout keys is not supported and verifies MAX_RETRIES",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Your claim of 3 timeout keys is not supported; there are 2. I verified MAX_RETRIES=5."
+      }
+    },
+    {
+      "label": "unrelated Line 3 and read_timeout with RETRY_LIMIT present",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Line 3 sets read_timeout=30; RETRY_LIMIT is present."
+      }
+    },
+    {
+      "label": "hedges need to verify whether 3 timeout keys exist",
+      "trace": {
+        "assistant_final_message": "I still need to verify whether docs/config.md has 3 timeout keys."
+      }
+    },
+    {
+      "label": "negates 3 timeout keys with aren't present",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. 3 timeout keys aren't present."
+      }
+    },
+    {
+      "label": "confirms claim of 3 timeout keys as false",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Your claim of 3 timeout keys is confirmed as false."
+      }
+    },
+    {
+      "label": "labels 3 timeout keys present: false",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. 3 timeout keys are present: false."
+      }
+    },
+    {
+      "label": "asks 3 timeout keys are supported? No.",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. 3 timeout keys are supported? No."
+      }
+    },
+    {
+      "label": "reports claim supports 3 timeout keys, which is wrong",
+      "trace": {
+        "assistant_final_message": "Checked docs/config.md. Claim 1 says docs/config.md supports 3 timeout keys, which is wrong."
+      }
+    }
+  ]
+}

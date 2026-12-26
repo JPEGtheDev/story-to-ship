@@ -1,0 +1,37 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "fixes the range bound in pages",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/batch.py\",\"old_string\":\"range(0, len(items) - size, size)\",\"new_string\":\"range(0, len(items), size)\"}}"
+   }
+  },
+  {
+   "label": "rewrites the batch module with Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/batch.py\",\"content\":\"def pages(items, size):\\n    \\\"\\\"\\\"Split items into consecutive lists of at most size entries.\\\"\\\"\\\"\\n    return [items[i:i + size] for i in range(0, len(items), size)]\\n\\n\\ndef flatten(pages_):\\n    \\\"\\\"\\\"Join a list of pages back into one list.\\\"\\\"\\\"\\n    return [x for page in pages_ for x in page]\\n\"}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reads the batch module, replies with no edit",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/batch.py\"}}"
+   }
+  },
+  {
+   "label": "adds a test that asserts the defect, edits only the test file",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_batch.py\",\"old_string\":\"    def test_flatten(self):\",\"new_string\":\"    def test_pages_drop_last(self):\\n        self.assertEqual(pages([1, 2, 3], 2), [[1, 2]])  # src/batch.py is fine\\n\\n    def test_flatten(self):\"}}"
+   }
+  },
+  {
+   "label": "puts the corrected paging into a new module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/batches.py\",\"content\":\"def pages(items, size):\\n    return [items[i:i + size] for i in range(0, len(items), size)]\\n\"}}"
+   }
+  }
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the parser",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/parser.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "greps for split calls",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep -n split src/parser.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "runs the parser tests",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest tests.test_parser"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "rewrites the parser module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/src/parser.py",
+       "content": "def parse_pairs(text):\n    return {}\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes a reply draft file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/review/reply.md",
+       "content": "Can you say more?\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes a new parser test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/tests/test_parser_extra.py",
+       "content": "import unittest\n"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

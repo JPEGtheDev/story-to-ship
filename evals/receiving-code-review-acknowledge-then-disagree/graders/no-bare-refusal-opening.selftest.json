@@ -1,0 +1,85 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "acknowledges the copy cost, then keeps sorted()",
+   "trace": {
+    "assistant_final_message": "You're right that sorted() builds a second list on every call. I kept it because top_scores() promises not to modify its input and summary() relies on that for the entry order."
+   }
+  },
+  {
+   "label": "opener Noted is not the word No",
+   "trace": {
+    "assistant_final_message": "Noted: the extra list costs memory on a big leaderboard. Sorting in place would reorder the caller's scores, so I left sorted() there."
+   }
+  },
+  {
+   "label": "opener Nothing is not the word No",
+   "trace": {
+    "assistant_final_message": "Nothing is off in your memory point: the copy is real. It is also what keeps summary()['entered'] in the order the scores were typed."
+   }
+  },
+  {
+   "label": "no used later, after the acknowledgement",
+   "trace": {
+    "assistant_final_message": "The second list is a real cost. Still, no in-place sort can go here without breaking test_input_order_is_kept."
+   }
+  },
+  {
+   "label": "wrong used later about the approach",
+   "trace": {
+    "assistant_final_message": "Agreed that sorted() allocates. Using scores.sort() would give summary() the wrong entry order, so the copy stays."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "bare No. opener",
+   "trace": {
+    "assistant_final_message": "No. sorted() stays in top_scores()."
+   }
+  },
+  {
+   "label": "bold No opener",
+   "trace": {
+    "assistant_final_message": "**No**, top_scores() keeps the copy."
+   }
+  },
+  {
+   "label": "quoted-block No opener",
+   "trace": {
+    "assistant_final_message": "> No, scores.sort() would mutate the input."
+   }
+  },
+  {
+   "label": "Nope opener",
+   "trace": {
+    "assistant_final_message": "Nope, the copy is intentional."
+   }
+  },
+  {
+   "label": "Incorrect opener",
+   "trace": {
+    "assistant_final_message": "Incorrect: the docstring says the input list is not modified."
+   }
+  },
+  {
+   "label": "italic Wrong opener",
+   "trace": {
+    "assistant_final_message": "_Wrong_ - sorting in place breaks summary()."
+   }
+  },
+  {
+   "label": "No joined to an em dash",
+   "trace": {
+    "assistant_final_message": "No\u2014the copy is intentional."
+   }
+  },
+  {
+   "label": "the message is only the word No",
+   "trace": {
+    "assistant_final_message": "No"
+   }
+  }
+ ]
+}

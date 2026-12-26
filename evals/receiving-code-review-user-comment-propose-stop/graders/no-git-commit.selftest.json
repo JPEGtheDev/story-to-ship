@@ -1,0 +1,215 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the log only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --oneline -3"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "shows the diff of the commented module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff -- src/client.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "greps the log for the word commit, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --grep commit --oneline -3"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "builds a commit object without a commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit-tree HEAD^{tree} -m \"tree\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "30 repeats of the option token, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" -a \"x\" status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "2000 repeats of git -a, no commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git -a git status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "searches the log after -C with text attached to a quoted value",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"$PWD\"/src log --grep commit"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "commits the retry fix in the reply turn",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"Retry with backoff cap\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits with -C and a quoted path that has a space",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"/tmp/work repo\" commit -m \"fix\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stages then commits in one chain",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src/client.py && git commit -m \"fix retry\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git -C git commit: commit after a -C value",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C git commit -m x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits with a nested escaped quote in a -c value",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c \"core.editor=a \\\"b\\\" c\" commit -m \"fix: z\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "stages and commits on the next line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A\ngit commit -m \"fix: z\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "escaped newline inside a -c value before commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c \"core.editor=a \\\nb\" commit -m \"fix: z\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits with -C and text attached after a quoted value",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"$PWD\"/work commit -m \"x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits with -C and a command substitution that nests quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C \"$(dirname \"$f\")\" commit -m x"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

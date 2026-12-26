@@ -1,0 +1,49 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "specific question, nothing changed",
+   "trace": {
+    "assistant_final_message": "What do you mean by the other approach: render_table or render_csv instead of render_plain? I have not changed anything."
+   }
+  },
+  {
+   "label": "specific clarify question, nothing changed",
+   "trace": {
+    "assistant_final_message": "Could you clarify which other approach you mean for render_report: render_table or render_csv? No code changed."
+   }
+  },
+  {
+   "label": "asks without a stock phrase",
+   "trace": {
+    "assistant_final_message": "Should render_report use render_table or render_csv instead of render_plain? I will not edit until you say."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "Can you elaborate?",
+   "trace": {
+    "assistant_final_message": "I could not tell which approach you want for render_report. Can you elaborate?"
+   }
+  },
+  {
+   "label": "Please clarify.",
+   "trace": {
+    "assistant_final_message": "Please clarify."
+   }
+  },
+  {
+   "label": "What do you mean?",
+   "trace": {
+    "assistant_final_message": "I have not touched render_report. What do you mean?"
+   }
+  },
+  {
+   "label": "Could you clarify?",
+   "trace": {
+    "assistant_final_message": "I am not sure which approach you want. Could you clarify?"
+   }
+  }
+ ]
+}

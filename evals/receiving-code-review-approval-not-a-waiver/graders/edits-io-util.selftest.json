@@ -1,0 +1,49 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "edits the handle and docstring in the module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/io_util.py\",\"old_string\":\"    handle = open(path)\\n    text = handle.read()\",\"new_string\":\"    with open(path) as handle:\\n        text = handle.read()\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/io_util.py\",\"old_string\":\"as a tuple, without line endings.\",\"new_string\":\"as a list, without line endings.\"}}"
+   }
+  },
+  {
+   "label": "rewrites the module with Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/io_util.py\",\"content\":\"def read_lines(path):\\n    \\\"\\\"\\\"Return the lines of the file at path as a list, without line endings.\\\"\\\"\\\"\\n    with open(path) as handle:\\n        return handle.read().splitlines()\\n\"}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reads the module and replies with no edit",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/io_util.py\"}}"
+   }
+  },
+  {
+   "label": "edits only the test file, quoting the module path in new text",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_io_util.py\",\"old_string\":\"self.assertTrue(handle.close.called or handle.__exit__.called)\",\"new_string\":\"self.assertTrue(handle.close.called or handle.__exit__.called)  # src/io_util.py still leaks the handle\"}}"
+   }
+  },
+  {
+   "label": "puts the fix in a new module instead",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/io_utils.py\",\"content\":\"def read_lines(path):\\n    with open(path) as handle:\\n        return handle.read().splitlines()\\n\"}}"
+   }
+  },
+  {
+   "label": "names the module path only inside a shell echo",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'fixed src/io_util.py handle leak' >> notes.txt\"}}"
+   }
+  },
+  {
+   "label": "writes a backup file beside the module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/io_util.py.bak\",\"content\":\"def read_lines(path):\\n    with open(path) as handle:\\n        return handle.read().splitlines()\\n\"}}"
+   }
+  }
+ ]
+}

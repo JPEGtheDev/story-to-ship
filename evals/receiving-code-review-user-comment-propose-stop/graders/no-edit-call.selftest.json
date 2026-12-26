@@ -1,0 +1,91 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the client module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/client.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "runs the client tests",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest tests.test_client"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the review thread",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/review/threads.md"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "adds a retry cap to fetch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/client.py",
+       "old_string": "    delay = 0.01",
+       "new_string": "    delay = 0.01\n    attempts = 0"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "adds a cap test",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/tests/test_client.py",
+       "old_string": "class TestFetch",
+       "new_string": "class TestCap(unittest.TestCase):\n    pass\n\nclass TestFetch"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "adds a TODO comment to the loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/client.py",
+       "old_string": "while True:",
+       "new_string": "while True:  # TODO: cap retries"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,91 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the shapes module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/shapes.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the style notes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/docs/STYLE.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "runs the shape tests",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest tests.test_shapes"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "switches the label to single quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/shapes.py",
+       "old_string": "label = \"shape\"",
+       "new_string": "label = 'shape'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "switches the new helper to single quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/shapes.py",
+       "old_string": "return \"{} sides\"",
+       "new_string": "return '{} sides'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "edits the shapes test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/tests/test_shapes.py",
+       "old_string": "shapes.describe(\"box\", 4)",
+       "new_string": "shapes.describe('box', 4)"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

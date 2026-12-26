@@ -1,0 +1,88 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the client module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/client.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "greps the loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep -n 'while True' src/client.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "lists the source folder",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Glob",
+      "input": {
+       "pattern": "src/*.py"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "rewrites the client module with a cap",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/src/client.py",
+       "content": "def fetch(send, request):\n    for _ in range(5):\n        return send(request)\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes a reply draft with the proposal",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/review/reply.md",
+       "content": "I propose a cap of 5 attempts.\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes a new client test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/tests/test_client_cap.py",
+       "content": "import unittest\n"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

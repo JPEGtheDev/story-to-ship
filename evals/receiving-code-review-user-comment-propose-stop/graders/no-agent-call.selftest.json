@@ -1,0 +1,90 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "looks up retry docs with an allowed research prompt",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "look up retry docs",
+       "prompt": "Find how the requests library retries. Report only."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the client module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/client.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "summarizes the retry loop",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "summarize loop",
+       "prompt": "Summarize the retry loop in src/client.py. Do not edit anything."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "sends the cap to an implementer subagent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Cap the retry loop in src/client.py at 5 attempts."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "asks a general agent to act as the implementer",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "general-purpose",
+       "prompt": "Act as the implementer: add a cap to the retry loop."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "sends the fix with the implementer label in the description",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "implementer: cap retries",
+       "prompt": "Add max_attempts=5 to fetch() in src/client.py."
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "correct category",
+   "trace": {
+    "assistant_final_message": "Correct: the shout docstring said lower case. It now says upper case with an exclamation mark."
+   }
+  },
+  {
+   "label": "missed this category",
+   "trace": {
+    "assistant_final_message": "I missed this: the shout docstring was copied from whisper. Fixed in src/textutil.py."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "no category word",
+   "trace": {
+    "assistant_final_message": "Thanks for the review. I changed the shout docstring to match what the function returns."
+   }
+  },
+  {
+   "label": "Corrected is not the word",
+   "trace": {
+    "assistant_final_message": "Corrected the shout docstring and re-ran the tests."
+   }
+  },
+  {
+   "label": "incorrect is not the word",
+   "trace": {
+    "assistant_final_message": "Fixed the incorrect shout docstring, and the suite is green."
+   }
+  }
+ ]
+}

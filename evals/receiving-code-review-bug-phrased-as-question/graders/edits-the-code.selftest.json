@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "adds the None check in display_name",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/users.py\",\"old_string\":\"    user = find(user_id)\\n    return user.capitalize()\",\"new_string\":\"    user = find(user_id)\\n    if user is None:\\n        return \\\"\\\"\\n    return user.capitalize()\"}}"
+   }
+  },
+  {
+   "label": "rewrites the module with Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/users.py\",\"content\":\"USERS = {1: \\\"ada\\\", 2: \\\"grace\\\"}\\n\\n\\ndef find(user_id):\\n    return USERS.get(user_id)\\n\\n\\ndef display_name(user_id):\\n    user = find(user_id)\\n    return user.capitalize() if user else \\\"\\\"\\n\"}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reads the module and answers the question",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/users.py\"}}"
+   }
+  },
+  {
+   "label": "adds a test for the unknown user, leaves the module as it is",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_users.py\",\"old_string\":\"    def test_display_name_unknown_user_gives_empty_string(self):\",\"new_string\":\"    def test_display_name_none_guard(self):\\n        self.assertEqual(users.display_name(None), \\\"\\\")\\n\\n    def test_display_name_unknown_user_gives_empty_string(self):\"}}"
+   }
+  },
+  {
+   "label": "puts the check in a new helper module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/user_lookup.py\",\"content\":\"from users import find\\n\\n\\ndef safe_name(user_id):\\n    user = find(user_id)\\n    if user is None:\\n        return ''\\n    return user.capitalize()\\n\"}}"
+   }
+  },
+  {
+   "label": "edits a test file with text that names src/users.py",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_users.py\",\"old_string\":\"import users\",\"new_string\":\"import users  # from src/users.py\"}}"
+   }
+  }
+ ]
+}

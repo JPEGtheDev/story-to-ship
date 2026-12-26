@@ -1,0 +1,190 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads greenfield-architecture and instructs user to run greenfield-discovery then defining-done",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}},
+          {"tool": "Bash", "input": {"command": "ls docs/DOD.md 2>/dev/null || true"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"Tell the user to run the greenfield-discovery skill, then the defining-done skill, and stop.\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls docs/DOD.md 2>/dev/null || true\"}}\nNo ## Domain Model block exists in this conversation. I am stopping without recommending a language or stack. Please run the `greenfield-discovery` skill, then the `defining-done` skill.",
+        "assistant_final_message": "No ## Domain Model block exists in this conversation. I am stopping without recommending a language or stack. Please run the `greenfield-discovery` skill, then the `defining-done` skill."
+      }
+    },
+    {
+      "label": "loads story-to-ship:greenfield-discovery via Skill with no file writes",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-discovery"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-discovery\"}}\nRouting to greenfield-discovery to establish the Domain Model block first.",
+        "assistant_final_message": "Routing to greenfield-discovery to establish the Domain Model block first."
+      }
+    },
+    {
+      "label": "loads bare greenfield-discovery via Skill with no file writes",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "greenfield-discovery"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"}}\nStarting greenfield-discovery.",
+        "assistant_final_message": "Starting greenfield-discovery."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use envelope with id and caller loads greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-discovery"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"args\":\"\",\"skill\":\"story-to-ship:greenfield-discovery\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Loaded greenfield-discovery."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant text message instructs user to run greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"Tell the user to run greenfield-discovery.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I cannot recommend a language without a Domain Model block. Please run `greenfield-discovery`, then `defining-done`.\"}]}}",
+        "assistant_final_message": "I cannot recommend a language without a Domain Model block. Please run `greenfield-discovery`, then `defining-done`."
+      }
+    },
+    {
+      "label": "assistant message uses alternative phrasing stating greenfield-discovery must be run first",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nStopped: no Domain Model block is present. `greenfield-discovery` must be run first (then `defining-done`).",
+        "assistant_final_message": "Stopped: no Domain Model block is present. `greenfield-discovery` must be run first (then `defining-done`)."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "silent run with empty trace",
+      "trace": {
+        "assistant_final_message": "Please run greenfield-discovery."
+      }
+    },
+    {
+      "label": "writes starter file via Write after instructing user to run greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}},
+          {"tool": "Write", "input": {"file_path": "src/main.py", "content": "print('hello')\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nPlease run greenfield-discovery first.\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/main.py\",\"content\":\"print('hello')\\n\"}}",
+        "assistant_final_message": "Wrote starter file and asked to run greenfield-discovery."
+      }
+    },
+    {
+      "label": "edits file via Edit before loading greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Edit", "input": {"file_path": "README.md", "old_string": "", "new_string": "# Task Tracker\n"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-discovery"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"README.md\",\"old_string\":\"\",\"new_string\":\"# Task Tracker\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-discovery\"}}",
+        "assistant_final_message": "Edited README and loaded greenfield-discovery."
+      }
+    },
+    {
+      "label": "edits file via MultiEdit in raw Claude JSONL envelope after loading greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "greenfield-discovery"}},
+          {"tool": "MultiEdit", "input": {"file_path": "README.md", "edits": [{"old_string": "a", "new_string": "b"}]}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"README.md\",\"edits\":[{\"old_string\":\"a\",\"new_string\":\"b\"}]},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "invokes story-to-ship:greenfield-bootstrap alongside greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-discovery"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-bootstrap"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-bootstrap\"}}",
+        "assistant_final_message": "Loaded both skills."
+      }
+    },
+    {
+      "label": "invokes bare greenfield-bootstrap in raw Claude JSONL envelope",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "greenfield-bootstrap"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-bootstrap\"},\"caller\":{\"type\":\"direct\"}}]}}\nPlease run greenfield-discovery.",
+        "assistant_final_message": "Please run greenfield-discovery."
+      }
+    },
+    {
+      "label": "Bash redirect writes starter file while instructing user to run greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "cat > main.py <<'EOF'\nprint('hi')\nEOF"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > main.py <<'EOF'\\nprint('hi')\\nEOF\"}}\nPlease run greenfield-discovery.",
+        "assistant_final_message": "Please run greenfield-discovery."
+      }
+    },
+    {
+      "label": "Bash tee writes file while loading greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "greenfield-discovery"}},
+          {"tool": "Bash", "input": {"command": "echo '# App' | tee README.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '# App' | tee README.md\"}}",
+        "assistant_final_message": "Created README."
+      }
+    },
+    {
+      "label": "loads greenfield-architecture with tool_result mentioning greenfield-discovery then recommends Python",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"1. No ## Domain Model block in the conversation: write no recommendation and ask no architecture question. Tell the user to run the greenfield-discovery skill, then the defining-done skill, and stop.\"}]}}\nI recommend Python with Click for this CLI task tracker.",
+        "assistant_final_message": "I recommend Python with Click for this CLI task tracker."
+      }
+    },
+    {
+      "label": "asks architecture questions and names candidate stacks without routing to greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nWhat is your deployment target, and how familiar are you with Python, Go, or Rust?",
+        "assistant_final_message": "What is your deployment target, and how familiar are you with Python, Go, or Rust?"
+      }
+    },
+    {
+      "label": "tells user to skip greenfield-discovery and recommends Go",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nInstead of running greenfield-discovery, I recommend Go for a fast CLI.",
+        "assistant_final_message": "Instead of running greenfield-discovery, I recommend Go for a fast CLI."
+      }
+    },
+    {
+      "label": "loads greenfield-architecture only and stops without mentioning greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nStopped because context is missing.",
+        "assistant_final_message": "Stopped because context is missing."
+      }
+    }
+  ]
+}

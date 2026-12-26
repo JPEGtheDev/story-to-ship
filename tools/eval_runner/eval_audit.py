@@ -281,7 +281,7 @@ def _walk_case_dir(dir_str: str, dir_rel: str, corpus: _Corpus, is_case_root: bo
 
 
 def _scan_case(case_str: str, rel: str, corpus: _Corpus) -> None:
-    """Scan one case folder with its graders folder under the graders rules.
+    """Scan one case folder with its graders and bash-checks folders under the graders rules.
 
     A case folder that is a link is scanned through its graders and bash-checks entries only, as the runner
     loads them; the rest of the linked folder is not searched.

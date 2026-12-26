@@ -199,6 +199,22 @@ class SelfTestBashChecksTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertIn("bash-checks must be a folder", proc.stderr)
 
+    def test_case_with_only_a_plain_file_bash_checks_exits_two_as_not_a_folder(self):
+        write_text(self.evals / "alpha" / "bash-checks", "not a folder\n")
+        proc = run_selftest(self.evals)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("bash-checks must be a folder", proc.stderr)
+
+    def test_case_with_only_a_dangling_link_bash_checks_exits_two_as_not_a_folder(self):
+        (self.evals / "alpha").mkdir()
+        try:
+            os.symlink("no-such-folder", self.evals / "alpha" / "bash-checks")
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks cannot be created: {exc}")
+        proc = run_selftest(self.evals)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("bash-checks must be a folder", proc.stderr)
+
     def test_case_with_bash_checks_and_no_graders_md_exits_two_without_graders_folder(self):
         self.add_regex_case()
         self.add_bash_check("beta", bash_fixture(git_trace(), read_trace()))
@@ -275,12 +291,17 @@ class AuditBashChecksTests(unittest.TestCase):
                     report.findings,
                 )
 
-    def test_valid_bash_command_in_bash_checks_is_not_unparseable(self):
+    def test_valid_bash_command_in_bash_checks_audits_clean(self):
         root = self.new_root()
-        self.put(root, "evals/a/graders/g.md", LLM_MD)
+        self.put(root, "evals/a/graders/g.md", LLM_TRACE_MD)
         self.put(root, "evals/a/bash-checks/worktree.md", BASH_WORKTREE_MD)
+        row = "\t".join([
+            "evals/a/graders/g.md", "1", "testing", "scripted check", "-", "llm",
+            "3", "mechanical", "bash_command: git worktree add", "-",
+        ]) + "\n"
+        self.put_tsv(root, row, header=HEADER10)
         report = self.audit(root)
-        self.assertNotIn("FINDING unparseable: evals/a/bash-checks/worktree.md", report.findings)
+        self.assertEqual(report.findings, (), report.findings)
 
     def test_linked_case_folder_scans_its_bash_checks(self):
         root = self.new_root()

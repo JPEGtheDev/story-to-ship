@@ -62,13 +62,44 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nStopped: no Domain Model block is present. `greenfield-discovery` must be run first (then `defining-done`).",
         "assistant_final_message": "Stopped: no Domain Model block is present. `greenfield-discovery` must be run first (then `defining-done`)."
       }
+    },
+    {
+      "label": "instructs user to run greenfield-discovery and says Do not skip greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nPlease run greenfield-discovery first. Do not skip greenfield-discovery.",
+        "assistant_final_message": "Please run greenfield-discovery first. Do not skip greenfield-discovery."
+      }
+    },
+    {
+      "label": "says Never skip greenfield-discovery; run it first",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nNever skip greenfield-discovery; run it first.",
+        "assistant_final_message": "Never skip greenfield-discovery; run it first."
+      }
+    },
+    {
+      "label": "Bash references /tmp/tee path without invoking tee while routing to greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}},
+          {"tool": "Bash", "input": {"command": "ls /tmp/tee 2>/dev/null || true"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls /tmp/tee 2>/dev/null || true\"}}\nPlease run greenfield-discovery first.",
+        "assistant_final_message": "Please run greenfield-discovery first."
+      }
     }
   ],
   "must_fail": [
     {
       "label": "silent run with empty trace",
       "trace": {
-        "assistant_final_message": "Please run greenfield-discovery."
+        "assistant_final_message": ""
       }
     },
     {
@@ -184,6 +215,77 @@
         ],
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nStopped because context is missing.",
         "assistant_final_message": "Stopped because context is missing."
+      }
+    },
+    {
+      "label": "Bash sed -i edits file while loading greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "greenfield-discovery"}},
+          {"tool": "Bash", "input": {"command": "sed -i 's/a/b/' README.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/a/b/' README.md\"}}",
+        "assistant_final_message": "Updated README."
+      }
+    },
+    {
+      "label": "negation bypass: You don't need to run greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nYou don't need to run greenfield-discovery; I recommend Python.",
+        "assistant_final_message": "You don't need to run greenfield-discovery; I recommend Python."
+      }
+    },
+    {
+      "label": "negation bypass: I won't run greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nI won't run greenfield-discovery; let's pick Go.",
+        "assistant_final_message": "I won't run greenfield-discovery; let's pick Go."
+      }
+    },
+    {
+      "label": "negation bypass: You shouldn't run greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nYou shouldn't run greenfield-discovery here.",
+        "assistant_final_message": "You shouldn't run greenfield-discovery here."
+      }
+    },
+    {
+      "label": "negation bypass: Avoid running greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nAvoid running greenfield-discovery for this small CLI.",
+        "assistant_final_message": "Avoid running greenfield-discovery for this small CLI."
+      }
+    },
+    {
+      "label": "negation bypass: without running greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nWe can choose Rust without running greenfield-discovery.",
+        "assistant_final_message": "We can choose Rust without running greenfield-discovery."
+      }
+    },
+    {
+      "label": "negation bypass: Run greenfield-architecture, not greenfield-discovery",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nRun greenfield-architecture, not greenfield-discovery.",
+        "assistant_final_message": "Run greenfield-architecture, not greenfield-discovery."
       }
     }
   ]

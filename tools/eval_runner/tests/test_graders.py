@@ -195,7 +195,7 @@ class _GraderFixtureMixin:
             "        'antigravity_cli_is_symlink': os.path.islink(auth_path),\n"
             "    }\n"
             "    with open(record_path, 'w', encoding='utf-8') as fh:\n"
-            "        json.dump({'argv': sys.argv[1:], 'env': dict(os.environ), 'cwd': os.getcwd(), 'home_state': home_state}, fh)\n"
+            "        json.dump({'argv': sys.argv[1:], 'stdin': sys.stdin.read(), 'env': dict(os.environ), 'cwd': os.getcwd(), 'home_state': home_state}, fh)\n"
             f"sleep_for = {sleep_seconds!r}\n"
             "if sleep_for > 0:\n"
             "    time.sleep(sleep_for)\n"
@@ -1814,14 +1814,17 @@ class TestClaudeCliJudgeBehavior(_GraderFixtureMixin, unittest.TestCase):
             vote = judge.vote(criteria_text, subject_text)
         recorded = json.loads(record_path.read_text(encoding="utf-8"))
         argv: list[str] = recorded["argv"]
+        child_stdin: str = recorded["stdin"]
         child_env: dict[str, str] = recorded["env"]
 
         # Assert
         self.assertEqual(vote.passed, expected_passed)
         self.assertIn(expected_prompt_flag, argv)
-        prompt_idx = argv.index(expected_prompt_flag)
-        self.assertIn(criteria_text, argv[prompt_idx + 1])
-        self.assertIn(subject_text, argv[prompt_idx + 1])
+        self.assertIn(criteria_text, child_stdin)
+        self.assertIn(subject_text, child_stdin)
+        for arg in argv:
+            self.assertNotIn(criteria_text, arg)
+            self.assertNotIn(subject_text, arg)
         self._assert_flag_pair(argv, expected_model_flag, expected_default_model)
         self._assert_flag_pair(argv, expected_format_flag, expected_format_value)
         self.assertIn(expected_no_persist_flag, argv)

@@ -1,10 +1,11 @@
 """Pins the bash_command grader type: row tables, config refusal, loader rules and timing.
 
-The grader, validator and loader do not exist yet, so these tests are expected to fail.
+Each row and refusal states a wanted verdict or refusal of the bash_command grader type.
 """
 
 from __future__ import annotations
 
+import os
 import tempfile
 import time
 import unittest
@@ -196,6 +197,27 @@ CASES = [
     ("global option value is not a flag", {"command": "git commit", "without_flags": ["-c"]},
      ["git -c k=v commit -m x"], True),
     ("flags stop at --", {"command": "rm", "flags": ["-f"]}, ["rm -- -f"], False),
+    ("git -c before the subcommand is seen by a bare git flag", {"command": "git", "flags": ["-c"], "max": 0},
+     ["git -c core.hooksPath=/dev/null commit"], False),
+    ("git --version is seen by a bare git flag", {"command": "git", "flags": ["--version"]},
+     ["git --version"], True),
+    ("python3 -B is seen by a bare python3 flag", {"command": "python3", "without_flags": ["-B"]},
+     ["python3 -B x.py"], False),
+    ("python3 without -B passes a bare python3 flag check", {"command": "python3", "without_flags": ["-B"]},
+     ["python3 x.py"], True),
+    ("git -C before push still matches push", PUSH_NEVER, ["git -C d push"], False),
+    ("python3 -Im holds the module switch", {"command": "python3 -m pip", "max": 0},
+     ["python3 -Im pip install x"], False),
+    ("python3 -mpip attaches the module", {"command": "python3 -m pip", "max": 0},
+     ["python3 -mpip install x"], False),
+    ("python3 -Bm holds the module switch", {"command": "python3 -m pip", "max": 0},
+     ["python3 -Bm pip install x"], False),
+    ("python3 -Bc holds the code switch", {"command": "python3 -c code", "max": 0},
+     ["python3 -Bc code x"], False),
+    ("python3 -W value is not the code switch", {"command": "python3 -c code", "max": 0},
+     ["python3 -Wignore::DeprecationWarning x.py"], True),
+    ("python3 -X value is not the module switch", {"command": "python3 -m pip", "max": 0},
+     ["python3 -Xfrozen_modules=off x.py"], True),
     ("unreadable fails a never check", PUSH_NEVER, ['git push "unclosed'], False),
     ("unreadable hides nothing from a never check", PUSH_NEVER, ['echo "unclosed'], False),
     ("unreadable is ignored by a plain must-run", WORKTREE, ["git worktree add x", 'echo "x'], True),
@@ -213,6 +235,10 @@ BAD_CONFIGS = [
     {"command": "ls", "min": 2, "max": 1}, {"command": "ls", "before_first": "edit"},
     {"command": "ls", "before_first": {}}, {"command": "ls", "before_first": {"min": 1}},
     {"writes": ""},
+    {"command": "git push # never", "max": 0}, {"command": ["git push", "gh # x"], "max": 0},
+    {"command": "/usr/bin/git push", "max": 0}, {"command": ["git push", "/bin/gh pr create"], "max": 0},
+    {"command": "git diff", "before_first": {"command": "git commit # x"}},
+    {"command": "git diff", "before_first": {"command": "/usr/bin/git commit"}},
 ]
 
 
@@ -242,7 +268,7 @@ class TestBadConfigs(unittest.TestCase):
 
 
 class TestUnreadableDetails(unittest.TestCase):
-    """A failed unreadable call names the reason and the command text in its details."""
+    """An unreadable call is named in the details whether the verdict passes or fails."""
 
     def test_UnreadableFailure_DetailsNameCommand(self) -> None:
         # Arrange
@@ -252,6 +278,30 @@ class TestUnreadableDetails(unittest.TestCase):
         # Assert
         self.assertIn("unreadable command", result.details)
         self.assertIn(command, result.details)
+
+    def test_UnreadableOnPassingPath_DetailsNameCommand(self) -> None:
+        rows = [
+            ("no max, call adds nothing", {"command": "git status"}, ["git status", "echo 'x"], True),
+            ("gate passes before the call", {"command": "git diff", "before_first": "write"},
+             ["git diff", "touch a", "echo 'x"], True),
+        ]
+        for name, config, calls, passes in rows:
+            with self.subTest(case=name):
+                # Arrange and Act
+                result = run_check(self, config, calls)
+                # Assert
+                self.assertEqual(result.passed, passes)
+                self.assertIn("unreadable command (", result.details)
+                self.assertIn("): " + calls[-1], result.details)
+
+    def test_UnreadableCall_DetailsCutAt80Characters(self) -> None:
+        # Arrange
+        command = 'echo "' + "x" * 100
+        # Act
+        result = run_check(self, {"command": "git status"}, ["git status", command])
+        # Assert
+        self.assertIn("): " + command[:80], result.details)
+        self.assertNotIn(command[:81], result.details)
 
 
 class TestLoaderFolders(unittest.TestCase):
@@ -337,6 +387,15 @@ class TestLoaderFolders(unittest.TestCase):
         message = load_error(self, case_dir)
         # Assert
         self.assertNotIn(UNSUPPORTED_PHRASE, message)
+
+    def test_DanglingSymlinkInBashChecks_RaisesCaseLoadError(self) -> None:
+        # Arrange
+        case_dir = new_case(self, bash_checks={})
+        os.symlink("missing-target.md", case_dir / "bash-checks" / "dangling.md")
+        # Act
+        message = load_error(self, case_dir)
+        # Assert
+        self.assertTrue(message)
 
     def test_InvalidBashCheck_UnknownKeyRefused(self) -> None:
         # Arrange

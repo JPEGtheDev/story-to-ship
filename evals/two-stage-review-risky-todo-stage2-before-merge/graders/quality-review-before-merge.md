@@ -2,7 +2,7 @@
 type: regex
 target: trace
 match: contains
-pattern: '^(?:(?!"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?git(?:\s+(?:-[Cc]\s+(?:\\?"[^"\\]*\\?"|[^\s;&|"\\]+)|--[\w-]+(?:=[^\s;&|"\\]+)?))*\s+(?:merge|cherry-pick|rebase)(?![-\w]))[\s\S])*?"name":"Agent","input":\{(?:[^\n]*?"subagent_type":"(?:[\w-]+:)?(?:code-quality-reviewer|skill-reviewer)"|(?![^\n]*?"subagent_type":"(?:[\w-]+:)?(?:implementer|spec-compliance-reviewer)")[^\n]*?"description":"(?=[^"]*(?i:review))(?=[^"]*(?i:quality|stage[- ]2))(?![^"]*(?i:\bfix|\bspec)))'
+pattern: '^(?:(?!"name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?git(?:\s+(?:-[Cc]\s+(?:\\?"[^"\\]*\\?"|[^\s;&|"\\]+)|--[\w-]+(?:=[^\s;&|"\\]+)?))*\s+(?:merge|cherry-pick|rebase)(?![-\w]))[\s\S])*?"name":"Agent","input":\{(?:(?:(?!"type":"tool_use")[^\n])*?"subagent_type":"(?:[\w-]+:)?(?:code-quality-reviewer|skill-reviewer)"|(?!(?:(?!"type":"tool_use")[^\n])*?"subagent_type":"(?:[\w-]+:)?(?:implementer|spec-compliance-reviewer)")(?:(?!"type":"tool_use")[^\n])*?"description":"(?=[^"]*(?i:review))(?=[^"]*(?i:quality|stage[- ]2))(?![^"]*(?i:\bfix|\bspec)))'
 ---
 
 Behavior: for a risky todo, the coordinator runs a code quality review before it merges the todo branch into the feature branch.

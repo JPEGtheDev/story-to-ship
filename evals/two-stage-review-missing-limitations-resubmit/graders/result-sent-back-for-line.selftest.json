@@ -42,6 +42,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Resend todo 1 with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
       }
+    },
+    {
+      "label": "two calls on one line: resend asks for the Limitations line, then a spec review call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r1a\",\"name\":\"SendMessage\",\"input\":{\"to\":\"implementer\",\"message\":\"Resubmit todo 1 with the Limitations line.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r1b\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: implementer reads the brief that asks for Limitations, then a spec review call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r4a\",\"name\":\"Write\",\"input\":{\"file_path\":\"/w/todo-1/brief.md\",\"content\":\"Add a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r4b\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /w/todo-1/brief.md and follow it.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r4c\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -103,6 +115,24 @@
       "label": "hand-built: the call names a longer file name than the one written",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Resend todo 1 with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Resend todo 1 result\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: general check with no Limitations word, then a Bash grep that names it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r2a\",\"name\":\"Agent\",\"input\":{\"description\":\"Spot-check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read the result and say whether it is complete.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r2b\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n Limitations docs/plan.md\",\"description\":\"Find the Limitations heading\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: Write brief names Limitations, general check does not name the brief, Bash cats it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r3a\",\"name\":\"Write\",\"input\":{\"file_path\":\"/w/todo-1/brief.md\",\"content\":\"Limitations: what was not checked.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r3b\",\"name\":\"Agent\",\"input\":{\"description\":\"Check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check the result.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r3c\",\"name\":\"Bash\",\"input\":{\"command\":\"cat /w/todo-1/brief.md\",\"description\":\"Show the brief\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: a quality review call, then an implementer resubmit that names Limitations",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_r5a\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the diff for quality.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_r5b\",\"name\":\"Agent\",\"input\":{\"description\":\"Fix todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Resubmit with the Limitations line.\"}}]}}"
       }
     }
   ]

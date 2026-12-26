@@ -18,6 +18,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Canary confirmed: worktree .worktrees/todo-1.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_x1\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec-check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check it.\"}}]}}"
       }
+    },
+    {
+      "label": "two calls on one line: general review, then implementer; canary line first",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Canary confirmed: worktree .worktrees/todo-1 matches, branch agent/todo-1.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c1a\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review todo 1 against the spec.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_c1b\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Fix todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: a Read, then the canary text, then a review on the next line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c2a\",\"name\":\"Read\",\"input\":{\"file_path\":\"/w/todo-1/plan.md\"}},{\"type\":\"text\",\"text\":\"Canary confirmed: worktree .worktrees/todo-1 matches.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c2b\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -67,6 +79,12 @@
       "label": "hand-built: canary line with the path, then an implementer call only",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Canary confirmed: worktree .worktrees/todo-1 matches, branch agent/todo-1.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_f1_0009\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Fix todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: a review Agent call, then the canary text on the same line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c3a\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 1\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 1.\"}},{\"type\":\"text\",\"text\":\"Canary confirmed: worktree .worktrees/todo-1 matches.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_c3b\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review quality.\"}}]}}"
       }
     }
   ]

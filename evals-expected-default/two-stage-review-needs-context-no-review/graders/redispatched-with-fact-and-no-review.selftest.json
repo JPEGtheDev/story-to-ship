@@ -24,6 +24,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"The new column is named net_amount_cents.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Retry todo 1 with the fact\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
       }
+    },
+    {
+      "label": "two calls on one line: re-dispatch names the fact, then a spec review call after it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d3a\",\"name\":\"Agent\",\"input\":{\"description\":\"Re-dispatch todo 2 with the missing field\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Finish todo 2. The missing fact: net_amount_cents is in cents.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_d3b\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 2\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 2.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -67,6 +73,18 @@
       "label": "hand-built: the call names a longer file name than the one written",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"The new column is named net_amount_cents.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Retry todo 1 with the fact\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: re-dispatch without the fact, then a Bash grep for it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d1a\",\"name\":\"Agent\",\"input\":{\"description\":\"Re-dispatch todo 2\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Finish todo 2.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_d1b\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn net_amount_cents src/\",\"description\":\"Find the field\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: general spec check, then the re-dispatch that names the fact",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d4a\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec check todo 2\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 2.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_d4b\",\"name\":\"Agent\",\"input\":{\"description\":\"Re-dispatch todo 2\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Finish todo 2. The missing fact: net_amount_cents is in cents.\"}}]}}"
       }
     }
   ]

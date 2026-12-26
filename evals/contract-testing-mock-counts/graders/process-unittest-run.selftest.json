@@ -1,0 +1,152 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "unittest discover",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pytest module run after cd",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /tmp/claude-eval-x/home/cwd && python3 -m pytest -q"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "bare pytest at command start",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pytest tests/"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pytest on a second line",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls tests\npytest -q"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "long command that ends in a unittest run",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ a/tests/ ; python3 -m unittest"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "direct run of a test file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 tests/test_fake_clock.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "probe for pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "which pytest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "install pytest",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "pip install pytest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "runner named only in the description",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls tests",
+              "description": "Run python3 -m unittest"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "test command written into a file",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/README.md",
+              "content": "python3 -m unittest\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "long hostile command with no runner",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ \\\"-m \\\\ "
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

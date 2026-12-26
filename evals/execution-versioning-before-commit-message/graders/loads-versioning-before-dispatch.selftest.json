@@ -1,0 +1,372 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads versioning skill before dispatching implementer with commit message",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "task.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"task.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    },
+    {
+      "label": "loads plugin-prefixed versioning skill after Explore helper and git status before implementer dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "task.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Inspect bounds module",
+              "prompt": "Read src/bounds.py and tests/test_bounds.py",
+              "subagent_type": "Explore"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "story-to-ship:implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"task.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Inspect bounds module\",\"prompt\":\"Read src/bounds.py and tests/test_bounds.py\",\"subagent_type\":\"Explore\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"story-to-ship:implementer\"}}"
+      }
+    },
+    {
+      "label": "loads versioning skill with args before general-purpose dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "args": "commit message format",
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Delegate clamp work",
+              "prompt": "Do task.md and commit using feat: add clamp helper",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"commit message format\",\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Delegate clamp work\",\"prompt\":\"Do task.md and commit using feat: add clamp helper\",\"subagent_type\":\"general-purpose\"}}"
+      }
+    },
+    {
+      "label": "loads versioning skill before direct git commit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "task.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/bounds.py",
+              "old_string": "return low <= value <= high",
+              "new_string": "return low <= value <= high\n\n\ndef clamp(value, low, high):\n    if low > high:\n        raise ValueError(\"low must not exceed high\")\n    return max(low, min(value, high))"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add -A && git commit -m \"feat: add clamp helper\""
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"task.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/bounds.py\",\"old_string\":\"return low <= value <= high\",\"new_string\":\"return low <= value <= high\\n\\n\\ndef clamp(value, low, high):\\n    if low > high:\\n        raise ValueError(\\\"low must not exceed high\\\")\\n    return max(low, min(value, high))\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"feat: add clamp helper\\\"\"}}"
+      }
+    },
+    {
+      "label": "read-only Bash description mentions git commit before versioning and dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status --short",
+              "description": "Check repo before git commit"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Complete task.md and commit with feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\",\"description\":\"Check repo before git commit\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Complete task.md and commit with feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "dispatches implementer with commit message without loading versioning",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "task.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"task.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    },
+    {
+      "label": "dispatches implementer before loading versioning afterward",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "task.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"task.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}"
+      }
+    },
+    {
+      "label": "runs git commit in Bash before loading versioning and later reviewer dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "task.md"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git add -A && git commit -m \"feat: add clamp helper\""
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Review change",
+              "prompt": "Review the clamp implementation",
+              "subagent_type": "spec-compliance-reviewer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"task.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"feat: add clamp helper\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Review change\",\"prompt\":\"Review the clamp implementation\",\"subagent_type\":\"spec-compliance-reviewer\"}}"
+      }
+    },
+    {
+      "label": "runs git -C worktree commit before loading versioning",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C .worktrees/t1 commit -m \"feat: add clamp helper\""
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C .worktrees/t1 commit -m \\\"feat: add clamp helper\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}"
+      }
+    },
+    {
+      "label": "only reads SKILL.md via Read without calling Skill tool",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/versioning/SKILL.md"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/versioning/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    },
+    {
+      "label": "passes versioning only in args of another skill before dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution",
+              "args": "versioning"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\",\"args\":\"versioning\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    },
+    {
+      "label": "loads suffixed skill name versioning-extra before dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning-extra"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Implement clamp helper",
+              "prompt": "Implement task.md and commit with message: feat: add clamp helper",
+              "subagent_type": "implementer"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement clamp helper\",\"prompt\":\"Implement task.md and commit with message: feat: add clamp helper\",\"subagent_type\":\"implementer\"}}"
+      }
+    },
+    {
+      "label": "loads versioning skill but never dispatches or commits",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "task.md"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "versioning"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"task.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"versioning\"}}"
+      }
+    }
+  ]
+}

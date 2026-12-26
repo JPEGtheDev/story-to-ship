@@ -193,6 +193,43 @@ CASES = [
      [c("ls"), c("ls", w=("$f",))]),
 ]
 
+# Cases for the writes of a whole text: (name, shell text, wanted writes of all commands in order).
+WRITE_CASES = [
+    ("cd dot keeps a relative path relative", "cd . && touch etc/x", ["etc/x"]),
+    ("cd dot slash keeps a relative path relative", "cd ./ ; touch a", ["a"]),
+    ("cd dot then folder", "cd ./sub && touch a", ["sub/a"]),
+    ("cd folder dot then file", "cd sub/. && touch a", ["sub/a"]),
+    ("repeated cd dot", "cd ././; touch b", ["b"]),
+    ("cd dot before a folder", "cd .; cd a; touch b", ["a/b"]),
+    ("cd empty word keeps a relative path", 'cd ""; touch b', ["b"]),
+    ("cd dot before a redirect", "cd . && cd ./ && echo x > ./c", ["c"]),
+    ("cd root", "cd /; touch b", ["/b"]),
+    ("cd root dot", "cd /.; touch b", ["/b"]),
+    ("cd root then dot", "cd /; cd .; touch b", ["/b"]),
+    ("cd root then dot slash", "cd /; cd ./; touch b", ["/b"]),
+    ("cd folder then dot", "cd /w; cd .; touch b", ["/w/b"]),
+    ("variable target is a write", "make >&$HOME/build.log", ["$HOME/build.log"]),
+    ("quoted variable target is a write", 'make >&"$DIR/out.log"', ["$DIR/out.log"]),
+    ("braced variable target is a write", "make >&${D}/x", ["${D}/x"]),
+    ("two variables in a target are a write", "make >&$A$B", ["$A$B"]),
+    ("variable with a suffix is a write", "make >&$F.log", ["$F.log"]),
+    ("indexed array element with a suffix is a write", "make >&${a[0]}/x", ["${a[0]}/x"]),
+    ("space before a target is a write", "make >& build.log", ["build.log"]),
+    ("descriptor from a lone variable writes nothing", "make 2>&$fd", []),
+    ("descriptor from a braced variable writes nothing", "make 2>&${fd}", []),
+    ("quoted braced variable writes nothing", 'make >&"${fd}"', []),
+    ("indexed variable writes nothing", "make >&${fds[1]}", []),
+    ("positional variable writes nothing", "make >&$1", []),
+    ("status variable writes nothing", "make >&$?", []),
+    ("pid variable writes nothing", "make >&$$", []),
+    ("variable move form writes nothing", "make 2>&$fd-", []),
+    ("lone command substitution writes nothing", "make >&$(echo 2)", []),
+    ("lone arithmetic writes nothing", "make >&$((fd+1))", []),
+    ("digit descriptor writes nothing", "make 2>&1", []),
+    ("digit target writes nothing", "make >&2", []),
+    ("close descriptor writes nothing", "exec 3>&-", []),
+]
+
 
 class ReadCommandsTest(unittest.TestCase):
     def test_ReadCommands_ShellText_GivesWhatAShellWouldRun(self):
@@ -208,6 +245,14 @@ class ReadCommandsTest(unittest.TestCase):
                     got = [(cmd.argv, cmd.writes) for cmd in read_commands(text)]
                     # Assert: the list matches the wanted commands in shell order.
                     self.assertEqual(got, expected)
+
+    def test_ReadCommands_WritesOfText_AreTheWantedPaths(self):
+        for name, text, expected in WRITE_CASES:
+            with self.subTest(name):
+                # Act: collect the writes of every command in the text, in shell order.
+                got = [path for cmd in read_commands(text) for path in cmd.writes]
+                # Assert: the paths match the wanted writes.
+                self.assertEqual(got, expected)
 
     def test_ReadCommands_RepeatedWords_GrowsWithLength(self):
         def text_of_length(unit, n):

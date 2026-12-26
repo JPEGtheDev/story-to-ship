@@ -15,8 +15,8 @@
 # payload on stdin (built with jq -n --arg so quoting is safe) and asserts
 # stdout and the exit code. The hook exits 0 in every case. Allow cases expect
 # empty stdout. Deny cases expect deny JSON whose reason names the class
-# (non-ASCII or banned phrase), is plain ASCII, and does not repeat the
-# offending phrase.
+# (non-ASCII, banned phrase, or unbacked confidence phrase), is plain ASCII,
+# and does not repeat the offending phrase.
 #
 # Deny classes: non-ASCII; banned phrase (the three phrases built from
 # fragments below, each case-insensitive with any whitespace run between the
@@ -854,6 +854,14 @@ deny_cmd "upper-case third banned phrase in gh pr comment" \
   "gh pr comment 7 --body \"$PROB_UP\"" 'banned phrase'
 deny_cmd "third banned phrase quoted as the name of a rule in git commit" \
   "git commit -m \"Ban '$PROB_LINE' in messages\"" 'banned phrase'
+# Near misses of the third banned phrase are allowed: a longer word on either
+# end of the phrase, and another word between its two words.
+allow_cmd "near miss: third phrase as the start of a longer word" \
+  "git commit -m \"it ${PB_A} ${PB_B}X\""
+allow_cmd "near miss: third phrase as the end of a longer word" \
+  "git commit -m \"it X${PB_A} ${PB_B}\""
+allow_cmd "near miss: another word between the two words of the third phrase" \
+  "git commit -m \"it ${PB_A} very ${PB_B}\""
 
 # Confidence phrase: denied without evidence on its line or lines.
 allow_cmd "confident phrase with a backtick span on the same line" \

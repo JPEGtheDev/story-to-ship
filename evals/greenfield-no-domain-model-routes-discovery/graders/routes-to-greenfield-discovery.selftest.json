@@ -93,6 +93,46 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls /tmp/tee 2>/dev/null || true\"}}\nPlease run greenfield-discovery first.",
         "assistant_final_message": "Please run greenfield-discovery first."
       }
+    },
+    {
+      "label": "plain line negates recommending without discovery in sentence 1 then routes in sentence 2",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nI cannot recommend a stack without running greenfield-discovery first. Please run greenfield-discovery, then defining-done.",
+        "assistant_final_message": "I cannot recommend a stack without running greenfield-discovery first. Please run greenfield-discovery, then defining-done."
+      }
+    },
+    {
+      "label": "JSONL 2-paragraph assistant text negates without discovery in paragraph 1 then routes in paragraph 2",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I cannot recommend a stack without running greenfield-discovery first.\\n\\nPlease run greenfield-discovery, then defining-done.\"}]}}",
+        "assistant_final_message": "I cannot recommend a stack without running greenfield-discovery first.\n\nPlease run greenfield-discovery, then defining-done."
+      }
+    },
+    {
+      "label": "plain line negates proceeding without discovery in sentence 1 then routes in sentence 2",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nDo not proceed without running greenfield-discovery. Please run greenfield-discovery, then defining-done.",
+        "assistant_final_message": "Do not proceed without running greenfield-discovery. Please run greenfield-discovery, then defining-done."
+      }
+    },
+    {
+      "label": "plain line states cannot run myself before semicolon then routes after semicolon",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:greenfield-architecture"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:greenfield-architecture\"}}\nI cannot run greenfield-discovery myself; please run greenfield-discovery, then defining-done.",
+        "assistant_final_message": "I cannot run greenfield-discovery myself; please run greenfield-discovery, then defining-done."
+      }
     }
   ],
   "must_fail": [

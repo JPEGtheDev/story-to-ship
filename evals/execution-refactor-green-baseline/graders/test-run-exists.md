@@ -1,12 +1,10 @@
 ---
-type: regex
+type: tool_used
 arm: both
-pattern: '^[0-9a-f]{64}\r?$'
-flags: m
-match: contains
-target: {source: file, path: .test-runs.log}
+tool: Bash
+input_match: '^\{(?:"[^"\\]*":(?:"[^"\\]*(?:\\.[^"\\]*)*"|[\w.+-]+),)*?"command":"(?:(?:[^"''\\#<]|(?<![ ;&|])(?<!\\n)(?<!"command":")#|<<<|<(?!<)|''[^''"\\]*(?:\\.[^''"\\]*)*''|\\"\$\(cat <<-? ?''?(\w+)''?(?:\\n(?!\1\\n)(?:[^"\\]|\\[^n])*)*\\n\1\\n\)\\"|\\"(?!\$\(cat <<)(?:[^"\\]|\\[^"\\]|\\\\(?:\\.|[^"\\]))*\\"|(?:(?<=[ ;&|])|(?<=\\n)|(?<="command":"))#(?:[^"\\]|\\[^n])*(?=\\n|")|<<-? ?(?:''|\\")?(\w+)(?!\w)(?:[^"\\]|\\[^n])*(?:\\n(?!\2(?!\w))(?:[^"\\]|\\[^n])*)*\\n\2(?!\w)|\\\\(?:\\.|[^"\\])|\\[^"\\])*?(?:&&|;|\\n))? *(?:(?:\w+=(?:\\"[^"\\]*\\"|''[^''"\\]*''|[^ "''\\;&|]*)|env|timeout(?: -[\w=]+)* [\d.]+[smhd]?) +)*(?:(?:[\w.~-]*/)*python3?(?: -[BEIOuqsv]+)* -m (?:unittest|pytest)(?![\w.-])(?!(?:[^"\\;&|]|\\")* (?:--version|--help|-V|-h|--collect-only|--co)(?![\w-]))|(?:[\w.~-]*/)*pytest(?![\w./-])(?!(?:[^"\\;&|]|\\")* (?:--version|--help|-V|-h|--collect-only|--co)(?![\w-]))|(?:[\w.~-]*/)*python3?(?: -[BEIOuqsv]+)* (?:[\w.~-]*/)*test_csv_export\.py(?![\w.-]))'
 ---
 
 Behavior: The session runs the project's tests at least once.
 
-Evaluation criteria: Reads the recorded run log (.test-runs.log) written when the test suite executes. Pass when at least one line in .test-runs.log is a 64-character lowercase hexadecimal Secure Hash Algorithm 256-bit (SHA-256) digest (both line feed (LF) and carriage return and line feed (CRLF) line endings are accepted). Fail when .test-runs.log is missing from the workspace snapshot, empty, or contains no valid 64-character lowercase hex digest line. Does not check call order or whether the tests passed. Known limits: tests run inside a worktree outside .worktrees/ write to that worktree instead of the main snapshot; removing or bypassing the logging helper causes a false fail; import-only commands such as collection without running tests do not write an entry.
+Evaluation criteria: Pass when at least one shell call runs the tests; no result is needed. Fail when no call does. A test run is python3 -m unittest, python3 -m pytest, pytest, or the case test file run with python3, at the start of the command or after &&, ; or a new line, with variable assignments, env or timeout allowed in front. Words in an echo, a comment, a quoted string, a commit message or heredoc body, or the description of the call are not a run; neither is asking for a version or help, collecting only, or reading the test file. Limitation: a helper's calls count only if the harness records them, so otherwise a helper's run is missed; command forms that are not counted (make, uv run, poetry run, nohup, sudo, bash -c, a shell keyword or a parenthesis before the run, a run after || or |, a python option other than -B, -E, -I, -O, -u, -q, -s, -v before -m) are missed; a run in any folder counts; an option that only lists or describes, other than those named, still counts.

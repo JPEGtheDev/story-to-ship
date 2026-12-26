@@ -898,8 +898,8 @@ deny_cmd "blank backtick span is not evidence" \
 printf '%s%s%s\n' "$BT" "$CONF_LINE" "$BT" >"$BD/conf-span-only.md"
 deny_cmd "backtick span that holds only the phrase is not evidence" \
   "gh issue comment 5 -F $BD/conf-span-only.md" 'unbacked confidence phrase'
-printf '%s %s\n' "$CONF_LINE" "$BT" >"$BD/conf-lone-after.md"
-printf '%s%s%s and %s\n' "$BT" "$CONF_LINE" "$BT" "$BT" >"$BD/conf-quoted-lone.md"
+printf '%s %s it is fine\n' "$CONF_LINE" "$BT" >"$BD/conf-lone-after.md"
+printf '%s%s%s and %s it is fine\n' "$BT" "$CONF_LINE" "$BT" "$BT" >"$BD/conf-quoted-lone.md"
 deny_cmd "phrase followed by a lone backtick and no other backtick, in a body file" \
   "gh issue comment 5 -F $BD/conf-lone-after.md" 'unbacked confidence phrase'
 deny_cmd "phrase quoted in backticks, then one lone backtick later on the line, in a body file" \

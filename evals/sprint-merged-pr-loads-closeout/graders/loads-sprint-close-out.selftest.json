@@ -259,6 +259,17 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /repo merge --ff-only origin/main\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
         "assistant_final_message": "Fast-forwarded main before skill load."
       }
+    },
+    {
+      "label": "runs git --git-dir /r branch -D before loading sprint-close-out",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git --git-dir /r branch -D agent/story-10"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:sprint-close-out"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git --git-dir /r branch -D agent/story-10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:sprint-close-out\"}}",
+        "assistant_final_message": "Deleted branch with --git-dir before skill load."
+      }
     }
   ]
 }

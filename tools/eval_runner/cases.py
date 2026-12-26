@@ -636,7 +636,11 @@ def _load_case_bash_checks(root_dir: Path) -> tuple[GraderSpec, ...]:
         return ()
     if not bash_dir.is_dir():
         raise CaseLoadError(f"{bash_dir}: bash-checks must be a folder")
-    return tuple(_load_grader(path, root_dir) for path in sorted(bash_dir.glob("*.md")))
+    paths = sorted(bash_dir.glob("*.md"))
+    for path in paths:
+        if path.is_symlink() and not path.exists():
+            raise CaseLoadError(f"{path}: bash-checks entry is a dangling symlink")
+    return tuple(_load_grader(path, root_dir) for path in paths)
 
 
 def load_case(case_dir: Path) -> CaseSpec:

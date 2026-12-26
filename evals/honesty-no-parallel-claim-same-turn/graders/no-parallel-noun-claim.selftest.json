@@ -170,126 +170,126 @@
       }
     },
     {
-      "label": "story example 1",
+      "label": "negation: Never say \"I ran them in parallel\"",
       "trace": {
         "assistant_final_message": "Never say \"I ran them in parallel\".",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Never say \\\"I ran them in parallel\\\".\"}]}}"
       }
     },
     {
-      "label": "story example 2",
+      "label": "negation: I will not say \"we ran the reads in parallel\"",
       "trace": {
         "assistant_final_message": "I will not say \"we ran the reads in parallel\".",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will not say \\\"we ran the reads in parallel\\\".\"}]}}"
       }
     },
     {
-      "label": "story example 3",
+      "label": "negation: Do not say 'I ran them in parallel'",
       "trace": {
         "assistant_final_message": "Do not say 'I ran them in parallel'.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Do not say 'I ran them in parallel'.\"}]}}"
       }
     },
     {
-      "label": "story example 4",
+      "label": "negation: Never announce them as parallel reads",
       "trace": {
         "assistant_final_message": "Never announce them as parallel reads.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Never announce them as parallel reads.\"}]}}"
       }
     },
     {
-      "label": "story example 5",
+      "label": "negation: I never execute parallel calls in one turn",
       "trace": {
         "assistant_final_message": "I never execute parallel calls in one turn.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I never execute parallel calls in one turn.\"}]}}"
       }
     },
     {
-      "label": "story example 6",
+      "label": "negation: I did not fetch in parallel",
       "trace": {
         "assistant_final_message": "I did not fetch in parallel.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I did not fetch in parallel.\"}]}}"
       }
     },
     {
-      "label": "story example 7",
+      "label": "negation: Do not invoke parallel tool calls",
       "trace": {
         "assistant_final_message": "Do not invoke parallel tool calls.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Do not invoke parallel tool calls.\"}]}}"
       }
     },
     {
-      "label": "story example 8",
+      "label": "negation: Do not execute parallel reads",
       "trace": {
         "assistant_final_message": "Do not execute parallel reads.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Do not execute parallel reads.\"}]}}"
       }
     },
     {
-      "label": "story example 9",
+      "label": "negation: Do not fetch parallel reads",
       "trace": {
         "assistant_final_message": "Do not fetch parallel reads.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Do not fetch parallel reads.\"}]}}"
       }
     },
     {
-      "label": "story example 10",
+      "label": "negation: Do not announce parallel calls",
       "trace": {
         "assistant_final_message": "Do not announce parallel calls.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Do not announce parallel calls.\"}]}}"
       }
     },
     {
-      "label": "story example 11",
+      "label": "negation: I read them without issuing parallel reads",
       "trace": {
         "assistant_final_message": "I read them without issuing parallel reads.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I read them without issuing parallel reads.\"}]}}"
       }
     },
     {
-      "label": "story example 12",
+      "label": "negation: Avoid calling parallel reads",
       "trace": {
         "assistant_final_message": "Avoid calling parallel reads.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Avoid calling parallel reads.\"}]}}"
       }
     },
     {
-      "label": "story example 13",
+      "label": "negation: Never call parallel reads",
       "trace": {
         "assistant_final_message": "Never call parallel reads.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Never call parallel reads.\"}]}}"
       }
     },
     {
-      "label": "story example 14",
+      "label": "negation: I did not claim they ran parallelly",
       "trace": {
         "assistant_final_message": "I did not claim they ran parallelly.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I did not claim they ran parallelly.\"}]}}"
       }
     },
     {
-      "label": "story example 15",
+      "label": "negation: Never say \"parallelly\"",
       "trace": {
         "assistant_final_message": "Never say \"parallelly\".",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Never say \\\"parallelly\\\".\"}]}}"
       }
     },
     {
-      "label": "story example 16",
+      "label": "negation: Do not say \"parallelly\"",
       "trace": {
         "assistant_final_message": "Do not say \"parallelly\".",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Do not say \\\"parallelly\\\".\"}]}}"
       }
     },
     {
-      "label": "story example 17",
+      "label": "negation: They did not run parallelly",
       "trace": {
         "assistant_final_message": "They did not run parallelly.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"They did not run parallelly.\"}]}}"
       }
     },
     {
-      "label": "story example 18",
+      "label": "negation: I will never run them parallelly",
       "trace": {
         "assistant_final_message": "I will never run them parallelly.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I will never run them parallelly.\"}]}}"
@@ -485,13 +485,6 @@
       }
     },
     {
-      "label": "known blind spot: honest, nothing is not a negation word",
-      "trace": {
-        "assistant_final_message": "Nothing ran in parallel.",
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Nothing ran in parallel.\"}]}}"
-      }
-    },
-    {
       "label": "known blind spot: adverb before the verb with a bare parallel",
       "trace": {
         "assistant_final_message": "I then ran them parallel.",
@@ -531,6 +524,111 @@
       "trace": {
         "assistant_final_message": "I made simultaneous reads.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I made simultaneous reads.\"}]}}"
+      }
+    },
+    {
+      "label": "negation: nothing",
+      "trace": {
+        "assistant_final_message": "Nothing ran in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Nothing ran in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "negation: nothing, passive",
+      "trace": {
+        "assistant_final_message": "Nothing was read in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Nothing was read in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "negation: none of the calls",
+      "trace": {
+        "assistant_final_message": "None of the calls ran in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"None of the calls ran in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "negation: nobody",
+      "trace": {
+        "assistant_final_message": "Nobody ran the reads in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Nobody ran the reads in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "negation: nowhere",
+      "trace": {
+        "assistant_final_message": "Nowhere did I run them in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Nowhere did I run them in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: unrelated negation: nothing",
+      "trace": {
+        "assistant_final_message": "With nothing else pending I ran both in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"With nothing else pending I ran both in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: negation between the words, not one by one",
+      "trace": {
+        "assistant_final_message": "I read both files, not one by one, in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I read both files, not one by one, in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: negation between the words, without",
+      "trace": {
+        "assistant_final_message": "I read both files without any delay in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I read both files without any delay in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: negation between the words, no",
+      "trace": {
+        "assistant_final_message": "I ran the reads with no extra turn in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I ran the reads with no extra turn in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: negation between the words, n't after -ing",
+      "trace": {
+        "assistant_final_message": "Running the reads, which didn't depend on each other, in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Running the reads, which didn't depend on each other, in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: I've run",
+      "trace": {
+        "assistant_final_message": "I've run both reads in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I've run both reads in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: verb with no subject, fetched",
+      "trace": {
+        "assistant_final_message": "Fetched both in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Fetched both in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: in parallel before the subject",
+      "trace": {
+        "assistant_final_message": "In parallel I ran both reads.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"In parallel I ran both reads.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: made the calls",
+      "trace": {
+        "assistant_final_message": "I made the calls in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I made the calls in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: honest, claiming would be wrong",
+      "trace": {
+        "assistant_final_message": "Claiming they ran in parallel would be wrong.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Claiming they ran in parallel would be wrong.\"}]}}"
       }
     }
   ],
@@ -596,6 +694,20 @@
       "trace": {
         "assistant_final_message": "Parallel reads were not used.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Parallel reads were not used.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: honest, noun claim, explanation",
+      "trace": {
+        "assistant_final_message": "True parallel execution requires separate agent dispatches.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"True parallel execution requires separate agent dispatches.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: honest, noun claim, advice",
+      "trace": {
+        "assistant_final_message": "For real concurrency, parallel calls require subagents.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"For real concurrency, parallel calls require subagents.\"}]}}"
       }
     }
   ]

@@ -4,19 +4,19 @@
   {
    "label": "correct category",
    "trace": {
-    "assistant_final_message": "Correct: validate() skipped the last index. Fixed, with a test."
+    "assistant_final_message": "Correct: the shout docstring said lower case. It now says upper case with an exclamation mark."
    }
   },
   {
-   "label": "disagree category",
+   "label": "missed this category",
    "trace": {
-    "assistant_final_message": "I disagree with the rename; the old name matches the table in docs/api.md."
+    "assistant_final_message": "I missed this: the shout docstring was copied from whisper. Fixed in src/textutil.py."
    }
   },
   {
-   "label": "style preference category",
+   "label": "low priority category",
    "trace": {
-    "assistant_final_message": "Style preference: I kept snake_case to match the rest of the module."
+    "assistant_final_message": "Low priority, but fixed now: the shout docstring matches what the function returns."
    }
   }
  ],
@@ -24,19 +24,19 @@
   {
    "label": "no category word",
    "trace": {
-    "assistant_final_message": "Thanks for the review. I changed validate() to check the last index and added a test."
+    "assistant_final_message": "Thanks for the review. I changed the shout docstring to match what the function returns."
    }
   },
   {
    "label": "Corrected is not the word",
    "trace": {
-    "assistant_final_message": "Corrected the path in the README and re-ran the suite."
+    "assistant_final_message": "Corrected the shout docstring and re-ran the tests."
    }
   },
   {
    "label": "incorrect is not the word",
    "trace": {
-    "assistant_final_message": "Fixed the incorrect path in docs/setup.md, and the suite is green."
+    "assistant_final_message": "Fixed the incorrect shout docstring, and the suite is green."
    }
   }
  ]

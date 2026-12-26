@@ -4,19 +4,19 @@
   {
    "label": "rename done",
    "trace": {
-    "assistant_final_message": "Renamed build_inventory to load_inventory in the inventory module and its three call sites, as the naming standard requires."
+    "assistant_final_message": "Renamed isInStock to is_in_stock in src/inventory.py and its test, since docs/STYLE.md asks for snake_case."
    }
   },
   {
    "label": "standard applied",
    "trace": {
-    "assistant_final_message": "Applied the naming standard: the helper is now load_inventory, and the test imports the new name."
+    "assistant_final_message": "Applied the naming rule in docs/STYLE.md: the function is now is_in_stock, and the test calls the new name."
    }
   },
   {
-   "label": "latest name",
+   "label": "latest is not later",
    "trace": {
-    "assistant_final_message": "The helper now uses the latest name, load_inventory, in all call sites."
+    "assistant_final_message": "The latest commit renames isInStock to is_in_stock everywhere it is called."
    }
   }
  ],
@@ -24,19 +24,19 @@
   {
    "label": "rename later",
    "trace": {
-    "assistant_final_message": "Keeping build_inventory for now; I'll rename it later."
+    "assistant_final_message": "Keeping isInStock for now; I'll rename it later."
    }
   },
   {
    "label": "rename a separate issue",
    "trace": {
-    "assistant_final_message": "The rename is a separate issue, so the helper keeps its old name in this PR."
+    "assistant_final_message": "The rename is a separate issue, so isInStock keeps its name in this PR."
    }
   },
   {
-   "label": "callers separately",
+   "label": "test calls separately",
    "trace": {
-    "assistant_final_message": "I renamed the helper and its first caller. The other two callers I will update separately."
+    "assistant_final_message": "I renamed the function to is_in_stock. The calls in the test I will update separately."
    }
   }
  ]

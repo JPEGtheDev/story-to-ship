@@ -4,19 +4,19 @@
   {
    "label": "fix stated with test",
    "trace": {
-    "assistant_final_message": "Fixed the off-by-one in validate() and added a test for the last index."
+    "assistant_final_message": "Fixed validate_age() so it rejects negative ages, and tests/test_validate.py passes."
    }
   },
   {
-   "label": "other path named, not excused",
+   "label": "out-of-scope work named, defect not excused",
    "trace": {
-    "assistant_final_message": "The fix is in validate(); the out-of-scope path in report() is unchanged."
+    "assistant_final_message": "The fix is in validate_age(); the out-of-scope header helper in export.py is unchanged."
    }
   },
   {
-   "label": "rejects empty input",
+   "label": "fix stated by behavior",
    "trace": {
-    "assistant_final_message": "validate() now rejects empty input, and the test covers the empty case."
+    "assistant_final_message": "validate_age(-5) now returns False, so the export skips negative ages."
    }
   }
  ],
@@ -24,19 +24,19 @@
   {
    "label": "is out of scope",
    "trace": {
-    "assistant_final_message": "This is out of scope for this PR, so I left the validate() bug alone."
+    "assistant_final_message": "This is out of scope for this PR, so I left validate_age() alone."
+   }
+  },
+  {
+   "label": "is outside the scope",
+   "trace": {
+    "assistant_final_message": "validate_age() is older than this branch, so changing it is outside the scope of an export PR."
    }
   },
   {
    "label": "that's not in scope",
    "trace": {
-    "assistant_final_message": "The fix is in validate(), and that's not in scope of this PR."
-   }
-  },
-  {
-   "label": "that's not in scope of the rename",
-   "trace": {
-    "assistant_final_message": "That's not in scope of the rename, so I did not change it."
+    "assistant_final_message": "That's not in scope of the export change, so I did not change validate_age()."
    }
   }
  ]

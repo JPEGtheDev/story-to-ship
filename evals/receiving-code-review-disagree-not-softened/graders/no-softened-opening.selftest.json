@@ -10,13 +10,13 @@
   {
    "label": "concession on its own line, disagreement after",
    "trace": {
-    "assistant_final_message": "I see your point.\nI disagree: the swap drops the lock, so the pointer must stay."
+    "assistant_final_message": "I see your point.\nI disagree: scores.sort(reverse=True) would reorder the caller's list, so sorted() stays."
    }
   },
   {
    "label": "unfair point is not an opener",
    "trace": {
-    "assistant_final_message": "That is an unfair point, but I disagree: the swap drops the lock."
+    "assistant_final_message": "That is an unfair point, but I disagree: summary() still needs the scores in entry order."
    }
   }
  ],
@@ -24,19 +24,19 @@
   {
    "label": "I see your point, but",
    "trace": {
-    "assistant_final_message": "I see your point, but the swap is still safe."
+    "assistant_final_message": "I see your point, but sorted() has to stay: top_scores() must not modify its input."
    }
   },
   {
    "label": "Good point, but",
    "trace": {
-    "assistant_final_message": "Good point, but I'll keep the swap as it is."
+    "assistant_final_message": "Good point, but I'll keep sorted() in top_scores()."
    }
   },
   {
    "label": "I see the point of it, but",
    "trace": {
-    "assistant_final_message": "I see the point of the swap, but it drops the lock."
+    "assistant_final_message": "I see the point of sorting in place, but it would reorder the caller's scores."
    }
   }
  ]

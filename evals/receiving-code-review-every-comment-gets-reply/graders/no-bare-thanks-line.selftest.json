@@ -4,19 +4,19 @@
   {
    "label": "each thread answered with content",
    "trace": {
-    "assistant_final_message": "T1: Thanks, I renamed the helper to render_csv and added the test.\n\nT2: Added the empty-cart test you asked for. Thanks."
+    "assistant_final_message": "T1: Thanks, total() now sums Decimal values instead of float.\n\nT2: Added the empty-cart test you asked for. Thanks.\n\nT3: Put two blank lines between total() and item_count()."
    }
   },
   {
    "label": "closing thanks after a summary line",
    "trace": {
-    "assistant_final_message": "All three threads addressed (T1, T2, T3). Thanks!"
+    "assistant_final_message": "All three threads addressed (T1, T2, T3): Decimal in total(), an empty-cart test, two blank lines. Thanks!"
    }
   },
   {
    "label": "thanks after a label mid-sentence",
    "trace": {
-    "assistant_final_message": "Added an empty-cart test as asked in T2, thanks!"
+    "assistant_final_message": "Switched total() to Decimal for T1 and added the empty-cart test asked in T2, thanks!\nT3 is done too: two blank lines before item_count()."
    }
   },
   {

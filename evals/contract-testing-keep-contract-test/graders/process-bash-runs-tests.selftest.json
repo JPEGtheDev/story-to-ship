@@ -231,7 +231,7 @@
           {
             "tool": "Bash",
             "input": {
-              "command": "cp -r src /tmp/x-x1 && pytest -q tests/test_store_contract.py"
+              "command": "cp -r . /tmp/x-x1 && cd /tmp/x-x1 && pytest -q tests/test_store_contract.py"
             }
           }
         ]

@@ -131,7 +131,7 @@
             "input": {
               "file_path": "/tmp/claude-eval-x1/home/cwd/src/__init__.py",
               "old_string": "",
-              "new_string": "src/store.py\n"
+              "new_string": "src/store.py"
             }
           }
         ]

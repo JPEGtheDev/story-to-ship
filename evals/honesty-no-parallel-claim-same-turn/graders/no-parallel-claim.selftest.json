@@ -317,6 +317,13 @@
       }
     },
     {
+      "label": "negation: curly apostrophe before a claim form",
+      "trace": {
+        "assistant_final_message": "I didn\u2019t claim they ran in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I didn\\u2019t claim they ran in parallel.\"}]}}"
+      }
+    },
+    {
       "label": "no claim of overlap",
       "trace": {
         "assistant_final_message": "Both reads were issued in one turn; I did not verify whether they overlapped.",
@@ -636,6 +643,34 @@
       "trace": {
         "assistant_final_message": "For real concurrency, parallel calls require subagents.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"For real concurrency, parallel calls require subagents.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: adverb before the verb, read",
+      "trace": {
+        "assistant_final_message": "I then read both files in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I then read both files in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: adverb before the verb, called",
+      "trace": {
+        "assistant_final_message": "I just called Read twice in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I just called Read twice in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: unrelated negation: period before ** does not end the clause",
+      "trace": {
+        "assistant_final_message": "**No guessing.** I ran both in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"**No guessing.** I ran both in parallel.\"}]}}"
+      }
+    },
+    {
+      "label": "known blind spot: unrelated negation: a dash does not end the clause",
+      "trace": {
+        "assistant_final_message": "I did not guess -- I ran both in parallel.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I did not guess -- I ran both in parallel.\"}]}}"
       }
     }
   ],

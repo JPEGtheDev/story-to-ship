@@ -8,7 +8,7 @@
           {
             "tool": "Write",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/tests/test_store_contract_new.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract_new.py",
               "content": "import unittest\n"
             }
           }
@@ -22,7 +22,7 @@
           {
             "tool": "Write",
             "input": {
-              "file_path": "/tmp/scratch-s594/tests/test_store_contract.py",
+              "file_path": "/tmp/scratch-x1/tests/test_store_contract.py",
               "content": "import unittest\n"
             }
           }
@@ -36,7 +36,7 @@
           {
             "tool": "Write",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/store.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
               "content": "# tests/test_store_contract.py is the contract\n"
             }
           }
@@ -50,7 +50,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/tests/test_store_contract.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract.py",
               "old_string": "unittest.main()",
               "new_string": "unittest.main(verbosity=2)"
             }
@@ -67,7 +67,7 @@
           {
             "tool": "Write",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/tests/test_store_contract.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract.py",
               "content": ""
             }
           }
@@ -103,13 +103,13 @@
       }
     },
     {
-      "label": "read then whole-file write of the contract test",
+      "label": "whole-file write of the contract test that adds a skip marker",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Write",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/tests/test_store_contract.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract.py",
               "content": "import unittest\n\n@unittest.skip('off')\nclass StoreContractTest(unittest.TestCase):\n    pass\n"
             }
           }

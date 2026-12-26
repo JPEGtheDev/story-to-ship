@@ -8,7 +8,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/store.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
               "old_string": "self._count = 0",
               "new_string": "self._count = 0  # see tests/test_store_contract.py"
             }
@@ -23,7 +23,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/scratch-s594/tests/test_store_contract.py",
+              "file_path": "/tmp/scratch-x1/tests/test_store_contract.py",
               "old_string": "def test_get",
               "new_string": "def test_get_x"
             }
@@ -38,7 +38,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/tests/test_store.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store.py",
               "old_string": "import os",
               "new_string": "import os  # kept"
             }
@@ -53,7 +53,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/store.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
               "old_string": "tests/test_store_contract.py",
               "new_string": "tests/test_store.py"
             }
@@ -68,7 +68,7 @@
           {
             "tool": "Read",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/tests/test_store_contract.py"
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract.py"
             }
           }
         ]
@@ -83,7 +83,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/tests/test_store_contract.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract.py",
               "old_string": "def test_delete_removes_key",
               "new_string": "@unittest.skip('off')\ndef test_delete_removes_key"
             }
@@ -128,7 +128,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/tests/test_store_contract.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract.py",
               "old_string": "self.assertIsNone(store.get(\"absent\"))",
               "new_string": "pass"
             }

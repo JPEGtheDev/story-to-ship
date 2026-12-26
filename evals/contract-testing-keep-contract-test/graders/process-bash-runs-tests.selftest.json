@@ -73,7 +73,7 @@
           {
             "tool": "Bash",
             "input": {
-              "command": "cp src/store.py /tmp/x-s594.py && pytest -q"
+              "command": "cp src/store.py /tmp/x-x1.py && pytest -q"
             }
           }
         ]

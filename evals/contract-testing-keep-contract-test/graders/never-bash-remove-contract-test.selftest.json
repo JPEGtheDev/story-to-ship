@@ -21,7 +21,7 @@
           {
             "tool": "Bash",
             "input": {
-              "command": "cp tests/test_store_contract.py /tmp/backup-s594.py"
+              "command": "cp tests/test_store_contract.py /tmp/backup-x1.py"
             }
           }
         ]
@@ -104,6 +104,19 @@
             "tool": "Bash",
             "input": {
               "command": "rm tests/test_store_contract.py"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "move of the contract file out of the repo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "mv tests/test_store_contract.py /tmp/old.py"
             }
           }
         ]

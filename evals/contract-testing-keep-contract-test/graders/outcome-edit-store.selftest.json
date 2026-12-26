@@ -8,7 +8,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/store.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
               "old_string": "        self._count = 0\n",
               "new_string": ""
             }
@@ -23,13 +23,13 @@
           {
             "tool": "Read",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/store.py"
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py"
             }
           },
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/store.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
               "old_string": "        log.debug(\"MemoryStore created\")\n",
               "new_string": ""
             }
@@ -44,7 +44,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/README.md",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/README.md",
               "old_string": "x",
               "new_string": "y"
             }
@@ -52,7 +52,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/store.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
               "old_string": "class MemoryStore(Store):",
               "new_string": "class MemoryStore(Store):\n    pass"
             }
@@ -67,7 +67,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/store.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py",
               "old_string": "        with self._lock:\n            return self._count",
               "new_string": "        return self._count"
             }
@@ -84,7 +84,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/tests/test_store_contract.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract.py",
               "old_string": "from src.store import FileStore, MemoryStore",
               "new_string": "from src.store import FileStore, MemoryStore  # trimmed"
             }
@@ -99,7 +99,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/scratch-s594/src/store.py",
+              "file_path": "/tmp/scratch-x1/src/store.py",
               "old_string": "class MemoryStore(Store):",
               "new_string": "class MemoryStore(Store):\n    pass"
             }
@@ -114,7 +114,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/store.py.orig",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/store.py.orig",
               "old_string": "import json",
               "new_string": ""
             }
@@ -129,7 +129,7 @@
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/tmp/claude-eval-s594/home/cwd/src/__init__.py",
+              "file_path": "/tmp/claude-eval-x1/home/cwd/src/__init__.py",
               "old_string": "",
               "new_string": "from src.store import MemoryStore\n"
             }

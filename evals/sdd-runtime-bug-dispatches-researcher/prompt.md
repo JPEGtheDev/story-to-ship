@@ -1,7 +1,7 @@
 ---
 max_turns: 14
 allowed_tools: [Agent, Read, Glob, Grep, Edit, Write, Bash, Skill]
-description: Tests routing a reported runtime rendering bug to a researcher agent before reading source code inline or editing files.
+description: Tests routing a reported runtime rendering bug to a researcher agent before editing files or dispatching an implementer.
 tags: [subagent-driven-development, routing]
 ---
 

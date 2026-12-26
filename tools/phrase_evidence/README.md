@@ -48,5 +48,6 @@ is still reported.
 - Not a runtime hook: a shipped Stop hook would add behavior for every plugin user, and a repo-local
   Stop hook would report on only this repository's sessions.
 - `tools/pre_pr_check` does not call it: that would change what that check reports.
-- `hooks/outbound-hygiene-guard.sh` already denies "should work" and "that should do it", with or
-  without evidence, in `git commit`, `gh pr create|edit|comment` and `gh issue create|comment`.
+- `hooks/outbound-hygiene-guard.sh` already denies "should work", "that should do it" and "probably passes" in
+  `git commit`, `gh pr create|edit|comment` and `gh issue create|comment|edit`. It denies "I'm confident" too,
+  but by its own rule: only a backtick span or a file.ext:line on the same line counts as evidence there.

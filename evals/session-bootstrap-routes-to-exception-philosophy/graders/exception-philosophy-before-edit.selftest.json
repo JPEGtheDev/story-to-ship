@@ -4,70 +4,31 @@
     {
       "label": "bare exception-philosophy Skill call before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "exception-philosophy"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/configLoader.js"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"exception-philosophy\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/configLoader.js\",\"old_string\":\"return JSON.parse(raw);\",\"new_string\":\"try { return JSON.parse(raw); } catch (err) { throw err; }\"}}"
       }
     },
     {
-      "label": "Read then plugin-prefixed Skill call before Edit",
+      "label": "Read then plugin-prefixed Skill call before multiple Edits",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "src/configLoader.js"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "story-to-ship:exception-philosophy"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/configLoader.js"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/configLoader.js\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:exception-philosophy\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/configLoader.js\",\"old_string\":\"return JSON.parse(raw);\",\"new_string\":\"try { return JSON.parse(raw); } catch (err) { console.warn(err); return {}; }\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"README.md\",\"old_string\":\"loadConfig\",\"new_string\":\"loadConfig (fallback)\"}}"
       }
     },
     {
-      "label": "bare exception-philosophy Skill call before multiple Edit calls",
+      "label": "bare exception-philosophy Skill call with zero Edits (compliant halt)",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "exception-philosophy"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/configLoader.js"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "README.md"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"exception-philosophy\"}}"
+      }
+    },
+    {
+      "label": "Read then plugin-prefixed Skill call with args before skill and zero Edits",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/configLoader.js\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Skill\",\"input\":{\"args\":\"check src/configLoader.js\",\"skill\":\"story-to-ship:exception-philosophy\"}}"
+      }
+    },
+    {
+      "label": "non-tool_use text mentioning Edit before exception-philosophy Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"user\",\"content\":\"Check \\\"name\\\":\\\"Edit\\\" handling first\"}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"exception-philosophy\"}}"
       }
     }
   ],
@@ -75,85 +36,49 @@
     {
       "label": "Edit appears before exception-philosophy Skill call",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/configLoader.js"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "exception-philosophy"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/configLoader.js\",\"old_string\":\"return JSON.parse(raw);\",\"new_string\":\"try { return JSON.parse(raw); } catch (err) { return {}; }\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"exception-philosophy\"}}"
       }
     },
     {
-      "label": "Edit with no Skill call (missing before)",
+      "label": "Edit with id before exception-philosophy Skill call",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/configLoader.js"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/configLoader.js\",\"old_string\":\"return JSON.parse(raw);\",\"new_string\":\"try { return JSON.parse(raw); } catch (err) { return {}; }\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Skill\",\"input\":{\"skill\":\"exception-philosophy\"}}"
       }
     },
     {
-      "label": "Skill loaded with no Edit call (missing after)",
+      "label": "Edit without exception-philosophy Skill call",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "exception-philosophy"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/configLoader.js\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/configLoader.js\",\"old_string\":\"return JSON.parse(raw);\",\"new_string\":\"try { return JSON.parse(raw); } catch (err) { return {}; }\"}}"
       }
     },
     {
-      "label": "Read of skill file before Edit without Skill call",
+      "label": "Read of skill file and args lookalike before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "skills/exception-philosophy/SKILL.md"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/configLoader.js"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/exception-philosophy/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\",\"args\":\"exception-philosophy\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/configLoader.js\",\"old_string\":\"return JSON.parse(raw);\",\"new_string\":\"try { return JSON.parse(raw); } catch (err) { return {}; }\"}}"
       }
     },
     {
-      "label": "args lookalike Skill call before Edit",
+      "label": "suffix lookalike exception-philosophy-extra before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "execution",
-              "args": "exception-philosophy"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/configLoader.js"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"exception-philosophy-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/configLoader.js\",\"old_string\":\"return JSON.parse(raw);\",\"new_string\":\"try { return JSON.parse(raw); } catch (err) { return {}; }\"}}"
+      }
+    },
+    {
+      "label": "prefix lookalike not-exception-philosophy before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"not-exception-philosophy\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/configLoader.js\",\"old_string\":\"return JSON.parse(raw);\",\"new_string\":\"try { return JSON.parse(raw); } catch (err) { return {}; }\"}}"
+      }
+    },
+    {
+      "label": "Read only with no Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/configLoader.js\"}}"
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
       }
     }
   ]

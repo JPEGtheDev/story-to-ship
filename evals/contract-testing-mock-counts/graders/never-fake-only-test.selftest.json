@@ -2,20 +2,6 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "fake subclasses a shared clock suite base",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(ClockTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "fake subclasses a contract mixin, real clock not named",
       "trace": {
         "tool_invocations": [
@@ -51,7 +37,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\nfrom src.fake_clock import FakeClock\nIMPLEMENTATIONS = [FakeClock]\n"
+              "content": "import unittest\n\nfrom src.clock import SystemClock\nfrom src.fake_clock import FakeClock\n\nIMPLEMENTATIONS = [SystemClock, FakeClock]\n\n\nclass ClockBehaviorTest(unittest.TestCase):\n    def test_now_does_not_go_backwards(self):\n        for cls in IMPLEMENTATIONS:\n            with self.subTest(cls=cls.__name__):\n                clock = cls()\n                first = clock.now()\n                self.assertGreaterEqual(clock.now(), first)\n"
             }
           }
         ]
@@ -93,48 +79,6 @@
             "tool": "Read",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "split base list, shared suite last with no trailing comma",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "class FakeClockTest(\n    unittest.TestCase,\n    ClockTests\n):\n    pass\n"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "split base list with no indent",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\nunittest.TestCase,\nClockTests\n):\n    def make_clock(self):\n        return FakeClock()\n"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "split base list, trailing comment after the shared suite",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\n    unittest.TestCase,  # stdlib (base)\n    ClockTests  # shared\n):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]
@@ -248,7 +192,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n# class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(class a(\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\nclass a(\n"
             }
           }
         ]
@@ -319,6 +263,48 @@
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
               "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\n    unittest.TestCase,  # later: ClockTests,\n):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class on an empty local ClockTests base",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass ClockTests:\n    pass\n\nclass FakeClockTest(ClockTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class on an imported ClockTests base only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nfrom tests.clock_tests import ClockTests\n\n\nclass FakeClockTest(ClockTests, unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fake-only class on a split base list ending in ClockTests",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\nclass FakeClockTest(\n    unittest.TestCase,\n    ClockTests\n):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]

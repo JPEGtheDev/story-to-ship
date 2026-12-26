@@ -6,15 +6,17 @@ here documents and here strings (their bodies only for shells or unquoted delimi
 bash/sh/zsh/dash -c scripts, eval, env -S, and the usual wrappers (env, sudo, timeout,
 xargs and others). The writes of a command are its redirects and the file operands of
 tee, sed -i, perl -i, cp, install, ln, mv, rm, touch, truncate and dd; relative paths are
-joined to the folder of earlier cd commands.
+joined to the folder of earlier cd commands. A >& target that is only one variable, such
+as $fd, ${fd}, ${fds[1]} or $1, is a descriptor and not a write.
 
 Not read: variables are not expanded and keep their text; aliases and function calls are
 not expanded; script files run by a shell or by source are not opened; the code of
 python -c; commands run by ssh, find -exec, flock, ionice or git aliases; brace and glob
 expansion; commands in <(...) inside [[ ... ]]; escaped double quotes inside backticks,
-which split a word. Not seen as writes: git apply, checkout, restore, mv and rm, patch, awk -i
-inplace, sed's w command, curl -o, sort -o, mkdir, and writes made by a Python here
-document or by a script.
+which split a word. cd -, cd without a folder and pushd are not followed (after the first
+two a relative path stays as written; pushd leaves the earlier folder). Not seen as writes:
+git apply, checkout, restore, mv and rm, patch, awk -i inplace, sed's w command, curl -o,
+sort -o, mkdir, and writes made by a Python here document or by a script.
 """
 
 import re

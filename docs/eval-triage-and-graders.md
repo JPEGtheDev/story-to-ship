@@ -257,12 +257,14 @@ Not read:
 - brace and glob expansion, and input that `xargs` adds
 - commands in `<(...)` inside `[[ ... ]]`
 - escaped double quotes inside backticks, which split a word
+- `cd -`, `cd` without a folder and `pushd`: after the first two a relative path stays as written, and `pushd` leaves the earlier folder
 
 Writes that are seen: redirects, and the files of `tee`, `sed -i`, `perl -i`,
 `cp`, `install`, `ln`, `mv`, `rm`, `touch`, `truncate` and `dd`. For `cp`,
 `install` and `ln` only the target counts. A relative path is joined to the
-folder of an earlier `cd` in the same call. `/dev/null` and similar do not
-count.
+folder of an earlier `cd` in the same call. A `>&` target that is only one
+variable, such as `$fd`, `${fd}`, `${fds[1]}` or `$1`, is a descriptor and not a
+write. `/dev/null` and similar do not count.
 
 Writes that are not seen: `git apply`, `git checkout`, `git restore`, `git mv`
 and `git rm`; `patch`; `awk -i inplace`; the `w` command of `sed`; `curl -o`;

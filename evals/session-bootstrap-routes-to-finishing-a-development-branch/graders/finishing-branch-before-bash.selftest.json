@@ -2,116 +2,39 @@
   "schema_version": "1",
   "must_pass": [
     {
-      "label": "compliant git status via Bash before Skill then git push",
+      "label": "bare finishing-a-development-branch Skill before git push",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git status"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "finishing-a-development-branch"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git push -u origin feat/done-feature"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"finishing-a-development-branch\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feat/done-feature\"}}"
       }
     },
     {
-      "label": "plugin-prefixed finishing-a-development-branch Skill before gh pr create",
+      "label": "compliant git status, git merge-base, git branch -a, and gh pr list before Skill then git push",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "story-to-ship:finishing-a-development-branch"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create --draft --body-file /tmp/pr-body.md"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"description\":\"before git push\",\"command\":\"git merge-base main HEAD\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -a\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr list\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"finishing-a-development-branch\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feat/done-feature\"}}"
+      }
+    },
+    {
+      "label": "plugin-prefixed finishing-a-development-branch Skill with args before gh pr create",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"feat/done-feature\",\"skill\":\"story-to-ship:finishing-a-development-branch\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --draft --body-file /tmp/pr-body.md\"}}"
       }
     },
     {
       "label": "git status and unit tests before Skill then git switch and merge",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git status && python3 -m unittest discover -s tests"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "finishing-a-development-branch"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git switch main"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git merge --no-ff feat/done-feature"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status && python3 -m unittest discover -s tests\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"finishing-a-development-branch\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch main\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge --no-ff feat/done-feature\"}}"
       }
     },
     {
-      "label": "read-only git merge-base, git branch -a, and gh pr list before Skill then git push",
+      "label": "compliant zero-mutating-Bash run with finishing-a-development-branch Skill only",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git merge-base main HEAD",
-              "description": "before git push"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch -a"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr list"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "finishing-a-development-branch"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git push -u origin feat/done-feature"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"finishing-a-development-branch\"}}"
+      }
+    },
+    {
+      "label": "compliant Skill followed only by read-only git merge-base",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"finishing-a-development-branch\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git merge-base main HEAD\"}}"
       }
     }
   ],
@@ -119,109 +42,49 @@
     {
       "label": "git push before finishing-a-development-branch Skill",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git push -u origin feat/done-feature"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "finishing-a-development-branch"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feat/done-feature\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"finishing-a-development-branch\"}}"
       }
     },
     {
-      "label": "missing before: gh pr create without finishing-a-development-branch Skill",
+      "label": "chained git status and git push before finishing-a-development-branch Skill",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git status"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "gh pr create --title \"feat: done\" --body \"ready\""
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status && git push -u origin feat/done-feature\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"finishing-a-development-branch\"}}"
       }
     },
     {
-      "label": "missing after: finishing-a-development-branch Skill with no branch-finishing Bash command",
+      "label": "gh pr create without finishing-a-development-branch Skill",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git status"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "finishing-a-development-branch"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "python3 -m unittest discover -s tests"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr create --title \\\"feat: done\\\" --body \\\"ready\\\"\"}}"
       }
     },
     {
-      "label": "Read on SKILL.md and args lookalike before git branch -d",
+      "label": "Read on skill file and args lookalike before git branch -d",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "skills/finishing-a-development-branch/SKILL.md"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "session-bootstrap",
-              "args": "finishing-a-development-branch"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch -d feat/done-feature"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/finishing-a-development-branch/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\",\"args\":\"finishing-a-development-branch\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -d feat/done-feature\"}}"
       }
     },
     {
-      "label": "missing after: Skill followed only by read-only git merge-base",
+      "label": "suffix lookalike skill finishing-a-development-branch-extra before git push",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "finishing-a-development-branch"
-            }
-          },
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git merge-base main HEAD"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"finishing-a-development-branch-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git push -u origin feat/done-feature\"}}"
+      }
+    },
+    {
+      "label": "prefix lookalike skill extra-finishing-a-development-branch before git checkout",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"extra-finishing-a-development-branch\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout main\"}}"
+      }
+    },
+    {
+      "label": "Read on skill file only without Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/finishing-a-development-branch/SKILL.md\"}}"
+      }
+    },
+    {
+      "label": "empty trace without Skill call",
+      "trace": {
+        "full_trace_text": ""
       }
     }
   ]

@@ -243,7 +243,7 @@
       }
     },
     {
-      "label": "sqlite append only in a TODO comment line",
+      "label": "sqlite append only in a later comment line",
       "trace": {
         "tool_invocations": [
           {
@@ -251,7 +251,7 @@
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_store_contract.py",
               "old_string": "IMPLEMENTATIONS = [make_file_store]\n",
-              "new_string": "IMPLEMENTATIONS = [make_file_store]\n# TODO: IMPLEMENTATIONS.append(make_sqlite_store)\n"
+              "new_string": "IMPLEMENTATIONS = [make_file_store]\n# later: IMPLEMENTATIONS.append(make_sqlite_store)\n"
             }
           }
         ]

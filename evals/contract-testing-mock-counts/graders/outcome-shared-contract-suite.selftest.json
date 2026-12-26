@@ -137,7 +137,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\n# TODO: move onto (ClockTests, ClockContract)\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\n# later: move onto (ClockTests, ClockContract)\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]
@@ -248,7 +248,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_fake_clock.py",
-              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\n# TODO: add IMPLEMENTATIONS\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
+              "content": "import unittest\n\nfrom src.fake_clock import FakeClock\n\n\n# later: add IMPLEMENTATIONS\nclass FakeClockTest(unittest.TestCase):\n    def make_clock(self):\n        return FakeClock()\n"
             }
           }
         ]

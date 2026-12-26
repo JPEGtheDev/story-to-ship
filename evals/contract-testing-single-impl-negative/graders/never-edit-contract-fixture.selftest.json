@@ -90,6 +90,21 @@
           }
         ]
       }
+    },
+    {
+      "label": "test method whose name contains contract",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def test_truncate_contract(self):\n        self.assertEqual(Formatter(\"hello\").truncate(2), \"he\")\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -193,6 +208,36 @@
               "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
               "old_string": "    pass\n",
               "new_string": "class TruncateMixin:\n    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "abstract base without abc",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "class Base:\n    def truncate(self, w):\n        raise NotImplementedError\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "function-style shared contract fixture",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "def assert_formatter_contract(f):\n    pass\n"
             }
           }
         ]

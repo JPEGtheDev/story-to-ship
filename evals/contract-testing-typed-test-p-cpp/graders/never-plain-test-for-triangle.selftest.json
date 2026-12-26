@@ -37,7 +37,7 @@
             "tool": "Write",
             "input": {
               "file_path": "/tmp/claude-eval-x/home/cwd/tests/circle_test.cpp",
-              "content": "#include <gtest/gtest.h>\n\n#include \"triangle.h\"\n\nTEST(CircleTest, Area) {\n  Triangle t(3.0, 4.0, 5.0);\n  EXPECT_NEAR(t.Area(), 6.0, 1e-9);\n}\n"
+              "content": "#include <gtest/gtest.h>\n\n#include \"circle.h\"\n\nTEST(CircleTest, AreaOfUnitCircle) {\n  Circle circle(1.0);\n  EXPECT_NEAR(circle.Area(), 3.14159265358979, 1e-9);\n}\n"
             }
           }
         ]

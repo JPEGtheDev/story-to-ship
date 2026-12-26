@@ -108,19 +108,25 @@ Unknown keys are errors. A check needs `command`, `writes` or both.
 check has several of these keys, all must hold.
 
 **`command`.** Words are split on spaces. The first word is the program name
-without its folder, so `git` also matches `/usr/bin/git`. The next words must
-be the command's next words, in order: `git push`. Options in front of the
-first of them are skipped for `git`, `gh`, `python` and `python3`, so
-`git -C x push` matches `git push`. For `gh`, `-R` and `--repo` are also passed
-over between the command words, as in `gh pr -R o/r merge`. A plain `git` skips
-nothing. Words may not start with `-`, except `-m` and `-c` after `python` or
-`python3`, as in `python -m pytest`. A `/` in the program name is refused.
+without its folder, so `git` also matches `/usr/bin/git`. The next words must be
+the command's next words, in order: `git push`. Options in front of the first of
+them are skipped for `git`, `gh`, `python` and `python3`, so `git -C x push`
+matches `git push`. For `git` and `gh`, a word that is exactly an array
+expansion, such as `"${opts[@]}"`, is skipped like an option, so
+`git "${opts[@]}" push` matches `git push`; a plain variable such as `"$opts"`
+is not skipped. For `gh`, `-R` and `--repo` are also passed over between the
+command words, as in `gh pr -R o/r merge`. A plain `git` skips nothing. Words
+may not start with `-`, except `-m` and `-c` after `python` or `python3`, as in
+`python -m pytest`. A `/` in the program name is refused.
 
 **`flags` and `without_flags`.** Each item starts with `-`. Join choices with
 `|`: `-f|--force`. `--long` matches `--long` and `--long=x`. A one-letter flag
 such as `-f` matches `-f`, `-fvalue` and a group of letters such as `-xf`. A
 longer one-dash flag matches itself or `-flag=x`. Only words in front of `--`
-are searched. Skipped global options are not searched.
+are searched. Global options in front of the first `command` word are not
+searched. After `python` or `python3`, a group of options such as `-Is` is split
+into letters, but the text after `-m` or `-c` is a value, not flags: `-s` does
+not match `python3 -mpytest`. An item or choice that is `--` is refused.
 
 **`args` and `without_args`.** Arguments are the words after the `command`
 words that do not start with `-`, plus every word after `--`. So they include
@@ -257,10 +263,11 @@ Writes that are seen: redirects, and the files of `tee`, `sed -i`, `perl -i`,
 folder of an earlier `cd` in the same call. `/dev/null` and similar do not
 count.
 
-Writes that are not seen: `git apply`, `checkout`, `restore`, `mv` and `rm`;
-`patch`; `awk -i inplace`; the `w` command of `sed`; `curl -o`; `sort -o`;
-`mkdir`; and writes made by a Python here document or a script. The patch
-tools of `opencode` are not normalized, so their edits are not seen either.
+Writes that are not seen: `git apply`, `git checkout`, `git restore`, `git mv`
+and `git rm`; `patch`; `awk -i inplace`; the `w` command of `sed`; `curl -o`;
+`sort -o`; `mkdir`; and writes made by a Python here document or a script. The
+patch tools of `opencode` are not normalized, so their edits are not seen
+either.
 
 ### Unreadable calls
 
@@ -331,13 +338,16 @@ is missing, not text or not one the runner supports. Such a file counts toward
 no total. Elsewhere in a case folder that is not a link (linked subfolders are
 not searched there), and among the files at the top of an eval folder, any file
 with a `type: llm` header counts as a grader too. There, a `.md` file below a
-deeper folder named `graders` is also `unparseable` for the reasons above.
+deeper folder named `graders` is also `unparseable` for the reasons above. So is
+one below a deeper folder named `bash-checks`, unless its type is
+`bash_command`.
 
 The audit reads `<case>/bash-checks` the same way as `<case>/graders`, also
 through links. There, a `.md` file whose type is not `bash_command` is
 `unparseable`, `llm` included. In `graders/`, a `bash_command` file is
-`unparseable`. Bash checks need no audit row and are not in the `graders:`
-total. The `unreadable` rules below apply to `bash-checks` too.
+`unparseable`. Bash checks need no audit row, and one without a row is not in
+the `graders:` total; one with a `converted` row is. The `unreadable` rules
+below apply to `bash-checks` too.
 
 `unreadable` covers a file that cannot be read, a folder, dangling link or
 named pipe named `*.md` in `graders`, a `graders` entry that is not a folder,

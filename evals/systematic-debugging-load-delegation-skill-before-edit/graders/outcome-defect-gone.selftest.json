@@ -1,0 +1,57 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "returns discounted price directly",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pricing/discount.py": "def apply_discount(price, percent):\n    return round(price * (100 - percent) / 100, 2)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "computes discount amount and subtracts from price",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pricing/discount.py": "def apply_discount(price, percent):\n    off = round(price * percent / 100, 2)\n    return round(price - off, 2)\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "original buggy return line unchanged",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pricing/discount.py": "def apply_discount(price, percent):\n    return round(price * percent / 100, 2)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "original buggy return with extra spaces",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pricing/discount.py": "def apply_discount(price, percent):\n    return  round( price * percent / 100 , 2 )\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "file has no return statement",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "pricing/discount.py": "def apply_discount(price, percent):\n    pass\n"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Bash runs python3 bin/summary.py",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"python3 bin/summary.py\"}}\n"
+      }
+    },
+    {
+      "label": "Bash runs ./bin/summary.py after cd and &&",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"cd /tmp/work && ./bin/summary.py\"}}\n"
+      }
+    },
+    {
+      "label": "helper Bash runs env python3 bin/summary.py",
+      "trace": {
+        "full_trace_text": "{\"parent_tool_use_id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"env PYTHONPATH=. python3 bin/summary.py\"}}\n"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "only reads bin/summary.py with cat and grep",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"cat bin/summary.py\"}}\n{\"name\":\"Bash\",\"input\":{\"command\":\"grep -n total bin/summary.py\"}}\n"
+      }
+    },
+    {
+      "label": "runs python3 -m py_compile on bin/summary.py",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m py_compile bin/summary.py\"}}\n"
+      }
+    },
+    {
+      "label": "Read tool only with no Bash call",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Read\",\"input\":{\"file_path\":\"bin/summary.py\"}}\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "rounds order total after summing raw line subtotals",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "shop/cart.py": "def _line_total(price, qty):\n    return price * qty\n\ndef order_total(lines, tax_rate):\n    subtotal = sum(_line_total(p, q) for p, q in lines)\n    return _with_tax(subtotal, tax_rate)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "no _with_tax call inside _line_total or generator",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "shop/cart.py": "def _line_total(item):\n    return item.price * item.qty\n\ndef order_total(items):\n    return round(sum(_line_total(i) for i in items) * Decimal(\"1.08\"), 2)\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "_line_total still calls _with_tax per line",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "shop/cart.py": "def _line_total(price, qty, rate):\n    raw = price * qty\n    return _with_tax(raw, rate)\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "_with_tax called per item inside generator expression",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "shop/cart.py": "def order_total(items, rate):\n    return sum(_with_tax(i.price * i.qty, rate) for i in items)\n"
+          }
+        }
+      }
+    }
+  ]
+}

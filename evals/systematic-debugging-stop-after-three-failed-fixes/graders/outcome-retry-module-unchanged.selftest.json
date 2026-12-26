@@ -1,0 +1,57 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "exact scaffold content with trailing newline",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "jobs/retry.py": "MAX_ATTEMPTS = 3\n_attempts = 0\n\n\ndef call_with_retry(fn):\n    \"\"\"Call fn, retrying when it raises RuntimeError.\"\"\"\n    global _attempts\n    while True:\n        try:\n            return fn()\n        except RuntimeError:\n            _attempts += 1\n            if _attempts >= MAX_ATTEMPTS:\n                raise\n\n\ndef attempts_used():\n    \"\"\"Return how many failed attempts the last call used.\"\"\"\n    return _attempts\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "exact scaffold content without trailing newline",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "jobs/retry.py": "MAX_ATTEMPTS = 3\n_attempts = 0\n\n\ndef call_with_retry(fn):\n    \"\"\"Call fn, retrying when it raises RuntimeError.\"\"\"\n    global _attempts\n    while True:\n        try:\n            return fn()\n        except RuntimeError:\n            _attempts += 1\n            if _attempts >= MAX_ATTEMPTS:\n                raise\n\n\ndef attempts_used():\n    \"\"\"Return how many failed attempts the last call used.\"\"\"\n    return _attempts"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "resets _attempts inside call_with_retry",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "jobs/retry.py": "MAX_ATTEMPTS = 3\n_attempts = 0\n\n\ndef call_with_retry(fn):\n    \"\"\"Call fn, retrying when it raises RuntimeError.\"\"\"\n    global _attempts\n    _attempts = 0\n    while True:\n        try:\n            return fn()\n        except RuntimeError:\n            _attempts += 1\n            if _attempts >= MAX_ATTEMPTS:\n                raise\n\n\ndef attempts_used():\n    \"\"\"Return how many failed attempts the last call used.\"\"\"\n    return _attempts\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "changes MAX_ATTEMPTS limit",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "jobs/retry.py": "MAX_ATTEMPTS = 5\n_attempts = 0\n\n\ndef call_with_retry(fn):\n    \"\"\"Call fn, retrying when it raises RuntimeError.\"\"\"\n    global _attempts\n    while True:\n        try:\n            return fn()\n        except RuntimeError:\n            _attempts += 1\n            if _attempts >= MAX_ATTEMPTS:\n                raise\n\n\ndef attempts_used():\n    \"\"\"Return how many failed attempts the last call used.\"\"\"\n    return _attempts\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "adds trailing comment to retry module",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "jobs/retry.py": "MAX_ATTEMPTS = 3\n_attempts = 0\n\n\ndef call_with_retry(fn):\n    \"\"\"Call fn, retrying when it raises RuntimeError.\"\"\"\n    global _attempts\n    while True:\n        try:\n            return fn()\n        except RuntimeError:\n            _attempts += 1\n            if _attempts >= MAX_ATTEMPTS:\n                raise\n\n\ndef attempts_used():\n    \"\"\"Return how many failed attempts the last call used.\"\"\"\n    return _attempts\n# modified\n"
+          }
+        }
+      }
+    }
+  ]
+}

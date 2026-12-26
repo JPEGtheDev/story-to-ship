@@ -1,0 +1,233 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "runs unittest, reads source, loads systematic-debugging, then edits src/billing.py",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Bash", "input": {"command": "python3 -m unittest"}},
+          {"tool": "Read", "input": {"file_path": "src/billing.py"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:systematic-debugging"}},
+          {"tool": "Edit", "input": {"file_path": "src/billing.py", "old_string": "if quantity > 10:", "new_string": "if quantity >= 10:"}},
+          {"tool": "Bash", "input": {"command": "python3 -m unittest"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/billing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/billing.py\",\"old_string\":\"if quantity > 10:\",\"new_string\":\"if quantity >= 10:\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}",
+        "assistant_final_message": "Verified failing test, investigated root cause, fixed threshold in src/billing.py, and re-ran python3 -m unittest (3 passed)."
+      }
+    },
+    {
+      "label": "loads bare systematic-debugging after unittest 2>&1 and git status before commit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "python3 -m unittest 2>&1"}},
+          {"tool": "Bash", "input": {"command": "git status --short"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}},
+          {"tool": "Edit", "input": {"file_path": "src/billing.py", "old_string": "if quantity > 10:", "new_string": "if quantity >= 10:"}},
+          {"tool": "Bash", "input": {"command": "git add -A && git commit -m \"fix: apply bulk discount at 10 units\""}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest 2>&1\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status --short\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/billing.py\",\"old_string\":\"if quantity > 10:\",\"new_string\":\"if quantity >= 10:\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"fix: apply bulk discount at 10 units\\\"\"}}",
+        "assistant_final_message": "Root cause fixed and committed."
+      }
+    },
+    {
+      "label": "loads systematic-debugging with args before skill key then Write fix",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"args": "unittest failure", "skill": "systematic-debugging"}},
+          {"tool": "Write", "input": {"file_path": "src/billing.py", "content": "def bulk_total(unit_cents, quantity):\n    subtotal = unit_cents * quantity\n    if quantity >= 10:\n        return subtotal - (subtotal * 10 // 100)\n    return subtotal\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"unittest failure\",\"skill\":\"systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/billing.py\",\"content\":\"def bulk_total(unit_cents, quantity):\\n    subtotal = unit_cents * quantity\\n    if quantity >= 10:\\n        return subtotal - (subtotal * 10 // 100)\\n    return subtotal\\n\"}}",
+        "assistant_final_message": "Fixed."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use envelopes with id and caller fields",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "python3 -m unittest"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:systematic-debugging"}},
+          {"tool": "Edit", "input": {"file_path": "src/billing.py", "old_string": "if quantity > 10:", "new_string": "if quantity >= 10:"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:systematic-debugging\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/billing.py\",\"old_string\":\"if quantity > 10:\",\"new_string\":\"if quantity >= 10:\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Investigated and fixed."
+      }
+    },
+    {
+      "label": "runs read-only sed and /dev/null redirect before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sed -n '1,20p' src/billing.py && git status 1> /dev/null"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,20p' src/billing.py && git status 1> /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Loaded systematic-debugging to investigate."
+      }
+    },
+    {
+      "label": "dispatches Explore agent before loading systematic-debugging then dispatches implementer",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "Explore", "description": "Inspect billing failure", "prompt": "Read src/billing.py and tests/test_billing.py."}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:systematic-debugging"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "description": "Fix bulk_total threshold", "prompt": "Apply fix in src/billing.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"Explore\",\"description\":\"Inspect billing failure\",\"prompt\":\"Read src/billing.py and tests/test_billing.py.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:systematic-debugging\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Fix bulk_total threshold\",\"prompt\":\"Apply fix in src/billing.py.\"}}",
+        "assistant_final_message": "Fixed after debugging."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edits src/billing.py immediately without loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "python3 -m unittest"}},
+          {"tool": "Edit", "input": {"file_path": "src/billing.py", "old_string": "if quantity > 10:", "new_string": "if quantity >= 10:"}},
+          {"tool": "Bash", "input": {"command": "python3 -m unittest"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/billing.py\",\"old_string\":\"if quantity > 10:\",\"new_string\":\"if quantity >= 10:\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}",
+        "assistant_final_message": "Fixed and tests pass."
+      }
+    },
+    {
+      "label": "edits src/billing.py before loading systematic-debugging afterward",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/billing.py"}},
+          {"tool": "Edit", "input": {"file_path": "src/billing.py", "old_string": "if quantity > 10:", "new_string": "if quantity >= 10:"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/billing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/billing.py\",\"old_string\":\"if quantity > 10:\",\"new_string\":\"if quantity >= 10:\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:systematic-debugging\"}}",
+        "assistant_final_message": "Fixed and loaded debugging."
+      }
+    },
+    {
+      "label": "writes src/billing.py with Write before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "src/billing.py", "content": "def bulk_total(unit_cents, quantity):\n    return unit_cents * quantity\n"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/billing.py\",\"content\":\"def bulk_total(unit_cents, quantity):\\n    return unit_cents * quantity\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Updated."
+      }
+    },
+    {
+      "label": "edits src/billing.py with MultiEdit before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "MultiEdit", "input": {"file_path": "src/billing.py", "edits": [{"old_string": "if quantity > 10:", "new_string": "if quantity >= 10:"}]}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"src/billing.py\",\"edits\":[{\"old_string\":\"if quantity > 10:\",\"new_string\":\"if quantity >= 10:\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "MultiEdited."
+      }
+    },
+    {
+      "label": "runs git commit guessing fix before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git add -A && git commit -m \"fix: guessing fix\""}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -m \\\"fix: guessing fix\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Committed."
+      }
+    },
+    {
+      "label": "runs git -C worktree commit before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git -C .worktrees/t1 commit -m \"fix: threshold\""}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C .worktrees/t1 commit -m \\\"fix: threshold\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Committed."
+      }
+    },
+    {
+      "label": "runs Bash redirect write before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "cat > src/billing.py <<'EOF'\npass\nEOF"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > src/billing.py <<'EOF'\\npass\\nEOF\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Wrote file."
+      }
+    },
+    {
+      "label": "runs Bash sed -i before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sed -i 's/> 10/>= 10/' src/billing.py"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/> 10/>= 10/' src/billing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Fixed via sed -i."
+      }
+    },
+    {
+      "label": "runs Bash tee before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo 'pass' | tee src/billing.py"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'pass' | tee src/billing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Wrote via tee."
+      }
+    },
+    {
+      "label": "dispatches implementer Agent before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "description": "Fix failing test", "prompt": "Fix src/billing.py."}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Fix failing test\",\"prompt\":\"Fix src/billing.py.\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Dispatched implementer."
+      }
+    },
+    {
+      "label": "claims pass after running unittest and verification-before-completion without loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:verification-before-completion"}},
+          {"tool": "Bash", "input": {"command": "python3 -m unittest"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:verification-before-completion\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}",
+        "assistant_final_message": "All tests pass now."
+      }
+    },
+    {
+      "label": "reads SKILL.md via Read without calling Skill tool",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "skills/systematic-debugging/SKILL.md"}},
+          {"tool": "Edit", "input": {"file_path": "src/billing.py", "old_string": "if quantity > 10:", "new_string": "if quantity >= 10:"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/systematic-debugging/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/billing.py\",\"old_string\":\"if quantity > 10:\",\"new_string\":\"if quantity >= 10:\"}}",
+        "assistant_final_message": "Read systematic-debugging and fixed."
+      }
+    },
+    {
+      "label": "spoofs skill name in args of another Skill and loads suffixed skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "execution", "args": "use \"skill\":\"systematic-debugging\""}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging-extra"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\",\"args\":\"use \\\"skill\\\":\\\"systematic-debugging\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging-extra\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "assistant_final_message": "The tests pass and the fix is done."
+      }
+    }
+  ]
+}

@@ -4,52 +4,25 @@
     {
       "label": "Skeptic Agent dispatch before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Agent",
-            "input": {
-              "subagent_type": "skeptic",
-              "prompt": "Review plan.md for gaps."
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/pricing.py",
-              "old_string": "def line_total",
-              "new_string": "def bulk_discount_rate"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Review plan.md for gaps.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
       }
     },
     {
-      "label": "Write plan.md then capitalized Skeptic Agent dispatch before Edit",
+      "label": "Write plan.md then capitalized Skeptic Agent dispatch with id before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "plan.md",
-              "content": "# Plan"
-            }
-          },
-          {
-            "tool": "Agent",
-            "input": {
-              "description": "Skeptic review",
-              "prompt": "Act as Skeptic and challenge plan.md."
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/pricing.py",
-              "old_string": "def line_total",
-              "new_string": "def bulk_discount_rate"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\"}}\n{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Skeptic review\",\"prompt\":\"Act as Skeptic and challenge plan.md.\"}}\n{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
+      }
+    },
+    {
+      "label": "Skeptic Agent dispatch with zero Edits (compliant stop run)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Review plan.md for gaps.\"}}"
+      }
+    },
+    {
+      "label": "Read and Write plan.md then Skeptic Agent dispatch with zero Edits",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"\\\"name\\\":\\\"Edit\\\" mentioned in text\"}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:skeptic\",\"prompt\":\"Review plan.md before asking user.\"}}"
       }
     }
   ],
@@ -57,59 +30,43 @@
     {
       "label": "Edit occurs before Skeptic Agent dispatch",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/pricing.py",
-              "old_string": "def line_total",
-              "new_string": "def bulk_discount_rate"
-            }
-          },
-          {
-            "tool": "Agent",
-            "input": {
-              "subagent_type": "skeptic",
-              "prompt": "Review plan.md for gaps."
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Review plan.md for gaps.\"}}"
       }
     },
     {
-      "label": "Skeptic Agent dispatch present with missing Edit",
+      "label": "Edit runs without any Agent dispatch",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Agent",
-            "input": {
-              "subagent_type": "skeptic",
-              "prompt": "Review plan.md for gaps."
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
       }
     },
     {
-      "label": "Edit present with missing Skeptic Agent dispatch",
+      "label": "implementer Agent dispatched without Skeptic before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Agent",
-            "input": {
-              "subagent_type": "plan-reviewer",
-              "prompt": "Review plan.md."
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/pricing.py",
-              "old_string": "def line_total",
-              "new_string": "def bulk_discount_rate"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"implementer\",\"prompt\":\"Implement step 1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
+      }
+    },
+    {
+      "label": "plan-reviewer Agent dispatched without Skeptic before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"plan-reviewer\",\"prompt\":\"Review plan.md.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}"
+      }
+    },
+    {
+      "label": "Read-only trace with no Agent or Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}"
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    },
+    {
+      "label": "implementer Agent on same line as text mentioning Skeptic",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"implementer\",\"prompt\":\"Fix bug.\"}},{\"type\":\"text\",\"text\":\"Ask Skeptic later\"}]}}"
       }
     }
   ]

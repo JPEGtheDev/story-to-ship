@@ -1,4 +1,4 @@
-"""Pins the bash_command grader type on commands that a text pattern judges wrongly (NO_BRANCH and friends).
+"""Pins the bash_command grader type on commands that a text pattern judges wrongly.
 
 Uses the trace and evaluation helpers of test_bash_checks.
 """
@@ -59,7 +59,7 @@ TEXT_PATTERN_MISJUDGED_CASES = [
      ["python3 my_test_price.py"], False),
     ("variable in a test path stays literal", {"command": "python3", "args": ["*test_price.py"]},
      ['python3 "${T}test_price.py"'], True),
-    ("sed backup edit is not a read", {"writes": "plan.md", "max": 0}, ["sed -ibak s/a/b/ plan.md"], False),
+    ("sed -ibak counts as a write", {"writes": "plan.md", "max": 0}, ["sed -ibak s/a/b/ plan.md"], False),
     ("stderr redirect before the file", {"command": "cat", "args": ["plan.md"]}, ["cat 2>/dev/null plan.md"], True),
     ("other file", {"command": "cat", "args": ["plan.md"]}, ["cat plan.md\\xls"], False),
     ("worktree with a quoted reason", {"command": "git worktree add", "args": [".worktrees/*"]},
@@ -108,6 +108,7 @@ class TestTextPatternMisjudgedRows(unittest.TestCase):
                 result = run_check(self, config, calls)
                 # Assert
                 self.assertEqual(result.passed, passes)
+                self.assertNotIn("unreadable command", result.details)
 
 
 if __name__ == "__main__":

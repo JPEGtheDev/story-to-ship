@@ -7,6 +7,7 @@ import re
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from .bash_checks import evaluate_bash_command
 from .contracts import (
     REGEX_FLAG_MAP,
     CanonicalTrace,
@@ -14,7 +15,6 @@ from .contracts import (
     GraderSpec,
     ToolInvocation,
 )
-from .bash_checks import evaluate_bash_command
 from .judges import JudgeBackend, JudgeVote
 
 GraderFn = Callable[[GraderSpec, CanonicalTrace, JudgeBackend | None], GraderResult]
@@ -752,6 +752,7 @@ def _evaluate_bash_command(
     judge: JudgeBackend | None,
 ) -> GraderResult:
     """Evaluate a bash_command grader over the trace tool calls."""
+    del judge
     passed, details = evaluate_bash_command(grader.config, trace.tool_invocations)
     return _build_result(grader, passed=passed, details=details)
 

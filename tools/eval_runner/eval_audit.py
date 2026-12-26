@@ -283,8 +283,8 @@ def _walk_case_dir(dir_str: str, dir_rel: str, corpus: _Corpus, is_case_root: bo
 def _scan_case(case_str: str, rel: str, corpus: _Corpus) -> None:
     """Scan one case folder with its graders folder under the graders rules.
 
-    A case folder that is a link is scanned through its graders entry only, as the runner loads it;
-    the rest of the linked folder is not searched.
+    A case folder that is a link is scanned through its graders and bash-checks entries only, as the runner
+    loads them; the rest of the linked folder is not searched.
     """
     if os.path.islink(case_str):
         try:
@@ -337,7 +337,7 @@ def _graders_parts(path: str, eval_dirs: tuple[str, ...]) -> list[str]:
         prefix = f"{eval_dir}/"
         if path.startswith(prefix):
             parts = path[len(prefix):].split("/")
-            return parts if parts[1:2] == ["graders"] else []
+            return parts if parts[1:2] == [GRADERS_FOLDER] else []
     return []
 
 

@@ -46,7 +46,7 @@ BASH_WORKTREE_MD = (
 )
 OTHER_TYPE_MD = {
     "regex": "---\ntype: regex\npattern: 'done'\nmatch: contains\ntarget: last_message\n---\n\nBody.\n",
-    "llm": "---\ntype: llm\n---\n\nBehavior: a model judges the output.\n",
+    "llm": LLM_MD,
 }
 NO_FRONTMATTER_MD = "no front matter here\n"
 
@@ -182,6 +182,23 @@ class SelfTestBashChecksTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
                 self.assertIn(f"{shape}.md", proc.stderr)
 
+    def test_bash_checks_that_is_a_plain_file_exits_two_as_not_a_folder(self):
+        self.add_regex_case()
+        write_text(self.evals / "alpha" / "bash-checks", "not a folder\n")
+        proc = run_selftest(self.evals)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("bash-checks must be a folder", proc.stderr)
+
+    def test_bash_checks_that_is_a_dangling_link_exits_two_as_not_a_folder(self):
+        self.add_regex_case()
+        try:
+            os.symlink("no-such-folder", self.evals / "alpha" / "bash-checks")
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks cannot be created: {exc}")
+        proc = run_selftest(self.evals)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("bash-checks must be a folder", proc.stderr)
+
     def test_case_with_bash_checks_and_no_graders_md_exits_two_without_graders_folder(self):
         self.add_regex_case()
         self.add_bash_check("beta", bash_fixture(git_trace(), read_trace()))
@@ -257,6 +274,26 @@ class AuditBashChecksTests(unittest.TestCase):
                     any(finding.startswith("FINDING unclassified: " + rel) for finding in report.findings),
                     report.findings,
                 )
+
+    def test_valid_bash_command_in_bash_checks_is_not_unparseable(self):
+        root = self.new_root()
+        self.put(root, "evals/a/graders/g.md", LLM_MD)
+        self.put(root, "evals/a/bash-checks/worktree.md", BASH_WORKTREE_MD)
+        report = self.audit(root)
+        self.assertNotIn("FINDING unparseable: evals/a/bash-checks/worktree.md", report.findings)
+
+    def test_linked_case_folder_scans_its_bash_checks(self):
+        root = self.new_root()
+        real = root / "elsewhere" / "case-real"
+        self.put(root, "elsewhere/case-real/graders/g.md", LLM_MD)
+        self.put(root, "elsewhere/case-real/bash-checks/j.md", NO_FRONTMATTER_MD)
+        (root / "evals").mkdir()
+        try:
+            os.symlink(real, root / "evals" / "linked", target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks cannot be created: {exc}")
+        report = self.audit(root)
+        self.assertIn("FINDING unparseable: evals/linked/bash-checks/j.md", report.findings)
 
     def test_bash_command_in_graders_is_unparseable(self):
         # Pins: a bash_command grader placed in graders/ is reported as unparseable.

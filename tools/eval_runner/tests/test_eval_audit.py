@@ -74,7 +74,7 @@ def run_main(argv):
 
 
 def build_wrapper_tree(test, base):
-    """Copy the wrapper, the module and the runner parser into base, add one unclassified grader, and return base.
+    """Copy the wrapper and every runner module into base, add one unclassified grader, and return base.
 
     The copy keeps the wrapper's own location as the repo root, so the wrapper audits base.
     """

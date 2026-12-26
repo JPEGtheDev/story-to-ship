@@ -1,7 +1,8 @@
 """Grader self-test validator: checks deterministic graders against fixture traces.
 
-Each grader markdown file may sit beside a fixture file named like the grader
-with a .selftest.json suffix. The fixture lists traces that must pass and
+Each grader markdown file in a graders folder may sit beside a fixture file named like the grader
+with a .selftest.json suffix. In a bash-checks folder the fixture is required: each bash check
+must sit beside its fixture. The fixture lists traces that must pass and
 traces that must fail. This module loads the real deterministic graders,
 evaluates every fixture entry without a judge, and reports any expectation
 that does not hold. Llm graders are refused because no judge is ever built.

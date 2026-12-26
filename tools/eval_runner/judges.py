@@ -1,4 +1,4 @@
-"""LLM judge backend interfaces and CLI implementations for eval grading."""
+"""Large Language Model (LLM) judge backend interfaces and CLI implementations for eval grading."""
 
 from __future__ import annotations
 

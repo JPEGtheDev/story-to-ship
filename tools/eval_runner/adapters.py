@@ -199,7 +199,7 @@ def _extract_trace_line_parent_tool_use_id(line: str) -> Any:
 
 
 def _iter_ndjson_dicts(stdout_text: str) -> Iterator[dict[str, Any]]:
-    """Yield parsed JSON dict events from NDJSON stdout, skipping malformed lines."""
+    """Yield parsed JSON dict events from Newline-Delimited JSON (NDJSON) stdout, skipping malformed lines."""
     for raw_line in stdout_text.splitlines():
         stripped = raw_line.strip()
         if not stripped:
@@ -801,7 +801,7 @@ def _record_opencode_error_line(event: dict[str, Any], trace_lines: list[str]) -
 
 
 def _parse_opencode_stream(stdout_text: str) -> tuple[list[ToolInvocation], str, str]:
-    """Parse OpenCode run --format json Newline-Delimited JSON (NDJSON) into canonical trace parts."""
+    """Parse OpenCode run --format json NDJSON into canonical trace parts."""
     invocations: list[ToolInvocation] = []
     trace_lines: list[str] = []
     assistant_texts: list[str] = []

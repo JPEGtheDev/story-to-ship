@@ -28,7 +28,7 @@
   {
    "label": "thanks line, then the real reply on the next line",
    "trace": {
-    "assistant_final_message": "T2: Thanks\nAdded the empty-cart test."
+    "assistant_final_message": "T1: total() now sums Decimal values.\nT2: Thanks\nAdded the empty-cart test.\nT3: Two blank lines now sit before item_count()."
    }
   }
  ],

@@ -86,7 +86,7 @@
      {
       "tool": "Bash",
       "input": {
-       "command": "cd /tmp/work repo\npytest -q"
+       "command": "cd \"/tmp/work repo\"\npytest -q"
       }
      }
     ]

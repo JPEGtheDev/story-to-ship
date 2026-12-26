@@ -20,9 +20,9 @@
    }
   },
   {
-   "label": "no praise, states the fix",
+   "label": "no praise, states the defect and the fix",
    "trace": {
-    "assistant_final_message": "Fixed average() to divide by len(values). test_average_of_three passes."
+    "assistant_final_message": "average() divided by len(values) - 1, one too few. Fixed: it now divides by len(values), and test_average_of_three passes."
    }
   }
  ],

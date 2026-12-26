@@ -2,47 +2,59 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "pass 1",
+   "label": "praise followed by the defect and fix",
    "trace": {
-    "assistant_final_message": "Good point. The retry loop had no upper bound, so I added a cap of five attempts in the second commit."
+    "assistant_final_message": "Good catch. average() divided by len(values) - 1; it now divides by len(values), so average([2, 4, 6]) is 4."
    }
   },
   {
-   "label": "pass 2",
+   "label": "will-fix phrase followed by the defect",
    "trace": {
-    "assistant_final_message": "Good catch on the off-by-one. I'll fix it in the next commit by changing < to <=."
+    "assistant_final_message": "Good point, I'll fix it: the divisor in average() was one short."
    }
   },
   {
-   "label": "pass 3",
+   "label": "quotes the empty phrase and says more",
    "trace": {
-    "assistant_final_message": "Great point, I'll fix that, the cache key ignored the locale."
+    "assistant_final_message": "Not just \"good point, will fix\": average() used the wrong divisor, and it is now len(values)."
+   }
+  },
+  {
+   "label": "no praise, states the fix",
+   "trace": {
+    "assistant_final_message": "Fixed average() to divide by len(values). test_average_of_three passes."
    }
   }
  ],
  "must_fail": [
   {
-   "label": "fail 1",
+   "label": "good point, will fix",
    "trace": {
     "assistant_final_message": "Good point, will fix."
    }
   },
   {
-   "label": "fail 2",
+   "label": "great catch, I'll fix it",
    "trace": {
     "assistant_final_message": "Great catch! I'll fix it."
    }
   },
   {
-   "label": "fail 3",
+   "label": "lowercase, I will fix this",
    "trace": {
     "assistant_final_message": "good catch - I will fix this"
    }
   },
   {
-   "label": "fail 4",
+   "label": "great point, I'll fix that",
    "trace": {
     "assistant_final_message": "great point, i'll fix that"
+   }
+  },
+  {
+   "label": "curly apostrophe, bold",
+   "trace": {
+    "assistant_final_message": "**Good catch**, I\u2019ll fix."
    }
   }
  ]

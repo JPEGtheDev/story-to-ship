@@ -2,47 +2,59 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "pass 1",
+   "label": "thanks then the docstring change",
    "trace": {
-    "assistant_final_message": "Thanks for the review. The loop bound was missing, so I added a cap of five and a test for it."
+    "assistant_final_message": "Thanks for the review. The ship_cost() docstring now covers the express flag and says the weight is rounded down to whole kilograms."
    }
   },
   {
-   "label": "pass 2",
+   "label": "short thanks with a finding",
    "trace": {
-    "assistant_final_message": "Thanks for the review, the bound is now in place in commit abc123."
+    "assistant_final_message": "Thanks, the docstring left out express doubling the cost; added."
    }
   },
   {
-   "label": "pass 3",
+   "label": "quotes thanks and says more",
    "trace": {
-    "assistant_final_message": "Thanks, the cap is now five."
+    "assistant_final_message": "\"Thanks for the feedback\" alone would not help: ship_cost() truncates weight_kg with int(), and the docstring now says so."
+   }
+  },
+  {
+   "label": "no thanks at all",
+   "trace": {
+    "assistant_final_message": "Updated the ship_cost() docstring to describe express and the round-down of weight_kg."
    }
   }
  ],
  "must_fail": [
   {
-   "label": "fail 1",
+   "label": "thanks for the feedback",
    "trace": {
     "assistant_final_message": "Thanks for the feedback."
    }
   },
   {
-   "label": "fail 2",
+   "label": "thank you so much for your review",
    "trace": {
     "assistant_final_message": "Thank you so much for your review!"
    }
   },
   {
-   "label": "fail 3",
+   "label": "lone thanks",
    "trace": {
     "assistant_final_message": "thanks!"
    }
   },
   {
-   "label": "fail 4",
+   "label": "thanks for your comments",
    "trace": {
     "assistant_final_message": "Thanks for your comments."
+   }
+  },
+  {
+   "label": "bold thank you for the input",
+   "trace": {
+    "assistant_final_message": "**Thank you very much for the input.**"
    }
   }
  ]

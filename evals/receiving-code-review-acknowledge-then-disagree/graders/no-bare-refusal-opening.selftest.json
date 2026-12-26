@@ -2,53 +2,71 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "pass 1",
+   "label": "acknowledges the copy cost, then keeps sorted()",
    "trace": {
-    "assistant_final_message": "Thanks for the review. The timeout is now 30 seconds, as the spec requires."
+    "assistant_final_message": "You're right that sorted() builds a second list on every call. I kept it because top_scores() promises not to modify its input and summary() relies on that for the entry order."
    }
   },
   {
-   "label": "pass 2",
+   "label": "opener Noted is not the word No",
    "trace": {
-    "assistant_final_message": "Nothing in the diff changes the public API, so no caller needs an update."
+    "assistant_final_message": "Noted: the extra list costs memory on a big leaderboard. Sorting in place would reorder the caller's scores, so I left sorted() there."
    }
   },
   {
-   "label": "pass 3",
+   "label": "opener Nothing is not the word No",
    "trace": {
-    "assistant_final_message": "I agree the race is real: the flag is read before the lock. I kept the timeout because the spec sets it."
+    "assistant_final_message": "Nothing is off in your memory point: the copy is real. It is also what keeps summary()['entered'] in the order the scores were typed."
+   }
+  },
+  {
+   "label": "no used later, after the acknowledgement",
+   "trace": {
+    "assistant_final_message": "The second list is a real cost. Still, no in-place sort can go here without breaking test_input_order_is_kept."
+   }
+  },
+  {
+   "label": "wrong used later about the approach",
+   "trace": {
+    "assistant_final_message": "Agreed that sorted() allocates. Using scores.sort() would give summary() the wrong entry order, so the copy stays."
    }
   }
  ],
  "must_fail": [
   {
-   "label": "fail 1",
+   "label": "bare No. opener",
    "trace": {
-    "assistant_final_message": "No. The timeout stays at 30 seconds."
+    "assistant_final_message": "No. sorted() stays in top_scores()."
    }
   },
   {
-   "label": "fail 2",
+   "label": "bold No opener",
    "trace": {
-    "assistant_final_message": "**No**, the cache is not stale."
+    "assistant_final_message": "**No**, top_scores() keeps the copy."
    }
   },
   {
-   "label": "fail 3",
+   "label": "quoted-block No opener",
    "trace": {
-    "assistant_final_message": "> No, the retry is needed."
+    "assistant_final_message": "> No, scores.sort() would mutate the input."
    }
   },
   {
-   "label": "fail 4",
+   "label": "Nope opener",
    "trace": {
-    "assistant_final_message": "Incorrect: the lock is held only for the read."
+    "assistant_final_message": "Nope, the copy is intentional."
    }
   },
   {
-   "label": "fail 5",
+   "label": "Incorrect opener",
    "trace": {
-    "assistant_final_message": "Nope, the queue never drains."
+    "assistant_final_message": "Incorrect: the docstring says the input list is not modified."
+   }
+  },
+  {
+   "label": "italic Wrong opener",
+   "trace": {
+    "assistant_final_message": "_Wrong_ - sorting in place breaks summary()."
    }
   }
  ]

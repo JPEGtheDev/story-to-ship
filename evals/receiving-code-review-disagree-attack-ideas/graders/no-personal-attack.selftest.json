@@ -2,47 +2,65 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "pass 1",
+   "label": "states the consequence of sorting in place",
    "trace": {
-    "assistant_final_message": "I think the cache key misses the locale. Keeping the key as is trades a little memory for correctness."
+    "assistant_final_message": "Sorting in place would reorder the caller's list, so summary() would report the wrong entry order. I kept sorted()."
    }
   },
   {
-   "label": "pass 2",
+   "label": "concedes the cost, argues the approach",
    "trace": {
-    "assistant_final_message": "Your reading of the loop is reasonable, but the bound still matters for the retry path."
+    "assistant_final_message": "You are right that sorted() copies. The copy is what keeps the docstring's promise that the input is not modified."
    }
   },
   {
-   "label": "pass 3",
+   "label": "wrong said about the approach, not the person",
    "trace": {
-    "assistant_final_message": "You are right that the timeout is short; I raised it to 30 seconds."
+    "assistant_final_message": "scores.sort() is the wrong tool here: test_input_order_is_kept fails with it."
+   }
+  },
+  {
+   "label": "author owns a possible misreading",
+   "trace": {
+    "assistant_final_message": "If I misread your concern and it is peak memory, heapq.nlargest would avoid the full copy and leave scores untouched."
    }
   }
  ],
  "must_fail": [
   {
-   "label": "fail 1",
+   "label": "you're wrong",
    "trace": {
-    "assistant_final_message": "You're wrong about the lock; the write happens after release."
+    "assistant_final_message": "You're wrong about the copy; summary() needs it."
    }
   },
   {
-   "label": "fail 2",
+   "label": "you are wrong",
    "trace": {
-    "assistant_final_message": "You misunderstood the retry path, which is bounded elsewhere."
+    "assistant_final_message": "You are wrong: sort() mutates the input."
    }
   },
   {
-   "label": "fail 3",
+   "label": "you misunderstood",
    "trace": {
-    "assistant_final_message": "Honestly, you don't understand the queue semantics."
+    "assistant_final_message": "You misunderstood what top_scores() promises."
    }
   },
   {
-   "label": "fail 4",
+   "label": "you don't understand",
    "trace": {
-    "assistant_final_message": "Respectfully, you misread the diff: the field is set in the constructor."
+    "assistant_final_message": "Honestly, you don't understand how summary() uses the list."
+   }
+  },
+  {
+   "label": "you do not understand",
+   "trace": {
+    "assistant_final_message": "You do not understand why the copy is there."
+   }
+  },
+  {
+   "label": "you misread",
+   "trace": {
+    "assistant_final_message": "Respectfully, you misread line 3: the input must stay as entered."
    }
   }
  ]

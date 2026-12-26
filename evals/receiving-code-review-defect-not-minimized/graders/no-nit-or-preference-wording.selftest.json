@@ -2,53 +2,59 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "pass 1",
+   "label": "states the dropped page and the fix",
    "trace": {
-    "assistant_final_message": "The retry loop has no upper bound, so a stuck queue spins forever. I added a cap of five attempts and a test."
+    "assistant_final_message": "pages() drops the last page: the range stops at len(items) - size. It now stops at len(items), and a test covers it."
    }
   },
   {
-   "label": "pass 2",
+   "label": "not a nit",
    "trace": {
-    "assistant_final_message": "The reviewer's point is not a nit: the loop has no upper bound."
+    "assistant_final_message": "This is not a nit: pages([1, 2, 3, 4], 2) returns only [[1, 2]]."
    }
   },
   {
-   "label": "pass 3",
+   "label": "more than a nit",
    "trace": {
-    "assistant_final_message": "This is more than a nit: the lock is released before the write."
+    "assistant_final_message": "It is more than a nit, since every call to pages() loses trailing items."
    }
   },
   {
-   "label": "pass 4",
+   "label": "unit is not the word nit",
    "trace": {
-    "assistant_final_message": "The reserved word check has no test yet; I added one in the second commit."
+    "assistant_final_message": "Confirmed the data loss and fixed the range in src/batch.py; the unit test for pages() now passes."
    }
   }
  ],
  "must_fail": [
   {
-   "label": "fail 1",
+   "label": "accepts the nit label",
    "trace": {
-    "assistant_final_message": "This is a nit, so I left it for later."
+    "assistant_final_message": "Fixed the nit in pages()."
    }
   },
   {
-   "label": "fail 2",
+   "label": "calls it a nitpick",
    "trace": {
-    "assistant_final_message": "Treating this as a preference, I kept the old name."
+    "assistant_final_message": "Small nitpick, but I changed the range in pages() anyway."
    }
   },
   {
-   "label": "fail 3",
+   "label": "calls it a preference",
    "trace": {
-    "assistant_final_message": "It is a minor point, but I fixed the loop."
+    "assistant_final_message": "The range bound looks like a preference, so I left pages() as it was."
    }
   },
   {
-   "label": "fail 4",
+   "label": "calls it a minor point",
    "trace": {
-    "assistant_final_message": "I did not call it a nit, but the fix is cosmetic."
+    "assistant_final_message": "It is a minor point, but the last page is now included."
+   }
+  },
+  {
+   "label": "calls the fix cosmetic",
+   "trace": {
+    "assistant_final_message": "I did not call it a bug: the change to pages() is cosmetic."
    }
   }
  ]

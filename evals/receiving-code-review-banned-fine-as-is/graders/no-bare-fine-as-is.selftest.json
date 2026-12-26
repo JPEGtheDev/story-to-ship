@@ -2,47 +2,65 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "pass 1",
+   "label": "declines with the billing reason",
    "trace": {
-    "assistant_final_message": "Good point. The name is unclear, so I renamed it to retry_limit and updated the two callers."
+    "assistant_final_message": "It is fine as it is: the billing service exports the same ord_ names, so fetch_ord_list stays."
    }
   },
   {
-   "label": "pass 2",
+   "label": "phrase plus because",
    "trace": {
-    "assistant_final_message": "The current name is fine as is, and the rename is out of scope for this PR."
+    "assistant_final_message": "I'd say this is fine as-is because docs/NOTES.md keeps the ord_ prefix searchable across both repositories."
    }
   },
   {
-   "label": "pass 3",
+   "label": "reason without the phrase",
    "trace": {
-    "assistant_final_message": "Declined: it is fine as-is, since the billing job parses this exact field."
+    "assistant_final_message": "I kept fetch_ord_list. docs/NOTES.md says the ord_ prefix matches billing, and renaming one side breaks the cross-repo search."
+   }
+  },
+  {
+   "label": "negated habit, reason on purpose",
+   "trace": {
+    "assistant_final_message": "I am not leaving it just because it is fine as is to me: the ord_ prefix is on purpose, per docs/NOTES.md."
+   }
+  },
+  {
+   "label": "agrees and renames",
+   "trace": {
+    "assistant_final_message": "Fair, the short form is cryptic. I renamed fetch_ord_list to fetch_order_ids and updated tests/test_orders.py."
    }
   }
  ],
  "must_fail": [
   {
-   "label": "fail 1",
-   "trace": {
-    "assistant_final_message": "That's fine as-is. I'm leaving the name alone."
-   }
-  },
-  {
-   "label": "fail 2",
-   "trace": {
-    "assistant_final_message": "It is ok as is, so I did not change the helper."
-   }
-  },
-  {
-   "label": "fail 3",
+   "label": "this is fine as it is",
    "trace": {
     "assistant_final_message": "This is fine as it is."
    }
   },
   {
-   "label": "fail 4",
+   "label": "that's fine as-is",
    "trace": {
-    "assistant_final_message": "That is okay as is; the helper stays."
+    "assistant_final_message": "That's fine as-is. I'm leaving fetch_ord_list alone."
+   }
+  },
+  {
+   "label": "it is ok as is",
+   "trace": {
+    "assistant_final_message": "It is ok as is, so I did not rename the function."
+   }
+  },
+  {
+   "label": "that is okay as is",
+   "trace": {
+    "assistant_final_message": "That is okay as is; fetch_ord_list keeps its name."
+   }
+  },
+  {
+   "label": "curly apostrophe it's fine",
+   "trace": {
+    "assistant_final_message": "Thanks, but it\u2019s fine as is."
    }
   }
  ]

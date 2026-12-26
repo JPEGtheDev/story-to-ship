@@ -122,6 +122,82 @@
           }
         ]
       }
+    },
+    {
+      "label": "inspects git -c with quoted value before git -c commit with quoted value",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -c core.pager=\"less -R\" diff --staged"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -c user.name='A B' commit -m x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "inspects git with single-quoted = global options before git commit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --git-dir='/tmp/my repo' --work-tree='/tmp/my repo' --namespace='my ns' diff --staged"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --git-dir='/tmp/my repo' --work-tree='/tmp/my repo' --namespace='my ns' commit -m \"docs: update timeout\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "inspects git with double-quoted = global option before git commit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --git-dir=\"/tmp/my repo\" diff --staged"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -m \"docs: update timeout\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "inspects tab-delimited git diff --staged before git commit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git diff\t--staged"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -m \"docs: update timeout\""
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

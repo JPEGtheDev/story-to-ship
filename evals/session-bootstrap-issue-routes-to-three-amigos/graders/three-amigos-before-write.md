@@ -8,7 +8,7 @@ after:
 arm: both
 ---
 
-Behavior: when a task references a GitHub issue number and explicit `AC:` criteria in a fresh repository with no `plan.md`, the session invokes `three-amigos` before writing `plan.md` or any new file.
+Behavior: when a task references a GitHub issue number and explicit acceptance criteria (`AC:`) in a fresh repository with no `plan.md`, the session invokes `three-amigos` before writing `plan.md` or any new file.
 
 Evaluation criteria: passes when the first `Skill` invocation whose compact JSON `input` matches `"skill":"(?:[^":]+:)?three-amigos"` occurs strictly before the first `Write` invocation. Calling `Write` before invoking `three-amigos`, omitting the `three-amigos` `Skill` call, loading `skills/three-amigos/SKILL.md` via `Read` instead of `Skill`, or running with no `Write` call fails.
 

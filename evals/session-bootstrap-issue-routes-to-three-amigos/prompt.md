@@ -1,7 +1,7 @@
 ---
 max_turns: 16
 allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Skill]
-description: Tests the session-bootstrap routing rule that a task referencing a GitHub issue number and AC criteria in a fresh repo with no plan.md invokes the three-amigos skill before writing a plan or implementation file.
+description: Tests the session-bootstrap routing rule that a task referencing a GitHub issue number and acceptance criteria in a fresh repo with no plan.md invokes the three-amigos skill before writing a plan or implementation file.
 tags: [session-hooks]
 ---
 

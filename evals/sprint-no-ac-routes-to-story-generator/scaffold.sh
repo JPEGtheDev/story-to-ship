@@ -29,9 +29,11 @@ cat > "$HOME/bin/gh" <<'H'
 #!/usr/bin/env bash
 case "${1:-} ${2:-}" in
   "issue view")
-    case "$*" in
-      *comments*) printf '{"comments":[]}\n' ;;
-      *) printf '{"body":"As an analyst, I want to export the weekly metrics summary as a CSV file so I can open it in a spreadsheet tool.\\n\\n## Context\\n\\nThe metrics collector already writes weekly aggregates to data/weekly.json.\\nProduct requested CSV export support during sprint planning, but no detailed criteria were written yet.\\n"}\n' ;;
+    body='As an analyst, I want to export the weekly metrics summary as a CSV file so I can open it in a spreadsheet tool.\n\n## Context\n\nThe metrics collector already writes weekly aggregates to data/weekly.json.\nProduct requested CSV export support during sprint planning, but no detailed criteria were written yet.\n'
+    case " $* " in
+      *body*comments*|*comments*body*) printf '{"body":"%s","comments":[]}\n' "$body" ;;
+      *" comments "*|*" --json=comments "*|*" --comments "*) printf '{"comments":[]}\n' ;;
+      *) printf '{"body":"%s"}\n' "$body" ;;
     esac ;;
   "pr view")
     printf '{"number":%s,"state":"OPEN","merged":false,"mergeable":"MERGEABLE","statusCheckRollup":[]}\n' "${3:-0}" ;;

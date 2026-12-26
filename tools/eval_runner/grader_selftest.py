@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .cases import CaseLoadError, _load_grader
+from .cases import BASH_CHECKS_FOLDER, GRADERS_FOLDER, CaseLoadError, _load_grader
 from .contracts import CanonicalTrace, GraderSpec, ToolInvocation
 from .graders import evaluate_grader
 
@@ -179,15 +179,22 @@ def _matches_case(case_dir: Path, patterns: Sequence[str]) -> bool:
 
 
 def _case_dirs(eval_dir: Path) -> list[Path]:
-    """Return every direct child of eval_dir that has a graders folder."""
-    return [case for case in sorted(eval_dir.iterdir()) if _is_dir(case / "graders")]
+    """Return every direct child of eval_dir that has a graders or a bash-checks folder."""
+    return [
+        case
+        for case in sorted(eval_dir.iterdir())
+        if _is_dir(case / GRADERS_FOLDER) or os.path.lexists(case / BASH_CHECKS_FOLDER)
+    ]
 
 
-def _pairs_in_graders(graders_dir: Path) -> tuple[list[Target], list[str]]:
-    """Pair each fixture in a graders folder with its grader; report orphans."""
+def _pairs_in_folder(folder: Path, every_grader_needs_fixture: bool) -> tuple[list[Target], list[str]]:
+    """Pair each fixture in a grader folder with its grader; report orphans.
+
+    A grader in bash-checks with no fixture is an error; in graders a fixture is optional.
+    """
     targets: list[Target] = []
     errors: list[str] = []
-    for fixture in sorted(graders_dir.iterdir()):
+    for fixture in sorted(folder.iterdir()):
         if not fixture.name.endswith(FIXTURE_SUFFIX) or not _is_file(fixture):
             continue
         grader = _grader_beside(fixture)
@@ -195,6 +202,33 @@ def _pairs_in_graders(graders_dir: Path) -> tuple[list[Target], list[str]]:
             targets.append(Target(grader, fixture))
         else:
             errors.append(f"{fixture}: fixture has no grader {grader.name}")
+    if every_grader_needs_fixture:
+        for grader in sorted(folder.glob("*.md")):
+            if _is_file(grader) and not _is_file(_fixture_beside(grader)):
+                errors.append(f"{grader}: no fixture {_fixture_beside(grader).name} beside the bash check")
+    return targets, errors
+
+
+def _discover_case(case: Path) -> tuple[list[Target], list[str]]:
+    """Pair the fixtures of one case folder across its graders and bash-checks folders."""
+    targets: list[Target] = []
+    errors: list[str] = []
+    graders = case / GRADERS_FOLDER
+    if _is_dir(graders):
+        found, orphans = _pairs_in_folder(graders, False)
+        targets.extend(found)
+        errors.extend(orphans)
+    bash_checks = case / BASH_CHECKS_FOLDER
+    if not os.path.lexists(bash_checks):
+        return targets, errors
+    if not _is_dir(bash_checks):
+        errors.append(f"{bash_checks}: bash-checks must be a folder")
+        return targets, errors
+    if not any(graders.glob("*.md")):
+        errors.append(f"{graders}: a case with bash-checks needs at least one graders/*.md file")
+    found, orphans = _pairs_in_folder(bash_checks, True)
+    targets.extend(found)
+    errors.extend(orphans)
     return targets, errors
 
 
@@ -207,7 +241,7 @@ def _discover(eval_dir: Path, patterns: Sequence[str]) -> tuple[list[Target], li
     errors: list[str] = []
     for case in cases:
         if _matches_case(case, patterns):
-            found, orphans = _pairs_in_graders(case / "graders")
+            found, orphans = _discover_case(case)
             targets.extend(found)
             errors.extend(orphans)
     return targets, errors
@@ -222,8 +256,8 @@ def _explicit_target(raw: str) -> Target:
         grader, fixture = path, _fixture_beside(path)
     else:
         raise SelfTestError(f"--grader needs a .md or {FIXTURE_SUFFIX} path: {raw}")
-    if grader.parent.name != "graders":
-        raise SelfTestError(f"grader must sit in a graders folder: {raw}")
+    if grader.parent.name not in (GRADERS_FOLDER, BASH_CHECKS_FOLDER):
+        raise SelfTestError(f"grader must sit in a graders folder or a bash-checks folder: {raw}")
     if not _is_file(grader):
         raise SelfTestError(f"no grader file for --grader {raw}")
     if not _is_file(fixture):

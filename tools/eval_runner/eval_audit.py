@@ -17,7 +17,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from tools.eval_runner.cases import _GRADER_VALIDATORS, _split_frontmatter
+from tools.eval_runner.cases import (
+    BASH_CHECKS_FOLDER,
+    BASH_COMMAND_TYPE,
+    GRADERS_FOLDER,
+    _GRADER_VALIDATORS,
+    _split_frontmatter,
+)
 
 AUDIT_REL = Path("tools") / "eval_runner" / "audit-data"
 HEADER = b"path\tcategory\tskill_area\treplacement\treason\tstatus"
@@ -161,8 +167,10 @@ def _read_candidate(path_str: str, is_grader_md: bool) -> bytes | None:
 
 def _classify_impl(path_str: str, path_obj: Path | None, rel: str) -> tuple[str, bool]:
     """Return (kind, is_trace) for the file at path_str with repo-relative path rel."""
-    is_grader_md = rel.endswith(".md") and "graders" in rel.split("/")[2:-1]
-    raw = _read_candidate(path_str, is_grader_md)
+    folders = rel.split("/")[2:-1]
+    is_grader_md = rel.endswith(".md") and GRADERS_FOLDER in folders
+    is_check_md = rel.endswith(".md") and BASH_CHECKS_FOLDER in folders
+    raw = _read_candidate(path_str, is_grader_md or is_check_md)
     if raw is None:
         return "other", False
     try:
@@ -172,6 +180,9 @@ def _classify_impl(path_str: str, path_obj: Path | None, rel: str) -> tuple[str,
         # CaseLoadError and UnicodeDecodeError are both ValueError subclasses.
         metadata = {}
     kind = metadata.get("type")
+    if is_check_md:
+        # A file in bash-checks is a bash check or it is unparseable; no other type belongs there.
+        return ("other", False) if kind == BASH_COMMAND_TYPE else ("unparseable", False)
     if isinstance(kind, str) and kind in _GRADER_VALIDATORS:
         if kind == "llm":
             focus = metadata.get("focus")
@@ -188,7 +199,8 @@ def _classify(path: Path, rel: str) -> str:
 
     The parser is the runner's own. A .md file under a graders folder is "unparseable" when the runner
     cannot read its header (ValueError or RecursionError counts), when its type is not text, or when
-    the runner does not support its type. An invalid UTF-8 byte anywhere counts, as the runner reads
+    the runner does not support its type. A .md file under a bash-checks folder is "unparseable" unless
+    its type is bash_command. An invalid UTF-8 byte anywhere counts, as the runner reads
     strict UTF-8. Raises OSError when the file is unreadable.
     """
     return _classify_impl(os.fspath(path), path, rel)[0]
@@ -225,8 +237,8 @@ def _classify_into(path_str: str, rel: str, corpus: _Corpus) -> None:
         corpus.unparseable.add(rel)
 
 
-def _scan_graders(folder_str: str, rel: str, corpus: _Corpus) -> None:
-    """Scan the *.md entries directly inside one <case>/graders folder, as the runner's loader does."""
+def _scan_md_folder(folder_str: str, rel: str, corpus: _Corpus) -> None:
+    """Scan the *.md entries directly inside one <case>/graders or <case>/bash-checks folder, as the loader does."""
     try:
         with os.scandir(folder_str) as it:
             for entry in it:
@@ -245,7 +257,7 @@ def _scan_graders(folder_str: str, rel: str, corpus: _Corpus) -> None:
 
 
 def _walk_case_dir(dir_str: str, dir_rel: str, corpus: _Corpus, is_case_root: bool) -> None:
-    """Walk one non-symlinked case directory tree, dispatching its root graders folder to _scan_graders."""
+    """Walk one non-symlinked case directory tree, dispatching its root graders and bash-checks folders to _scan_md_folder."""
     try:
         with os.scandir(dir_str) as it:
             entries = list(it)
@@ -255,9 +267,9 @@ def _walk_case_dir(dir_str: str, dir_rel: str, corpus: _Corpus, is_case_root: bo
     for entry in entries:
         name = entry.name
         entry_rel = f"{dir_rel}/{name}"
-        if is_case_root and name == "graders":
+        if is_case_root and name in (GRADERS_FOLDER, BASH_CHECKS_FOLDER):
             if _entry_is_dir(entry):
-                _scan_graders(entry.path, entry_rel, corpus)
+                _scan_md_folder(entry.path, entry_rel, corpus)
             else:
                 corpus.unreadable.add(entry_rel)
             continue
@@ -278,13 +290,12 @@ def _scan_case(case_str: str, rel: str, corpus: _Corpus) -> None:
         try:
             with os.scandir(case_str) as it:
                 for entry in it:
-                    if entry.name == "graders":
-                        entry_rel = f"{rel}/graders"
+                    if entry.name in (GRADERS_FOLDER, BASH_CHECKS_FOLDER):
+                        entry_rel = f"{rel}/{entry.name}"
                         if _entry_is_dir(entry):
-                            _scan_graders(entry.path, entry_rel, corpus)
+                            _scan_md_folder(entry.path, entry_rel, corpus)
                         else:
                             corpus.unreadable.add(entry_rel)
-                        break
         except OSError:
             corpus.unreadable.add(rel)
         return
@@ -533,7 +544,7 @@ def _tally(classified: list[_Row]) -> tuple[dict[int, int], dict[str, dict[int, 
 # The 10-name header: the six base names, then the decision columns.
 HEADER10 = HEADER + b"\tstep\tdecision\tdetail\tcut"
 DECISIONS = ("mechanical", "judge", "remove")
-MECHANICAL_PREFIXES = ("tool_used: ", "tool_order: ", "file_exists: ", "regex: ")
+MECHANICAL_PREFIXES = ("tool_used: ", "tool_order: ", "file_exists: ", "regex: ", "bash_command: ")
 JUDGE_PREFIXES = ("reply: ", "file ")
 
 

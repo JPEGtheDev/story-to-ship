@@ -16,6 +16,10 @@ _ALLOWED_ARMS = frozenset({"with", "without", "both"})
 _ALLOWED_REGEX_MATCHES = frozenset({"contains", "not_contains", "absent"})
 _ALLOWED_STRING_TARGETS = frozenset({"last_message", "trace"})
 _ALLOWED_LLM_FOCUS = frozenset({"last_message", "trace"})
+# The folder names and the type name the walkers share with the loader.
+GRADERS_FOLDER = "graders"
+BASH_CHECKS_FOLDER = "bash-checks"
+BASH_COMMAND_TYPE = "bash_command"
 _INT_RE = re.compile(r"[+-]?[0-9]+")
 _HEX_ESCAPE_WIDTHS: dict[str, int] = {"x": 2, "u": 4, "U": 8}
 _DOUBLE_QUOTE_ESCAPES: dict[str, str] = {
@@ -495,16 +499,16 @@ def _load_grader(grader_path: Path, case_dir: Path) -> GraderSpec:
     fm, body = _split_frontmatter(text, grader_path)
 
     grader_type = fm.get("type")
-    in_bash_checks = grader_path.parent.name == "bash-checks"
-    if in_bash_checks and grader_type != "bash_command":
+    in_bash_checks = grader_path.parent.name == BASH_CHECKS_FOLDER
+    if in_bash_checks and grader_type != BASH_COMMAND_TYPE:
         raise CaseLoadError(
             f"{grader_path}: bash-checks files must have type bash_command, not {grader_type!r}"
         )
-    if grader_type == "bash_command" and not in_bash_checks:
+    if grader_type == BASH_COMMAND_TYPE and not in_bash_checks:
         raise CaseLoadError(
             f"{grader_path}: type bash_command belongs in bash-checks/, not graders/"
         )
-    if grader_type != "bash_command" and (
+    if grader_type != BASH_COMMAND_TYPE and (
         not isinstance(grader_type, str) or grader_type not in _GRADER_VALIDATORS
     ):
         raise CaseLoadError(f"{grader_path}: unsupported grader type {grader_type!r}")
@@ -514,7 +518,7 @@ def _load_grader(grader_path: Path, case_dir: Path) -> GraderSpec:
         raise CaseLoadError(f"{grader_path}: invalid arm {arm_raw!r}")
 
     config = {k: v for k, v in fm.items() if k not in ("type", "arm")}
-    if grader_type == "bash_command":
+    if grader_type == BASH_COMMAND_TYPE:
         try:
             validate_bash_command_config(config)
         except ValueError as exc:
@@ -617,13 +621,13 @@ def _load_prompt_spec(
 
 def _load_case_graders(root_dir: Path) -> tuple[GraderSpec, ...]:
     """Load and validate all grader markdown files in root_dir/graders."""
-    graders_dir = root_dir / "graders"
+    graders_dir = root_dir / GRADERS_FOLDER
     if not graders_dir.is_dir():
         raise CaseLoadError(f"{graders_dir}: missing graders directory")
     grader_files = sorted(graders_dir.glob("*.md"))
     if not grader_files:
         hint = ""
-        if (root_dir / "bash-checks").exists():
+        if (root_dir / BASH_CHECKS_FOLDER).exists():
             hint = "; a case with bash-checks/ needs at least one graders/*.md file"
         raise CaseLoadError(f"{graders_dir}: no grader markdown files found{hint}")
     return tuple(_load_grader(path, root_dir) for path in grader_files)
@@ -631,7 +635,7 @@ def _load_case_graders(root_dir: Path) -> tuple[GraderSpec, ...]:
 
 def _load_case_bash_checks(root_dir: Path) -> tuple[GraderSpec, ...]:
     """Load and validate all bash_command markdown files in root_dir/bash-checks, if present."""
-    bash_dir = root_dir / "bash-checks"
+    bash_dir = root_dir / BASH_CHECKS_FOLDER
     if bash_dir.is_symlink() and not bash_dir.exists():
         raise CaseLoadError(f"{bash_dir}: bash-checks is a dangling symlink")
     if not bash_dir.exists():

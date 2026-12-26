@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from .cases import BASH_CHECKS_FOLDER, GRADERS_FOLDER
 from .contracts import CaseSpec
 from .judges import default_judge_model
 
@@ -35,7 +36,6 @@ _SKILL_ENTRIES = (
 _IGNORED_FOLDERS = frozenset({"__pycache__", "node_modules"})
 _IGNORED_FILES = frozenset({".DS_Store"})
 _IGNORED_SUFFIXES = (".pyc",)
-_GRADERS_FOLDER = "graders"
 NESTED_SECTIONS = ("harnesses", "cases")
 
 _JUDGE_NONE = "none"
@@ -132,13 +132,17 @@ def _collect_folder(
             )
 
 
+def _files_under(root: Path, skip_top: frozenset) -> dict[str, str]:
+    """Return the eligible files under root, keyed by relative path, leaving out the named top-level entries."""
+    files: dict[str, str] = {}
+    if root.exists():
+        _collect_folder(root, "", frozenset({_folder_key(os.stat(root))}), files, skip_top)
+    return files
+
+
 def _tree_digest(root: Path, skip_top: frozenset) -> str:
     """Return the digest of the tree under root, leaving out the named top-level entries."""
-    if not root.exists():
-        return digest({})
-    files: dict[str, str] = {}
-    _collect_folder(root, "", frozenset({_folder_key(os.stat(root))}), files, skip_top)
-    return digest(files)
+    return digest(_files_under(root, skip_top))
 
 
 def hash_tree(root: Path) -> str:
@@ -179,12 +183,27 @@ def _global_section(
     return section
 
 
+def _grader_digest(case_dir: Path) -> str:
+    """Return the grader digest: the graders folder, plus bash-checks when the case has that folder.
+
+    A case without bash-checks gets the digest of its graders folder alone, as before bash-checks existed.
+    """
+    graders = _files_under(case_dir / GRADERS_FOLDER, frozenset())
+    bash_checks = case_dir / BASH_CHECKS_FOLDER
+    if not os.path.lexists(bash_checks):
+        return digest(graders)
+    checks: dict[str, str] = {}
+    ancestors = frozenset({_folder_key(os.stat(case_dir))})
+    _collect_entry(bash_checks, BASH_CHECKS_FOLDER, BASH_CHECKS_FOLDER, ancestors, checks)
+    return digest({GRADERS_FOLDER: graders, BASH_CHECKS_FOLDER: checks})
+
+
 def _case_entry(repo_root: Path, case: CaseSpec) -> dict[str, str]:
     """Return the case and grader digests for one case folder."""
     case_dir = repo_root / case.case_dir
     return {
-        "case": _tree_digest(case_dir, frozenset({_GRADERS_FOLDER})),
-        "grader": hash_tree(case_dir / _GRADERS_FOLDER),
+        "case": _tree_digest(case_dir, frozenset({GRADERS_FOLDER, BASH_CHECKS_FOLDER})),
+        "grader": _grader_digest(case_dir),
     }
 
 

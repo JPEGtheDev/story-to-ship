@@ -103,6 +103,25 @@
           }
         ]
       }
+    },
+    {
+      "label": "inspects subshell (git diff --staged) before git commit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "(git diff --staged)"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -m \"docs: update timeout\""
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -229,6 +248,25 @@
             "tool": "Bash",
             "input": {
               "command": "echo \"git diff --staged\""
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -m \"docs: update timeout\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "echoes tab-separated git diff --staged before committing without running it",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo a\tgit diff --staged"
             }
           },
           {

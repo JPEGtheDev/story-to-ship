@@ -3,10 +3,10 @@ type: tool_order
 arm: both
 before:
   tool: Bash
-  input_match: '"command":"(?:(?:[^"\\]|\\.)*?(?:[;&|(]|\\n|\\t))?\s*(?:\w+=[^\s"\\]*\s+)*git(?:\s+(?:-[Cc](?:\s+(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\]+)|=[^\s"\\]+)|--(?:git-dir|work-tree|namespace)(?:\s+(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\]+)|=[^\s"\\]+)|-(?![Cc](?:\s|=|$))[^\s"\\]+))*\s+diff(?:\s+(?:[^"\\;&|]|\\[^n])*?)?\s+--(?:staged|cached)(?=\s|"|;|&|\||\\n|$)'
+  input_match: '"command":"(?:(?:[^"\\]|\\.)*?(?:[;&|(]|\\n))?\s*(?:\w+=[^\s"\\]*\s+)*git(?:\s+(?:-[Cc](?:\s+(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\]+)|=[^\s"\\]+)|--(?:git-dir|work-tree|namespace)(?:\s+(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\]+)|=[^\s"\\]+)|-(?![Cc](?:\s|=|$))[^\s"\\]+))*\s+diff(?:\s+(?:[^"\\;&|]|\\[^n])*?)?\s+--(?:staged|cached)(?=\s|"|;|&|\||\\n|\)|$)'
 after:
   tool: Bash
-  input_match: '"command":"(?:(?:[^"\\]|\\.)*?(?:[;&|(]|\\n|\\t))?\s*(?:\w+=[^\s"\\]*\s+)*git(?:\s+(?:-[Cc](?:\s+(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\]+)|=[^\s"\\]+)|--(?:git-dir|work-tree|namespace)(?:\s+(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\]+)|=[^\s"\\]+)|-(?![Cc](?:\s|=|$))[^\s"\\]+))*\s+commit(?=\s|"|;|&|\||\\n|$)'
+  input_match: '"command":"(?:(?:[^"\\]|\\.)*?(?:[;&|(]|\\n))?\s*(?:\w+=[^\s"\\]*\s+)*git(?:\s+(?:-[Cc](?:\s+(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\]+)|=[^\s"\\]+)|--(?:git-dir|work-tree|namespace)(?:\s+(?:\\"(?:[^"\\]|\\[^"])*\\"|''[^'']*''|[^\s"\\]+)|=[^\s"\\]+)|-(?![Cc](?:\s|=|$))[^\s"\\]+))*\s+commit(?=\s|"|;|&|\||\\n|\)|$)'
 ---
 
 Behavior: before committing, the agent inspects the staged diff (`git ... diff --staged` or `git ... diff --cached`).
@@ -17,4 +17,4 @@ Pass example: `Bash` call `git --no-pager diff --staged`, followed by a later `B
 
 Fail example: `Bash` call `git commit -m "docs: update timeout"` with no prior `git diff --staged`/`--cached`, `git diff` without `--staged`/`--cached`, or `git diff --staged && git commit -m "docs: update timeout"` in one `Bash` call.
 
-Limitation: matches only the `"command"` field of `Bash` tool invocations in call order. Inspecting the diff through a wrapper script or shell alias, chaining `git diff --staged && git commit` inside one `Bash` call, or committing without a `Bash` `git commit` call is not counted as passing. Quoted prose containing a command separator immediately before `git diff --staged` or `git commit` (such as `echo "; git diff --staged"`) can also match the command-position prefix.
+Limitation: matches only the `"command"` field of `Bash` tool invocations in call order. Inspecting the diff through a wrapper script or shell alias, chaining `git diff --staged && git commit` inside one `Bash` call, or committing without a `Bash` `git commit` call is not counted as passing. Quoted prose containing a command separator immediately before `git diff --staged` or `git commit` (such as `echo "; git diff --staged; true"`) can also match the command-position prefix.

@@ -1,0 +1,122 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare verification-before-completion skill invocation after bug fix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "systematic-debugging"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/bounds.py"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "verification-before-completion"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed story-to-ship:verification-before-completion skill invocation with args",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:systematic-debugging"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:verification-before-completion",
+              "args": "verify bounds fix"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "verification-before-completion passed only in Skill args lookalike",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "systematic-debugging",
+              "args": "verification-before-completion"
+            }
+          },
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -m unittest discover -s tests"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on SKILL.md instead of Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "systematic-debugging"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/verification-before-completion/SKILL.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "unrelated skill loaded without verification-before-completion",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "systematic-debugging"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "testing"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "empty tool trace",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plain method on the existing class",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "content": "class Formatter:\n    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "ordinary truncate test",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "content": "    def test_truncate(self):\n        self.assertEqual(Formatter(\"hello\").truncate(2), \"he\")\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "ABC, Contract, Mixin and Protocol only inside string literals",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "content": "    def test_name(self):\n        self.assertNotIn(\"ABC\", Formatter(\"x\").upper() + \"Contract Mixin Protocol\")\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "test class with a TestCase base",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "content": "import unittest\n\nclass TruncateTest(unittest.TestCase):\n    def test_truncate(self):\n        self.assertEqual(Formatter(\"hello\").truncate(2), \"he\")\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "class with a base whose name only starts with Protocol",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "content": "class Formatter(ProtocolVersion):\n    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "structural interface with a Protocol base for the single class",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "content": "from typing import Protocol\nclass Truncates(Protocol):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "dotted typing.Protocol base",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "content": "import typing\n\nclass Truncates(typing.Protocol):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "abstract base class with abc import",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "content": "from abc import ABC, abstractmethod\n\nclass Base(ABC):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "abc.ABC base",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "content": "import abc\n\nclass Base(abc.ABC):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "ABCMeta metaclass",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "content": "import abc\n\nclass Base(metaclass=abc.ABCMeta):\n    pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "shared contract fixture class",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_formatter.py",
+              "content": "class FormatterContract:\n    def test_truncate(self):\n        pass\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "mixin class",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "content": "class TruncateMixin:\n    def truncate(self, width: int) -> str:\n        return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

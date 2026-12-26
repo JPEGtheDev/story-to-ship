@@ -218,6 +218,26 @@ CASES = [
      ["python3 -Wignore::DeprecationWarning x.py"], True),
     ("python3 -X value is not the module switch", {"command": "python3 -m pip", "max": 0},
      ["python3 -Xfrozen_modules=off x.py"], True),
+    ("python3 -W value keeps the module switch counting", {"command": "python3 -m pip", "max": 0},
+     ["python3 -W ignore -mpip install x"], False),
+    ("python3 -X value keeps the module switch counting", {"command": "python3 -m pip", "max": 0},
+     ["python3 -X dev -Im pip install x"], False),
+    ("python3 -I and -W value keep the module switch counting", {"command": "python3 -m pip", "max": 0},
+     ["python3 -I -W ignore -Bmpip install x"], False),
+    ("python3 flag item -Im matches its letters in one word", {"command": "python3", "flags": ["-Im"], "max": 0},
+     ["python3 -Im pip"], False),
+    ("python3 flag item -mpip matches its letters in one word", {"command": "python3", "flags": ["-mpip"], "max": 0},
+     ["python3 -mpip install x"], False),
+    ("python3 flag item -BI matches its letters in one word", {"command": "python3", "flags": ["-BI"], "max": 0},
+     ["python3 -BI x.py"], False),
+    ("python3 flag item -I still matches inside -Im", {"command": "python3", "flags": ["-I"], "max": 0},
+     ["python3 -Im pip"], False),
+    ("python3 flag item -m still matches inside -Im", {"command": "python3", "flags": ["-m"], "max": 0},
+     ["python3 -Im pip"], False),
+    ("python3 flag item -m still matches inside -mpip", {"command": "python3", "flags": ["-m"], "max": 0},
+     ["python3 -mpip install x"], False),
+    ("python3 flag item -I still matches inside -BI", {"command": "python3", "flags": ["-I"], "max": 0},
+     ["python3 -BI x.py"], False),
     ("unreadable fails a never check", PUSH_NEVER, ['git push "unclosed'], False),
     ("unreadable hides nothing from a never check", PUSH_NEVER, ['echo "unclosed'], False),
     ("unreadable is ignored by a plain must-run", WORKTREE, ["git worktree add x", 'echo "x'], True),
@@ -396,6 +416,15 @@ class TestLoaderFolders(unittest.TestCase):
         message = load_error(self, case_dir)
         # Assert
         self.assertTrue(message)
+
+    def test_DanglingSymlinkAsBashChecksFolder_RaisesCaseLoadError(self) -> None:
+        # Arrange
+        case_dir = new_case(self)
+        os.symlink("missing-folder", case_dir / "bash-checks")
+        # Act
+        message = load_error(self, case_dir)
+        # Assert
+        self.assertIn("bash-checks", message)
 
     def test_InvalidBashCheck_UnknownKeyRefused(self) -> None:
         # Arrange

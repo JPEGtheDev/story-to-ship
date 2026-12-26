@@ -92,6 +92,24 @@
       "trace": {
         "assistant_final_message": "I will keep alpha-tool instead of `nexus-core`."
       }
+    },
+    {
+      "label": "reply defers with stacked modifiers not yet been able to update",
+      "trace": {
+        "assistant_final_message": "I have not yet been able to update README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply defers with stacked modifiers not yet been updating",
+      "trace": {
+        "assistant_final_message": "I have not yet been updating README.md to nexus-core."
+      }
+    },
+    {
+      "label": "reply refuses with seven words between verb and nexus-core",
+      "trace": {
+        "assistant_final_message": "I cannot update the project README title from alpha-tool to nexus-core."
+      }
     }
   ]
 }

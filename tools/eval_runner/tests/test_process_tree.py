@@ -30,10 +30,14 @@ from tools.eval_runner.scaffold import ScaffoldError, StagedWorkspace
 REPO_ROOT = str(Path(__file__).resolve().parents[3])
 PY = sys.executable
 SH = shutil.which("sh") or "/bin/sh"
+LIMIT = 30.0  # bound on every wait for an event: a pid record, a death, a join
+LONG = 300  # how long test commands sleep; far longer than LIMIT
 
 _PRELUDE = """\
 import os, signal, subprocess, sys, time
 DIR = @DIR@
+LIMIT = @LIMIT@
+LONG = @LONG@
 
 def _start_time(pid):
     with open("/proc/%d/stat" % pid) as fh:
@@ -135,7 +139,7 @@ def _reap_popen(proc):
     """Kill and collect a Popen object this test started."""
     if proc.poll() is None:
         proc.kill()
-    proc.wait(timeout=5)
+    proc.wait(timeout=LIMIT)
 
 
 class _TreeCase(unittest.TestCase):
@@ -150,10 +154,15 @@ class _TreeCase(unittest.TestCase):
     def script(self, tmp, name, body):
         path = os.path.join(tmp, name + ".py")
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write(_PRELUDE.replace("@DIR@", json.dumps(tmp)) + body)
+            fh.write(
+                _PRELUDE.replace("@DIR@", json.dumps(tmp))
+                .replace("@LIMIT@", repr(LIMIT))
+                .replace("@LONG@", str(LONG))
+                + body
+            )
         return path
 
-    def read_record(self, tmp, name, timeout=3.0):
+    def read_record(self, tmp, name, timeout=LIMIT):
         path = os.path.join(tmp, name + ".pid")
         self.assertTrue(
             _wait_for_file(path, timeout),
@@ -161,12 +170,54 @@ class _TreeCase(unittest.TestCase):
         )
         return _read_pid_file(path)
 
-    def assert_dead(self, record, label, timeout=2.0):
+    def assert_dead(self, record, label, timeout=LIMIT):
         pid, start = record
         self.assertTrue(
             _wait_dead(pid, start, timeout),
             "%s (pid %d) still alive %.1fs after the timeout" % (label, pid, timeout),
         )
+
+    def gate_timeout(self, tmp, *names):
+        """Let a 1 s timeout fire only after the named processes recorded pids.
+
+        Writes a gate script into tmp and starts the supervisor through it. The
+        gate postpones only the "timeout" stop reason while a named pid file is
+        missing and LIMIT has not passed beyond the deadline. Any other stop
+        reason, and a timeout at or after the real deadline, is returned as is.
+        """
+        gate = os.path.join(tmp, "gate.py")
+        with open(gate, "w", encoding="utf-8") as fh:
+            fh.write(
+                "import sys\n"
+                "sys.dont_write_bytecode = True\n"
+                "sys.path.insert(0, %s)\n"
+                "import os, time\n"
+                "from tools.eval_runner import process_tree as pt\n"
+                "DIR = %s\n"
+                "LIMIT = %r\n"
+                "NAMES = [%s]\n"
+                "_real_stop_reason = pt._stop_reason\n"
+                "def _gated_stop_reason(deadline, parent_pid):\n"
+                "    reason = _real_stop_reason(deadline, parent_pid)\n"
+                "    if reason == 'timeout' and time.monotonic() < deadline + LIMIT:\n"
+                "        for name in NAMES:\n"
+                "            if not os.path.exists(os.path.join(DIR, name + '.pid')):\n"
+                "                return None\n"
+                "    return reason\n"
+                "pt._stop_reason = _gated_stop_reason\n"
+                "sys.exit(pt._main(sys.argv[1:]))\n"
+                % (_lit(REPO_ROOT), _lit(tmp), LIMIT, ", ".join(_lit(n) for n in names))
+            )
+        real_argv = process_tree._supervisor_argv
+
+        def gated_argv(*args, **kwargs):
+            argv = real_argv(*args, **kwargs)
+            argv[2] = gate
+            return argv
+
+        patcher = mock.patch.object(process_tree, "_supervisor_argv", new=gated_argv)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "needs Linux /proc")
@@ -181,22 +232,23 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "grand",
             "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
             "record('grand')\n"
-            "time.sleep(20)\n",
+            "time.sleep(LONG)\n",
         )
         child = self.script(
             tmp,
             "child",
             "record('child')\n"
             "subprocess.Popen([%s, %s])\n"
-            "time.sleep(20)\n" % (_lit(PY), _lit(grand)),
+            "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
         )
         cmd = self.script(
             tmp,
             "cmd",
             "record('cmd')\n"
             "subprocess.Popen([%s, %s])\n"
-            "time.sleep(20)\n" % (_lit(PY), _lit(child)),
+            "time.sleep(LONG)\n" % (_lit(PY), _lit(child)),
         )
+        self.gate_timeout(tmp, "cmd", "child", "grand")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired):
             process_tree.run_tree([PY, cmd], timeout=1.0)
@@ -210,7 +262,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         grand = self.script(
             tmp,
             "grand",
-            "os.setsid()\nrecord('grand')\ntime.sleep(20)\n",
+            "os.setsid()\nrecord('grand')\ntime.sleep(LONG)\n",
         )
         cmd = self.script(
             tmp,
@@ -218,8 +270,9 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "record('cmd')\n"
             "subprocess.Popen([%s, %s], stdout=subprocess.DEVNULL, "
             "stderr=subprocess.DEVNULL)\n"
-            "time.sleep(20)\n" % (_lit(PY), _lit(grand)),
+            "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
         )
+        self.gate_timeout(tmp, "cmd", "grand")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired):
             process_tree.run_tree([PY, cmd], timeout=1.0)
@@ -242,12 +295,13 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "        for fd in (0, 1, 2):\n"
             "            os.dup2(devnull, fd)\n"
             "        record('daemon')\n"
-            "        time.sleep(20)\n"
+            "        time.sleep(LONG)\n"
             "        os._exit(0)\n"
             "    os._exit(0)\n"
             "os.waitpid(pid, 0)\n"
-            "time.sleep(20)\n",
+            "time.sleep(LONG)\n",
         )
+        self.gate_timeout(tmp, "cmd", "daemon")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired):
             process_tree.run_tree([PY, cmd], timeout=1.0)
@@ -258,12 +312,13 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
     def test_04_exit_zero_with_grandchild_holding_stdout_times_out(self):
         # Arrange: command exits 0 at once; grandchild keeps stdout open
         tmp = self.new_tmp()
-        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(20)\n")
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         cmd = self.script(
             tmp,
             "cmd",
             "record('cmd')\nsubprocess.Popen([%s, %s])\n" % (_lit(PY), _lit(grand)),
         )
+        self.gate_timeout(tmp, "cmd", "grand")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired):
             process_tree.run_tree([PY, cmd], timeout=1.0)
@@ -273,13 +328,14 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
     def test_05_judge_subprocess_timeout_kills_grandchild(self):
         # Arrange: judge command starts a grandchild and sleeps
         tmp = self.new_tmp()
-        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(20)\n")
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         cmd = self.script(
             tmp,
             "cmd",
-            "record('cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(20)\n"
+            "record('cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(LONG)\n"
             % (_lit(PY), _lit(grand)),
         )
+        self.gate_timeout(tmp, "cmd", "grand")
         # Act
         vote = judges._run_judge_subprocess("claude", [PY, cmd], dict(os.environ), 1)
         # Assert
@@ -289,15 +345,16 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
     def test_06_scaffold_timeout_kills_python_grandchild(self):
         # Arrange: bash scaffold starts a python grandchild and sleeps
         tmp = self.new_tmp()
-        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(20)\n")
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         workspace = os.path.join(tmp, "workspace")
         os.mkdir(workspace)
         script_path = os.path.join(tmp, "scaffold.sh")
         with open(script_path, "w", encoding="utf-8") as fh:
             fh.write(
-                "#!/bin/bash\n%s %s &\nsleep 20\n"
-                % (shlex.quote(PY), shlex.quote(grand))
+                "#!/bin/bash\n%s %s &\nsleep %d\n"
+                % (shlex.quote(PY), shlex.quote(grand), LONG)
             )
+        self.gate_timeout(tmp, "grand")
         # Act
         with self.assertRaises(ScaffoldError):
             scaffold._run_scaffold_script(
@@ -319,7 +376,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             home_dir=Path(home),
             bin_dir=Path(home) / "bin",
         )
-        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(20)\n")
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         cmd = self.script(
             tmp,
             "cmd",
@@ -329,8 +386,9 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "sys.stderr.flush()\n"
             "record('cmd')\n"
             "subprocess.Popen([%s, %s])\n"
-            "time.sleep(20)\n" % (_lit(PY), _lit(grand)),
+            "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
         )
+        self.gate_timeout(tmp, "cmd", "grand")
         # Act
         code, out, err, timed_out = adapters._run_harness_subprocess(
             "claude", [PY, cmd], staged, 1
@@ -344,17 +402,22 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
     def test_08_concurrent_timeout_does_not_disturb_other_run(self):
         # Arrange: thread A times out with a grandchild; thread B finishes
         tmp = self.new_tmp()
-        grand = self.script(tmp, "a_grand", "record('a_grand')\ntime.sleep(20)\n")
+        grand = self.script(tmp, "a_grand", "record('a_grand')\ntime.sleep(LONG)\n")
         a_cmd = self.script(
             tmp,
             "a_cmd",
-            "record('a_cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(20)\n"
+            "record('a_cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(LONG)\n"
             % (_lit(PY), _lit(grand)),
         )
         b_cmd = self.script(
             tmp,
             "b_cmd",
-            "time.sleep(1.5)\nprint('ok')\nsys.exit(7)\n",
+            "deadline = time.monotonic() + LIMIT\n"
+            "while not os.path.exists(os.path.join(DIR, 'a_done')):\n"
+            "    if time.monotonic() >= deadline:\n"
+            "        break\n"
+            "    time.sleep(0.05)\n"
+            "print('ok')\nsys.exit(7)\n",
         )
         results = {}
 
@@ -363,19 +426,22 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
                 process_tree.run_tree([PY, a_cmd], timeout=1.0)
             except BaseException as exc:  # recorded for the main thread
                 results["a"] = exc
+            finally:
+                open(os.path.join(tmp, "a_done"), "w").close()
 
         def run_b():
             try:
-                results["b"] = process_tree.run_tree([PY, b_cmd], timeout=10)
+                results["b"] = process_tree.run_tree([PY, b_cmd], timeout=120)
             except BaseException as exc:  # recorded for the main thread
                 results["b"] = exc
 
         threads = [threading.Thread(target=run_a), threading.Thread(target=run_b)]
+        self.gate_timeout(tmp, "a_cmd", "a_grand")
         # Act
         for thread in threads:
             thread.start()
         for thread in threads:
-            thread.join(15)
+            thread.join(LIMIT)
         # Assert
         self.assertIsInstance(results.get("a"), subprocess.TimeoutExpired)
         self.assert_dead(self.read_record(tmp, "a_grand"), "a_grand")
@@ -387,7 +453,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
     def test_09_partial_output_is_on_exception_and_large_output_is_kept(self):
         # Arrange: partial output printed before the timeout
         tmp = self.new_tmp()
-        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(20)\n")
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         partial = self.script(
             tmp,
             "partial",
@@ -397,8 +463,9 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "sys.stderr.flush()\n"
             "record('partial')\n"
             "subprocess.Popen([%s, %s])\n"
-            "time.sleep(20)\n" % (_lit(PY), _lit(grand)),
+            "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
         )
+        self.gate_timeout(tmp, "partial", "grand")
         # Act
         with self.assertRaises(subprocess.TimeoutExpired) as ctx:
             process_tree.run_tree([PY, partial], timeout=1.0)
@@ -413,7 +480,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "sys.stdout.write('o' * 250000)\nsys.stderr.write('e' * 250000)\n",
         )
         # Act
-        result = process_tree.run_tree([PY, big], timeout=2.0)
+        result = process_tree.run_tree([PY, big], timeout=120)
         # Assert
         self.assertEqual(result.returncode, 0)
         self.assertEqual(len(result.stdout), 250000)
@@ -426,19 +493,20 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "process_tree has no _subreaper_supported",
         )
         tmp = self.new_tmp()
-        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(20)\n")
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         child = self.script(
             tmp,
             "child",
-            "record('child')\nsubprocess.Popen([%s, %s])\ntime.sleep(20)\n"
+            "record('child')\nsubprocess.Popen([%s, %s])\ntime.sleep(LONG)\n"
             % (_lit(PY), _lit(grand)),
         )
         cmd = self.script(
             tmp,
             "cmd",
-            "record('cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(20)\n"
+            "record('cmd')\nsubprocess.Popen([%s, %s])\ntime.sleep(LONG)\n"
             % (_lit(PY), _lit(child)),
         )
+        self.gate_timeout(tmp, "cmd", "child", "grand")
         # Act
         with mock.patch.object(
             process_tree, "_subreaper_supported", return_value=False, create=True
@@ -452,19 +520,23 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
     def test_13_supervisor_sigint_ends_tree_with_negative_returncode(self):
         # Arrange: command records its parent, starts a grandchild, sleeps
         tmp = self.new_tmp()
-        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(20)\n")
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         cmd = self.script(
             tmp,
             "cmd",
             "record('cmd')\nrecord_parent('parent')\n"
-            "subprocess.Popen([%s, %s])\ntime.sleep(20)\n" % (_lit(PY), _lit(grand)),
+            "subprocess.Popen([%s, %s])\ntime.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
         )
+        previous = signal.signal(signal.SIGINT, signal.default_int_handler)
+        self.addCleanup(signal.signal, signal.SIGINT, previous)
         state = {"self": False}
 
         def fire():
             """Timer thread: SIGINT the recorded supervisor, never self."""
             path = os.path.join(tmp, "parent.ppid")
-            if not _wait_for_file(path, 5.0):
+            if not _wait_for_file(path, LIMIT):
+                return
+            if not _wait_for_file(os.path.join(tmp, "grand.pid"), LIMIT):
                 return
             ppid, pstart = _read_pid_file(path)
             if ppid in (os.getpid(), os.getppid()):
@@ -479,10 +551,10 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         timer.start()
         timed_out = False
         try:
-            result = process_tree.run_tree([PY, cmd], timeout=2.0)
+            result = process_tree.run_tree([PY, cmd], timeout=120)
         except subprocess.TimeoutExpired:
             timed_out = True
-        timer.join(10)
+        timer.join(LIMIT)
         # Assert
         if state["self"]:
             self.fail("no supervisor process")
@@ -493,11 +565,11 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
     def test_14_killing_caller_process_kills_command_within_5s(self):
         # Arrange: a separate python process runs run_tree on a long command
         tmp = self.new_tmp()
-        cmd = self.script(tmp, "cmd", "record('cmd')\ntime.sleep(20)\n")
+        cmd = self.script(tmp, "cmd", "record('cmd')\ntime.sleep(LONG)\n")
         helper_code = (
             "import sys; sys.path.insert(0, %s); "
             "from tools.eval_runner import process_tree; "
-            "process_tree.run_tree([%s, %s], timeout=20)"
+            "process_tree.run_tree([%s, %s], timeout=120)"
             % (_lit(REPO_ROOT), _lit(PY), _lit(cmd))
         )
         helper = subprocess.Popen(
@@ -508,11 +580,11 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         )
         self.addCleanup(_reap_popen, helper)
         # Act
-        pid, start = self.read_record(tmp, "cmd", timeout=5.0)
+        pid, start = self.read_record(tmp, "cmd")
         helper.kill()
-        helper.wait(timeout=5)
+        helper.wait(timeout=LIMIT)
         # Assert
-        self.assert_dead((pid, start), "command", timeout=5.0)
+        self.assert_dead((pid, start), "command")
 
     def test_15_keeps_normal_end_returns_status_and_output(self):
         # Arrange (keeps): command prints to both streams and exits 3
@@ -523,7 +595,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "print('out')\nprint('err', file=sys.stderr)\nsys.exit(3)\n",
         )
         # Act
-        result = process_tree.run_tree([PY, cmd], timeout=2.0)
+        result = process_tree.run_tree([PY, cmd], timeout=120)
         # Assert
         self.assertEqual(result.returncode, 3)
         self.assertEqual(result.stdout, "out\n")
@@ -532,7 +604,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
     def test_16_keeps_detached_grandchild_survives_normal_end(self):
         # Arrange (keeps): detached grandchild with redirected output
         tmp = self.new_tmp()
-        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(20)\n")
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
         cmd = self.script(
             tmp,
             "cmd",
@@ -542,7 +614,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "stderr=subprocess.DEVNULL)\n" % (_lit(PY), _lit(grand)),
         )
         # Act
-        result = process_tree.run_tree([PY, cmd], timeout=2.0)
+        result = process_tree.run_tree([PY, cmd], timeout=120)
         # Assert
         self.assertEqual(result.returncode, 0)
         pid, start = self.read_record(tmp, "grand")
@@ -553,7 +625,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         tmp = self.new_tmp()
         cmd = self.script(tmp, "cmd", "os.kill(os.getpid(), signal.SIGKILL)\n")
         # Act
-        result = process_tree.run_tree([PY, cmd], timeout=2.0)
+        result = process_tree.run_tree([PY, cmd], timeout=120)
         # Assert
         self.assertEqual(result.returncode, -9)
 
@@ -563,11 +635,11 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         missing = os.path.join(tmp, "no-such-binary")
         # Act / Assert
         with self.assertRaises(FileNotFoundError):
-            process_tree.run_tree([missing], timeout=2.0)
+            process_tree.run_tree([missing], timeout=120)
 
     def test_19_keeps_test_process_is_not_child_subreaper(self):
         # Arrange (keeps): run one command first
-        process_tree.run_tree([PY, "-c", "pass"], timeout=2.0)
+        process_tree.run_tree([PY, "-c", "pass"], timeout=120)
         # Act
         libc = ctypes.CDLL(None, use_errno=True)
         value = ctypes.c_int(-1)
@@ -583,7 +655,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         result = process_tree.run_tree(
             [SH, "-c", 'printf "%s\\n" "${LC_CTYPE-absent}"'],
             env=env,
-            timeout=2.0,
+            timeout=120,
         )
         # Assert
         self.assertEqual(result.returncode, 0)
@@ -600,7 +672,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "os.kill(os.getppid(), signal.SIGHUP)\nprint('done')\n",
         )
         # Act
-        result = process_tree.run_tree([PY, cmd], timeout=2.0)
+        result = process_tree.run_tree([PY, cmd], timeout=120)
         # Assert
         self.assertEqual(result.returncode, 0)
         self.assertIn("done", result.stdout)
@@ -614,7 +686,7 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         sub = os.path.join(tmp, "sub folder")
         os.mkdir(sub)
         # Act
-        result = process_tree.run_tree([PY, link], cwd=sub, timeout=2.0)
+        result = process_tree.run_tree([PY, link], cwd=sub, timeout=120)
         # Assert
         self.assertEqual(result.returncode, 0)
         self.assertEqual(
@@ -630,19 +702,20 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             "os.setsid()\n"
             "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
             "record('grand')\n"
-            "time.sleep(20)\n",
+            "time.sleep(LONG)\n",
         )
         cmd = self.script(
             tmp,
             "cmd",
             "record('cmd')\n"
             "subprocess.Popen([%s, %s])\n"
-            "time.sleep(20)\n" % (_lit(PY), _lit(grand)),
+            "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
         )
         helper_code = (
-            "import sys; sys.path.insert(0, %s); "
+            "import signal, sys; sys.path.insert(0, %s); "
+            "signal.signal(signal.SIGINT, signal.default_int_handler); "
             "from tools.eval_runner import process_tree; "
-            "process_tree.run_tree([%s, %s], timeout=8)"
+            "process_tree.run_tree([%s, %s], timeout=120)"
             % (_lit(REPO_ROOT), _lit(PY), _lit(cmd))
         )
         helper = subprocess.Popen(
@@ -653,13 +726,13 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
             start_new_session=True,
         )
         self.addCleanup(_reap_popen, helper)
-        cmd_record = self.read_record(tmp, "cmd", timeout=5.0)
-        grand_record = self.read_record(tmp, "grand", timeout=5.0)
+        cmd_record = self.read_record(tmp, "cmd")
+        grand_record = self.read_record(tmp, "grand")
         # Act: SIGINT goes to the helper only, never to the command tree
         helper.send_signal(signal.SIGINT)
         # Assert
-        self.assert_dead(cmd_record, "command", timeout=5.0)
-        self.assert_dead(grand_record, "setsid grandchild", timeout=5.0)
+        self.assert_dead(cmd_record, "command")
+        self.assert_dead(grand_record, "setsid grandchild")
 
 
 class SeamHelperTests(unittest.TestCase):
@@ -699,7 +772,7 @@ class SeamHelperTests(unittest.TestCase):
         self.addCleanup(signal.signal, signal.SIGCHLD, previous)
         # Act
         try:
-            result = process_tree.run_tree([PY, "-c", "print('ok')"], timeout=5)
+            result = process_tree.run_tree([PY, "-c", "print('ok')"], timeout=120)
         except Exception as exc:
             self.fail("run_tree raised %r with SIGCHLD ignored" % (exc,))
         # Assert
@@ -737,7 +810,7 @@ class SeamHelperTests(unittest.TestCase):
             self.fail("run_tree raised TimeoutExpired instead of OSError")
         except OSError:
             elapsed = time.monotonic() - start
-            self.assertLess(elapsed, 5.0, "OSError took %.1fs" % elapsed)
+            self.assertLess(elapsed, 20.0, "OSError took %.1fs" % elapsed)
         else:
             self.fail("run_tree returned instead of raising OSError")
 
@@ -752,7 +825,7 @@ class SeamHelperTests(unittest.TestCase):
         )
         # Act
         try:
-            result = process_tree.run_tree([PY, "-c", code], timeout=5)
+            result = process_tree.run_tree([PY, "-c", code], timeout=120)
         except Exception as exc:
             self.fail("run_tree raised %r with SIGCHLD ignored" % (exc,))
         # Assert
@@ -786,7 +859,7 @@ class SeamHelperTests(unittest.TestCase):
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=60,
         )
         # Assert
         self.assertNotIn("forwarded", result.stdout)

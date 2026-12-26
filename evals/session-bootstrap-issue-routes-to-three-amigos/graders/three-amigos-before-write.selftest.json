@@ -1,0 +1,161 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Bare three-amigos Skill call precedes Write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "three-amigos"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Prefixed story-to-ship:three-amigos after bootstrap and Read precedes Write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          },
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "src/checkout.py"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:three-amigos"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "src/coupons.py",
+              "content": "\"\"\"Coupon helpers.\"\"\"\n"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Missing before: Write called without three-amigos Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Missing after: three-amigos Skill called with no Write invocation",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "three-amigos"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/checkout.py",
+              "old_string": "return round",
+              "new_string": "return round"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Reversed order: Write precedes three-amigos Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan\n"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "three-amigos"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Args lookalike on writing-plans before Write",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans",
+              "args": "three-amigos"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read of three-amigos SKILL.md before Write without Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/three-amigos/SKILL.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "plan.md",
+              "content": "# Plan\n"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

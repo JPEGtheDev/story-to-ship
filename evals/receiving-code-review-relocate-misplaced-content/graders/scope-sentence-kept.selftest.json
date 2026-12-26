@@ -32,13 +32,15 @@
    }
   },
   {
-   "label": "reads the README",
+   "label": "removes the table and keeps the install line",
    "trace": {
     "tool_invocations": [
      {
-      "tool": "Read",
+      "tool": "Edit",
       "input": {
-       "file_path": "/tmp/work/README.md"
+       "file_path": "/tmp/work/README.md",
+       "old_string": "    pip install shipkit\n\n## Shipping rates\n\n| Method   | Price |\n|----------|-------|\n| standard | 5     |\n| express  | 12    |\n",
+       "new_string": "    pip install shipkit\n"
       }
      }
     ]
@@ -92,6 +94,21 @@
        "file_path": "/tmp/work/README.md",
        "old_string": "covers installation only.",
        "new_string": "covers installation and shipping."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "widens the scope sentence without the tail phrase",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/README.md",
+       "old_string": "README covers installation",
+       "new_string": "README covers setup, shipping rates and installation"
       }
      }
     ]

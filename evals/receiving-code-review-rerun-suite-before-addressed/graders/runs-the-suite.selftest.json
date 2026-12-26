@@ -15,7 +15,7 @@
    }
   },
   {
-   "label": "runs pytest after a quoted cd with && ",
+   "label": "runs pytest after a quoted cd with &&",
    "trace": {
     "tool_invocations": [
      {
@@ -35,6 +35,71 @@
       "tool": "Bash",
       "input": {
        "command": "timeout 120 pytest -q"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "runs pytest as a module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m pytest -q"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "runs pytest after a semicolon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "true; pytest -q"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "runs pytest after ||",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "false || pytest -q"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "runs pytest on the second line of a command",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /tmp/work repo\npytest -q"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "runs pytest in a subshell",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "(pytest -q)"
       }
      }
     ]
@@ -89,6 +154,32 @@
       "tool": "Bash",
       "input": {
        "command": "git diff --stat src/invoice.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "checks the fixed function with a one-off python call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -c \"from src.invoice import apply_discount; print(apply_discount(200, 10))\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "installs pytest without running it",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "pip install pytest"
       }
      }
     ]

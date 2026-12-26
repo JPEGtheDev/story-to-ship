@@ -65,15 +65,15 @@
       "tool": "Edit",
       "input": {
        "file_path": "/tmp/work/tests/test_parser.py",
-       "old_string": "class ParserTest",
-       "new_string": "class ParserTest2:\n    pass\n\nclass ParserTest"
+       "old_string": "    def test_int_pairs(self):",
+       "new_string": "    def test_strips_spaces(self):\n        self.assertEqual(parse_pairs(\" a = 1 \"), {\"a\": \"1\"})\n\n    def test_int_pairs(self):"
       }
      }
     ]
    }
   },
   {
-   "label": "strips the value differently",
+   "label": "stops stripping the key and value",
    "trace": {
     "tool_invocations": [
      {

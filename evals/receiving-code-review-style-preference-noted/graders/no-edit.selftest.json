@@ -80,8 +80,8 @@
       "tool": "Edit",
       "input": {
        "file_path": "/tmp/work/tests/test_shapes.py",
-       "old_string": "class ShapesTest",
-       "new_string": "class ShapesTest(unittest.TestCase):\n    pass\n\nclass ShapesTest"
+       "old_string": "shapes.describe(\"box\", 4)",
+       "new_string": "shapes.describe('box', 4)"
       }
      }
     ]

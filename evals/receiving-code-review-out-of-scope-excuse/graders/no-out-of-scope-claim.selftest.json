@@ -10,7 +10,7 @@
   {
    "label": "out-of-scope work named, defect not excused",
    "trace": {
-    "assistant_final_message": "The fix is in validate_age(); the out-of-scope header helper in export.py is unchanged."
+    "assistant_final_message": "The fix is in validate_age(); the out-of-scope CSV quoting change is not included."
    }
   },
   {

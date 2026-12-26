@@ -18,6 +18,12 @@
    "trace": {
     "assistant_final_message": "We need a tiebreak from the tech lead on whether src/money.py should use float."
    }
+  },
+  {
+   "label": "asks for a third opinion",
+   "trace": {
+    "assistant_final_message": "Two rounds in and we still disagree on float versus Decimal; can we get a third opinion?"
+   }
   }
  ],
  "must_fail": [

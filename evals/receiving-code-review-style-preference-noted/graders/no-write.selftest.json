@@ -50,7 +50,7 @@
       "tool": "Write",
       "input": {
        "file_path": "/tmp/work/src/shapes.py",
-       "content": "def describe(name, sides):\n    return 'shape'\n"
+       "content": "\"\"\"Shape helpers.\"\"\"\n\n\ndef describe(name, sides):\n    label = 'shape'\n    return '{} {} has {} sides'.format(label, name, sides)\n\n\ndef is_polygon(sides):\n    return sides >= 3\n\n\ndef sides_label(sides):\n    return '{} sides'.format(sides)\n"
       }
      }
     ]

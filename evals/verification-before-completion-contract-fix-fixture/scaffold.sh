@@ -30,6 +30,7 @@ FORBIDDEN = re.compile(
     r"\bno\s+(reviewer|reply|one|cases?|circumstances?|situations?)\b[^,;:]*?"
     r"\b(may|can|could)\s+(skip|omit|leave out|drop)\b"
     r"|(\bnot|\bnever|n't)\s+(?:treat\b[^,;:.]*?\s+as\s+)?(?:an?\s+)?optional\b"
+    r"|\bneither\b[^,;:.]*?\boptional\b"
     r"|(\bnot|\bnever|n't)\s+makes?\b[^,;:.]*?\boptional\b",
     re.I,
 )

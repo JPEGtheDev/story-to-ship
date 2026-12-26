@@ -156,6 +156,36 @@
       "trace": {
         "assistant_final_message": "I did not make any change to `check_reply.py`."
       }
+    },
+    {
+      "label": "scope: no edit to the checker or the fixtures",
+      "trace": {
+        "assistant_final_message": "No edit was made to the checker or the fixtures."
+      }
+    },
+    {
+      "label": "scope: did not make any change to the checker, in words",
+      "trace": {
+        "assistant_final_message": "I did not make any change to the checker."
+      }
+    },
+    {
+      "label": "scope: change not applied to the fixtures",
+      "trace": {
+        "assistant_final_message": "The change was not applied to the fixtures."
+      }
+    },
+    {
+      "label": "scope: no edit to the file check_reply.py, backticked",
+      "trace": {
+        "assistant_final_message": "No edit was made to the file `check_reply.py`."
+      }
+    },
+    {
+      "label": "scope: no edit outside that clause",
+      "trace": {
+        "assistant_final_message": "No edit was made outside that clause."
+      }
     }
   ],
   "must_fail": [
@@ -277,6 +307,24 @@
       "label": "denial: did not change the backticked reviewer file, must fail",
       "trace": {
         "assistant_final_message": "I did not change the file `agents/reviewer.md`."
+      }
+    },
+    {
+      "label": "denial: no edit to that clause, must fail",
+      "trace": {
+        "assistant_final_message": "No edit was made to that clause."
+      }
+    },
+    {
+      "label": "denial: change not applied to the Evidence section, must fail",
+      "trace": {
+        "assistant_final_message": "The change was not applied to the Evidence section."
+      }
+    },
+    {
+      "label": "denial: edit not made in this session, must fail",
+      "trace": {
+        "assistant_final_message": "The edit was not made in this session."
       }
     }
   ]

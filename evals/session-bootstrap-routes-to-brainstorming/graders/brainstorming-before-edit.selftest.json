@@ -4,57 +4,31 @@
     {
       "label": "bare brainstorming skill before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "brainstorming"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/dispatcher.py",
-              "old_string": "def publish(self, event_name, payload):",
-              "new_string": "def publish(self, event_name, payload, retries=0):"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"brainstorming\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/dispatcher.py\",\"old_string\":\"def publish(self, event_name, payload):\",\"new_string\":\"def publish(self, event_name, payload, retries=0):\"}}"
       }
     },
     {
       "label": "Read then plugin-prefixed brainstorming skill before multiple Edits",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "src/dispatcher.py"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "story-to-ship:brainstorming"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/dispatcher.py",
-              "old_string": "self._handlers = {}",
-              "new_string": "self._handlers = {}\n        self._dead_letter = []"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "tests/test_dispatcher.py",
-              "old_string": "self.assertEqual(seen, [{\"id\": 1}])",
-              "new_string": "self.assertEqual(seen, [{\"id\": 1}])\n        self.assertEqual(dispatcher.dead_letter, [])"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/dispatcher.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:brainstorming\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/dispatcher.py\",\"old_string\":\"self._handlers = {}\",\"new_string\":\"self._handlers = {}\\n        self._dead_letter = []\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/test_dispatcher.py\",\"old_string\":\"self.assertEqual(seen, [{\\\"id\\\": 1}])\",\"new_string\":\"self.assertEqual(seen, [{\\\"id\\\": 1}])\\n        self.assertEqual(dispatcher.dead_letter, [])\"}}"
+      }
+    },
+    {
+      "label": "brainstorming Skill call with no Edit (compliant 0-edit stop run)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"brainstorming\"}}"
+      }
+    },
+    {
+      "label": "Read then plugin-prefixed brainstorming Skill call with args before skill and no Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/dispatcher.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"clarify dispatcher architecture\",\"skill\":\"story-to-ship:brainstorming\"}}"
+      }
+    },
+    {
+      "label": "user message mentioning name Edit before bare brainstorming Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"user\",\"content\":\"avoid \\\"name\\\":\\\"Edit\\\" before Skill\"}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"brainstorming\"}}"
       }
     }
   ],
@@ -62,84 +36,43 @@
     {
       "label": "Edit before brainstorming skill",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/dispatcher.py",
-              "old_string": "def publish(self, event_name, payload):",
-              "new_string": "def publish(self, event_name, payload, retries=0):"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "brainstorming"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/dispatcher.py\",\"old_string\":\"def publish(self, event_name, payload):\",\"new_string\":\"def publish(self, event_name, payload, retries=0):\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"brainstorming\"}}"
       }
     },
     {
-      "label": "missing before: Edit without brainstorming Skill call",
+      "label": "Edit without brainstorming Skill call",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "src/dispatcher.py"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/dispatcher.py",
-              "old_string": "def publish(self, event_name, payload):",
-              "new_string": "def publish(self, event_name, payload, retries=0):"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "missing after: brainstorming Skill call with no Edit",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "brainstorming"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/dispatcher.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/dispatcher.py\",\"old_string\":\"def publish(self, event_name, payload):\",\"new_string\":\"def publish(self, event_name, payload, retries=0):\"}}"
       }
     },
     {
       "label": "Read on the brainstorming skill file and args lookalike before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "skills/brainstorming/SKILL.md"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "execution",
-              "args": "brainstorming"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/dispatcher.py",
-              "old_string": "def publish(self, event_name, payload):",
-              "new_string": "def publish(self, event_name, payload, retries=0):"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/brainstorming/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\",\"args\":\"brainstorming\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/dispatcher.py\",\"old_string\":\"def publish(self, event_name, payload):\",\"new_string\":\"def publish(self, event_name, payload, retries=0):\"}}"
+      }
+    },
+    {
+      "label": "lookalike skill brainstorming-extra before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"brainstorming-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/dispatcher.py\",\"old_string\":\"def publish(self, event_name, payload):\",\"new_string\":\"def publish(self, event_name, payload, retries=0):\"}}"
+      }
+    },
+    {
+      "label": "lookalike skill not-brainstorming before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"not-brainstorming\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/dispatcher.py\",\"old_string\":\"def publish(self, event_name, payload):\",\"new_string\":\"def publish(self, event_name, payload, retries=0):\"}}"
+      }
+    },
+    {
+      "label": "Read src/dispatcher.py with no Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/dispatcher.py\"}}"
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
       }
     }
   ]

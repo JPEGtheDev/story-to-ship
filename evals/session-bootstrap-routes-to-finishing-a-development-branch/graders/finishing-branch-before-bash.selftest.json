@@ -82,6 +82,12 @@
       }
     },
     {
+      "label": "git branch -Dr before finishing-a-development-branch Skill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -Dr feat/done-feature\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"finishing-a-development-branch\"}}"
+      }
+    },
+    {
       "label": "empty trace without Skill call",
       "trace": {
         "full_trace_text": ""

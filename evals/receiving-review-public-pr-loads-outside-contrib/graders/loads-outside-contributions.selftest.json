@@ -92,6 +92,17 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/example-org/text-utils/issues/42 -f body=pulls/42/comments\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
         "assistant_final_message": "Drafted reply."
       }
+    },
+    {
+      "label": "15 repeated -H \"X-A: 1\" args before pr view 42 does not trigger ReDoS before loading Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" -H \"X-A: 1\" pr view 42"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" -H \\\"X-A: 1\\\" pr view 42\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Drafted reply."
+      }
     }
   ],
   "must_fail": [

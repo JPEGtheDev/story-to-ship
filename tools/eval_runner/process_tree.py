@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import errno
 import json
 import os
 import selectors
@@ -57,12 +58,17 @@ def run_tree(
     try:
         try:
             argv = _supervisor_argv(cmd, timeout, env, report_w)
-            completed = subprocess.run(
-                argv,
-                timeout=timeout + PARENT_SLACK,
-                pass_fds=(report_w,),
-                **options,
-            )
+            try:
+                completed = subprocess.run(
+                    argv,
+                    timeout=timeout + PARENT_SLACK,
+                    pass_fds=(report_w,),
+                    **options,
+                )
+            except OSError as exc:
+                if exc.errno == errno.E2BIG:
+                    raise OSError(errno.E2BIG, exc.strerror, cmd[0]) from exc
+                raise
         finally:
             os.close(report_w)
         report = _read_all(report_r)
@@ -366,6 +372,27 @@ def _sweep_children(timeout, *, children=_direct_children, kill=_kill, reap=_rea
     return children()
 
 
+def _wait_command_dead(child, sel, seconds: float) -> bool:
+    """Poll until the killed command has exited, unreaped, relaying output meanwhile.
+
+    A command that exits slowly after SIGKILL (for example while it frees a lot
+    of memory) still parents its children until it is dead, so the sweep must
+    not run before this returns True. Returns False when seconds pass first.
+    """
+    end = time.monotonic() + seconds
+    while True:
+        try:
+            info = os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+        except ChildProcessError:
+            return True
+        if info is not None:
+            return True
+        left = end - time.monotonic()
+        if left <= 0:
+            return False
+        _wait_relay(sel, min(left, POLL_INTERVAL))
+
+
 def _collect_after_kill(child) -> None:
     """Block until the killed command is collected."""
     try:
@@ -389,7 +416,9 @@ def _kill_tree(child, sel, reason: str, subreaper: bool):
         linger = 1.0
     survivors = []
     if subreaper:
-        survivors = _sweep_children(5.0, children=_children_except(child.pid))
+        if not _wait_command_dead(child, sel, 5.0):
+            survivors.append(child.pid)
+        survivors += _sweep_children(5.0, children=_children_except(child.pid))
     _drain(sel, linger)
     _collect_after_kill(child)
     if reason == "signal":

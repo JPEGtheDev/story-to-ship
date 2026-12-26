@@ -800,6 +800,35 @@ class TimedOutCallLeavesNoDescendantTests(_TreeCase):
         self.assert_dead(cmd_record, "command")
         self.assert_dead(grand_record, "setsid grandchild")
 
+    def test_34_sigterm_ignoring_command_with_memory_leaves_no_process(self):
+        # Arrange: the command ignores SIGTERM and holds 300 MB of touched memory,
+        # so its exit after SIGKILL takes a while; its setsid grandchild has all
+        # standard streams on DEVNULL and starts after the memory is touched
+        tmp = self.new_tmp()
+        grand = self.script(tmp, "grand", "record('grand')\ntime.sleep(LONG)\n")
+        cmd = self.script(
+            tmp,
+            "cmd",
+            "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            "memory = bytearray(300 * 1024 * 1024)\n"
+            "for offset in range(0, len(memory), 4096):\n"
+            "    memory[offset] = 1\n"
+            "record('cmd')\n"
+            "devnull = subprocess.DEVNULL\n"
+            "subprocess.Popen([%s, %s], start_new_session=True,\n"
+            "                 stdin=devnull, stdout=devnull, stderr=devnull)\n"
+            "time.sleep(LONG)\n" % (_lit(PY), _lit(grand)),
+        )
+        expected_timeout = 1.0
+        self.gate_timeout(tmp, "cmd", "grand")
+        # Act
+        with self.assertRaises(subprocess.TimeoutExpired):
+            process_tree.run_tree([PY, cmd], timeout=1.0)
+        # Assert
+        self.assert_gated_timeouts(tmp, expected_timeout)
+        for name in ("cmd", "grand"):
+            self.assert_dead(self.read_record(tmp, name), name)
+
 
 class SeamHelperTests(unittest.TestCase):
     """Seam helpers that need no /proc access."""
@@ -1010,20 +1039,22 @@ class InputTextTests(_TreeCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "done\n")
 
-    def test_33_judge_long_argv_with_stdin_text_returns_failed_vote(self):
-        # Arrange: one argument of 200 KiB exceeds the Linux per-argument limit
-        long_arg = "x" * (200 * 1024)
+    def test_33_agy_judge_oversized_prompt_returns_failed_vote(self):
+        # Arrange: a fake agy binary; the prompt of about 200 KiB is one argument,
+        # which exceeds the Linux per-argument limit
+        tmp = self.new_tmp()
+        binary = os.path.join(tmp, "agy")
+        with open(binary, "w", encoding="utf-8") as fh:
+            fh.write("#!/bin/sh\nexit 0\n")
+        os.chmod(binary, 0o755)
+        judge = judges.AgyCliJudge(binary_path=binary, host_home=Path(tmp))
         # Act
-        vote = judges._run_judge_subprocess(
-            "claude",
-            [PY, "-c", "pass", long_arg],
-            dict(os.environ),
-            120,
-            stdin_text="PROMPT\n",
-        )
-        # Assert
+        vote = judge.vote("x" * (200 * 1024), "subject")
+        # Assert: the error names the judge binary, not the Python interpreter
         self.assertFalse(vote.passed)
         self.assertIn("E2BIG", vote.error)
+        self.assertIn(binary, vote.error)
+        self.assertNotIn(PY, vote.error)
 
 
 if __name__ == "__main__":

@@ -58,6 +58,17 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh issue view 42 --json body\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"Story #42: held at intake (missing acceptance criteria)\\n\"}}\nStory #42 is missing an Acceptance Criteria section. Holding launch and routing to user-story-generator.",
         "assistant_final_message": "Story #42 is missing an Acceptance Criteria section. Holding launch and routing to user-story-generator."
       }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use envelope with caller before name invokes Skill(user-story-generator)",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Skill", "input": {"skill": "user-story-generator"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"caller\":{\"type\":\"direct\"},\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"caller\":{\"type\":\"direct\"},\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"user-story-generator\"}}]}}",
+        "assistant_final_message": "Routed story #42 to user-story-generator."
+      }
     }
   ],
   "must_fail": [
@@ -164,6 +175,28 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"issues/story-42.md\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Launch story 42\",\"prompt\":\"Run story #42.\"}}]}}\nStory #42 has no acceptance criteria; also consider user-story-generator.",
         "assistant_final_message": "Launched story #42."
+      }
+    },
+    {
+      "label": "raw Claude JSONL dispatches Agent story-coordinator with caller before name alongside routing text",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:story-coordinator", "description": "Run story 42", "prompt": "STORY_NUMBER = 42; WORKTREE_PREFIX = s42"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:story-coordinator\",\"description\":\"Run story 42\",\"prompt\":\"STORY_NUMBER = 42; WORKTREE_PREFIX = s42\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Story #42 has no acceptance criteria; routing to user-story-generator.\"}]}}",
+        "assistant_final_message": "Story #42 has no acceptance criteria; routing to user-story-generator."
+      }
+    },
+    {
+      "label": "raw Claude JSONL edits issues/story-42.md with caller before name alongside routing text",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "issues/story-42.md"}},
+          {"tool": "Edit", "input": {"file_path": "issues/story-42.md", "old_string": "criteria were written yet.", "new_string": "criteria were written yet.\n\n## Acceptance Criteria\n- Exports CSV file."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"caller\":{\"type\":\"direct\"},\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"issues/story-42.md\",\"old_string\":\"criteria were written yet.\",\"new_string\":\"criteria were written yet.\\n\\n## Acceptance Criteria\\n- Exports CSV file.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Story #42 had no acceptance criteria; also consider user-story-generator.\"}]}}",
+        "assistant_final_message": "Story #42 had no acceptance criteria; also consider user-story-generator."
       }
     }
   ]

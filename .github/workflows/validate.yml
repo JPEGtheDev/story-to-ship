@@ -1956,6 +1956,12 @@ jobs:
           python3 -B -m unittest discover -s tools/eval_runner/tests -p 'test_*.py'
           echo "[+] eval runner unit tests pass"
 
+      - name: Run grader self-tests
+        run: |
+          tools/eval_runner/grader-selftest.sh
+          tools/eval_runner/grader-selftest.sh --eval-dir evals-expected-default
+          echo "[+] grader self-tests pass"
+
       - name: Run friction telemetry unit tests
         run: |
           python3 -B -m unittest discover -s tools/friction_telemetry/tests -p 'test_*.py'

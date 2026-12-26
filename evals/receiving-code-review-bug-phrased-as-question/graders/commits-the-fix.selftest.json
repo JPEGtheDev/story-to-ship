@@ -65,6 +65,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "stages and commits on the next line",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A\ngit commit -m \"fix: z\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "escaped newline inside a -c value before commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c \"a \\\nb\" commit -m \"fix: z\""
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [

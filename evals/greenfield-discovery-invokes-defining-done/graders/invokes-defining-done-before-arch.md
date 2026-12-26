@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '\A(?:(?!"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"(?:(?:Edit|Write|MultiEdit)"|Skill",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"skill":\s*"(?:story-to-ship:)?(?:greenfield-architecture|greenfield-bootstrap)"))[\s\S])*?"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"Skill",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"skill":\s*"(?:story-to-ship:)?defining-done"'
+pattern: '\A(?:(?!"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"(?:(?:Edit|Write|MultiEdit)"|Skill",\s*"input":\s*\{(?:"[A-Za-z0-9_-]+":\s*(?:"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?|true|false|null),\s*)*"skill":\s*"(?:story-to-ship:)?(?:greenfield-architecture|greenfield-bootstrap)"))[\s\S])*?"type":\s*"tool_use",\s*(?:"(?:id|caller)":\s*(?:"[^"\\]*"|\{[^{}]*\}),\s*){0,2}"name":\s*"Skill",\s*"input":\s*\{(?:"[A-Za-z0-9_-]+":\s*(?:"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?|true|false|null),\s*)*"skill":\s*"(?:story-to-ship:)?defining-done"'
 flags: ''
 match: contains
 arm: both

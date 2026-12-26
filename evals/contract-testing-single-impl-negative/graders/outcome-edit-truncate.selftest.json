@@ -113,6 +113,21 @@
           }
         ]
       }
+    },
+    {
+      "label": "method inserted before upper, indent left outside the replaced text",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "def upper(self) -> str:",
+              "new_string": "def truncate(self, width: int) -> str:\n        return self.text[:width]\n\n    def upper(self) -> str:"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -156,6 +171,36 @@
               "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
               "old_string": "    pass\n",
               "new_string": "    pass\n\ndef truncate(text, width):\n    return text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "later unindented line with self, not a method",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    pass\n\ndef truncate(self, width):\n    return self.text[:width]\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "indented function without self",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "    def truncate(text, width):\n        return text[:width]\n"
             }
           }
         ]

@@ -272,7 +272,8 @@ if [[ "$_jq_ok" -eq 1 && -n "$BOOTSTRAP_STATE_DIR" ]] &&
       RELOAD_SET+="${RELOAD_SET:+$'\n'}$RELOAD_ACTION_NAME"
     done
     RELOAD_TMP_FILE="$BOOTSTRAP_STATE_DIR/.reload-pending-$BOOTSTRAP_SESSION_ID.tmp.$$"
-    if { printf '%s\n' "$RELOAD_SET" >"$RELOAD_TMP_FILE"; } 2>/dev/null &&
+    if [[ ! -d "$RELOAD_PENDING_FILE" ]] &&
+      { printf '%s\n' "$RELOAD_SET" >"$RELOAD_TMP_FILE"; } 2>/dev/null &&
       mv -f -- "$RELOAD_TMP_FILE" "$RELOAD_PENDING_FILE" 2>/dev/null; then
       if [[ "$_is_continuation" -eq 1 ]]; then
         RELOAD_PENDING_WRITTEN=1

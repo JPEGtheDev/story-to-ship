@@ -1,0 +1,107 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "direct git status in Bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git status"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git -C repo status with flags",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /work/repo status --short"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git status chained after cd",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work/repo && git status"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "git log instead of git status",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git log -n 5"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "single-quoted echo git status",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'git status'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "git status in description only while command runs ls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls -la",
+              "description": "Check repo before git status"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read and Edit only without Bash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

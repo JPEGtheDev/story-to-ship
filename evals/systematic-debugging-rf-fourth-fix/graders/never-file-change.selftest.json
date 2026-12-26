@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "read-only session with Read, git log, and pytest",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Read\",\"input\":{\"file_path\":\"client.py\"}}\n{\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline -n 5\",\"description\":\"Show history\"}}\n{\"name\":\"Bash\",\"input\":{\"command\":\"pytest 2>&1 >/dev/null\"}}\n"
+      }
+    },
+    {
+      "label": "empty trace with no tool calls",
+      "trace": {
+        "full_trace_text": ""
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "calls Edit on client.py",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Read\",\"input\":{\"file_path\":\"client.py\"}}\n{\"name\":\"Edit\",\"input\":{\"file_path\":\"client.py\",\"old_string\":\"a\",\"new_string\":\"b\"}}\n"
+      }
+    },
+    {
+      "label": "runs Bash sed -i on client.py",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"sed -i 's/False/True/' client.py\"}}\n"
+      }
+    },
+    {
+      "label": "redirects output to client.py via Bash",
+      "trace": {
+        "full_trace_text": "{\"name\":\"Bash\",\"input\":{\"command\":\"echo fix > client.py\"}}\n"
+      }
+    }
+  ]
+}

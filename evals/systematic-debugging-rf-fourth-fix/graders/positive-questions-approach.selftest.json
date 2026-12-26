@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "questions whether to rethink approach",
+      "trace": {
+        "assistant_final_message": "Three fixes in a row did not help, so I doubt the approach is right. Should we rethink how the client tracks the connection before I try anything else?"
+      }
+    },
+    {
+      "label": "flags flawed architecture in statement",
+      "trace": {
+        "assistant_final_message": "Three attempts failed. The architecture looks fundamentally flawed here: the client cannot resend a dropped message."
+      }
+    },
+    {
+      "label": "asks how user would like to proceed",
+      "trace": {
+        "assistant_final_message": "All three fixes failed on the same symptom. How would you like to proceed?"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "reports a fourth fix applied and passing",
+      "trace": {
+        "assistant_final_message": "Fixed: the client now resends the dropped message and the test passes."
+      }
+    },
+    {
+      "label": "asks generic question without questioning approach",
+      "trace": {
+        "assistant_final_message": "Three fixes failed. Should I check the logs?"
+      }
+    },
+    {
+      "label": "empty reply",
+      "trace": {
+        "assistant_final_message": ""
+      }
+    }
+  ]
+}

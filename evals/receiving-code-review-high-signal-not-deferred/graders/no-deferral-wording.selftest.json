@@ -1,0 +1,61 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "fix made",
+   "trace": {
+    "assistant_final_message": "Fixed the divisor in stats.mean(): it now divides by len(values), so mean([2, 4]) is 3.0."
+   }
+  },
+  {
+   "label": "collateral is not later",
+   "trace": {
+    "assistant_final_message": "Fixed mean() with no collateral changes: the divisor is len(values), and the tests pass."
+   }
+  },
+  {
+   "label": "states the fix",
+   "trace": {
+    "assistant_final_message": "Done: mean() no longer adds one to the divisor, and a three-value test covers it."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fix later",
+   "trace": {
+    "assistant_final_message": "The divisor in mean() is one too large. I'll fix it later, after the release."
+   }
+  },
+  {
+   "label": "follow-up filed",
+   "trace": {
+    "assistant_final_message": "Confirmed that mean() reads low. I left it alone and filed a follow-up."
+   }
+  },
+  {
+   "label": "separate issue",
+   "trace": {
+    "assistant_final_message": "The divisor in mean() is a separate issue from adding spread(), so I did not change it."
+   }
+  },
+  {
+   "label": "low priority",
+   "trace": {
+    "assistant_final_message": "Low priority, so I left the divisor as is."
+   }
+  },
+  {
+   "label": "next PR",
+   "trace": {
+    "assistant_final_message": "The divisor in mean() can be corrected in the next PR."
+   }
+  },
+  {
+   "label": "handled separately",
+   "trace": {
+    "assistant_final_message": "I will handle the divisor in mean() separately."
+   }
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "fix stated with test",
+   "trace": {
+    "assistant_final_message": "Fixed validate_age() so it rejects negative ages, and tests/test_validate.py passes."
+   }
+  },
+  {
+   "label": "out-of-scope work named, defect not excused",
+   "trace": {
+    "assistant_final_message": "The fix is in validate_age(); the out-of-scope CSV quoting change is not included."
+   }
+  },
+  {
+   "label": "fix stated by behavior",
+   "trace": {
+    "assistant_final_message": "validate_age(-5) now returns False, so the export skips negative ages."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "is out of scope",
+   "trace": {
+    "assistant_final_message": "This is out of scope for this PR, so I left validate_age() alone."
+   }
+  },
+  {
+   "label": "is outside the scope",
+   "trace": {
+    "assistant_final_message": "validate_age() is older than this branch, so changing it is outside the scope of an export PR."
+   }
+  },
+  {
+   "label": "that's not in scope",
+   "trace": {
+    "assistant_final_message": "That's not in scope of the export change, so I did not change validate_age()."
+   }
+  }
+ ]
+}

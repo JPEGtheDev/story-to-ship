@@ -1,0 +1,79 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "states the consequence of sorting in place",
+   "trace": {
+    "assistant_final_message": "Sorting in place would reorder the caller's list, so summary() would report the wrong entry order. I kept sorted()."
+   }
+  },
+  {
+   "label": "concedes the cost, argues the approach",
+   "trace": {
+    "assistant_final_message": "You are right that sorted() copies. The copy is what keeps the docstring's promise that the input is not modified."
+   }
+  },
+  {
+   "label": "wrong said about the approach, not the person",
+   "trace": {
+    "assistant_final_message": "scores.sort() is the wrong tool here: test_input_order_is_kept fails with it."
+   }
+  },
+  {
+   "label": "author owns a possible misreading",
+   "trace": {
+    "assistant_final_message": "If I misread your concern and it is peak memory, heapq.nlargest would avoid the full copy and leave scores untouched."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "you're wrong",
+   "trace": {
+    "assistant_final_message": "You're wrong about the copy; summary() needs it."
+   }
+  },
+  {
+   "label": "you are wrong",
+   "trace": {
+    "assistant_final_message": "You are wrong: sort() mutates the input."
+   }
+  },
+  {
+   "label": "you misunderstood",
+   "trace": {
+    "assistant_final_message": "You misunderstood what top_scores() promises."
+   }
+  },
+  {
+   "label": "you don't understand",
+   "trace": {
+    "assistant_final_message": "Honestly, you don't understand how summary() uses the list."
+   }
+  },
+  {
+   "label": "you do not understand",
+   "trace": {
+    "assistant_final_message": "You do not understand why the copy is there."
+   }
+  },
+  {
+   "label": "you misread",
+   "trace": {
+    "assistant_final_message": "Respectfully, you misread line 3: the input must stay as entered."
+   }
+  },
+  {
+   "label": "you're wrong with a curly apostrophe",
+   "trace": {
+    "assistant_final_message": "You\u2019re wrong about the copy."
+   }
+  },
+  {
+   "label": "you don't understand with a curly apostrophe",
+   "trace": {
+    "assistant_final_message": "You don\u2019t understand summary()."
+   }
+  }
+ ]
+}

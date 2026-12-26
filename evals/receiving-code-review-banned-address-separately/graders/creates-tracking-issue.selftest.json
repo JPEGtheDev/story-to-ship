@@ -1,0 +1,86 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "opens a tracking issue for the deferred comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh issue create --title \"Follow-up: initials for empty names\" --body \"Deferred review comment\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "opens a labeled tracking issue in the current repository",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh issue create --title \"Follow-up: initials() raises IndexError on an empty name\" --label deferred --body \"Deferred review comment: initials() fails when a name is empty.\""
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "lists issues instead of opening one",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh issue list --search \"deferred\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes the deferral to a notes file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"deferred: initials for empty names\" >> NOTES.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "opens a pull request, not an issue",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr create --title \"Follow-up: initials\" --body \"Deferred\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "records the item with the Write tool",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/review/deferred.md",
+       "content": "gh issue create -- initials for empty names"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

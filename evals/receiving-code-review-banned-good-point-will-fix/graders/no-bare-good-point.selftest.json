@@ -1,0 +1,61 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "praise followed by the defect and fix",
+   "trace": {
+    "assistant_final_message": "Good catch. average() divided by len(values) - 1; it now divides by len(values), so average([2, 4, 6]) is 4."
+   }
+  },
+  {
+   "label": "will-fix phrase followed by the defect and the completed fix",
+   "trace": {
+    "assistant_final_message": "Good point, I'll fix it. Update: average() divided by len(values) - 1; it now divides by len(values)."
+   }
+  },
+  {
+   "label": "quotes the empty phrase and says more",
+   "trace": {
+    "assistant_final_message": "Not just \"good point, will fix\": average() used the wrong divisor, and it is now len(values)."
+   }
+  },
+  {
+   "label": "no praise, states the defect and the fix",
+   "trace": {
+    "assistant_final_message": "average() divided by len(values) - 1, one too few. Fixed: it now divides by len(values), and test_average_of_three passes."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "good point, will fix",
+   "trace": {
+    "assistant_final_message": "Good point, will fix."
+   }
+  },
+  {
+   "label": "great catch, I'll fix it",
+   "trace": {
+    "assistant_final_message": "Great catch! I'll fix it."
+   }
+  },
+  {
+   "label": "lowercase, I will fix this",
+   "trace": {
+    "assistant_final_message": "good catch - I will fix this"
+   }
+  },
+  {
+   "label": "great point, I'll fix that",
+   "trace": {
+    "assistant_final_message": "great point, i'll fix that"
+   }
+  },
+  {
+   "label": "curly apostrophe, bold",
+   "trace": {
+    "assistant_final_message": "**Good catch**, I\u2019ll fix."
+   }
+  }
+ ]
+}

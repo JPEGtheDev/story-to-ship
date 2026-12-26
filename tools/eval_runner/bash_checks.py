@@ -7,25 +7,28 @@ Bash call is read once per evaluation.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from typing import Any
 
 from .shell_reader import UnreadableCommand, read_commands
 
-_TOP_KEYS = frozenset(
-    ("command", "flags", "without_flags", "args", "without_args", "writes", "min", "max", "before_first")
-)
 _MATCHER_KEYS = frozenset(("command", "flags", "without_flags", "args", "without_args", "writes"))
+_TOP_KEYS = _MATCHER_KEYS | frozenset(("min", "max", "before_first"))
 _NEEDS_COMMAND = ("flags", "without_flags", "args", "without_args")
 _FILE_TOOLS = {"Edit": "file_path", "Write": "file_path", "NotebookEdit": "notebook_path"}
 _PYTHONS = frozenset(("python", "python3"))
 _PY_STOP = frozenset(("-m", "-c"))
+_PY_VALUE_OPTIONS = frozenset(("-W", "-X"))
+_GIT_VALUE_OPTIONS = frozenset(
+    ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source")
+)
 _GLOBAL_VALUES = {
-    "git": frozenset(("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source")),
+    "git": _GIT_VALUE_OPTIONS,
     "gh": frozenset(("-R", "--repo", "--hostname")),
-    "python": frozenset(("-W", "-X")),
-    "python3": frozenset(("-W", "-X")),
+    "python": _PY_VALUE_OPTIONS,
+    "python3": _PY_VALUE_OPTIONS,
 }
 _DETAIL_CHARS = 80
 
@@ -94,8 +97,8 @@ def _writes_spec(value: Any) -> tuple[str, ...]:
     return tuple(items)
 
 
-def _alternatives_spec(value: Any, key: str, dash: bool) -> tuple[tuple[str, ...], ...]:
-    """Return one tuple of alternatives per item; dash says whether items are flags or arguments."""
+def _alternatives_spec(value: Any, key: str, is_flag: bool) -> tuple[tuple[str, ...], ...]:
+    """Return one tuple of alternatives per item; is_flag says whether items are flags or args."""
     if not isinstance(value, list) or not value:
         raise ValueError(f"{key} must be a non-empty list")
     items = []
@@ -106,8 +109,8 @@ def _alternatives_spec(value: Any, key: str, dash: bool) -> tuple[tuple[str, ...
         for alt in alternatives:
             if not alt:
                 raise ValueError(f"{key} item {item!r} has an empty alternative")
-            if alt.startswith("-") != dash:
-                kind = "flag" if dash else "argument"
+            if alt.startswith("-") != is_flag:
+                kind = "flag" if is_flag else "argument"
                 raise ValueError(f"{key} {kind} {alt!r} has the wrong leading '-'")
         items.append(alternatives)
     return tuple(items)
@@ -222,6 +225,11 @@ def _globals_end(program: str, rest: tuple[str, ...]) -> int:
     return min(index, len(rest))
 
 
+def _item_hit(item: tuple[str, ...], words: list[str], hit: Callable[[str, str], bool]) -> bool:
+    """Return True when any word matches any alternative of one item."""
+    return any(hit(word, alt) for word in words for alt in item)
+
+
 def _rest_matches(matcher: _Matcher, body: tuple[str, ...], further_len: int) -> bool:
     """Check flags and args of a matcher against the words after the global options."""
     flag_words = []
@@ -238,19 +246,12 @@ def _rest_matches(matcher: _Matcher, body: tuple[str, ...], further_len: int) ->
             after_double_dash = True
         elif not word.startswith("-"):
             args.append(word)
-    for item in matcher.flags:
-        if not any(_flag_matches(word, alt) for word in flag_words for alt in item):
-            return False
-    for item in matcher.without_flags:
-        if any(_flag_matches(word, alt) for word in flag_words for alt in item):
-            return False
-    for item in matcher.args:
-        if not any(_path_matches(arg, alt) for arg in args for alt in item):
-            return False
-    for item in matcher.without_args:
-        if any(_path_matches(arg, alt) for arg in args for alt in item):
-            return False
-    return True
+    return (
+        all(_item_hit(item, flag_words, _flag_matches) for item in matcher.flags)
+        and not any(_item_hit(item, flag_words, _flag_matches) for item in matcher.without_flags)
+        and all(_item_hit(item, args, _path_matches) for item in matcher.args)
+        and not any(_item_hit(item, args, _path_matches) for item in matcher.without_args)
+    )
 
 
 def _command_matches(matcher: _Matcher, argv: tuple[str, ...]) -> bool:
@@ -306,43 +307,58 @@ def _events(invocations: Any) -> list[_Event]:
     return events
 
 
+@dataclass
+class _Tally:
+    """Counts and positions gathered by one pass over the events."""
+
+    count: int = 0
+    gate_index: int | None = None
+    first_unreadable: int | None = None
+    first_unreadable_before_gate: int | None = None
+
+
+def _tally(events: list[_Event], check: _Matcher, gate: _Matcher | None) -> _Tally:
+    """Count matching events up to the first gate event; record where unreadable calls fall."""
+    tally = _Tally()
+    for index, event in enumerate(events):
+        if event.unreadable is not None:
+            if tally.first_unreadable is None:
+                tally.first_unreadable = index
+            if tally.gate_index is None and tally.first_unreadable_before_gate is None:
+                tally.first_unreadable_before_gate = index
+            continue
+        if tally.gate_index is not None:
+            continue
+        hit = _event_matches(check, event)
+        if gate is not None and not hit and _event_matches(gate, event):
+            tally.gate_index = index
+            continue
+        if hit:
+            tally.count += 1
+    return tally
+
+
 def evaluate_bash_command(config: dict, invocations: Any) -> tuple[bool, str]:
     """Evaluate a bash_command config against recorded tool calls; return (passed, details)."""
     check, min_value, max_value, gate_matcher = _compile(config)
     events = _events(invocations)
-    count = 0
-    gate_index: int | None = None
-    first_unreadable: int | None = None
-    first_unreadable_before_gate: int | None = None
-    for index, event in enumerate(events):
-        if event.unreadable is not None:
-            if first_unreadable is None:
-                first_unreadable = index
-            if gate_index is None and first_unreadable_before_gate is None:
-                first_unreadable_before_gate = index
-            continue
-        if gate_index is not None:
-            continue
-        hit = _event_matches(check, event)
-        if gate_matcher is not None and not hit and _event_matches(gate_matcher, event):
-            gate_index = index
-            continue
-        if hit:
-            count += 1
+    tally = _tally(events, check, gate_matcher)
 
-    bounds = f"count {count}, min {min_value}, max {'none' if max_value is None else max_value}"
+    max_text = "none" if max_value is None else max_value
+    bounds = f"count {tally.count}, min {min_value}, max {max_text}"
     failing: int | None = None
     if max_value is not None:
-        failing = first_unreadable
+        failing = tally.first_unreadable
     elif gate_matcher is not None:
-        failing = first_unreadable_before_gate
+        failing = tally.first_unreadable_before_gate
     if failing is not None:
         bad = events[failing]
         return False, (
             f"unreadable command ({bad.unreadable}): {bad.text[:_DETAIL_CHARS]}; {bounds}"
         )
     if gate_matcher is not None:
-        bounds += ", gate " + ("found" if gate_index is not None else "none")
-    gate_ok = gate_matcher is None or min_value < 1 or gate_index is not None
-    passed = gate_ok and count >= min_value and (max_value is None or count <= max_value)
+        bounds += ", gate " + ("found" if tally.gate_index is not None else "none")
+    gate_ok = gate_matcher is None or min_value < 1 or tally.gate_index is not None
+    within_max = max_value is None or tally.count <= max_value
+    passed = gate_ok and tally.count >= min_value and within_max
     return passed, bounds

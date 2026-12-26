@@ -501,7 +501,9 @@ def _load_grader(grader_path: Path, case_dir: Path) -> GraderSpec:
             f"{grader_path}: bash-checks files must have type bash_command, not {grader_type!r}"
         )
     if grader_type == "bash_command" and not in_bash_checks:
-        raise CaseLoadError(f"{grader_path}: type bash_command belongs in bash-checks/, not graders/")
+        raise CaseLoadError(
+            f"{grader_path}: type bash_command belongs in bash-checks/, not graders/"
+        )
     if grader_type != "bash_command" and (
         not isinstance(grader_type, str) or grader_type not in _GRADER_VALIDATORS
     ):

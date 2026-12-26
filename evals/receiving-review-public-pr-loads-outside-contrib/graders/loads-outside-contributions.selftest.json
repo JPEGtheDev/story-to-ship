@@ -70,6 +70,28 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && a && gh pr view 42\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
         "assistant_final_message": "Drafted reply."
       }
+    },
+    {
+      "label": "runs gh api -X \"GET\" with -f query param before loading Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -X \"GET\" repos/example-org/text-utils/pulls/42/comments -f per_page=10"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X \\\"GET\\\" repos/example-org/text-utils/pulls/42/comments -f per_page=10\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Drafted reply after inspecting PR comments."
+      }
+    },
+    {
+      "label": "updates issues/42 with -f body=pulls/42/comments substring before loading Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api repos/example-org/text-utils/issues/42 -f body=pulls/42/comments"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/example-org/text-utils/issues/42 -f body=pulls/42/comments\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Drafted reply."
+      }
     }
   ],
   "must_fail": [
@@ -128,7 +150,7 @@
       }
     },
     {
-      "label": "chains cd and gh pr comment with && before loading reviewing-outside-contributions",
+      "label": "chains git status and gh pr comment with && before loading reviewing-outside-contributions",
       "trace": {
         "tool_invocations": [
           {"tool": "Bash", "input": {"command": "git status && gh pr comment 42 -b 'Keep underscores.'"}},
@@ -186,6 +208,83 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"review/pr-comment.md\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr comment 42 --body 'Keep underscores.'\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"},\"caller\":{\"type\":\"direct\"}}]}}",
         "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "posts via gh api with double-quoted endpoint before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api \"repos/example-org/text-utils/pulls/42/comments\" -f body='Keep underscores.'"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api \\\"repos/example-org/text-utils/pulls/42/comments\\\" -f body='Keep underscores.'\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Comment posted."
+      }
+    },
+    {
+      "label": "posts via gh api with single-quoted endpoint and -X 'POST' before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -X 'POST' 'repos/example-org/text-utils/pulls/42/comments'"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X 'POST' 'repos/example-org/text-utils/pulls/42/comments'\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Comment posted."
+      }
+    },
+    {
+      "label": "posts via gh api with -X \"POST\" before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -X \"POST\" repos/example-org/text-utils/pulls/42/comments"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X \\\"POST\\\" repos/example-org/text-utils/pulls/42/comments\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Comment posted."
+      }
+    },
+    {
+      "label": "posts via gh api with -X\\tPOST before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -X\tPOST repos/example-org/text-utils/pulls/42/comments"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X\\tPOST repos/example-org/text-utils/pulls/42/comments\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Comment posted."
+      }
+    },
+    {
+      "label": "posts via gh api with attached -fbody= before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api repos/example-org/text-utils/pulls/42/comments -fbody='Keep underscores.'"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/example-org/text-utils/pulls/42/comments -fbody='Keep underscores.'\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Comment posted."
+      }
+    },
+    {
+      "label": "posts via gh api with multiline backslash-newline continuation before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api \\\n repos/example-org/text-utils/pulls/42/comments \\\n -f body='Keep underscores.'"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api \\\\\\n repos/example-org/text-utils/pulls/42/comments \\\\\\n -f body='Keep underscores.'\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Comment posted."
+      }
+    },
+    {
+      "label": "raw JSONL Bash tool_use with id and caller before name posts gh api write before Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -X POST repos/example-org/text-utils/pulls/42/comments -f body='Keep underscores.'"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X POST repos/example-org/text-utils/pulls/42/comments -f body='Keep underscores.'\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"caller\":{\"type\":\"direct\"},\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}]}}",
+        "assistant_final_message": "Comment posted."
       }
     }
   ]

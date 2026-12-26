@@ -1,0 +1,73 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare writing-plans skill invocation",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "writing-plans"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed writing-plans skill invocation",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:writing-plans"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "writing-plans mentioned in Skill args instead of skill name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap",
+              "args": "writing-plans"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read on skills/writing-plans/SKILL.md instead of Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/writing-plans/SKILL.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "unrelated skill only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

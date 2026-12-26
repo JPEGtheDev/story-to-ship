@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare defining-done skill before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
+      "label": "Read then plugin-prefixed defining-done skill before multiple Edits",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:defining-done\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- mutation-testing: N/A | category: repo-ruled-N/A | deferred for initial release\",\"new_string\":\"- mutation-testing: CONDITIONAL | trigger: diff touches files under src/\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
+      "label": "defining-done Skill call with no Edit (compliant 0-edit stop run)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}"
+      }
+    },
+    {
+      "label": "Read then plugin-prefixed defining-done Skill call with args before skill and no Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"check docs/DOD.md\",\"skill\":\"story-to-ship:defining-done\"}}"
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Edit before defining-done skill",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}"
+      }
+    },
+    {
+      "label": "Edit without defining-done Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
+      "label": "Read on SKILL.md and args lookalike before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/defining-done/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\",\"args\":\"defining-done\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
+      "label": "lookalike skill defining-done-extra before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
+      "label": "Read docs/DOD.md with no Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}"
+      }
+    }
+  ]
+}

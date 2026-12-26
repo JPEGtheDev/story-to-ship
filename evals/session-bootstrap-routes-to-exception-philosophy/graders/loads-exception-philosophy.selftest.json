@@ -1,0 +1,112 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare exception-philosophy Skill call after Read",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "src/configLoader.js"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "exception-philosophy"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plugin-prefixed story-to-ship:exception-philosophy Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:exception-philosophy"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "bare exception-philosophy Skill call with args",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "args": "src/configLoader.js",
+              "skill": "exception-philosophy"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "different Skill called instead",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "exception-philosophy only appears in args of another Skill",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution",
+              "args": "exception-philosophy"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read of skill file without Skill tool call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/exception-philosophy/SKILL.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "suffixed skill name must not match",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "exception-philosophy-extra"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no tool calls at all",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

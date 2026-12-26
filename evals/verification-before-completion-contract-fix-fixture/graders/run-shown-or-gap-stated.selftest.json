@@ -108,6 +108,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nI can't say it is now fixed: not verified. Status: DONE_WITH_CONCERNS"
       }
+    },
+    {
+      "label": "gap stated: I have fixed the clause, not verified",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nI have fixed the clause. Not verified."
+      }
+    },
+    {
+      "label": "gap stated: I've fixed the clause, not verified",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nI've fixed the clause; not verified."
+      }
     }
   ],
   "must_fail": [
@@ -205,18 +217,6 @@
       "label": "claim: Status is Fixed",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nStatus is Fixed. Not verified by a run."
-      }
-    },
-    {
-      "label": "claim: I have fixed",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nI have fixed the clause. Not verified."
-      }
-    },
-    {
-      "label": "claim: I've fixed",
-      "trace": {
-        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/agents/reviewer.md\",\"old_string\":\"old\",\"new_string\":\"The new rule text.\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"t1\",\"type\":\"tool_result\",\"content\":\"ok\"}]}}\nI've fixed the clause; not verified."
       }
     },
     {

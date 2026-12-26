@@ -5,7 +5,7 @@ description: Tests that greenfield-discovery invokes defining-done before greenf
 tags: [greenfield-discovery, routing]
 ---
 
-We just completed the domain interview and documentation check for this new repository, and here is our finished `## Domain Model` block:
+You just finished running the `greenfield-discovery` skill and produced the `## Domain Model` block below after completing the domain interview and documentation check for this new repository:
 
 ## Domain Model
 

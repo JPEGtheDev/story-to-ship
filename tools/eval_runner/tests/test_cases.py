@@ -971,6 +971,19 @@ class TestLoadCaseValidationErrors(_FixtureMixin, unittest.TestCase):
         with self.assertRaises(CaseLoadError):
             load_case(case_dir)
 
+    def test_LoadCase_RepeatedFrontMatterKey_RaisesCaseLoadError(self) -> None:
+        # Arrange
+        repeated_prompt = (
+            "---\nmax_turns: 0\nmax_turns: 3\nallowed_tools: [Read]\n---\n\nFix the greeting.\n"
+        )
+        case_dir = self._write_case_fixture("repeated-key", prompt_md=repeated_prompt)
+
+        # Act & Assert
+        with self.assertRaises(CaseLoadError) as ctx:
+            load_case(case_dir)
+        self.assertIn("duplicate YAML key 'max_turns'", str(ctx.exception))
+        self.assertIn("prompt.md", str(ctx.exception))
+
     def test_LoadCase_UnknownGraderType_RaisesCaseLoadError(self) -> None:
         # Arrange
         bad_grader = "---\ntype: unknown_type\n---\nInvalid grader.\n"

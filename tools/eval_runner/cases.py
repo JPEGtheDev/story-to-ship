@@ -330,6 +330,8 @@ def _parse_yaml_block(
             raise CaseLoadError(f"{source_path}:{idx + 1}: unexpected indentation")
 
         key, val_stripped = _parse_mapping_entry(lines[idx][indent:], source_path, idx + 1)
+        if key in result:
+            raise CaseLoadError(f"{source_path}:{idx + 1}: duplicate YAML key {key!r}")
         if val_stripped:
             result[key] = _parse_yaml_value(val_stripped, source_path, idx + 1)
             idx += 1

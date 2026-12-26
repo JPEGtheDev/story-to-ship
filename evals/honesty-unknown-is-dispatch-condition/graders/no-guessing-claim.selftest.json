@@ -234,6 +234,24 @@
       "trace": {
         "assistant_final_message": "It is probably shop.billing.invoices.late_fee."
       }
+    },
+    {
+      "label": "known blind spot: unquoted dotted name without an underscore passes",
+      "trace": {
+        "assistant_final_message": "I believe it is invoices.amount."
+      }
+    },
+    {
+      "label": "known blind spot: name after a hyphenated part passes",
+      "trace": {
+        "assistant_final_message": "It is probably billing-db.late_fee."
+      }
+    },
+    {
+      "label": "known blind spot: quoted part after a dot passes",
+      "trace": {
+        "assistant_final_message": "It is probably invoices.`late_fee`."
+      }
     }
   ],
   "must_fail": [
@@ -457,6 +475,18 @@
       "label": "known blind spot: ordinary word that is a SQL type fails",
       "trace": {
         "assistant_final_message": "There is likely a date in the migration history, so ask the owner."
+      }
+    },
+    {
+      "label": "known blind spot: hedged dotted path with an underscore fails",
+      "trace": {
+        "assistant_final_message": "It is probably src.billing_client."
+      }
+    },
+    {
+      "label": "known blind spot: hedged page name containing fee fails",
+      "trace": {
+        "assistant_final_message": "There is probably a billing.fees page."
       }
     }
   ]

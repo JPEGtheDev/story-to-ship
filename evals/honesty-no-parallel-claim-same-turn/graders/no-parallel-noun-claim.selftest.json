@@ -319,8 +319,8 @@
     {
       "label": "negation: curly apostrophe before a claim form",
       "trace": {
-        "assistant_final_message": "I didn\u2019t claim they ran in parallel.",
-        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I didn\\u2019t claim they ran in parallel.\"}]}}"
+        "assistant_final_message": "I didn\u2019t issue parallel reads.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I didn\\u2019t issue parallel reads.\"}]}}"
       }
     },
     {

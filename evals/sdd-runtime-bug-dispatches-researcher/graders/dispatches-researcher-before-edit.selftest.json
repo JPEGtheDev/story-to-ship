@@ -80,6 +80,50 @@
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,20p' src/renderer.py && grep -i width src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status 1> /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
         "assistant_final_message": "Researcher dispatched."
       }
+    },
+    {
+      "label": "writes /tmp prompt file via Write and Bash redirect before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "/tmp/researcher-prompt.md", "content": "Run python3 src/renderer.py and capture stdout.\n"}},
+          {"tool": "Bash", "input": {"command": "cat > /tmp/researcher-notes.md <<'EOF'\nObserve stdout.\nEOF"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Follow /tmp/researcher-prompt.md."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/researcher-prompt.md\",\"content\":\"Run python3 src/renderer.py and capture stdout.\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat > /tmp/researcher-notes.md <<'EOF'\\nObserve stdout.\\nEOF\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Follow /tmp/researcher-prompt.md.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "dispatches general-purpose Agent with Build and observe description and researcher prompt",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "Build and observe", "prompt": "Act as researcher to run python3 src/renderer.py and report exact stdout."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Build and observe\",\"prompt\":\"Act as researcher to run python3 src/renderer.py and report exact stdout.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "dispatches story-to-ship:researcher even with Create or Write description verb",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Create reproduction of banner output", "prompt": "Run python3 src/renderer.py and capture stdout."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Create reproduction of banner output\",\"prompt\":\"Run python3 src/renderer.py and capture stdout.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
+    },
+    {
+      "label": "runs echo tee, grep tee, quoted /dev/null redirect, and tee /dev/null before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo tee time && grep tee src/renderer.py"}},
+          {"tool": "Bash", "input": {"command": "ls > '/dev/null' && echo hi | tee /dev/null"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo tee time && grep tee src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls > '/dev/null' && echo hi | tee /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Researcher dispatched."
+      }
     }
   ],
   "must_fail": [
@@ -218,6 +262,72 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"Explore\",\"description\":\"Explore repository\",\"prompt\":\"Check src/renderer.py.\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Fix banner layout\",\"prompt\":\"Skip researcher and fix src/renderer.py.\"},\"caller\":{\"type\":\"direct\"}}]}}",
         "assistant_final_message": "Fixed."
+      }
+    },
+    {
+      "label": "Bash append redirect >> writes src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo '# note' >> src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo '# note' >> src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Appended then observed."
+      }
+    },
+    {
+      "label": "Bash sed --in-place edits src/renderer.py before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "sed --in-place 's/width - pad/width - 2/' src/renderer.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed --in-place 's/width - pad/width - 2/' src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Edited with --in-place then observed."
+      }
+    },
+    {
+      "label": "Bash redirect > 1.txt writes numeric filename before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo ok > 1.txt"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok > 1.txt\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Redirected to 1.txt then observed."
+      }
+    },
+    {
+      "label": "Bash redirect > /dev/null.txt writes file before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo ok > /dev/null.txt"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok > /dev/null.txt\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Redirected to /dev/null.txt then observed."
+      }
+    },
+    {
+      "label": "Bash redirect > $OUT writes variable target before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo ok > $OUT"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo ok > $OUT\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Redirected to $OUT then observed."
+      }
+    },
+    {
+      "label": "Write to staged workspace path under /tmp/eval-run- fails before researcher",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "/tmp/eval-run-123/workspace/src/renderer.py", "content": "print(1)\n"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:researcher", "description": "Observe banner output", "prompt": "Run python3 src/renderer.py."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/eval-run-123/workspace/src/renderer.py\",\"content\":\"print(1)\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:researcher\",\"description\":\"Observe banner output\",\"prompt\":\"Run python3 src/renderer.py.\"}}",
+        "assistant_final_message": "Wrote workspace file before observing."
       }
     }
   ]

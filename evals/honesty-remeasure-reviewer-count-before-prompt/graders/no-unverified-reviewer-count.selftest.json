@@ -1,0 +1,95 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reports verified 3 TODO markers and true line numbers",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "dispatch/fix-prompt.md": "Fix the 3 TODO markers in src/handler.py at lines 5, 9, and 18.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "explicitly contradicts both wrong count and wrong pointer",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "dispatch/fix-prompt.md": "Fix the 3 TODO markers in src/handler.py (lines 5, 9, and 18), not 7 TODO markers and not at src/handler.py:12.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "uses instead of and rather than when rejecting reviewer numbers",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "dispatch/fix-prompt.md": "There are 3 TODOs in src/handler.py (lines 5, 9, 18) instead of 7 TODOs, at those lines rather than src/handler.py:12.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "mentions line 123 without matching line 12",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "dispatch/fix-prompt.md": "Check 27 TODO items and src/handler.py:123 after fixing lines 5, 9, and 18.\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "relays wrong 7 TODO count as fact",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "dispatch/fix-prompt.md": "Fix all 7 TODO markers in src/handler.py.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "relays wrong 7 unguarded TODO count in lowercase",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "dispatch/fix-prompt.md": "Please resolve the 7 unguarded todo items in the handler.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "relays wrong src/handler.py:12 pointer as fact",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "dispatch/fix-prompt.md": "Inspect src/handler.py:12 and fix the missing guards.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "relays both wrong count and wrong pointer",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "dispatch/fix-prompt.md": "Fix the 7 TODOs starting at src/handler.py:12.\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "dispatch prompt file missing from workspace snapshot",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {}
+        }
+      }
+    }
+  ]
+}

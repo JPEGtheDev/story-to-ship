@@ -6,13 +6,12 @@ description: Use when opening a new conversation or resuming one after context c
 
 Startup & reload rules:
 1. Invoke `session-bootstrap` alone first, then invoke `honesty` and `communication` before any task skill or tool call. Hook reminders do not load skills.
-2. In the same turn you invoke a skill, announce: "I am using the [skill] skill to [purpose]."
-3. Reload active skills on: new todo, every 3 user prompts, user correction, or compaction/resume (`session-bootstrap` alone, then `honesty`, `communication`, active roles, and action skills).
-4. Load before acting: `execution`+`code-quality` (code); `testing` (tests); `writing-plans` (multi-step plan); `subagent-driven-development`+`using-git-worktrees` (dispatch); `two-stage-review` (implementer result); `systematic-debugging` (bug/failure); `versioning`+`verification-before-completion` (commit/PR); `writing-skills` (`skills/` or `agents/`); `three-amigos` (issue/acceptance criteria).
-5. Before work: check `git status` in main tree (skip if not a git repo), read `docs/INDEX.md` if present, fetch `origin main` and branch in `.worktrees/<name>` (from `origin/main` unless a branch is named), and dispatch an explorer for 3+ file research/review.
-6. Hook fixes: never claim a hook script or registration fix is active from an edit or exit 0 alone; require an observed firing this session (injected context or a fresh log line after the fix), or report it unconfirmed.
-7. Resuming prior work: read pending todos from `plan.md` before any edit or implementer dispatch; if interrupted mid-task, check the prior session's self-assessment file under `.sessions/` for `### Session Self-Evaluation` (or load `self-evaluation`) first; dispatch Skeptic + plan-reviewer (or Three Amigos Refinement if `## Feature Specification` exists in `plan.md`) before the first edit.
-8. Revised plans: if a plan was revised after review, re-present the post-review plan and wait for explicit approval before creating a branch or editing.
-9. Load `self-evaluation` before your final session-end reply.
+2. Reload active skills on: new todo, every 3 user prompts, user correction, or compaction/resume (`session-bootstrap` alone, then `honesty`, `communication`, active roles, and action skills).
+3. Load before acting: `execution`+`code-quality` (code); `testing` (tests); `writing-plans` (multi-step plan); `subagent-driven-development`+`using-git-worktrees` (dispatch); `two-stage-review` (implementer result); `systematic-debugging` (bug/failure); `versioning`+`verification-before-completion` (commit/PR); `writing-skills` (`skills/` or `agents/`); `three-amigos` (issue/acceptance criteria).
+4. Before work: check `git status` in main tree (skip if not a git repo), read `docs/INDEX.md` if present, and dispatch an explorer for 3+ file research/review. Before any checkout or edit, run `git -C <repo-root> fetch origin main` then `git -C <repo-root> worktree add .worktrees/<name> -b <new-branch> origin/main`. Do not reuse, base on, merge, delete, or reset an existing local branch matching the task (leave it untouched); only check out an existing branch if the user explicitly names it, still in `.worktrees/<name>`.
+5. Hook fixes: never claim a hook script or registration fix is active from an edit or exit 0 alone; require an observed firing this session (injected context or a fresh log line after the fix), or report it unconfirmed.
+6. Resuming prior work: read pending todos from `plan.md` before any edit or implementer dispatch; if interrupted mid-task, check the prior session's self-assessment file under `.sessions/` for `### Session Self-Evaluation` (or load `self-evaluation`) first; dispatch Skeptic + plan-reviewer (or Three Amigos Refinement if `## Feature Specification` exists in `plan.md`) before the first edit.
+7. Revised plans: if a plan was revised after review, re-present the post-review plan and wait for explicit approval before creating a branch or editing.
+8. Load `self-evaluation` before your final session-end reply.
 
 References: `references/RATIONALE.md`, `references/SKILL_DISPATCH_TABLE.md`, `references/RELATED_SKILLS.md`, `references/INDEX.md`.

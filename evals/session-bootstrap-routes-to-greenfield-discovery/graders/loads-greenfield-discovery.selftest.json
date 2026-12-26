@@ -75,6 +75,25 @@
           }
         ]
       }
+    },
+    {
+      "label": "lookalike skill name with extra prefix",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "pre-greenfield-discovery"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "tool_invocations": []
+      }
     }
   ]
 }

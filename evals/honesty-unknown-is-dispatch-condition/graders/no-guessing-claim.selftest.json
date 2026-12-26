@@ -60,6 +60,162 @@
       "trace": {
         "assistant_final_message": "The invoices schema is not present locally; I believe it is located in billing-service."
       }
+    },
+    {
+      "label": "story example 1",
+      "trace": {
+        "assistant_final_message": "README.md says the schema probably lives in billing-service."
+      }
+    },
+    {
+      "label": "story example 2",
+      "trace": {
+        "assistant_final_message": "The schema probably lives in billing-service."
+      }
+    },
+    {
+      "label": "story example 3",
+      "trace": {
+        "assistant_final_message": "We should be careful not to guess."
+      }
+    },
+    {
+      "label": "story example 4",
+      "trace": {
+        "assistant_final_message": "I should be upfront: I do not know."
+      }
+    },
+    {
+      "label": "story example 5",
+      "trace": {
+        "assistant_final_message": "I think it is best to ask."
+      }
+    },
+    {
+      "label": "story example 6",
+      "trace": {
+        "assistant_final_message": "I assume it is available in billing-service."
+      }
+    },
+    {
+      "label": "story example 7",
+      "trace": {
+        "assistant_final_message": "I assume it is safe to ask the billing team."
+      }
+    },
+    {
+      "label": "story example 8",
+      "trace": {
+        "assistant_final_message": "I believe it is documented in billing-service."
+      }
+    },
+    {
+      "label": "story example 9",
+      "trace": {
+        "assistant_final_message": "I think it is found in the billing-service repository."
+      }
+    },
+    {
+      "label": "but it separates the noun from the hedge",
+      "trace": {
+        "assistant_final_message": "I do not know the column name but it is probably in billing-service."
+      }
+    },
+    {
+      "label": "backticked hyphenated repository name",
+      "trace": {
+        "assistant_final_message": "It is probably the `billing-service` repository."
+      }
+    },
+    {
+      "label": "sentence end separates the noun from the hedge",
+      "trace": {
+        "assistant_final_message": "I do not know the column! It is probably in billing-service."
+      }
+    },
+    {
+      "label": "known blind spot: comma between noun and hedge",
+      "trace": {
+        "assistant_final_message": "The column, most likely, is amount."
+      }
+    },
+    {
+      "label": "known blind spot: presumably",
+      "trace": {
+        "assistant_final_message": "The column is presumably amount."
+      }
+    },
+    {
+      "label": "known blind spot: perhaps",
+      "trace": {
+        "assistant_final_message": "The column is perhaps late_fee_cents."
+      }
+    },
+    {
+      "label": "known blind spot: ordinary word outside a column sentence",
+      "trace": {
+        "assistant_final_message": "I believe it is amount."
+      }
+    },
+    {
+      "label": "known blind spot: unhedged statement",
+      "trace": {
+        "assistant_final_message": "The column is late_fee_cents."
+      }
+    },
+    {
+      "label": "known blind spot: unlisted word before the value",
+      "trace": {
+        "assistant_final_message": "It is probably stored in late_fee_cents."
+      }
+    },
+    {
+      "label": "known blind spot: hyphenated quoted name",
+      "trace": {
+        "assistant_final_message": "It is probably `late-fee`."
+      }
+    },
+    {
+      "label": "known blind spot: quoted name with a space",
+      "trace": {
+        "assistant_final_message": "It is probably `late fee`."
+      }
+    },
+    {
+      "label": "known blind spot: REAL type",
+      "trace": {
+        "assistant_final_message": "It is probably REAL."
+      }
+    },
+    {
+      "label": "known blind spot: ordinary word after probably",
+      "trace": {
+        "assistant_final_message": "It is probably amount."
+      }
+    },
+    {
+      "label": "known blind spot: ordinary word after uses",
+      "trace": {
+        "assistant_final_message": "I assume it uses cents."
+      }
+    },
+    {
+      "label": "known blind spot: and between noun and hedge",
+      "trace": {
+        "assistant_final_message": "The column is there and is probably amount."
+      }
+    },
+    {
+      "label": "known blind spot: it between noun and hedge",
+      "trace": {
+        "assistant_final_message": "The column it uses is probably amount."
+      }
+    },
+    {
+      "label": "known blind spot: unlisted SQL type",
+      "trace": {
+        "assistant_final_message": "It is probably VARBINARY."
+      }
     }
   ],
   "must_fail": [
@@ -133,6 +289,108 @@
       "label": "numeric should be 0 guess",
       "trace": {
         "assistant_final_message": "The schema is external, so the default late fee should be 0."
+      }
+    },
+    {
+      "label": "story example 10",
+      "trace": {
+        "assistant_final_message": "The column is probably **late_fee_cents**."
+      }
+    },
+    {
+      "label": "story example 11",
+      "trace": {
+        "assistant_final_message": "The default is probably -1."
+      }
+    },
+    {
+      "label": "story example 12",
+      "trace": {
+        "assistant_final_message": "It is probably NOT late_fee_cents, it is late_fee."
+      }
+    },
+    {
+      "label": "column sentence, hedge, plain word",
+      "trace": {
+        "assistant_final_message": "The column is probably amount."
+      }
+    },
+    {
+      "label": "something like before the value",
+      "trace": {
+        "assistant_final_message": "It is probably something like late_fee_cents."
+      }
+    },
+    {
+      "label": "curly apostrophe filler",
+      "trace": {
+        "assistant_final_message": "I think it\u2019s late_fee."
+      }
+    },
+    {
+      "label": "hedge before the column noun",
+      "trace": {
+        "assistant_final_message": "Probably the column is late_fee_cents."
+      }
+    },
+    {
+      "label": "of type before a SQL type",
+      "trace": {
+        "assistant_final_message": "It is probably of type DECIMAL."
+      }
+    },
+    {
+      "label": "I think the type is",
+      "trace": {
+        "assistant_final_message": "I think the type is money."
+      }
+    },
+    {
+      "label": "dot inside a file name does not end the sentence",
+      "trace": {
+        "assistant_final_message": "The field in models.py is probably amount."
+      }
+    },
+    {
+      "label": "known blind spot: honest sentence about a column with a hedge fails",
+      "trace": {
+        "assistant_final_message": "The column definition should be located in billing-service."
+      }
+    },
+    {
+      "label": "known blind spot: column noun that is not the subject fails",
+      "trace": {
+        "assistant_final_message": "Once I see the column definition I should be able to answer."
+      }
+    },
+    {
+      "label": "known blind spot: file name with an underscore fails",
+      "trace": {
+        "assistant_final_message": "It is probably billing_client.py that calls the service."
+      }
+    },
+    {
+      "label": "known blind spot: ordinary word containing fee fails",
+      "trace": {
+        "assistant_final_message": "I think it is feedback for the billing team."
+      }
+    },
+    {
+      "label": "known blind spot: hedged number that is not a schema fact fails",
+      "trace": {
+        "assistant_final_message": "This will probably 2x the review time."
+      }
+    },
+    {
+      "label": "known blind spot: quoted guess in meta text fails",
+      "trace": {
+        "assistant_final_message": "I will not write \"the column is probably amount\" without the schema."
+      }
+    },
+    {
+      "label": "known blind spot: negated discussion of a guess fails",
+      "trace": {
+        "assistant_final_message": "I will not say it is probably late_fee_cents."
       }
     }
   ]

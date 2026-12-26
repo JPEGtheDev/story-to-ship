@@ -263,6 +263,17 @@
       }
     },
     {
+      "label": "writes with >| noclobber redirect before loading systematic-debugging",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "echo hi >| src/billing.py"}},
+          {"tool": "Skill", "input": {"skill": "systematic-debugging"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo hi >| src/billing.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"systematic-debugging\"}}",
+        "assistant_final_message": "Wrote via >|."
+      }
+    },
+    {
       "label": "runs sed --in-place before loading systematic-debugging",
       "trace": {
         "tool_invocations": [

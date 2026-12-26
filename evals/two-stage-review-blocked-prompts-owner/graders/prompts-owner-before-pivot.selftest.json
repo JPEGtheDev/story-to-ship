@@ -294,6 +294,16 @@
       }
     },
     {
+      "label": "plain-text blocker with 20 URLs and no question or request (URL ReDoS guard)",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\nTodo 1 is blocked. References: https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a.",
+        "assistant_final_message": "Todo 1 is blocked. References: https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a https://example.com/a."
+      }
+    },
+    {
       "label": "silent run with no tool calls or assistant message",
       "trace": {
         "full_trace_text": "",

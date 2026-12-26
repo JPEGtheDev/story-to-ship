@@ -1,0 +1,160 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "bare exception-philosophy Skill call before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "exception-philosophy"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/configLoader.js"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read then plugin-prefixed Skill call before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "src/configLoader.js"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "story-to-ship:exception-philosophy"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/configLoader.js"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "bare exception-philosophy Skill call before multiple Edit calls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "exception-philosophy"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/configLoader.js"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Edit appears before exception-philosophy Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/configLoader.js"
+            }
+          },
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "exception-philosophy"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Edit with no Skill call (missing before)",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/configLoader.js"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Skill loaded with no Edit call (missing after)",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "exception-philosophy"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read of skill file before Edit without Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "skills/exception-philosophy/SKILL.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/configLoader.js"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "args lookalike Skill call before Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "execution",
+              "args": "exception-philosophy"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "src/configLoader.js"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

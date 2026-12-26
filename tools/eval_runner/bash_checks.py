@@ -7,6 +7,7 @@ Bash call is read once per evaluation.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
@@ -30,6 +31,8 @@ _GLOBAL_VALUES = {
     "python": _PY_VALUE_OPTIONS,
     "python3": _PY_VALUE_OPTIONS,
 }
+_ARRAY_OPTION_PROGRAMS = frozenset(("git", "gh"))
+_ARRAY_WORD = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*\[[@*]\]\}")
 _DETAIL_CHARS = 80
 
 
@@ -269,12 +272,20 @@ def _python_words(rest: tuple[str, ...]) -> tuple[tuple[str, str | None], ...]:
 
 
 def _globals_end(program: str, rest: tuple[str, ...]) -> int:
-    """Return how many leading words of rest are global options of program."""
+    """Return how many leading words of rest are global options of program.
+
+    For git and gh, a word that is exactly an array expansion (${name[@]} or ${name[*]}) is also
+    skipped like an option without a value, since it stands for an options array in front of the
+    subcommand. Python does not skip it, and a plain variable such as "$cmd" is never skipped.
+    """
     value_options = _GLOBAL_VALUES.get(program)
     if value_options is None:
         return 0
+    skips_arrays = program in _ARRAY_OPTION_PROGRAMS
     index = 0
-    while index < len(rest) and rest[index].startswith("-"):
+    while index < len(rest) and (
+        rest[index].startswith("-") or (skips_arrays and _ARRAY_WORD.fullmatch(rest[index]))
+    ):
         if program in _PYTHONS and rest[index] in _PY_STOP:
             break
         index += 2 if rest[index] in value_options else 1

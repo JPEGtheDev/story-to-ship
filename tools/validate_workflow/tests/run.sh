@@ -1763,11 +1763,12 @@ elif ! grep -qxF 'validate-workflow: 3 findings' "$out"; then
 fi
 par_result "par-control-thrice a failing control reports once per proof row at JOBS 4" "$reason"
 
-# Case par-kill-worker: one probe step kills the background wrapper of its own proof, the process that
-# writes res.N.rc, and so leaves no result. The probe's parent is the proof's worker and the worker's
-# parent is that wrapper; the wrapper is the only process of this run that the probe kills. The guard
-# must find the worker gone through kill -0 in reap_one, exit 2 with "left no result" on stderr, and
-# finish; timeout 120 ends the run if it does not, and the case fails.
+# Case par-kill-worker: one probe step kills the background wrapper of the control job that runs it,
+# the process that writes res.cID.rc, and so leaves no result for that control job. The probe first
+# runs in the control job, so that is the wrapper it kills; the probe's parent is the control job's
+# worker and the worker's parent is that wrapper; the wrapper is the only process of this run that the
+# probe kills. The guard must find the worker gone through kill -0 in reap_one, exit 2 with "left no
+# result" on stderr, and finish; timeout 120 ends the run if it does not, and the case fails.
 # Arrange
 repo="$TMP/par-kill-worker"
 list="$repo/tools/validate_workflow/checks.list"

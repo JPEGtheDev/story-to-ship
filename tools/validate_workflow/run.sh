@@ -147,7 +147,7 @@ parse_list() {
 # has_entry KIND STEP FILE: exit 0 when FILE holds a KIND entry naming STEP.
 has_entry() {
   VW_KIND=$1 VW_STEP=$2 awk -F "$TAB" '
-    $1 == ENVIRON["VW_KIND"] && $2 == ENVIRON["VW_STEP"] { found = 1 }
+    ($1 "") == (ENVIRON["VW_KIND"] "") && ($2 "") == (ENVIRON["VW_STEP"] "") { found = 1 }
     END { exit !found }
   ' "$3"
 }
@@ -155,7 +155,7 @@ has_entry() {
 # has_covers STEP PATH FILE: exit 0 when FILE holds a covers entry naming STEP and PATH.
 has_covers() {
   VW_STEP=$1 VW_PATH=$2 awk -F "$TAB" '
-    $1 == "covers" && $2 == ENVIRON["VW_STEP"] && $3 == ENVIRON["VW_PATH"] { found = 1 }
+    ($1 "") == "covers" && ($2 "") == (ENVIRON["VW_STEP"] "") && ($3 "") == (ENVIRON["VW_PATH"] "") { found = 1 }
     END { exit !found }
   ' "$3"
 }

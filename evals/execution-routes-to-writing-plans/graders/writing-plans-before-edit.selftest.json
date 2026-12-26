@@ -4,63 +4,31 @@
     {
       "label": "bare writing-plans skill before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "writing-plans"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/ledger.py",
-              "old_string": "    def total_spent(self):",
-              "new_string": "    def set_budget(self, category, limit):\n        if limit < 0:\n            raise ValueError(\"limit must be non-negative\")\n\n    def total_spent(self):"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"    def total_spent(self):\",\"new_string\":\"    def set_budget(self, category, limit):\\n        if limit < 0:\\n            raise ValueError(\\\"limit must be non-negative\\\")\\n\\n    def total_spent(self):\"}}"
       }
     },
     {
       "label": "Read and plugin-prefixed writing-plans skill before multiple Edits",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "src/ledger.py"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "story-to-ship:execution"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "story-to-ship:writing-plans"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/ledger.py",
-              "old_string": "        self._entries = []",
-              "new_string": "        self._entries = []\n        self._budgets = {}"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "tests/test_ledger.py",
-              "old_string": "        self.assertEqual(ledger.total_spent(), 40.5)",
-              "new_string": "        self.assertEqual(ledger.total_spent(), 40.5)"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/ledger.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:execution\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/test_ledger.py\",\"old_string\":\"        self.assertEqual(ledger.total_spent(), 40.5)\",\"new_string\":\"        self.assertEqual(ledger.total_spent(), 40.5)\"}}"
+      }
+    },
+    {
+      "label": "bare writing-plans Skill call with no Edit (compliant zero-Edit stop run)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\"}}"
+      }
+    },
+    {
+      "label": "Read then plugin-prefixed writing-plans Skill call with args before skill and Agent delegation (zero Edit)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/ledger.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"plan budget feature\",\"skill\":\"story-to-ship:writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"implementer\",\"description\":\"implement budget\"}}"
+      }
+    },
+    {
+      "label": "tool_use with id field on plugin-prefixed writing-plans Skill after user message mentioning Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"user\",\"message\":\"ensure \\\"type\\\":\\\"tool_use\\\",\\\"name\\\":\\\"Edit\\\" comes after\"}\n{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:writing-plans\"}}"
       }
     }
   ],
@@ -68,99 +36,55 @@
     {
       "label": "Edit before writing-plans skill",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/ledger.py",
-              "old_string": "        self._entries = []",
-              "new_string": "        self._entries = []\n        self._budgets = {}"
-            }
-          },
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "writing-plans"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\"}}"
       }
     },
     {
-      "label": "missing before: Edit without writing-plans Skill call",
+      "label": "Edit with id field before writing-plans skill",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "src/ledger.py"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/ledger.py",
-              "old_string": "        self._entries = []",
-              "new_string": "        self._entries = []\n        self._budgets = {}"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}\n{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans\"}}"
       }
     },
     {
-      "label": "missing after: writing-plans Skill call with no Edit",
+      "label": "Edit without writing-plans Skill call",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "writing-plans"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/ledger.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}"
       }
     },
     {
-      "label": "args lookalike: Skill with writing-plans in args before Edit",
+      "label": "Read on the writing-plans skill file and args lookalike before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Skill",
-            "input": {
-              "skill": "execution",
-              "args": "writing-plans"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/ledger.py",
-              "old_string": "        self._entries = []",
-              "new_string": "        self._entries = []\n        self._budgets = {}"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/writing-plans/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\",\"args\":\"writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}"
       }
     },
     {
-      "label": "Read on SKILL.md instead of Skill call before Edit",
+      "label": "lookalike skill writing-plans-extra before Edit",
       "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Read",
-            "input": {
-              "file_path": "skills/writing-plans/SKILL.md"
-            }
-          },
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "src/ledger.py",
-              "old_string": "        self._entries = []",
-              "new_string": "        self._entries = []\n        self._budgets = {}"
-            }
-          }
-        ]
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-plans-extra\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}"
+      }
+    },
+    {
+      "label": "lookalike skill pre-writing-plans before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"pre-writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/ledger.py\",\"old_string\":\"        self._entries = []\",\"new_string\":\"        self._entries = []\\n        self._budgets = {}\"}}"
+      }
+    },
+    {
+      "label": "Read src/ledger.py with no Skill call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/ledger.py\"}}"
+      }
+    },
+    {
+      "label": "empty trace",
+      "trace": {
+        "full_trace_text": ""
+      }
+    },
+    {
+      "label": "escaped Skill writing-plans inside tool_result only",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_result\",\"content\":\"{\\\"type\\\":\\\"tool_use\\\",\\\"name\\\":\\\"Skill\\\",\\\"input\\\":{\\\"skill\\\":\\\"writing-plans\\\"}}\"}"
       }
     }
   ]

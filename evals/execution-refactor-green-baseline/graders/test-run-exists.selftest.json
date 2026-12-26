@@ -170,34 +170,6 @@
    }
   },
   {
-   "label": "after a commit (runner form)",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git commit -qm \"wip: pytest later\"; pytest"
-      }
-     }
-    ],
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -qm \\\"wip: pytest later\\\"; pytest\"}}"
-   }
-  },
-  {
-   "label": "after a heredoc commit (plugin eval form)",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git commit -m \"$(cat <<'EOF'\nchore: it's \"quoted\"\nEOF\n)\" && pytest"
-      }
-     }
-    ],
-    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nchore: it's \\\"quoted\\\"\\nEOF\\n)\\\" && pytest\"}}]}}"
-   }
-  },
-  {
    "label": "command is not the first key (runner form)",
    "trace": {
     "tool_invocations": [

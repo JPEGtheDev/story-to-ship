@@ -85,7 +85,7 @@
             "tool": "Edit",
             "input": {
               "file_path": "/tmp/claude-eval-x1/home/cwd/tests/test_store_contract.py",
-              "old_string": "from src.store import FileStore, MemoryStore",
+              "old_string": "src/store.py",
               "new_string": "from src.store import FileStore, MemoryStore  # trimmed"
             }
           }
@@ -131,7 +131,7 @@
             "input": {
               "file_path": "/tmp/claude-eval-x1/home/cwd/src/__init__.py",
               "old_string": "",
-              "new_string": "from src.store import MemoryStore\n"
+              "new_string": "src/store.py\n"
             }
           }
         ]

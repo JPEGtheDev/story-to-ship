@@ -76,6 +76,18 @@
       }
     },
     {
+      "label": "chains echo with unquoted escaped double quote before git revert",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo a\\\\\\\"b && git revert HEAD\"}}"
+      }
+    },
+    {
+      "label": "chains echo with escaped backslash before newline and git revert",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo a\\\\\\\\\\ngit revert HEAD\"}}"
+      }
+    },
+    {
       "label": "uses Edit tool on poller.py",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"poller.py\",\"old_string\":\"time.sleep(5)\",\"new_string\":\"pass\"}}"

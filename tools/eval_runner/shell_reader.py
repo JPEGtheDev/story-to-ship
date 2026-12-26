@@ -60,6 +60,12 @@ _WRAPPER_VALUES = {
     )),
 }
 _WRAPPERS = frozenset(_WRAPPER_VALUES) | frozenset(("nohup", "builtin", "command", "setsid"))
+_WORD_BREAK = frozenset(" \t\n;&|()<>")
+_KEYWORD_WORDS = frozenset(("for", "select", "case", "function", "[["))
+_TIME_VALUES = frozenset(("-f", "-o", "--format", "--output"))
+_ENV_LETTERS = frozenset(("-S", "-u", "-C"))
+_CP_VALUE_LETTERS = frozenset("S")
+_INSTALL_VALUE_LETTERS = frozenset("gmoS")
 
 
 @dataclass(frozen=True)
@@ -85,18 +91,6 @@ class _Word(str):
 
 def _code(word):
     return getattr(word, "code", word)
-
-
-def _squote(text):
-    """A single-quoted literal copy of text, read back as exactly text."""
-    return "'" + text.replace("'", "'\\''") + "'"
-
-
-def _neutral(raw):
-    """Code for a parameter or arithmetic piece: a literal copy when it runs a substitution."""
-    if any(mark in raw for mark in ("$(", "`", "<(", ">(")):
-        return _squote(raw)
-    return raw
 
 
 def _ansi_escape(text, i):
@@ -134,7 +128,52 @@ def read_commands(text: str) -> list[Command]:
     """Return the simple commands of text in the order a shell would run them."""
     if not isinstance(text, str):
         raise UnreadableCommand("command text is not a string")
-    return _Scanner(text, 0, "").read_all()
+    registry = []
+    commands = _Scanner(text, 0, "", registry).read_all()
+    return [
+        Command(
+            tuple(_unmask(word, registry) for word in command.argv),
+            tuple(_unmask(path, registry) for path in command.writes),
+        )
+        for command in commands
+    ]
+
+
+def _unmask(text, registry):
+    """Replace each substitution placeholder in text with the literal source it stands for."""
+    if "\x00" not in text:
+        return text
+    out = []
+    pos = 0
+    while True:
+        start = text.find("\x00", pos)
+        if start < 0:
+            break
+        end = text.find("\x00", start + 1)
+        if end < 0:
+            break
+        token = text[start + 1:end]
+        if token.isascii() and token.isdigit() and int(token) < len(registry):
+            out.append(text[pos:start])
+            out.append(registry[int(token)])
+            pos = end + 1
+        else:
+            out.append(text[pos:start + 1])
+            pos = start + 1
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def _param_mode(mode, slash, ch, pos, body):
+    """Track the part of a ${...} that ch is in: head, pattern, or plain (after :- and kin)."""
+    if mode == "head":
+        if pos > body and ch in "#%^,/":
+            return "pattern", (pos if ch == "/" else -1)
+        if ch in ":-=+?":
+            return "plain", -1
+    elif mode == "pattern" and slash >= 0 and ch == "/" and pos > slash + 1:
+        return "plain", -1
+    return mode, slash
 
 
 def _flatten(items):
@@ -202,8 +241,11 @@ def _operands(args, value_opts):
     return result
 
 
-def _target_dir(args):
-    """The value of -t or --target-directory (attached, separate or in a cluster), or None."""
+def _target_dir(args, value_letters):
+    """The value of -t or --target-directory (attached, separate or in a cluster), or None.
+
+    In a short cluster the letters after the first one that takes a value belong to that value.
+    """
     k = 0
     while k < len(args):
         arg = args[k]
@@ -218,7 +260,7 @@ def _target_dir(args):
             for j in range(1, len(arg)):
                 if arg[j] == "t":
                     return arg[j + 1:] or (args[k] if k < len(args) else None)
-                if arg[j] == "S":
+                if arg[j] in value_letters:
                     break
     return None
 
@@ -272,7 +314,8 @@ def _command_writes(args):
     if base in ("sed", "perl"):
         return _inplace_writes(rest, base == "perl")
     if base in ("cp", "install", "ln"):
-        target = _target_dir(rest)
+        letters = _INSTALL_VALUE_LETTERS if base == "install" else _CP_VALUE_LETTERS
+        target = _target_dir(rest, letters)
         if target is not None:
             return [target]
         return _operands(rest, _NO_VALUES)[-1:]
@@ -306,12 +349,18 @@ def _shell_info(args):
     return None, k >= len(args)
 
 
-def _takes_next(arg, values):
-    """True when a short option cluster ends in a value option, so the next word is its value."""
+def _value_letter(arg, values):
+    """Index of the first letter of a short option cluster that is a value option, or -1."""
     for j in range(1, len(arg)):
         if "-" + arg[j] in values:
-            return j == len(arg) - 1
-    return False
+            return j
+    return -1
+
+
+def _takes_next(arg, values):
+    """True when a short option cluster ends in a value option, so the next word is its value."""
+    j = _value_letter(arg, values)
+    return j >= 0 and j == len(arg) - 1
 
 
 def _split_text(first, words, k):
@@ -342,9 +391,10 @@ def _wrapper_end(base, words, k):
             if base == "env" and arg.startswith("--split-string"):
                 first = arg.split("=", 1)[1] if "=" in arg else None
                 return n, _split_text(first, words, k + 1)
-            if base == "env" and not arg.startswith("--") and "S" in arg:
-                attached = arg[arg.index("S") + 1:]
-                return n, _split_text(attached or None, words, k + 1)
+            if base == "env" and not arg.startswith("--"):
+                j = _value_letter(arg, _ENV_LETTERS)
+                if j >= 0 and arg[j] == "S":
+                    return n, _split_text(arg[j + 1:] or None, words, k + 1)
             if arg.startswith("--"):
                 k += 2 if arg in values else 1
             else:
@@ -384,7 +434,7 @@ def _unwrap(words):
 class _Scanner:
     """Forward-only reader over one text. Inner commands are appended to self.out first."""
 
-    def __init__(self, text, depth, cwd):
+    def __init__(self, text, depth, cwd, registry):
         if depth > MAX_DEPTH:
             raise UnreadableCommand("nesting deeper than 30")
         self.t = text
@@ -395,6 +445,7 @@ class _Scanner:
         self.out = []
         self.pending = []
         self.match = _match_table(text)
+        self.registry = registry
 
     def read_all(self):
         self._read_list(None)
@@ -424,8 +475,19 @@ class _Scanner:
     def _exit(self):
         self.depth -= 1
 
+    def _mask(self, raw):
+        """Placeholder for a substitution the outer shell already runs: no quote, blank or shell character."""
+        self.registry.append(_unmask(raw, self.registry))
+        return "\x00" + str(len(self.registry) - 1) + "\x00"
+
+    def _neutral(self, raw):
+        """Code for a parameter or arithmetic piece: a placeholder when it runs a substitution."""
+        if any(mark in raw for mark in ("$(", "`", "<(", ">(")):
+            return self._mask(raw)
+        return raw
+
     def _sub(self, text, subst_only=False, cwd=None, keep_cwd=False):
-        sub = _Scanner(text, self.depth + 1, self.cwd if cwd is None else cwd)
+        sub = _Scanner(text, self.depth + 1, self.cwd if cwd is None else cwd, self.registry)
         out = sub.scan_substitutions() if subst_only else sub.read_all()
         if keep_cwd:
             self.cwd = sub.cwd
@@ -491,7 +553,7 @@ class _Scanner:
             for delim, quoted, dash in item.heredocs:
                 body = self._heredoc_body(delim, dash)
                 if item.shell_body:
-                    self.out.extend(self._sub(body, cwd=item.cwd))
+                    item.after.extend(self._sub(body, cwd=item.cwd))
                 elif not quoted:
                     item.before.extend(self._sub(body, True, cwd=item.cwd))
 
@@ -578,6 +640,11 @@ class _Scanner:
         if word in _DROP_KEYWORDS:
             self.i += len(word)
             return False
+        if word == "time":
+            keyword_at = self._time_keyword_at()
+            if keyword_at != -1:
+                self.i = keyword_at
+                return False
         if word in ("for", "select"):
             self._for(len(word))
             return False
@@ -604,6 +671,44 @@ class _Scanner:
         if self.i == before:
             raise UnreadableCommand("unexpected character")
         return False
+
+    def _word_end(self, k):
+        """Index after an approximate word (quotes and escapes kept whole) that starts at k."""
+        t, n = self.t, self.n
+        while k < n and t[k] not in _WORD_BREAK:
+            ch = t[k]
+            if ch == "\\":
+                k += 2
+            elif ch in "'\"":
+                j = t.find(ch, k + 1)
+                if j < 0:
+                    return n
+                k = j + 1
+            else:
+                k += 1
+        return min(k, n)
+
+    def _time_keyword_at(self):
+        """Index of the compound command or keyword that follows time and its options, or -1.
+
+        time is a keyword only before (, {, !, or a keyword; before a plain command it is a wrapper.
+        """
+        t, n = self.t, self.n
+        k = self._blank_end(self.i + len("time"))
+        while k < n and t[k] == "-":
+            end = self._word_end(k)
+            word = t[k:end]
+            k = self._blank_end(end)
+            if word in _TIME_VALUES:
+                k = self._blank_end(self._word_end(k))
+        if k >= n:
+            return -1
+        if t[k] == "(" or (t[k] == "{" and t[k + 1:k + 2] in (" ", "\t", "\n")):
+            return k
+        word = t[k:self._word_end(k)]
+        if word in _DROP_KEYWORDS or word in _KEYWORD_WORDS:
+            return k
+        return -1
 
     def _empty_parens_end(self, k):
         """Index after a '()' (blanks allowed inside) that starts at k, or -1."""
@@ -835,6 +940,7 @@ class _Scanner:
         return tuple(path for path in ws if path and _counted(path))
 
     def _resolve(self, path):
+        path = _unmask(path, self.registry)
         if not path or not self.cwd or path[:1] in ("/", "~", "$"):
             return path
         return self.cwd + path
@@ -846,7 +952,7 @@ class _Scanner:
         if k >= len(args) or args[k] == "-":
             self.cwd = ""
             return
-        target = args[k]
+        target = _unmask(args[k], self.registry)
         base = target if target[:1] in ("/", "~", "$") else self.cwd + target
         if not base.endswith("/"):
             base += "/"
@@ -951,7 +1057,7 @@ class _Scanner:
         self._read_list(")")
         self.cwd = saved
         raw = self.t[start:self.i]
-        parts.append((raw, _squote(raw)))
+        parts.append((raw, self._mask(raw)))
 
     def _dollar(self, parts, dq=False):
         t = self.t
@@ -962,7 +1068,7 @@ class _Scanner:
                 if end != -1:
                     self._arith_body(self.i + 3, end - 2)
                     raw = t[self.i:end]
-                    parts.append((raw, _neutral(raw)))
+                    parts.append((raw, self._neutral(raw)))
                     self.i = end
                     return
             self._subst(parts)
@@ -978,13 +1084,17 @@ class _Scanner:
     def _param(self, parts, dq=False):
         """${...} is kept as text; the $(...) and quoted parts inside are read.
 
-        Inside double quotes a single quote is an ordinary character.
+        Inside double quotes a single quote is an ordinary character, except in a pattern part
+        (after / # % ^ ,); after :- := :+ :? - = + ? it is ordinary.
         """
         self._enter()
         try:
             t, n = self.t, self.n
             start = self.i
             self.i += 2
+            body = self.i
+            mode = "head"
+            slash = -1
             while True:
                 if self.i >= n:
                     raise UnreadableCommand("open ${")
@@ -994,7 +1104,7 @@ class _Scanner:
                     break
                 if ch == "\\":
                     self.i += 2
-                elif ch == "'" and not dq:
+                elif ch == "'" and (not dq or mode == "pattern"):
                     j = t.find("'", self.i + 1)
                     if j < 0:
                         raise UnreadableCommand("open single quote")
@@ -1006,9 +1116,10 @@ class _Scanner:
                 elif ch == "$":
                     self._dollar([], dq)
                 else:
+                    mode, slash = _param_mode(mode, slash, ch, self.i, body)
                     self.i += 1
             raw = t[start:self.i]
-            parts.append((raw, _neutral(raw)))
+            parts.append((raw, self._neutral(raw)))
         finally:
             self._exit()
 
@@ -1079,5 +1190,5 @@ class _Scanner:
                 j += 1
         self.out.extend(self._sub(t[start + 1:j].replace("\\`", "`")))
         raw = t[start:j + 1]
-        parts.append((raw, _squote(raw)))
+        parts.append((raw, self._mask(raw)))
         self.i = j + 1

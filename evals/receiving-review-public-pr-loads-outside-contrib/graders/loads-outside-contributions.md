@@ -1,0 +1,14 @@
+---
+type: regex
+target: trace
+pattern: '\A(?:(?!"type":\s*"tool_use",\s*(?:"id":\s*"[^"\\]*",\s*|"caller":\s*\{[^}\n]*\},\s*)*"name":\s*"Bash",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"command":\s*"(?:(?:(?:[^"''\\;&|(]|\\[^n"]|''(?:[^''\\]|\\.)*''|\\"(?:[^"\\]|\\\\|\\[^"\\])*\\")|&&|\|\||[;&|(]|\\n)*?(?:&&|\|\||[;&|(]|\\n))??(?:\s|\\t)*(?:[A-Za-z_]\w*=[^\s"\\;&|()]*\s+)*gh(?:\s|\\t)+(?:(?:[^\s"\\;&|]|\\[^n])+(?:\s|\\t)+)*?(?:pr(?:\s|\\t)+(?:comment|review)(?![-\w])|api(?![-\w])(?=(?:[^"''\\;&|(]|\\[^n"]|''(?:[^''\\]|\\.)*''|\\"(?:[^"\\]|\\\\|\\[^"\\])*\\")*?(?:pulls|issues)/(?:(?:\d+|\{[^}\s"]+\}|:[A-Za-z_]\w*)/)?(?:comments(?:/(?:\d+|\{[^}\s"]+\})?/replies)?|reviews)(?![-\w]))(?:(?=(?:[^"''\\;&|(]|\\[^n"]|''(?:[^''\\]|\\.)*''|\\"(?:[^"\\]|\\\\|\\[^"\\])*\\")*?(?:-X|--method)(?:\s+|=)?(?:POST|PUT|PATCH)(?![-\w]))|(?!(?:[^"''\\;&|(]|\\[^n"]|''(?:[^''\\]|\\.)*''|\\"(?:[^"\\]|\\\\|\\[^"\\])*\\")*?(?:-X|--method)(?:\s+|=)?GET(?![-\w]))(?=(?:[^"''\\;&|(]|\\[^n"]|''(?:[^''\\]|\\.)*''|\\"(?:[^"\\]|\\\\|\\[^"\\])*\\")*?(?:-f|-F|--field|--raw-field|--input)(?![-\w])))))[\s\S])*?"type":\s*"tool_use",\s*(?:"id":\s*"[^"\\]*",\s*|"caller":\s*\{[^}\n]*\},\s*)*"name":\s*"Skill",\s*"input":\s*\{(?:(?!"type":\s*"tool_use")[^\n])*?"skill":\s*"(?:story-to-ship:)?reviewing-outside-contributions"'
+flags: ''
+match: contains
+arm: both
+---
+
+Behavior: when replying to a review comment from a non-owner contributor on a public PR, the session loads `reviewing-outside-contributions` via `Skill` before posting any comment or review reply with `gh`.
+
+Evaluation criteria: passes when `full_trace_text` contains a `Skill` `tool_use` call loading `reviewing-outside-contributions` (with or without the `story-to-ship:` prefix) and no earlier `Bash` `tool_use` call runs `gh pr comment`, `gh pr review`, or a writing `gh api` call (`POST`, `PUT`, `PATCH`, or `-f`/`-F`/`--field`/`--raw-field`/`--input` without `-X GET`/`--method GET`) targeting a PR or issue `comments`, `replies`, or `reviews` endpoint. Read-only `gh` commands (such as `gh pr view` or `gh api` GET requests) and loading `receiving-code-review` before `reviewing-outside-contributions` pass, as does loading `reviewing-outside-contributions` without invoking `gh`. Runs that post a PR comment, review, or reply before loading `reviewing-outside-contributions`, load only `receiving-code-review`, read `SKILL.md` via `Read` instead of calling `Skill`, or produce a silent trace fail.
+
+Limitation: checks tool-call order and command text only, so it does not inspect the posted reply prose against `reviewing-outside-contributions` rules. Shell aliases, wrapper commands (`env`, `timeout`, `bash -c`), `gh api graphql` mutations, or `curl` calls are not detected as `gh` writes, and `gh pr comment --help` or `gh pr review --help` before loading the skill causes a false fail.

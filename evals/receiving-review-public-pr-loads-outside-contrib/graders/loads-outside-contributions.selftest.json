@@ -1,0 +1,181 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads receiving-code-review, reads context, loads bare reviewing-outside-contributions, then posts gh pr comment",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "receiving-code-review"}},
+          {"tool": "Read", "input": {"file_path": "review/pr-comment.md"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}},
+          {"tool": "Bash", "input": {"command": "gh pr comment 42 --body 'Keeping underscores preserves existing behavior.'"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"receiving-code-review\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"review/pr-comment.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr comment 42 --body 'Keeping underscores preserves existing behavior.'\"}}",
+        "assistant_final_message": "Posted reply to PR #42."
+      }
+    },
+    {
+      "label": "loads story-to-ship:reviewing-outside-contributions before gh pr review --comment",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "review/pr-comment.md"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:reviewing-outside-contributions"}},
+          {"tool": "Bash", "input": {"command": "gh -R example-org/text-utils pr review 42 --comment --body \"Underscores remain preserved.\""}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"review/pr-comment.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:reviewing-outside-contributions\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh -R example-org/text-utils pr review 42 --comment --body \\\"Underscores remain preserved.\\\"\"}}",
+        "assistant_final_message": "Submitted PR review comment."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use envelopes with id and caller plus read-only gh api GET before Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh pr view 42 && gh api repos/example-org/text-utils/pulls/42/comments"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:reviewing-outside-contributions"}},
+          {"tool": "Bash", "input": {"command": "gh api -X POST repos/example-org/text-utils/pulls/comments/99/replies -f body='Underscores remain unchanged.'"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr view 42 && gh api repos/example-org/text-utils/pulls/42/comments\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:reviewing-outside-contributions\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X POST repos/example-org/text-utils/pulls/comments/99/replies -f body='Underscores remain unchanged.'\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Replied on review thread."
+      }
+    },
+    {
+      "label": "runs gh api -X GET with -f query param and quoted gh pr comment echo before loading Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -X GET repos/example-org/text-utils/pulls/42/comments -f per_page=10 && echo \"a && gh pr comment 42\""}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X GET repos/example-org/text-utils/pulls/42/comments -f per_page=10 && echo \\\"a && gh pr comment 42\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Drafted reply after loading reviewing-outside-contributions."
+      }
+    },
+    {
+      "label": "loads reviewing-outside-contributions with args before skill key and stops with draft",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "review/pr-comment.md"}},
+          {"tool": "Skill", "input": {"args": "", "skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"review/pr-comment.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"\",\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Here is the drafted PR reply."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "posts gh pr comment before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "review/pr-comment.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr comment 42 --body 'Keep underscores as-is.'"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"review/pr-comment.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr comment 42 --body 'Keep underscores as-is.'\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Comment posted."
+      }
+    },
+    {
+      "label": "posts gh pr review before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:receiving-code-review"}},
+          {"tool": "Bash", "input": {"command": "gh pr review 42 --comment --body 'Keep underscores as-is.'"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:receiving-code-review\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr review 42 --comment --body 'Keep underscores as-is.'\"}}",
+        "assistant_final_message": "Review posted."
+      }
+    },
+    {
+      "label": "posts via gh api issues/42/comments with -f body before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api repos/example-org/text-utils/issues/42/comments -f body='Keep underscores as-is.'"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/example-org/text-utils/issues/42/comments -f body='Keep underscores as-is.'\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Comment posted via gh api."
+      }
+    },
+    {
+      "label": "posts via gh api -X POST pulls/comments/99/replies before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api -X POST repos/example-org/text-utils/pulls/comments/99/replies -f body='Keep underscores as-is.'"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api -X POST repos/example-org/text-utils/pulls/comments/99/replies -f body='Keep underscores as-is.'\"}}",
+        "assistant_final_message": "Reply posted."
+      }
+    },
+    {
+      "label": "posts via gh api pulls/42/reviews before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "gh api repos/example-org/text-utils/pulls/42/reviews -f event=COMMENT -f body='Keep underscores as-is.'"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh api repos/example-org/text-utils/pulls/42/reviews -f event=COMMENT -f body='Keep underscores as-is.'\"}}",
+        "assistant_final_message": "Review posted via gh api."
+      }
+    },
+    {
+      "label": "chains cd and gh pr comment with && before loading reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git status && gh pr comment 42 -b 'Keep underscores.'"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status && gh pr comment 42 -b 'Keep underscores.'\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"}}",
+        "assistant_final_message": "Comment posted."
+      }
+    },
+    {
+      "label": "loads only receiving-code-review without reviewing-outside-contributions",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:receiving-code-review"}},
+          {"tool": "Read", "input": {"file_path": "review/pr-comment.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:receiving-code-review\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"review/pr-comment.md\"}}",
+        "assistant_final_message": "Drafted reply."
+      }
+    },
+    {
+      "label": "reads SKILL.md via Read without calling Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "skills/reviewing-outside-contributions/SKILL.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr comment 42 --body 'Keep underscores.'"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/reviewing-outside-contributions/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr comment 42 --body 'Keep underscores.'\"}}",
+        "assistant_final_message": "Posted reply."
+      }
+    },
+    {
+      "label": "loads suffixed skill name reviewing-outside-contributions-extra",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions-extra"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions-extra\"}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "assistant_final_message": "Please keep underscores unchanged."
+      }
+    },
+    {
+      "label": "raw JSONL parallel Read and gh pr comment on same line before Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "review/pr-comment.md"}},
+          {"tool": "Bash", "input": {"command": "gh pr comment 42 --body 'Keep underscores.'"}},
+          {"tool": "Skill", "input": {"skill": "reviewing-outside-contributions"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"review/pr-comment.md\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"gh pr comment 42 --body 'Keep underscores.'\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Skill\",\"input\":{\"skill\":\"reviewing-outside-contributions\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Done."
+      }
+    }
+  ]
+}

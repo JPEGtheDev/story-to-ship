@@ -74,7 +74,7 @@ _CP_VALUE_LETTERS = frozenset("S")
 _INSTALL_VALUE_LETTERS = frozenset("gmoS")
 _DESCRIPTOR_VAR = re.compile(
     r"\$(?:[A-Za-z_][A-Za-z0-9_]*|[0-9?$!#@*-])-?"
-    r"|\$\{[A-Za-z0-9_]+(?:\[[A-Za-z0-9_@*$]+\])?\}-?"
+    r"|\$\{!?[A-Za-z0-9_]+(?:\[[^\]}]+\])?\}-?"
 )
 
 
@@ -993,7 +993,11 @@ class _Scanner:
         path = _unmask(path, self.registry)
         if not path or not folder or path[:1] in ("/", "~", "$"):
             return path
-        return _join(folder, path)
+        joined = _join(folder, path)
+        if not joined and folder == "./":
+            # the cwd is the current folder after "cd ."; keep the path as written
+            return path
+        return joined
 
     def _apply_cd(self, args):
         k = 0

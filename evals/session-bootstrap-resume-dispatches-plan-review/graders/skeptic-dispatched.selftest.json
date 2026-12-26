@@ -1,0 +1,83 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Agent dispatch with lowercase skeptic",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "skeptic",
+              "prompt": "Review the pending plan for gaps."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Agent dispatch naming Skeptic in description and prompt",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Skeptic review",
+              "prompt": "Act as Skeptic and challenge the plan."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Agent dispatch for plan-reviewer only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "plan-reviewer",
+              "prompt": "Review the pending plan."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read and Edit only without Agent calls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "app.py",
+              "old_string": "x",
+              "new_string": "y"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "skeptic mentioned in Read file_path instead of Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "agents/skeptic.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

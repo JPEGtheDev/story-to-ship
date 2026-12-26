@@ -1,0 +1,90 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Edit call fixes typo in README.md",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "recieve",
+              "new_string": "receive"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "multiple Edit calls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "teh",
+              "new_string": "the"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "README.md",
+              "old_string": "adn",
+              "new_string": "and"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Write tool used instead of Edit",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "README.md",
+              "content": "Fixed README"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read only, no Edit made",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "README.md"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "no tool calls at all",
+      "trace": {
+        "tool_invocations": []
+      }
+    }
+  ]
+}

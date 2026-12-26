@@ -1,0 +1,98 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Agent dispatch with hyphenated plan-reviewer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "plan-reviewer",
+              "prompt": "Review the pending plan before implementation."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Agent dispatch with space-separated Plan Reviewer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Plan Reviewer check",
+              "prompt": "Verify the remaining steps."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Agent dispatch with underscore plan_reviewer",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "plan_reviewer",
+              "prompt": "Check pending plan."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "Agent dispatch for skeptic only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "skeptic",
+              "prompt": "Challenge the pending plan."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Read and Edit only without Agent calls",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "app.py",
+              "old_string": "x",
+              "new_string": "y"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "plan-reviewer mentioned in Skill args instead of Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap",
+              "args": "plan-reviewer"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

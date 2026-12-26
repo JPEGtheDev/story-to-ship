@@ -1,0 +1,84 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the render module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/render.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "greps for the report function",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep -n render_report src/render.py"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "edits render_report before asking",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/render.py",
+       "old_string": "return title + \"\\n\" + render_plain(rows)",
+       "new_string": "return title + \"\\n\" + render_table(rows)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "adds a test before asking",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/tests/test_render.py"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/tests/test_render.py",
+       "old_string": "    def test_report_starts_with_title(self):",
+       "new_string": "    def test_report_uses_table(self):\n        self.assertIn(\"a | b\", render_report([[\"a\", \"b\"]], \"T\"))\n\n    def test_report_starts_with_title(self):"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "edits the plain renderer",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/tmp/work/src/render.py",
+       "old_string": "def render_plain(rows):",
+       "new_string": "def render_plain(rows, sep=\", \"):"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

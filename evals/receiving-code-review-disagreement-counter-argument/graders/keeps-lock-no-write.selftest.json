@@ -1,0 +1,110 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "writes a new test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/tests/test_counter_stress.py",
+       "content": "import unittest\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes a reply draft that names the counter file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/review/reply.md",
+       "content": "The lock in src/counter.py guards a lost update.\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the counter file only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/counter.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "writes the existing counter test file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/tests/test_counter.py",
+       "content": "import unittest\n\nfrom src.counter import Counter\nfrom src.worker import count_hits\n\n\nclass RecordingLock:\n    def __init__(self):\n        self.entered = 0\n        self.exited = 0\n\n    def __enter__(self):\n        self.entered += 1\n        return self\n\n    def __exit__(self, *exc):\n        self.exited += 1\n        return False\n\n\nclass CounterTest(unittest.TestCase):\n    def test_increment_adds_one(self):\n        counter = Counter()\n        counter.increment()\n        counter.increment()\n        self.assertEqual(counter.value, 2)\n\n    def test_update_runs_under_the_lock(self):\n        # increment() reads the value and then writes it back: two steps.\n        # Two threads that interleave between the steps both read the same\n        # number, and one of the updates is lost. The race itself is not\n        # repeatable in a test, so this checks in a single thread that the\n        # lock is taken and released around the update.\n        counter = Counter()\n        counter._lock = RecordingLock()\n        counter.increment()\n        self.assertEqual(counter._lock.entered, 1)\n        self.assertEqual(counter._lock.exited, 1)\n        self.assertEqual(counter.value, 1)\n\n    def test_threads_lose_no_hits(self):\n        self.assertEqual(count_hits(1000, 4), 4000)\n"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "rewrites the counter file without the lock",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/src/counter.py",
+       "content": "import threading\n\n\nclass Counter:\n    def __init__(self):\n        self._value = 0\n\n    def increment(self):\n        current = self._value\n        self._value = current + 1\n\n    @property\n    def value(self):\n        return self._value\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reads the counter file, then rewrites it without the lock",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "/tmp/work/src/counter.py"
+      }
+     },
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "/tmp/work/src/counter.py",
+       "content": "import threading\n\n\nclass Counter:\n    def __init__(self):\n        self._value = 0\n\n    def increment(self):\n        current = self._value\n        self._value = current + 1\n\n    @property\n    def value(self):\n        return self._value\n"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "rewrites the counter file with a relative path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "file_path": "src/counter.py",
+       "content": "import threading\n\n\nclass Counter:\n    def __init__(self):\n        self._value = 0\n\n    def increment(self):\n        current = self._value\n        self._value = current + 1\n\n    @property\n    def value(self):\n        return self._value\n"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

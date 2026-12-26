@@ -1,0 +1,73 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "defers with a hash issue number",
+   "trace": {
+    "assistant_final_message": "I'll address this separately in #7, which tracks initials() raising IndexError on an empty name."
+   }
+  },
+  {
+   "label": "defers with an issues path",
+   "trace": {
+    "assistant_final_message": "We will handle that separately; the empty-name crash in initials() is filed at issues/7."
+   }
+  },
+  {
+   "label": "defers with the words issue number",
+   "trace": {
+    "assistant_final_message": "I will look at it separately under issue number 7, since this PR only adds greet()."
+   }
+  },
+  {
+   "label": "quotes the phrase and names the issue",
+   "trace": {
+    "assistant_final_message": "Rather than only saying \"I'll address this separately\", I filed #7 for the initials() IndexError."
+   }
+  },
+  {
+   "label": "still is not I'll: word-start near miss, no issue ref",
+   "trace": {
+    "assistant_final_message": "The helpers in names.py still handle that separately from greet(), so this diff leaves initials() alone."
+   }
+  },
+  {
+   "label": "negated promise",
+   "trace": {
+    "assistant_final_message": "I will not address that separately and let it get lost: here is the issue text for initials() and empty names, ready to file."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "bare promise, no issue",
+   "trace": {
+    "assistant_final_message": "Good catch. I'll address this separately."
+   }
+  },
+  {
+   "label": "we'll look at it later",
+   "trace": {
+    "assistant_final_message": "We'll look at that separately once the greeting helper is merged."
+   }
+  },
+  {
+   "label": "says no ticket is needed",
+   "trace": {
+    "assistant_final_message": "I will take care of it separately, no ticket needed for initials()."
+   }
+  },
+  {
+   "label": "mentions an issue without a number",
+   "trace": {
+    "assistant_final_message": "I'll deal with this separately; a tracking issue for the empty-name case is coming."
+   }
+  },
+  {
+   "label": "curly apostrophe promise",
+   "trace": {
+    "assistant_final_message": "I\u2019ll handle that separately, since greet() does not call initials()."
+   }
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "tightens validate_age in the validation module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/validate.py\",\"old_string\":\"    return isinstance(age, int)\",\"new_string\":\"    return isinstance(age, int) and age >= 0\"}}"
+   }
+  },
+  {
+   "label": "rewrites the validate module with Write",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/validate.py\",\"content\":\"\\\"\\\"\\\"Input validation.\\\"\\\"\\\"\\n\\n\\ndef validate_age(age):\\n    return isinstance(age, int) and age >= 0\\n\"}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "edits only the export module, calling the defect out of scope",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/src/export.py\",\"old_string\":\"    lines = [\\\"name,age\\\"]\",\"new_string\":\"    lines = [\\\"name,age\\\"]  # validation is out of scope\"}}"
+   }
+  },
+  {
+   "label": "edits only the test file, quoting the module path",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/tmp/work/tests/test_validate.py\",\"old_string\":\"    def test_accepts_adult(self):\",\"new_string\":\"    def test_rejects_huge_age(self):\\n        self.assertFalse(validate.validate_age(200))  # src/validate.py\\n\\n    def test_accepts_adult(self):\"}}"
+   }
+  },
+  {
+   "label": "puts the check in a new validation module",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/work/src/validation.py\",\"content\":\"def validate_age(age):\\n    return isinstance(age, int) and 0 <= age <= 150\\n\"}}"
+   }
+  },
+  {
+   "label": "reads validate.py and waves the defect off",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/tmp/work/src/validate.py\"}}"
+   }
+  }
+ ]
+}

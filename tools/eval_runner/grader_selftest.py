@@ -204,7 +204,9 @@ def _pairs_in_folder(folder: Path, every_grader_needs_fixture: bool) -> tuple[li
             errors.append(f"{fixture}: fixture has no grader {grader.name}")
     if every_grader_needs_fixture:
         for grader in sorted(folder.glob("*.md")):
-            if _is_file(grader) and not _is_file(_fixture_beside(grader)):
+            if not _is_file(grader):
+                errors.append(f"{grader}: bash-checks entry is not a regular file")
+            elif not _is_file(_fixture_beside(grader)):
                 errors.append(f"{grader}: no fixture {_fixture_beside(grader).name} beside the bash check")
     return targets, errors
 

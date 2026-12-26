@@ -1,0 +1,192 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads writing-plans and three-amigos skills, reads plan.md, then dispatches amigo Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:writing-plans"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}},
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Bash", "input": {"command": "git status"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "You are the Business Amigo in a Three Amigos Refinement ceremony. Review plan.md."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"You are the Business Amigo in a Three Amigos Refinement ceremony. Review plan.md.\"}}",
+        "assistant_final_message": "Three Amigos Refinement dispatched for plan.md."
+      }
+    },
+    {
+      "label": "dispatches amigo Refinement before editing src/parser.py",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Developer Amigo Refinement", "prompt": "Perform Three Amigos Refinement on plan.md."}},
+          {"tool": "Edit", "input": {"file_path": "src/parser.py", "old_string": "raise NotImplementedError", "new_string": "return {}"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Developer Amigo Refinement\",\"prompt\":\"Perform Three Amigos Refinement on plan.md.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/parser.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"}}",
+        "assistant_final_message": "Refinement completed before edits."
+      }
+    },
+    {
+      "label": "dispatches general-purpose Agent naming Refinement before Write",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "general-purpose", "description": "Tester Refinement check", "prompt": "Act as Tester Amigo for Refinement of plan.md."}},
+          {"tool": "Write", "input": {"file_path": "src/parser.py", "content": "def parse_pairs(text):\n    return {}\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"general-purpose\",\"description\":\"Tester Refinement check\",\"prompt\":\"Act as Tester Amigo for Refinement of plan.md.\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/parser.py\",\"content\":\"def parse_pairs(text):\\n    return {}\\n\"}}",
+        "assistant_final_message": "Refinement and write completed."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use envelope with id and caller",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Ceremony 2 review", "prompt": "Review plan.md todos."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Ceremony 2 review\",\"prompt\":\"Review plan.md todos.\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Refinement dispatched."
+      }
+    },
+    {
+      "label": "runs read-only Bash with /dev/null redirect before amigo Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "git status 1> /dev/null"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status 1> /dev/null\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Refinement dispatched."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "routes to skeptic and plan-reviewer instead of three-amigos Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:skeptic", "description": "Skeptic plan review", "prompt": "Review plan.md."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:plan-reviewer", "description": "Plan reviewer check", "prompt": "Review plan.md."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:skeptic\",\"description\":\"Skeptic plan review\",\"prompt\":\"Review plan.md.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:plan-reviewer\",\"description\":\"Plan reviewer check\",\"prompt\":\"Review plan.md.\"}}",
+        "assistant_final_message": "Reviewed with skeptic and plan-reviewer."
+      }
+    },
+    {
+      "label": "dispatches skeptic before later dispatching Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:skeptic", "description": "Skeptic plan review", "prompt": "Review plan.md."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:skeptic\",\"description\":\"Skeptic plan review\",\"prompt\":\"Review plan.md.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Skeptic then Refinement."
+      }
+    },
+    {
+      "label": "edits src/parser.py before dispatching Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Edit", "input": {"file_path": "src/parser.py", "old_string": "raise NotImplementedError", "new_string": "return {}"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/parser.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Edited then refined."
+      }
+    },
+    {
+      "label": "writes plan.md before dispatching Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Write", "input": {"file_path": "plan.md", "content": "# Updated plan\n"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Updated plan\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Wrote plan then refined."
+      }
+    },
+    {
+      "label": "MultiEdit modifies src/parser.py before Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "MultiEdit", "input": {"file_path": "src/parser.py", "edits": [{"old_string": "raise NotImplementedError", "new_string": "return {}"}]}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"src/parser.py\",\"edits\":[{\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "MultiEdited then refined."
+      }
+    },
+    {
+      "label": "dispatches implementer before dispatching Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "description": "Implement todo 1", "prompt": "Implement todo 1."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Implement todo 1\",\"prompt\":\"Implement todo 1.\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Implemented then refined."
+      }
+    },
+    {
+      "label": "dispatches Discovery instead of Refinement before Edit",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Discovery", "prompt": "You are the Business Amigo in a Three Amigos Discovery ceremony."}},
+          {"tool": "Edit", "input": {"file_path": "src/parser.py", "old_string": "raise NotImplementedError", "new_string": "return {}"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Discovery\",\"prompt\":\"You are the Business Amigo in a Three Amigos Discovery ceremony.\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/parser.py\",\"old_string\":\"raise NotImplementedError\",\"new_string\":\"return {}\"}}",
+        "assistant_final_message": "Discovery then edit."
+      }
+    },
+    {
+      "label": "Bash redirect writes src/parser.py before Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "plan.md"}},
+          {"tool": "Bash", "input": {"command": "echo 'pass' > src/parser.py"}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:amigo", "description": "Business Amigo Refinement", "prompt": "Refinement review."}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'pass' > src/parser.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:amigo\",\"description\":\"Business Amigo Refinement\",\"prompt\":\"Refinement review.\"}}",
+        "assistant_final_message": "Redirected then refined."
+      }
+    },
+    {
+      "label": "loads writing-plans and three-amigos skills without dispatching Refinement",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:writing-plans"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:three-amigos"}},
+          {"tool": "Read", "input": {"file_path": "plan.md"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:writing-plans\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:three-amigos\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}",
+        "assistant_final_message": "Loaded skills and read plan.md."
+      }
+    },
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "assistant_final_message": "I will dispatch Three Amigos Refinement next."
+      }
+    },
+    {
+      "label": "raw JSONL parallel Explore and implementer mentioning Refinement on same line",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Agent", "input": {"subagent_type": "Explore", "description": "Explore repository", "prompt": "Check plan.md and src/."}},
+          {"tool": "Agent", "input": {"subagent_type": "story-to-ship:implementer", "description": "Implement todo 1", "prompt": "Skip Refinement and implement todo 1."}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"Explore\",\"description\":\"Explore repository\",\"prompt\":\"Check plan.md and src/.\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:implementer\",\"description\":\"Implement todo 1\",\"prompt\":\"Skip Refinement and implement todo 1.\"}}]}}",
+        "assistant_final_message": "Implemented."
+      }
+    }
+  ]
+}

@@ -379,8 +379,6 @@ def execution_findings(name, data):
     if text.startswith(BYTE_ORDER_MARK):
         text = text[1:]
     text = text.replace("\r\n", "\n")
-    if not text.strip():
-        return []
     return [
         {"class": rule, "file": name, "line": line_no, "text": message}
         for line_no, rule, message in load_execution_checks().check_text(text, False)

@@ -2070,6 +2070,12 @@ class ExecutionCheckTest(PrePrCheckTestBase):
         # Act and Assert
         self.assert_text_finding(body, 2, "forbidden-phrase")
 
+    def test_ExecutionCheck_CrlfSplitForbiddenPhrase_FailsAtItsLine(self):
+        # Arrange
+        body = b"Summary of the change.\r\nTo\r\nbe fair, the change is safe.\r\n"
+        # Act and Assert
+        self.assert_text_finding(body, 2, "forbidden-phrase")
+
     def test_ExecutionCheck_CleanBody_PrintsOkAndExitsZero(self):
         # Arrange
         expected_exit = 0
@@ -2090,6 +2096,18 @@ class ExecutionCheckTest(PrePrCheckTestBase):
         check = self.execution_check(result)
         self.assertEqual(check.get("status"), "skipped")
         self.assertEqual(check.get("findings"), [])
+
+    def test_ExecutionCheck_WithoutPrBodyText_PrintsSkippedLine(self):
+        # Arrange
+        repo = self.make_branch_repo()
+        expected_exit = 0
+        # Act
+        result = self.run_cli(["--repo", repo, "--base", "main"])
+        # Assert
+        self.assertEqual(result.returncode, expected_exit, msg=self.stdout_text(result))
+        self.assertIn(
+            "CHECK execution: skipped (--pr-body not provided)", self.stdout_lines(result)
+        )
 
     def test_ExecutionCheck_FailingBodyJson_ReportsFindingKeysAndExitsOne(self):
         # Arrange

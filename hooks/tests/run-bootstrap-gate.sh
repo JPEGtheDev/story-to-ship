@@ -530,6 +530,7 @@ run_concurrent_post_helper() {
   for ((i = 1; i <= 15; i++)); do
     sid="conc-$i"
     printf 'session-bootstrap\n' >"$state_dir/.skills-loaded-$sid"
+    : >"$state_dir/.reload-fresh-$sid"
     if [[ "$i" -le 10 ]]; then
       printf 'versioning\nwriting-skills\nusing-git-worktrees\n' >"$state_dir/.reload-pending-$sid"
     else
@@ -584,11 +585,21 @@ run_concurrent_post_helper() {
         reasons+=("iter $i: pending mismatch: expected [using-git-worktrees] got [$pending_actual]")
         break
       fi
+      if [[ ! -f "$state_dir/.reload-fresh-$sid" ]]; then
+        ok=0
+        reasons+=("iter $i: .reload-fresh-$sid unexpectedly missing while pending non-empty")
+        break
+      fi
     else
       if [[ -e "$state_dir/.reload-pending-$sid" ]]; then
         pending_actual="$(cat "$state_dir/.reload-pending-$sid")"
         ok=0
         reasons+=("iter $i: expected .reload-pending-$sid to be deleted, still exists with [$pending_actual]")
+        break
+      fi
+      if [[ -e "$state_dir/.reload-fresh-$sid" ]]; then
+        ok=0
+        reasons+=("iter $i: expected .reload-fresh-$sid to be deleted when pending emptied")
         break
       fi
     fi

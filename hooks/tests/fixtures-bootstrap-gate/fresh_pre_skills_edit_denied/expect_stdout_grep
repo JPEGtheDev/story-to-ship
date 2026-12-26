@@ -1,0 +1,3 @@
+permissionDecision
+deny
+reload-gate: 1 skill required for this action in this session is not loaded yet: writing-skills. Invoke each with the Skill tool, then retry.

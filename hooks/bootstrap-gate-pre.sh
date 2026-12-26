@@ -72,11 +72,14 @@
 #      - any other name is ignored: it holds nothing.
 #    The deny reason lists only the names that hold the current call, in
 #    pending-file order. If every listed name is a role name, the sentence
-#    says "loaded before the last compaction or resume"; if any is an action
-#    name it says "needed after the last compaction or resume". The gate
-#    fails open (exits 0 with no output and no log line) for every other
-#    tool, for a missing/unreadable/empty pending file, and when no pending
-#    name holds the call.
+#    says "loaded before the last compaction or resume" and "not re-invoked
+#    yet"; if any is an action name and .reload-fresh-<session_id> exists, it
+#    says "required for this action in this session" and "not loaded yet";
+#    otherwise if any is an action name it says "needed after the last
+#    compaction or resume" and "not re-invoked yet". The gate fails open
+#    (exits 0 with no output and no log line) for every other tool, for a
+#    missing/unreadable/empty pending file, and when no pending name holds
+#    the call.
 #
 # Fail-open philosophy: this hook NEVER exits nonzero. Missing jq, malformed
 # stdin, an unresolved state dir, an invalid session_id, or any other
@@ -346,12 +349,17 @@ if [[ "$NUM_NAMES" -eq 1 ]]; then
 else
   SKILL_NOUN="skills" SKILL_VERB="are"
 fi
-if [[ "$HAS_ACTION" -eq 1 ]]; then
+if [[ "$HAS_ACTION" -eq 1 && -f "$STATE_DIR/.reload-fresh-$SESSION_ID" ]]; then
+  WHEN="required for this action in this session"
+  STATE_WORD="loaded"
+elif [[ "$HAS_ACTION" -eq 1 ]]; then
   WHEN="needed after the last compaction or resume"
+  STATE_WORD="re-invoked"
 else
   WHEN="loaded before the last compaction or resume"
+  STATE_WORD="re-invoked"
 fi
-REASON="reload-gate: $NUM_NAMES $SKILL_NOUN $WHEN $SKILL_VERB not re-invoked yet: $NAMES_JOINED. Invoke each with the Skill tool, then retry."
+REASON="reload-gate: $NUM_NAMES $SKILL_NOUN $WHEN $SKILL_VERB not $STATE_WORD yet: $NAMES_JOINED. Invoke each with the Skill tool, then retry."
 log_record "reload"
 emit_decision "$REASON" "$REASON"
 exit 0

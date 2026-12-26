@@ -984,6 +984,18 @@ class TestLoadCaseValidationErrors(_FixtureMixin, unittest.TestCase):
         self.assertIn("duplicate YAML key 'max_turns'", str(ctx.exception))
         self.assertIn("prompt.md", str(ctx.exception))
 
+    def test_LoadCase_RepeatedInlineMapKey_RaisesCaseLoadError(self) -> None:
+        # Arrange
+        repeated_prompt = (
+            "---\nmax_turns: 3\nallowed_tools: {command: git add, command: git commit}\n---\n\nFix it.\n"
+        )
+        case_dir = self._write_case_fixture("repeated-inline-key", prompt_md=repeated_prompt)
+
+        # Act & Assert
+        with self.assertRaises(CaseLoadError) as ctx:
+            load_case(case_dir)
+        self.assertIn("duplicate YAML key 'command'", str(ctx.exception))
+
     def test_LoadCase_UnknownGraderType_RaisesCaseLoadError(self) -> None:
         # Arrange
         bad_grader = "---\ntype: unknown_type\n---\nInvalid grader.\n"

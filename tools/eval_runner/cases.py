@@ -241,6 +241,8 @@ def _parse_inline_map(inner: str, source_path: Path, lineno: int) -> dict[str, A
         if colon_idx < 0:
             raise CaseLoadError(f"{source_path}:{lineno}: invalid inline map entry {entry!r}")
         key = _parse_key(entry[:colon_idx], source_path, lineno)
+        if key in mapping:
+            raise CaseLoadError(f"{source_path}:{lineno}: duplicate YAML key {key!r}")
         mapping[key] = _parse_yaml_value(entry[colon_idx + 1 :], source_path, lineno)
     return mapping
 

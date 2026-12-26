@@ -88,7 +88,7 @@ machine (processor time, best of 3).
 
 The check is the front matter. Lists are inline, `[a, b]`; `- item` lists are
 not read. Do not put a `#` comment after a value: it becomes part of the value.
-Unknown keys are errors. A check needs `command`, `writes` or both.
+Unknown and repeated keys are errors. A check needs `command`, `writes` or both.
 
 | Key | Values | Default |
 |-----|--------|---------|

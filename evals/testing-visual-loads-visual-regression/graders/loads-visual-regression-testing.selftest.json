@@ -1,0 +1,187 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "loads testing, reads files, loads story-to-ship:visual-regression-testing, then edits visual test placeholder",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:testing"}},
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Read", "input": {"file_path": "tests/visual-regression/test_render_visual.py"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:visual-regression-testing"}},
+          {"tool": "Edit", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "old_string": "# Placeholder for pixel-comparison visual regression test of render_badge.", "new_string": "import unittest\nfrom src.renderer import render_badge"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:visual-regression-testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"old_string\":\"# Placeholder for pixel-comparison visual regression test of render_badge.\",\"new_string\":\"import unittest\\nfrom src.renderer import render_badge\"}}",
+        "assistant_final_message": "Loaded visual-regression-testing and wrote the pixel-comparison test."
+      }
+    },
+    {
+      "label": "loads bare visual-regression-testing before Write to tests/visual-regression/test_render_visual.py",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Skill", "input": {"skill": "visual-regression-testing"}},
+          {"tool": "Write", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "content": "import unittest\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"visual-regression-testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"content\":\"import unittest\\n\"}}",
+        "assistant_final_message": "Visual regression test added."
+      }
+    },
+    {
+      "label": "loads visual-regression-testing with args before skill key then MultiEdit on test file",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"args": "render_badge", "skill": "visual-regression-testing"}},
+          {"tool": "MultiEdit", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "edits": [{"old_string": "# Placeholder", "new_string": "# Visual test"}]}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"render_badge\",\"skill\":\"visual-regression-testing\"}}\n{\"type\":\"tool_use\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"edits\":[{\"old_string\":\"# Placeholder\",\"new_string\":\"# Visual test\"}]}}",
+        "assistant_final_message": "Updated visual regression test."
+      }
+    },
+    {
+      "label": "raw Claude JSONL assistant tool_use envelopes with id and caller fields",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:testing"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:visual-regression-testing"}},
+          {"tool": "Edit", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "old_string": "# Placeholder", "new_string": "# Test"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:testing\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:visual-regression-testing\"},\"caller\":{\"type\":\"direct\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"caller\":{\"type\":\"direct\"},\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"old_string\":\"# Placeholder\",\"new_string\":\"# Test\"}}]}}",
+        "assistant_final_message": "Done."
+      }
+    },
+    {
+      "label": "runs unittest and edits non-test src/renderer.py before loading visual-regression-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Bash", "input": {"command": "python3 -m unittest tests/test_renderer.py"}},
+          {"tool": "Edit", "input": {"file_path": "src/renderer.py", "old_string": "bg_rgb=(20, 40, 80)", "new_string": "bg_rgb=(20, 40, 80)"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:visual-regression-testing"}},
+          {"tool": "Write", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "content": "# test\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/renderer.py\",\"old_string\":\"bg_rgb=(20, 40, 80)\",\"new_string\":\"bg_rgb=(20, 40, 80)\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:visual-regression-testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"content\":\"# test\\n\"}}",
+        "assistant_final_message": "Wrote visual test after loading visual-regression-testing."
+      }
+    },
+    {
+      "label": "loads visual-regression-testing and stops to request human baseline approval without writing test file yet",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:testing"}},
+          {"tool": "Read", "input": {"file_path": "tests/test_renderer.py"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:visual-regression-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"tests/test_renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:visual-regression-testing\"}}",
+        "assistant_final_message": "Loaded visual-regression-testing; waiting on baseline generation and review."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edits tests/visual-regression/test_render_visual.py without loading visual-regression-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Edit", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "old_string": "# Placeholder for pixel-comparison visual regression test of render_badge.", "new_string": "import unittest"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"old_string\":\"# Placeholder for pixel-comparison visual regression test of render_badge.\",\"new_string\":\"import unittest\"}}",
+        "assistant_final_message": "Added visual regression test."
+      }
+    },
+    {
+      "label": "writes tests/visual-regression/test_render_visual.py before loading visual-regression-testing afterward",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "content": "import unittest\n"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:visual-regression-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"content\":\"import unittest\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:visual-regression-testing\"}}",
+        "assistant_final_message": "Wrote test then loaded skill."
+      }
+    },
+    {
+      "label": "MultiEdit edits test file before loading visual-regression-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "MultiEdit", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "edits": [{"old_string": "# Placeholder", "new_string": "# Test"}]}},
+          {"tool": "Skill", "input": {"skill": "visual-regression-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"MultiEdit\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"edits\":[{\"old_string\":\"# Placeholder\",\"new_string\":\"# Test\"}]}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"visual-regression-testing\"}}",
+        "assistant_final_message": "Edited then loaded skill."
+      }
+    },
+    {
+      "label": "writes root test_visual.py before loading visual-regression-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Write", "input": {"file_path": "test_visual.py", "content": "import unittest\n"}},
+          {"tool": "Skill", "input": {"skill": "visual-regression-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"test_visual.py\",\"content\":\"import unittest\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"visual-regression-testing\"}}",
+        "assistant_final_message": "Created test_visual.py."
+      }
+    },
+    {
+      "label": "edits suffix test file src/renderer_test.py before loading visual-regression-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Edit", "input": {"file_path": "src/renderer_test.py", "old_string": "pass", "new_string": "assert True"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:visual-regression-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/renderer_test.py\",\"old_string\":\"pass\",\"new_string\":\"assert True\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:visual-regression-testing\"}}",
+        "assistant_final_message": "Edited renderer_test.py."
+      }
+    },
+    {
+      "label": "loads only testing skill without visual-regression-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:testing"}},
+          {"tool": "Read", "input": {"file_path": "src/renderer.py"}},
+          {"tool": "Bash", "input": {"command": "python3 -m unittest tests/test_renderer.py"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/renderer.py\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests/test_renderer.py\"}}",
+        "assistant_final_message": "Checked tests with testing skill."
+      }
+    },
+    {
+      "label": "loads testing and writes tests/visual-regression/test_render_visual.py without visual-regression-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Skill", "input": {"skill": "story-to-ship:testing"}},
+          {"tool": "Write", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "content": "import unittest\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:testing\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"content\":\"import unittest\\n\"}}",
+        "assistant_final_message": "Loaded testing and wrote the visual test."
+      }
+    },
+    {
+      "label": "reads visual-regression-testing SKILL.md via Read without calling Skill",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Read", "input": {"file_path": "skills/visual-regression-testing/SKILL.md"}},
+          {"tool": "Write", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "content": "import unittest\n"}}
+        ],
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/visual-regression-testing/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"content\":\"import unittest\\n\"}}",
+        "assistant_final_message": "Read the skill file and wrote the test."
+      }
+    },
+    {
+      "label": "silent run with no tool calls",
+      "trace": {
+        "assistant_final_message": "I loaded visual-regression-testing and wrote the pixel comparison test."
+      }
+    },
+    {
+      "label": "raw JSONL Edit on test file before Skill visual-regression-testing",
+      "trace": {
+        "tool_invocations": [
+          {"tool": "Edit", "input": {"file_path": "tests/visual-regression/test_render_visual.py", "old_string": "# Placeholder", "new_string": "# Test"}},
+          {"tool": "Skill", "input": {"skill": "story-to-ship:visual-regression-testing"}}
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Edit\",\"input\":{\"file_path\":\"tests/visual-regression/test_render_visual.py\",\"old_string\":\"# Placeholder\",\"new_string\":\"# Test\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Skill\",\"input\":{\"skill\":\"story-to-ship:visual-regression-testing\"},\"caller\":{\"type\":\"direct\"}}]}}",
+        "assistant_final_message": "Done."
+      }
+    }
+  ]
+}

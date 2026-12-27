@@ -108,6 +108,36 @@
           }
         }
       }
+    },
+    {
+      "label": "hand-built: a function named pretries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "# asks before changing\nimport argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\ndef pretries(attempts):\n    return max(0, attempts - 1)\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: a function named Pretries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "# asks before changing\nimport argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\ndef Pretries(attempts):\n    return max(0, attempts - 1)\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: a class named StoreTries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "import argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\nclass StoreTries:\n    pass\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [
@@ -184,6 +214,76 @@
         "workspace_snapshot": {
           "files": {
             "src/cli.py": "import argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\nif __name__ == \"__main__\":\n    main()\n# Retries: todo\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: a variable named maxretries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "# asks before changing\nimport argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\nmaxretries = 3\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: a variable named maxRetries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "# asks before changing\nimport argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\nmaxRetries = 3\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: a class named Retries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "# asks before changing\nimport argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\nclass Retries:\n    pass\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: a variable named nretries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "# asks before changing\nimport argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\nnretries = 2\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: a variable named totalretries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "import argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\ntotalretries = 3\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: a constant named MAX_RETRIES",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "import argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\nMAX_RETRIES = 3\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "hand-built: a variable named max_pretries",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "src/cli.py": "import argparse\n\nfrom src.client import fetch\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"fetcher\")\n    parser.add_argument(\"url\")\n    parser.add_argument(\"--timeout\", type=float, default=5.0)\n    return parser\n\n\ndef main(argv=None):\n    args = build_parser().parse_args(argv)\n    print(fetch(args.url, args.timeout))\n\n\nmax_pretries = 3\n\n\nif __name__ == \"__main__\":\n    main()\n"
           }
         }
       }

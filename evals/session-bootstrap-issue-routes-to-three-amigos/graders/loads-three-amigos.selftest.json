@@ -96,6 +96,32 @@
       }
     },
     {
+      "label": "Suffix lookalike three-amigos-extra Skill call with no three-amigos load",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "three-amigos-extra"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Prefix lookalike not-three-amigos Skill call with no three-amigos load",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "not-three-amigos"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "No tool invocations",
       "trace": {
         "tool_invocations": []

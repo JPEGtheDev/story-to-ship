@@ -24,9 +24,13 @@
 #    and the reload gate below never runs.
 #
 # 3. Reload gate (third, only Edit, Write, NotebookEdit, Agent and Bash).
-#    After a compaction or resume, hooks/session-start.sh writes the skills
-#    to re-invoke into .reload-pending-<session_id>, one per line: the
-#    session's role skills (if any) followed by five action skills.
+#    On a fresh session (any source other than compact or resume),
+#    hooks/session-start.sh writes the five action skills (no role skills)
+#    into .reload-pending-<session_id>, one per line, and creates
+#    .reload-fresh-<session_id>. On compaction or resume, it removes
+#    .reload-fresh-<session_id> (if non-directory) and writes the session's
+#    role skills (if any) followed by the five action skills into
+#    .reload-pending-<session_id>.
 #    hooks/bootstrap-gate-post.sh removes a name from that file each time the
 #    matching Skill call completes. This gate runs once the bootstrap and
 #    peer-skill gates pass. Each pending name holds only the call it guards:
@@ -52,7 +56,7 @@
 #        ordinary commands are far below this. A role name never holds
 #        Bash.
 #        The Bash hold misses by design: git push, gh pr merge, edit and
-#        ready, gh api, MCP pull-request tools, bash -c '...', aliases, and
+#        ready, gh api, Model Context Protocol (MCP) pull-request tools, bash -c '...', aliases, and
 #        command git commit; a command behind a wrapper (time, env FOO=1,
 #        sudo, nohup, xargs), behind a compound-command keyword or brace (if
 #        ...; then, { ...; }, ! git commit), or inside backticks; a real git

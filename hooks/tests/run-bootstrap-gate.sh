@@ -5,9 +5,16 @@
 #   hooks/session-start.sh        (SessionStart, extended to stamp three
 #                                  per-session pending flags: bootstrap,
 #                                  honesty, communication -- and, on a
-#                                  compact or resume source, to write the
-#                                  reload-pending set from the loaded-skills
-#                                  list, or clear both on any other source)
+#                                  compact or resume source, to delete
+#                                  .reload-fresh-<session_id> and write role
+#                                  skills from .skills-loaded-<session_id>
+#                                  plus the five action skills to
+#                                  .reload-pending-<session_id>; or, on any
+#                                  other source, to delete
+#                                  .skills-loaded-<session_id>, write the
+#                                  five action skills to
+#                                  .reload-pending-<session_id>, and create
+#                                  .reload-fresh-<session_id>)
 #
 # Sibling to hooks/tests/run.sh, following the same fixture-dir pattern:
 # per-case directories under fixtures-bootstrap-gate/ carry env/input/expected
@@ -94,7 +101,8 @@
 # State dir layout matches the bootstrap-gate contract: one pending flag per
 # session per tracked skill (session-bootstrap, honesty, communication), each
 # deleted independently when its own skill loads, plus the gate log, the
-# two session-start logs, the loaded-skills list, and the reload-pending set:
+# two session-start logs, the loaded-skills list, the reload-pending set, and
+# the fresh-session action-gate marker:
 #   $BOOTSTRAP_GATE_STATE_DIR/.bootstrap-pending-<session_id>
 #   $BOOTSTRAP_GATE_STATE_DIR/.honesty-pending-<session_id>
 #   $BOOTSTRAP_GATE_STATE_DIR/.communication-pending-<session_id>
@@ -103,9 +111,15 @@
 #   $BOOTSTRAP_GATE_STATE_DIR/.session-start-fingerprint-log.jsonl
 #   $BOOTSTRAP_GATE_STATE_DIR/.skills-loaded-<session_id>
 #   $BOOTSTRAP_GATE_STATE_DIR/.reload-pending-<session_id>
-# session-start.sh writes the reload-pending set from the loaded list on a
-# compact or resume source (deleting it when the resulting set is empty),
-# and deletes both the loaded list and the pending set on any other source.
+#   $BOOTSTRAP_GATE_STATE_DIR/.reload-fresh-<session_id>
+# On a compact or resume source, session-start.sh deletes
+# .reload-fresh-<session_id> and writes role skills from
+# .skills-loaded-<session_id> plus the five action skills to
+# .reload-pending-<session_id>; on any other source, it deletes
+# .skills-loaded-<session_id>, writes the five action skills to
+# .reload-pending-<session_id>, and creates .reload-fresh-<session_id>.
+# bootstrap-gate-post.sh deletes .reload-fresh-<session_id> when
+# .reload-pending-<session_id> becomes empty.
 #
 # Sandbox layout: each case gets a fresh outer sandbox dir, with
 # BOOTSTRAP_GATE_STATE_DIR pointed at a "state" subdirectory one level
@@ -126,7 +140,8 @@ PRE_HOOK="${PRE_HOOK:-$SCRIPT_DIR/../bootstrap-gate-pre.sh}"
 POST_HOOK="${POST_HOOK:-$SCRIPT_DIR/../bootstrap-gate-post.sh}"
 SESSION_START_HOOK="${SESSION_START_HOOK:-$SCRIPT_DIR/../session-start.sh}"
 FIXTURES_DIR="$SCRIPT_DIR/fixtures-bootstrap-gate"
-# RUN_ONLY=<case name> runs one fixture case and skips the mutation case.
+# RUN_ONLY=<case name> runs one fixture case or one standalone concurrent post
+# case, skipping the remaining standalone cases and the mutant case.
 RUN_ONLY="${RUN_ONLY:-}"
 
 pass=0
@@ -625,59 +640,105 @@ run_concurrent_post_helper() {
   fi
 }
 
-run_concurrent_post_cases() {
-  run_concurrent_post_helper "post_concurrent_reload_pending_preserves_all_removals" ""
+# Creates a sandboxed bin dir containing symlinks to required tools except flock.
+# Sets NOFLOCK_SANDBOX and NOFLOCK_BIN_DIR on success; on failure cleans up,
+# prints a FAIL diagnostic for $case_name, increments fail, and returns 1.
+setup_noflock_bin_sandbox() {
+  local case_name="$1"
+  NOFLOCK_SANDBOX=""
+  NOFLOCK_BIN_DIR=""
 
-  local fallback_name="post_concurrent_reload_pending_flock_hidden_python_fallback"
-  local bin_sandbox bin_dir cmd cmd_path
-  bin_sandbox="$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-gate-noflock.XXXXXX")" || {
-    echo "FAIL: $fallback_name"
+  local sandbox
+  sandbox="$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-gate-noflock.XXXXXX")" || {
+    echo "FAIL: $case_name"
     echo "  - mktemp failed"
     fail=$((fail + 1))
-    return
+    return 1
   }
-  bin_dir="$bin_sandbox/bin"
-  mkdir -p "$bin_dir"
+
+  local bin_dir="$sandbox/bin"
+  if ! mkdir -p "$bin_dir"; then
+    rm -rf "$sandbox"
+    echo "FAIL: $case_name"
+    echo "  - mkdir failed for $bin_dir"
+    fail=$((fail + 1))
+    return 1
+  fi
+
+  local cmd cmd_path
   for cmd in bash timeout cat jq rm grep mv python3 sort tr; do
     cmd_path="$(command -v "$cmd" 2>/dev/null)"
     if [[ -z "$cmd_path" ]]; then
-      rm -rf "$bin_sandbox"
-      echo "FAIL: $fallback_name"
+      rm -rf "$sandbox"
+      echo "FAIL: $case_name"
       echo "  - required command missing from PATH: $cmd"
       fail=$((fail + 1))
-      return
+      return 1
     fi
-    ln -s "$cmd_path" "$bin_dir/$cmd"
+    if ! ln -s "$cmd_path" "$bin_dir/$cmd"; then
+      rm -rf "$sandbox"
+      echo "FAIL: $case_name"
+      echo "  - failed to symlink $cmd into $bin_dir"
+      fail=$((fail + 1))
+      return 1
+    fi
   done
 
   if PATH="$bin_dir" command -v flock &>/dev/null; then
-    rm -rf "$bin_sandbox"
-    echo "FAIL: $fallback_name"
+    rm -rf "$sandbox"
+    echo "FAIL: $case_name"
     echo "  - flock unexpectedly visible in $bin_dir"
+    fail=$((fail + 1))
+    return 1
+  fi
+
+  NOFLOCK_SANDBOX="$sandbox"
+  NOFLOCK_BIN_DIR="$bin_dir"
+}
+
+cleanup_noflock_bin_sandbox() {
+  local sandbox="${1:-$NOFLOCK_SANDBOX}"
+  if [[ -n "$sandbox" ]]; then
+    rm -rf "$sandbox"
+  fi
+  NOFLOCK_SANDBOX=""
+  NOFLOCK_BIN_DIR=""
+}
+
+run_post_concurrent_noflock_case() {
+  local fallback_name="post_concurrent_reload_pending_flock_hidden_python_fallback"
+  setup_noflock_bin_sandbox "$fallback_name" || return
+  run_concurrent_post_helper "$fallback_name" "$NOFLOCK_BIN_DIR"
+  cleanup_noflock_bin_sandbox "$NOFLOCK_SANDBOX"
+}
+
+# Also verify fail-open on missing/unwritable state dir under both default and
+# flock-hidden paths (exit 0, empty stdout, empty stderr).
+run_post_missing_and_unwritable_state_dir_fail_open_case() {
+  local failopen_name="post_missing_and_unwritable_state_dir_fail_open"
+  setup_noflock_bin_sandbox "$failopen_name" || return
+
+  local fo_ok=1 fo_reasons=() fo_out fo_err fo_rc fo_ro
+  local missing_dir="$NOFLOCK_SANDBOX/does-not-exist"
+  fo_ro="$NOFLOCK_SANDBOX/ro-state"
+  if ! mkdir -p "$fo_ro" || ! chmod 555 "$fo_ro"; then
+    chmod 755 "$fo_ro" 2>/dev/null || true
+    cleanup_noflock_bin_sandbox "$NOFLOCK_SANDBOX"
+    echo "FAIL: $failopen_name"
+    echo "  - failed to prepare readonly state dir $fo_ro"
     fail=$((fail + 1))
     return
   fi
 
-  run_concurrent_post_helper "$fallback_name" "$bin_dir"
-
-  # Also verify fail-open on missing/unwritable state dir under both default and
-  # flock-hidden paths (exit 0, empty stdout, empty stderr).
-  local failopen_name="post_missing_and_unwritable_state_dir_fail_open"
-  local fo_ok=1 fo_reasons=() fo_out fo_err fo_rc fo_ro
-  local missing_dir="$bin_sandbox/does-not-exist"
-  fo_ro="$bin_sandbox/ro-state"
-  mkdir -p "$fo_ro"
-  chmod 555 "$fo_ro"
-
   local path_label test_path dir_label test_dir
   for path_label in default noflock; do
     test_path="$PATH"
-    [[ "$path_label" == "noflock" ]] && test_path="$bin_dir"
+    [[ "$path_label" == "noflock" ]] && test_path="$NOFLOCK_BIN_DIR"
     for dir_label in missing readonly; do
       test_dir="$missing_dir"
       [[ "$dir_label" == "readonly" ]] && test_dir="$fo_ro"
-      fo_out="$bin_sandbox/fo.out"
-      fo_err="$bin_sandbox/fo.err"
+      fo_out="$NOFLOCK_SANDBOX/fo.out"
+      fo_err="$NOFLOCK_SANDBOX/fo.err"
       printf '{"session_id":"fo-1","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"versioning"}}' |
         env -u CLAUDE_PROJECT_DIR BOOTSTRAP_GATE_STATE_DIR="$test_dir" PATH="$test_path" \
           bash "$POST_HOOK" >"$fo_out" 2>"$fo_err"
@@ -690,7 +751,7 @@ run_concurrent_post_cases() {
   done
 
   chmod 755 "$fo_ro" 2>/dev/null || true
-  rm -rf "$bin_sandbox"
+  cleanup_noflock_bin_sandbox "$NOFLOCK_SANDBOX"
   if [[ "$fo_ok" -eq 1 ]]; then
     echo "PASS: $failopen_name"
     pass=$((pass + 1))
@@ -700,6 +761,22 @@ run_concurrent_post_cases() {
       echo "  - $reason"
     done
     fail=$((fail + 1))
+  fi
+}
+
+run_concurrent_post_cases() {
+  local only="${1:-}"
+
+  if [[ -z "$only" || "$only" == "post_concurrent_reload_pending_preserves_all_removals" ]]; then
+    run_concurrent_post_helper "post_concurrent_reload_pending_preserves_all_removals" ""
+  fi
+
+  if [[ -z "$only" || "$only" == "post_concurrent_reload_pending_flock_hidden_python_fallback" ]]; then
+    run_post_concurrent_noflock_case
+  fi
+
+  if [[ -z "$only" || "$only" == "post_missing_and_unwritable_state_dir_fail_open" ]]; then
+    run_post_missing_and_unwritable_state_dir_fail_open_case
   fi
 }
 
@@ -830,17 +907,19 @@ for case_dir in "$FIXTURES_DIR"/*/; do
   run_case "${case_dir%/}"
 done
 
-# A RUN_ONLY value that matches no fixture case is a typo or a stray variable,
-# not a pass.
-if [[ -n "$RUN_ONLY" && $((pass + fail)) -eq 0 ]]; then
-  echo "FAIL: RUN_ONLY matched no case: $RUN_ONLY"
-  fail=$((fail + 1))
-fi
-
 if [[ -z "$RUN_ONLY" ]]; then
   run_concurrent_post_cases
   run_non_object_tool_input_case
   run_mutant_case
+else
+  run_concurrent_post_cases "$RUN_ONLY"
+fi
+
+# A RUN_ONLY value that matches no fixture or standalone case is a typo or a
+# stray variable, not a pass.
+if [[ -n "$RUN_ONLY" && $((pass + fail)) -eq 0 ]]; then
+  echo "FAIL: RUN_ONLY matched no case: $RUN_ONLY"
+  fail=$((fail + 1))
 fi
 
 echo ""

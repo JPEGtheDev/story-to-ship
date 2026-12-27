@@ -127,8 +127,8 @@ def _json_forms(text: str) -> set[str]:
 
 
 def _spellings(secret: str) -> set[str]:
-    """Return every spelling of one secret: raw, JSON-escaped, and escaped inside JSON."""
-    escaped = _json_forms(secret)
+    """Return every spelling of one secret: raw, JSON-escaped, repr-escaped, and nested escapes."""
+    escaped = _json_forms(secret) | {repr(secret)[1:-1]}
     escaped |= {spelling.replace("/", "\\/") for spelling in escaped}
     first_level = {secret} | escaped
     twice = set()

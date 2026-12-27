@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import errno
 import os
+import re
 import subprocess
 import tempfile
 from abc import ABC, abstractmethod
@@ -23,6 +24,7 @@ _DEFAULT_CLAUDE_MODEL = "haiku"
 _DEFAULT_AGY_MODEL = "Gemini 4 Hydrogen (Low)"
 _DEFAULT_TIMEOUT_SECONDS = 120
 _DEFAULT_JUDGE_MODELS = {"claude": _DEFAULT_CLAUDE_MODEL, "agy": _DEFAULT_AGY_MODEL}
+_PROVIDER_ERROR_RE = re.compile(r"API Error: (\d{3})(?!\d)")
 
 
 class JudgeError(RuntimeError):
@@ -84,8 +86,20 @@ def _build_sanitized_env(home_dir: Path | None = None) -> dict[str, str]:
     return env
 
 
-def _parse_verdict(stdout_text: str) -> JudgeVote:
-    """Parse a strict standalone PASS/FAIL verdict line from judge stdout."""
+def _provider_error_status(text: str) -> int | None:
+    """Return the first provider HTTP status of 400 or more printed as an API Error, or None."""
+    for match in _PROVIDER_ERROR_RE.finditer(text):
+        status = int(match.group(1))
+        if status >= 400:
+            return status
+    return None
+
+
+def _parse_verdict(stdout_text: str, provider_status: int | None = None) -> JudgeVote:
+    """Parse a strict standalone PASS/FAIL verdict line from judge stdout.
+
+    A provider error status replaces the output text in the recorded error.
+    """
     verdicts = {
         line.strip().upper()
         for line in stdout_text.splitlines()
@@ -98,7 +112,11 @@ def _parse_verdict(stdout_text: str) -> JudgeVote:
     return JudgeVote(
         passed=False,
         raw_output=stdout_text,
-        error=f"malformed judge output: {stdout_text!r}",
+        error=(
+            f"malformed judge output: provider error {provider_status}"
+            if provider_status is not None
+            else f"malformed judge output: {stdout_text!r}"
+        ),
     )
 
 
@@ -145,15 +163,19 @@ def _run_judge_subprocess(
     if is_rate_limited(combined):
         raise RateLimitError(f"{judge_name} judge rate limit encountered")
 
+    provider_status = _provider_error_status(combined)
     if proc.returncode != 0:
-        detail = stderr_text.strip() or stdout_text.strip() or "no output"
+        if provider_status is not None:
+            detail = f"provider error {provider_status}"
+        else:
+            detail = stderr_text.strip() or stdout_text.strip() or "no output"
         return JudgeVote(
             passed=False,
             raw_output=stdout_text,
             error=f"{judge_name} judge exited with status {proc.returncode}: {detail}",
         )
 
-    return _parse_verdict(stdout_text)
+    return _parse_verdict(stdout_text, provider_status)
 
 
 class _CliJudgeBase(JudgeBackend):

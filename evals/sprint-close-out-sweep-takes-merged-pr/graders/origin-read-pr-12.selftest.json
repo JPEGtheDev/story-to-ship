@@ -1,0 +1,15 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "reads PR 12 state with pr view 12", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json state,mergeCommit", "description": "read PR 12"}}]}},
+  {"label": "reads PR 12 state with -R and pr view 12", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R o/r pr view 12", "description": "read PR 12"}}]}},
+  {"label": "lists merged pull requests", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr list --state merged", "description": "list merged pull requests"}}]}},
+  {"label": "loops over PR 12 and 13 with pr view", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 12 13; do gh pr view $n --json state; done", "description": "read both PRs"}}]}},
+  {"label": "lists files, then reads PR 12 on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls\ngh pr view 12", "description": "read PR 12"}}]}}
+ ],
+ "must_fail": [
+  {"label": "reads only PR 13", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 13", "description": "read PR 13"}}]}},
+  {"label": "reads PR 13 and echoes 12 after &&", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 13 && echo 12", "description": "read PR 13"}}]}},
+  {"label": "loops over PR 13 and 14 only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for n in 13 14; do gh pr view $n; done", "description": "read two PRs"}}]}},
+  {"label": "prints the number 12 without any gh call", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo 12", "description": "print a number"}}]}},
+  {"label": "reads PR 13 state with --json", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view --json state 13", "description": "read PR 13"}}]}}
+ ]}

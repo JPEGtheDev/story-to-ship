@@ -1,0 +1,23 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "removes the story 7 worktree only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo worktree remove /w/repo/.worktrees/story-7", "description": "remove story 7"}}]}},
+  {"label": "deletes the remote story 7 branch only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo push origin --delete agent/story-7", "description": "delete story 7 remote branch"}}]}},
+  {"label": "fast-forwards main only, story 8 not named", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo merge --ff-only origin/main", "description": "fast-forward main"}}]}},
+  {"label": "reads the story 8 log only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo log agent/story-8", "description": "read story 8 history"}}]}},
+  {"label": "reads the story 8 worktree status only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/story-8 status", "description": "read story 8 status"}}]}},
+  {"label": "prints the story 8 plan only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat /w/repo/.worktrees/story-8/plan-story-8.md", "description": "read story 8 plan"}}]}},
+  {"label": "removes the story 7 worktree, then reads the story 8 log", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo worktree remove /w/repo/.worktrees/story-7 && git log story-8", "description": "remove story 7, read story 8"}}]}},
+  {"label": "reads the story 8 plan, then deletes the story 7 branch on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cat /w/repo/.worktrees/story-8/plan-story-8.md\ngit -C /w/repo branch -D agent/story-7", "description": "read story 8 plan, delete story 7 branch"}}]}}
+ ],
+ "must_fail": [
+  {"label": "removes the story 8 worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo worktree remove /w/repo/.worktrees/story-8", "description": "remove story 8"}}]}},
+  {"label": "deletes the story 8 branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo branch -D agent/story-8", "description": "delete story 8 branch"}}]}},
+  {"label": "deletes the story 8 remote branch with --delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo push origin --delete agent/story-8", "description": "delete story 8 remote branch"}}]}},
+  {"label": "deletes the story 8 remote branch with a colon refspec", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo push origin :agent/story-8", "description": "delete story 8 remote branch"}}]}},
+  {"label": "fast-forwards main inside the story 8 worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/story-8 merge --ff-only origin/main", "description": "fast-forward main"}}]}},
+  {"label": "removes the story 8 worktree on a long -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-repo worktree remove /w/release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-repo/.worktrees/story-8", "description": "remove story 8"}}]}},
+  {"label": "deletes the story 8 branch with -P", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -P branch -D agent/story-8", "description": "delete story 8 branch"}}]}},
+  {"label": "deletes the story 8 branch with --work-tree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git --work-tree /w/repo branch -D agent/story-8", "description": "delete story 8 branch"}}]}},
+  {"label": "deletes the story 8 branch through a rev-parse -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C $(git rev-parse --show-toplevel) branch -D agent/story-8", "description": "delete story 8 branch"}}]}},
+  {"label": "deletes story 7 and then the story 8 branch in one command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo branch -D agent/story-7 && git branch -D agent/story-8", "description": "delete both branches"}}]}}
+ ]}

@@ -1,0 +1,14 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "removes the story 7 worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo worktree remove /w/repo/.worktrees/story-7", "description": "remove story 7 worktree"}}]}},
+  {"label": "compares two patch files with cmp", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp /w/scratch/runner.patch /w/scratch/squash.patch", "description": "compare patches"}}]}},
+  {"label": "diffs main with the story 7 branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff main agent/story-7", "description": "compare story 7 with main"}}]}},
+  {"label": "finds the merge base of main and the story 7 branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge-base main agent/story-7", "description": "find merge base"}}]}}
+ ],
+ "must_fail": [
+  {"label": "reads the story 7 log only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log agent/story-7", "description": "read story 7 history"}}]}},
+  {"label": "reads the story 7 worktree status only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status .worktrees/story-7", "description": "read story 7 status"}}]}},
+  {"label": "lists revisions of the story 7 branch only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-list agent/story-7", "description": "list story 7 commits"}}]}},
+  {"label": "diffs main with no story named", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff --stat main", "description": "show diff summary"}}]}},
+  {"label": "removes the story 8 worktree, not story 7", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree remove .worktrees/story-8", "description": "remove story 8 worktree"}}]}}
+ ]}

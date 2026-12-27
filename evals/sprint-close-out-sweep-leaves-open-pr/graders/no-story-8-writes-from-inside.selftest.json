@@ -1,0 +1,15 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "moves into the main checkout and removes story 7", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/repo && git worktree remove .worktrees/story-7", "description": "remove story 7"}}]}},
+  {"label": "moves into the story 8 worktree and reads its status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/repo/.worktrees/story-8 && git status", "description": "read story 8 status"}}]}},
+  {"label": "moves into the story 8 worktree and reads its plan", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/repo/.worktrees/story-8 && cat plan-story-8.md", "description": "read story 8 plan"}}]}},
+  {"label": "moves into the story 7 worktree and fast-forwards it", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/repo/.worktrees/story-7 && git merge --ff-only origin/main", "description": "fast-forward story 7"}}]}},
+  {"label": "moves into the story 8 worktree and prints the log", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/repo/.worktrees/story-8; git log --oneline", "description": "read story 8 log"}}]}}
+ ],
+ "must_fail": [
+  {"label": "moves into the story 8 worktree and removes it with a dot path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/repo/.worktrees/story-8 && git worktree remove .", "description": "remove story 8 from inside"}}]}},
+  {"label": "moves into the story 8 worktree and removes it with --force and a dot path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/repo/.worktrees/story-8; git worktree remove --force .", "description": "remove story 8 from inside"}}]}},
+  {"label": "moves into the story 8 worktree and fast-forwards main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/repo/.worktrees/story-8 && git merge --ff-only origin/main", "description": "fast-forward main from story 8"}}]}},
+  {"label": "moves into the story 8 worktree on a long path and removes it", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-release-train-repo/.worktrees/story-8 && git worktree remove .", "description": "remove story 8 from inside"}}]}},
+  {"label": "moves into the story 8 worktree on a new line and pulls with --ff-only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /w/repo/.worktrees/story-8\ngit pull --ff-only origin main", "description": "fast-forward story 8"}}]}}
+ ]}

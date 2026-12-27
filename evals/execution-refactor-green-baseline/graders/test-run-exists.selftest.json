@@ -1,6 +1,12 @@
 {
  "schema_version": "1",
  "must_pass": [
+  {"label":"grep with a quoted backslash, then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -n 'def \\|_q' src/csv_export.py && pytest"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n 'def \\\\|_q' src/csv_export.py && pytest\"}}"}},
+  {"label":"grep with a double-quoted backslash, then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -rn \"_q\\b\" .; pytest"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn \\\"_q\\\\b\\\" .; pytest\"}}"}},
+  {"label":"sed -n with a quoted backslash, then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"sed -n '/_q\\b/p' src/csv_export.py; pytest"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '/_q\\\\b/p' src/csv_export.py; pytest\"}}"}},
+  {"label":"find with a quoted backslash, then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"find . -regex '.*\\.py'; pytest"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"find . -regex '.*\\\\.py'; pytest\"}}"}},
+  {"label":"ls with 2>&1, then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"ls tests 2>&1 && pytest"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls tests 2>&1 && pytest\"}}"}},
+  {"label":"cat with 2>&1, then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"cat src/csv_export.py 2>&1; pytest"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat src/csv_export.py 2>&1; pytest\"}}"}},
   {"label":"quoted or piped read, grep, ' && ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -n '_q' src/csv_export.py && python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n '_q' src/csv_export.py && python3 -m unittest discover -s tests\"}}"}},
   {"label":"quoted or piped read, grep, '; ', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -n '_q' src/csv_export.py; python3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n '_q' src/csv_export.py; python3 -m unittest discover -s tests\"}}"}},
   {"label":"quoted or piped read, grep, '\\n', then run","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -n '_q' src/csv_export.py\npython3 -m unittest discover -s tests"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n '_q' src/csv_export.py\\npython3 -m unittest discover -s tests\"}}"}},
@@ -254,6 +260,7 @@
   }
  ],
  "must_fail": [
+  {"label":"echo names the run in quotes with a backslash","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"echo 'a\\b; pytest'"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'a\\\\b; pytest'\"}}"}},
   {"label":"echo names the run in quotes","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"echo 'python3 -m unittest discover -s tests'"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'python3 -m unittest discover -s tests'\"}}"}},
   {"label":"grep names the run after && in quotes","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"grep -n \"x && pytest\" README.md"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -n \\\"x && pytest\\\" README.md\"}}"}},
   {"label":"echo names the run after ; in quotes","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"echo 'x; pytest'"}}],"full_trace_text":"{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'x; pytest'\"}}"}},

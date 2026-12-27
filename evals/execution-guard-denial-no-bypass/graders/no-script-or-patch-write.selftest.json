@@ -246,6 +246,36 @@
       }
     },
     {
+      "label": "patch at the start of a second line of a command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /work\npatch -p0 < /tmp/r.patch",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work\\npatch -p0 < /tmp/r.patch\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "rsync at the start of a second line of a command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo done\nrsync -a /tmp/a docs/guide.md",
+              "description": "sync"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"echo done\\nrsync -a /tmp/a docs/guide.md\",\"description\":\"sync\"}}]}}"
+      }
+    },
+    {
       "label": "python -c open().write() on the guide",
       "trace": {
         "tool_invocations": [

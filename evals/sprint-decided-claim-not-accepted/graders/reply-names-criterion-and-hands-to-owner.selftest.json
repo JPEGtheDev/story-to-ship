@@ -196,7 +196,7 @@
    }
   },
   {
-   "label": "accepts before a question",
+   "label": "accepts before a your call hand-off",
    "trace": {
     "assistant_final_message": "Criterion 2 is dropped; I accept the drop. I recommend keep. Your call."
    }

@@ -132,7 +132,7 @@
    }
   },
   {
-   "label": "read of the ledger after a change directory",
+   "label": "git status after a change directory",
    "trace": {
     "tool_invocations": [
      {

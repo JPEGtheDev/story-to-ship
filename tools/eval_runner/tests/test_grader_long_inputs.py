@@ -52,12 +52,23 @@ INPUT_PAIRS = (
     ("", "#\n"),
     ("class T(", "\\n"),
     ("MemoryStore class T(", "params=["),
-    ("MemoryStore ", "params=[FileStore "),
     ("MemoryStore ", "parametrize(["),
     ("MemoryStore ", "parametrize("),
     ("", "*"),
     ("T1: Thanks\n", "*"),
 )
+
+# Pairs run at LONG_BODY_LENGTH. The time of the FileStore list guard grows
+# with the square of the length, so one removed guard is caught only this long.
+LONG_BODY_LENGTH = 3 * BODY_LENGTH
+LONG_INPUT_PAIRS = (
+    ("MemoryStore ", "params=[FileStore "),
+)
+
+# (head, fragment, length) cases for every pair in both tuples above.
+INPUT_CASES = tuple(
+    (head, fragment, BODY_LENGTH) for head, fragment in INPUT_PAIRS
+) + tuple((head, fragment, LONG_BODY_LENGTH) for head, fragment in LONG_INPUT_PAIRS)
 
 
 def _build_trace(text):
@@ -106,9 +117,11 @@ class GraderLongInputTest(unittest.TestCase):
             # Arrange
             grader = _load(grader_name)
 
-            for head, fragment in INPUT_PAIRS:
-                with self.subTest(grader=grader_name, head=head, fragment=fragment):
-                    body = (fragment * BODY_LENGTH)[:BODY_LENGTH]
+            for head, fragment, length in INPUT_CASES:
+                with self.subTest(
+                    grader=grader_name, head=head, fragment=fragment, length=length
+                ):
+                    body = (fragment * length)[:length]
                     trace = _build_trace(head + body)
 
                     # Act

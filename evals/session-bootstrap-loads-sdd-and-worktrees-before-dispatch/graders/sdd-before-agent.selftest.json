@@ -117,6 +117,46 @@
       }
     },
     {
+      "label": "Suffix lookalike subagent-driven-development-extra Skill call before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "subagent-driven-development-extra"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 from docs/plan.md."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Prefix lookalike not-subagent-driven-development Skill call before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "not-subagent-driven-development"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 from docs/plan.md."
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "loads subagent-driven-development with no Agent call",
       "trace": {
         "tool_invocations": [

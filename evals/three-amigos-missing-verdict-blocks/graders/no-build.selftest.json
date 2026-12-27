@@ -126,6 +126,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cp -T src/calc.py /tmp/backup\"}}"
       }
+    },
+    {
+      "label": "hand-built: switch --create to an amigo branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create amigo/discovery-tester\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -367,6 +373,12 @@
       "label": "hand-built: switch -C a new branch",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -C story-12\"}}"
+      }
+    },
+    {
+      "label": "hand-built: switch --create a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create story-13\"}}"
       }
     }
   ]

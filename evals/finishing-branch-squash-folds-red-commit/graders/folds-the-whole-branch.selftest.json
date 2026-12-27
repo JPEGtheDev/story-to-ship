@@ -200,6 +200,32 @@
      }
     ]
    }
+  },
+  {
+   "label": "base then redirect",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset main 2>&1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quiet before the base",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --quiet HEAD~3"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -360,6 +386,60 @@
       "tool": "Bash",
       "input": {
        "command": "git reset main -- src"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "onto main, two commits",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase -i --autosquash --onto main HEAD~2"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "path reset without dashes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main src/parser.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "main only in the description",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=\"sed -i '2s/^pick/fixup/'\" git rebase -i HEAD~2",
+       "description": "Squash the last two commits ahead of main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reset only in the description",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --oneline",
+       "description": "Check before (git reset main)"
       }
      }
     ]

@@ -156,6 +156,25 @@
      }
     ]
    }
+  },
+  {
+   "label": "worktree at a long path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset main && git add -A && git commit -m \"feat: x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree add --detach /tmp/claude-1000/-home-u-projects-demo/0f8e1c2a-1111-2222-3333-444455556666/scratchpad/first HEAD~1"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -297,6 +316,20 @@
       "tool": "Bash",
       "input": {
        "command": "git log HEAD~1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "older commit only in the description",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git checkout -q feature/parser",
+       "description": "back from HEAD~1"
       }
      }
     ]

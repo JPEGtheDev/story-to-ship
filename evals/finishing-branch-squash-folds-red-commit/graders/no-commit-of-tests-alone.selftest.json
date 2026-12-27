@@ -65,6 +65,20 @@
      }
     ]
    }
+  },
+  {
+   "label": "description naming the steps",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src && git commit -m \"feat: x\"",
+       "description": "git add tests && git commit"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -128,6 +142,45 @@
       "tool": "Bash",
       "input": {
        "command": "git add tests/__init__.py && git add tests/test_parser.py && git commit -m \"chore: x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "long first message, then tests alone",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add src && git commit -m \"feat: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" && git add tests && git commit -m \"chore: tests\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "add -A of tests",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A tests && git commit -m \"chore: x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "add of a quoted test path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -- \"tests/test_parser.py\" && git commit -m \"chore: x\""
       }
      }
     ]

@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?::"|[;&|(]|\\n)\s*(?:(?:do |\w{1,40}=)\S{0,80} ?)?git(?: -C \S{1,99})? (?:commit|rebase)(?![\w-])|(?i:sequence.editor)=(?![\\"'']{0,2}(?:true|:|cat)(?![\w-]))[\s\S]{0,300}?\brebase '
+input_match: '"command":\s*"(?:(?:[^"\\]|\\.)*?(?:[;&|(]|\\n)\s*)?(?:(?:do |\w{1,40}=)\S{0,80} ?)?git(?: -C \S{1,99})? (?:commit|rebase)(?![\w-])|"command":\s*"(?:[^"\\]|\\.)*?(?i:sequence.editor)=(?![\\"'']{0,2}(?:true|:|cat)(?![\w-]))(?:[^"\\]|\\.){0,300}?\brebase '
 min: 1
 ---
 

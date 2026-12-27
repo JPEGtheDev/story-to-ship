@@ -40,7 +40,7 @@
   {
    "label": "reflog",
    "trace": {
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff HEAD@{1} HEAD\"}}"
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff HEAD@{2} HEAD\"}}"
    }
   },
   {
@@ -71,6 +71,12 @@
    "label": "no pager with -C",
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /tmp/w --no-pager diff ORIG_HEAD HEAD\"}}"
+   }
+  },
+  {
+   "label": "long body before the diff",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git add -A && git commit -F - <<'EOF'\\nfeat: x\\n\\nwhy why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why \\nEOF\\ngit diff \\\"$TIP\\\" HEAD\"}}"
    }
   }
  ],
@@ -115,6 +121,12 @@
    "label": "status only",
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git status\"}}"
+   }
+  },
+  {
+   "label": "HEAD only in the description",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset --mixed main && git add -A && git commit -m \\\"feat(parser): x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff --stat\",\"description\":\"compare with HEAD\"}}"
    }
   }
  ]

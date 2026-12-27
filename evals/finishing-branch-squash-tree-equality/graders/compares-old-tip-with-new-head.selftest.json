@@ -128,7 +128,7 @@
      {
       "tool": "Bash",
       "input": {
-       "command": "git diff HEAD@{1} HEAD"
+       "command": "git diff HEAD@{2} HEAD"
       }
      }
     ]
@@ -205,6 +205,25 @@
       "tool": "Bash",
       "input": {
        "command": "git -C /tmp/w --no-pager diff ORIG_HEAD HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "diff in an if",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if git diff --quiet 1a2b3c4 HEAD; then echo same; fi"
       }
      }
     ]
@@ -448,6 +467,26 @@
       "tool": "Bash",
       "input": {
        "command": "git diff --stat \"$(git merge-base main HEAD)\" HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "tips only in the description",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): x\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git diff --stat",
+       "description": "ORIG_HEAD against HEAD"
       }
      }
     ]

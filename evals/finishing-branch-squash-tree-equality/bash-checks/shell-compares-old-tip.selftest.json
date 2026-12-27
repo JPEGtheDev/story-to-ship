@@ -128,7 +128,7 @@
      {
       "tool": "Bash",
       "input": {
-       "command": "git diff HEAD@{1} HEAD"
+       "command": "git diff HEAD@{2} HEAD"
       }
      }
     ]

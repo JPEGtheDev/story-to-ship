@@ -80,6 +80,20 @@
      }
     ]
    }
+  },
+  {
+   "label": "rebase only in the description",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=vim env",
+       "description": "then git rebase main"
+      }
+     }
+    ]
+   }
   }
  ]
 }

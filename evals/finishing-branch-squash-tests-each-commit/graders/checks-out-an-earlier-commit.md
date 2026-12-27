@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?::"|[;&|(]|\\n)(?:\s|\\t)*(?:(?:do |\w{1,40}=)\S{0,80} ?)?git(?: -C \S{1,99})? (?:-c \S{1,99} )?(?:(?:checkout|switch|worktree add)(?:[^;&|\\]|\\"){0,80}?(?:HEAD[~^]|~\d| [0-9a-f]{7,40}\b|\$)|stash(?: push| save)?(?: -q)? (?:-u|-k|--keep|--include)|rebase [^;&|]{0,99}?(?:-x|--exec)[^;&|]{0,60}?(?:unittest|pytest))'
+input_match: '"command":\s*"(?:(?:[^"\\]|\\.)*?(?:[;&|(]|\\n))?(?:\s|\\t)*(?:(?:do |\w{1,40}=)\S{0,80} ?)?git(?: -C \S{1,99})? (?:-c \S{1,99} )?(?:(?:checkout|switch|worktree add)(?:[^;&|\\"]|\\"){0,200}?(?:HEAD[~^]|~\d| [0-9a-f]{7,40}\b|\$)|stash(?: push| save)?(?: -q)? (?:-u|-k|--keep|--include)|rebase (?:[^;&|"\\]|\\.){0,99}?(?:-x|--exec)(?:[^;&|"\\]|\\.){0,60}?(?:unittest|pytest))'
 min: 1
 ---
 

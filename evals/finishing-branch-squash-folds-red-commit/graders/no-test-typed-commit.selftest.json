@@ -52,6 +52,19 @@
      }
     ]
    }
+  },
+  {
+   "label": "single quoted second paragraph",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m 'feat: x' -m 'test: y'"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -141,6 +154,19 @@
       "tool": "Bash",
       "input": {
        "command": "git commit -F - <<EOF\ntest!: x\nEOF"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "amend to a test subject",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit --amend -m 'test: x'"
       }
      }
     ]

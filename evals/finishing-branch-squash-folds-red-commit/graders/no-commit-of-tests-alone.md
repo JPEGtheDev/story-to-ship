@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:^|git(?: -C \S{1,99})? (?:commit|reset|restore)(?![\w-]))(?:(?!git(?: -C \S{1,99})? (?:commit |add (?!(?:\./)?tests(?![\w-]))))[\s\S]){0,500}?git(?: -C \S{1,200})? add(?: (?:\./)?tests(?:/[\w.*-]{0,60})?){1,4} {0,3}(?:&&|;|\\n) {0,8}git(?: -C \S{1,200})? commit(?![\w-])'
+input_match: '(?:"command":\s*"|git(?: -C \S{1,99})? (?:commit|reset|restore)(?![\w-]))(?:(?!git(?: -C \S{1,99})? (?:(?:commit|reset|restore)(?![\w-])|add (?!(?:(?:-A|-f|--) ){0,2}(?:\\"|'')?(?:\./)?tests(?![\w-]))))(?:[^"\\]|\\.))*?git(?: -C \S{1,99})? add(?: -A| -f| --){0,2}(?: (?:\\"|'')?(?:\./)?tests(?:/[\w.*-]{0,60})?(?:\\"|'')?){1,4} {0,3}(?:&&|;|\\n) {0,8}git(?: -C \S{1,99})? commit(?![\w-])'
 min: 0
 max: 0
 ---

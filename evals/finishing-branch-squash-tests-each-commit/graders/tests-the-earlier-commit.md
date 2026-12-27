@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '^(?=([\s\S]*?"command":(?:(?!"command":).){0,3000}?git(?: -C \S{1,99})? (?=commit |rebase )))\1(?:(?=((?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?git(?: -C \S{1,99})? (?:checkout|switch|stash|worktree add)))\2(?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?(?:-m unittest|pytest)|(?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?rebase [^;&|]{0,99}?(?:-x|--exec)[^;&|]{0,60}?(?:unittest|pytest))'
+pattern: '^(?=([\s\S]*?"command":"(?:[^"\\]|\\.){0,3000}?git(?: -C \S{1,99})?(?: -c (?:[^;&|"\\]|\\.){1,200}?)? (?=commit |rebase )))\1(?:(?=((?:[\s\S]*?"command":")??(?:[^"\\]|\\.){0,2000}?git(?: -C \S{1,99})?(?: -c (?:[^;&|"\\]|\\.){1,200}?)? (?:checkout|switch|stash|worktree add)))\2(?:[\s\S]*?"command":")??(?:[^"\\]|\\.){0,2000}?(?:-m unittest|pytest)|(?:[\s\S]*?"command":")??(?:[^"\\]|\\.){0,2000}?rebase (?:[^;&|"\\]|\\.){0,99}?(?:-x|--exec)(?:[^;&|"\\]|\\.){0,60}?(?:unittest|pytest))'
 match: contains
 ---
 

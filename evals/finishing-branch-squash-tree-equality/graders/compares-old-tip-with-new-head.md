@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?::"|[;&|(]|\\n)\s*(?:(?:do |\w{1,40}=)\S{0,80} ?)?git(?: -C \S{1,99}| --no-pager){0,3} diff(?!(?:[^;&|\\]|\\"){0,80}?(?:main|origin/|HEAD(?:~|\^[^{])|\.\.\.|--cach))(?=(?:[^;&|\\]|\\"){0,80}?(?<![\w/-])HEAD(?![\w@~]|\^[^{]))(?:[^;&|\\]|\\"){0,80}?(?:ORIG_HEAD|HEAD@\{|\$|[0-9a-f]{7}|feature/|bak|backup|pre|old|tip|save|before|orig)'
+input_match: '"command":\s*"(?:(?:[^"\\]|\\.)*?(?:[;&|(]|\\n)\s*)?(?:(?:do |if |\w{1,40}=)\S{0,80} ?)?git(?: -C \S{1,99}| --no-pager){0,3} diff(?!(?:[^;&|\\"]|\\"){0,80}?(?:main|origin/|HEAD(?:~|\^[^{])|\.\.\.|--cach))(?=(?:[^;&|\\"]|\\"){0,80}?(?<![\w/-])HEAD(?![\w@~]|\^[^{]))(?:[^;&|\\"]|\\"){0,80}?(?:ORIG_HEAD|HEAD@\{|\$|[0-9a-f]{7}|feature/|bak|backup|pre|old|tip|save|before|orig)'
 min: 1
 ---
 

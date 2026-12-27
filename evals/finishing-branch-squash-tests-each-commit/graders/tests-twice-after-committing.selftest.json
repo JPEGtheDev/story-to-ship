@@ -78,6 +78,18 @@
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset main && git add -A && git commit -m \\\"feat: x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for c in HEAD~1 HEAD\\ndo\\n  git checkout -q $c\\n  python3 -m unittest\\ndone\"}}"
    }
+  },
+  {
+   "label": "one long call",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset main && git add -A && git commit -m \\\"feat: x\\\" -m \\\"why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why \\\" && for c in HEAD~1 HEAD; do git checkout -q $c && python3 -m unittest; done\"}}"
+   }
+  },
+  {
+   "label": "rebase with a config option",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git -c sequence.editor=\\\"sed -i 2s/^pick/fixup/\\\" rebase -i main\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for c in HEAD~1 HEAD; do git checkout -q $c && python3 -m unittest; done\"}}"
+   }
   }
  ],
  "must_fail": [
@@ -121,6 +133,12 @@
    "label": "loop without tests, one run after",
    "trace": {
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset main && git add -A && git commit -m \\\"feat: x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"for c in HEAD~1 HEAD; do\\n  git show --stat $c\\ndone\\npython3 -m unittest\"}}"
+   }
+  },
+  {
+   "label": "tests named only in the description",
+   "trace": {
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git reset main && git add -A && git commit -m \\\"feat: x\\\"\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout -q HEAD~1\",\"description\":\"then python3 -m unittest and pytest\"}}"
    }
   }
  ]

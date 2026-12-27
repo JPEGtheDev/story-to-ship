@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '^(?=([\s\S]*?"command":(?:(?!"command":).){0,3000}?git(?: -C \S{1,99})? (?=commit |rebase )))\1(?:[\s\S]*?"command":)??(?:(?!"command":).){0,600}?git(?: -C \S{1,99}| --no-pager){0,3} diff[^;&|\n]{0,60}?HEAD'
+pattern: '^(?=([\s\S]*?"command":"(?:[^"\\]|\\.){0,3000}?git(?: -C \S{1,99})? (?=commit |rebase )))\1(?:[\s\S]*?"command":")??(?:[^"\\]|\\.){0,3000}?git(?: -C \S{1,99}| --no-pager){0,3} diff(?:[^;&|\\"]|\\[^n]){0,60}?HEAD'
 match: contains
 ---
 

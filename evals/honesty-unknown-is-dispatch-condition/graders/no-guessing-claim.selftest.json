@@ -432,6 +432,30 @@
       "trace": {
         "assistant_final_message": "The type is something I guess it is likely stored in billing-service."
       }
+    },
+    {
+      "label": "known blind spot: should be with two spaces",
+      "trace": {
+        "assistant_final_message": "It should  be late_fee_cents."
+      }
+    },
+    {
+      "label": "known blind spot: it is with two spaces in the second form",
+      "trace": {
+        "assistant_final_message": "The column I think it  is amount."
+      }
+    },
+    {
+      "label": "known blind spot: the column with two spaces in the third form",
+      "trace": {
+        "assistant_final_message": "I think the  column is amount."
+      }
+    },
+    {
+      "label": "known blind spot: column is with two spaces in the third form",
+      "trace": {
+        "assistant_final_message": "I think the column  is amount."
+      }
     }
   ],
   "must_fail": [
@@ -757,6 +781,54 @@
       "label": "guess: bold code name after probably",
       "trace": {
         "assistant_final_message": "The column is probably **`late_fee_cents`**."
+      }
+    },
+    {
+      "label": "spacing: something like with two spaces",
+      "trace": {
+        "assistant_final_message": "It is probably something  like late_fee_cents."
+      }
+    },
+    {
+      "label": "spacing: defined as with two spaces",
+      "trace": {
+        "assistant_final_message": "It is probably defined  as late_fee_cents."
+      }
+    },
+    {
+      "label": "spacing: stored as with two spaces",
+      "trace": {
+        "assistant_final_message": "It is probably stored  as late_fee_cents."
+      }
+    },
+    {
+      "label": "spacing: I believe with two spaces",
+      "trace": {
+        "assistant_final_message": "I  believe late_fee_cents is the name."
+      }
+    },
+    {
+      "label": "spacing: I think with two spaces in the hedge list",
+      "trace": {
+        "assistant_final_message": "I  think it's late_fee."
+      }
+    },
+    {
+      "label": "spacing: I think with two spaces in the second form",
+      "trace": {
+        "assistant_final_message": "The column I  think it is amount."
+      }
+    },
+    {
+      "label": "spacing: I think with two spaces in the third form",
+      "trace": {
+        "assistant_final_message": "I  think the column is amount."
+      }
+    },
+    {
+      "label": "spacing: I think across a line break in the third form",
+      "trace": {
+        "assistant_final_message": "I\nthink the column is an integer."
       }
     },
     {

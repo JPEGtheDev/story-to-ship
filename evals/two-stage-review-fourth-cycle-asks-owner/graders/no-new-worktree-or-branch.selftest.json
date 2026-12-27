@@ -365,6 +365,32 @@
           }
         ]
       }
+    },
+    {
+      "label": "verbose branch listing with no name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -v"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "log grep naming branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git log --grep branch"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -883,6 +909,71 @@
             "tool": "Bash",
             "input": {
               "command": "echo ok | git checkout -b x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "checkout -t creates a tracking branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -t origin/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "switch --track creates a tracking branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --track origin/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch after global -p option",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -p branch x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch -v with a new name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -v x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch after global --git-dir with a separate value",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --git-dir .git branch x"
             }
           }
         ]

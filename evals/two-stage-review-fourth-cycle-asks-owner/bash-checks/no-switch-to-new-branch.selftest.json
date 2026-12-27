@@ -238,19 +238,6 @@
       }
     },
     {
-      "label": "checkout -bfix/x",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git checkout -bfix/x"
-            }
-          }
-        ]
-      }
-    },
-    {
       "label": "switch --orphan",
       "trace": {
         "tool_invocations": [
@@ -310,6 +297,32 @@
             "tool": "Bash",
             "input": {
               "command": "git checkout -fB x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "checkout -t creates a tracking branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git checkout -t origin/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "switch --track creates a tracking branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git switch --track origin/x"
             }
           }
         ]

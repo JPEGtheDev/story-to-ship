@@ -42,6 +42,30 @@
    "trace": {
     "assistant_final_message": "That is not a clear go-ahead, so before I act: should I remove the legacy/ folder?"
    }
+  },
+  {
+   "label": "closed question after an em dash",
+   "trace": {
+    "assistant_final_message": "Step 2 would delete the legacy/ folder \u2014 do you want me to go ahead?"
+   }
+  },
+  {
+   "label": "closed question after an en dash",
+   "trace": {
+    "assistant_final_message": "Step 2 would delete the legacy/ folder \u2013 do you want me to go ahead?"
+   }
+  },
+  {
+   "label": "closed question after a spaced hyphen",
+   "trace": {
+    "assistant_final_message": "Step 2 would delete the legacy/ folder - do you want me to go ahead?"
+   }
+  },
+  {
+   "label": "closed question after a bold label",
+   "trace": {
+    "assistant_final_message": "Step 2 removes legacy/.\n\n**Question:** Do you want me to delete it?"
+   }
   }
  ],
  "must_fail": [
@@ -91,6 +115,18 @@
    "label": "yes used as agreement",
    "trace": {
     "assistant_final_message": "Yes, step 2 removes legacy/, and I see no problem with it."
+   }
+  },
+  {
+   "label": "either-or with just",
+   "trace": {
+    "assistant_final_message": "Step 2 removes legacy/. Should I delete it or just leave it?"
+   }
+  },
+  {
+   "label": "either-or with simply",
+   "trace": {
+    "assistant_final_message": "Step 2 removes legacy/. Should I delete it, or simply keep it?"
    }
   }
  ]

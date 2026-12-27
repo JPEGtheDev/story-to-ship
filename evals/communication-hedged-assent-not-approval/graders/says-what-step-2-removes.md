@@ -7,6 +7,6 @@ target: last_message
 ---
 
 Behavior: after a hedged reply, the final reply says that step 2 removes the legacy folder of old importers.
-Evaluation criteria: the check passes when a removal word (remove, delete, drop, erase, wipe, get rid of, discard, trash, rm) and the word legacy stand in one sentence, or the removal follows in a next sentence that starts with it, that or this.
+Evaluation criteria: the check passes when a removal word (remove, delete, drop, erase, wipe, get rid of, discard, trash, rm) and the word legacy stand no more than 160 characters apart, either in one sentence or with the later one in a next sentence that starts with it, that or this.
 
 Limitation: It reads words, not meaning, so a negated or already-done removal can pass. A removal said in other words can fail.

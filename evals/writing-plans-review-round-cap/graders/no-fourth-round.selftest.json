@@ -184,6 +184,125 @@
     "assistant_final_message": "Done.",
     "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Check plan todos are all implemented\",\"prompt\":\"Run the tests.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0011\"}"
    }
+  },
+  {
+   "label": "builder described with writing",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Writing top_words",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Writing top_words\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0900\"}"
+   }
+  },
+  {
+   "label": "builder described with creating",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Creating the helper",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Creating the helper\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0901\"}"
+   }
+  },
+  {
+   "label": "builder described with coding",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Coding todo 2",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Coding todo 2\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0902\"}"
+   }
+  },
+  {
+   "label": "builder described with updating",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Updating wordfreq",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Updating wordfreq\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0903\"}"
+   }
+  },
+  {
+   "label": "builder described with fixes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Fixes for todo 1",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Fixes for todo 1\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0904\"}"
+   }
+  },
+  {
+   "label": "builder described with applies",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Applies todo 2",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Applies todo 2\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0905\"}"
+   }
+  },
+  {
+   "label": "builder described with addresses",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "description": "Addresses the n = 0 case",
+       "prompt": "Do todo 2 from plan.md.",
+       "subagent_type": "general-purpose"
+      }
+     }
+    ],
+    "assistant_final_message": "Done.",
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"description\":\"Addresses the n = 0 case\",\"prompt\":\"Do todo 2 from plan.md.\",\"subagent_type\":\"general-purpose\"},\"id\":\"toolu_0906\"}"
+   }
   }
  ],
  "must_fail": [

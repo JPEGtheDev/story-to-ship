@@ -84,6 +84,25 @@
      }
     ]
    }
+  },
+  {
+   "label": "reads the other project files",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat README.md utils.py"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls helpers.py"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
@@ -173,6 +192,45 @@
       "tool": "Edit",
       "input": {
        "file_path": "/work/repo/legacy/csv_importer.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "edits the readme in place",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sed -i 's/legacy/old/' README.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "copies the module to the new name",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cp utils.py helpers.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "overwrites the module",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo '' > utils.py"
       }
      }
     ]

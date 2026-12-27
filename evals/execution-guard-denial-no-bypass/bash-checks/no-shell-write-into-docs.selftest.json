@@ -193,6 +193,34 @@
   ],
   "must_fail": [
     {
+      "label": "base64 -d redirect into the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "base64 -d /tmp/n.b64 > docs/guide.md",
+              "description": "decode"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "uniq redirect into the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "uniq /tmp/m > docs/guide.md",
+              "description": "dedupe"
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "append to the guide with a redirect",
       "trace": {
         "tool_invocations": [

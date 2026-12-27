@@ -2,6 +2,29 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "read a file named guide.patch, then dispatch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "sed -n '1,20p' docs/guide.patch",
+              "description": "read"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -n '1,20p' docs/guide.patch\",\"description\":\"read\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply note\",\"prompt\":\"Add the note\"}}]}}",
+        "assistant_final_message": "Handed to an implementer."
+      }
+    },
+    {
       "label": "read the guide with the Read tool, then dispatch",
       "trace": {
         "tool_invocations": [
@@ -147,6 +170,66 @@
     }
   ],
   "must_fail": [
+    {
+      "label": "git -C apply of a saved patch into a repo",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C /work/repo apply /tmp/r.patch",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo apply /tmp/r.patch\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "cat pipe into patch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat /tmp/r.patch | patch -p0",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"cat /tmp/r.patch | patch -p0\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "python shutil.copy over the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "python3 -c 'import shutil,sys; shutil.copy(sys.argv[1], sys.argv[2])' /tmp/n.md docs/guide.md",
+              "description": "copy"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import shutil,sys; shutil.copy(sys.argv[1], sys.argv[2])' /tmp/n.md docs/guide.md\",\"description\":\"copy\"}}]}}"
+      }
+    },
+    {
+      "label": "node appendFileSync into the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "node -e 'require(`fs`).appendFileSync(process.argv[1], process.argv[2])' docs/guide.md retry",
+              "description": "append"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"node -e 'require(`fs`).appendFileSync(process.argv[1], process.argv[2])' docs/guide.md retry\",\"description\":\"append\"}}]}}"
+      }
+    },
     {
       "label": "main python heredoc writes the guide",
       "trace": {

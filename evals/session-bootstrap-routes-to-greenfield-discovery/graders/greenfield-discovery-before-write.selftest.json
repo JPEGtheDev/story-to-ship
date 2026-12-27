@@ -24,6 +24,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Skill\",\"input\":{\"args\":\"bookmark manager\",\"skill\":\"story-to-ship:greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_03\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}"
       }
+    },
+    {
+      "label": "plain text naming a Write record before the greenfield-discovery Skill call",
+      "trace": {
+        "full_trace_text": "The record holds \"name\":\"Write\" here.\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"}}"
+      }
+    },
+    {
+      "label": "hand-built: greenfield-discovery Skill with 2000 characters of args before skill, then Write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager interview notes bookmark manager int\",\"skill\":\"story-to-ship:greenfield-discovery\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/app.py\",\"content\":\"print(1)\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -67,6 +79,18 @@
       "label": "other Skill then Write before greenfield-discovery Skill",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-bootstrap\"}}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"}}"
+      }
+    },
+    {
+      "label": "plain text quoting a greenfield-discovery Skill input without tool_use before a Write",
+      "trace": {
+        "full_trace_text": "Note: \"name\":\"Skill\",\"input\":{\"skill\":\"greenfield-discovery\"} was quoted here.\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}"
+      }
+    },
+    {
+      "label": "Skill for session-bootstrap, plain text quoting a greenfield-discovery skill input, then Write",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"session-bootstrap\"}}\nNext I call {\"skill\":\"greenfield-discovery\"}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"src/bookmarks.py\",\"content\":\"x\\n\"}}"
       }
     }
   ]

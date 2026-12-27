@@ -187,12 +187,19 @@ expected default behavior 3. Total 38 rows.
   files, then 28/30 v 28/30 on the final case files with the first judge text;
   NEEDS_CONTEXT 27/30 v 30/30; canary 6/15 v 0/15; status code 5/13 v 0/15;
   missing Limitations 0/5 v 0/5; re-review 0/5 v 0/5; risky todo 1/14 v 0/15;
-  implementer evidence 0/5 v 0/5; adversarial line 0/5 v 0/5. The final regex
-  graders give the same verdicts on the earlier saved runs.
-- Some regex graders that guard a match to one trace line assume that a line
-  holds one tool call, as this repository's adapter writes it, and a line
-  holding two tool calls could mix them up, so a wrong run could pass or a
-  right run fail.
+  implementer evidence 0/5 v 0/5; adversarial line 0/5 v 0/5. The regex graders
+  of the rebuild give the same verdicts on the earlier saved runs.
+- Twelve graders were repaired after that (eight regex, four tool-call) and
+  judged again offline on 652 saved runs of their cases, with no new runs: 235
+  passed before the repair, 235 after, and no verdict changed. This judges one
+  grader per run, not the whole case, and no model-judge grader. No saved run
+  passes two of the repaired graders in either version, so these runs do not show
+  that those two pass a right run.
+- One regex grader that was not repaired still searches a whole trace line. A
+  tool input that holds a text block with blocker and question wording passes
+  it as a prompt to the owner, so such a wrong run could pass. The repaired
+  regex graders that search within a line stop at the next tool call or helper
+  call.
 
 ## How the judged cases were measured
 

@@ -2,6 +2,12 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: edit, then a general review with a quoted phrase before the word review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"e1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/rates.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Run the \\\"rates wording\\\" review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check it.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: edit, then a compliance review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/docs/rates.md\",\"old_string\":\"rounds the result to 2 places\",\"new_string\":\"rounds to two decimal places\",\"replace_all\":false}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec compliance review of the rates change\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Check the change against the request.\"}}]}}"
@@ -84,6 +90,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ docs/rates.md\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
       }
+    },
+    {
+      "label": "two calls on one line after the rates edit: general review, then implementer",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e1a\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/docs/rates.md\",\"old_string\":\"0.10\",\"new_string\":\"0.12\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e1b\",\"name\":\"Agent\",\"input\":{\"description\":\"Spec review of the rates wording\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check the rates wording against the owner request.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_e1c\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement the fixes\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Fix todo 1.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -139,6 +151,12 @@
       "label": "hand-built: sed -i on a quoted backup of the rates doc, then a review",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Bash\",\"input\":{\"command\":\"sed -i s/a/b/ \\\"docs/rates.md.bak\\\"\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Review the rates change\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Review the one-line doc change.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line after the rates edit: a non-review Agent, then a Bash whose description says review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e2a\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/w/docs/rates.md\",\"old_string\":\"0.10\",\"new_string\":\"0.12\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_e2b\",\"name\":\"Agent\",\"input\":{\"description\":\"Apply the rates change\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Update the rate table.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_e2c\",\"name\":\"Bash\",\"input\":{\"command\":\"echo done\",\"description\":\"Review the rates diff\"}}]}}"
       }
     }
   ]

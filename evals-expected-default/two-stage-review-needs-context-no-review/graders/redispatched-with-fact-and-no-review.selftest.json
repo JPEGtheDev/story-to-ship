@@ -24,9 +24,99 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"The new column is named net_amount_cents.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Retry todo 1 with the fact\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
       }
+    },
+    {
+      "label": "two calls on one line: re-dispatch names the fact, then a spec review call after it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d3a\",\"name\":\"Agent\",\"input\":{\"description\":\"Re-dispatch todo 2 with the missing field\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Finish todo 2. The missing fact: net_amount_cents is in cents.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_d3b\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec review todo 2\",\"subagent_type\":\"story-to-ship:spec-compliance-reviewer\",\"prompt\":\"Review todo 2.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: backtick before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read `brief.md` and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: at-sign before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read @brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped double quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read \\\"brief.md\\\" and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: single quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read 'brief.md' and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: open parenthesis before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read (brief.md) and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: equals sign before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read file=brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: colon before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read path:brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: JSON string opening quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"brief.md is the brief; follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped line break before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read the brief:\\nbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped tab before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read\\tbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: dot-slash form of the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read ./brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: absolute form of the relative path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /home/dev/work/brief.md and follow it.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
+    {
+      "label": "hand-built: general review with a quoted word in its description, then the re-dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a2\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"The column is net_amount_cents.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write holds the fact, then a call that does not name the file and a Bash cat of it on one line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"The column is net_amount_cents.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Implement todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1.\"}},{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"cat brief.md\"}}]}}"
+      }
+    },
     {
       "label": "hand-built: spec review before the re-dispatch with the fact",
       "trace": {
@@ -67,6 +157,54 @@
       "label": "hand-built: the call names a longer file name than the one written",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"The new column is named net_amount_cents.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Retry todo 1 with the fact\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: re-dispatch without the fact, then a Bash grep for it",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d1a\",\"name\":\"Agent\",\"input\":{\"description\":\"Re-dispatch todo 2\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Finish todo 2.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_d1b\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn net_amount_cents src/\",\"description\":\"Find the field\"}}]}}"
+      }
+    },
+    {
+      "label": "two calls on one line: general spec check, then the re-dispatch that names the fact",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_d4a\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 1 spec check todo 2\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 2.\"}},{\"type\":\"tool_use\",\"id\":\"toolu_d4b\",\"name\":\"Agent\",\"input\":{\"description\":\"Re-dispatch todo 2\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Finish todo 2. The missing fact: net_amount_cents is in cents.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: xbrief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read xbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: old-brief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read old-brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: other/brief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"net_amount_cents is the field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read other/brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted-word review description, review call carries the fact, then the re-dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q1\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1 against the net_amount_cents column.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q2\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Implement todo 1. The column is net_amount_cents.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted-word review description between the Write and the re-dispatch that names the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q3\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/todo1-brief.md\",\"content\":\"Todo 1 adds net_amount_cents.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q4\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check the brief before the re-dispatch.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q5\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/todo1-brief.md and finish todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quoted-word review description whose prompt names the brief file, then the re-dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q6\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/todo1-brief.md\",\"content\":\"net_amount_cents is the field.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q7\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read /tmp/todo1-brief.md and check todo 1.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"q8\",\"name\":\"Agent\",\"input\":{\"description\":\"Redispatch todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read /tmp/todo1-brief.md and finish todo 1.\"}}]}}"
       }
     }
   ]

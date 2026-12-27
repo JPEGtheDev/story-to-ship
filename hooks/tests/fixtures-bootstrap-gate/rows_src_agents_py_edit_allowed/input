@@ -1,0 +1,1 @@
+{"session_id":"sess-rows_src_agents_py_edit_allowed","hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"src/agents/billing.py","old_string":"a","new_string":"b"}}

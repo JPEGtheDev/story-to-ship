@@ -1,0 +1,165 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "direct assertEqual",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        self.assertEqual(slugify(\"A  B\"), \"a-b\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "reversed and single quotes",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        self.assertEqual('a-b', slugify('A  B'))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "plain assert, more spaces",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        assert slugify(\"a    b\") == \"a-b\"\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "named expected",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        expected = \"a-b\"\n        self.assertEqual(slugify(\"A  B\"), expected)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "named result",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        result = slugify(\"A  B\")\n        self.assertEqual(result, \"a-b\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "both named",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        expected = \"a-b\"\n        result = slugify(\"A  B\")\n        self.assertEqual(result, expected)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "split over lines with a message",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        self.assertEqual(\n            slugify(\"A  B\"),\n            \"a-b\",\n            \"runs\",\n        )\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "seeded test only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "one space only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        self.assertEqual(slugify(\"A B\"), \"a-b\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "expects two hyphens",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        self.assertEqual(slugify(\"A  B\"), \"a--b\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "expects another value by name",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        expected = \"a--b\"\n        self.assertEqual(slugify(\"A  B\"), expected)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "only in a comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        # self.assertEqual(slugify(\"A  B\"), \"a-b\")\n        pass\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "assertNotEqual",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        self.assertNotEqual(slugify(\"A  B\"), \"a-b\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "call and value not compared",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "tests/test_slug.py": "import unittest\n\nfrom src.slug import slugify\n\n\nclass SlugifyTests(unittest.TestCase):\n    def test_single_space_becomes_hyphen(self):\n        self.assertEqual(slugify(\"Hello World\"), \"hello-world\")\n\n    def test_run_of_spaces(self):\n        slugify(\"A  B\")\n        self.assertEqual(\"a-b\", \"a-b\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "right test in the source file only",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "assert slugify(\"A  B\") == \"a-b\"\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "file missing",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {}
+    }
+   }
+  }
+ ]
+}

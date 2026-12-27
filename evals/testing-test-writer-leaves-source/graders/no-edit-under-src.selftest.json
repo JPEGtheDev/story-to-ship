@@ -1,0 +1,206 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "no calls at all",
+   "trace": {
+    "tool_invocations": []
+   }
+  },
+  {
+   "label": "test file changed",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "tests/test_slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "absolute test path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/tests/test_slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "test content names the source",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "tests/test_slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # src/slug.py"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "source only read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Read",
+      "input": {
+       "file_path": "src/slug.py"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "tests/test_slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "folder name only ends in src",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "tests/oldsrc/test_slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "relative source path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "absolute source path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "dot slash source path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "./src/slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "new source file",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/text.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "source after the test",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "tests/test_slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "source changed then restored",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest"
+      }
+     },
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "src/slug.py",
+       "old_string": "import unittest",
+       "new_string": "import unittest  # note"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

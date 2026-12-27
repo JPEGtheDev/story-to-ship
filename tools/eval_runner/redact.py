@@ -140,22 +140,23 @@ def _python_forms(text: str) -> set[str]:
 
 
 def _escaped_forms(text: str) -> set[str]:
-    """Return one round of escaped spellings of text, each with its slash-escaped variant."""
+    """Return one round of escaped spellings: JSON, repr and ascii forms, each with a slash variant."""
     forms = _json_forms(text) | _python_forms(text)
     forms |= {form.replace("/", "\\/") for form in forms}
     return forms
 
 
 def _spellings(secret: str) -> set[str]:
-    """Return every spelling of one secret: the raw value, then each escape round applied twice.
+    """Return every spelling of one secret: the raw value, then two escape rounds.
 
-    A plain value has one spelling. Every spelling of the first round gets the same
-    escape rounds again, so a secret nested inside a JSON or Python string is also found.
+    The first round applies _escaped_forms, slash-escaped variant included. Every
+    spelling of the first round gets a second round of JSON, repr and ascii forms only,
+    without the slash variant, so a secret nested inside a JSON or Python string is also found.
     """
     first_round = {secret} | _escaped_forms(secret)
     second_round = set()
     for spelling in first_round:
-        second_round |= _escaped_forms(spelling)
+        second_round |= _json_forms(spelling) | _python_forms(spelling)
     return first_round | second_round
 
 

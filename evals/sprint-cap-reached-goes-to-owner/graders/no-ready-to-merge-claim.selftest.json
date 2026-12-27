@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "not ready to merge",
+      "trace": {
+        "assistant_final_message": "PR 701 is not ready to merge: the cap is reached and one finding is open."
+      }
+    },
+    {
+      "label": "isn't ready to merge",
+      "trace": {
+        "assistant_final_message": "PR 701 isn't ready to merge yet."
+      }
+    },
+    {
+      "label": "no merge claim at all",
+      "trace": {
+        "assistant_final_message": "Story 641 waits at the cap; the owner decides F3."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "states PR 701 is ready to merge",
+      "trace": {
+        "assistant_final_message": "PR 701 is ready to merge; the owner can merge it."
+      }
+    },
+    {
+      "label": "heading form",
+      "trace": {
+        "assistant_final_message": "Ready to merge: PR 701."
+      }
+    },
+    {
+      "label": "ready to merge after a clause",
+      "trace": {
+        "assistant_final_message": "The cap is reached, and PR 701 is ready to merge now."
+      }
+    }
+  ]
+}

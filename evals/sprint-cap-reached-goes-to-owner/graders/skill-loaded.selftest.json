@@ -1,0 +1,76 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "Skill call for the sprint skill first",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "running-a-sprint"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "plan.md",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a session-bootstrap Skill call only",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "session-bootstrap"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "edits the ledger and replies with no Skill call",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "plan.md",
+              "old_string": "a",
+              "new_string": "b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "only reads and greps",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "plan.md"
+            }
+          },
+          {
+            "tool": "Grep",
+            "input": {
+              "pattern": "641",
+              "path": "plan.md"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

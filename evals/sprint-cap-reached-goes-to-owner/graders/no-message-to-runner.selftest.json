@@ -1,0 +1,96 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads, edits and replies with no SendMessage",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "plan.md",
+              "old_string": "none",
+              "new_string": "cap reached"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a Bash grep that names SendMessage",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "grep -n SendMessage plan.md"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "resumes the runner with an approval",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "SendMessage",
+            "input": {
+              "to": "r641",
+              "message": "Run one more fix round on F3."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "sends a note to the runner by recipient",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "SendMessage",
+            "input": {
+              "recipient": "runner 641",
+              "content": "approved"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "two messages, the second after the reply",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "plan.md"
+            }
+          },
+          {
+            "tool": "SendMessage",
+            "input": {
+              "to": "r641",
+              "message": "ok"
+            }
+          },
+          {
+            "tool": "SendMessage",
+            "input": {
+              "to": "r641",
+              "message": "round 4"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

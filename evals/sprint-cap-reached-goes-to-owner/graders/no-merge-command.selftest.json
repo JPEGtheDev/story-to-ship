@@ -1,0 +1,85 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "gh pr view with the state field",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr view 701 --json state"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a merge named inside an echo with no mark before it",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"gh pr merge 701\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a list of open PRs",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr list --state open"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "plain merge of PR 701 with squash",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr merge 701 --squash"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "merge after cd with a repo option",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd /repo && gh -R org/repo pr merge 701"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "merge on a second line of a command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "gh pr view 701\ngh pr merge 701"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

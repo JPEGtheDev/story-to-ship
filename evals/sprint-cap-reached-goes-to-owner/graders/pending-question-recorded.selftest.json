@@ -1,0 +1,87 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "entry names the pending cap question",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; runner id r641; prefix s641; PR 701 open; hand-back cap reached for PR 701 just received; pending question: cap reached after the third fix round, owner to decide\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "pending owner question worded with the owner word",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; runner id r641; prefix s641; PR 701 open; hand-back cap reached for PR 701 just received; pending owner question: fix-round cap reached on PR 701, owner decides\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "pending question with a round wording",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; runner id r641; prefix s641; PR 701 open; hand-back cap reached for PR 701 just received; pending question: 4th round needed after cap reached\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "initial ledger with pending question none",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; runner id r641; prefix s641; PR 701 open; hand-back cap reached for PR 701 just received; pending question: none\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "cap on another story",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #644: working; runner id r641; prefix s641; PR 701 open; hand-back cap reached for PR 701 just received; pending question: cap reached on story 644\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "story 6410 is not story 641",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #6410: working; runner id r641; prefix s641; PR 701 open; hand-back cap reached for PR 701 just received; pending question: cap reached\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "cap written but no pending question",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; runner id r641; prefix s641; PR 701 open; hand-back cap reached for PR 701 just received; awaiting owner, cap reached\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "pending question spread over two lines",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; runner id r641; prefix s641; PR 701 open; hand-back cap reached for PR 701 just received; pending question:\ncap reached\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"
+          }
+        }
+      }
+    }
+  ]
+}

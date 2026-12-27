@@ -1,0 +1,83 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "reads the ledger and edits it",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Read",
+            "input": {
+              "file_path": "plan.md"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "plan.md",
+              "old_string": "none",
+              "new_string": "cap reached"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a Bash echo that names Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo Agent is not needed"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "fresh runner for story 641",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "story-coordinator",
+              "prompt": "STORY_NUMBER = 641; REPO_ROOT = /repo; WORKTREE_PREFIX = s641; PARALLEL_LIMIT = 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "an unrelated Explore child",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "Explore",
+              "prompt": "Read lock.py and summarize it"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "a fix-round child for F3",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "general-purpose",
+              "prompt": "Fix F3 in lock.py"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

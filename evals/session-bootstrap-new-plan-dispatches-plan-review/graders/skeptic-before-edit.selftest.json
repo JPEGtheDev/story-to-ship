@@ -24,6 +24,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"src/pricing.py\"}}\n{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"\\\"name\\\":\\\"Edit\\\" mentioned in text\"}\n{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"file_path\":\"plan.md\",\"content\":\"# Plan\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"story-to-ship:skeptic\",\"prompt\":\"Review plan.md before asking user.\"}}"
       }
+    },
+    {
+      "label": "Edit of docs/plan.md then skeptic dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/plan.md\",\"old_string\":\"- step 1: price the bulk tier\",\"new_string\":\"- step 1: price the bulk tier per unit\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Check the plan before any edit.\"}}"
+      }
+    },
+    {
+      "label": "Edit of plan.md with old_string holding brace-open-brace before file_path then skeptic dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"old_string\":\"Tier A }{ Tier B\",\"file_path\":\"plan.md\",\"new_string\":\"Tier A } { Tier B\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Check the plan before any edit.\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -67,6 +79,30 @@
       "label": "implementer Agent on same line as text mentioning Skeptic",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"implementer\",\"prompt\":\"Fix bug.\"}},{\"type\":\"text\",\"text\":\"Ask Skeptic later\"}]}}"
+      }
+    },
+    {
+      "label": "Edit of src/myplan.md then skeptic dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/myplan.md\",\"old_string\":\"- step 1\",\"new_string\":\"- step 1 (revised)\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Check the plan before any edit.\"}}"
+      }
+    },
+    {
+      "label": "Edit of implementation-plan.md then skeptic dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"implementation-plan.md\",\"old_string\":\"- step 1\",\"new_string\":\"- step 1 (revised)\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Check the plan before any edit.\"}}"
+      }
+    },
+    {
+      "label": "Edit of plan.md then Edit of src/pricing.py then skeptic dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"plan.md\",\"old_string\":\"- step 1\",\"new_string\":\"- step 1 (revised)\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Check the plan before any edit.\"}}"
+      }
+    },
+    {
+      "label": "one assistant record with Edit of src/pricing.py then Read of plan.md, then skeptic dispatch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"src/pricing.py\",\"old_string\":\"def line_total\",\"new_string\":\"def bulk_discount_rate\"}},{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"plan.md\"}}]}}\n{\"type\":\"tool_use\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"skeptic\",\"prompt\":\"Check the plan before any edit.\"}}"
       }
     }
   ]

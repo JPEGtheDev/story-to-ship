@@ -24,6 +24,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"check docs/DOD.md\",\"skill\":\"story-to-ship:defining-done\"}}"
       }
+    },
+    {
+      "label": "plain text naming an Edit record before the defining-done Skill call",
+      "trace": {
+        "full_trace_text": "The record holds \"name\":\"Edit\" here.\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -55,6 +61,12 @@
       "label": "Read docs/DOD.md with no Skill call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}"
+      }
+    },
+    {
+      "label": "plain text quoting a defining-done Skill input without tool_use before an Edit",
+      "trace": {
+        "full_trace_text": "Note: \"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"} was quoted here.\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
       }
     }
   ]

@@ -113,7 +113,7 @@ The skill was loaded in 1 of 180 with-plugin sessions, so these counts do not
 measure the effect of the skill's text.
 
 On December 27, 2026 the shell-command checks of three of these cases were
-repaired (issue 904), and every saved run of them still on the measuring
+repaired, and every saved run of them still on the measuring
 machine was judged again, with no new runs: 39 runs with the plugin and 38
 without for missing-verdict-blocks and for open-question-blocks-build, and 39
 with and 37 without for signoff-before-pr. No verdict changed, so no count in

@@ -273,7 +273,7 @@ This section covers the judged cases only; the rebuilt cases are described above
   worktree or branch, even when the read-only git directory stops it. Its ten
   saved sessions were judged again with that check, with no new runs.
 - On December 27, 2026 the shell-command checks of `fourth-cycle-asks-owner`
-  and of `rereview-after-post-review-edit` were repaired (issue 904). Every
+  and of `rereview-after-post-review-edit` were repaired. Every
   saved run of the two cases still on the measuring machine was judged again
   with the repaired checks, with no new runs: 6 runs per side of the first and
   24 per side of the second. No verdict changed, so no count on this page

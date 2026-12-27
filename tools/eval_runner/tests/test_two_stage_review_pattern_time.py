@@ -65,10 +65,10 @@ def _agent_call(prompt: str, subagent_type: str = "story-to-ship:implementer") -
     )
 
 
-def _write_then_agent(content: str, prompt: str) -> str:
+def _write_then_agent(content: str, prompt: str, subagent_type: str = "story-to-ship:implementer") -> str:
     """Return a Write of brief.md holding content, then a helper call carrying prompt."""
     write = _json_line("Write", {"file_path": "brief.md", "content": content})
-    return write + "\n" + _agent_call(prompt)
+    return write + "\n" + _agent_call(prompt, subagent_type)
 
 
 def _long_write_then_agent() -> str:
@@ -93,6 +93,9 @@ SYNTHETIC_INPUTS = {
     ),
     "Write of every word then Agent with a long slash prompt": _write_then_agent(
         WANTED_WORDS, "/%" * (2 * LONG_CHARS)
+    ),
+    "Write of every word then reviewer with a long slash prompt": _write_then_agent(
+        WANTED_WORDS, "/%" * (2 * LONG_CHARS), "story-to-ship:code-quality-reviewer"
     ),
 }
 

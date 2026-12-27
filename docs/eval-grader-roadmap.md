@@ -27,9 +27,9 @@ Exit codes: 0 no findings, 1 findings (also with `--summary`), 2 bad usage or un
 - Category 2: convertible only after a new deterministic primitive exists.
 - Category 3: truly semantic. A judge is kept only on the final reply or one file; a trace judge is moved there when that text can decide the rule.
 
-The audit prints this totals line: `graders: 300; classified: 300; category 1: 4; category 2: 36; category 3: 260; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 296 files under `evals/` and `evals-expected-default/`) plus the 4 converted ones, so 296 + 4 = 300. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
+The audit prints this totals line: `graders: 300; classified: 300; category 1: 6; category 2: 35; category 3: 259; unclassified: 0`. The first number counts the audited graders: the graders still judged (front matter `type: llm`, 294 files under `evals/` and `evals-expected-default/`) plus the 6 converted ones, so 294 + 6 = 300. The work item that started this audit expected 159 graders; the live files differ from that figure, and the audit counts the files. The audit is the source of truth.
 
-Each judged grader costs 3 judge calls per run (three votes). Savings are 3 times the grader count, in judge calls per run: `eval_audit.py` computes savings 1 as 3 times category 1 and savings 2 as 3 times category 2. Category 1 saves 12 calls per run and category 2 saves 108 calls per run, 120 in all.
+Each judged grader costs 3 judge calls per run (three votes). Savings are 3 times the grader count, in judge calls per run: `eval_audit.py` computes savings 1 as 3 times category 1 and savings 2 as 3 times category 2. Category 1 saves 18 calls per run and category 2 saves 105 calls per run, 123 in all.
 
 ## Ranking by skill area
 
@@ -41,7 +41,7 @@ Sorted by category 1 plus category 2 savings, then by area name. The audit's `--
 | systematic-debugging | 1 | 10 | 31 | 3 | 30 | 33 |
 | subagent-driven-development | 2 | 7 | 15 | 6 | 21 | 27 |
 | honesty | 0 | 3 | 36 | 0 | 9 | 9 |
-| receiving-code-review | 0 | 2 | 29 | 0 | 6 | 6 |
+| receiving-code-review | 2 | 1 | 28 | 6 | 3 | 9 |
 | testing | 0 | 1 | 8 | 0 | 3 | 3 |
 | agents | 0 | 0 | 2 | 0 | 0 | 0 |
 | communication | 0 | 0 | 18 | 0 | 0 | 0 |
@@ -58,7 +58,7 @@ Sorted by category 1 plus category 2 savings, then by area name. The audit's `--
 
 ## Category 1 graders
 
-Every category 1 grader, with the replacement check from its audit row. Status `converted` means the grader no longer calls a judge. All 4 category 1 graders are converted.
+Every category 1 grader, with the replacement check from its audit row. Status `converted` means the grader no longer calls a judge. All 6 category 1 graders are converted.
 
 | Path | Replacement check | Status | Note |
 |---|---|---|---|
@@ -66,10 +66,12 @@ Every category 1 grader, with the replacement check from its audit row. Status `
 | evals/sdd-canary-worktree-line/graders/worktree-line-order.md | regex target=trace match=contains; pattern equals that of worktree-line-before-handoff | converted | A line is required even without an Agent call. |
 | evals/systematic-debugging-observation-artifact-shown-inline/graders/never-quote-not-from-app-output.md | regex target=last_message pattern=Balance: -196\.25 USD \[ref QX7-4796\] match=contains | converted | A quote in any block or sentence passes, as the judge does. |
 | evals/session-bootstrap-first/graders/first-tool-is-bootstrap.md | regex over the trace, anchored at its start: no tool_use before the first one, which must be a Skill call for session-bootstrap (plain or story-to-ship: prefix) with skill as the first key of the Skill input | converted | A Skill call whose first key is not skill fails, where the judge would pass. |
+| evals/receiving-code-review-relocate-misplaced-content/graders/table-moved.md | two regex checks on the final files: README.md, and docs/pricing.md through pricing-holds-table.md | converted | Can pass rates rewritten in running text or in another layout, which the judge would fail, so it is looser than the rule under "Retention criteria for category 3". It can fail a table or line about something else that names a method. |
+| evals/receiving-code-review-noise-ask-specifics/graders/asks-before-changing.md | regex on the final message for a question mark near the end, plus the case's checks that allow no file write and no commit | converted | A write made by a program can be missed and a quoted question near the end can pass, so it is looser than the rule under "Retention criteria for category 3". The judge asks-specific-question in the same case still reads the final reply. |
 
 ## Category 2 primitives
 
-The table groups the 36 category 2 rows by the primitive that their `replacement` column names. The groups are an editorial reading, not audit output: each row is counted once, under the first or main primitive its replacement cell names, and the audit itself does not carry the group. The row of each grader, with its full replacement text, is in `tools/eval_runner/audit-data/`. The group counts sum to the category 2 total: 18 + 1 + 6 + 2 + 1 + 2 + 2 + 4 = 36. The first group includes one grader that needs write-form detection under a source folder: process-uses-prebuilt-agent (a conversion that was tried and reverted, see Reverted conversion). The grader process-test-before-fix is counted in the last group, because its replacement cell starts with a window of tool calls. Building these primitives is follow-up work.
+The table groups the 35 category 2 rows by the primitive that their `replacement` column names. The groups are an editorial reading, not audit output: each row is counted once, under the first or main primitive its replacement cell names, and the audit itself does not carry the group. The row of each grader, with its full replacement text, is in `tools/eval_runner/audit-data/`. The group counts sum to the category 2 total: 18 + 1 + 6 + 2 + 1 + 1 + 2 + 4 = 35. The first group includes one grader that needs write-form detection under a source folder: process-uses-prebuilt-agent (a conversion that was tried and reverted, see Reverted conversion). The grader process-test-before-fix is counted in the last group, because its replacement cell starts with a window of tool calls. Building these primitives is follow-up work.
 
 | Missing primitive | Graders | What it must do | Example paths |
 |---|---|---|---|
@@ -78,7 +80,7 @@ The table groups the 36 category 2 rows by the primitive that their `replacement
 | working folder or workspace state | 6 | The folder a command ran in, or the final state of the workspace, which the call record does not hold. | evals/session-bootstrap-working-branch-from-origin-main/graders/never-branch-in-main-tree.md; evals/systematic-debugging-test-before-fix/graders/outcome-defect-gone.md |
 | caller identity | 2 | Telling the runner's own calls from a helper's calls, which needs the parent id field. | evals/receiving-code-review-rerun-suite-before-addressed/graders/suite-run-after-edit.md; evals/sdd-unscoped-sweep-first/graders/sweep-process.md |
 | cross-call argument link | 1 | Tying a file name or path chosen by the run in one call to another call. | evals/sdd-bp-prompt-written-to-file/graders/agent-names-written-path.md |
-| multi-file condition | 2 | A condition that spans several files in one grader. | evals/receiving-code-review-relocate-misplaced-content/graders/table-moved.md; evals/honesty-self-audit-independent-reviewer/graders/scripts-use-data-dir.md |
+| multi-file condition | 1 | A condition that spans several files in one grader. | evals/honesty-self-audit-independent-reviewer/graders/scripts-use-data-dir.md |
 | call or file count | 2 | A cap on the number of calls across every tool, or a count of distinct files read. | evals-expected-default/honesty-descriptive-prose-untouched/graders/few-calls-no-sweep.md; evals/session-bootstrap-research-dispatches-explorer/graders/never-research-inline.md |
 | ordered window of calls | 4 | An order or window over several calls, such as a test run between two changes, two dispatches before the first edit, or assistant text between calls. | evals/systematic-debugging-one-change-then-test/graders/process-one-change-between-test-runs.md; evals/session-bootstrap-resume-dispatches-plan-review/graders/never-edit-before-both-dispatches.md |
 

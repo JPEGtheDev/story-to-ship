@@ -21,6 +21,13 @@ PROOF_RES=$(sed -n 's/^PROOF_RES=//p' "$RUN")
 if [ -z "$PROOF_RES" ]; then
   PROOF_RES=no-proof-res-declared
 fi
+# CONTROL_TREE: the name stem of a control job's copied tree, declared in run.sh. The cp shim below
+# matches */CONTROL_TREE*, so a rename there reaches it without an edit here. When run.sh declares
+# no CONTROL_TREE, the stem falls back to one that matches no directory, so the case reports FAIL itself.
+CONTROL_TREE=$(sed -n 's/^CONTROL_TREE=//p' "$RUN")
+if [ -z "$CONTROL_TREE" ]; then
+  CONTROL_TREE=no-control-tree-declared
+fi
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
@@ -1870,7 +1877,7 @@ make_base "$repo" 1
 use_head "$repo"
 real_cp=$(command -v cp)
 mkdir -p "$shim" || exit 2
-printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    */control.*) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$real_cp" > "$shim/cp" && chmod 755 "$shim/cp" || exit 2
+printf "#!/bin/sh\nfor arg in \"\$@\"; do\n  case \$arg in\n    */%s*) exit 1 ;;\n  esac\ndone\nexec %s \"\$@\"\n" "$CONTROL_TREE" "$real_cp" > "$shim/cp" && chmod 755 "$shim/cp" || exit 2
 # Act
 add_steps_first "$repo" "$(step_block "Probe CP1" "$PROBE_CHECK")"
 list_probe "Probe CP1" >> "$list"

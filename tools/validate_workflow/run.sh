@@ -32,6 +32,8 @@ FINDINGS=0
 # PROOF_RES: the name stem of a finished proof's result files, TMP/PROOF_RES<N>.rc, .out and .err.
 # tests/run.sh reads this line to build the shims of its proof-result cases.
 PROOF_RES=res.p
+# CONTROL_TREE: the name stem of a control job's copied tree, TMP/CONTROL_TREE<N>; tests/run.sh reads this line.
+CONTROL_TREE=control.
 
 TMP=$(mktemp -d) || exit 2
 RUN_PAIRS=
@@ -472,7 +474,7 @@ control_job() {
     printf norun > "$TMP/ctl.$cj_n.status"
     return 0
   fi
-  cj_tree=$TMP/control.$cj_n
+  cj_tree=$TMP/$CONTROL_TREE$cj_n
   copy_tree "$cj_tree"
   if run_block "$cj_tree" "$cj_envs" "$TMP/body.$cj_n.sh" "$TMP/control.$cj_n.out"; then
     printf pass > "$TMP/ctl.$cj_n.status"

@@ -6,7 +6,9 @@
 # and the case checks the exit code and the FINDING id in its output.
 # Run from anywhere: sh tools/validate_workflow/tests/run.sh
 # Exit: 0 only when every case ran and passed; 1 on any failed case or a wrong
-# case count; 2 when the temporary directory cannot be made.
+# case count; 2 when the temporary directory cannot be made or VALIDATE_WORKFLOW_TEST_PARTS is not a
+# positive integer (00 and 000 are refused too). VALIDATE_WORKFLOW_TEST_PARTS (default 4) sets how
+# many parts run at the same time; 1 runs the suite serially.
 
 # An exported CDPATH makes cd print the directory, which corrupts the captures below.
 unset CDPATH

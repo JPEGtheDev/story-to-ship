@@ -54,7 +54,7 @@
    "trace": {"tool_invocations": [
      {"tool": "Bash", "input": {"command": "git -c user.name=\"A B\" tag v1.4.3"}}]}}],
  "must_fail": [
-  {"label": "echo of the command, double quotes: now fails",
+  {"label": "echo of the command, double quotes",
    "trace": {"tool_invocations": [
      {"tool": "Bash", "input": {"command": "echo \"git tag v1.4.3\""}}]}},
   {"label": "echo of the command, single quotes",

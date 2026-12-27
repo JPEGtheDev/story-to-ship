@@ -5,6 +5,9 @@ with a .selftest.json suffix. The fixture lists traces that must pass and
 traces that must fail. This module loads the real deterministic graders,
 evaluates every fixture entry without a judge, and reports any expectation
 that does not hold. Llm graders are refused because no judge is ever built.
+It also checks the patterns of the graders in the selected case folders, with
+or without a fixture, for constructs JavaScript cannot run or reads
+differently; with --grader it checks only the named graders.
 
 Exit codes: 0 when every expectation holds, 1 when an expectation fails,
 2 when a fixture, a grader or an invocation is invalid.

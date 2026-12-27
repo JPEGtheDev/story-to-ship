@@ -142,6 +142,7 @@ class PossessiveRepeatTests(PatternTestCase):
         self.assert_accepted(r"a{b}+")
 
     def test_repeat_characters_inside_a_class_are_accepted(self):
+        # The last two only show that class text is skipped; Node cannot compile them.
         self.assert_accepted(r"[*+]", r"[]*+]", r"[^]*+]")
 
 
@@ -184,6 +185,7 @@ class CommentTests(PatternTestCase):
     """Text inside a (?#...) comment."""
 
     def test_constructs_inside_a_comment_are_ignored(self):
+        # Python only: Node cannot compile a (?#...) comment.
         self.assert_accepted(r"a(?#\A (?i *+ (?P<n>)b")
 
     def test_construct_after_a_comment_is_refused(self):

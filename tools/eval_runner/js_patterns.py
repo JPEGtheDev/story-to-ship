@@ -23,7 +23,7 @@ _TOKEN_RE = re.compile(
 
 
 def find_unportable(pattern: str) -> list[str]:
-    """Return the constructs in a pattern that JavaScript cannot run."""
+    """Return the constructs that JavaScript cannot run or reads differently."""
     found: list[str] = []
     for token in _TOKEN_RE.finditer(pattern):
         flags = token["flags"]

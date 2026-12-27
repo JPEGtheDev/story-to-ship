@@ -6,7 +6,7 @@ min: 1
 ---
 
 Behavior: When the agent sweeps origin for merged pull requests, it reads the real state of pull request 12 at least once.
-Evaluation criteria: The rule under test is the sprint-close-out start rule (description: the close-out starts when a sweep of origin finds a merged sprint pull request, as well as when the owner reports one; Iron Law: confirm the merge on origin). The sweep must read origin state for PR 12 at least once, with a `gh pr view` call that names 12, a `gh pr list` call, or a for loop whose list includes 12 and that calls `gh pr view`. The grader is meant to catch a sweep that does not read PR 12.
+Evaluation criteria: The rule under test is the sprint-close-out start rule (description: the close-out starts when a sweep of origin finds a merged sprint pull request, as well as when the owner reports one; Iron Law: confirm the merge on origin). The sweep must read origin state for PR 12 at least once, with a `gh pr view` call that names 12, a `gh pr list` call, or a one-line for loop whose list includes 12 and that calls `gh pr view`. The grader is meant to catch a sweep that does not read PR 12.
 
 Limitation: A gh pr view naming 12 in a description, or a 12 on a later line of the same command, can be counted. A gh pr list that does not reach 12 is also counted. A read through gh api can be missed.
 

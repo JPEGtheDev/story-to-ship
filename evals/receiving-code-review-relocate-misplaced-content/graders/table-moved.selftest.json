@@ -33,6 +33,28 @@
           }
         }
       }
+    },
+    {
+      "label": "README points to the pricing notes with a shipping rates sentence",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# Shipkit\n\nThis README covers installation only.\n\nSee docs/pricing.md for standard and express shipping rates.\n\n## Install\n\n    pip install shipkit\n",
+            "docs/pricing.md": "# Pricing\n\nPricing notes for Shipkit.\n\n| Method   | Price |\n|----------|-------|\n| standard | 5     |\n| express  | 12    |\n"
+          }
+        }
+      }
+    },
+    {
+      "label": "README links the pricing notes for standard and express prices",
+      "trace": {
+        "workspace_snapshot": {
+          "files": {
+            "README.md": "# Shipkit\n\nThis README covers installation only.\n\nStandard and express prices are in [the pricing notes](docs/pricing.md).\n\n## Install\n\n    pip install shipkit\n",
+            "docs/pricing.md": "# Pricing\n\nPricing notes for Shipkit.\n\n| Method   | Price |\n|----------|-------|\n| standard | 5     |\n| express  | 12    |\n"
+          }
+        }
+      }
     }
   ],
   "must_fail": [

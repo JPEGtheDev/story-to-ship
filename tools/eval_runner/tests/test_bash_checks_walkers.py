@@ -161,6 +161,13 @@ class SelfTestBashChecksTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertIn("worktree.md", proc.stderr)
 
+    def test_bash_checks_case_without_graders_folder_is_named_and_exits_two(self):
+        self.add_regex_case()
+        self.add_bash_check("beta", bash_fixture(git_trace(), read_trace()))
+        proc = run_selftest(self.evals)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("a case with bash-checks needs at least one graders/*.md file", proc.stderr)
+
     def test_bash_checks_entry_that_is_not_a_file_without_fixture_exits_two(self):
         for shape in ("dangling-nofixture", "dir-md"):
             with self.subTest(shape=shape):

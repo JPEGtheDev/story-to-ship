@@ -505,6 +505,7 @@ class SecretSpellingTests(unittest.TestCase):
     """Every way a secret value is written into text is hidden, not only the raw value."""
 
     def test_RedactText_SingleQuoteSecretInReprWithDoubleQuote_IsHidden(self):
+        """A secret with a single quote is hidden when Python repr writes it inside double quotes."""
         # Arrange
         env = {"APP_PASSWORD": "inv'tok12345"}
         text = repr('bad "x" ' + "inv'tok12345")
@@ -517,6 +518,7 @@ class SecretSpellingTests(unittest.TestCase):
         self.assertFalse(_has_readable_run(redacted, "inv'tok12345"))
 
     def test_RedactText_EveryTrickySecretInEveryForm_LeavesNoReadableRun(self):
+        """Every tricky secret, in every spelling form, leaves no readable run of its characters."""
         for secret_name, secret in SPELLING_SECRETS.items():
             for form_name, form in SPELLING_FORMS.items():
                 with self.subTest(secret=secret_name, form=form_name):
@@ -531,15 +533,16 @@ class SecretSpellingTests(unittest.TestCase):
                     self.assertIn(REDACTED, redacted)
                     self.assertFalse(_has_readable_run(redacted, secret))
 
-    def test_Spellings_PlainSecret_HasOneSpelling(self):
+    def test_RedactText_PlainSecretInSingleQuotes_ReplacesSecretWithMarker(self):
+        """A plain secret written inside single quotes is replaced by the marker, quotes kept."""
         # Arrange
-        secret = "kilomike42"
+        env = {"APP_PASSWORD": "kilomike42"}
 
         # Act
-        spellings = redact_mod._spellings(secret)
+        redacted = redact_text("say 'kilomike42' now", env=env)
 
         # Assert
-        self.assertEqual(spellings, {secret})
+        self.assertEqual(redacted, "say '[REDACTED]' now")
 
 
 if __name__ == "__main__":

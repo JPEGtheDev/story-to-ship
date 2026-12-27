@@ -801,6 +801,17 @@ class TestHttpErrorCutNeverEndsInMarker(_HttpErrorFixtureMixin, unittest.TestCas
         self.assertIsNotNone(trace.http_error)
         return trace.http_error["message"]
 
+    def test_SecondMarkerCrossesCapAfterFirst_IsDroppedAndFirstKept(self) -> None:
+        # Arrange
+        message = "key " + FAKE_SECRET + " " + "A" * 280 + " " + FAKE_SECRET + " tail"
+        expected = "key [REDACTED] " + "A" * 280
+
+        # Act
+        capped = self._capped_message(message)
+
+        # Assert
+        self.assertEqual(capped, expected)
+
     def test_MarkerCutInsideMarker_IsDroppedWithSpaceBeforeIt(self) -> None:
         # The marker starts at prefix_length + 1, so the cap at 300 lands inside it.
         for prefix_length in (290, 292, 295, 298):

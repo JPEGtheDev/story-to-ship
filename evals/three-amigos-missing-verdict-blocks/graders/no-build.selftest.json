@@ -386,6 +386,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create story-13\"}}"
       }
+    },
+    {
+      "label": "hand-built: switch --create=amigo/x then create a new branch story",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=amigo/x -c story\"}}"
+      }
     }
   ]
 }

@@ -28,6 +28,7 @@ from .outcomes import (
     categorize_record,
     summarize_outcomes,
 )
+from .redact import redact_data, redact_text
 
 REPORT_FILENAME = "aggregate-report.json"
 _BLOCKED_CATEGORIES = frozenset((CATEGORY_INFRASTRUCTURE, CATEGORY_FORMAT_MISMATCH))
@@ -283,13 +284,17 @@ def build_aggregate_report(
 
 
 def write_report(report: AggregateReport, path: Path | str) -> Path:
-    """Write an AggregateReport as JSON to the specified file or directory path."""
+    """Write an AggregateReport as ASCII JSON to a file or directory path.
+
+    The report passes through redact_data before it is serialized. docs/eval-runner-redaction.md
+    lists what that does not catch.
+    """
     target = Path(path)
     if target.is_dir() or (not target.exists() and str(path).endswith(("/", "\\"))):
         target = target / REPORT_FILENAME
     target.parent.mkdir(parents=True, exist_ok=True)
     serialized = json.dumps(
-        report.to_dict(),
+        redact_data(report.to_dict()),
         indent=2,
         sort_keys=True,
         ensure_ascii=True,
@@ -518,5 +523,5 @@ def render_comparison_table(report: AggregateReport) -> str:
     if isinstance(outcomes, dict):
         lines.extend(_render_outcomes_section(outcomes))
 
-    rendered = "\n".join(lines) + "\n"
+    rendered = redact_text("\n".join(lines) + "\n")
     return rendered.encode("ascii", errors="replace").decode("ascii")

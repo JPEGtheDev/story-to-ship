@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 import unittest
 
-from tools.eval_runner.shell_reader import UnreadableCommand, read_commands
+from tools.eval_runner.shell_reader import _CD_LIMIT, UnreadableCommand, read_commands
 
 # Cases for read_commands. Each entry: (name, shell text, expected list of (argv, writes)).
 # A command with no writes has writes (). UNREADABLE means read_commands raises UnreadableCommand.
@@ -281,3 +281,80 @@ class ReadCommandsTest(unittest.TestCase):
                 long_time = time_read(long_text)
                 # Assert: four times the length takes at most eight times as long, plus slack.
                 self.assertLessEqual(long_time, 8 * short_time + 0.2)
+
+
+def _cpu_seconds(text):
+    start = time.process_time()
+    try:
+        read_commands(text)
+    except UnreadableCommand:
+        pass
+    return time.process_time() - start
+
+
+class DescriptorAndFolderTest(unittest.TestCase):
+    def writes(self, text):
+        return [path for cmd in read_commands(text) for path in cmd.writes]
+
+    def test_ReadCommands_NonAsciiDigitTarget_IsAWrite(self):
+        self.assertEqual(self.writes("make >&\u00b2"), ["\u00b2"])
+
+    def test_ReadCommands_QuotedOrEscapedExpansionTarget_GivesNoWrite(self):
+        # bash 5.2 refuses each of these as an ambiguous redirect and writes no file.
+        for text in ("make >&'$fd'", "make >&\\$fd", "make >&'$(ls)'"):
+            with self.subTest(text):
+                self.assertEqual(self.writes(text), [])
+
+    def test_ReadCommands_FolderAtTheLimit_IsStillKnown(self):
+        folder = "/" + "a" * (_CD_LIMIT - 1)
+        for target in (folder, folder + "/"):
+            with self.subTest(length=len(target)):
+                self.assertEqual(self.writes(f"cd {target} && touch f"), [folder + "/f"])
+
+    def test_ReadCommands_FolderPastTheLimit_IsUnknownAsAfterCdDash(self):
+        long_absolute = "/" + "a" * _CD_LIMIT
+        long_relative = "a" * (_CD_LIMIT + 1)
+        half = "a" * (_CD_LIMIT // 2)
+        for name, text, expected in (
+            ("absolute", f"cd {long_absolute}; touch f", ["f"]),
+            ("relative", f"cd {long_relative}; touch f", ["f"]),
+            ("joined", f"cd /{half}; cd {half}; touch f", ["f"]),
+            ("later cd", f"cd {long_absolute}; cd sub; touch f", ["sub/f"]),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.writes(text), expected)
+
+    def test_ReadCommands_DotSegmentsInAFolder_AreDropped(self):
+        for text, expected in (
+            ("cd /a/./b; cd c; touch f", "/a/b/c/f"),
+            ("cd $D/.; touch ./f", "$D/f"),
+            ("cd ~/./x/.; cd ..; touch f", "~/x/../f"),
+            ("cd /.; touch f", "/f"),
+            ("cd /a/.; cd .; touch .", "/a"),
+            ("cd .; cd ./.; touch ./c", "c"),
+        ):
+            with self.subTest(text):
+                self.assertEqual(self.writes(text), [expected])
+
+
+class NestingAndTimeTest(unittest.TestCase):
+    def test_ReadCommands_EnvSplitChain_IsReadUpToTheNestingLimit(self):
+        got = [(cmd.argv, cmd.writes) for cmd in read_commands("env -S " * 14 + "touch f")]
+        self.assertEqual(got, [(("touch", "f"), ("f",))])
+        with self.assertRaisesRegex(UnreadableCommand, "nesting deeper than 30"):
+            read_commands("env -S " * 15 + "touch f")
+
+    def check_time(self, unit, baseline_unit):
+        def text_of(word):
+            return (word * (50000 // len(word) + 1))[:50000]
+
+        # Act: best of 3 for the cheap same-length baseline, one run for the text under test.
+        baseline = min(_cpu_seconds(text_of(baseline_unit)) for _ in range(3))
+        # Assert: the text under test costs a small multiple of the baseline.
+        self.assertLessEqual(_cpu_seconds(text_of(unit)), 4 * baseline + 0.1)
+
+    def test_ReadCommands_RepeatedCd_CostsLikeAnyCommand(self):
+        self.check_time("cd a; ", "ls a; ")
+
+    def test_ReadCommands_RepeatedEnvSplit_CostsLikeOneReading(self):
+        self.check_time("env -S ", "env -i ")

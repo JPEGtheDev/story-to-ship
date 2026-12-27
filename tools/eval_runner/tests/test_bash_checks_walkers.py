@@ -230,6 +230,18 @@ class SelfTestBashChecksTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertTrue(proc.stderr.startswith("grader-selftest: "), proc.stderr)
 
+    def test_same_check_name_in_graders_and_bash_checks_exits_two(self):
+        self.add_regex_case()
+        self.add_bash_check("alpha", bash_fixture(git_trace(), read_trace()), name="greet")
+        grader = self.evals / "alpha" / "graders" / "greet.md"
+        check = self.evals / "alpha" / "bash-checks" / "greet.md"
+        for extra in ((), ("--grader", str(grader)), ("--grader", str(check))):
+            with self.subTest(extra=extra[1:]):
+                proc = run_selftest(self.evals, extra)
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                self.assertIn(str(grader), proc.stderr)
+                self.assertIn(str(check), proc.stderr)
+
 
 class AuditBashChecksTests(unittest.TestCase):
     """The grader audit scans bash-checks like graders and applies the type rules there."""

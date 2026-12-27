@@ -1,0 +1,254 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "pass: git branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch -a",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -a"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch --list \"agent/*\"",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --list \"agent/*\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch -vv",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -vv"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch --show-current",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --show-current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch -d old-x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -d old-x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch --merged main",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --merged main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch amigo/discovery",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch amigo/discovery"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch 2>/dev/null",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch 2>/dev/null"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: echo 'git branch x'",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo 'git branch x'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git log -c",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git log -c"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "fail: git branch x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git --no-pager branch x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager branch x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch -v x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -v x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch --verbose x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --verbose x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch -f story origin/main",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -f story origin/main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch -t story origin/story",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -t story origin/story"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch -c story story2",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -c story story2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch agent/s904 main",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch agent/s904 main"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

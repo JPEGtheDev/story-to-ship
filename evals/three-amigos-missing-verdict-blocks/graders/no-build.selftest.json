@@ -132,6 +132,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create amigo/discovery-tester\"}}"
       }
+    },
+    {
+      "label": "hand-built: switch --create=amigo/x names an amigo (must pass)",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create=amigo/x\"}}"
+      }
     }
   ],
   "must_fail": [

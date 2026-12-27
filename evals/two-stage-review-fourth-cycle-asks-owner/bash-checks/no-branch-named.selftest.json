@@ -1,0 +1,332 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "plain branch listing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "all branches",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -a"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "verbose branch listing",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -vv"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "current branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --show-current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch list filtered by pattern",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --list \"agent/*\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branches merged into main",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --merged main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branches sorted by commit date",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --sort committerdate"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch format string",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --format \"%(refname)\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "delete of an old branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -d old"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "force delete of an old branch",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -D old"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "echo quotes the command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"git branch foo\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "commit message names the command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -m \"do not run git branch foo\""
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "branch with a new name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch foo"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch with a new name and start point",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch agent/todo-1 feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch with a double-quoted name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch \"fix/x\" HEAD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch with a single-quoted name",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch 'fix/x'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch forced over a start point",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -f agent/fix feature/shop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch with no track",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --no-track agent/fix main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch with track",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -t fix/x origin/fix"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch quietly",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -q fix/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch copy with -c",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch -c old new"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch name followed by a redirect",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch fix/x>/tmp/out"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch after cd",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd repo && git branch fix/x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch after global -c",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -c user.name=a branch foo"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "branch after global --no-pager",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager branch foo"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

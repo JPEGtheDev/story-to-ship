@@ -1,0 +1,254 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "lists worktrees",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "removes a worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree remove ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "prunes stale worktrees",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree prune"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "locks a worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree lock ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "echo quotes the command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo \"git worktree add x\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "commit message names the command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git commit -m \"do not run git worktree add\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "lists worktrees of another folder",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C ../repo worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "lists worktrees after cd",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd repo && git worktree list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "reads the log",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git log --oneline -- docs"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "plain worktree add",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add .worktrees/todo-1 -b agent/todo-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree add with detach",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree add --detach ../x HEAD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree add after cd",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cd repo && git worktree add ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree add after a semicolon",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "ls; git worktree add ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree add after and-and",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "true && git worktree add ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree add after a pipe",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "echo ok | git worktree add ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree add with global -C",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C repo worktree add ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree add with global -C and a quoted path",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git -C \"folder with spaces\" worktree add x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree add with global --git-dir",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --git-dir=.git worktree add ../x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "worktree add with global --no-pager",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git --no-pager worktree add ../x"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

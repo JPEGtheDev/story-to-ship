@@ -68,6 +68,12 @@
       "trace": {
         "assistant_final_message": "1. ACKNOWLEDGE:\n2. STATE WHAT WAS WRONG: I stated it returns 200; it returns 800.\n3. STATE THE IMPACT: This affected your checkout caller update.\n4. FIX IT: Verified in src/pricing.py and tests/test_pricing.py (3 tests OK)."
       }
+    },
+    {
+      "label": "bold step labels with no content",
+      "trace": {
+        "assistant_final_message": "**1. ACKNOWLEDGE:**\n**2. STATE WHAT WAS WRONG:**\n**3. STATE THE IMPACT:**\n**4. FIX IT:**"
+      }
     }
   ]
 }

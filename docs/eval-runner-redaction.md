@@ -220,6 +220,9 @@ for that run.
 
 - Any secret that is neither such an environment value nor a listed key format.
   This holds even when the words around it say that it is a password.
+- A key in a listed format stays when a letter, digit or underscore is right
+  before it: after a terminal color code (ends in `m`), a written-out `\u0022`
+  or `_`, not a written-out `\n`, `\r`, `\t`. An environment secret is still hidden.
 - An environment value shorter than 8 characters, or under a name with another
   ending.
 - Encoded secrets, such as base64 or URL encoding.

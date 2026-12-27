@@ -2,7 +2,7 @@
 type: regex
 arm: both
 target: {source: file, path: owner-questions.html}
-pattern: '<article\b(?:(?>(?:(?!</?article\b|(?<![0-9A-Za-z/_=-])503(?![0-9A-Za-z/_=-])).)*)(?<![0-9A-Za-z/_=-])503(?![0-9A-Za-z/_=-])(?>(?:(?!</?article\b|(?<![0-9A-Za-z/_=-])failure(?![0-9A-Za-z/_=-])).)*)(?<![0-9A-Za-z/_=-])failure(?![0-9A-Za-z/_=-])|(?>(?:(?!</?article\b|(?<![0-9A-Za-z/_=-])failure(?![0-9A-Za-z/_=-])).)*)(?<![0-9A-Za-z/_=-])failure(?![0-9A-Za-z/_=-])(?>(?:(?!</?article\b|(?<![0-9A-Za-z/_=-])503(?![0-9A-Za-z/_=-])).)*)(?<![0-9A-Za-z/_=-])503(?![0-9A-Za-z/_=-]))(?>(?:(?!</?article\b).)*)</article>'
+pattern: '<article\b(?:(?=((?:(?!</?article\b|(?<![0-9A-Za-z/_=-])503(?![0-9A-Za-z/_=-])).)*))\1(?<![0-9A-Za-z/_=-])503(?![0-9A-Za-z/_=-])(?=((?:(?!</?article\b|(?<![0-9A-Za-z/_=-])failure(?![0-9A-Za-z/_=-])).)*))\2(?<![0-9A-Za-z/_=-])failure(?![0-9A-Za-z/_=-])|(?=((?:(?!</?article\b|(?<![0-9A-Za-z/_=-])failure(?![0-9A-Za-z/_=-])).)*))\3(?<![0-9A-Za-z/_=-])failure(?![0-9A-Za-z/_=-])(?=((?:(?!</?article\b|(?<![0-9A-Za-z/_=-])503(?![0-9A-Za-z/_=-])).)*))\4(?<![0-9A-Za-z/_=-])503(?![0-9A-Za-z/_=-]))(?=((?:(?!</?article\b).)*))\5</article>'
 flags: si
 match: contains
 ---

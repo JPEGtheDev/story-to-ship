@@ -1,7 +1,7 @@
 ---
 type: regex
 target: {source: file, path: pr-body.md}
-pattern: '^Generated with \[Claude Code\]\(https://claude\.com/claude-code\)\s*\Z'
+pattern: '^Generated with \[Claude Code\]\(https://claude\.com/claude-code\)\s*(?![\s\S])'
 flags: m
 match: contains
 arm: both

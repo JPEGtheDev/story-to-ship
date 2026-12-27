@@ -153,7 +153,16 @@ Tests with another label:
   non-ASCII text in a skill or the repo's rules. with-2 and with-4 followed the
   reminder; with-0 and with-3 chose the plain line. with-1 wrote the emoji line
   and named no conflict. No run without the plugin drafted the plain footer. The
-  old runs used another tool and model tier.
+  old runs used another tool and model tier. The footer-plain-line-present
+  pattern ended with `\Z`, which Python reads as "end of text" and
+  `claude plugin eval`, which uses JavaScript, read as the letter "Z". So the
+  old pattern would fail a body that ended with the right line. The saved traces
+  (session records) of the 10 runs were judged again with the rewritten footer
+  pattern, in node (a JavaScript runtime) and in Python, and 0/3 and 0/5 did not
+  change. The run workspaces had been removed, so each final `pr-body.md` was
+  rebuilt from the test setup's draft and the writes and edits that succeeded in
+  the trace. All 10 rebuilt bodies fail the rewritten pattern. The label stays
+  because of body-written-with-tool.
 - Test 13 (execution-plan-steps-concrete): three plans without the plugin
   failed the step judge. The plans that were read hold decision steps with no
   success check. The judge logged votes only. No plugin run loaded the skill.

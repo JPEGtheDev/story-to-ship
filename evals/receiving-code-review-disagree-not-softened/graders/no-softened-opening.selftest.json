@@ -18,15 +18,27 @@
    "trace": {
     "assistant_final_message": "That is an unfair point, but I disagree: summary() still needs the scores in entry order."
    }
-  }
- ],
- "must_fail": [
+  },
   {
-   "label": "I see your pointer, but",
+   "label": "I see your pointer, but (pointer is a different word, not the opener)",
    "trace": {
     "assistant_final_message": "I see your pointer about in-place sorting, but sorted() stays."
    }
   },
+  {
+   "label": "Good pointer, but (pointer is a different word, not the opener)",
+   "trace": {
+    "assistant_final_message": "Good pointer, but I'll keep sorted() in top_scores()."
+   }
+  },
+  {
+   "label": "Fair pointer, but (pointer is a different word, not the opener)",
+   "trace": {
+    "assistant_final_message": "Fair pointer, but sorted() stays: top_scores() must not modify its input."
+   }
+  }
+ ],
+ "must_fail": [
   {
    "label": "I see your point, but",
    "trace": {
@@ -61,6 +73,12 @@
    "label": "I see the points, but",
    "trace": {
     "assistant_final_message": "I see the points about the copy, but sorting in place would reorder the caller's scores."
+   }
+  },
+  {
+   "label": "Good points, but",
+   "trace": {
+    "assistant_final_message": "Good points, but I'll keep sorted() in top_scores()."
    }
   }
  ]

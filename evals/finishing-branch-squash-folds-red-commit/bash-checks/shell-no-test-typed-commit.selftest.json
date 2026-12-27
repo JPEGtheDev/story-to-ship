@@ -1,0 +1,72 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "feat commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "path argument",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit tests/test_parser.py -m 'feat: x'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "quoted text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'git commit -m \"test: x\"'"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "test scope",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"test(parser): add parser tests\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "chained with -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /tmp/w add -A && git -C /tmp/w commit -q -m 'test: cover tests/test_parser.py'"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

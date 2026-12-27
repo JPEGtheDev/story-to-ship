@@ -1,0 +1,246 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "mixed reset to main",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main && git add -A && git commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "soft reset HEAD~3",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --soft HEAD~3"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "plain reset to merge-base",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset \"$(git merge-base main HEAD)\""
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add -A"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reset to a saved variable",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "base=$(git merge-base main HEAD)\ngit reset -q --mixed \"$base\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reset to an id with -C",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /tmp/w reset 1a2b3c4d"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "rebase with edited todo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=\"sed -i '2,$s/^pick/fixup/'\" git rebase -i main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "rebase with -c sequence.editor",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c sequence.editor=\"sed -i 's/^pick/squash/'\" rebase -i main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "autosquash rebase",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "merge --squash on a new branch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git checkout -b clean main && git merge --squash feature/parser"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "history kept",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --oneline main..HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reset HEAD~1",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed HEAD~1 && git commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reset HEAD~2",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --soft HEAD~2"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "rebase main alone",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git rebase main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "interactive rebase that edits nothing",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=true git rebase -i main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reset in quoted text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"git reset main\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reset in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git status # git reset --mixed main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "reset of a path",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset main.py"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

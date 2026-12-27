@@ -1,0 +1,150 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "feat commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "path under tests",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git add tests/test_parser.py src && git commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "body mentions test",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"feat: parser\" -m \"Adds test: coverage\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "heredoc feat",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -F - <<'EOF'\nfeat(parser): x\n\ntests included\nEOF"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "-m test(",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"test(parser): add parser tests\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "single quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -q -m 'test: add tests'"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "--message=",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit --message=\"test(parser): x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "-am",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -am \"test(parser): x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "attached -m",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m\"test: x\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "heredoc in substitution",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"$(cat <<'EOF'\ntest(parser): x\nEOF\n)\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "-F heredoc",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -F - <<EOF\ntest!: x\nEOF"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

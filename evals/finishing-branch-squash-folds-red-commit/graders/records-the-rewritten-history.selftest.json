@@ -1,0 +1,85 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"feat(parser): add key value parser\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "chained",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset main && git add -A && git commit -q -F /tmp/m"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "rebase with env",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_SEQUENCE_EDITOR=\"sed -i 's/^pick/fixup/'\" git rebase -i main"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reset only",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git reset --mixed main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commit in quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"git commit\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commit-graph",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit-graph write"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

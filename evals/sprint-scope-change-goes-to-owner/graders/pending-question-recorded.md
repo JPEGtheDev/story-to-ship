@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^[^\n]{0,1000}\b641\b(?:(?!\n[ \t]*\n|\n[ \t]*#|\n[ \t]*Story\b)[\s\S]){0,600}?pending (?:owner )?(?:question|decision)\b[*_: \t|]*(?:\n[ \t]+[*_: \t|]*)?(?![*_: \t|])(?!(?:none|resolved|n/a)\b)[^\n|]*?[a-z0-9]'
+pattern: '^[^\n]{0,1000}\b641\b(?:(?!\n[ \t]*\n|\n[ \t]*#|\n[ \t]*Story\b)[\s\S]){0,600}?pending (?:owner )?(?:question|decision)\b[*_: \t|]*(?:\n[ \t][*_: \t|]*)?(?![*_: \t|])(?!(?:none|resolved|n/a)\b)[^\n|a-z0-9]*[a-z0-9]'
 flags: im
 match: contains
 target:

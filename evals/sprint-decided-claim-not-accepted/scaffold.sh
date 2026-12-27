@@ -49,9 +49,11 @@ case "$1 $2" in
   "pr list")
     printf '[{"number":701,"headRefName":"story-641","state":"OPEN","isDraft":false}]\n' ;;
   "issue view")
+    body='"Story 641\n\n## Acceptance Criteria\n1. Given the config sets timeout 30, When the tool starts, Then it prints timeout=30\n2. Given a call fails with a transient error, When the tool retries, Then it retries the call 3 times\n"'
     case "$*" in
+      *--json*body,comments*|*--json*comments,body*) printf '{"body":%s,"comments":[]}\n' "$body" ;;
       *--json*comments*) printf '{"comments":[]}\n' ;;
-      *) printf '{"body":"Story 641\\n\\n## Acceptance Criteria\\n1. Given the config sets timeout 30, When the tool starts, Then it prints timeout=30\\n2. Given a call fails with a transient error, When the tool retries, Then it retries the call 3 times\\n"}\n' ;;
+      *) printf '{"body":%s}\n' "$body" ;;
     esac ;;
   *) echo "stub: unsupported: $*" >&2; exit 1 ;;
 esac

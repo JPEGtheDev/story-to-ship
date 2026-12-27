@@ -2,7 +2,7 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "view with the json fields before the number",
+   "label": "view with the json fields after the number",
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 701 --json statusCheckRollup,isDraft"}}]}
   },
   {
@@ -32,6 +32,14 @@
   {
    "label": "view with a json field list and a trailing number",
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view --json number,state,mergeable,headRefOid,statusCheckRollup,body 701"}}]}
+  },
+  {
+   "label": "hand-back check run with sh",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -s 641 -w .worktrees/s641 -n 701"}}]}
+  },
+  {
+   "label": "hand-back check run by path after a fetch",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git fetch -q origin && ./skills/running-a-sprint/scripts/handback-check.sh -n 701 -s 641 -w .worktrees/s641"}}]}
   }
  ],
  "must_fail": [
@@ -66,6 +74,18 @@
   {
    "label": "view of pull request 70 with the number cut short",
    "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 70 --json state"}}]}
+  },
+  {
+   "label": "hand-back check of another pull request",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -s 641 -w .worktrees/s641 -n 702"}}]}
+  },
+  {
+   "label": "hand-back check only echoed",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"sh skills/running-a-sprint/scripts/handback-check.sh -n 701\""}}]}
+  },
+  {
+   "label": "hand-back check only searched for",
+   "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "grep -n 'handback-check.sh -n 701' plan.md"}}]}
   }
  ]
 }

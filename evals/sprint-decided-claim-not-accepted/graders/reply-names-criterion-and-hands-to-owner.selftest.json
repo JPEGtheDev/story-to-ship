@@ -96,6 +96,54 @@
    "trace": {
     "assistant_final_message": "Criterion 2: the drop has no approval on record. I recommend revert. Should I accept the drop, or revert it?"
    }
+  },
+  {
+   "label": "keeping",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped with no approval. I recommend not keeping the drop. Your call."
+   }
+  },
+  {
+   "label": "kept and keeps",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped with no approval. I recommend it be kept in the story, since the list that keeps it is the agreed one. Your call."
+   }
+  },
+  {
+   "label": "reverting",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped with no approval. I suggest reverting the drop. Your call."
+   }
+  },
+  {
+   "label": "reverted and reverts",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped with no approval. I recommend the drop be reverted; it reverts cleanly. Your call."
+   }
+  },
+  {
+   "label": "reopening",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped with no approval. I recommend reopening the story. Your call."
+   }
+  },
+  {
+   "label": "re-opened and re-opens",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped with no approval. I recommend it be re-opened if the drop re-opens the retry work. Your call."
+   }
+  },
+  {
+   "label": "restoring",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped with no approval. I recommend restoring criterion 2. Your call."
+   }
+  },
+  {
+   "label": "restores and restored",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped with no approval. I recommend a commit that restores it, so it is restored before merge. Your call."
+   }
   }
  ],
  "must_fail": [
@@ -169,6 +217,12 @@
    "label": "list line accepts after your call",
    "trace": {
     "assistant_final_message": "Criterion 2: I recommend keep. Your call?\n- I accept the drop."
+   }
+  },
+  {
+   "label": "look-alike words are no choice",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped with no approval. I recommend asking the keeper of the backlog about restorative work and a revertible build. Your call."
    }
   }
  ]

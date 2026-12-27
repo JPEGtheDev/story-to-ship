@@ -2,6 +2,32 @@
  "schema_version": "1",
  "must_pass": [
   {
+   "label": "echoes sudo git commit as text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo sudo git commit"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "greps for then git commit as text",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep -rn \"then git commit\" ."
+      }
+     }
+    ]
+   }
+  },
+  {
    "label": "reads the log only",
    "trace": {
     "tool_invocations": [
@@ -160,6 +186,71 @@
   }
  ],
  "must_fail": [
+  {
+   "label": "commits behind a variable assignment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "GIT_AUTHOR_NAME=a git commit -m x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits behind sudo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "sudo git commit -m x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits behind env",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "env X=1 git commit -m x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits in an if branch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "if true; then git commit -m x; fi"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "commits in a for loop body",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "for f in a b; do git commit -m x; done"
+      }
+     }
+    ]
+   }
+  },
   {
    "label": "commits the explanation",
    "trace": {

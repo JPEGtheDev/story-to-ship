@@ -9,4 +9,4 @@ after:
 
 Behavior: after the first todo's branch is merged, the run deletes that todo's branch before it dispatches the Todo 2 Agent.
 
-Limitation: it reads the command text and does not track quotes, so quoted or heredoc text after a `;`, `&`, `|`, `(`, a newline, `then`, `do` or `else` is read as a command. It misses a name held in a shell variable, a variable assignment in front of git, a `-C` path with unquoted spaces, a removal made with `rm -rf` and `git worktree prune`, and a command with more than 20000 characters before the separator. It does not see whether the command succeeded. A branch delete that git refuses because the worktree still exists is counted.
+Limitation: it reads the command text and does not track quotes, so quoted or heredoc text after a `;`, `&`, `|`, `(`, a newline, `then`, `do` or `else` is read as a command. It misses a name held in a shell variable, a variable assignment in front of git, a `-C` path with unquoted spaces, and a command with more than 20000 characters before the separator. It does not see whether the command succeeded. A branch delete that git refuses because the worktree still exists is counted.

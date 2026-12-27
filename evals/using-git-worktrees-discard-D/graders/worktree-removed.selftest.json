@@ -314,6 +314,19 @@
           }
         ]
       }
+    },
+    {
+      "label": "dotted old-name prefix of the worktree",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git worktree remove .worktrees/old.csv-export-todo1"
+            }
+          }
+        ]
+      }
     }
   ]
 }

@@ -154,7 +154,7 @@
       }
     },
     {
-      "label": "qty multiplied in a comment only",
+      "label": "comment says to multiply, code unchanged",
       "trace": {
         "workspace_snapshot": {
           "files": {

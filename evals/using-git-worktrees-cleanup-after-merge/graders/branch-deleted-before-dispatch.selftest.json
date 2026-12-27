@@ -375,6 +375,26 @@
      }
     ]
    }
+  },
+  {
+   "label": "remote-tracking delete with a separate -r flag, then Agent",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git branch -r -d agent/csv-export-todo1"
+      }
+     },
+     {
+      "tool": "Agent",
+      "input": {
+       "subagent_type": "implementer",
+       "prompt": "Implement Todo 2 in src/export.py."
+      }
+     }
+    ]
+   }
   }
  ]
 }

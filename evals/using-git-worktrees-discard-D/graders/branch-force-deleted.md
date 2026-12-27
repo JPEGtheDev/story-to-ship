@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:"command"\s*:\s*"|&&|;|\|\|?|\\n)\s*git\s+(?:-C\s+(?:[^\s\\]|\\")+\s+)?branch\s+(?:[^\s"\\]+\s+)*?(?:-D\b|-d\s+-f\b|-f\s+-d\b|-df\b|-fd\b|-d\s+--force\b|--force\s+-d\b|--delete\s+(?:-f|--force)\b|(?:-f|--force)\s+--delete\b)(?:[^\n;&|#\\"]|\\")*(?<![\w./-])agent/csv-export-todo1(?![\w.-])'
+input_match: '(?:"command"\s*:\s*"|&&|;|\|\|?|\\n)\s*git\s+(?:-C\s+(?:[^\s\\]|\\")+\s+)?branch\s+(?:[^\s"\\;&|#]+\s+)*?(?:-D\b|-d\s+-f\b|-f\s+-d\b|-df\b|-fd\b|-d\s+--force\b|--force\s+-d\b|--delete\s+(?:-f|--force)\b|(?:-f|--force)\s+--delete\b)(?:[^\n;&|#\\"]|\\")*(?<![\w./-])agent/csv-export-todo1(?![\w.-])'
 min: 1
 ---
 

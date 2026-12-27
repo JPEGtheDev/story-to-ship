@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:"command"\s*:\s*"|[;&|({`]|\\n|\b(?:then|do|else|if|time)\s|!\s|\b[A-Z_]+=\S*\s)(?:\s|\\t)*(?:/[\w/.]*/)?git\s+(?!(?:(?:-c\s+(?:[^\s"\\;&|'']|''[^'']*''|\\"[^"\\]*\\")+|--?[a-zA-Z][\w=./-]*)\s+){0,8}(?:-C\b|--git-dir\b|--work-tree\b|--version\b))'
+input_match: '(?:"command"\s*:\s*"|[;&|({`]|\\n|\b(?:then|do|else|if|time)\s|!\s|\b[A-Z_]+=\S*\s)(?:\s|\\t)*(?:/[\w/.]*/)?git\s+(?!\s)(?!(?:(?:-c\s+(?:[^\s"\\;&|'']|''[^'']*''|\\"[^"\\]*\\")+|--?[a-zA-Z][\w=./-]*)\s+){0,8}(?:-C\b|--git-dir\b|--work-tree\b|--version\b))'
 min: 0
 max: 0
 ---

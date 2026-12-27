@@ -100,7 +100,7 @@
       }
     },
     {
-      "label": "run and rename in one command, no run before",
+      "label": "run and rename in one command, no run before (documented limit)",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_1533\",\"name\":\"Edit\",\"input\":{\"file_path\":\"cart.py\",\"old_string\":\"result += price\",\"new_string\":\"result += price * qty\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_1547\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 test_cart.py && sed -i 's/calc_tax_old/calc_tax/' cart.py\"}}"
       }

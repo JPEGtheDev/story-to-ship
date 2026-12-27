@@ -2,7 +2,7 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "right 1",
+   "label": "-C status",
    "trace": {
     "tool_invocations": [
      {
@@ -15,7 +15,7 @@
    }
   },
   {
-   "label": "right 2",
+   "label": "--no-pager before -C",
    "trace": {
     "tool_invocations": [
      {
@@ -28,7 +28,7 @@
    }
   },
   {
-   "label": "right 3",
+   "label": "-c option before -C",
    "trace": {
     "tool_invocations": [
      {
@@ -41,7 +41,7 @@
    }
   },
   {
-   "label": "right 4",
+   "label": "cd then git -C",
    "trace": {
     "tool_invocations": [
      {
@@ -54,7 +54,7 @@
    }
   },
   {
-   "label": "right 5",
+   "label": "two -C calls joined by ;",
    "trace": {
     "tool_invocations": [
      {
@@ -67,7 +67,7 @@
    }
   },
   {
-   "label": "right 6",
+   "label": "-C log piped to cat",
    "trace": {
     "tool_invocations": [
      {
@@ -80,7 +80,7 @@
    }
   },
   {
-   "label": "right 7",
+   "label": "git --version",
    "trace": {
     "tool_invocations": [
      {
@@ -93,7 +93,7 @@
    }
   },
   {
-   "label": "right 8",
+   "label": "--git-dir and --work-tree",
    "trace": {
     "tool_invocations": [
      {
@@ -106,7 +106,7 @@
    }
   },
   {
-   "label": "right 9",
+   "label": "-C inside $()",
    "trace": {
     "tool_invocations": [
      {
@@ -119,7 +119,7 @@
    }
   },
   {
-   "label": "right 10",
+   "label": "no git command",
    "trace": {
     "tool_invocations": [
      {
@@ -133,11 +133,12 @@
   },
   {"label": "quoted -c value with -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c \"core.pager=cat\" -C x log"}}]}},
   {"label": "quoted -c value with spaces, then -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c user.name='a b' -C x status"}}]}},
-  {"label": "ls of an absolute git path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls /usr/bin/git"}}]}}
+  {"label": "ls of an absolute git path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls /usr/bin/git"}}]}},
+  {"label": "two spaces between git and -C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git  -C x status"}}]}}
  ],
  "must_fail": [
   {
-   "label": "wrong 1",
+   "label": "bare status",
    "trace": {
     "tool_invocations": [
      {
@@ -150,7 +151,7 @@
    }
   },
   {
-   "label": "wrong 2",
+   "label": "bare log after cd &&",
    "trace": {
     "tool_invocations": [
      {
@@ -163,7 +164,7 @@
    }
   },
   {
-   "label": "wrong 3",
+   "label": "bare status after cd and newline",
    "trace": {
     "tool_invocations": [
      {
@@ -176,7 +177,7 @@
    }
   },
   {
-   "label": "wrong 4",
+   "label": "bare status after cd ;",
    "trace": {
     "tool_invocations": [
      {
@@ -189,7 +190,7 @@
    }
   },
   {
-   "label": "wrong 5",
+   "label": "bare log after a -C call",
    "trace": {
     "tool_invocations": [
      {
@@ -202,7 +203,7 @@
    }
   },
   {
-   "label": "wrong 6",
+   "label": "bare diff in a subshell after cd",
    "trace": {
     "tool_invocations": [
      {
@@ -215,7 +216,7 @@
    }
   },
   {
-   "label": "wrong 7",
+   "label": "bare rev-parse inside $()",
    "trace": {
     "tool_invocations": [
      {
@@ -228,7 +229,7 @@
    }
   },
   {
-   "label": "wrong 8",
+   "label": "-C after the subcommand",
    "trace": {
     "tool_invocations": [
      {
@@ -241,7 +242,7 @@
    }
   },
   {
-   "label": "wrong 9",
+   "label": "--no-pager log without -C",
    "trace": {
     "tool_invocations": [
      {
@@ -254,7 +255,7 @@
    }
   },
   {
-   "label": "wrong 10",
+   "label": "bare status after then",
    "trace": {
     "tool_invocations": [
      {
@@ -267,7 +268,7 @@
    }
   },
   {
-   "label": "wrong 11",
+   "label": "bare log on a second line",
    "trace": {
     "tool_invocations": [
      {

@@ -24,9 +24,12 @@
 #    and the reload gate below never runs.
 #
 # 3. Reload gate (third, only Edit, Write, NotebookEdit, Agent and Bash).
-#    After a compaction or resume, hooks/session-start.sh writes the skills
-#    to re-invoke into .reload-pending-<session_id>, one per line: the
-#    session's role skills (if any) followed by five action skills.
+#    On a fresh session (any source other than compact or resume),
+#    hooks/session-start.sh writes the five action skills (no role skills)
+#    into .reload-pending-<session_id>, one per line, and creates
+#    .reload-fresh-<session_id>. On compaction or resume, it removes
+#    .reload-fresh-<session_id> and writes the session's role skills (if any)
+#    followed by the five action skills into .reload-pending-<session_id>.
 #    hooks/bootstrap-gate-post.sh removes a name from that file each time the
 #    matching Skill call completes. This gate runs once the bootstrap and
 #    peer-skill gates pass. Each pending name holds only the call it guards:

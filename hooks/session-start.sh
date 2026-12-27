@@ -39,11 +39,13 @@ fi
 # flag -- the exit code still never changes.
 # The same stamp also deletes .prompt-count-<session_id>, so every source
 # resets the per-session prompt count.
-# A payload with a non-empty agent_id (read with jq -r '.agent_id // empty',
-# the rule bootstrap-gate-pre.sh and bootstrap-gate-post.sh use) comes from a
-# subagent (for example its own compaction) and carries the parent's
-# session_id: for such a payload this whole block does nothing, on every
-# source, so the parent's flags and reload list stay as they were.
+# A payload with a non-empty agent_id -- read here via
+# `if (.agent_id // null) != null and (.agent_id // null) != false then (.agent_id | tostring | gsub("\u0000"; "")) else "" end`,
+# while bootstrap-gate-pre.sh and bootstrap-gate-post.sh read .agent_id via
+# their NUL-safe `s` helper (`def s: (. // "" | tostring | gsub("\u0000"; "?"))`)
+# -- comes from a subagent (for example its own compaction) and carries the
+# parent's session_id: for such a payload this whole block does nothing, on
+# every source, so the parent's flags and reload list stay as they were.
 #
 # After the three flags are stamped (for a payload without agent_id), this
 # same block also maintains the reload set for a compaction or resume, using
@@ -84,8 +86,11 @@ fi
 # not carry over, writes the five action names (no roles) atomically into
 # .reload-pending-<session_id>, and creates empty .reload-fresh-<session_id>
 # without setting RELOAD_PENDING_WRITTEN or emitting the Reload guard banner.
-# If writing, moving, or creating the fresh marker fails, the temp file,
-# pending file, and fresh marker are removed (fail-open).
+# If writing or moving fails, the temp file, pending file, and (when not a
+# continuation) fresh marker are removed; if moving succeeds and creating
+# .reload-fresh-<session_id> fails, the temp file was already moved onto the
+# pending file, so only the pending file and fresh marker are removed
+# (fail-open).
 #
 # This block MUST run before the python3/MD_FILE early-exit checks below --
 # those `exit 0` paths would otherwise skip stamping entirely, so the guard

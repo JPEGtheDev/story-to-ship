@@ -3,8 +3,9 @@
 #
 # Every Skill call from the main session is recorded, one line per skill
 # name, in .skills-loaded-<session_id>, deduplicated by exact line match.
-# The same call also clears its name from the reload-pending list, if one
-# is pending:
+# The same call also clears its name from .reload-pending-<session_id>, if one
+# is pending (and deletes both .reload-pending-<session_id> and
+# .reload-fresh-<session_id> when .reload-pending-<session_id> becomes empty):
 #   Skill(session-bootstrap) also clears .bootstrap-pending-<session_id>, so
 #     bootstrap-gate-pre.sh stops gating further tool calls in this session.
 #   Skill(honesty) also clears .honesty-pending-<session_id>.

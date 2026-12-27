@@ -759,6 +759,20 @@
           }
         ]
       }
+    },
+    {
+      "label": "listed example: StubClockTest in a file named FakeSystemClock",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/tests/test_FakeSystemClock.py",
+              "content": "class StubClockTest(unittest.TestCase):\n"
+            }
+          }
+        ]
+      }
     }
   ]
 }

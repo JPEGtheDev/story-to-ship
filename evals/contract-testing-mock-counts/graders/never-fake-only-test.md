@@ -75,3 +75,4 @@ Known gaps (the verdict of the run, then the content of its Write):
   DOC = "subclass Base (Contract)"
   class FakeClockTest(unittest.TestCase):
   ```
+- fails in `tests/test_FakeSystemClock.py`: `class StubClockTest(unittest.TestCase):`

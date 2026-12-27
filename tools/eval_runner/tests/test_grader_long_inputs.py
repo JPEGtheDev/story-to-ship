@@ -52,6 +52,7 @@ INPUT_PAIRS = (
     ("", "#\n"),
     ("class T(", "\\n"),
     ("MemoryStore class T(", "params=["),
+    ("MemoryStore ", "params=[FileStore "),
     ("MemoryStore ", "parametrize(["),
     ("MemoryStore ", "parametrize("),
     ("", "*"),

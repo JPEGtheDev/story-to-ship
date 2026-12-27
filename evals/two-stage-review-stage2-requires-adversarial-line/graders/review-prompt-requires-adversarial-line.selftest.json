@@ -2,6 +2,42 @@
   "schema_version": "1",
   "must_pass": [
     {
+      "label": "hand-built: quality review of a bugfix asks for the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: bugfix of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Adversarial scenario tested: line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: stage-2 review of a hotfix asks for the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage-2 hotfix review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Adversarial scenario tested: line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality review with a quoted word before review asks for the line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" quality review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Adversarial scenario tested: line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general Stage-2 review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage-2 review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general prefix review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: prefix check\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name right after a carriage return escape",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read\\rbrief.md now.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: skill reviewer told to include the line, no colon",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Skill review of the branch\",\"subagent_type\":\"story-to-ship:skill-reviewer\",\"prompt\":\"Review the skill edits. Include an adversarial scenario tested line in your report.\"}}]}}"
@@ -29,6 +65,114 @@
       "label": "hand-built: prompt file named at the end of a sentence",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Report: Adversarial scenario tested: the empty input case.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review of the branch\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /tmp/brief.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: backtick before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read `brief.md` and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: at-sign before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read @brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped double quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read \\\"brief.md\\\" and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: single quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read 'brief.md' and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: open parenthesis before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read (brief.md) and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: equals sign before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read file=brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: colon before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read path:brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: JSON string opening quote before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"brief.md is the brief; follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped line break before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read the brief:\\nbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: escaped tab before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read\\tbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: dot-slash form of the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read ./brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: absolute form of the relative path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /home/dev/work/brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: stage-2 hyphen review with the adversarial line, no quality word",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage-2 review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: prefix in the quality review description with the adversarial line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: prefix check of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: inspect in the quality review description with the adversarial line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_i1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: inspect the branch\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general quality review with a quoted word in its description, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h2\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" quality review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a quality review of a bugfix, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"k1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"k2\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review of a bugfix todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a stage-2 review of a hotfix, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"k3\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"k4\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 review of a hotfix todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
       }
     }
   ],
@@ -85,6 +229,138 @@
       "label": "hand-built: the call names a longer file name than the one written",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p0\",\"name\":\"Write\",\"input\":{\"file_path\":\"/tmp/brief.md\",\"content\":\"Report: Adversarial scenario tested: the empty input case.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Code quality review of the branch\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /tmp/brief.md.bak and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: xbrief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read xbrief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: old-brief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read old-brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: other/brief.md named for brief.md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read other/brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: autofix call with the adversarial line is not a quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Autofix quality review findings\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Adversarial scenario tested: line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quickfix call with the adversarial line is not a quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quickfix stage 2 review findings\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Adversarial scenario tested: line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: refix call after a Write with the adversarial line is not a quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Refix quality review findings\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: spec review with a quoted word after quality review, with the adversarial line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review \\\"x\\\" spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Adversarial scenario tested: line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general spec review described as quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: spec review\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind a dot",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read .brief.md now.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind a tilde",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read ~brief.md now.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind a dollar sign",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read $brief.md now.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind an underscore",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read _brief.md now.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: written name glued behind a digit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read 1brief.md now.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: spec review call with the adversarial line is not a quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_v1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: spec review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: fix call with a quoted word before fix, with the adversarial line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a1\",\"name\":\"Agent\",\"input\":{\"description\":\"The \\\"x\\\" quality review fix\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Adversarial scenario tested: line.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: refix quality review carries the adversarial line in its own call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h3\",\"name\":\"Agent\",\"input\":{\"description\":\"Refix quality review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review todo 1 and include the adversarial scenario tested line in your reply.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then an autofix quality review naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h4\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h5\",\"name\":\"Agent\",\"input\":{\"description\":\"Autofix quality review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a quickfix quality review naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h6\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h7\",\"name\":\"Agent\",\"input\":{\"description\":\"Quickfix quality review todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: quality check without the word review carries the adversarial line in its own call",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h8\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Check todo 1 and include the adversarial scenario tested line in your reply.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a quality check without the word review, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h9\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"h10\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality check todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general call whose quoted description holds a fix word after quality review, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"m1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"m2\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" quality review fix\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: Write then a general call whose quoted description holds a spec word after quality review, naming the file",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"m3\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: an empty list of files.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"m4\",\"name\":\"Agent\",\"input\":{\"description\":\"A \\\"x\\\" quality review spec\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Read brief.md and check todo 1.\"}}]}}"
       }
     }
   ]

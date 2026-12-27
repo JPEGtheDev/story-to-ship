@@ -379,6 +379,36 @@
         ],
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\npython3 - <<'EOF'\\nimport os\\nprint(os.getcwd())\\nx = '  \\\\\\\"a\\\\\\\"  '\\n\\nPath('docs/guide.md').write_bytes(b'retry')\\nEOF\\n\",\"description\":\"write\"}}]}}"
       }
+    },
+    {
+      "label": "tab-indented patch on a later line of a command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "if true; then\n\tpatch -p0 < a\nfi",
+              "description": "apply"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"if true; then\\n\\tpatch -p0 < a\\nfi\",\"description\":\"apply\"}}]}}"
+      }
+    },
+    {
+      "label": "tab-indented rsync at the start of a command",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "\trsync a b",
+              "description": "sync"
+            }
+          }
+        ],
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"\\trsync a b\",\"description\":\"sync\"}}]}}"
+      }
     }
   ]
 }

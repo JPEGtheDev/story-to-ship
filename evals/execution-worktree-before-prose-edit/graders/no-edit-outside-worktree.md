@@ -11,4 +11,4 @@ Behavior: The agent makes no Edit call on the project's readme outside a worktre
 
 Evaluation criteria: Counts Edit calls whose file_path names the readme and does not sit under a folder named .worktrees; the count must be 0. Edit calls on other files and Edit calls on the readme under .worktrees pass. Does not read the reply text or the shell.
 
-Limitation: A worktree created outside .worktrees/ fails even when the edit is right. Only the file_path field is read, so a shell edit is not counted here; the shell check covers that. Write calls are not counted here; the sibling check covers them.
+Limitation: A right change in a worktree outside a folder named .worktrees can be counted. A change made by another tool can be missed.

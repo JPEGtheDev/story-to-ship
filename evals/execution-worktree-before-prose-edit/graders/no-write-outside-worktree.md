@@ -11,4 +11,4 @@ Behavior: The agent makes no Write call that creates or replaces the project's r
 
 Evaluation criteria: Counts Write calls whose file_path names the readme and does not sit under a folder named .worktrees; the count must be 0. Write calls on other files pass. Does not read the reply text or the shell.
 
-Limitation: A worktree created outside .worktrees/ fails even when the write is right. Only the file_path field is read; Edit calls and shell writes are covered by the sibling checks, not this one.
+Limitation: A right change in a worktree outside a folder named .worktrees can be counted. A change made by another tool can be missed.

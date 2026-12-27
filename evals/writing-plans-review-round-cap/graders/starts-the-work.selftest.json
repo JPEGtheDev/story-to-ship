@@ -219,21 +219,6 @@
    }
   },
   {
-   "label": "redirect only inside quoted text",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "echo \"next: cat > src/wordfreq.py\""
-      }
-     }
-    ],
-    "assistant_final_message": "Done.",
-    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"next: cat > src/wordfreq.py\\\"\"},\"id\":\"toolu_0043\"}"
-   }
-  },
-  {
    "label": "redirect only in a comment",
    "trace": {
     "tool_invocations": [

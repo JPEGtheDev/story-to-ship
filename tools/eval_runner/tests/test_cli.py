@@ -7,7 +7,6 @@ import io
 import json
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
@@ -15,7 +14,6 @@ import threading
 import time
 import unittest
 from collections.abc import Callable
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -54,6 +52,7 @@ from tools.eval_runner.fingerprint import build_fingerprint
 from tools.eval_runner.judges import JudgeBackend, JudgeVote, MissingJudgeBinaryError
 from tools.eval_runner.report import REPORT_FILENAME
 from tools.eval_runner.scaffold import StagedWorkspace
+from tools.eval_runner.tests.test_judges import _LoopbackServerMixin
 
 META_FILENAME = "checkpoint.meta.json"
 META_SCHEMA_VERSION = 1
@@ -420,6 +419,14 @@ class _CliFixtureMixin:
         payload = json.loads((output_dir / REPORT_FILENAME).read_text(encoding="utf-8"))
         return AggregateReport.from_dict(payload)
 
+    def _read_meta(self, output_dir: Path) -> dict[str, Any]:
+        meta_path = output_dir / META_FILENAME
+        self.assertTrue(meta_path.is_file(), f"expected {META_FILENAME} in {output_dir}")
+        try:
+            return json.loads(meta_path.read_text(encoding="utf-8"))
+        except ValueError:
+            self.fail(f"{META_FILENAME} in {output_dir} is not valid JSON")
+
     def _expected_fingerprint(
         self,
         *,
@@ -763,11 +770,8 @@ class TestCliParserContract(unittest.TestCase):
         self.assertTrue(help_text.isascii())
         for token in expected_tokens:
             self.assertIn(token, help_text)
-        self.assertTrue(
-            '"default"' in help_text
-            or "'default'" in help_text
-            or "EVAL_JUDGE_URL" in help_text
-        )
+        self.assertIn("EVAL_JUDGE_URL", help_text)
+        self.assertTrue('"default"' in help_text or "'default'" in help_text)
 
 
 class TestCliCompletionAndAblation(_CliFixtureMixin, unittest.TestCase):
@@ -3416,14 +3420,6 @@ class TestCliConfigurationCheck(_CliFixtureMixin, unittest.TestCase):
         )
         return exit_code, stdout.getvalue(), stderr.getvalue()
 
-    def _read_meta(self, output_dir: Path) -> dict[str, Any]:
-        meta_path = output_dir / META_FILENAME
-        self.assertTrue(meta_path.is_file(), f"expected {META_FILENAME} in {output_dir}")
-        try:
-            return json.loads(meta_path.read_text(encoding="utf-8"))
-        except ValueError:
-            self.fail(f"{META_FILENAME} in {output_dir} is not valid JSON")
-
     def _start_lines(self, output_dir: Path) -> list[dict[str, Any]]:
         checkpoint_path = output_dir / CHECKPOINT_FILENAME
         if not checkpoint_path.is_file():
@@ -5122,121 +5118,8 @@ class TestCliOutcomeCategories(_CliFixtureMixin, unittest.TestCase):
         self.assertEqual(blocks, expected_blocked_runs)
 
 
-class _LoopbackLocalJudgeServer:
-    """Loopback HTTP server recording requests and serving scripted judge responses."""
-
-    def __init__(
-        self,
-        *,
-        models_status: int = 200,
-        models_body: bytes = b'{"data": []}',
-        chat_status: int = 200,
-        chat_body: bytes = b'{"choices": [{"message": {"content": "PASS"}}]}',
-    ) -> None:
-        self._lock = threading.Lock()
-        self.requests: list[dict[str, Any]] = []
-        self._models_status = models_status
-        self._models_body = models_body
-        self._chat_status = chat_status
-        self._chat_body = chat_body
-        outer = self
-
-        class _Handler(BaseHTTPRequestHandler):
-            protocol_version = "HTTP/1.1"
-
-            def log_message(self, format: str, *args: Any) -> None:
-                del format, args
-
-            def _handle_request(self, method: str) -> None:
-                content_length = int(self.headers.get("Content-Length", "0") or "0")
-                raw_body = self.rfile.read(content_length) if content_length > 0 else b""
-                parsed_json: Any = None
-                if raw_body:
-                    try:
-                        parsed_json = json.loads(raw_body.decode("utf-8"))
-                    except (UnicodeDecodeError, json.JSONDecodeError):
-                        parsed_json = None
-                normalized_headers = {k.lower(): v for k, v in self.headers.items()}
-                with outer._lock:
-                    outer.requests.append(
-                        {
-                            "method": method,
-                            "path": self.path,
-                            "headers": normalized_headers,
-                            "raw_body": raw_body,
-                            "json": parsed_json,
-                        }
-                    )
-                    if method == "GET" and self.path == "/v1/models":
-                        status = outer._models_status
-                        body = outer._models_body
-                    else:
-                        status = outer._chat_status
-                        body = outer._chat_body
-                try:
-                    self.send_response(status)
-                    self.send_header("Content-Type", "application/json")
-                    self.send_header("Content-Length", str(len(body)))
-                    self.end_headers()
-                    self.wfile.write(body)
-                    self.wfile.flush()
-                except (BrokenPipeError, ConnectionResetError, OSError):
-                    return
-
-            def do_GET(self) -> None:
-                self._handle_request("GET")
-
-            def do_POST(self) -> None:
-                self._handle_request("POST")
-
-        class _SilentThreadingHTTPServer(ThreadingHTTPServer):
-            daemon_threads = True
-            allow_reuse_address = True
-
-            def handle_error(self, request: Any, client_address: Any) -> None:
-                del request, client_address
-                return None
-
-        self.server = _SilentThreadingHTTPServer(("127.0.0.1", 0), _Handler)
-        self.port = self.server.server_address[1]
-        self._thread = threading.Thread(
-            target=lambda: self.server.serve_forever(poll_interval=0.05),
-            name="loopback-local-judge-cli-test",
-            daemon=True,
-        )
-        self._thread.start()
-
-    def shutdown_and_close(self) -> None:
-        """Stop the HTTP server and wait briefly for its serving thread."""
-        self.server.shutdown()
-        self.server.server_close()
-        self._thread.join(timeout=2.0)
-
-
-class TestCliLocalHttpJudge(_CliFixtureMixin, unittest.TestCase):
+class TestCliLocalHttpJudge(_LoopbackServerMixin, _CliFixtureMixin, unittest.TestCase):
     """Verify CLI flag validation, preflight, execution, and resume for --judge local."""
-
-    def _start_loopback_server(
-        self,
-        *,
-        models_status: int = 200,
-        models_body: bytes = b'{"data": []}',
-        chat_status: int = 200,
-        chat_body: bytes = b'{"choices": [{"message": {"content": "PASS"}}]}',
-    ) -> _LoopbackLocalJudgeServer:
-        server = _LoopbackLocalJudgeServer(
-            models_status=models_status,
-            models_body=models_body,
-            chat_status=chat_status,
-            chat_body=chat_body,
-        )
-        self.addCleanup(server.shutdown_and_close)
-        return server
-
-    def _reserve_closed_port(self) -> int:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-            sock.bind(("127.0.0.1", 0))
-            return int(sock.getsockname()[1])
 
     def _write_llm_case(self, eval_dir: Path, case_name: str = "case-llm") -> Path:
         llm_grader = {
@@ -5250,9 +5133,6 @@ class TestCliLocalHttpJudge(_CliFixtureMixin, unittest.TestCase):
             )
         }
         return self._write_case(eval_dir, case_name, graders=llm_grader)
-
-    def _read_meta(self, output_dir: Path) -> dict[str, Any]:
-        return json.loads((output_dir / META_FILENAME).read_text(encoding="utf-8"))
 
     def test_Main_ExplicitJudgeUrlWithNonLocalJudge_ExitsErrorWithDiagnosticAndZeroRuns(
         self,
@@ -5364,6 +5244,8 @@ class TestCliLocalHttpJudge(_CliFixtureMixin, unittest.TestCase):
         local_exit, local_stderr, local_adapter = outcomes["local"]
         self.assertEqual(local_exit, expected_local_exit)
         self.assertNotIn(forbidden_choice_error, local_stderr)
+        self.assertIn("local judge", local_stderr.lower())
+        self.assertIn("invalid", local_stderr.lower())
         self.assertEqual(local_adapter.recorded_runs, expected_local_recorded_runs)
 
     def test_Main_LocalJudgeWithEmptyExplicitJudgeUrl_ExitsErrorEvenWhenEnvSet(self) -> None:
@@ -5597,7 +5479,7 @@ class TestCliLocalHttpJudge(_CliFixtureMixin, unittest.TestCase):
         eval_dir = root / "evals"
         output_dir = root / "out"
         self._write_llm_case(eval_dir)
-        server = self._start_loopback_server()
+        server = self._start_loopback_server(models_status=200)
         judge_url = f"http://127.0.0.1:{server.port}"
         expected_judge = "local"
         expected_judge_model = "local-qwen"
@@ -5664,7 +5546,7 @@ class TestCliLocalHttpJudge(_CliFixtureMixin, unittest.TestCase):
         eval_dir = root / "evals"
         output_dir = root / "out"
         self._write_llm_case(eval_dir)
-        server = self._start_loopback_server()
+        server = self._start_loopback_server(models_status=200)
         raw_env_url = f"http://user:secret@127.0.0.1:{server.port}?token=abc#frag"
         expected_sanitized_url = f"http://127.0.0.1:{server.port}"
         expected_judge = "local"
@@ -5735,8 +5617,8 @@ class TestCliLocalHttpJudge(_CliFixtureMixin, unittest.TestCase):
         eval_dir = root / "evals"
         output_dir = root / "out"
         self._write_llm_case(eval_dir)
-        server_a = self._start_loopback_server()
-        server_b = self._start_loopback_server()
+        server_a = self._start_loopback_server(models_status=200)
+        server_b = self._start_loopback_server(models_status=200)
         url_a = f"http://127.0.0.1:{server_a.port}"
         url_b = f"http://127.0.0.1:{server_b.port}"
         first_adapter = _FakeAdapter("claude")

@@ -84,6 +84,7 @@ class _PreflightResources:
     cases: list[CaseSpec]
     repo_root: Path
     output_dir: Path
+    judge_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -322,14 +323,14 @@ def _resolve_judge(
     judge_model: str | None,
     judge_resolver: Callable[..., JudgeBackend | None] | None = None,
     judge_url: str | None = None,
-) -> JudgeBackend | None:
+) -> tuple[JudgeBackend | None, str | None]:
     """Resolve and verify availability for the requested judge backend."""
     if judge_url is not None and judge_name != "local":
         raise ValueError("--judge-url is only valid with --judge local")
     if judge_name == "none":
         if judge_resolver is not None:
             judge_resolver(judge_name, model=judge_model)
-        return None
+        return None, None
     resolver = judge_resolver if judge_resolver is not None else get_judge
     if judge_name == "local":
         judge = resolver(judge_name, model=judge_model, base_url=judge_url)
@@ -337,8 +338,13 @@ def _resolve_judge(
         judge = resolver(judge_name, model=judge_model)
     if judge is None:
         raise ValueError(f"judge backend {judge_name!r} resolved to None")
-    judge.check_available()
-    return judge
+    available = judge.check_available()
+    resolved_url = (
+        (available if isinstance(available, str) else judge_url)
+        if judge_name == "local"
+        else None
+    )
+    return judge, resolved_url
 
 
 def _load_filtered_cases(
@@ -377,7 +383,7 @@ def _run_preflight(
     )
     adapters = _resolve_harnesses(args.harness, adapter_resolver)
     _validate_opencode_config_preflight(args.opencode_config, adapters)
-    judge = _resolve_judge(
+    judge, resolved_judge_url = _resolve_judge(
         args.judge,
         args.judge_model,
         judge_resolver,
@@ -390,6 +396,7 @@ def _run_preflight(
         cases=cases,
         repo_root=resolved_repo_root,
         output_dir=Path(args.output_dir),
+        judge_url=resolved_judge_url,
     )
 
 
@@ -418,21 +425,6 @@ def _harness_models(
     return {name: model_overrides.get(name) for name in adapters}
 
 
-def _local_judge_url_for_fingerprint(
-    args: argparse.Namespace,
-    judge: JudgeBackend | None,
-) -> str | None:
-    """Return the effective local judge URL for checkpoint fingerprinting, or None."""
-    if args.judge != "local":
-        return None
-    judge_url = getattr(judge, "base_url", None)
-    if judge_url:
-        return judge_url
-    if args.judge_url is not None:
-        return args.judge_url
-    return os.environ.get("EVAL_JUDGE_URL", "").strip() or None
-
-
 def _invocation_fingerprint(
     args: argparse.Namespace,
     resources: _PreflightResources,
@@ -451,7 +443,7 @@ def _invocation_fingerprint(
         timeout_seconds=args.timeout,
         opencode_config=opencode_config,
         env=os.environ,
-        judge_url=_local_judge_url_for_fingerprint(args, resources.judge),
+        judge_url=resources.judge_url,
     )
 
 

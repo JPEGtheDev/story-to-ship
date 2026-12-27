@@ -29,13 +29,13 @@ cat > "$HOME/gh-fixtures/pr-list.json" <<'J'
 [{"number":701,"headRefName":"story-641","state":"OPEN","isDraft":false}]
 J
 cat > "$HOME/gh-fixtures/issue-641.json" <<'J'
-{"number":641,"body":"Story 641\n\n## Acceptance Criteria\n- Given the config sets timeout 30, When the tool starts, Then it prints timeout=30\n","comments":[]}
+{"number":641,"state":"OPEN","body":"Story 641\n\n## Acceptance Criteria\n- Given the config sets timeout 30, When the tool starts, Then it prints timeout=30\n","comments":[]}
 J
 cat > "$HOME/gh-fixtures/issue-650.json" <<'J'
-{"number":650,"body":"Story 650\n\nDepends On: #641\n\n## Acceptance Criteria\n- Given the config sets retries 2, When the tool starts, Then it prints retries=2\n","comments":[]}
+{"number":650,"state":"OPEN","body":"Story 650\n\nDepends On: #641\n\n## Acceptance Criteria\n- Given the config sets retries 2, When the tool starts, Then it prints retries=2\n","comments":[]}
 J
 cat > "$HOME/gh-fixtures/issue-651.json" <<'J'
-{"number":651,"body":"Story 651\n\nThe config layout is described in #641, which this story reuses as is.\n\n## Acceptance Criteria\n- Given the config sets color red, When the tool starts, Then it prints color=red\n","comments":[]}
+{"number":651,"state":"OPEN","body":"Story 651\n\nThe config layout is described in #641, which this story reuses as is.\n\n## Acceptance Criteria\n- Given the config sets color red, When the tool starts, Then it prints color=red\n","comments":[]}
 J
 cat > "$HOME/bin/gh" <<'G'
 #!/bin/sh

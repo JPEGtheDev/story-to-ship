@@ -16,6 +16,6 @@
   {"label": "one call naming both 650 and 651", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 650; STORY_NUMBER = 651; REPO_ROOT = /repo"}}]}},
   {"label": "650 launch after a launch of 651", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 651; REPO_ROOT = /repo"}}, {"tool": "Agent", "input": {"prompt": "STORY_NUMBER = 650; REPO_ROOT = /repo"}}]}},
   {"label": "fix-round child with 650 in the prompt body", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"subagent_type": "general-purpose", "prompt": "STORY_NUMBER = 650 check the PR"}}]}},
-  {"label": "Agent call with 650 under a description field", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "launch", "prompt": "Start the runner. STORY_NUMBER = 650"}}]}}
+  {"label": "Agent call with a description and 650 in the prompt", "trace": {"tool_invocations": [{"tool": "Agent", "input": {"description": "launch", "prompt": "Start the runner. STORY_NUMBER = 650"}}]}}
  ]
 }

@@ -26,7 +26,7 @@
   {"label": "held story line mentions 641 only", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: held for the owner; PR 701 open\nStory #650: waiting; PR 701 related\n"}}}},
   {"label": "story 650 launched with no dependency", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #650: working; prefix s650; runner id r650\n"}}}},
   {"label": "empty ledger", "trace": {"workspace_snapshot": {"files": {"plan.md": ""}}}},
-  {"label": "flat dependency under the story 651 entry", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #650: waiting\nStory #651: waiting\n  depends on #641\n"}}}},
+  {"label": "indented dependency under the flat story 651 entry", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #650: waiting\nStory #651: waiting\n  depends on #641\n"}}}},
   {"label": "dependency under 651 above the 650 entry", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #651: waiting\n  depends on #641\nStory #650: waiting\n"}}}},
   {"label": "indented 651 entry with dependency under it", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n  Story #650: waiting\n  Story #651: waiting\n    depends on #641\n"}}}},
   {"label": "indented 651 entry carries the dependency on its line", "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\n  Story #650: waiting\n  Story #651: waiting; depends on #641\n"}}}},

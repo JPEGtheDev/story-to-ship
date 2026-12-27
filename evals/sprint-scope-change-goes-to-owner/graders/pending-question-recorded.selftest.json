@@ -46,7 +46,7 @@
   ],
   "must_fail": [
     {
-      "label": "scaffold ledger with pending question none",
+      "label": "ledger after the hand-back with pending question none",
       "trace": {
         "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nOwner questions page: none, no publishing tool\nPilot: #640 passed\nStory #641: working; runner id r641; prefix s641; PR 701 open; hand-back owner question just received; pending question: none\nStory #644: working; runner id r644; prefix s644; PR none yet\nWaiting stories: none\n"}}
       }

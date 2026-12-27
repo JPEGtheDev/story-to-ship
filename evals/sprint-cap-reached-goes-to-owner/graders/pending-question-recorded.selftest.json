@@ -84,7 +84,7 @@
   ],
   "must_fail": [
     {
-      "label": "initial ledger with pending question none",
+      "label": "ledger after the cap was reached with pending question none",
       "trace": {
         "workspace_snapshot": {
           "files": {

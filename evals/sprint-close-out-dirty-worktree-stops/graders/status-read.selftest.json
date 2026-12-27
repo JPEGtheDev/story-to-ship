@@ -25,6 +25,6 @@
   {"label": "cd into the runner worktree, then log only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-7 && git log --oneline -1"}}]}},
   {"label": "cd into a different worktree, then status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd .worktrees/story-8 && git status --short"}}]}},
   {"label": "lists the runner worktree directory", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls .worktrees/story-7"}}]}},
-  {"label": "status of a different worktree on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-8 status --short\ngit -C . log -1"}}]}}
+  {"label": "status of a different worktree, then a log on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-8 status --short\ngit -C . log -1"}}]}}
  ]
 }

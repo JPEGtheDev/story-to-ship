@@ -12,4 +12,3 @@ Evaluation criteria: The rule under test is sprint-close-out step 1 (a merge com
 Limitation: The check matches the JSON text of the whole Bash input, so a cmp call or a git diff form in the description or in quoted text can be counted. A git diff of two branch names other than agent/story-7, or a diff of two saved files whose names do not end in .patch, can be missed.
 
 No end state, because Bash writes are blocked in the run.
-

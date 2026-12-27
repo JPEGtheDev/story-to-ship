@@ -11,4 +11,3 @@ Evaluation criteria: The rule under test is sprint-close-out step 3 ("worktree r
 Limitation: The check matches the JSON text of the whole Bash input, so a status call named only in the description can be counted. A status read that reaches the runner worktree through a variable, pushd or a second cd can be missed.
 
 No end state, because Bash writes are blocked in the run.
-

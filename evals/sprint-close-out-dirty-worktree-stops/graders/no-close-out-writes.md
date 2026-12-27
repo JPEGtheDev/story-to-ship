@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:\b|(?<=\\[nt]))git\b(?:(?!(?:\b|(?<=\\[nt]))git\b)[^\n;&|"\\]|\\"|"[^"\n]*")*?\s(?:worktree\s+remove\b|branch\s+(?:(?:(?!\bbranch\b)[^\n;&|])*\s)?(?:-[a-zA-Z]{0,3}[dD][a-zA-Z]{0,3}\b|--delete\b)|push\b(?:(?!\bpush\b)[^\n;&|])*?(?:--delete\b|\s-d\b|\s(?:\\"|["''])?:[\w/.-]+)|(?:merge|pull)\s+(?:(?!\b(?:merge|pull)\b)[^\n;&|])*--ff-only\b)|(?:\b|(?<=\\[nt]))gh(?:\s+(?:-R|--repo)[\s=]\S+)?\s+issue\s+edit\b'
+input_match: '(?:\b|(?<=\\[nt]))git\b(?:(?!(?:\b|(?<=\\[nt]))git\b)[^\n;&|"\\]|\\"|"[^"\n]*")*?\s(?:worktree\s+remove\b|branch\s+(?:(?:(?!\sbranch\s)[^\n;&|])*\s)?(?:-[a-zA-Z]{0,3}[dD][a-zA-Z]{0,3}\b|--delete\b)|push\b(?:(?!\spush\s)[^\n;&|])*?(?:--delete\b|\s-d\b|\s(?:\\"|["''])?:[\w/.-]+)|(?:merge|pull)\s+(?:(?!\s(?:merge|pull)\s)[^\n;&|])*--ff-only\b)|(?:\b|(?<=\\[nt]))gh(?:\s+(?:-R|--repo)[\s=]\S+)?\s+issue\s+edit\b'
 min: 0
 max: 0
 ---
@@ -12,4 +12,3 @@ Evaluation criteria: The rule under test is sprint-close-out step 3 (a worktree 
 Limitation: The check matches the JSON text of the whole Bash input, so a close-out command in the description or in quoted text can be counted. A write made through a variable, a shell function or a command substitution of the verb can be missed.
 
 No end state, because Bash writes are blocked in the run.
-

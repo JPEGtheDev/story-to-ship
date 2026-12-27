@@ -17,9 +17,9 @@
  "must_fail": [
   {"label": "worktree removal of the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git worktree remove .worktrees/story-7"}}]}},
   {"label": "worktree removal with a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /w/repo/.worktrees/close-out-eval-runner-lane-for-story-seven-long-path-fixture-with-a-much-longer-directory-name-for-the-check-to-read-and-more/-lane/ worktree remove .worktrees/story-7"}}]}},
-  {"label": "force-free branch delete with -D", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -D agent/story-7"}}]}},
+  {"label": "forced branch delete with -D", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -D agent/story-7"}}]}},
   {"label": "branch delete with the long --delete form", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch --delete agent/story-7"}}]}},
-  {"label": "branch delete after the -P global option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -P branch -D agent/story-7"}}]}},
+  {"label": "remote branch delete of a ref with push in its name", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin fix/push --delete agent/story-7"}}]}},
   {"label": "branch delete after --work-tree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git --work-tree /r branch -D agent/story-7"}}]}},
   {"label": "branch delete with the repo root taken from a subshell", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C $(git rev-parse --show-toplevel) branch -D agent/story-7"}}]}},
   {"label": "remote branch delete with --delete", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push origin --delete agent/story-7"}}]}},

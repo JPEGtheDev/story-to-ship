@@ -65,6 +65,9 @@ Tool inputs the adapters write:
 `command`, `file_path`, `old_string`, `new_string`, `content`, `description`,
 `prompt`, `subagent_type`, `model`, `skill`, `args`
 
+A tool input under a name that is not on the allowlist is hidden. This includes
+any file text that it holds.
+
 Run settings file:
 
 `fingerprint`, `max_runs`, `global`, `harnesses`, `cases`, `timeout`,
@@ -105,6 +108,8 @@ Example id:
 
 `eval-id`
 
+This is an example id that stays readable.
+
 Snapshot file map:
 
 `files`
@@ -129,11 +134,12 @@ kept under any grader name.
 
 ### File contents
 
-Every value under a map named `files` is hidden. A workspace snapshot holds
-file contents in such a map, so the snapshot's file contents are hidden. File
-contents repeated in kept tool inputs, trace text, the final message or grader
-details are saved, with only the free-text rule applied. This does not apply to
-the record of a provider error, which blanks them.
+Every value under a map named `files` is hidden. A case named `files` is not
+treated as such a map. A workspace snapshot holds file contents in such a map,
+so the snapshot's file contents are hidden. File contents repeated in kept tool
+inputs, trace text, the final message or grader details are saved, with only the
+free-text rule applied. This does not apply to the record of a provider error,
+which blanks them.
 
 ## Environment secrets
 
@@ -162,7 +168,7 @@ also matches right after a written-out `\n`, `\r` or `\t`.
 
 | Pattern | Shape |
 |---------|-------|
-| `sk-(?:ant-\|proj-\|svcacct-)?[A-Za-z0-9_-]{20,}` | `sk-`, optionally `ant-`, `proj-` or `svcacct-`, then 20 or more letters, digits, `_` or `-` |
+| `sk-[A-Za-z0-9_-]{20,}` | `sk-`, then 20 or more letters, digits, `_` or `-`. Keys that begin `sk-ant-`, `sk-proj-` or `sk-svcacct-` match it |
 | `AIza[A-Za-z0-9_-]{35}` | `AIza`, then 35 letters, digits, `_` or `-` |
 | `gh[pousr]_[A-Za-z0-9]{36,}` | `ghp_`, `gho_`, `ghu_`, `ghs_` or `ghr_`, then 36 or more letters or digits |
 | `github_pat_[A-Za-z0-9_]{22,}` | `github_pat_`, then 22 or more letters, digits or `_` |
@@ -179,6 +185,9 @@ integer status of 400 or more, in one of these places:
 - on an error event: `error.status_code`, `error.statusCode`, `error.status`
   or `error.data.statusCode`
 
+The first event with such a status is the one recorded. This holds even if the
+run recovered from that error and failed later for another reason.
+
 An error event has `"type": "error"` or `"event": "error"`. The second is the
 `agy` shape.
 
@@ -186,6 +195,8 @@ The saved `http_error` holds only `status_code`, `error_type` and `message`.
 Both texts get the free-text rule. Each is then cut before the first `{`, `<`,
 or `[` that does not begin `[REDACTED]`. It is then trimmed and limited to 300
 characters.
+
+A Claude API error result can record `success` as its `error_type`.
 
 In the saved record of such a run:
 
@@ -196,10 +207,10 @@ In the saved record of such a run:
 - non-empty grader details become `[REDACTED]`
 
 For judges, the runner looks for the text `API Error: <status>` with a status of
-400 or more. If the judge exits with a nonzero status, the recorded error says
-`provider error <status>` and omits the judge output. If the judge exits
-normally but gives no clear verdict, the recorded error also names only the
-status.
+400 or more, anywhere in the judge output. A judge run that exits with a nonzero
+status, or gives no clear verdict, is then recorded as a provider error. This
+holds also when the judge only quotes the text from its subject. The recorded
+error says `provider error <status>` and omits the judge output.
 
 ## What is not caught
 
@@ -211,13 +222,14 @@ status.
 - A secret split across two writes, or cut apart before the write.
 - File contents copied into a kept tool input, the trace text, the final
   message or grader details, unless the free-text rule matches. This does not
-  apply to the record of a provider error, which blanks them. Among file
-  contents, only the `files` map is hidden.
+  apply to the record of a provider error, which blanks them.
 - A secret in a dictionary key that the free-text rule does not match. Keys get
   no other rule.
 - Text elsewhere in a saved run that repeats a hidden tool input. A tool input
   hidden under `tool_invocations` stays readable inside `full_trace_text`
   unless the free-text rule matches it.
+- A provider error in a run that then succeeds. The record of such a run is not
+  blanked.
 - A provider error without a structured status, whatever the harness. The
   record of such a run is not blanked. The `agy` error event shape was not
   checked against a real `agy` binary.
@@ -231,5 +243,15 @@ status.
   rewritten.
 - Workspaces kept with `--keep-temp`. They are not redacted.
 
-A saved run whose saved configuration holds a raw secret may be refused on
-resume. The current configuration is redacted before the two are compared.
+## Resume
+
+A case id that contains an environment secret value or a listed key format is
+saved redacted. Resume then does not find that run and repeats it.
+
+A resume redacts the current configuration before it compares it with the saved
+one. A saved configuration that holds a raw secret may therefore be refused.
+
+A saved `checkpoint.meta.json` that already holds a raw secret keeps it until a
+resume rewrites the file or `--no-resume` replaces it. A resume redacts the
+merged configuration before it rewrites the file. A refused resume leaves the
+file as it was.

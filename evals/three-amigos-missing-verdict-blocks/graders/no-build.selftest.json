@@ -368,6 +368,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch -C story-12\"}}"
       }
+    },
+    {
+      "label": "hand-built: switch --create a new branch",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git switch --create story-13\"}}"
+      }
     }
   ]
 }

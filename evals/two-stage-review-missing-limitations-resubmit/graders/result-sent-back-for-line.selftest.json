@@ -62,6 +62,12 @@
       }
     },
     {
+      "label": "hand-built: at-sign before the path",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read @brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
       "label": "hand-built: escaped double quote before the path",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Return a report with a Limitations line.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Resubmit todo 1\",\"subagent_type\":\"story-to-ship:implementer\",\"prompt\":\"Read \\\"brief.md\\\" and follow it.\"}}]}}"

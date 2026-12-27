@@ -69,6 +69,8 @@ SYNTHETIC_INPUTS = {
     "long Agent prefix": _long_agent_prefix(),
     "repeated Agent prefixes": _repeated_agent_prefix(),
     "long Write content then Agent": _long_write_then_agent(),
+    "20000 open braces after Agent prefix": REPEATED_PREFIX + "{" * (2 * LONG_CHARS),
+    "Agent call with brace-space prompt": _json_line("Agent", {"prompt": "{ " * LONG_CHARS}),
 }
 
 

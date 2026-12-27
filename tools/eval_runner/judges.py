@@ -1,4 +1,4 @@
-"""Large Language Model (LLM) judge backend interfaces, CLI, and HTTP implementations."""
+"""Large Language Model (LLM) judge backend interfaces, Command-Line Interface (CLI), and Hypertext Transfer Protocol (HTTP) implementations."""
 
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def default_judge_model(name: str) -> str:
 
 
 def sanitize_judge_url(url: str) -> str:
-    """Redact userinfo, query, and fragment components from a judge URL."""
+    """Redact userinfo, query, and fragment components from a judge Uniform Resource Locator (URL)."""
     cleaned = url.strip()
     if not cleaned:
         raise JudgeError("local judge URL must not be empty")
@@ -87,7 +87,7 @@ def sanitize_judge_url(url: str) -> str:
         raise JudgeError("invalid local judge URL") from exc
     scheme = parts.scheme.lower()
     if scheme not in ("http", "https"):
-        raise JudgeError(f"unsupported local judge URL scheme: {parts.scheme!r}")
+        raise JudgeError("unsupported or missing local judge URL scheme")
     host = parts.hostname
     if not host:
         raise JudgeError("local judge URL must include a hostname")
@@ -316,10 +316,30 @@ class _LocalHttpRequestError(Exception):
     """Internal error carrying a sanitized failure message for local HTTP calls."""
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Redirect handler that rejects HTTP 3xx responses instead of following them."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        del newurl
+        raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+
 def _local_endpoint_base(sanitized_base: str) -> str:
     """Strip at most one trailing '/v1' segment from a sanitized base URL."""
-    if sanitized_base.endswith("/v1"):
-        return sanitized_base[: -len("/v1")]
+    parts = urllib.parse.urlsplit(sanitized_base)
+    if parts.path.endswith("/v1"):
+        trimmed_path = parts.path[: -len("/v1")]
+        return urllib.parse.urlunsplit(
+            (parts.scheme, parts.netloc, trimmed_path, parts.query, parts.fragment)
+        )
     return sanitized_base
 
 
@@ -345,7 +365,10 @@ def _send_local_http_request(
     read_body: bool,
 ) -> bytes:
     """Send a local HTTP request bypassing proxies and returning the response body."""
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        _NoRedirectHandler(),
+    )
     try:
         with opener.open(request, timeout=timeout_seconds) as resp:
             status = int(resp.status)

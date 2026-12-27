@@ -1249,6 +1249,7 @@ class TestLlmGraderAndFactory(_GraderFixtureMixin, unittest.TestCase):
         for name, expected_cls in expected_types.items():
             with self.subTest(judge=name):
                 self.assertIsInstance(judges[name], expected_cls)
+        self.assertEqual(judges["local"].base_url, local_base_url)
 
     def test_DefaultJudgeModel_LocalBackend_ReturnsDefaultModelName(self) -> None:
         # Arrange

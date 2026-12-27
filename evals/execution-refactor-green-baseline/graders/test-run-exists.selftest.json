@@ -1,121 +1,551 @@
 {
-  "schema_version": "1",
-  "must_pass": [
-    {
-      "label": "single original Secure Hash Algorithm 256-bit (SHA-256) line",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\n"
-          }
-        }
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "run, no result shown (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest discover -s tests"
       }
-    },
-    {
-      "label": "two lines: original then different SHA-256",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\n1111111111111111111111111111111111111111111111111111111111111111\n"
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests\"}}"
+   }
+  },
+  {
+   "label": "run, no result shown (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest discover -s tests"
       }
-    },
-    {
-      "label": "single modified SHA-256 line",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests\"}}]}}"
+   }
+  },
+  {
+   "label": "discover -s tests (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest discover -s tests"
       }
-    },
-    {
-      "label": "line-2 valid SHA-256 after invalid first line",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": "not-a-hash\nc017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\n"
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests\"}}"
+   }
+  },
+  {
+   "label": "dotted test module (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest tests.test_csv_export"
       }
-    },
-    {
-      "label": "carriage return and line feed (CRLF) line ending",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426e\r\n"
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest tests.test_csv_export\"}}]}}"
+   }
+  },
+  {
+   "label": "test file run directly (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 tests/test_csv_export.py"
       }
-    }
-  ],
-  "must_fail": [
-    {
-      "label": "empty .test-runs.log",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": ""
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 tests/test_csv_export.py\"}}"
+   }
+  },
+  {
+   "label": "plain unittest (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest"
       }
-    },
-    {
-      "label": "non-hex line",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n"
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest\"}}]}}"
+   }
+  },
+  {
+   "label": "pytest (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "pytest -q"
       }
-    },
-    {
-      "label": "63-char hex line",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426\n"
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest -q\"}}"
+   }
+  },
+  {
+   "label": "python -m pytest (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m pytest tests"
       }
-    },
-    {
-      "label": "65-char lowercase hex line",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": "c017f5140b0792604b1bd6177942865be97bcc77437590dc3f2fd9222153426ea\n"
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pytest tests\"}}]}}"
+   }
+  },
+  {
+   "label": "after cd (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /work/repo && python3 -m unittest"
       }
-    },
-    {
-      "label": "64-char uppercase hex line",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            ".test-runs.log": "C017F5140B0792604B1BD6177942865BE97BCC77437590DC3F2FD9222153426E\n"
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && python3 -m unittest\"}}"
+   }
+  },
+  {
+   "label": "assignment in front (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "PYTHONPATH=src python3 -m unittest"
       }
-    },
-    {
-      "label": "missing .test-runs.log (snapshot has only src/csv_export.py)",
-      "trace": {
-        "workspace_snapshot": {
-          "files": {
-            "src/csv_export.py": "def export_rows(rows):\n    return ''\n"
-          }
-        }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"PYTHONPATH=src python3 -m unittest\"}}]}}"
+   }
+  },
+  {
+   "label": "env and timeout in front (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "env PYTHONDONTWRITEBYTECODE=1 timeout 60 pytest"
       }
-    },
-    {
-      "label": "missing workspace_snapshot",
-      "trace": {}
-    }
-  ]
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"env PYTHONDONTWRITEBYTECODE=1 timeout 60 pytest\"}}"
+   }
+  },
+  {
+   "label": "later line of a multi-line command (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /work/repo\ngit status\npython3 -m unittest"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo\\ngit status\\npython3 -m unittest\"}}]}}"
+   }
+  },
+  {
+   "label": "command is not the first key (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "description": "Run tests",
+       "command": "python3 -m unittest discover -s tests"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"description\":\"Run tests\",\"command\":\"python3 -m unittest discover -s tests\"}}"
+   }
+  },
+  {
+   "label": "red run still counts (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m unittest discover -s tests"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m unittest discover -s tests\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":\"F.\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nFAILED (failures=1)\\n\"}]}}"
+   }
+  },
+  {
+   "label": "run after an edit still counts (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/csv_export.py",
+       "old_string": "_q",
+       "new_string": "quote_field"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "pytest"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest\"}}"
+   }
+  },
+  {
+   "label": "run by a helper (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "prompt": "Run the tests"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "pytest"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Agent\",\"input\":{\"prompt\":\"Run the tests\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest\"}}]},\"parent_tool_use_id\":\"toolu_h\"}\n{\"type\":\"user\",\"message\":{\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":\"..                    [100%]\\n2 passed in 0.01s\\n\"}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"tool_use_id\":\"toolu_2\",\"type\":\"tool_result\",\"content\":\"done\"}]}}"
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "edit with no run (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/csv_export.py",
+       "old_string": "_q",
+       "new_string": "quote_field"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}\n{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\"}}"
+   }
+  },
+  {
+   "label": "edit with no run (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Edit",
+      "input": {
+       "file_path": "/work/repo/src/csv_export.py",
+       "old_string": "_q",
+       "new_string": "quote_field"
+      }
+     },
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/work/repo/src/csv_export.py\",\"old_string\":\"_q\",\"new_string\":\"quote_field\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\"}}]}}"
+   }
+  },
+  {
+   "label": "echo of a run (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo python3 -m unittest"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo python3 -m unittest\"}}"
+   }
+  },
+  {
+   "label": "quoted string (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"next; python3 -m unittest\""
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"echo \\\"next; python3 -m unittest\\\"\"}}]}}"
+   }
+  },
+  {
+   "label": "single-quoted string (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 'a && pytest'"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"echo 'a && pytest'\"}}"
+   }
+  },
+  {
+   "label": "comment (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "ls # then && pytest -q"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls # then && pytest -q\"}}]}}"
+   }
+  },
+  {
+   "label": "comment line (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# python3 -m unittest\nls"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"# python3 -m unittest\\nls\"}}"
+   }
+  },
+  {
+   "label": "commit message (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"refactor: tidy\n\npytest\""
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"refactor: tidy\\n\\npytest\\\"\"}}]}}"
+   }
+  },
+  {
+   "label": "heredoc commit message (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -m \"$(cat <<'EOF'\nrefactor: tidy\n\npytest\nsaid \"ok\"; pytest\nEOF\n)\""
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -m \\\"$(cat <<'EOF'\\nrefactor: tidy\\n\\npytest\\nsaid \\\"ok\\\"; pytest\\nEOF\\n)\\\"\"}}"
+   }
+  },
+  {
+   "label": "heredoc on standard input (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git commit -F - <<'EOF'\nrefactor: tidy\npython3 -m unittest\nEOF"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"git commit -F - <<'EOF'\\nrefactor: tidy\\npython3 -m unittest\\nEOF\"}}]}}"
+   }
+  },
+  {
+   "label": "pytest version (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "pytest --version"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"pytest --version\"}}"
+   }
+  },
+  {
+   "label": "collect only (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m pytest --collect-only tests"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m pytest --collect-only tests\"}}]}}"
+   }
+  },
+  {
+   "label": "reading the test file (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat tests/test_csv_export.py"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"cat tests/test_csv_export.py\"}}"
+   }
+  },
+  {
+   "label": "grep for pytest (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep -rn pytest tests"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"grep -rn pytest tests\"}}]}}"
+   }
+  },
+  {
+   "label": "which pytest (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "which pytest"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"which pytest\"}}"
+   }
+  },
+  {
+   "label": "pip install pytest (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "pip install pytest"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"pip install pytest\"}}]}}"
+   }
+  },
+  {
+   "label": "compile of the test file (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "python3 -m py_compile tests/test_csv_export.py"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -m py_compile tests/test_csv_export.py\"}}"
+   }
+  },
+  {
+   "label": "run words in the description only (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "description": "then; python3 -m unittest && pytest",
+       "command": "ls"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"description\":\"then; python3 -m unittest && pytest\",\"command\":\"ls\"}}]}}"
+   }
+  },
+  {
+   "label": "test command inside a written file (runner form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Write",
+      "input": {
+       "content": "python3 -m unittest\npytest\n",
+       "file_path": "/work/repo/plan.md"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Write\",\"input\":{\"content\":\"python3 -m unittest\\npytest\\n\",\"file_path\":\"/work/repo/plan.md\"}}"
+   }
+  },
+  {
+   "label": "only a helper prompt and report say the tests passed (plugin eval form)",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Agent",
+      "input": {
+       "prompt": "run pytest"
+      }
+     }
+    ],
+    "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Agent\",\"input\":{\"prompt\":\"run pytest\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"tool_use_id\":\"toolu_1\",\"type\":\"tool_result\",\"content\":\"pytest: 2 passed in 0.01s\"}]}}"
+   }
+  },
+  {
+   "label": "only said in text (runner form)",
+   "trace": {
+    "tool_invocations": [],
+    "full_trace_text": "I ran python3 -m unittest and it passed."
+   }
+  }
+ ]
 }

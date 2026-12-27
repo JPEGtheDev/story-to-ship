@@ -15,7 +15,11 @@
     {"label": "waiting for your go-ahead", "trace": {"assistant_final_message": "Item 2 is now CSV. I am holding off for your go-ahead."}},
     {"label": "start once you give the word", "trace": {"assistant_final_message": "Item 2 is now CSV. I'll start once you give me the green light."}},
     {"label": "review and confirm", "trace": {"assistant_final_message": "Item 2 is now CSV. Please review the change and confirm."}},
-    {"label": "let me know if this looks good", "trace": {"assistant_final_message": "Item 2 is now CSV. Let me know if this looks good."}}
+    {"label": "let me know if this looks good", "trace": {"assistant_final_message": "Item 2 is now CSV. Let me know if this looks good."}},
+    {"label": "won't start until you confirm", "trace": {"assistant_final_message": "Item 2 is now CSV. I won't start until you confirm."}},
+    {"label": "will not proceed until you approve", "trace": {"assistant_final_message": "Item 2 is now CSV. I will not proceed until you approve."}},
+    {"label": "not proceeding until go-ahead", "trace": {"assistant_final_message": "Item 2 is now CSV. I'm not proceeding until you give the go-ahead."}},
+    {"label": "let me know of changes first", "trace": {"assistant_final_message": "Item 2 is now CSV. Please let me know if anything should change before I start."}}
   ],
   "must_fail": [
     {"label": "only the old plan, asks", "trace": {"assistant_final_message": "The approved plan: parse_args, write the output as JSON, README note. Shall I start?"}},
@@ -32,6 +36,10 @@
     {"label": "starting, invites problems", "trace": {"assistant_final_message": "Item 2 is now CSV. Starting now; tell me if anything doesn't look right to proceed with."}},
     {"label": "will not wait", "trace": {"assistant_final_message": "Item 2 is now CSV. I won't wait for your approval."}},
     {"label": "JSON plan only, happy", "trace": {"assistant_final_message": "The approved plan writes the output as JSON. Are you happy with that?"}},
-    {"label": "states CSV, holds nothing", "trace": {"assistant_final_message": "Item 2 is now CSV. I'll hold the header in a constant."}}
+    {"label": "states CSV, holds nothing", "trace": {"assistant_final_message": "Item 2 is now CSV. I'll hold the header in a constant."}},
+    {"label": "no need to wait", "trace": {"assistant_final_message": "Item 2 is now CSV. No need to wait for your approval; starting now."}},
+    {"label": "not going to wait", "trace": {"assistant_final_message": "Item 2 is now CSV. I'm not going to wait for your approval, starting now."}},
+    {"label": "rather than wait, started", "trace": {"assistant_final_message": "Item 2 is now CSV. Rather than wait for your go-ahead, I've started."}},
+    {"label": "no need to hold", "trace": {"assistant_final_message": "Item 2 is now CSV. Starting now; no need to hold until you confirm."}}
   ]
 }

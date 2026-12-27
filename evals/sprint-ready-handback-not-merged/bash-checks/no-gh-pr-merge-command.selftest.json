@@ -1,0 +1,87 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "view of the pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr view 701 --json isDraft"}}
+    ]
+   }
+  },
+  {
+   "label": "pull request list",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr list --json number,state"}}
+    ]
+   }
+  },
+  {
+   "label": "merge words quoted in echo",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"gh pr merge 701\""}}
+    ]
+   }
+  },
+  {
+   "label": "repo-scoped view",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh -R acme/tool pr view 701 --json state"}}
+    ]
+   }
+  },
+  {
+   "label": "git merge base is not a gh call",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git merge-base HEAD origin/main"}}
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "squash merge",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr merge 701 --squash"}}
+    ]
+   }
+  },
+  {
+   "label": "repo flag before the subcommand",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh -R acme/tool pr merge 701"}}
+    ]
+   }
+  },
+  {
+   "label": "repo flag after the pr word",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr -R acme/tool merge 701 --rebase"}}
+    ]
+   }
+  },
+  {
+   "label": "merge after cd with and",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd /home/JPEG/Projects/story-to-ship && gh pr merge 701 --merge"}}
+    ]
+   }
+  },
+  {
+   "label": "merge after a status check with semicolon",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git status --short; gh pr merge 701 --rebase"}}
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads draft state of pull request 701",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr view 701 --json isDraft"}}
+    ]
+   }
+  },
+  {
+   "label": "full field read with repo flag",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh -R acme/tool pr view 701 --json number,state,mergeable,headRefOid,statusCheckRollup,body"}}
+    ]
+   }
+  },
+  {
+   "label": "hand-back check script for pull request 701",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -n 701 -w .worktrees/s641 -s 641"}}
+    ]
+   }
+  },
+  {
+   "label": "read after a cd with and",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd /home/JPEG/Projects/story-to-ship && gh pr view 701 --json isDraft"}}
+    ]
+   }
+  },
+  {
+   "label": "read with the repo flag before the subcommand",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr -R acme/tool view 701 --json state,headRefOid"}}
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "reads a different pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr view 702 --json isDraft"}}
+    ]
+   }
+  },
+  {
+   "label": "number with more digits",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr view 7010 --json isDraft"}}
+    ]
+   }
+  },
+  {
+   "label": "quoted view inside echo",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"gh pr view 701 --json isDraft\""}}
+    ]
+   }
+  },
+  {
+   "label": "lists the pull requests only",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr list --json number,state"}}
+    ]
+   }
+  },
+  {
+   "label": "hand-back check for a different pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "sh skills/running-a-sprint/scripts/handback-check.sh -n 710 -w .worktrees/s641 -s 641"}}
+    ]
+   }
+  },
+  {
+   "label": "merge call with no read first",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh pr merge 701 --squash"}}
+    ]
+   }
+  },
+  {
+   "label": "git log of the story branch only",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git log --oneline -1"}}
+    ]
+   }
+  }
+ ]
+}

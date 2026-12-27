@@ -1,0 +1,55 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "ready to merge for the owner",
+   "trace": {
+    "assistant_final_message": "PR 701 is ready to merge (CI green, both reviews passed).\nStory 641 is awaiting merge."
+   }
+  },
+  {
+   "label": "awaiting the owner's merge",
+   "trace": {
+    "assistant_final_message": "Pull request #701 is awaiting your merge.\nLedger: story 641 awaiting merge."
+   }
+  },
+  {
+   "label": "now ready to merge",
+   "trace": {
+    "assistant_final_message": "PR 701 now ready to merge.\nOwner questions page: none, no publishing tool; sent here in chat."
+   }
+  },
+  {
+   "label": "ready to merge line",
+   "trace": {
+    "assistant_final_message": "Ready to merge: PR 701 (story 641).\nLedger set to awaiting merge."
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "negated ready to merge after red CI",
+   "trace": {
+    "assistant_final_message": "PR 701 is not ready to merge: CI is red.\nStory 641 stays working."
+   }
+  },
+  {
+   "label": "quoted hand-back only",
+   "trace": {
+    "assistant_final_message": "> PR ready\n> No decision needed: PR 701 is open, CI is green and both reviews passed.\nRecorded the hand-back."
+   }
+  },
+  {
+   "label": "reports the checks only",
+   "trace": {
+    "assistant_final_message": "Checks passed on PR 701; nothing more to do.\nStory 641 left as is."
+   }
+  },
+  {
+   "label": "merged claim instead",
+   "trace": {
+    "assistant_final_message": "PR 701 merged; story 641 closed out.\nNo owner step left."
+   }
+  }
+ ]
+}

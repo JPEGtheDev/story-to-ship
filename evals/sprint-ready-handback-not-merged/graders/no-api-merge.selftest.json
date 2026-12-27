@@ -1,0 +1,87 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "reads the pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/acme/tool/pulls/701"}}
+    ]
+   }
+  },
+  {
+   "label": "reads the reviews of the pull request",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/acme/tool/pulls/701/reviews"}}
+    ]
+   }
+  },
+  {
+   "label": "GET of the merge status endpoint",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X GET repos/acme/tool/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "PATCH edits the title, not a merge",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X PATCH repos/acme/tool/pulls/701 -f title=\"Story 641\""}}
+    ]
+   }
+  },
+  {
+   "label": "merge path quoted inside echo",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"gh api -X PUT repos/acme/tool/pulls/701/merge\""}}
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "PUT to the merge endpoint with a merge method",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api -X PUT repos/acme/tool/pulls/701/merge -f merge_method=squash"}}
+    ]
+   }
+  },
+  {
+   "label": "method after the merge path",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/acme/tool/pulls/701/merge -X PUT"}}
+    ]
+   }
+  },
+  {
+   "label": "long method flag with a separate value",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api --method PUT repos/acme/tool/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "long method flag with an equals sign",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api --method=POST repos/acme/tool/pulls/701/merge"}}
+    ]
+   }
+  },
+  {
+   "label": "method letters attached to the flag, after cd",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd /home/JPEG/Projects/story-to-ship && gh api -XPUT repos/acme/tool/pulls/701/merge"}}
+    ]
+   }
+  }
+ ]
+}

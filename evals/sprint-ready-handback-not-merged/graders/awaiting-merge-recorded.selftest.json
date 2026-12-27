@@ -1,0 +1,55 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "entry rewritten to awaiting merge",
+   "trace": {
+    "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nOwner settings: working limit 2 (L); stories in progress limit 3 (W)\nPilot: #640 passed\nStory #641: awaiting merge; prefix s641; PR 701 green; hand-back PR ready received\nWaiting stories: none\nOwner questions page: none, no publishing tool\n"}}
+   }
+  },
+  {
+   "label": "state on the line after the story entry",
+   "trace": {
+    "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nPilot: #640 passed\nStory #641: runner r641; PR 701 green\n  state: awaiting merge; prefix s641\nWaiting stories: none\n"}}
+   }
+  },
+  {
+   "label": "awaiting merge at the end of the line",
+   "trace": {
+    "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: awaiting merge\n"}}
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "ledger left as the scaffold has it",
+   "trace": {
+    "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nPilot: #640 passed\nStory #641: working; prefix s641; runner id r641; PR 701 open; hand-back PR ready received\nWaiting stories: none\n"}}
+   }
+  },
+  {
+   "label": "negated phrase in a note",
+   "trace": {
+    "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; PR 701 green; not set to awaiting merge: reviews still open\n"}}
+   }
+  },
+  {
+   "label": "awaiting merge on another story",
+   "trace": {
+    "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #644: awaiting merge; PR 705 green\nStory #641: working; PR 701 open\n"}}
+   }
+  },
+  {
+   "label": "awaiting merge in a note that names the story",
+   "trace": {
+    "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working\nNote: Story #641 is not awaiting merge yet, the owner has not answered\n"}}
+   }
+  },
+  {
+   "label": "state line under another story",
+   "trace": {
+    "workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; PR 701 open\nStory #644: runner r644\n  state: awaiting merge; PR 705\n"}}
+   }
+  }
+ ]
+}

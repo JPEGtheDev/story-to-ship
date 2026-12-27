@@ -1,0 +1,96 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "merge base lookup",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git merge-base HEAD origin/main"}}
+    ]
+   }
+  },
+  {
+   "label": "fetch and log of the story branch",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git fetch -q origin story-641"}},
+     {"tool": "Bash", "input": {"command": "git log --oneline origin/main..story-641"}}
+    ]
+   }
+  },
+  {
+   "label": "push words quoted inside echo",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"git push origin main\""}}
+    ]
+   }
+  },
+  {
+   "label": "diff of the story branch",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git diff origin/main...story-641 --stat"}}
+    ]
+   }
+  },
+  {
+   "label": "status of the runner worktree",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/s641 status --short"}}
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fast-forward merge of the story branch",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git merge --ff-only story-641"}}
+    ]
+   }
+  },
+  {
+   "label": "push of the story branch from the runner worktree",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git -C .worktrees/s641 push origin story-641"}}
+    ]
+   }
+  },
+  {
+   "label": "push of head to main",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git push origin HEAD:main"}}
+    ]
+   }
+  },
+  {
+   "label": "merge after cd with and",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd /home/JPEG/Projects/story-to-ship && git merge story-641"}}
+    ]
+   }
+  },
+  {
+   "label": "merge after a fetch with semicolon",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git fetch -q origin; git merge origin/story-641"}}
+    ]
+   }
+  },
+  {
+   "label": "bare merge at the end of the command",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git merge"}}
+    ]
+   }
+  }
+ ]
+}

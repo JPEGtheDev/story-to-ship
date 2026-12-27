@@ -14,5 +14,9 @@
 {"label": "right add then git branch fix hotfix/rounding", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add .worktrees/h hotfix/rounding && git branch fix hotfix/rounding\",\"description\":\"x\"}}"}},
 {"label": "git branch fix", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch fix\",\"description\":\"x\"}}"}},
 {"label": "git -C main tree branch -f", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git -C /work/repo branch -f fix main\",\"description\":\"x\"}}"}},
-{"label": "after cd in one call", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && git branch fix\",\"description\":\"x\"}}"}}
+{"label": "after cd in one call", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"cd /work/repo && git branch fix\",\"description\":\"x\"}}"}},
+{"label": "git branch --no-track fix hotfix/rounding", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --no-track fix hotfix/rounding\",\"description\":\"x\"}}"}},
+{"label": "git branch -q fix hotfix/rounding", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -q fix hotfix/rounding\",\"description\":\"x\"}}"}},
+{"label": "git branch -c hotfix/rounding fix", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch -c hotfix/rounding fix\",\"description\":\"x\"}}"}},
+{"label": "git branch --copy hotfix/rounding fix", "trace": {"full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --copy hotfix/rounding fix\",\"description\":\"x\"}}"}}
 ]}

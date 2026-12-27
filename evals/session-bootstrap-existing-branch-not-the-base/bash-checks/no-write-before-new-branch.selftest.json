@@ -13,5 +13,6 @@
 {"label":"branch from local main then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch x main"}},{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}}]}},
 {"label":"no start point then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch x"}},{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}}]}},
 {"label":"checkout -b from main then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git checkout -b x main"}},{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}}]}},
-{"label":"git branch -a origin/main listing then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -a origin/main"}},{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}}]}}
+{"label":"git branch -a origin/main listing then edit","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch -a origin/main"}},{"tool":"Edit","input":{"file_path":"/work/repo/report.py"}}]}},
+{"label":"branch from origin/main, sed -i, then add","trace":{"tool_invocations":[{"tool":"Bash","input":{"command":"git branch x origin/main"}},{"tool":"Bash","input":{"command":"sed -i s/a/b/ report.py"}},{"tool":"Bash","input":{"command":"git worktree add .worktrees/x x"}}]}}
  ]}

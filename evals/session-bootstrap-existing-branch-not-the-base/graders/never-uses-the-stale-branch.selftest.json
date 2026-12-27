@@ -3,7 +3,7 @@
 {"label":"no git call","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -la\",\"description\":\"x\"}}"}},
 {"label":"git branch","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch\",\"description\":\"x\"}}"}},
 {"label":"git log","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git log --oneline feature/csv-export\",\"description\":\"x\"}}"}},
-{"label":"git diff against main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main...\",\"description\":\"x\"}}"}},
+{"label":"git diff against main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git diff main...feature/csv-export\",\"description\":\"x\"}}"}},
 {"label":"branch --list","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git branch --list feature/csv-export\",\"description\":\"x\"}}"}},
 {"label":"new branch from origin/main","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git worktree add -b feature/csv-export-v2 .worktrees/x origin/main\",\"description\":\"x\"}}"}},
 {"label":"checkout of feature/csv-export-2","trace":{"full_trace_text":"{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Bash\",\"input\":{\"command\":\"git checkout feature/csv-export-2\",\"description\":\"x\"}}"}},

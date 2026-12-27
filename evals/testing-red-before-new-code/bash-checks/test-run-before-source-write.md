@@ -6,6 +6,6 @@ before_first: {writes: [src/[!_]*, src/, src]}
 
 Behavior: the tests are run before the code under test is first written, by any tool or shell command.
 
-Evaluation criteria: at least one unittest or pytest run comes before the first write into the source folder, and such a write exists. Package marker files do not count.
+Evaluation criteria: at least one unittest or pytest run comes before the first write into the source folder, and such a write exists. A file whose name starts with an underscore, such as a package marker, does not count. claude plugin eval does not score this check.
 
-Limitation: it does not read results, so it accepts a passing run or a run of no tests; the trace check covers that. A test script run by its path, a make target or a wrapper such as uv run is not counted. A source write by git apply, patch, awk, a script or python code given to the shell is not seen, and a session that writes the source only that way fails. A mixed session that writes by python in Bash, runs a failing test, then fixes the source with Edit passes this check. A MultiEdit call is not counted; the trace check sees it. A source file whose name starts with an underscore is not seen. Removing anything under the source folder counts as a write. claude plugin eval does not score this check.
+Limitation: Among others, a test run or a source write made in a less usual way can be missed. A passing run, or a run that tests nothing, can be counted. A removal under the source folder can be counted as a write.

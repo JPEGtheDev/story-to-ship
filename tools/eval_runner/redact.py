@@ -53,15 +53,14 @@ _ALLOWED_NAME_LIST = (
     "command file_path old_string new_string content description prompt subagent_type "
     "model skill args",
     # Run settings file
-    "fingerprint max_runs global harnesses cases timeout judge_model env_model "
+    "fingerprint max_runs global harnesses cases timeout judge_model judge_url env_model "
     "reasoning_effort max_thinking_tokens max_output_tokens subagent_model opus_alias "
     "sonnet_alias haiku_alias settings_model settings_effort settings_thinking settings_env "
     "opencode_config case grader",
     # Run settings names again with the judge_ prefix
     "judge_env_model judge_reasoning_effort judge_max_thinking_tokens judge_max_output_tokens "
     "judge_subagent_model judge_opus_alias judge_sonnet_alias judge_haiku_alias "
-    "judge_settings_model judge_settings_effort judge_settings_thinking judge_settings_env "
-    "judge_url",
+    "judge_settings_model judge_settings_effort judge_settings_thinking judge_settings_env",
     # Keys of settings_env (fingerprint._CLAUDE_ENV_FIELDS)
     "ANTHROPIC_MODEL CLAUDE_CODE_EFFORT_LEVEL MAX_THINKING_TOKENS "
     "CLAUDE_CODE_MAX_OUTPUT_TOKENS CLAUDE_CODE_SUBAGENT_MODEL "

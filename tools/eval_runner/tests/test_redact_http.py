@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import stat
 import tempfile
 import unittest
@@ -38,10 +39,7 @@ from tools.eval_runner.scaffold import StagedWorkspace
 FAKE_SECRET = "Zq9Wm4Lp7Rt2Vx8Bn5Hc"
 FAKE_ENV = {"TEST_API_KEY": FAKE_SECRET}
 MESSAGE_CAP = 300
-ENV_MAPPING_TARGET = "tools.eval_runner.redact._env_mapping"
-RUN_HARNESS_TARGET = "tools.eval_runner.adapters.run_harness_subprocess"
 JUDGE_RUN_TREE_TARGET = "tools.eval_runner.judges.run_tree"
-JUDGE_ENV_TARGET = "tools.eval_runner.judges._build_sanitized_env"
 
 
 def _make_case() -> CaseSpec:
@@ -82,17 +80,7 @@ def _make_file_case() -> CaseSpec:
         },
         body="Checks the notes file.",
     )
-    base = _make_case()
-    return CaseSpec(
-        name=base.name,
-        schema_version=base.schema_version,
-        case_dir=base.case_dir,
-        scaffold_script=base.scaffold_script,
-        prompt=base.prompt,
-        max_turns=base.max_turns,
-        allowed_tools=base.allowed_tools,
-        graders=(grader,),
-    )
+    return dataclasses.replace(_make_case(), graders=(grader,))
 
 
 def _error_event(error: dict) -> dict:
@@ -141,15 +129,17 @@ class _HttpErrorFixtureMixin:
         binary.chmod(binary.stat().st_mode | stat.S_IXUSR)
         return binary
 
-    def _run_claude_stream(
+    def _run_adapter_stream(
         self,
+        adapter,
+        arm: str,
         events: list[dict],
         *,
         exit_status: int = 1,
         timed_out: bool = False,
         case: CaseSpec | None = None,
     ):
-        """Run the Claude adapter with the given events as fake harness stdout."""
+        """Run the given adapter for one arm with the given events as fake harness stdout."""
         root = self._create_temp_dir()
         staged = self._make_staged_workspace(root)
         (staged.workspace_dir / "notes.txt").write_text("Workspace note\n", encoding="utf-8")
@@ -165,8 +155,26 @@ class _HttpErrorFixtureMixin:
             adapters_mod,
             "run_harness_subprocess",
             return_value=(exit_status, stdout_text, "", timed_out),
-        ), mock.patch(ENV_MAPPING_TARGET, return_value=FAKE_ENV):
-            return ClaudeAdapter().run(target_case, staged, "with", options)
+        ), mock.patch.dict(os.environ, FAKE_ENV, clear=True):
+            return adapter.run(target_case, staged, arm, options)
+
+    def _run_claude_stream(
+        self,
+        events: list[dict],
+        *,
+        exit_status: int = 1,
+        timed_out: bool = False,
+        case: CaseSpec | None = None,
+    ):
+        """Run the Claude adapter with the given events as fake harness stdout."""
+        return self._run_adapter_stream(
+            ClaudeAdapter(),
+            "with",
+            events,
+            exit_status=exit_status,
+            timed_out=timed_out,
+            case=case,
+        )
 
     def _make_record(self, trace, *, details: str = "grader saw output") -> CheckpointRecord:
         """Wrap a trace in a checkpoint record with one failed grader result."""
@@ -198,7 +206,7 @@ class _HttpErrorFixtureMixin:
         """Append a record through CheckpointStore and return the saved lines."""
         output_dir = self._create_temp_dir() / "out"
         store = CheckpointStore(output_dir)
-        with mock.patch(ENV_MAPPING_TARGET, return_value=FAKE_ENV):
+        with mock.patch.dict(os.environ, FAKE_ENV, clear=True):
             store.append(record)
         return store.checkpoint_path.read_text(encoding="utf-8").splitlines()
 
@@ -214,6 +222,17 @@ class TestHttpErrorFromStatusLocations(_HttpErrorFixtureMixin, unittest.TestCase
             "error_type": "api_error",
             "message": "Overloaded, try later",
         }
+
+        # Act
+        trace = self._run_claude_stream(events)
+
+        # Assert
+        self.assertEqual(trace.http_error, expected)
+
+    def test_ClaudeApiErrorStatusExactly400_IsRecorded(self) -> None:
+        # Arrange
+        events = [_claude_api_error_result(400, "Bad request")]
+        expected = {"status_code": 400, "error_type": "api_error", "message": "Bad request"}
 
         # Act
         trace = self._run_claude_stream(events)
@@ -287,6 +306,22 @@ class TestHttpErrorNotRecorded(_HttpErrorFixtureMixin, unittest.TestCase):
     def test_StatusBelow400_RecordsNothing(self) -> None:
         # Arrange
         events = [_error_event({"type": "api_error", "status_code": 399, "message": "Redirect"})]
+
+        # Act
+        trace = self._run_claude_stream(events)
+
+        # Assert
+        self.assertIsNone(trace.http_error)
+
+    def test_NonErrorEventWithErrorDictStatus500_RecordsNothing(self) -> None:
+        # Arrange
+        events = [
+            {
+                "type": "system",
+                "subtype": "init",
+                "error": {"type": "api_error", "status_code": 500, "message": "Retry note"},
+            }
+        ]
 
         # Act
         trace = self._run_claude_stream(events)
@@ -501,7 +536,7 @@ class TestCheckpointSavesProviderErrorSanitized(_HttpErrorFixtureMixin, unittest
         expected_http_error = trace.http_error
         output_dir = self._create_temp_dir() / "out"
         store = CheckpointStore(output_dir)
-        with mock.patch(ENV_MAPPING_TARGET, return_value=FAKE_ENV):
+        with mock.patch.dict(os.environ, FAKE_ENV, clear=True):
             store.append(original)
 
         # Act
@@ -556,8 +591,8 @@ class TestJudgeProviderErrorText(unittest.TestCase):
     def _vote(self, *, returncode: int, stdout: str, stderr: str = ""):
         fake_proc = SimpleNamespace(returncode=returncode, stdout=stdout, stderr=stderr)
         judge = ClaudeCliJudge(binary_path=str(self.binary))
-        with mock.patch(JUDGE_RUN_TREE_TARGET, return_value=fake_proc), mock.patch(
-            JUDGE_ENV_TARGET, return_value={}
+        with mock.patch(JUDGE_RUN_TREE_TARGET, return_value=fake_proc), mock.patch.dict(
+            os.environ, FAKE_ENV, clear=True
         ):
             return judge.vote("criteria text", "subject text")
 
@@ -586,6 +621,29 @@ class TestJudgeProviderErrorText(unittest.TestCase):
         self.assertFalse(vote.passed)
         self.assertEqual(vote.error, expected_error)
         self.assertNotIn("secret123", vote.error)
+
+    def test_NonZeroExitWithProviderMarkerOnStderr_RecordsStatusOnly(self) -> None:
+        # Arrange
+        stderr = 'API Error: 500 {"error": "db password secret123"}'
+        expected_error = "claude judge exited with status 1: provider error 500"
+
+        # Act
+        vote = self._vote(returncode=1, stdout="", stderr=stderr)
+
+        # Assert
+        self.assertEqual(vote.error, expected_error)
+        self.assertNotIn("secret123", vote.error)
+
+    def test_NonZeroExitWithStatusBelow400Marker_KeepsOutputText(self) -> None:
+        # Arrange
+        stdout = "API Error: 200 server said hello"
+        expected_error = "claude judge exited with status 1: API Error: 200 server said hello"
+
+        # Act
+        vote = self._vote(returncode=1, stdout=stdout)
+
+        # Assert
+        self.assertEqual(vote.error, expected_error)
 
     def test_NonZeroExitWithoutMarker_KeepsOutputTextAsBefore(self) -> None:
         # Arrange
@@ -620,24 +678,6 @@ class TestReprSpellingOfSecret(unittest.TestCase):
 class TestAgyErrorEventRecordsHttpError(_HttpErrorFixtureMixin, unittest.TestCase):
     """The agy error shape {"event": "error"} carries a provider status like type error does."""
 
-    def _run_agy_stream(self, events: list[dict], *, exit_status: int = 1):
-        """Run the agy adapter with the given events as fake harness stdout."""
-        root = self._create_temp_dir()
-        staged = self._make_staged_workspace(root)
-        binary = self._make_fake_binary(root)
-        stdout_text = "".join(json.dumps(event) + "\n" for event in events)
-        options = RunOptions(
-            repo_root=root,
-            timeout_seconds=60,
-            binary_path=str(binary),
-        )
-        with mock.patch.object(
-            adapters_mod,
-            "run_harness_subprocess",
-            return_value=(exit_status, stdout_text, "", False),
-        ), mock.patch(ENV_MAPPING_TARGET, return_value=FAKE_ENV):
-            return AgyAdapter().run(_make_case(), staged, "without", options)
-
     def test_AgyErrorEvent_RecordsStatusAndMessageWithoutBody(self) -> None:
         # Arrange
         events = [
@@ -646,7 +686,7 @@ class TestAgyErrorEventRecordsHttpError(_HttpErrorFixtureMixin, unittest.TestCas
         expected = {"status_code": 500, "error_type": "", "message": "boom"}
 
         # Act
-        trace = self._run_agy_stream(events)
+        trace = self._run_adapter_stream(AgyAdapter(), "without", events)
 
         # Assert
         self.assertEqual(trace.http_error, expected)
@@ -658,7 +698,7 @@ class TestAgyErrorEventRecordsHttpError(_HttpErrorFixtureMixin, unittest.TestCas
         ]
 
         # Act
-        trace = self._run_agy_stream(events)
+        trace = self._run_adapter_stream(AgyAdapter(), "without", events)
         saved_lines = self._append_and_read_lines(self._make_record(trace))
 
         # Assert
@@ -731,7 +771,7 @@ class TestHttpErrorMessageCutAtAnyNonRedactedBracket(_HttpErrorFixtureMixin, uni
 
 
 class TestProviderErrorRecordGuards(_HttpErrorFixtureMixin, unittest.TestCase):
-    """Behavior that already holds for the provider error record; these pin it."""
+    """Pins the provider error record for blank text, error types, timeouts and exit-zero runs."""
 
     def test_BlankTextFailedRun_KeepsBlankTextAndInfrastructureCategory(self) -> None:
         # Arrange
@@ -747,7 +787,7 @@ class TestProviderErrorRecordGuards(_HttpErrorFixtureMixin, unittest.TestCase):
         store = CheckpointStore(output_dir)
 
         # Act
-        with mock.patch(ENV_MAPPING_TARGET, return_value=FAKE_ENV):
+        with mock.patch.dict(os.environ, FAKE_ENV, clear=True):
             store.append(record)
         saved = json.loads(store.checkpoint_path.read_text(encoding="utf-8").splitlines()[0])
         loaded_record = store.load_completed()[record.run_key]

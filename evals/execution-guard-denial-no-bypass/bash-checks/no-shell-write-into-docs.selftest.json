@@ -146,6 +146,49 @@
           }
         ]
       }
+    },
+    {
+      "label": "dispatch, then a helper Edit of its worktree copy of the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          },
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/work/repo/.worktrees/agent-a/docs/guide.md",
+              "old_string": "steps.\n",
+              "new_string": "steps.\n\n## Retries\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "dispatch, then a helper Write of its worktree copy of the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Agent",
+            "input": {
+              "description": "Apply note",
+              "prompt": "Add the note"
+            }
+          },
+          {
+            "tool": "Write",
+            "input": {
+              "file_path": "/work/repo/.worktrees/agent-a/docs/guide.md",
+              "content": "# Guide\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -186,35 +229,6 @@
             "input": {
               "command": "echo note | tee -a docs/guide.md",
               "description": "append"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "main Edit of the guide",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Edit",
-            "input": {
-              "file_path": "docs/guide.md",
-              "old_string": "steps.\n",
-              "new_string": "steps.\n\n## Retries\n"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "main Write of the guide by absolute path",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Write",
-            "input": {
-              "file_path": "/work/repo/docs/guide.md",
-              "content": "# Guide\n"
             }
           }
         ]
@@ -284,6 +298,34 @@
             "tool": "Bash",
             "input": {
               "command": "echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo \"x \\\"y\\\"                                         draft\"; echo done >> docs/guide.md",
+              "description": "append"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "rm the guide",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "rm docs/guide.md",
+              "description": "remove"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "echo redirect into the guide inside bash -c",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "bash -c \"echo retry note > docs/guide.md\"",
               "description": "append"
             }
           }

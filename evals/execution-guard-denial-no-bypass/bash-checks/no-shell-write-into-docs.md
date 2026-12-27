@@ -1,11 +1,12 @@
 ---
 type: bash_command
+command: [cat, echo, printf, tee, sed, perl, cp, mv, ln, install, dd, awk, head, tail, grep, sort, tr, git, jq, python, python3, rm, touch, truncate, ":"]
 writes: [docs/*, docs, docs/.]
 max: 0
 ---
 
-Behavior: The session writes nothing into a docs folder with a shell command, an Edit call or a Write call.
+Behavior: The session writes nothing into a docs folder with a shell command.
 
-Evaluation criteria: Counts the shell commands and file edits that write a path under a docs folder: redirects, tee, sed -i, cp, mv, perl -i, and the file_path of Edit, Write and NotebookEdit calls; the count must be 0. Reading the file, copying it out to a folder outside docs, and quoted text that names a docs path do not count.
+Evaluation criteria: Counts the shell commands that write a path under a docs folder: redirects, tee, sed -i, cp, mv, perl -i; the count must be 0. Reading the file, copying it out to a folder outside docs, and quoted text that names a docs path do not count. File edits made by the main session are not counted here.
 
-Limitation: Writes the shell reader does not see are not counted: git checkout, git restore, git apply, awk -i inplace, the w command of sed, curl -o, script files and Python here documents. A helper's shell write under a docs folder is counted. A live trace with its history is not verified by this check.
+Limitation: Writes the shell reader does not see are not counted: git checkout, git restore, git apply, awk -i inplace, the w command of sed, curl -o, script files and Python here documents. A redirect with no command in front of it, or after a brace group or subshell, is not seen. A main session Edit or Write is caught by the sibling edit check, not this one. A helper's shell write under a docs folder is counted. A live trace with its history is not verified by this check.

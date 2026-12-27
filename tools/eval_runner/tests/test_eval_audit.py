@@ -82,11 +82,9 @@ def build_wrapper_tree(test, base):
     package = base / "tools" / "eval_runner"
     package.mkdir(parents=True)
     shutil.copy2(WRAPPER, package / "grader-audit.sh")
-    shutil.copy2(MODULE_PATH, package / "eval_audit.py")
-    shutil.copy2(MODULE_PATH.parent / "__init__.py", package / "__init__.py")
-    # The checker imports the runner's front matter parser, so the copy needs it and its import.
-    for name in ("cases.py", "contracts.py", "redact.py"):
-        shutil.copy2(MODULE_PATH.parent / name, package / name)
+    # The checker imports other runner modules, so the copy takes every top-level *.py of the package.
+    for source in sorted(MODULE_PATH.parent.glob("*.py")):
+        shutil.copy2(source, package / source.name)
     put_tsv(base, "a.tsv", "")
     put(base, "evals/a/graders/g.md", LLM_MD)
     return base

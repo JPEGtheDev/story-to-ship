@@ -1130,7 +1130,6 @@ class TestRenderComparisonTable(unittest.TestCase):
             summary={"by_harness": {}},
             skipped_cases=(),
         )
-        expected_zero_marker = "0"
         expected_status_line = "Total runs: 0 | Threshold: 1.00 | Meets threshold: PASS"
         expected_empty_notice = "No runs recorded."
 
@@ -1141,7 +1140,6 @@ class TestRenderComparisonTable(unittest.TestCase):
         self.assertIsInstance(table, str)
         self.assertTrue(table)
         self.assertTrue(table.isascii())
-        self.assertIn(expected_zero_marker, table)
         self.assertIn(expected_status_line, table)
         self.assertIn(expected_empty_notice, table)
 

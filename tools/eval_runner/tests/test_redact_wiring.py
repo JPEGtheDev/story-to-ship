@@ -376,6 +376,20 @@ class RedactWiringTests(unittest.TestCase):
         # Assert
         self.assertEqual(loaded, {record.run_key: record})
 
+    def test_AppendStarted_CaseIdEqualToSecret_StartLineHoldsNoPart(self) -> None:
+        # Arrange
+        output_dir = self._temp_dir() / "out"
+        store = CheckpointStore(output_dir)
+        run_key = RunKey(case_id=SECRET, harness="claude", arm="with", run_index=0, judge="none")
+        # Act
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}):
+            store.append_started(run_key)
+        # Assert
+        saved_text = (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8")
+        for fragment in _fragments(SECRET):
+            self.assertNotIn(fragment, saved_text, "secret part found in the start record")
+        self.assertIn(REDACTED, saved_text)
+
     def test_OpenRunState_SecretInFingerprintField_ResumeAllowedAndChangedSettingsRefused(
         self,
     ) -> None:
@@ -663,6 +677,49 @@ class RedactWiringTests(unittest.TestCase):
         for fragment in _fragments(SECRET):
             self.assertNotIn(fragment, stdout.getvalue(), "secret part found in --json stdout")
         self.assertIn(REDACTED, stdout.getvalue())
+
+    def test_GraderSelftestEmit_TextModeNonAsciiSecretInLabel_StdoutHoldsNoPart(self) -> None:
+        # Arrange
+        report = grader_selftest.Report(
+            results=[
+                {
+                    "grader": "g-regex",
+                    "label": f"case {NON_ASCII_SECRET}",
+                    "expected": "pass",
+                    "actual": "pass",
+                    "ok": True,
+                    "details": "",
+                }
+            ],
+            graders_checked=1,
+        )
+        stdout = io.StringIO()
+        # Act
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: NON_ASCII_SECRET}), mock.patch.object(
+            sys, "stdout", stdout
+        ), mock.patch.object(sys, "stderr", io.StringIO()):
+            code = grader_selftest.emit(report, as_json=False)
+        # Assert
+        self.assertEqual(code, 0)
+        for fragment in _fragments(NON_ASCII_SECRET):
+            self.assertNotIn(fragment, stdout.getvalue(), "secret part found in text stdout")
+        self.assertIn(REDACTED, stdout.getvalue())
+
+    def test_EvalAuditMain_AuditDirNameHoldsSecret_StderrHoldsNoPart(self) -> None:
+        # Arrange
+        root = self._temp_dir()
+        stderr = io.StringIO()
+        missing_dir = f"/nonexistent/{SECRET}"
+        # Act
+        with mock.patch.dict(os.environ, {SECRET_ENV_NAME: SECRET}), mock.patch.object(
+            sys, "stderr", stderr
+        ), mock.patch.object(sys, "stdout", io.StringIO()):
+            code = eval_audit.main(["--repo-root", str(root), "--audit-dir", missing_dir])
+        # Assert
+        self.assertEqual(code, 2)
+        for fragment in _fragments(SECRET):
+            self.assertNotIn(fragment, stderr.getvalue(), "secret part found in audit input error")
+        self.assertIn(REDACTED, stderr.getvalue())
 
     def test_RenderJson_SecretAfterWrittenNewline_JsonParsesAndHoldsNoPart(self) -> None:
         # Arrange

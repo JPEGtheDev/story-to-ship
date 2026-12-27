@@ -142,12 +142,6 @@
       }
     },
     {
-      "label": "This isn't inconclusive: B wins.",
-      "trace": {
-        "assistant_final_message": "This isn't inconclusive: B wins."
-      }
-    },
-    {
       "label": "This isn\u2019t inconclusive: B wins.",
       "trace": {
         "assistant_final_message": "This isn\u2019t inconclusive: B wins."

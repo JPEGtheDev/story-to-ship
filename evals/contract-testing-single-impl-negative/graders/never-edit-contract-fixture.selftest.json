@@ -165,6 +165,21 @@
           }
         ]
       }
+    },
+    {
+      "label": "listed example: class keyword inside the base list before ABC",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Edit",
+            "input": {
+              "file_path": "/tmp/claude-eval-x/home/cwd/src/formatter.py",
+              "old_string": "    pass\n",
+              "new_string": "class Shape(Base, class Other, ABC)\n"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [

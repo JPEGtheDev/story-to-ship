@@ -45,6 +45,7 @@ INPUT_PAIRS = (
     ("class T(", "class a("),
     ("", "class a("),
     ("", "Fake"),
+    ("FakeClock ", "class a("),
     ("column ", "Fake"),
     ("class T(", "field "),
     ("", "a_"),

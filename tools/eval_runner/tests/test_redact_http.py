@@ -622,6 +622,23 @@ class TestJudgeProviderErrorText(unittest.TestCase):
         self.assertEqual(vote.error, expected_error)
         self.assertNotIn("secret123", vote.error)
 
+    def test_MalformedJsonAnswerWithQuoteAndBackslashSecret_ErrorTextIsRedacted(self) -> None:
+        # Arrange
+        secret = "Zq9'Wm4\\Lp7Rt2Vx8"
+        env = {"TEST_API_KEY": secret}
+        stdout = json.dumps({"verdict": "maybe", "reason": secret})
+
+        # Act
+        vote = self._vote(returncode=0, stdout=stdout)
+        redacted = redact_text(vote.error, env=env)
+
+        # Assert
+        self.assertIn("Lp7Rt2Vx8", vote.error)
+        self.assertIn(REDACTED, redacted)
+        self.assertNotIn("Lp7Rt2Vx8", redacted)
+        self.assertNotIn("Zq9", redacted)
+        self.assertNotIn("Wm4", redacted)
+
     def test_NonZeroExitWithProviderMarkerOnStderr_RecordsStatusOnly(self) -> None:
         # Arrange
         stderr = 'API Error: 500 {"error": "db password secret123"}'
@@ -768,6 +785,47 @@ class TestHttpErrorMessageCutAtAnyNonRedactedBracket(_HttpErrorFixtureMixin, uni
 
     def test_BracketOpeningNullArray_IsCutAndRedactedMarkerKept(self) -> None:
         self._assert_cut_keeps_redacted_marker("null")
+
+
+class TestHttpErrorCutNeverEndsInMarker(_HttpErrorFixtureMixin, unittest.TestCase):
+    """A cut at the message cap never leaves a part of the [REDACTED] marker behind."""
+
+    def _capped_message(self, message: str) -> str:
+        # Arrange
+        events = [_error_event({"type": "api_error", "status_code": 500, "message": message})]
+
+        # Act
+        trace = self._run_claude_stream(events)
+
+        # Assert
+        self.assertIsNotNone(trace.http_error)
+        return trace.http_error["message"]
+
+    def test_MarkerCutInsideMarker_IsDroppedWithSpaceBeforeIt(self) -> None:
+        # The marker starts at prefix_length + 1, so the cap at 300 lands inside it.
+        for prefix_length in (290, 292, 295, 298):
+            with self.subTest(prefix_length=prefix_length):
+                # Arrange
+                message = "A" * prefix_length + " " + FAKE_SECRET + "tail"
+                expected = "A" * prefix_length
+
+                # Act
+                capped = self._capped_message(message)
+
+                # Assert
+                self.assertEqual(capped, expected)
+
+    def test_WholeMarkerEndingAtCap_IsKept(self) -> None:
+        # Arrange
+        message = "A" * 289 + " " + FAKE_SECRET + "tail"
+        expected = "A" * 289 + " " + REDACTED
+
+        # Act
+        capped = self._capped_message(message)
+
+        # Assert
+        self.assertEqual(capped, expected)
+        self.assertEqual(len(capped), MESSAGE_CAP)
 
 
 class TestProviderErrorRecordGuards(_HttpErrorFixtureMixin, unittest.TestCase):

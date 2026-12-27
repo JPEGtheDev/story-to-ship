@@ -126,15 +126,37 @@ def _json_forms(text: str) -> set[str]:
     return forms
 
 
+def _python_forms(text: str) -> set[str]:
+    """Return the repr() and ascii() forms of text, each with and without an escaped single quote.
+
+    The escaped single quote appears when Python quotes the text with single quotes.
+    Appending a double quote before the call forces that quoting.
+    """
+    forms = set()
+    for writer in (repr, ascii):
+        forms.add(writer(text)[1:-1])
+        forms.add(writer(text + '"')[1:-2])
+    return forms
+
+
+def _escaped_forms(text: str) -> set[str]:
+    """Return one round of escaped spellings of text, each with its slash-escaped variant."""
+    forms = _json_forms(text) | _python_forms(text)
+    forms |= {form.replace("/", "\\/") for form in forms}
+    return forms
+
+
 def _spellings(secret: str) -> set[str]:
-    """Return every spelling of one secret: raw, JSON-escaped, repr-escaped, and nested escapes."""
-    escaped = _json_forms(secret) | {repr(secret)[1:-1]}
-    escaped |= {spelling.replace("/", "\\/") for spelling in escaped}
-    first_level = {secret} | escaped
-    twice = set()
-    for spelling in first_level:
-        twice |= _json_forms(spelling)
-    return first_level | twice
+    """Return every spelling of one secret: the raw value, then each escape round applied twice.
+
+    A plain value has one spelling. Every spelling of the first round gets the same
+    escape rounds again, so a secret nested inside a JSON or Python string is also found.
+    """
+    first_round = {secret} | _escaped_forms(secret)
+    second_round = set()
+    for spelling in first_round:
+        second_round |= _escaped_forms(spelling)
+    return first_round | second_round
 
 
 def _occurrences(text: str, needle: str):
@@ -291,8 +313,8 @@ def redact_strings(value: Any, env: Mapping[str, str] | None = None) -> Any:
     """Return a copy of a structure with every string and dict key passed through redact_text.
 
     Unlike redact_data, no allowlist applies: names and non-string scalars are kept.
-    Only str, dict, list and tuple are walked; a set, bytes or other container passes
-    through unchanged.
+    Strings, mappings of any kind (collections.abc.Mapping), lists and tuples are walked;
+    a set, bytes or other container passes through unchanged.
     When env is None, the process environment is read at call time.
     """
     return _Redactor(secret_values(_env_mapping(env))).strings(value)

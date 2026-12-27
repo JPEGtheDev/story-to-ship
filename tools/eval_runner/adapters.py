@@ -28,7 +28,7 @@ from .contracts import (
     resolve_cli_binary,
 )
 from .process_tree import run_tree
-from .redact import redact_text
+from .redact import REDACTED, redact_text
 from .scaffold import StagedWorkspace, capture_snapshot
 
 _VALID_ARMS: tuple[str, ...] = ("with", "without")
@@ -902,10 +902,27 @@ def _event_http_status(event: dict[str, Any]) -> int | None:
     return next((value for value in candidates if _is_http_status(value)), None)
 
 
+def _marker_crossing_cap(text: str) -> int | None:
+    """Return the start of a [REDACTED] marker that the text cap cuts through, or None.
+
+    A marker that ends exactly at the cap, or starts at it, is whole or absent and does not count.
+    """
+    for match in re.finditer(re.escape(REDACTED), text):
+        if match.start() < _HTTP_ERROR_TEXT_CAP < match.end():
+            return match.start()
+    return None
+
+
 def _http_error_text(text: str) -> str:
-    """Redact a provider error string, cut it before any body marker, strip it and cap it."""
-    head = _HTTP_ERROR_BODY_START.split(redact_text(text), maxsplit=1)[0]
-    return head.strip()[:_HTTP_ERROR_TEXT_CAP]
+    """Redact a provider error string, cut it before any body marker, strip it and cap it.
+
+    When the cap cuts through a [REDACTED] marker, the marker and the space before it are dropped.
+    """
+    head = _HTTP_ERROR_BODY_START.split(redact_text(text), maxsplit=1)[0].strip()
+    marker_start = _marker_crossing_cap(head)
+    if marker_start is None:
+        return head[:_HTTP_ERROR_TEXT_CAP]
+    return head[:marker_start].rstrip()
 
 
 def _first_text(*candidates: Any) -> str:

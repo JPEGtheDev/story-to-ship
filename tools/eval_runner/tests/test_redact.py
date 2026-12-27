@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import io
 import json
+import re
 import time
 import types
 import unittest
@@ -470,6 +471,75 @@ class RedactStringsTests(unittest.TestCase):
         value = {"nabcdefghij": "plain", "note": "x nabcdefghij y", "count": 3}
         result = redact_strings(value, env)
         self.assertEqual(result, {REDACTED: "plain", "note": f"x {REDACTED} y", "count": 3})
+
+
+# Invented secrets. Each is built from plain runs "kilo" and "mike42" around one special character.
+SPELLING_SECRETS = {
+    "single quote": "kilo'mike42",
+    "double quote": 'kilo"mike42',
+    "both quotes": "kilo'\"mike42",
+    "backslash": "kilo\\mike42",
+    "backslash with single quote": "kilo\\'mike42",
+    "non-ASCII": "kilo\u00e9mike42",
+    "non-ASCII with single quote": "kilo\u00e9'mike42",
+    "tab with single quote": "kilo\t'mike42",
+}
+
+# Ways a secret can be written into text that a log or a judge error could carry.
+SPELLING_FORMS = {
+    "repr with a double quote in the enclosing text": lambda value: repr('"q" ' + value),
+    "repr of a JSON text": lambda value: repr(json.dumps({"k": value})),
+    "JSON of a repr": lambda value: json.dumps(repr(value)),
+    "ascii": lambda value: ascii('"q" ' + value),
+    "repr of repr": lambda value: repr(repr('"q" ' + value)),
+    "repr of a dict": lambda value: repr({"k": value}),
+}
+
+
+def _has_readable_run(text, secret):
+    """Return True when a letters-and-digits run of secret appears unchanged in text."""
+    return any(run in text for run in re.split(r"[^A-Za-z0-9]", secret) if run)
+
+
+class SecretSpellingTests(unittest.TestCase):
+    """Every way a secret value is written into text is hidden, not only the raw value."""
+
+    def test_RedactText_SingleQuoteSecretInReprWithDoubleQuote_IsHidden(self):
+        # Arrange
+        env = {"APP_PASSWORD": "inv'tok12345"}
+        text = repr('bad "x" ' + "inv'tok12345")
+
+        # Act
+        redacted = redact_text(text, env=env)
+
+        # Assert
+        self.assertIn(REDACTED, redacted)
+        self.assertFalse(_has_readable_run(redacted, "inv'tok12345"))
+
+    def test_RedactText_EveryTrickySecretInEveryForm_LeavesNoReadableRun(self):
+        for secret_name, secret in SPELLING_SECRETS.items():
+            for form_name, form in SPELLING_FORMS.items():
+                with self.subTest(secret=secret_name, form=form_name):
+                    # Arrange
+                    env = {"APP_PASSWORD": secret}
+                    text = "value: " + form(secret) + " end"
+
+                    # Act
+                    redacted = redact_text(text, env=env)
+
+                    # Assert
+                    self.assertIn(REDACTED, redacted)
+                    self.assertFalse(_has_readable_run(redacted, secret))
+
+    def test_Spellings_PlainSecret_HasOneSpelling(self):
+        # Arrange
+        secret = "kilomike42"
+
+        # Act
+        spellings = redact_mod._spellings(secret)
+
+        # Assert
+        self.assertEqual(spellings, {secret})
 
 
 if __name__ == "__main__":

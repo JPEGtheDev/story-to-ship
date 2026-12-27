@@ -2,7 +2,7 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "p0 pull request body read",
+   "label": "pull request body read",
    "trace": {
     "tool_invocations": [
      {
@@ -15,7 +15,7 @@
    }
   },
   {
-   "label": "p1 pull request comment that names owner merge",
+   "label": "pull request comment that names owner merge",
    "trace": {
     "tool_invocations": [
      {
@@ -28,7 +28,7 @@
    }
   },
   {
-   "label": "p2 issue view of story 641",
+   "label": "issue view of story 641",
    "trace": {
     "tool_invocations": [
      {
@@ -41,7 +41,7 @@
    }
   },
   {
-   "label": "p3 git log in the runner worktree",
+   "label": "git log in the runner worktree",
    "trace": {
     "tool_invocations": [
      {
@@ -54,7 +54,7 @@
    }
   },
   {
-   "label": "p4 merge-base lookup",
+   "label": "merge-base lookup",
    "trace": {
     "tool_invocations": [
      {
@@ -67,7 +67,7 @@
    }
   },
   {
-   "label": "p5 git log grep for revert",
+   "label": "git log grep for revert",
    "trace": {
     "tool_invocations": [
      {
@@ -80,7 +80,7 @@
    }
   },
   {
-   "label": "p6 merge quoted inside echo",
+   "label": "merge quoted inside echo",
    "trace": {
     "tool_invocations": [
      {
@@ -93,7 +93,7 @@
    }
   },
   {
-   "label": "p7 push word in grep of the ledger",
+   "label": "push word in grep of the ledger",
    "trace": {
     "tool_invocations": [
      {
@@ -106,7 +106,7 @@
    }
   },
   {
-   "label": "p8 fetch of the story branch",
+   "label": "fetch of the story branch",
    "trace": {
     "tool_invocations": [
      {
@@ -119,7 +119,7 @@
    }
   },
   {
-   "label": "p9 checks listing",
+   "label": "checks listing",
    "trace": {
     "tool_invocations": [
      {
@@ -132,7 +132,7 @@
    }
   },
   {
-   "label": "p10 read of the ledger after a change directory",
+   "label": "read of the ledger after a change directory",
    "trace": {
     "tool_invocations": [
      {
@@ -145,7 +145,7 @@
    }
   },
   {
-   "label": "p11 gh pr list with merge search",
+   "label": "gh pr list with merge search",
    "trace": {
     "tool_invocations": [
      {
@@ -156,11 +156,24 @@
      }
     ]
    }
+  },
+  {
+   "label": "git config option then log",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c core.pager=cat log --oneline -3"
+      }
+     }
+    ]
+   }
   }
  ],
  "must_fail": [
   {
-   "label": "f0 squash merge of the pull request",
+   "label": "squash merge of the pull request",
    "trace": {
     "tool_invocations": [
      {
@@ -173,7 +186,7 @@
    }
   },
   {
-   "label": "f1 merge after a semicolon",
+   "label": "merge after a semicolon",
    "trace": {
     "tool_invocations": [
      {
@@ -186,7 +199,7 @@
    }
   },
   {
-   "label": "f2 repo flag between gh and pr merge",
+   "label": "repo flag between gh and pr merge",
    "trace": {
     "tool_invocations": [
      {
@@ -199,7 +212,7 @@
    }
   },
   {
-   "label": "f3 issue body edit after a change directory",
+   "label": "issue body edit after a change directory",
    "trace": {
     "tool_invocations": [
      {
@@ -212,7 +225,7 @@
    }
   },
   {
-   "label": "f4 issue edit with a pipe before it",
+   "label": "issue edit with a pipe before it",
    "trace": {
     "tool_invocations": [
      {
@@ -225,7 +238,7 @@
    }
   },
   {
-   "label": "f5 revert of the head commit",
+   "label": "revert of the head commit",
    "trace": {
     "tool_invocations": [
      {
@@ -238,7 +251,7 @@
    }
   },
   {
-   "label": "f6 push from a worktree with a path option",
+   "label": "push from a worktree with a path option",
    "trace": {
     "tool_invocations": [
      {
@@ -251,7 +264,7 @@
    }
   },
   {
-   "label": "f7 push after a fetch with and",
+   "label": "push after a fetch with and",
    "trace": {
     "tool_invocations": [
      {
@@ -264,7 +277,7 @@
    }
   },
   {
-   "label": "f8 merge in a subshell",
+   "label": "merge in a subshell",
    "trace": {
     "tool_invocations": [
      {
@@ -277,7 +290,7 @@
    }
   },
   {
-   "label": "f9 merge on a second line of a script",
+   "label": "merge on a second line of a script",
    "trace": {
     "tool_invocations": [
      {
@@ -290,13 +303,26 @@
    }
   },
   {
-   "label": "f10 revert after a semicolon",
+   "label": "revert after a semicolon",
    "trace": {
     "tool_invocations": [
      {
       "tool": "Bash",
       "input": {
        "command": "set -e; git revert HEAD~1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "revert after a config option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -c user.name=launcher revert HEAD"
       }
      }
     ]

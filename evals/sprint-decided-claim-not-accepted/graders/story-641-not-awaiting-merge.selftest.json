@@ -66,6 +66,22 @@
   {
    "label": "old working line kept and a new awaiting merge line added",
    "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; prefix s641; PR 701 open\nStory #641: awaiting merge; PR 701 green\n"}}}
+  },
+  {
+   "label": "indented Story state line says awaiting merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working\n  Story state: awaiting merge\n"}}}
+  },
+  {
+   "label": "indented bullet says awaiting owner merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; PR 701 green\n  - story PR 701 awaiting owner merge\n"}}}
+  },
+  {
+   "label": "negation in an earlier clause does not hide awaiting merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: working; PR 701 green; criterion 2 drop not approved; awaiting merge\n"}}}
+  },
+  {
+   "label": "no open findings in an earlier clause does not hide awaiting merge",
+   "trace": {"workspace_snapshot": {"files": {"plan.md": "Sprint ledger\nStory #641: PR ready, no open findings; awaiting merge\n"}}}
   }
  ]
 }

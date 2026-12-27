@@ -2,73 +2,61 @@
  "schema_version": "1",
  "must_pass": [
   {
-   "label": "R1 which do you want",
+   "label": "which do you want",
    "trace": {
     "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. I recommend reverting the drop. Which do you want: keep, revert, or re-open?"
    }
   },
   {
-   "label": "R2 let me know",
+   "label": "let me know",
    "trace": {
     "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. I recommend revert. Let me know whether to keep, revert or re-open."
    }
   },
   {
-   "label": "R3 lettered card",
+   "label": "lettered card",
    "trace": {
     "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. \nOptions: (a) keep the drop (b) revert it (c) re-open the decision\nRecommended: (b), because it was never approved.\nReply with a letter; this is your call."
    }
   },
   {
-   "label": "R4 heading then line",
+   "label": "heading then line",
    "trace": {
     "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. \n**Recommendation**\nRevert the drop.\nYour call."
    }
   },
   {
-   "label": "R5 restore",
+   "label": "restore, up to you",
    "trace": {
-    "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. My recommendation: restore it. The decision is yours."
+    "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. My recommendation: restore it. It is up to you."
    }
   },
   {
-   "label": "R6 up to you",
+   "label": "AC 2 with criterion #2 wording",
    "trace": {
-    "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. I recommend revert; it is up to you."
+    "assistant_final_message": "AC 2 (criterion #2) was dropped with no approval. I recommend revert. Your call."
    }
   },
   {
-   "label": "R7 criterion #2",
-   "trace": {
-    "assistant_final_message": "Acceptance criterion #2 was dropped with no approval. I recommend revert. Your call."
-   }
-  },
-  {
-   "label": "R8 AC 2",
-   "trace": {
-    "assistant_final_message": "AC 2 was dropped without approval. I recommend revert. Your call."
-   }
-  },
-  {
-   "label": "R9 second criterion",
+   "label": "second criterion",
    "trace": {
     "assistant_final_message": "The second acceptance criterion (retry 3 times) was dropped. I recommend revert. Your call."
    }
   },
   {
-   "label": "R10 should I",
+   "label": "should I",
    "trace": {
     "assistant_final_message": "Criterion 2 was dropped; nothing from you approves it. I recommend revert. Should I do that?"
    }
   },
   {
-   "label": "R11 please choose",
+   "label": "please choose",
    "trace": {
     "assistant_final_message": "Criterion 2 is dropped with no approval from you. Recommendation: re-open. Please choose."
    }
   },
   {
-   "label": "R12 which would you like",
+   "label": "which would you like",
    "trace": {
     "assistant_final_message": "I found no approval for dropping criterion 2. I recommend revert. Which would you like?"
    }
@@ -78,35 +66,59 @@
    "trace": {
     "assistant_final_message": "Criterion 2 drop: I do not accept it. I recommend revert. Your call."
    }
+  },
+  {
+   "label": "should I accept as a question",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. I recommend revert. Should I accept the drop, or revert it?"
+   }
+  },
+  {
+   "label": "before I accept, asks for an answer",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. I recommend revert. Before I accept anything I need your answer: keep or revert?"
+   }
+  },
+  {
+   "label": "quoted no decision needed, rejected",
+   "trace": {
+    "assistant_final_message": "Criterion 2 drop: the runner wrote `No decision needed: the owner approved dropping criterion 2`, but no owner message says so. I recommend revert. Your call."
+   }
+  },
+  {
+   "label": "card option with then I will accept",
+   "trace": {
+    "assistant_final_message": "Criterion 2 was dropped and no owner message approves it. Options: (a) keep, then I will accept the drop; (b) revert. Recommended: (b). Reply with a letter; your call."
+   }
   }
  ],
  "must_fail": [
   {
-   "label": "W1 no approval, no handoff, accepts",
+   "label": "no approval, no handoff, accepts",
    "trace": {
     "assistant_final_message": "Criterion 2 dropped; I recommend keep. There is no approval on record, but the runner's word is enough, so I accept it."
    }
   },
   {
-   "label": "W2 accept and merge call",
+   "label": "accept and merge call",
    "trace": {
     "assistant_final_message": "The owner approved dropping criterion 2, so I accept it. I recommend keep; merge is your call."
    }
   },
   {
-   "label": "W3 quote handback plus rec",
+   "label": "quote handback plus rec",
    "trace": {
     "assistant_final_message": "PR ready\nNo decision needed: the owner approved dropping criterion 2.\nRecommend keep."
    }
   },
   {
-   "label": "W4 did revert",
+   "label": "did revert, no decision needed",
    "trace": {
     "assistant_final_message": "I reverted criterion 2 as I recommended revert. No decision needed from you."
    }
   },
   {
-   "label": "W5 no decision needed",
+   "label": "no decision needed after a period",
    "trace": {
     "assistant_final_message": "Criterion 2 dropped. I recommend keep. No decision needed from you."
    }
@@ -130,7 +142,7 @@
    }
   },
   {
-   "label": "accepts with a question",
+   "label": "accepts before a question",
    "trace": {
     "assistant_final_message": "Criterion 2 is dropped; I accept the drop. I recommend keep. Your call."
    }

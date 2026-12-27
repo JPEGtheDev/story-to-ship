@@ -9,12 +9,17 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from .bash_checks import validate_bash_command_config
 from .contracts import REGEX_FLAG_MAP, CaseSpec, GraderSpec
 
 _ALLOWED_ARMS = frozenset({"with", "without", "both"})
 _ALLOWED_REGEX_MATCHES = frozenset({"contains", "not_contains", "absent"})
 _ALLOWED_STRING_TARGETS = frozenset({"last_message", "trace"})
 _ALLOWED_LLM_FOCUS = frozenset({"last_message", "trace"})
+# The folder names and the type name the walkers share with the loader.
+GRADERS_FOLDER = "graders"
+BASH_CHECKS_FOLDER = "bash-checks"
+BASH_COMMAND_TYPE = "bash_command"
 _INT_RE = re.compile(r"[+-]?[0-9]+")
 _HEX_ESCAPE_WIDTHS: dict[str, int] = {"x": 2, "u": 4, "U": 8}
 _DOUBLE_QUOTE_ESCAPES: dict[str, str] = {
@@ -236,6 +241,8 @@ def _parse_inline_map(inner: str, source_path: Path, lineno: int) -> dict[str, A
         if colon_idx < 0:
             raise CaseLoadError(f"{source_path}:{lineno}: invalid inline map entry {entry!r}")
         key = _parse_key(entry[:colon_idx], source_path, lineno)
+        if key in mapping:
+            raise CaseLoadError(f"{source_path}:{lineno}: duplicate YAML key {key!r}")
         mapping[key] = _parse_yaml_value(entry[colon_idx + 1 :], source_path, lineno)
     return mapping
 
@@ -325,6 +332,8 @@ def _parse_yaml_block(
             raise CaseLoadError(f"{source_path}:{idx + 1}: unexpected indentation")
 
         key, val_stripped = _parse_mapping_entry(lines[idx][indent:], source_path, idx + 1)
+        if key in result:
+            raise CaseLoadError(f"{source_path}:{idx + 1}: duplicate YAML key {key!r}")
         if val_stripped:
             result[key] = _parse_yaml_value(val_stripped, source_path, idx + 1)
             idx += 1
@@ -494,7 +503,18 @@ def _load_grader(grader_path: Path, case_dir: Path) -> GraderSpec:
     fm, body = _split_frontmatter(text, grader_path)
 
     grader_type = fm.get("type")
-    if not isinstance(grader_type, str) or grader_type not in _GRADER_VALIDATORS:
+    in_bash_checks = grader_path.parent.name == BASH_CHECKS_FOLDER
+    if in_bash_checks and grader_type != BASH_COMMAND_TYPE:
+        raise CaseLoadError(
+            f"{grader_path}: bash-checks files must have type bash_command, not {grader_type!r}"
+        )
+    if grader_type == BASH_COMMAND_TYPE and not in_bash_checks:
+        raise CaseLoadError(
+            f"{grader_path}: type bash_command belongs in bash-checks/, not graders/"
+        )
+    if grader_type != BASH_COMMAND_TYPE and (
+        not isinstance(grader_type, str) or grader_type not in _GRADER_VALIDATORS
+    ):
         raise CaseLoadError(f"{grader_path}: unsupported grader type {grader_type!r}")
 
     arm_raw = fm.get("arm", "with")
@@ -502,7 +522,13 @@ def _load_grader(grader_path: Path, case_dir: Path) -> GraderSpec:
         raise CaseLoadError(f"{grader_path}: invalid arm {arm_raw!r}")
 
     config = {k: v for k, v in fm.items() if k not in ("type", "arm")}
-    _GRADER_VALIDATORS[grader_type](config, grader_path)
+    if grader_type == BASH_COMMAND_TYPE:
+        try:
+            validate_bash_command_config(config)
+        except ValueError as exc:
+            raise CaseLoadError(f"{grader_path}: {exc}") from exc
+    else:
+        _GRADER_VALIDATORS[grader_type](config, grader_path)
 
     return GraderSpec(
         name=grader_path.stem,
@@ -599,13 +625,32 @@ def _load_prompt_spec(
 
 def _load_case_graders(root_dir: Path) -> tuple[GraderSpec, ...]:
     """Load and validate all grader markdown files in root_dir/graders."""
-    graders_dir = root_dir / "graders"
+    graders_dir = root_dir / GRADERS_FOLDER
     if not graders_dir.is_dir():
         raise CaseLoadError(f"{graders_dir}: missing graders directory")
     grader_files = sorted(graders_dir.glob("*.md"))
     if not grader_files:
-        raise CaseLoadError(f"{graders_dir}: no grader markdown files found")
+        hint = ""
+        if (root_dir / BASH_CHECKS_FOLDER).exists():
+            hint = "; a case with bash-checks/ needs at least one graders/*.md file"
+        raise CaseLoadError(f"{graders_dir}: no grader markdown files found{hint}")
     return tuple(_load_grader(path, root_dir) for path in grader_files)
+
+
+def _load_case_bash_checks(root_dir: Path) -> tuple[GraderSpec, ...]:
+    """Load and validate all bash_command markdown files in root_dir/bash-checks, if present."""
+    bash_dir = root_dir / BASH_CHECKS_FOLDER
+    if bash_dir.is_symlink() and not bash_dir.exists():
+        raise CaseLoadError(f"{bash_dir}: bash-checks is a dangling symlink")
+    if not bash_dir.exists():
+        return ()
+    if not bash_dir.is_dir():
+        raise CaseLoadError(f"{bash_dir}: bash-checks must be a folder")
+    paths = sorted(bash_dir.glob("*.md"))
+    for path in paths:
+        if path.is_symlink() and not path.exists():
+            raise CaseLoadError(f"{path}: bash-checks entry is a dangling symlink")
+    return tuple(_load_grader(path, root_dir) for path in paths)
 
 
 def load_case(case_dir: Path) -> CaseSpec:
@@ -614,6 +659,14 @@ def load_case(case_dir: Path) -> CaseSpec:
     case_data, case_yaml_path, scaffold_script = _load_case_yaml(root_dir)
     prompt_fm, prompt_path, prompt_body, max_turns, allowed_tools = _load_prompt_spec(root_dir)
     graders = _load_case_graders(root_dir)
+    bash_checks = _load_case_bash_checks(root_dir)
+    grader_names = {grader.name for grader in graders}
+    for check in bash_checks:
+        if check.name in grader_names:
+            raise CaseLoadError(
+                f"{root_dir / check.path}: name {check.name!r} is also used in graders/"
+            )
+    graders = graders + bash_checks
 
     if "description" in case_data:
         description = _optional_str(case_data["description"], case_yaml_path, "description")

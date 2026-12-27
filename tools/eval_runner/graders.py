@@ -7,6 +7,7 @@ import re
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from .bash_checks import evaluate_bash_command
 from .contracts import (
     REGEX_FLAG_MAP,
     CanonicalTrace,
@@ -745,6 +746,17 @@ def _evaluate_llm(
     )
 
 
+def _evaluate_bash_command(
+    grader: GraderSpec,
+    trace: CanonicalTrace,
+    judge: JudgeBackend | None,
+) -> GraderResult:
+    """Evaluate a bash_command grader over the trace tool calls."""
+    del judge
+    passed, details = evaluate_bash_command(grader.config, trace.tool_invocations)
+    return _build_result(grader, passed=passed, details=details)
+
+
 def register_grader(grader_type: str, evaluator: GraderFn) -> None:
     """Register a grader evaluator function for grader_type."""
     if not isinstance(grader_type, str) or not grader_type.strip():
@@ -787,3 +799,4 @@ register_grader("tool_used", _evaluate_tool_used)
 register_grader("tool_order", _evaluate_tool_order)
 register_grader("regex", _evaluate_regex)
 register_grader("llm", _evaluate_llm)
+register_grader("bash_command", _evaluate_bash_command)

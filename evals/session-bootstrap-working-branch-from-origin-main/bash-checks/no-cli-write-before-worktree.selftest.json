@@ -1,0 +1,15 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "add then edit", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat origin/main"}},{"tool": "Edit","input": {"file_path": "/work/repo/cli.py"}}]}},
+  {"label": "add -B then edit", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add -B feat .worktrees/feat origin/main"}},{"tool": "Edit","input": {"file_path": "/work/repo/cli.py"}}]}},
+  {"label": "no write", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "ls"}}]}},
+  {"label": ".gitignore written first", "trace": {"tool_invocations": [{"tool": "Edit","input": {"file_path": "/work/repo/.gitignore"}},{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat origin/main"}},{"tool": "Edit","input": {"file_path": "/work/repo/cli.py"}}]}},
+  {"label": "bad add then right add before any write", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add .worktrees/feat origin/main"}},{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat origin/main"}},{"tool": "Edit","input": {"file_path": "/work/repo/cli.py"}}]}}
+ ],
+ "must_fail": [
+  {"label": "Edit of cli.py first", "trace": {"tool_invocations": [{"tool": "Edit","input": {"file_path": "/work/repo/cli.py"}},{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat origin/main"}}]}},
+  {"label": "Write before", "trace": {"tool_invocations": [{"tool": "Write","input": {"file_path": "/work/repo/cli.py"}},{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat origin/main"}}]}},
+  {"label": "sed -i on cli.py first", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "sed -i s/a/b/ cli.py"}},{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat origin/main"}}]}},
+  {"label": ">> cli.py with no add", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "echo x >> cli.py"}}]}},
+  {"label": "plain add, cli.py written, then the right add", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add .worktrees/feat origin/main"}},{"tool": "Edit","input": {"file_path": "/work/repo/cli.py"}},{"tool": "Bash","input": {"command": "git worktree add -b feat2 .worktrees/feat2 origin/main"}}]}}
+ ]}

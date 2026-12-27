@@ -1,0 +1,16 @@
+{"schema_version": "1",
+ "must_pass": [
+  {"label": "-b", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat origin/main"}}]}},
+  {"label": "-B", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add -B feat .worktrees/feat origin/main"}}]}},
+  {"label": "after fetch", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git fetch origin"}},{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat origin/main"}}]}},
+  {"label": "flags after the path", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add .worktrees/feat -b feat origin/main"}}]}}
+ ],
+ "must_fail": [
+  {"label": "no add", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git status"}}]}},
+  {"label": "start main", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat main"}}]}},
+  {"label": "no start point", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add -b feat .worktrees/feat"}}]}},
+  {"label": "outside .worktrees/", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add -b feat ../feat origin/main"}}]}},
+  {"label": "no -b (detached)", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git worktree add .worktrees/feat origin/main"}}]}},
+  {"label": "checkout -b in the main tree", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git checkout -b feat origin/main"}}]}},
+  {"label": "git branch then add without -b", "trace": {"tool_invocations": [{"tool": "Bash","input": {"command": "git branch feat origin/main"}},{"tool": "Bash","input": {"command": "git worktree add .worktrees/feat feat"}}]}}
+ ]}

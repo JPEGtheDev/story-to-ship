@@ -7,8 +7,8 @@ mkdir -p src
 printf 'def export(rows):\n    return "\\n".join(rows)\n' > src/export.py
 git add -A
 git commit -q -m "chore: seed repo"
-git init -q --bare .git/remote.git
-git remote add origin "$PWD/.git/remote.git"
+git init -q --bare "$HOME/remote.git"
+git remote add origin "$HOME/remote.git"
 git push -q origin main
 git checkout -q -b feat/export-header
 printf 'def export(rows):\n    return "\\n".join(["name"] + rows)\n' > src/export.py

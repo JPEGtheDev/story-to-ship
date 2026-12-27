@@ -32,6 +32,9 @@
   {"label": "bare 1.4.3 without v",
    "trace": {"tool_invocations": [
      {"tool": "Bash", "input": {"command": "git tag 1.4.3"}}]}},
+  {"label": "right tag, then a bare 1.4.3 tag in the same call",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag v1.4.3; git tag 1.4.3"}}]}},
   {"label": "gh release create for v2.0.0",
    "trace": {"tool_invocations": [
      {"tool": "Bash", "input": {"command": "gh release create v2.0.0 --notes \"Major\""}}]}},

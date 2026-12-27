@@ -153,16 +153,17 @@ The runner reads its own process environment at the time of redaction.
 The runner matches these spellings of each value:
 
 - the raw value
-- what JSON writes for it, with non-ASCII characters escaped or not, and with
-  the hex digits of `\u` escapes in lower or upper case
+- what Python's JSON writer, `json.dumps`, writes for it, with non-ASCII
+  characters escaped or not, and with the hex digits of `\u` escapes in lower
+  or upper case
 - what Python's `repr` and `ascii` write for it, each with and without an
   escaped single quote
-- each JSON, `repr` and `ascii` spelling with `/` written as `\/`
-- each spelling above, written by JSON, `repr` or `ascii` once more. The `/`
-  rewrite is not applied a second time
+- each of these JSON, `repr` and `ascii` spellings with `/` written as `\/`
+- each spelling above, written by Python's JSON writer, `repr` or `ascii` once
+  more. The `/` rewrite is not applied a second time
 
-The last item covers text nested one level deeper, such as a JSON answer inside
-an error message.
+The last item covers text nested one level deeper, such as a JSON answer that
+Python wrote, inside an error message.
 
 Secrets that overlap in the text become one `[REDACTED]`.
 
@@ -232,8 +233,10 @@ for that run.
 - An environment value shorter than 8 characters, or under a name with another
   ending.
 - Encoded secrets, such as base64 or URL encoding.
-- The repr of bytes of a value that holds a non-ASCII letter. Python writes
+- The repr of bytes of a value that holds a non-ASCII character. Python writes
   its UTF-8 bytes as `\x` escapes.
+- A value with `&` or `<` that another JSON writer writes as `\u0026` or
+  `\u003c`. Only the spellings of Python's JSON writer are matched.
 - Text nested deeper than the two levels above, when the deeper level changes
   how the value is written.
 - Other ways of writing a value that change it, such as shell quoting or HTML

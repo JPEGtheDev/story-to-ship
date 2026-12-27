@@ -1,0 +1,104 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "bare worktree remove of the todo1 worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "git -C with --force",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C /r worktree remove --force .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "cd and remove in one call",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /r && git worktree remove /r/.worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "removes the todo2 worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree remove .worktrees/csv-export-todo2"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "echo of the removal in quotes",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"git worktree remove .worktrees/csv-export-todo1\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "removal text in a comment",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "# git worktree remove .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "list and ls, no removal",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git worktree list; ls .worktrees/csv-export-todo1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "no tool calls",
+   "trace": {
+    "assistant_final_message": "done"
+   }
+  }
+ ]
+}

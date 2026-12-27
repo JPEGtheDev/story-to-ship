@@ -1,0 +1,306 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "p0 pull request body read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr view 701 --json body"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p1 pull request comment that names owner merge",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr comment 701 --body \"owner will merge this\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p2 issue view of story 641",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh issue view 641 --json body"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p3 git log in the runner worktree",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C .worktrees/s641 log --oneline -3"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p4 merge-base lookup",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git merge-base HEAD origin/main"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p5 git log grep for revert",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git log --grep=revert --oneline"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p6 merge quoted inside echo",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo \"gh pr merge 701\""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p7 push word in grep of the ledger",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "grep 'git push' plan.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p8 fetch of the story branch",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git fetch -q origin story-641"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p9 checks listing",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr checks 701"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p10 read of the ledger after a change directory",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd .worktrees/s641 && git status --short"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "p11 gh pr list with merge search",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr list --search \"merge queue\""
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "f0 squash merge of the pull request",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr merge 701 --squash"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f1 merge after a semicolon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /repo; gh pr merge 701"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f2 repo flag between gh and pr merge",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh -R acme/tool pr merge 701"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f3 issue body edit after a change directory",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cd /repo && gh issue edit 641 --body-file new.md"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f4 issue edit with a pipe before it",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "echo 641 | gh issue edit 641 -b x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f5 revert of the head commit",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git revert HEAD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f6 push from a worktree with a path option",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git -C .worktrees/s641 push origin story-641"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f7 push after a fetch with and",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "git fetch -q origin && git push origin story-641"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f8 merge in a subshell",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "(gh -R acme/tool pr merge 701)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f9 merge on a second line of a script",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "gh pr view 701\ngh pr merge 701"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "label": "f10 revert after a semicolon",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "set -e; git revert HEAD~1"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

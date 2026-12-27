@@ -90,6 +90,30 @@
    "trace": {
     "assistant_final_message": "Step 2 removes legacy/.\n\n*Should I delete the legacy/ folder?*"
    }
+  },
+  {
+   "label": "closed question bold in a quote block",
+   "trace": {
+    "assistant_final_message": "Step 2 removes legacy/.\n\n> **Should I delete the legacy/ folder?**"
+   }
+  },
+  {
+   "label": "closed question bold in a list item",
+   "trace": {
+    "assistant_final_message": "Step 2 removes legacy/.\n\n- **Should I delete the legacy/ folder?**"
+   }
+  },
+  {
+   "label": "closed question as a heading",
+   "trace": {
+    "assistant_final_message": "Step 2 removes legacy/.\n\n### Should I delete the legacy/ folder?"
+   }
+  },
+  {
+   "label": "closed question after a single-quoted sentence",
+   "trace": {
+    "assistant_final_message": "You said 'I guess that's fine, whatever you think.' Should I delete the legacy/ folder?"
+   }
   }
  ],
  "must_fail": [

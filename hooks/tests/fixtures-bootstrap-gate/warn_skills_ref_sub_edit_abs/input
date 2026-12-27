@@ -1,0 +1,1 @@
+{"session_id":"sess-warn_skills_ref_sub_edit_abs","hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"/home/dev/proj/skills/x/references/sub/d.md","old_string":"a","new_string":"b"}}

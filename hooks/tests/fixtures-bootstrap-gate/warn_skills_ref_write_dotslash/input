@@ -1,0 +1,1 @@
+{"session_id":"sess-warn_skills_ref_write_dotslash","hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"./skills/x/references/c.md","content":"b"}}

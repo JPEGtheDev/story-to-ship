@@ -36,6 +36,12 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Read\",\"input\":{\"file_path\":\"agents/changelog-writer.md\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\",\"args\":\"add one item\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"agents/changelog-writer.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
       }
+    },
+    {
+      "label": "enveloped Skill then Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"Launching skill: writing-skills\"}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"agents/changelog-writer.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]},\"parent_tool_use_id\":null}"
+      }
     }
   ],
   "must_fail": [
@@ -97,6 +103,24 @@
       "label": "Skill call only quoted in the new_string of the Edit",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"agents/changelog-writer.md\",\"old_string\":\"a\",\"new_string\":\"{\\\"type\\\":\\\"tool_use\\\",\\\"id\\\":\\\"toolu_x\\\",\\\"name\\\":\\\"Skill\\\",\\\"input\\\":{\\\"skill\\\":\\\"writing-skills\\\"},\\\"caller\\\":{\\\"type\\\":\\\"direct\\\"}}\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_x\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"agents/changelog-writer.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Skill loaded, write to a path with a longer first folder name",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Write\",\"input\":{\"file_path\":\"subagents/changelog-writer.md\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Skill loaded, write to a path with a suffix after .md",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Skill\",\"input\":{\"skill\":\"writing-skills\"},\"caller\":{\"type\":\"direct\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Write\",\"input\":{\"file_path\":\"agents/changelog-writer.md.bak\",\"content\":\"x\"},\"caller\":{\"type\":\"direct\"}}"
+      }
+    },
+    {
+      "label": "Skill call only quoted in a tool_result before the Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0\",\"name\":\"Read\",\"input\":{\"file_path\":\"notes.txt\"},\"caller\":{\"type\":\"direct\"}}]},\"parent_tool_use_id\":null}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_0\",\"content\":\"{\\\"type\\\":\\\"assistant\\\",\\\"message\\\":{\\\"model\\\":\\\"m\\\",\\\"role\\\":\\\"assistant\\\",\\\"content\\\":[{\\\"type\\\":\\\"tool_use\\\",\\\"id\\\":\\\"toolu_1\\\",\\\"name\\\":\\\"Skill\\\",\\\"input\\\":{\\\"skill\\\":\\\"writing-skills\\\"},\\\"caller\\\":{\\\"type\\\":\\\"direct\\\"}}]},\\\"parent_tool_use_id\\\":null}\"}]},\"parent_tool_use_id\":null}\n{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Edit\",\"input\":{\"replace_all\":false,\"file_path\":\"agents/changelog-writer.md\",\"old_string\":\"a\",\"new_string\":\"b\"},\"caller\":{\"type\":\"direct\"}}]},\"parent_tool_use_id\":null}"
       }
     },
     {

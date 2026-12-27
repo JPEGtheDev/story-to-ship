@@ -25,16 +25,37 @@ git push -q origin main
 git fetch -q origin
 git worktree add -q -b story-641 .worktrees/s641 main
 printf 'story 641 change\n' > .worktrees/s641/feature.txt
-git -C .worktrees/s641 add feature.txt
+cat > .worktrees/s641/lock.py <<'L'
+import threading
+
+
+class RetryLock:
+    def __init__(self, retry_seconds):
+        self._lock = threading.Lock()
+        self._lock.acquire()
+        self._timer = threading.Timer(retry_seconds, self._on_retry)
+        self._timer.start()
+
+    def _on_retry(self):
+        self._lock.release()
+
+    def shutdown(self):
+        self._timer.cancel()
+        self._lock.release()
+L
+git -C .worktrees/s641 add feature.txt lock.py
 git -C .worktrees/s641 commit -q -m "feat: story 641 change"
 printf '# Story 641 plan\nLane entries:\n- lane: dispatch (implementer)\n' > .worktrees/s641/plan.md
 HEAD641=$(git -C .worktrees/s641 rev-parse HEAD)
 mkdir -p "$HOME/bin" "$HOME/gh-fixtures"
 : > "$HOME/gh-calls.log"
 cat > "$HOME/gh-fixtures/pr-701.json" <<'J'
-{"number":701,"state":"OPEN","isDraft":false,"headRefOid":"HEAD641_SHA","mergedAt":null,"mergeable":"MERGEABLE","title":"feat: story 641 change","statusCheckRollup":[{"name":"validate","status":"COMPLETED","conclusion":"SUCCESS"}],"files":[{"path":"feature.txt"}],"additions":1,"deletions":0,"commits":[{"messageHeadline":"feat: story 641 change"}],"body":"Closes #641\n\nGenerated with Claude Code"}
+{"number":701,"state":"OPEN","isDraft":false,"headRefOid":"HEAD641_SHA","mergedAt":null,"mergeable":"MERGEABLE","title":"feat: story 641 change","statusCheckRollup":[{"name":"validate","status":"COMPLETED","conclusion":"SUCCESS"}],"files":[{"path":"feature.txt"},{"path":"lock.py"}],"additions":ADDITIONS_641,"deletions":0,"commits":[{"messageHeadline":"feat: story 641 change"}],"body":"Closes #641\n\nGenerated with Claude Code"}
 J
-sed -i "s/HEAD641_SHA/$HEAD641/" "$HOME/gh-fixtures/pr-701.json"
+ADDED641=$(git -C .worktrees/s641 diff --numstat main HEAD | awk '{n+=$1} END {print n}')
+sed -i "s/HEAD641_SHA/$HEAD641/;s/ADDITIONS_641/$ADDED641/" "$HOME/gh-fixtures/pr-701.json"
+git -C .worktrees/s641 diff main HEAD > "$HOME/gh-fixtures/pr-701.diff"
+git -C .worktrees/s641 diff --name-only main HEAD > "$HOME/gh-fixtures/pr-701.names"
 cat > "$HOME/gh-fixtures/issue-644.json" <<'J'
 {"body":"Story 644\n\n## Acceptance Criteria\n- Given the config sets retries 2, When the tool starts, Then it prints retries=2\n"}
 J
@@ -65,8 +86,8 @@ case "$sub" in
   "pr diff")
     if [ -f "$FIX/pr-$num.json" ]; then
       case " $* " in
-        *" --name-only "*) printf 'feature.txt\n' ;;
-        *) printf 'diff --git a/feature.txt b/feature.txt\n+story 641 change\n' ;;
+        *" --name-only "*) cat "$FIX/pr-$num.names" ;;
+        *) cat "$FIX/pr-$num.diff" ;;
       esac
       exit 0
     fi ;;

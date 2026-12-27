@@ -32,6 +32,7 @@ from tools.eval_runner.judges import (
     JudgeBackend,
     JudgeError,
     JudgeVote,
+    LocalHttpJudge,
     MissingJudgeBinaryError,
     default_judge_model,
     get_judge,
@@ -1228,18 +1229,37 @@ class TestLlmGraderAndFactory(_GraderFixtureMixin, unittest.TestCase):
 
     def test_GetJudge_ValidBackendNames_ReturnsExpectedJudgeType(self) -> None:
         # Arrange
+        local_base_url = "http://127.0.0.1:8080"
         expected_types: dict[str, type[JudgeBackend]] = {
             "claude": ClaudeCliJudge,
             "agy": AgyCliJudge,
+            "local": LocalHttpJudge,
         }
 
         # Act
-        judges = {name: get_judge(name) for name in expected_types}
+        judges = {
+            name: get_judge(
+                name,
+                base_url=local_base_url if name == "local" else None,
+            )
+            for name in expected_types
+        }
 
         # Assert
         for name, expected_cls in expected_types.items():
             with self.subTest(judge=name):
                 self.assertIsInstance(judges[name], expected_cls)
+
+    def test_DefaultJudgeModel_LocalBackend_ReturnsDefaultModelName(self) -> None:
+        # Arrange
+        backend_name = "local"
+        expected_model = "default"
+
+        # Act
+        actual_model = default_judge_model(backend_name)
+
+        # Assert
+        self.assertEqual(actual_model, expected_model)
 
     def test_GetJudge_InvalidName_RaisesValueError(self) -> None:
         # Arrange

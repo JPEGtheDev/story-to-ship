@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .contracts import CaseSpec
-from .judges import default_judge_model
+from .judges import default_judge_model, sanitize_judge_url
 
 _DIGEST_PREFIX = "sha256:"
 _READ_CHUNK_BYTES = 1 << 16
@@ -39,6 +39,7 @@ _GRADERS_FOLDER = "graders"
 NESTED_SECTIONS = ("harnesses", "cases")
 
 _JUDGE_NONE = "none"
+_LOCAL_JUDGE = "local"
 _CLAUDE_HARNESS = "claude"
 _OPENCODE_HARNESS = "opencode"
 _SETTINGS_FILE_NAME = "settings.json"
@@ -164,6 +165,7 @@ def _global_section(
     judge_model: str | None,
     timeout_seconds: int,
     env: Mapping[str, str],
+    judge_url: str | None = None,
 ) -> dict[str, Any]:
     """Return the global fingerprint fields."""
     section: dict[str, Any] = {
@@ -173,6 +175,8 @@ def _global_section(
     }
     if judge != _JUDGE_NONE:
         section["judge_model"] = judge_model or default_judge_model(judge)
+    if judge == _LOCAL_JUDGE and judge_url is not None:
+        section["judge_url"] = sanitize_judge_url(judge_url)
     if judge == _CLAUDE_HARNESS:
         for field, value in _claude_fields(env).items():
             section[_JUDGE_FIELD_PREFIX + field] = value
@@ -264,10 +268,18 @@ def build_fingerprint(
     timeout_seconds: int,
     opencode_config: Path | None,
     env: Mapping[str, str],
+    judge_url: str | None = None,
 ) -> dict[str, Any]:
     """Build the configuration fingerprint saved with a checkpoint."""
     return {
-        "global": _global_section(repo_root, judge, judge_model, timeout_seconds, env),
+        "global": _global_section(
+            repo_root,
+            judge,
+            judge_model,
+            timeout_seconds,
+            env,
+            judge_url=judge_url,
+        ),
         "harnesses": {
             name: _harness_entry(name, model, env, opencode_config)
             for name, model in harness_models.items()

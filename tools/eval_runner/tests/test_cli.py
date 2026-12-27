@@ -7,6 +7,7 @@ import io
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ import threading
 import time
 import unittest
 from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -707,6 +709,65 @@ class TestCliParserContract(unittest.TestCase):
         # Assert
         self.assertEqual(exit_code, expected_exit)
         self.assertIn(expected_error_token, stderr.getvalue())
+
+    def test_BuildParser_MinimalRequiredFlags_JudgeUrlDefaultsToNone(self) -> None:
+        # Arrange
+        argv = ["--harness", "claude", "--output-dir", "/tmp/o"]
+
+        # Act
+        args = build_parser().parse_args(argv)
+
+        # Assert
+        self.assertTrue(hasattr(args, "judge_url"))
+        self.assertIsNone(args.judge_url)
+
+    def test_BuildParser_LocalJudgeFlags_ParsesJudgeUrlAndJudgeModel(self) -> None:
+        # Arrange
+        expected_judge = "local"
+        expected_judge_url = "http://127.0.0.1:8080"
+        expected_judge_model = "local-qwen"
+        argv = [
+            "--harness",
+            "claude",
+            "--output-dir",
+            "/tmp/o",
+            "--judge",
+            expected_judge,
+            "--judge-url",
+            expected_judge_url,
+            "--judge-model",
+            expected_judge_model,
+        ]
+
+        # Act
+        args = build_parser().parse_args(argv)
+
+        # Assert
+        self.assertEqual(args.judge, expected_judge)
+        self.assertEqual(args.judge_url, expected_judge_url)
+        self.assertEqual(args.judge_model, expected_judge_model)
+
+    def test_Main_HelpFlag_DocumentsLocalJudgeUrlAndModelInPlainAscii(self) -> None:
+        # Arrange
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_PASS
+        expected_tokens = ("local", "--judge-url", "--judge-model")
+
+        # Act
+        exit_code = main(["--help"], stdout=stdout, stderr=stderr)
+        help_text = stdout.getvalue()
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertTrue(help_text.isascii())
+        for token in expected_tokens:
+            self.assertIn(token, help_text)
+        self.assertTrue(
+            '"default"' in help_text
+            or "'default'" in help_text
+            or "EVAL_JUDGE_URL" in help_text
+        )
 
 
 class TestCliCompletionAndAblation(_CliFixtureMixin, unittest.TestCase):
@@ -5059,6 +5120,686 @@ class TestCliOutcomeCategories(_CliFixtureMixin, unittest.TestCase):
         outcomes = report.summary.get("outcomes") or {}
         blocks = sorted(outcomes.get("infrastructure_blocks") or [], key=lambda item: item["run"])
         self.assertEqual(blocks, expected_blocked_runs)
+
+
+class _LoopbackLocalJudgeServer:
+    """Loopback HTTP server recording requests and serving scripted judge responses."""
+
+    def __init__(
+        self,
+        *,
+        models_status: int = 200,
+        models_body: bytes = b'{"data": []}',
+        chat_status: int = 200,
+        chat_body: bytes = b'{"choices": [{"message": {"content": "PASS"}}]}',
+    ) -> None:
+        self._lock = threading.Lock()
+        self.requests: list[dict[str, Any]] = []
+        self._models_status = models_status
+        self._models_body = models_body
+        self._chat_status = chat_status
+        self._chat_body = chat_body
+        outer = self
+
+        class _Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, format: str, *args: Any) -> None:
+                del format, args
+
+            def _handle_request(self, method: str) -> None:
+                content_length = int(self.headers.get("Content-Length", "0") or "0")
+                raw_body = self.rfile.read(content_length) if content_length > 0 else b""
+                parsed_json: Any = None
+                if raw_body:
+                    try:
+                        parsed_json = json.loads(raw_body.decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError):
+                        parsed_json = None
+                normalized_headers = {k.lower(): v for k, v in self.headers.items()}
+                with outer._lock:
+                    outer.requests.append(
+                        {
+                            "method": method,
+                            "path": self.path,
+                            "headers": normalized_headers,
+                            "raw_body": raw_body,
+                            "json": parsed_json,
+                        }
+                    )
+                    if method == "GET" and self.path == "/v1/models":
+                        status = outer._models_status
+                        body = outer._models_body
+                    else:
+                        status = outer._chat_status
+                        body = outer._chat_body
+                try:
+                    self.send_response(status)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    return
+
+            def do_GET(self) -> None:
+                self._handle_request("GET")
+
+            def do_POST(self) -> None:
+                self._handle_request("POST")
+
+        class _SilentThreadingHTTPServer(ThreadingHTTPServer):
+            daemon_threads = True
+            allow_reuse_address = True
+
+            def handle_error(self, request: Any, client_address: Any) -> None:
+                del request, client_address
+                return None
+
+        self.server = _SilentThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+        self.port = self.server.server_address[1]
+        self._thread = threading.Thread(
+            target=lambda: self.server.serve_forever(poll_interval=0.05),
+            name="loopback-local-judge-cli-test",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def shutdown_and_close(self) -> None:
+        """Stop the HTTP server and wait briefly for its serving thread."""
+        self.server.shutdown()
+        self.server.server_close()
+        self._thread.join(timeout=2.0)
+
+
+class TestCliLocalHttpJudge(_CliFixtureMixin, unittest.TestCase):
+    """Verify CLI flag validation, preflight, execution, and resume for --judge local."""
+
+    def _start_loopback_server(
+        self,
+        *,
+        models_status: int = 200,
+        models_body: bytes = b'{"data": []}',
+        chat_status: int = 200,
+        chat_body: bytes = b'{"choices": [{"message": {"content": "PASS"}}]}',
+    ) -> _LoopbackLocalJudgeServer:
+        server = _LoopbackLocalJudgeServer(
+            models_status=models_status,
+            models_body=models_body,
+            chat_status=chat_status,
+            chat_body=chat_body,
+        )
+        self.addCleanup(server.shutdown_and_close)
+        return server
+
+    def _reserve_closed_port(self) -> int:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind(("127.0.0.1", 0))
+            return int(sock.getsockname()[1])
+
+    def _write_llm_case(self, eval_dir: Path, case_name: str = "case-llm") -> Path:
+        llm_grader = {
+            "check-llm.md": (
+                "---\n"
+                "type: llm\n"
+                "arm: both\n"
+                "focus: last_message\n"
+                "---\n"
+                "Evaluate that the output indicates success.\n"
+            )
+        }
+        return self._write_case(eval_dir, case_name, graders=llm_grader)
+
+    def _read_meta(self, output_dir: Path) -> dict[str, Any]:
+        return json.loads((output_dir / META_FILENAME).read_text(encoding="utf-8"))
+
+    def test_Main_ExplicitJudgeUrlWithNonLocalJudge_ExitsErrorWithDiagnosticAndZeroRuns(
+        self,
+    ) -> None:
+        # Arrange
+        expected_exit = EXIT_ERROR
+        expected_url_flag = "--judge-url"
+        expected_local_flag = "--judge local"
+        forbidden_parser_error = "unrecognized arguments"
+        expected_recorded_runs: list[Any] = []
+
+        for judge_mode in ("none", "claude"):
+            with self.subTest(judge_mode=judge_mode):
+                root = self._create_temp_dir()
+                eval_dir = root / "evals"
+                output_dir = root / "out"
+                self._write_case(eval_dir, "case-alpha")
+                adapter = _FakeAdapter("claude")
+                fake_judge = _FakeJudge("claude") if judge_mode == "claude" else None
+                stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+                stdout = io.StringIO()
+                stderr = io.StringIO()
+
+                # Act
+                exit_code = main(
+                    [
+                        "--eval-dir",
+                        str(eval_dir),
+                        "--harness",
+                        "claude",
+                        "--judge",
+                        judge_mode,
+                        "--judge-url",
+                        "http://127.0.0.1:8080",
+                        "--output-dir",
+                        str(output_dir),
+                    ],
+                    adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+                    judge_resolver=self._make_judge_resolver(judge=fake_judge),
+                    stage_fn=stage_fn,
+                    repo_root=root,
+                    stdout=stdout,
+                    stderr=stderr,
+                )
+                stderr_text = stderr.getvalue()
+
+                # Assert
+                self.assertEqual(exit_code, expected_exit)
+                self.assertNotIn(forbidden_parser_error, stderr_text)
+                self.assertIn(expected_url_flag, stderr_text)
+                self.assertIn(expected_local_flag, stderr_text)
+                self.assertEqual(adapter.recorded_runs, expected_recorded_runs)
+
+    def test_Main_InvalidEvalJudgeUrlEnv_IgnoredForNonLocalJudgesAndRejectedForLocalJudge(
+        self,
+    ) -> None:
+        # Arrange
+        invalid_env_url = "ftp://invalid:badport"
+        expected_non_local_exit = EXIT_PASS
+        expected_local_exit = EXIT_ERROR
+        expected_non_local_run_count = 1
+        expected_local_recorded_runs: list[Any] = []
+        forbidden_choice_error = "invalid choice"
+        outcomes: dict[str, tuple[int, str, _FakeAdapter]] = {}
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_JUDGE_URL": invalid_env_url}):
+            for judge_mode in ("none", "claude", "local"):
+                root = self._create_temp_dir()
+                eval_dir = root / "evals"
+                output_dir = root / "out"
+                self._write_case(eval_dir, "case-alpha")
+                adapter = _FakeAdapter("claude")
+                stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+                stdout = io.StringIO()
+                stderr = io.StringIO()
+                resolver = (
+                    self._make_judge_resolver(
+                        judge=_FakeJudge("claude") if judge_mode == "claude" else None
+                    )
+                    if judge_mode != "local"
+                    else None
+                )
+                exit_code = main(
+                    [
+                        "--eval-dir",
+                        str(eval_dir),
+                        "--harness",
+                        "claude",
+                        "--judge",
+                        judge_mode,
+                        "--output-dir",
+                        str(output_dir),
+                    ],
+                    adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+                    judge_resolver=resolver,
+                    stage_fn=stage_fn,
+                    repo_root=root,
+                    stdout=stdout,
+                    stderr=stderr,
+                )
+                outcomes[judge_mode] = (exit_code, stderr.getvalue(), adapter)
+
+        # Assert
+        for non_local_mode in ("none", "claude"):
+            exit_code, stderr_text, adapter = outcomes[non_local_mode]
+            self.assertEqual(exit_code, expected_non_local_exit, msg=stderr_text)
+            self.assertEqual(len(adapter.recorded_runs), expected_non_local_run_count)
+        local_exit, local_stderr, local_adapter = outcomes["local"]
+        self.assertEqual(local_exit, expected_local_exit)
+        self.assertNotIn(forbidden_choice_error, local_stderr)
+        self.assertEqual(local_adapter.recorded_runs, expected_local_recorded_runs)
+
+    def test_Main_LocalJudgeWithEmptyExplicitJudgeUrl_ExitsErrorEvenWhenEnvSet(self) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_case(eval_dir, "case-alpha")
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        expected_exit = EXIT_ERROR
+        expected_empty_token = "empty"
+        forbidden_tokens = ("invalid choice", "unrecognized arguments")
+        expected_recorded_runs: list[Any] = []
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_JUDGE_URL": "http://127.0.0.1:8080"}):
+            exit_code = main(
+                [
+                    "--eval-dir",
+                    str(eval_dir),
+                    "--harness",
+                    "claude",
+                    "--judge",
+                    "local",
+                    "--judge-url",
+                    "",
+                    "--output-dir",
+                    str(output_dir),
+                ],
+                adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+                stage_fn=stage_fn,
+                repo_root=root,
+                stdout=stdout,
+                stderr=stderr,
+            )
+        stderr_text = stderr.getvalue()
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        for token in forbidden_tokens:
+            self.assertNotIn(token, stderr_text)
+        self.assertIn(expected_empty_token, stderr_text.lower())
+        self.assertEqual(adapter.recorded_runs, expected_recorded_runs)
+
+    def test_Main_LocalJudgeWithMissingOrInvalidEnvUrlAndNoFlag_ExitsErrorWithZeroRuns(
+        self,
+    ) -> None:
+        # Arrange
+        expected_exit = EXIT_ERROR
+        expected_local_judge_token = "local judge"
+        forbidden_tokens = ("invalid choice", "secret", "tok=1", "frag")
+        expected_recorded_runs: list[Any] = []
+        env_variants: list[tuple[str, str | None]] = [
+            ("missing", None),
+            ("invalid", "ftp://user:secret@127.0.0.1:8080?tok=1#frag"),
+        ]
+
+        for label, env_url in env_variants:
+            with self.subTest(env_variant=label):
+                root = self._create_temp_dir()
+                eval_dir = root / "evals"
+                output_dir = root / "out"
+                self._write_case(eval_dir, "case-alpha")
+                adapter = _FakeAdapter("claude")
+                stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+                stdout = io.StringIO()
+                stderr = io.StringIO()
+                patched_env = dict(os.environ)
+                if env_url is None:
+                    patched_env.pop("EVAL_JUDGE_URL", None)
+                else:
+                    patched_env["EVAL_JUDGE_URL"] = env_url
+
+                # Act
+                with mock.patch.dict(os.environ, patched_env, clear=True):
+                    exit_code = main(
+                        [
+                            "--eval-dir",
+                            str(eval_dir),
+                            "--harness",
+                            "claude",
+                            "--judge",
+                            "local",
+                            "--output-dir",
+                            str(output_dir),
+                        ],
+                        adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+                        stage_fn=stage_fn,
+                        repo_root=root,
+                        stdout=stdout,
+                        stderr=stderr,
+                    )
+                stderr_text = stderr.getvalue()
+
+                # Assert
+                self.assertEqual(exit_code, expected_exit)
+                for token in forbidden_tokens:
+                    self.assertNotIn(token, stderr_text)
+                self.assertIn(expected_local_judge_token, stderr_text.lower())
+                self.assertEqual(adapter.recorded_runs, expected_recorded_runs)
+
+    def test_Main_LocalJudgePreflightHttp503_AbortsWithSanitizedUrlAndZeroRuns(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_llm_case(eval_dir)
+        secret_body = "SECRET_PREFLIGHT_BODY"
+        server = self._start_loopback_server(
+            models_status=503,
+            models_body=secret_body.encode("utf-8"),
+        )
+        raw_url = f"http://user:secret@127.0.0.1:{server.port}/v1?token=abc#frag"
+        expected_sanitized_url = f"http://127.0.0.1:{server.port}/v1"
+        forbidden_tokens = (
+            "user",
+            "secret",
+            "token=abc",
+            "frag",
+            secret_body,
+            "invalid choice",
+            "unrecognized arguments",
+        )
+        expected_exit = EXIT_ERROR
+        expected_preflight_method = "GET"
+        expected_preflight_path = "/v1/models"
+        expected_request_count = 1
+        expected_recorded_runs: list[Any] = []
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                "local",
+                "--judge-url",
+                raw_url,
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+        stderr_text = stderr.getvalue()
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_sanitized_url, stderr_text)
+        for token in forbidden_tokens:
+            self.assertNotIn(token, stderr_text)
+        self.assertEqual(adapter.recorded_runs, expected_recorded_runs)
+        self.assertEqual(len(server.requests), expected_request_count)
+        self.assertEqual(server.requests[0]["method"], expected_preflight_method)
+        self.assertEqual(server.requests[0]["path"], expected_preflight_path)
+
+    def test_Main_LocalJudgePreflightUnreachablePort_AbortsWithSanitizedUrlAndZeroRuns(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_llm_case(eval_dir)
+        closed_port = self._reserve_closed_port()
+        raw_url = f"http://user:secret@127.0.0.1:{closed_port}/v1?token=abc#frag"
+        expected_sanitized_url = f"http://127.0.0.1:{closed_port}/v1"
+        forbidden_tokens = (
+            "user",
+            "secret",
+            "token=abc",
+            "frag",
+            "invalid choice",
+            "unrecognized arguments",
+        )
+        expected_exit = EXIT_ERROR
+        expected_recorded_runs: list[Any] = []
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                "local",
+                "--judge-url",
+                raw_url,
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+        stderr_text = stderr.getvalue()
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit)
+        self.assertIn(expected_sanitized_url, stderr_text)
+        for token in forbidden_tokens:
+            self.assertNotIn(token, stderr_text)
+        self.assertEqual(adapter.recorded_runs, expected_recorded_runs)
+
+    def test_Main_LocalJudgeExplicitUrlAndModel_RunsPreflightAndThreeVotesAndWritesReportAndMeta(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_llm_case(eval_dir)
+        server = self._start_loopback_server()
+        judge_url = f"http://127.0.0.1:{server.port}"
+        expected_judge = "local"
+        expected_judge_model = "local-qwen"
+        expected_exit = EXIT_PASS
+        expected_total_requests = 4
+        expected_preflight_method = "GET"
+        expected_preflight_path = "/v1/models"
+        expected_chat_method = "POST"
+        expected_chat_path = "/v1/chat/completions"
+        expected_temperature = 0
+        expected_total_runs = 1
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        # Act
+        exit_code = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                expected_judge,
+                "--judge-url",
+                judge_url,
+                "--judge-model",
+                expected_judge_model,
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr.getvalue())
+        self.assertEqual(len(server.requests), expected_total_requests)
+        self.assertEqual(server.requests[0]["method"], expected_preflight_method)
+        self.assertEqual(server.requests[0]["path"], expected_preflight_path)
+        for vote_req in server.requests[1:]:
+            self.assertEqual(vote_req["method"], expected_chat_method)
+            self.assertEqual(vote_req["path"], expected_chat_path)
+            self.assertEqual(vote_req["json"]["model"], expected_judge_model)
+            self.assertEqual(vote_req["json"]["temperature"], expected_temperature)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertTrue(report.meets_threshold)
+        meta = self._read_meta(output_dir)
+        global_fp = meta["fingerprint"]["global"]
+        self.assertEqual(global_fp["judge"], expected_judge)
+        self.assertEqual(global_fp["judge_url"], judge_url)
+        self.assertEqual(global_fp["judge_model"], expected_judge_model)
+
+    def test_Main_LocalJudgeEnvUrlFallbackAndDefaultModel_UsesDefaultModelAndSanitizesMetaUrl(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_llm_case(eval_dir)
+        server = self._start_loopback_server()
+        raw_env_url = f"http://user:secret@127.0.0.1:{server.port}?token=abc#frag"
+        expected_sanitized_url = f"http://127.0.0.1:{server.port}"
+        expected_judge = "local"
+        expected_judge_model = "default"
+        expected_exit = EXIT_PASS
+        expected_total_requests = 4
+        expected_preflight_method = "GET"
+        expected_preflight_path = "/v1/models"
+        expected_chat_method = "POST"
+        expected_chat_path = "/v1/chat/completions"
+        expected_temperature = 0
+        expected_total_runs = 1
+        forbidden_tokens = ("user", "secret", "token=abc", "frag")
+        adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        # Act
+        with mock.patch.dict(os.environ, {"EVAL_JUDGE_URL": raw_env_url}):
+            exit_code = main(
+                [
+                    "--eval-dir",
+                    str(eval_dir),
+                    "--harness",
+                    "claude",
+                    "--judge",
+                    expected_judge,
+                    "--output-dir",
+                    str(output_dir),
+                ],
+                adapter_resolver=self._make_adapter_resolver({"claude": adapter}),
+                stage_fn=stage_fn,
+                repo_root=root,
+                stdout=stdout,
+                stderr=stderr,
+            )
+
+        # Assert
+        self.assertEqual(exit_code, expected_exit, msg=stderr.getvalue())
+        self.assertEqual(len(server.requests), expected_total_requests)
+        self.assertEqual(server.requests[0]["method"], expected_preflight_method)
+        self.assertEqual(server.requests[0]["path"], expected_preflight_path)
+        for vote_req in server.requests[1:]:
+            self.assertEqual(vote_req["method"], expected_chat_method)
+            self.assertEqual(vote_req["path"], expected_chat_path)
+            self.assertEqual(vote_req["json"]["model"], expected_judge_model)
+            self.assertEqual(vote_req["json"]["temperature"], expected_temperature)
+        report = self._read_report(output_dir)
+        self.assertEqual(report.total_runs, expected_total_runs)
+        self.assertTrue(report.meets_threshold)
+        meta = self._read_meta(output_dir)
+        global_fp = meta["fingerprint"]["global"]
+        self.assertEqual(global_fp["judge"], expected_judge)
+        self.assertEqual(global_fp["judge_url"], expected_sanitized_url)
+        self.assertEqual(global_fp["judge_model"], expected_judge_model)
+        serialized_meta = json.dumps(meta)
+        for token in forbidden_tokens:
+            self.assertNotIn(token, serialized_meta)
+            self.assertNotIn(token, stdout.getvalue())
+            self.assertNotIn(token, stderr.getvalue())
+
+    def test_Main_ChangedJudgeUrlOnResume_ExitsErrorNamingJudgeUrlWithZeroRuns(
+        self,
+    ) -> None:
+        # Arrange
+        root = self._create_temp_dir()
+        eval_dir = root / "evals"
+        output_dir = root / "out"
+        self._write_llm_case(eval_dir)
+        server_a = self._start_loopback_server()
+        server_b = self._start_loopback_server()
+        url_a = f"http://127.0.0.1:{server_a.port}"
+        url_b = f"http://127.0.0.1:{server_b.port}"
+        first_adapter = _FakeAdapter("claude")
+        resume_adapter = _FakeAdapter("claude")
+        stage_fn, _, _ = self._make_stage_tracker(root / "tmp")
+        first_stdout = io.StringIO()
+        first_stderr = io.StringIO()
+        resume_stdout = io.StringIO()
+        resume_stderr = io.StringIO()
+        expected_first_exit = EXIT_PASS
+        expected_resume_exit = EXIT_ERROR
+        expected_changed_field = "judge_url"
+        forbidden_tokens = ("invalid choice", "unrecognized arguments")
+        expected_resume_recorded_runs: list[Any] = []
+
+        # Act
+        first_exit = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                "local",
+                "--judge-url",
+                url_a,
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": first_adapter}),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=first_stdout,
+            stderr=first_stderr,
+        )
+        resume_exit = main(
+            [
+                "--eval-dir",
+                str(eval_dir),
+                "--harness",
+                "claude",
+                "--judge",
+                "local",
+                "--judge-url",
+                url_b,
+                "--output-dir",
+                str(output_dir),
+            ],
+            adapter_resolver=self._make_adapter_resolver({"claude": resume_adapter}),
+            stage_fn=stage_fn,
+            repo_root=root,
+            stdout=resume_stdout,
+            stderr=resume_stderr,
+        )
+        resume_stderr_text = resume_stderr.getvalue()
+
+        # Assert
+        self.assertEqual(first_exit, expected_first_exit, msg=first_stderr.getvalue())
+        self.assertEqual(resume_exit, expected_resume_exit)
+        for token in forbidden_tokens:
+            self.assertNotIn(token, resume_stderr_text)
+        self.assertIn(expected_changed_field, resume_stderr_text)
+        self.assertEqual(resume_adapter.recorded_runs, expected_resume_recorded_runs)
 
 
 if __name__ == "__main__":

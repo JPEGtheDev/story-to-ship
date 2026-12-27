@@ -21,6 +21,7 @@ from tools.eval_runner.fingerprint import (
     hash_tree,
     merge_fingerprints,
 )
+from tools.eval_runner.judges import JudgeError
 
 DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 GOLDEN_PAYLOAD_DIGEST = (
@@ -107,6 +108,7 @@ class _TempFixtureMixin:
         harness_models: dict[str, str | None] | None = None,
         judge: str = "none",
         judge_model: str | None = None,
+        judge_url: str | None = None,
         timeout: int = DEFAULT_TIMEOUT_SECONDS,
         opencode_config: Path | None = None,
         env: dict[str, str] | None = None,
@@ -123,6 +125,7 @@ class _TempFixtureMixin:
             timeout_seconds=timeout,
             opencode_config=opencode_config,
             env=env,
+            judge_url=judge_url,
         )
 
     def _assert_digest(self, value: Any) -> None:
@@ -734,8 +737,85 @@ class BuildFingerprintTests(_TempFixtureMixin, unittest.TestCase):
         # Assert
         self.assertEqual(_at(fp, "harnesses", "claude", "settings_effort"), expected_effort)
 
+    def test_BuildFingerprint_LocalJudgeWithUrlCredentials_RecordsDefaultModelAndSanitizedUrl(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        raw_url = "http://user:secret@127.0.0.1:8080/v1?token=abc#frag"
+        expected_judge = "local"
+        expected_model = "default"
+        expected_url = "http://127.0.0.1:8080/v1"
+        # Act
+        fp = self._build(repo, judge="local", judge_url=raw_url)
+        # Assert
+        self.assertEqual(_at(fp, "global", "judge"), expected_judge)
+        self.assertEqual(_at(fp, "global", "judge_model"), expected_model)
+        self.assertEqual(_at(fp, "global", "judge_url"), expected_url)
 
-class DiffFingerprintTests(unittest.TestCase):
+    def test_BuildFingerprint_LocalJudgeExplicitModel_RecordsModelAndUrl(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        judge_url = "http://127.0.0.1:8080"
+        expected_model = "local-qwen"
+        expected_url = "http://127.0.0.1:8080"
+        # Act
+        fp = self._build(
+            repo,
+            judge="local",
+            judge_model="local-qwen",
+            judge_url=judge_url,
+        )
+        # Assert
+        self.assertEqual(_at(fp, "global", "judge_model"), expected_model)
+        self.assertEqual(_at(fp, "global", "judge_url"), expected_url)
+
+    def test_BuildFingerprint_NonLocalJudgeWithUrl_PreservesGlobalKeys(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        judge_url = "http://127.0.0.1:8080"
+        expected_keys = {
+            "none": ["judge", "skill", "timeout"],
+            "claude": ["judge", "judge_model", "skill", "timeout"],
+            "agy": ["judge", "judge_model", "skill", "timeout"],
+        }
+        # Act
+        actual_keys = {
+            judge_name: _keys(
+                _at(
+                    self._build(repo, judge=judge_name, judge_url=judge_url),
+                    "global",
+                )
+            )
+            for judge_name in expected_keys
+        }
+        # Assert
+        self.assertEqual(actual_keys, expected_keys)
+
+    def test_BuildFingerprint_LocalJudgeInvalidUrl_RaisesJudgeErrorWithoutCredentials(
+        self,
+    ) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        bad_url = "ftp://user:secret@127.0.0.1:8080"
+        leaked_tokens = ("user:secret", "user", "secret")
+        # Act & Assert
+        with self.assertRaises(JudgeError) as ctx:
+            self._build(repo, judge="local", judge_url=bad_url)
+        message = str(ctx.exception)
+        for token in leaked_tokens:
+            self.assertNotIn(token, message)
+
+
+class DiffFingerprintTests(_TempFixtureMixin, unittest.TestCase):
     """Field naming and one-sided rules of diff_fingerprints."""
 
     def test_DiffFingerprint_GlobalField_IsNamed(self) -> None:
@@ -806,6 +886,18 @@ class DiffFingerprintTests(unittest.TestCase):
         result = diff_fingerprints(saved, current)
         # Assert
         self.assertEqual(result, ["temperature (claude)"])
+
+    def test_DiffFingerprint_LocalJudgeUrlChanged_NamesJudgeUrl(self) -> None:
+        # Arrange
+        repo = self._create_temp_dir()
+        self._make_repo(repo)
+        saved = self._build(repo, judge="local", judge_url="http://127.0.0.1:8080")
+        current = self._build(repo, judge="local", judge_url="http://127.0.0.1:9090")
+        expected_diff = ["judge_url"]
+        # Act
+        result = diff_fingerprints(saved, current)
+        # Assert
+        self.assertEqual(result, expected_diff)
 
 
 class MergeFingerprintTests(unittest.TestCase):

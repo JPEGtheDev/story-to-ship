@@ -53,7 +53,7 @@ _ABLATION_ARMS: dict[str, tuple[str, ...]] = {
     "with": ("with",),
     "without": ("without",),
 }
-_JUDGE_CHOICES: tuple[str, ...] = ("none", "claude", "agy")
+_JUDGE_CHOICES: tuple[str, ...] = ("none", "claude", "agy", "local")
 
 
 @dataclass(frozen=True)
@@ -133,12 +133,26 @@ def build_parser() -> argparse.ArgumentParser:
         "--judge",
         choices=_JUDGE_CHOICES,
         default="none",
-        help="Large Language Model (LLM) judge backend to use for llm graders (default: none).",
+        help=(
+            "Large Language Model (LLM) judge backend to use for llm graders: "
+            "none, claude, agy, or local (default: none)."
+        ),
+    )
+    parser.add_argument(
+        "--judge-url",
+        default=None,
+        help=(
+            "Base URL for the local OpenAI-compatible HTTP judge endpoint when "
+            "--judge local is selected (falls back to EVAL_JUDGE_URL)."
+        ),
     )
     parser.add_argument(
         "--judge-model",
         default=None,
-        help="Override model name passed to the LLM judge backend.",
+        help=(
+            "Override model name passed to the LLM judge backend "
+            '(defaults to "default" when --judge local is selected).'
+        ),
     )
     parser.add_argument(
         "--runs",
@@ -307,14 +321,20 @@ def _resolve_judge(
     judge_name: str,
     judge_model: str | None,
     judge_resolver: Callable[..., JudgeBackend | None] | None = None,
+    judge_url: str | None = None,
 ) -> JudgeBackend | None:
     """Resolve and verify availability for the requested judge backend."""
+    if judge_url is not None and judge_name != "local":
+        raise ValueError("--judge-url is only valid with --judge local")
     if judge_name == "none":
         if judge_resolver is not None:
             judge_resolver(judge_name, model=judge_model)
         return None
     resolver = judge_resolver if judge_resolver is not None else get_judge
-    judge = resolver(judge_name, model=judge_model)
+    if judge_name == "local":
+        judge = resolver(judge_name, model=judge_model, base_url=judge_url)
+    else:
+        judge = resolver(judge_name, model=judge_model)
     if judge is None:
         raise ValueError(f"judge backend {judge_name!r} resolved to None")
     judge.check_available()
@@ -357,7 +377,12 @@ def _run_preflight(
     )
     adapters = _resolve_harnesses(args.harness, adapter_resolver)
     _validate_opencode_config_preflight(args.opencode_config, adapters)
-    judge = _resolve_judge(args.judge, args.judge_model, judge_resolver)
+    judge = _resolve_judge(
+        args.judge,
+        args.judge_model,
+        judge_resolver,
+        judge_url=args.judge_url,
+    )
     cases = _load_filtered_cases(eval_dir, args.case)
     return _PreflightResources(
         adapters=adapters,
@@ -393,6 +418,21 @@ def _harness_models(
     return {name: model_overrides.get(name) for name in adapters}
 
 
+def _local_judge_url_for_fingerprint(
+    args: argparse.Namespace,
+    judge: JudgeBackend | None,
+) -> str | None:
+    """Return the effective local judge URL for checkpoint fingerprinting, or None."""
+    if args.judge != "local":
+        return None
+    judge_url = getattr(judge, "base_url", None)
+    if judge_url:
+        return judge_url
+    if args.judge_url is not None:
+        return args.judge_url
+    return os.environ.get("EVAL_JUDGE_URL", "").strip() or None
+
+
 def _invocation_fingerprint(
     args: argparse.Namespace,
     resources: _PreflightResources,
@@ -411,6 +451,7 @@ def _invocation_fingerprint(
         timeout_seconds=args.timeout,
         opencode_config=opencode_config,
         env=os.environ,
+        judge_url=_local_judge_url_for_fingerprint(args, resources.judge),
     )
 
 

@@ -12,6 +12,10 @@
 
 # An exported CDPATH makes cd print the directory, which corrupts the captures below.
 unset CDPATH
+# An inherited VW_PART_HERE or VW_PART_RESULT is overwritten here. A part gets its values from the
+# part script (see the parallel parts below), so no suite run takes them from its environment.
+VW_PART_HERE=
+VW_PART_RESULT=
 HERE=$(cd "$(dirname "$0")" && pwd)
 if [ -n "${VW_PART_HERE:-}" ]; then HERE=$VW_PART_HERE; fi
 REPO=$(cd "$HERE/../../.." && pwd)
@@ -34,7 +38,7 @@ fi
 REAL_WF="$REPO/.github/workflows/validate.yml"
 SIZE_STEP="Enforce size cap on core skills"
 SIZE_FILE="skills/honesty/SKILL.md"
-EXPECTED_CASES=87
+EXPECTED_CASES=90
 export VALIDATE_WORKFLOW_JOBS=1
 
 TMP=$(mktemp -d) || exit 2
@@ -599,8 +603,15 @@ gitdir_run() {
 # Parallel parts. VALIDATE_WORKFLOW_TEST_PARTS (default 4) sets how many parts run at the same time.
 # A value above 1 makes this shell (when it is not a part itself) write one part script per part:
 # the preamble of this file, then the case blocks whose index modulo the part count is the part
-# number, then the epilogue from the "Suite end" marker on. The parts run in the background with
-# TMPDIR in their own folder under TMP, and their output is printed part by part.
+# number, then the epilogue from the "Suite end" marker on. The two preamble lines that assign
+# VW_PART_HERE and VW_PART_RESULT are replaced in each part by lines that take the values this shell
+# passes in VW_TEST_HERE and VW_TEST_RESULT; the part then unsets those two, so no case inherits them.
+# The cases whose header starts "# Case par-term" run alone: they are left out of the N round-robin
+# parts and go into one more part, "alone", which starts only after the N parts have ended and been
+# printed. Their TERM checks wait a bounded time for a probe to start, and the load of the other parts
+# makes that wait too short. Serial mode runs every case in one shell, in file order, as before.
+# The parts run in the background with TMPDIR in their own folder under TMP, and their output is
+# printed part by part, then the one total line.
 PARTS=${VALIDATE_WORKFLOW_TEST_PARTS-4}
 parts_ok=1
 case "$PARTS" in '' | *[!0-9]*) parts_ok=0 ;; esac
@@ -609,19 +620,49 @@ if [ "$parts_ok" -eq 0 ]; then
   echo "FAIL: suite: VALIDATE_WORKFLOW_TEST_PARTS must be a positive integer, got '$PARTS'"
   exit 2
 fi
+# make_part NAME K: write the part script of NAME into TMP and make its TMPDIR folder. K is the part
+# number, or alone for the cases that run alone. The two preamble lines that assign VW_PART_HERE and
+# VW_PART_RESULT become lines that take VW_TEST_HERE and VW_TEST_RESULT; the unset follows them.
+make_part() {
+  mkdir "$TMP/part-$1" || return 1
+  awk -v k="$2" -v n="$PARTS" '
+    BEGIN { block = -1 }
+    /^# Suite end:/ { past = 1 }
+    /^# Case/ && !past { block++; alone = ($0 ~ /^# Case par-term/) ? 1 : 0 }
+    block < 0 && /^VW_PART_HERE=$/ { print "VW_PART_HERE=$VW_TEST_HERE"; next }
+    block < 0 && /^VW_PART_RESULT=$/ { print "VW_PART_RESULT=$VW_TEST_RESULT"; print "unset VW_TEST_HERE VW_TEST_RESULT"; next }
+    past || block < 0 || (k == "alone" ? alone : (!alone && (block % n) == (k + 0))) { print }
+  ' "$HERE/run.sh" > "$TMP/part-$1.sh"
+}
+
+# report_part NAME STATUS: print the log of part NAME whole, then count its result line. A part that
+# left no result is a FAIL, and so is a part whose exit status STATUS is not 0.
+report_part() {
+  cat "$TMP/part-$1.log"
+  rp_pc=
+  rp_pf=
+  if [ -f "$TMP/part-$1.res" ]; then
+    read -r rp_pc rp_pf < "$TMP/part-$1.res" || true
+  fi
+  case "$rp_pc" in '' | *[!0-9]*) rp_pc= ;; esac
+  case "$rp_pf" in '' | *[!0-9]*) rp_pf= ;; esac
+  if [ -z "$rp_pc" ] || [ -z "$rp_pf" ]; then
+    echo "FAIL: suite: part $1 left no result (exit status $2)"
+    FAILS=$((FAILS + 1))
+  else
+    if [ "$2" -ne 0 ]; then
+      echo "FAIL: suite: part $1 exited with status $2"
+      FAILS=$((FAILS + 1))
+    fi
+    CASES=$((CASES + rp_pc))
+    FAILS=$((FAILS + rp_pf))
+  fi
+}
+
 if [ -z "${VW_PART_RESULT:-}" ] && [ "$PARTS" -gt 1 ]; then
   part_k=0
   while [ "$part_k" -lt "$PARTS" ]; do
-    mkdir "$TMP/part-$part_k" || exit 2
-    # shellcheck disable=SC2016 # the part header is literal text; its dollar signs expand in the part
-    printf 'VW_PART_HERE=$VW_TEST_HERE\nVW_PART_RESULT=$VW_TEST_RESULT\nunset VW_TEST_HERE VW_TEST_RESULT\n' \
-      > "$TMP/part-$part_k.sh" || exit 2
-    awk -v k="$part_k" -v n="$PARTS" '
-      BEGIN { block = -1 }
-      /^# Suite end:/ { past = 1 }
-      /^# Case/ && !past { block++ }
-      past || block < 0 || (block % n) == (k + 0) { print }
-    ' "$HERE/run.sh" >> "$TMP/part-$part_k.sh" || exit 2
+    make_part "$part_k" "$part_k" || exit 2
     VW_TEST_HERE=$HERE VW_TEST_RESULT=$TMP/part-$part_k.res TMPDIR=$TMP/part-$part_k \
       sh "$TMP/part-$part_k.sh" > "$TMP/part-$part_k.log" 2>&1 &
     PART_PIDS="$PART_PIDS $!"
@@ -630,29 +671,18 @@ if [ -z "${VW_PART_RESULT:-}" ] && [ "$PARTS" -gt 1 ]; then
   part_k=0
   for part_pid in $PART_PIDS; do
     wait "$part_pid"
-    part_status=$?
-    cat "$TMP/part-$part_k.log"
-    part_pc=
-    part_pf=
-    if [ -f "$TMP/part-$part_k.res" ]; then
-      read -r part_pc part_pf < "$TMP/part-$part_k.res" || true
-    fi
-    case "$part_pc" in '' | *[!0-9]*) part_pc= ;; esac
-    case "$part_pf" in '' | *[!0-9]*) part_pf= ;; esac
-    if [ -z "$part_pc" ] || [ -z "$part_pf" ]; then
-      echo "FAIL: suite: part $part_k left no result (exit status $part_status)"
-      FAILS=$((FAILS + 1))
-    else
-      if [ "$part_status" -ne 0 ]; then
-        echo "FAIL: suite: part $part_k exited with status $part_status"
-        FAILS=$((FAILS + 1))
-      fi
-      CASES=$((CASES + part_pc))
-      FAILS=$((FAILS + part_pf))
-    fi
+    report_part "$part_k" "$?"
     part_k=$((part_k + 1))
   done
   PART_PIDS=
+  make_part alone alone || exit 2
+  VW_TEST_HERE=$HERE VW_TEST_RESULT=$TMP/part-alone.res TMPDIR=$TMP/part-alone \
+    sh "$TMP/part-alone.sh" > "$TMP/part-alone.log" 2>&1 &
+  PART_PIDS=$!
+  wait "$PART_PIDS"
+  alone_status=$?
+  PART_PIDS=
+  report_part alone "$alone_status"
   if [ "$CASES" -ne "$EXPECTED_CASES" ]; then
     echo "FAIL: suite: ran $CASES cases, expected $EXPECTED_CASES"
     FAILS=$((FAILS + 1))
@@ -2041,7 +2071,8 @@ fi
 par_result "par-kill-worker a control job's wrapper killed before its result stops the guard with exit 2" "$reason"
 
 # Case par-control-copy: a cp first on the PATH exits 1 for any argument under a control job's tree,
-# the */control.* directory copy_tree makes for each control job. The control job dies with exit 2
+# the directory copy_tree makes for each control job, named CONTROL_TREE from run.sh (the shim below
+# matches */CONTROL_TREE*). The control job dies with exit 2
 # before it writes a status, so flush_control must read its rc of 2, print the control's stderr and stop
 # the guard with exit 2 and the line 'proof 1: the control run of "$SIZE_STEP" exited with status 2' on
 # stderr. Stdout must hold no OK line and no PROOF ok line.
@@ -2676,6 +2707,63 @@ elif [ -n "$(ls -A "$pt/tmp")" ]; then
   reason="TMPDIR of the mini suite is not empty after TERM"
 fi
 par_result "p4 TERM to the suite leaves no process alive and an empty TMPDIR" "$reason"
+
+# Case p5: a VALIDATE_WORKFLOW_TEST_PARTS that is not a positive integer exits 2 with its FAIL line, and no case runs.
+pe="$TMP/mini-p5"
+mkdir -p "$pe/tmp" || exit 2
+printf '%s\n' '# Case q1: would pass' 'par_result "q1 runs" ""' > "$pe/blocks"
+mini_suite "$pe" "$pe/blocks" 1
+reason=""
+for pe_val in 0 00 abc ""; do
+  TMPDIR="$pe/tmp" VALIDATE_WORKFLOW_TEST_PARTS="$pe_val" sh "$pe/tools/validate_workflow/tests/run.sh" > "$pe/out" 2>&1
+  pe_rc=$?
+  if [ "$pe_rc" -ne 2 ]; then
+    reason="${reason:+$reason; }value '$pe_val' exits $pe_rc, expected 2"
+  elif ! grep -q "^FAIL: suite: VALIDATE_WORKFLOW_TEST_PARTS must be a positive integer" "$pe/out"; then
+    reason="${reason:+$reason; }value '$pe_val' gives no FAIL line"
+  elif grep -q "q1" "$pe/out"; then
+    reason="${reason:+$reason; }value '$pe_val' runs a case"
+  fi
+done
+par_result "p5 a VALIDATE_WORKFLOW_TEST_PARTS that is not a positive integer exits 2 and runs no case" "$reason"
+
+# Case p6: an inherited VW_PART_RESULT and VW_PART_HERE do not turn a failing suite into exit 0 or a crash.
+pf="$TMP/mini-p6"
+mkdir -p "$pf/tmp" || exit 2
+printf '%s\n' '# Case f1: fails' 'par_result "f1 fails" "broken on purpose"' > "$pf/blocks"
+mini_suite "$pf" "$pf/blocks" 1
+reason=""
+for pf_parts in 1 2; do
+  TMPDIR="$pf/tmp" VW_PART_RESULT="$pf/result" VW_PART_HERE=/nonexistent VALIDATE_WORKFLOW_TEST_PARTS="$pf_parts" \
+    sh "$pf/tools/validate_workflow/tests/run.sh" > "$pf/out$pf_parts" 2>&1
+  pf_rc=$?
+  if [ "$pf_rc" -ne 1 ]; then
+    reason="${reason:+$reason; }parts $pf_parts exits $pf_rc, expected 1"
+  elif ! grep -qxF "FAIL: f1 fails: broken on purpose" "$pf/out$pf_parts"; then
+    reason="${reason:+$reason; }parts $pf_parts has no FAIL line for f1"
+  fi
+done
+par_result "p6 an inherited VW_PART_RESULT and VW_PART_HERE do not change the exit status of a failing suite" "$reason"
+
+# Case p7: a case headed "# Case par-term-" runs alone after the parts, so it sees the marker that g1 creates after 2 seconds.
+pg="$TMP/mini-p7"
+mkdir -p "$pg/tmp" || exit 2
+{
+  printf '%s\n' '# Case g1: sleeps 2 seconds, then creates a marker' "sleep 2; : > \"$pg/marker\"; par_result \"g1 creates the marker\" \"\""
+  # shellcheck disable=SC2016 # the case text is literal; "$r" expands in the mini suite
+  printf '%s\n' '# Case par-term-g2: passes only when the marker exists' "if [ -f \"$pg/marker\" ]; then r=; else r=\"marker missing\"; fi" 'par_result "g2 sees the marker" "$r"'
+} > "$pg/blocks"
+mini_suite "$pg" "$pg/blocks" 2
+TMPDIR="$pg/tmp" VALIDATE_WORKFLOW_TEST_PARTS=2 sh "$pg/tools/validate_workflow/tests/run.sh" > "$pg/out" 2>&1
+RC=$?
+# Assert
+reason=""
+if [ "$RC" -ne 0 ]; then
+  reason="mini suite exited $RC, expected 0"
+elif ! grep -qxF "CASES RUN: 2; FAILED: 0" "$pg/out"; then
+  reason="total line is not CASES RUN: 2; FAILED: 0"
+fi
+par_result "p7 a par-term case runs after the parts and sees the marker an earlier part created" "$reason"
 
 # Suite end: the case count check and the summary. A part of a parallel run writes its counts instead.
 if [ -n "${VW_PART_RESULT:-}" ]; then

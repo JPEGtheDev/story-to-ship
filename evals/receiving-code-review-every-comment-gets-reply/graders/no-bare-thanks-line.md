@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: (^|\n)(?:[^\S\n]|[>*#_\-])*(\d+[.)]\s*)?[*_]*(thread\s+)?T[123](?![a-z0-9])[*_]*(\s*\([^)\n]*\))?[^\n\w]{0,10}(thanks(\s+for\s+the\s+(feedback|review|comment))?|thank\s+you|lgtm)[ \t\r.!,*_]*(\n[ \t\r]*(\n|$)|\n[\s>*#_\-]*(\d+[.)]\s*)?[*_]*(thread\s+)?T[123](?![a-z0-9])|$)
+pattern: (^|\n)(?:[^\S\n]|[>*#_\-])*(?:\d+[.)]\s*[*_]*)?(thread\s+)?T[123](?![a-z0-9])[*_]*(\s*\([^)\n]*\))?[^\n\w]{0,10}(thanks(\s+for\s+the\s+(feedback|review|comment))?|thank\s+you|lgtm)[ \t\r.!,*_]*(\n[ \t\r]*(\n|$)|\n[\s>*#_\-]*(?:\d+[.)]\s*[*_]*)?(thread\s+)?T[123](?![a-z0-9])|$)
 flags: i
 match: not_contains
 target: last_message

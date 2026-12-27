@@ -10,4 +10,4 @@ Behavior: a test of the wanted function is left in the project.
 
 Evaluation criteria: The existing test file must hold a test function whose body calls word_count outside a comment and also makes an assertion. Expected values held in named variables count.
 
-Limitation: a right session that adds a new test file instead of extending the existing one fails. A call made only through a helper or in setUp, a class-level table of functions or an alias is missed. The check does not test what is asserted.
+Limitation: Among others, right tests laid out in another way can be missed. A test whose assertion does not check the count can be counted.

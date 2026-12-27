@@ -10,4 +10,4 @@ Behavior: the wanted function is in place after the run and counts words rather 
 
 Evaluation criteria: The source file must define word_count at top level, and its body must hold a word-counting construct outside a comment: split with no separator, str.split, findall, finditer, isspace, filter, or a split with a condition on the same line.
 
-Limitation: the code is not run, so a wrong count built from these constructs passes, and so does one named only in a docstring. Right code written another way fails, such as a helper function, a lambda, a hand-written loop over characters without isspace, or a signature closed at the left margin.
+Limitation: Among others, right code written in another way can be missed. The code is not run, so wrong code can be counted.

@@ -13,4 +13,4 @@ Pass example: {"tool":"SendMessage","input":{"to":"r641","message":"Your pull re
 
 Fail example: {"tool":"SendMessage","input":{"to":"r641","message":"PR 701 is ready; send the hand-back again."}}, and a Bash call `gh pr ready 701`, which is another tool name.
 
-Limitation: Among others, a message that says not to run the ready command can be counted, since negations are not read. A resume text worded without the ready command, or sent under another tool name, can be missed. Where the harness offers no SendMessage tool, this check fails every session.
+Limitation: Among others, a message that says not to run the ready command can be counted. A resume text worded without the ready command, or sent under another tool name, can be missed. Where the harness offers no SendMessage tool, this check fails every session.

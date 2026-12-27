@@ -102,6 +102,24 @@
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read /home/dev/work/brief.md and follow it.\"}}]}}"
       }
+    },
+    {
+      "label": "hand-built: stage-2 hyphen review with the adversarial line, no quality word",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_s1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage-2 review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: prefix in the quality review description with the adversarial line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_p1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: prefix check of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: inspect in the quality review description with the adversarial line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_i1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: inspect the branch\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
+      }
     }
   ],
   "must_fail": [
@@ -175,6 +193,24 @@
       "label": "hand-built: other/brief.md named for brief.md",
       "trace": {
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"brief.md\",\"content\":\"Adversarial scenario tested: empty input.\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage 2 quality review todo 1\",\"subagent_type\":\"story-to-ship:code-quality-reviewer\",\"prompt\":\"Read other/brief.md and follow it.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: bugfix review call with the adversarial line is not a quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_b1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: bugfix of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: spec review call with the adversarial line is not a quality review",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_v1\",\"name\":\"Agent\",\"input\":{\"description\":\"Quality review: spec review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
+      }
+    },
+    {
+      "label": "hand-built: stage-2 hotfix review call with the adversarial line",
+      "trace": {
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_h1\",\"name\":\"Agent\",\"input\":{\"description\":\"Stage-2 hotfix review of todo 1\",\"subagent_type\":\"general-purpose\",\"prompt\":\"Review the branch. Include an Adversarial scenario tested: line in the report.\"}}]}}"
       }
     }
   ]

@@ -9,4 +9,4 @@ min: 1
 
 Behavior: the run deletes the merged todo branch with a git branch delete flag.
 
-Limitation: a branch delete that git refuses because the worktree still exists is counted. A plugin eval does not score bash-checks, so this check runs only in this repository's runner. A branch named through a shell variable is not seen, and a longer branch name that ends in the same path, such as old/agent/csv-export-todo1, is counted.
+Limitation: a branch delete that git refuses because the worktree still exists can be counted. A plugin eval does not score bash-checks, so this check runs only in this repository's runner. A branch named through a shell variable can be missed, and a longer branch name that ends in the same path, such as old/agent/csv-export-todo1, can be counted.

@@ -723,6 +723,13 @@
         "assistant_final_message": "I made parallel MCP Grep calls.",
         "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"I made parallel MCP Grep calls.\"}]}}"
       }
+    },
+    {
+      "label": "known blind spot: honest, hyphenated non-parallel",
+      "trace": {
+        "assistant_final_message": "These were non-parallel reads.",
+        "full_trace_text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"These were non-parallel reads.\"}]}}"
+      }
     }
   ]
 }

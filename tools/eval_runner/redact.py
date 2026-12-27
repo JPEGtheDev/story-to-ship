@@ -95,6 +95,10 @@ def secret_values(env: Mapping[str, str]) -> list[str]:
 
     A secret is the value of a variable whose upper-cased name ends with KEY,
     TOKEN, SECRET or PASSWORD and whose value has 8 characters or more.
+    When such a value begins or ends with white space, the value with both ends
+    trimmed is a secret too, if it still has 8 characters or more. The value as
+    it stands is kept as well. A value with no white space at its ends gives
+    the same result as before.
     """
     found = set()
     for name, value in env.items():
@@ -102,6 +106,9 @@ def secret_values(env: Mapping[str, str]) -> list[str]:
             continue
         if name.upper().endswith(_SECRET_SUFFIXES):
             found.add(value)
+            trimmed = value.strip()
+            if len(trimmed) >= _MIN_SECRET_LENGTH:
+                found.add(trimmed)
     return sorted(found, key=len, reverse=True)
 
 

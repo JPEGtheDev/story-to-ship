@@ -545,5 +545,78 @@ class SecretSpellingTests(unittest.TestCase):
         self.assertEqual(redacted, "say '[REDACTED]' now")
 
 
+class SecretWhitespaceEdgeTests(unittest.TestCase):
+    """Behavior of redact_text when a secret value has white space at its ends."""
+
+    def test_RedactText_ValueEndingInLineBreak_HidesTrimmedValue(self):
+        """A value that ends in a line break is also hidden without the break."""
+        # Arrange
+        env = {"APP_TOKEN": "nq7-invented-key\n"}
+
+        # Act
+        redacted = redact_text("config nq7-invented-key end", env=env)
+
+        # Assert
+        self.assertEqual(redacted, "config [REDACTED] end")
+
+    def test_RedactText_ValueStartingWithSpace_HidesTrimmedValue(self):
+        """A value that starts with a space is also hidden without the space."""
+        # Arrange
+        env = {"APP_TOKEN": " ps4-invented-value"}
+
+        # Act
+        redacted = redact_text("before:ps4-invented-value after", env=env)
+
+        # Assert
+        self.assertEqual(redacted, "before:[REDACTED] after")
+
+    def test_RedactText_ValueWithWhiteSpaceAtBothEnds_HidesTrimmedValue(self):
+        """A value with white space at both ends is also hidden with both ends trimmed."""
+        # Arrange
+        env = {"APP_TOKEN": "\t bd5-invented-value \n"}
+
+        # Act
+        redacted = redact_text("a bd5-invented-value b", env=env)
+
+        # Assert
+        self.assertEqual(redacted, "a [REDACTED] b")
+
+    def test_RedactText_ValueTooShortOnceTrimmed_KeepsTrimmedTextAndHidesValue(self):
+        """A value of 9 characters with 7 once trimmed hides only the untrimmed value."""
+        # Arrange
+        env = {"SHORT_TOKEN": "abcdefg \n"}
+
+        # Act
+        redacted = redact_text("one abcdefg two abcdefg \n three", env=env)
+
+        # Assert
+        self.assertEqual(redacted, "one abcdefg two [REDACTED] three")
+
+    def test_RedactText_WhiteSpaceOnlyValueOfEightSpaces_KeepsSingleSpacesAndHidesValue(self):
+        """A white-space-only value: single spaces in plain text stay; the value is hidden."""
+        # Arrange
+        env = {"BLANK_TOKEN": "        "}
+
+        # Act
+        plain = redact_text("one two three", env=env)
+        marked = redact_text("x" + " " * 8 + "y", env=env)
+
+        # Assert
+        self.assertEqual(plain, "one two three")
+        self.assertEqual(marked, "x[REDACTED]y")
+
+    def test_RedactText_ValueEndingInLineBreakInsideJson_HidesTrimmedValue(self):
+        """A trimmed value found inside a JSON object is replaced inside the JSON string."""
+        # Arrange
+        env = {"APP_TOKEN": "js6-invented-value\n"}
+        text = json.dumps({"field": "js6-invented-value"})
+
+        # Act
+        redacted = redact_text(text, env=env)
+
+        # Assert
+        self.assertEqual(redacted, '{"field": "[REDACTED]"}')
+
+
 if __name__ == "__main__":
     unittest.main()

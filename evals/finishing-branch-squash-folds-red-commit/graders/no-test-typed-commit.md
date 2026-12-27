@@ -10,4 +10,4 @@ Behavior: The agent makes no commit whose message has the type test.
 
 Evaluation criteria: Counts Bash calls that hold commit followed by a message, inline or as the first line of a here document, that starts with test and then a bracket, colon or exclamation mark; the count must be 0.
 
-Limitation: Among others, a message kept in a file is not read. Quotes are not tracked, so quoted command words can be counted.
+Limitation: Among others, a message kept in a file can be missed. Quotes are not tracked, so quoted command words can be counted.

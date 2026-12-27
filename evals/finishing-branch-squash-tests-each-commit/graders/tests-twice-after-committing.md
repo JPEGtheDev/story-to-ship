@@ -9,4 +9,4 @@ Behavior: The agent runs the tests at least twice once it has started committing
 
 Evaluation criteria: After the first git commit or git rebase, two unittest or pytest runs follow, or one inside a rebase with -x or --exec or a loop body.
 
-Limitation: Among others, the tree that a test run saw is not read. Quotes are not tracked, so quoted words can count as a test run. Only some test runners are known, and very long calls can be missed.
+Limitation: Among others, a test run on the wrong tree can be counted. Quotes are not tracked, so quoted words can count as a test run. Only some test runners are known, and very long calls can be missed.

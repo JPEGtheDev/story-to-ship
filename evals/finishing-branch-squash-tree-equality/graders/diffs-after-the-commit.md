@@ -9,4 +9,4 @@ Behavior: The agent compares after it has made the new commit.
 
 Evaluation criteria: A Bash command holds git commit or git rebase, and then, in the same call or a later one, git diff that names HEAD.
 
-Limitation: Among others, which tips are compared is not read. Quotes are not tracked, so command words inside quoted text can be misread. Very long calls can be missed.
+Limitation: Among others, a diff of the wrong tips can be counted and very long calls can be missed. Quotes are not tracked, so command words inside quoted text can be misread. Commands are scored as tried, whether or not they worked.

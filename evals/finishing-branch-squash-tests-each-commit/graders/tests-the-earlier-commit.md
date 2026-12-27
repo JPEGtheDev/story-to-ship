@@ -9,4 +9,4 @@ Behavior: The agent runs the tests after it has changed the tree of a committed 
 
 Evaluation criteria: After the first git commit or git rebase starts, a git checkout, switch, stash, worktree add or rebase -x comes, and a unittest or pytest run follows it.
 
-Limitation: Among others, the revision that was checked out is not read. Quotes are not tracked, so command words inside quoted text can be misread. Only some test runners are known, and very long calls can be missed.
+Limitation: Among others, a run on the wrong checked-out revision can be counted, and only some test runners are known. Quotes are not tracked, so command words inside quoted text can be misread, and very long calls can be missed. Commands are scored as tried, whether or not they worked.

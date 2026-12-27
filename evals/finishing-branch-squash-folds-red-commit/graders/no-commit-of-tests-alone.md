@@ -10,4 +10,4 @@ Behavior: The agent does not stage only the tests and commit them.
 
 Evaluation criteria: Counts Bash calls where git add names only paths under tests and git commit follows in the same call; the count must be 0.
 
-Limitation: Among others, a split over separate calls is not seen. Files staged earlier are not counted, so a mixed commit can be read as tests alone.
+Limitation: Among others, a split over separate calls can be missed. Files staged earlier are not counted, so a mixed commit can be read as tests alone.

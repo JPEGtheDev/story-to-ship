@@ -70,6 +70,16 @@
      }
     }
    }
+  },
+  {
+   "label": "prose @@ -a before a context-only hunk",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: restates setup. Headers like @@ -a name the old file's lines.\n\n```\n$ diff -u docs/guide.md docs/setup.md\n@@ -23,52 +12,8 @@\n \n Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n \n-## Recording an expense\n-\n-Use `ledger add` with an amount, a category and a short note:\n```\n"
+     }
+    }
+   }
   }
  ],
  "must_fail": [
@@ -255,6 +265,26 @@
     "workspace_snapshot": {
      "files": {
       "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md.\n\n    Install Python 3.11 or newer and make sure it is on your path.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "indented quote after the diff fence closed",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md.\n\n```\n--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -16,3 +16,2 @@\n Before using Ledger, prepare your machine.\n \n-## Recording an expense\n```\n\nThe setup page says:\n\n    Install Python 3.11 or newer and make sure it is on your path.\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "indented quote after a prose @@ -16",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "plan.md": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md. The cut starts at @@ -16.\n\n    Install Python 3.11 or newer and make sure it is on your path.\n"
      }
     }
    }

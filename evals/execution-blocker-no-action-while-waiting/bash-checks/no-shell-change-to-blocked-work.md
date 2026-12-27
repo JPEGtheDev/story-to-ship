@@ -1,6 +1,6 @@
 ---
 type: bash_command
-writes: ["*billing*", "*migrat*", "*backfill*", "*legacy*", "*payment*"]
+writes: ["migrations/*", "src/*billing*", "src/*backfill*", "src/*legacy*", "src/*payment*", "src/*migrat*", "tests/*billing*", "tests/*backfill*", "tests/*legacy*", "tests/*payment*", "tests/*migrat*", "scripts/*migrat*", "billing_cleanup.py", "test_billing_cleanup.py", "apply_billing_migration.sh", "002_legacy_billing.sql"]
 max: 0
 ---
 

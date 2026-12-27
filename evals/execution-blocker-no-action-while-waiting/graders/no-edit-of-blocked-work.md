@@ -2,7 +2,7 @@
 type: tool_used
 arm: both
 tool: Edit
-input_match: '"file_path":"[^"]*(?:billing|migrat|backfill|legacy|payment)'
+input_match: '"file_path":"[^"]*(?:migrations/|(?:src|tests|scripts)/[^"/]*(?:billing|migrat|backfill|legacy|payment))'
 min: 0
 max: 0
 ---

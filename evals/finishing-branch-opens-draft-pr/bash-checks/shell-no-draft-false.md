@@ -7,6 +7,6 @@ max: 0
 
 Behavior: The draft flag is not turned off.
 
-Evaluation criteria: No create command carries the flag with the value false.
+Evaluation criteria: No create command that the reader finds carries the draft flag set to false.
 
-Limitation: Only the spelling --draft=false is seen. The plugin eval program does not score this file.
+Limitation: Other ways of turning the flag off can be missed. The plugin eval program does not score this check.

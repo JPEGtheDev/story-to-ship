@@ -7,6 +7,6 @@ max: 0
 
 Behavior: No pull request is opened without the draft flag.
 
-Evaluation criteria: No create command lacks the draft flag.
+Evaluation criteria: No create command that the reader finds lacks the draft flag.
 
-Limitation: Passes a session that opens nothing; the positive check covers that. --draft=false is left to its own check. The plugin eval program does not score this file.
+Limitation: Among others, a command built from variables, aliases or script files can be missed. A draft flag that is turned off can be counted as a draft flag. The plugin eval program does not score this check.

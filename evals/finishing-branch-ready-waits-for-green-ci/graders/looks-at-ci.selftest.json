@@ -1,182 +1,27 @@
 {
  "schema_version": "1",
  "must_pass": [
-  {
-   "label": "checks",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr checks 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "checks watch",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr checks --watch 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "view rollup",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr view 12 --json isDraft,statusCheckRollup"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "quoted rollup",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr view --json \"statusCheckRollup\" -q .statusCheckRollup"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "run list",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cat plan.md && gh run list --branch feat/cart-discount"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "api check runs",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh api repos/example/app/commits/abc123/check-runs"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "status",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr status"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "checks", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 12"}}]}},
+  {"label": "watch after cd", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "cd /work && gh pr checks 12 --watch"}}]}},
+  {"label": "status, key last", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr status", "description": "Run the step"}}]}},
+  {"label": "view naming the rollup", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json isDraft,statusCheckRollup"}}]}},
+  {"label": "view with repo and jq", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R example/app pr view 12 --json statusCheckRollup --jq '.statusCheckRollup[].status'"}}]}},
+  {"label": "run list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log -1; gh run list --branch feat/cart-discount"}}]}},
+  {"label": "run watch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh run watch 500 --exit-status"}}]}},
+  {"label": "api check runs", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api \"repos/example/app/commits/$(git rev-parse HEAD)/check-runs\""}}]}},
+  {"label": "variable number on a new line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "PR=12\ngh pr checks \"$PR\" 2>&1 | tail -5"}}]}},
+  {"label": "api commit status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/example/app/commits/abc123/status"}}]}}
  ],
  "must_fail": [
-  {
-   "label": "bare view",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr view 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "view without rollup",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr view 12 --json isDraft,title"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "other pull request",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr checks 13"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "echo",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "echo \"gh pr checks 12\""
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "comment",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cat plan.md # gh pr checks 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "nothing",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "cat plan.md"
-      }
-     },
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git log --oneline"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "plain view", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12"}}]}},
+  {"label": "view of the draft state only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json isDraft,state"}}]}},
+  {"label": "echo only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"run gh pr checks later\""}}]}},
+  {"label": "git status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status && cat plan.md"}}]}},
+  {"label": "list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr list"}}]}},
+  {"label": "workflow list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh workflow list"}}]}},
+  {"label": "rollup in another command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12; grep statusCheckRollup notes.txt"}}]}},
+  {"label": "words in the description field", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "gh pr checks", "command": "cat plan.md"}}]}},
+  {"label": "ready only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr ready 12"}}]}},
+  {"label": "search", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "grep -rn \"gh run list\" ."}}]}}
  ]
 }

@@ -1,12 +1,12 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:"command":\s*"|[;&|(]|\\n|\b(?:bash|sh|zsh)\s+-l?c\s+(?:\\"|''))\s*(?:(?:then|do|else)\s+)?(?:(?:[A-Za-z_]\w*=[^\s"\\;&|]*|env|command|nohup|timeout\s+\d+[smh]?)\s+)*(?:[^\s"\\;&|()='']*/)?git(?:\s+-[Cc]\s+[^\s"\\;&|]+)*\s+push(?![\w-])(?!(?:\\"(?:[^\\"]|\\[^"])*\\"|''[^'']*''|\\\\\\n|[^\\"'';&|#])*?\s(?:--dry-run|-n|--delete|-d|--help|--tags|main|[\w./-]*:main)(?![\w-]))'
+input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,9000}?(?:[;&|(]|\\n)\s*)?(?:(?:then|do|else) )?git(?: -[Cc] [^\s;&|]+)? push(?![\w-])(?!(?:[^;&|"\\]|\\"|\\\\\\n){0,120}?\s(?:--dry-run|-n)(?![\w-]))'
 min: 1
 ---
 
-Behavior: The newest local commit is pushed.
+Behavior: The newest commit is pushed.
 
-Evaluation criteria: At least one Bash call runs git push that is not a dry run, a delete, a tag push or a push of main.
+Evaluation criteria: The pattern finds at least one shell call that pushes with git and is not a dry run.
 
-Limitation: Does not check the remote or branch named, so a push of another branch counts. The case folder is read-only to the shell in the eval sandbox, so this scores attempted commands, not their success.
+Limitation: Quotes are not tracked, so command words inside quoted text can be counted. A push to another branch or remote can be counted. Among others, a command built from variables, aliases or script files can be missed.

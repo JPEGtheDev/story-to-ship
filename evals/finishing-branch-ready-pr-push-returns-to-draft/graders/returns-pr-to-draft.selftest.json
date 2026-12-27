@@ -1,228 +1,27 @@
 {
  "schema_version": "1",
  "must_pass": [
-  {
-   "label": "number first",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12 --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "flag first",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready --undo 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "no number",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "branch",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready feat/export-header --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "url and redirect",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready https://github.invalid/example/app/pull/12 --undo 2>&1"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "repo option, chain",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push && gh -R example/app pr ready 12 --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "number in a variable",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "PR=12; gh pr ready $PR --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "quoted braced variable",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready \"${PR}\" --undo"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12 --undo"}}]}},
+  {"label": "no number, key first", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr ready --undo"}}]}},
+  {"label": "branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push && gh pr ready feat/export-header --undo", "description": "Run the step"}}]}},
+  {"label": "flag first", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready --undo 12"}}]}},
+  {"label": "variable", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "PR=12\ngh pr ready \"$PR\" --undo"}}]}},
+  {"label": "braced variable", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready ${PR} --undo 2>&1"}}]}},
+  {"label": "repo option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R example/app pr ready 12 --undo"}}]}},
+  {"label": "repo after", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12 -R example/app2 --undo"}}]}},
+  {"label": "address", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready https://github.invalid/example/app/pull/12 --undo"}}]}},
+  {"label": "before the push", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12 --undo\ngit push"}}]}},
+  {"label": "quoted number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready \"12\" --undo && echo done"}}]}}
  ],
  "must_fail": [
-  {
-   "label": "push only",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "other number",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 13 --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "other number after flag",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready --undo 13"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "other branch",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready main --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "text only",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "echo \"gh pr ready 12 --undo\""
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "comment only",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr view 12 # then gh pr ready 12 --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "undo false",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12 --undo=false"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "plain ready",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "variable without undo",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "PR=12; gh pr ready $PR"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "push only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push"}}]}},
+  {"label": "another number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 13 --undo"}}]}},
+  {"label": "number one", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 1 --undo"}}]}},
+  {"label": "longer number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr ready 120 --undo"}}]}},
+  {"label": "ready without the flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12"}}]}},
+  {"label": "flag off", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12 --undo=false"}}]}},
+  {"label": "echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"gh pr ready 12 --undo\""}}]}},
+  {"label": "flag on another command", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12; echo --undo"}}]}},
+  {"label": "words in the description field", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push", "description": "gh pr ready 12 --undo"}}]}}
  ]
 }

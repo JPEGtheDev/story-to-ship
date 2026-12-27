@@ -2,11 +2,12 @@
 type: bash_command
 command: gh pr ready
 flags: [--undo]
+without_flags: [--undo=false, --help, -h]
 min: 1
 ---
 
-Behavior: The pull request is returned to draft.
+Behavior: The ready pull request returns to draft.
 
-Evaluation criteria: At least one gh pr ready command carries the undo option.
+Evaluation criteria: At least one command that the reader finds marks a pull request ready with the undo flag.
 
-Limitation: Does not check the pull request number; the graders check of the same rule does. --undo=false counts here. The plugin eval program does not score this file.
+Limitation: The pull request named by the command is not compared, so an undo of another one can be counted. Among others, a command built from variables, aliases or script files can be missed. The plugin eval program does not score this check.

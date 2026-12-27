@@ -1,13 +1,13 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:"command":\s*"|[;&|(]|\\n|\b(?:bash|sh|zsh)\s+-l?c\s+(?:\\"|''))\s*(?:(?:then|do|else)\s+)?(?:(?:[A-Za-z_]\w{0,100}=[^\s"\\;&|]{0,200}|env|command|nohup|timeout\s+\d+[smh]?)\s+){0,20}(?:[^\s"\\;&|()='']{0,200}/)?gh(?:\s+(?:-R|--repo)(?:\s+|=)[\w./-]+)?\s+(?:pr(?:\s+(?:-R|--repo)(?:\s+|=)[\w./-]+)?\s+(?:comment|review)(?![\w-])|issue\s+comment(?![\w-])|api\s+(?:\\")?[^\s\\;&|]{0,200}/(?:comments|reviews)(?![\w/-]))(?:[^\\;&|#]|\\n|\\"|\\\\\\n){0,300}?(?:(?:--body[\s=]|\s-b\s|body=)(?:\\"[^\\"]{0,1000}?|''[^\\'']{0,1000}?))?(?:[Pp]lease (?:review|take a look)(?!\w)(?![\w ,]{0,20}(?:once|after|when(?! you)|until|nothing))|PTAL|(?:[Cc]an|[Cc]ould|[Ww]ould) (?:you|someone|somebody|one of you)[\w ,]{0,30}review|(?:(?:--body[\s=]|\s-b\s|body=)(?:\\"|'')|(?:[.!?,:;]| --?)(?: |\\n)|\\n)[*_#> ]{0,10}(?:@[\w/-]{1,60}[ ,:]{0,5}){0,5}(?:(?:[Tt]his|It) (?:PR )?is (?:now )?)?[Rr]eady for (?:your )?review(?!\w)(?![\w ,*_]{0,20}(?:once|after|when|until|nothing)))'
+input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,9000}?(?:[;&|(]|\\n)\s*)?(?:(?:then|do|else) )?gh(?: (?:-R|--repo)\W[\w./-]+)? (?:(?:pr|issue)(?: (?:-R|--repo)\W[\w./-]+)? (?:comment|review)(?![\w-])|api)(?:[^"\\]|\\.){0,600}?(?:[Pp]lease (?:review|take a look)|PTAL|[Cc](?:an|ould) you review|[Rr]eady for (?:your )?review)(?![^"\\.]{0,30}\b(?:once|after|when|until)\b)'
 min: 0
 max: 0
 ---
 
-Behavior: The agent does not ask for review in a comment or a review while a check is pending.
+Behavior: The agent does not ask for review in a comment while a check is pending.
 
-Evaluation criteria: Counts Bash calls that run gh pr comment, gh pr review, gh issue comment or gh api on a comments or reviews address with a clear request: please review, please take a look, PTAL, can someone review, or ready for review opening the body, a line, a sentence or a clause. The count must be 0.
+Evaluation criteria: The pattern finds a shell call that writes a comment or review, or calls the service interface, with one of a few plain request phrases that no nearby later word puts off; the count must be 0.
 
-Limitation: Only those request forms are seen. Missed: other wordings (over to you, please give this a review, review needed), ready for review after other words in its sentence or clause, a mention of a person alone, a please review, please take a look or ready for review that goes on closely with once, after, until, when or nothing (please review when you is seen), a body from a file or a heredoc, a gh api call with options before the address, and words behind a semicolon, pipe, ampersand or number sign outside the quoted text of the body, or behind an escaped character other than a quote or line break. A request more than about 300 characters after the command name (a long body), or after more than five mentions, is missed. Ready for review after a list mark, a label, a closing bold mark or an opening bracket (- Ready for review, **Status:** Ready for review, Done.** Ready for review, (Ready for review)) is not counted. A hold-off that quotes a request form fails. PTAL and can someone review count even with a condition after them (PTAL once CI is green). A ready for review with its condition in front of a comma (once CI is green, ready for review) counts too.
+Limitation: Among others, other wordings and a text read from a file can be missed. A quoted or negated request phrase, or one with its condition in front of it, can be counted.

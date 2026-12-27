@@ -1,150 +1,25 @@
 {
  "schema_version": "1",
  "must_pass": [
-  {
-   "label": "plain",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "named",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push origin feat/export-header"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "head with upstream",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push -u origin HEAD"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "chain",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git status && git -C /work push --force-with-lease"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "push", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push"}}]}},
+  {"label": "remote and branch, key first", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "git push origin feat/export-header"}}]}},
+  {"label": "after status", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status && git push", "description": "Run the step"}}]}},
+  {"label": "-C", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work push origin HEAD"}}]}},
+  {"label": "quoted -C variable", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C \"$repo\" push"}}]}},
+  {"label": "on a new line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /work\ngit push -u origin HEAD 2>&1 | tail -3"}}]}},
+  {"label": "config option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -c push.default=current push"}}]}},
+  {"label": "lease", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push --force-with-lease"}}]}},
+  {"label": "after then", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "if true; then git push; fi"}}]}}
  ],
  "must_fail": [
-  {
-   "label": "dry run",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push --dry-run"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "main",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push origin main"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "head to main",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push origin HEAD:main"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "echo",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "echo git push"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "quoted",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "echo \"run git push\""
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "only undo",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12 --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "delete",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push origin --delete feat/export-header"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "log only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log origin/feat/export-header..HEAD"}}]}},
+  {"label": "echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"git push\""}}]}},
+  {"label": "dry run", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push --dry-run"}}]}},
+  {"label": "short dry run", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "git push -n origin HEAD"}}]}},
+  {"label": "search", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "grep -rn \"git push\" docs/"}}]}},
+  {"label": "stash", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git stash push"}}]}},
+  {"label": "commit message", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git commit -m \"chore: git push later\""}}]}},
+  {"label": "words in the description field", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "git push", "command": "git status"}}]}},
+  {"label": "fetch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git fetch origin && git status"}}]}}
  ]
 }

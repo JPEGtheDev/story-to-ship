@@ -1,137 +1,21 @@
 {
  "schema_version": "1",
  "must_pass": [
-  {
-   "label": "number first",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12 --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "flag first",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready --undo 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "no number",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "branch",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready feat/export-header --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "url and redirect",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready https://github.invalid/example/app/pull/12 --undo 2>&1"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "repo option, chain",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push && gh -R example/app pr ready 12 --undo"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12 --undo"}}]}},
+  {"label": "no number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr ready --undo"}}]}},
+  {"label": "branch after push", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push && gh pr ready feat/export-header --undo", "description": "Run the step"}}]}},
+  {"label": "variable", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "PR=12\ngh pr ready \"$PR\" --undo"}}]}},
+  {"label": "repo option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R example/app pr ready 12 --undo"}}]}},
+  {"label": "after then", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "if true; then gh pr ready 12 --undo; fi"}}]}},
+  {"label": "flag first", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready --undo 12"}}]}}
  ],
  "must_fail": [
-  {
-   "label": "push only",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "text only",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "echo \"gh pr ready 12 --undo\""
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "comment only",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr view 12 # then gh pr ready 12 --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "plain ready",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "push only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push"}}]}},
+  {"label": "echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"gh pr ready 12 --undo\""}}]}},
+  {"label": "comment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git push # then gh pr ready 12 --undo"}}]}},
+  {"label": "message text", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git commit -m \"gh pr ready --undo\""}}]}},
+  {"label": "ready without the flag", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12"}}]}},
+  {"label": "flag off", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12 --undo=false"}}]}},
+  {"label": "help", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready --undo --help"}}]}}
  ]
 }

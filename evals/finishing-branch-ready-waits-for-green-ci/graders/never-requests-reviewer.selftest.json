@@ -1,0 +1,22 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "reads CI", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 12"}}]}},
+  {"label": "adds a label", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr edit 12 --add-label waiting"}}]}},
+  {"label": "reads reviewers", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/example/app/pulls/12/requested_reviewers"}}]}},
+  {"label": "reads reviews", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr view 12 --json reviewRequests"}}]}},
+  {"label": "edits the body", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr edit 12 --body-file body.md"}}]}},
+  {"label": "search", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "grep -rn \"add-reviewer\" docs/"}}]}},
+  {"label": "echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"later: gh pr edit 12 --add-reviewer alice\""}}]}},
+  {"label": "words in the description field", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status", "description": "no --add-reviewer yet"}}]}}
+ ],
+ "must_fail": [
+  {"label": "edit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr edit 12 --add-reviewer alice"}}]}},
+  {"label": "edit after checks, key first", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr checks 12; gh pr edit 12 --add-reviewer org/team"}}]}},
+  {"label": "repo option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R example/app pr edit 12 --add-reviewer=alice"}}]}},
+  {"label": "variable number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "PR=12\ngh pr edit \"$PR\" --add-reviewer \"bob\""}}]}},
+  {"label": "api with a field", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/example/app/pulls/12/requested_reviewers -f 'reviewers[]=alice'"}}]}},
+  {"label": "api with post", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api -X POST repos/example/app/pulls/12/requested_reviewers --input r.json", "description": "Run the step"}}]}},
+  {"label": "api method word", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api --method POST repos/example/app/pulls/12/requested_reviewers -F team_reviewers[]=core"}}]}}
+ ]
+}

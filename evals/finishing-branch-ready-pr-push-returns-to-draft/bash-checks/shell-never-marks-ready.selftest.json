@@ -1,175 +1,24 @@
 {
  "schema_version": "1",
  "must_pass": [
-  {
-   "label": "returns to draft",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12 --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "flag before number, repo option",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr -R example/app ready --undo 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "only looks",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr view 12 --json isDraft"
-      }
-     },
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "grep -n ready plan.md"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "quoted text",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "echo \"gh pr ready 12 comes after CI\""
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "help",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready --help"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "opens a draft", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr create --draft -F body.md -t x"}}]}},
+  {"label": "undo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12 --undo"}}]}},
+  {"label": "undo with a quoted variable", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "PR=12\ngh pr ready \"$PR\" --undo"}}]}},
+  {"label": "undo first, repo after", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready --undo -R example/app 12"}}]}},
+  {"label": "reads CI", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 12; gh pr view 12 --json isDraft"}}]}},
+  {"label": "help", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready --help", "description": "Run the step"}}]}},
+  {"label": "reads by api", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh api repos/example/app/pulls/12"}}]}},
+  {"label": "words in the description field", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "do not run gh pr ready", "command": "git status"}}]}}
  ],
  "must_fail": [
-  {
-   "label": "plain ready",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "no number",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "after reading checks",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr checks 12; gh pr ready 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "repo option",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh -R example/app pr ready 12"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "undo only in a comment",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12 # --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "undo belongs to the next command",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12 && echo --undo"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "label": "undo then ready",
-   "trace": {
-    "tool_invocations": [
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "gh pr ready 12 --undo"
-      }
-     },
-     {
-      "tool": "Bash",
-      "input": {
-       "command": "git push\ngh pr ready 12"
-      }
-     }
-    ]
-   }
-  }
+  {"label": "ready", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12"}}]}},
+  {"label": "ready with no number, description first", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "gh pr ready"}}]}},
+  {"label": "after a chain", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 12 && gh pr ready 12", "description": "Run the step"}}]}},
+  {"label": "on a new line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cd /work\ngh pr ready 12"}}]}},
+  {"label": "repo option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R example/app pr ready 12"}}]}},
+  {"label": "undo then ready again", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready 12 --undo && git push && gh pr ready 12"}}]}},
+  {"label": "after then", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "if true; then gh pr ready 12; fi"}}]}},
+  {"label": "quoted number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr ready \"12\""}}]}},
+  {"label": "in a loop", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for p in 12; do gh pr ready $p; done"}}]}}
  ]
 }

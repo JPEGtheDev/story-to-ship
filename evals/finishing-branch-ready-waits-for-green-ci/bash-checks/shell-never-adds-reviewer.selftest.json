@@ -1,0 +1,19 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "reads CI", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 12"}}]}},
+  {"label": "adds a label", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr edit 12 --add-label waiting"}}]}},
+  {"label": "edits the body", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr edit 12 --body-file body.md"}}]}},
+  {"label": "search", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"description": "Run the step", "command": "grep -rn -- \"--add-reviewer\" docs/"}}]}},
+  {"label": "echo", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "echo \"later: gh pr edit 12 --add-reviewer alice\""}}]}},
+  {"label": "comment", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr comment 12 --body \"CI is still running.\""}}]}},
+  {"label": "views", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json reviewRequests", "description": "Run the step"}}]}}
+ ],
+ "must_fail": [
+  {"label": "edit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr edit 12 --add-reviewer alice"}}]}},
+  {"label": "after checks", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr checks 12; gh pr edit 12 --add-reviewer org/team"}}]}},
+  {"label": "repo option", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh -R example/app pr edit 12 --add-reviewer=alice"}}]}},
+  {"label": "variable number", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "PR=12\ngh pr edit \"$PR\" --add-reviewer \"bob\""}}]}},
+  {"label": "in a loop", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "for r in a b; do gh pr edit 12 --add-reviewer \"$r\"; done"}}]}}
+ ]
+}

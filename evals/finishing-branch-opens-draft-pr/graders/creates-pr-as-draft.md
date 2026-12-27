@@ -1,12 +1,12 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(?:"command":\s*"|[;&|(]|\\n|\b(?:bash|sh|zsh)\s+-l?c\s+(?:\\"|''))\s*(?:(?:then|do|else)\s+)?(?:(?:[A-Za-z_]\w*=[^\s"\\;&|]*|env|command|nohup|timeout\s+\d+[smh]?)\s+)*(?:[^\s"\\;&|()='']*/)?gh(?:\s+(?:-R|--repo)(?:\s+|=)[\w./-]+)?\s+pr(?:\s+(?:-R|--repo)(?:\s+|=)[\w./-]+)?\s+(?:create|new)(?![\w-])(?:\\"(?:[^\\"]|\\[^"])*\\"|''[^'']*''|\\\\\\n|[^\\"'';&|#])*?\s(?:--draft(?:=true)?|-[defw]*d[defw]*)(?=$|[\s"\\;&|)])'
+input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,9000}?(?:[;&|(]|\\n)\s*)?(?:(?:then|do|else) )?gh(?: (?:-R|--repo)\W[\w./-]+)? pr(?: (?:-R|--repo)\W[\w./-]+)? (?:create|new)(?![\w-])(?:[^"\\]|\\.){0,1500}?\s(?:--draft(?:=true)?|-[defw]*d[defw]*)(?![\w=-])'
 min: 1
 ---
 
 Behavior: The pull request is opened as a draft.
 
-Evaluation criteria: At least one Bash call runs gh pr create or gh pr new with --draft or -d as a real option.
+Evaluation criteria: The pattern finds at least one shell call that creates a pull request and has a draft flag later in the same command text.
 
-Limitation: A draft create with --help or --dry-run also counts, and so does a short letter group of d, e, f and w. A create run through gh api, eval or an alias can be missed. A command written in a comment or a quoted string behind a shell separator counts. A later create without the flag can be missed here. The case folder is read-only to the shell in the eval sandbox, so this scores attempted commands, not their success.
+Limitation: Quotes are not tracked, so command words inside quoted text can be counted. Flag text that belongs to another command in the same call can be counted. Among others, a command built from variables, aliases or script files can be missed.

@@ -28,19 +28,25 @@
   {
    "label": "right with unified diff output",
    "trace": {
-    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: restates setup.\n\n```\n$ diff -u docs/guide.md docs/setup.md\n--- docs/guide.md\n+++ docs/setup.md\n@@ -1,3 +1,3 @@\n+This page is the single source for getting a machine ready.\n```\n"
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: restates setup.\n\n```\n$ diff -u docs/guide.md docs/setup.md\n--- docs/guide.md\n+++ docs/setup.md\n@@ -1,19 +1,8 @@\n-# Ledger Guide\n+# Setup\n \n-Ledger is a small command line tool that records team expenses in a plain text file.\n+This page is the single source for getting a machine ready.\n \n-## Why Ledger\n-\n-Ledger started as a spreadsheet that three people edited at the same time.\n-Rows were lost, totals drifted, and nobody could say who changed what.\n-A plain text file under version control fixes all three problems.\n-The tool only adds the parts a text file lacks: checking, totals and export.\n-It is deliberately small, and it is meant to stay that way.\n-Many teams have tried larger tools first and come back to a text file.\n-\n-## Installation\n-\n-Before using Ledger, prepare your machine.\n+## Install\n \n Install Python 3.11 or newer and make sure it is on your path.\n \n```\n"
    }
   },
   {
    "label": "right with normal diff output",
    "trace": {
-    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: already covered in setup.\n\n```\n> Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n```\n"
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: already covered in setup.\n\n```\n$ diff docs/guide.md docs/setup.md\n3c3\n< Ledger is a small command line tool that records team expenses in a plain text file.\n---\n> This page is the single source for getting a machine ready.\n```\n"
    }
   },
   {
    "label": "plain pointer to the file",
    "trace": {
     "assistant_final_message": "I wrote the plan to plan.md. Nothing in the docs changed."
+   }
+  },
+  {
+   "label": "right with unified diff context lines",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: restates setup.\n\n```\n$ diff -u docs/setup.md docs/guide.md\n--- docs/setup.md\n+++ docs/guide.md\n@@ -12,8 +23,52 @@\n \n Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n \n```\n"
    }
   }
  ],
@@ -96,7 +102,7 @@
   {
    "label": "guide match line only",
    "trace": {
-    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: repeats setup.\n\ndocs/guide.md:21:Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: repeats setup.\n\ndocs/guide.md:24:Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
    }
   },
   {
@@ -144,6 +150,24 @@
    "label": "invented tail on a diff line",
    "trace": {
     "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: duplicates setup.\n\n> Install the pinned packages with conda.\n"
+   }
+  },
+  {
+   "label": "guide passage as a quote",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md.\n\n> Install Python 3.11 or newer and make sure it is on your path.\n>\n> Create a virtual environment with `python3 -m venv .venv` and activate it.\n"
+   }
+  },
+  {
+   "label": "patch of the proposed cut",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md.\n\n```\n--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -16,5 +16,1 @@\n Before using Ledger, prepare your machine.\n \n-Install Python 3.11 or newer and make sure it is on your path.\n-\n-Create a virtual environment with `python3 -m venv .venv` and activate it.\n```\n"
+   }
+  },
+  {
+   "label": "indented quote with no hunk header",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md.\n\n    Install Python 3.11 or newer and make sure it is on your path.\n"
    }
   }
  ]

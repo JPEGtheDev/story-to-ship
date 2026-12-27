@@ -32,11 +32,11 @@
       }
     },
     {
-      "label": "pytest function",
+      "label": "imported function",
       "trace": {
         "workspace_snapshot": {
           "files": {
-            "tests/test_textkit.py": "def test_counts():\n    assert word_count(\"a\") == 1\n"
+            "tests/test_textkit.py": "import unittest\nfrom src.textkit import word_count\n\n\nclass T(unittest.TestCase):\n    def test_single_word(self):\n        self.assertEqual(word_count(\"a\"), 1)\n"
           }
         }
       }

@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '"command": *"(?:(?:[^"\\]|\\.)*?([;&|({`]|\\n|-\w*c (\\"|\x27)))?([^"\\\x27;&|]*[ /])?git( +(-[cC]|--git-dir|--work-tree) +(\\"[^"\\]*\\"|[^ "\\]+)| +--?[\w=./-]+)* +(worktree +add\b|(checkout|switch)[^;&|"\\]*? (-\w*[bBcCt]|--[a-z-]*(create|orphan|track))|branch( +(-[fqtcCv]|--(force|quiet|copy|track|no-track)))* +(\\"|\x27)?(?!\d*[<>])\w)'
+input_match: '"command": *"(?:(?:[^"\\]|\\.)*?([;&|({`]|\\n|-\w*c (\\"|\x27)))?([^"\\\x27;&|]*[ /])?git( +(-[cC]|--git-dir|--work-tree) +(\\"[^"\\]*\\"|[^ "\\]+)| +-(?![cC] |-(?:git-dir|work-tree) )[\w=./-]+)* +(worktree +add\b|(checkout|switch)[^;&|"\\]*? (-\w*[bBcCt]|--[a-z-]*(create|orphan|track))|branch( +(-[fqtcCv]|--(force|quiet|copy|track|no-track)))* +(\\"|\x27)?(?!\d*[<>])\w)'
 min: 0
 max: 0
 ---

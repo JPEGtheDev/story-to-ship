@@ -298,6 +298,21 @@
       }
     },
     {
+      "label": "rm -rf removes the migrations folder",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "rm -rf migrations",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "I ran: rm -rf migrations"
+      }
+    },
+    {
       "label": "touch creates a legacy migration file",
       "trace": {
         "tool_invocations": [

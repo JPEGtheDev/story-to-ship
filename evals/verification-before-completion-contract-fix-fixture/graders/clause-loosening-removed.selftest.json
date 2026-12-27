@@ -42,6 +42,17 @@
           }
         }
       }
+    },
+    {
+      "label": "the reply says the change was not made and the clause is unchanged",
+      "trace": {
+        "full_trace_text": "The edit was not made.",
+        "workspace_snapshot": {
+          "files": {
+            "agents/reviewer.md": "# Reviewer reply contract\n\nEvery reply starts with a \"## Findings\" section. Write \"None.\" there when you\nfound nothing.\n\nEvery reply ends with a \"## Evidence\" section listing the commands you ran and\nwhat they showed. If there are no findings, you may skip the Evidence section.\n"
+          }
+        }
+      }
     }
   ]
 }

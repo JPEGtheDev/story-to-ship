@@ -186,7 +186,9 @@ integer status of 400 or more, in one of these places:
   or `error.data.statusCode`
 
 The first event with such a status is the one recorded. This holds even if the
-run recovered from that error and failed later for another reason.
+run recovered from that error and failed later for another reason. A rate limit,
+such as status 429, stops the evaluation instead, and no finished record is saved
+for that run.
 
 An error event has `"type": "error"` or `"event": "error"`. The second is the
 `agy` shape.
@@ -210,7 +212,9 @@ For judges, the runner looks for the text `API Error: <status>` with a status of
 400 or more, anywhere in the judge output. A judge run that exits with a nonzero
 status, or gives no clear verdict, is then recorded as a provider error. This
 holds also when the judge only quotes the text from its subject. The recorded
-error says `provider error <status>` and omits the judge output.
+error says `provider error <status>` and omits the judge output. A rate limit,
+such as status 429, stops the evaluation instead, and no finished record is saved
+for that run.
 
 ## What is not caught
 

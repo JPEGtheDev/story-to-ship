@@ -291,6 +291,8 @@ def redact_strings(value: Any, env: Mapping[str, str] | None = None) -> Any:
     """Return a copy of a structure with every string and dict key passed through redact_text.
 
     Unlike redact_data, no allowlist applies: names and non-string scalars are kept.
+    Only str, dict, list and tuple are walked; a set, bytes or other container passes
+    through unchanged.
     When env is None, the process environment is read at call time.
     """
     return _Redactor(secret_values(_env_mapping(env))).strings(value)

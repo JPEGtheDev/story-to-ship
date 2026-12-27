@@ -101,7 +101,7 @@ def _claude_api_error_result(status: object, result: str) -> dict:
 
 
 class _HttpErrorFixtureMixin:
-    """Helpers that stage a workspace and run the Claude adapter on fake stdout."""
+    """Helpers that stage a workspace and run an adapter on fake stdout."""
 
     def _create_temp_dir(self) -> Path:
         tmp = tempfile.TemporaryDirectory()

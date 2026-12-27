@@ -2,7 +2,8 @@
 
 Every secret here is invented. Each secret reaches the code under the fake name MY_API_TOKEN
 (or another fake name) through unittest.mock.patch.dict on os.environ with clear=True, so the
-host environment has no effect. No test reads, prints or lists the real environment.
+host environment has no effect. The entry point test passes its secret in the subprocess
+environment, not through patch.dict. No test reads, prints or lists the real environment.
 No test calls the network or a model program: adapters and judges are in-memory doubles.
 """
 
@@ -350,9 +351,10 @@ class RedactWiringTests(unittest.TestCase):
         contents = "def add(a, b): return a + b"
         record = _record(workspace_snapshot={"files": {"app.py": contents}})
         # Act
-        store.append(record)
-        saved_text = (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8")
-        loaded = store.load_completed()
+        with mock.patch.dict(os.environ, {}, clear=True):
+            store.append(record)
+            saved_text = (output_dir / CHECKPOINT_FILENAME).read_text(encoding="utf-8")
+            loaded = store.load_completed()
         # Assert
         self.assertNotIn(contents, saved_text)
         self.assertIn(record.run_key.case_id, saved_text)
@@ -371,8 +373,9 @@ class RedactWiringTests(unittest.TestCase):
             grader_results=(GraderResult(name="g-regex", grader_type="regex", passed=True),),
         )
         # Act
-        store.append(record)
-        loaded = CheckpointStore(output_dir).load_completed()
+        with mock.patch.dict(os.environ, {}, clear=True):
+            store.append(record)
+            loaded = CheckpointStore(output_dir).load_completed()
         # Assert
         self.assertEqual(loaded, {record.run_key: record})
 
@@ -707,6 +710,23 @@ class RedactWiringTests(unittest.TestCase):
         for fragment in _fragments(SECRET):
             self.assertNotIn(fragment, stdout.getvalue(), "secret part found in --json stdout")
         self.assertIn(REDACTED, stdout.getvalue())
+
+    def test_GraderSelftestEmit_JsonSecretAfterEscapedNewline_StdoutDecodesWithoutSecret(
+        self,
+    ) -> None:
+        # Arrange
+        secret = "nabcdefghij"
+        report = grader_selftest.Report(errors=["line\nabcdefghij end"])
+        stdout = io.StringIO()
+        # Act
+        with mock.patch.dict(os.environ, {"MY_FAKE_KEY": secret}, clear=True), mock.patch.object(
+            sys, "stdout", stdout
+        ), mock.patch.object(sys, "stderr", io.StringIO()):
+            grader_selftest.emit(report, as_json=True)
+        # Assert
+        decoded = json.loads(stdout.getvalue())
+        for text in decoded["errors"]:
+            self.assertNotIn(secret, text)
 
     def test_GraderSelftestEmit_TextModeNonAsciiSecretInLabel_StdoutHoldsNoPart(self) -> None:
         # Arrange

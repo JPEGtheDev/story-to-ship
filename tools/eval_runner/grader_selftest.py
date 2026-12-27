@@ -601,7 +601,7 @@ def _write_stdout(text: str) -> bool:
         stream = sys.stdout
         if stream is None or stream.closed:
             raise OSError("stdout is not open")
-        stream.write(redact_text(text))
+        stream.write(text)
         stream.flush()
     except OSError as exc:
         _silence_stdout()

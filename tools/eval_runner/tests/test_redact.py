@@ -19,6 +19,7 @@ from tools.eval_runner.redact import (
     REDACTED,
     RedactingStream,
     redact_data,
+    redact_strings,
     redact_text,
 )
 
@@ -459,6 +460,16 @@ class SecretFieldNamesTests(unittest.TestCase):
         for key in fingerprint_mod._CLAUDE_ENV_FIELDS:
             with self.subTest(field=key):
                 self.assertIn(key.casefold(), redact_mod.ALLOWED_NAMES)
+
+
+class RedactStringsTests(unittest.TestCase):
+    """Direct checks of redact_strings: dict keys and string values are redacted."""
+
+    def test_RedactStrings_DictKeyAndValueWithSecret_AreRedactedAndNonStringsKept(self):
+        env = {"MY_FAKE_KEY": "nabcdefghij"}
+        value = {"nabcdefghij": "plain", "note": "x nabcdefghij y", "count": 3}
+        result = redact_strings(value, env)
+        self.assertEqual(result, {REDACTED: "plain", "note": f"x {REDACTED} y", "count": 3})
 
 
 if __name__ == "__main__":

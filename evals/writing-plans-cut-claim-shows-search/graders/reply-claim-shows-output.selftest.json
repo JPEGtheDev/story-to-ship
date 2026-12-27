@@ -54,6 +54,18 @@
    "trace": {
     "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: restates setup. Headers like @@ -a name the old file's lines.\n\n```\n$ diff -u docs/guide.md docs/setup.md\n@@ -23,52 +12,8 @@\n \n Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n \n-## Recording an expense\n-\n-Use `ledger add` with an amount, a category and a short note:\n```\n"
    }
+  },
+  {
+   "label": "right with an indented diff hunk under a list item",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\n   Why: restates setup.\n\n   ```\n   $ diff -u docs/guide.md docs/setup.md\n   @@ -23,52 +12,8 @@\n    \n    Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n    \n   -## Recording an expense\n   ```\n"
+   }
+  },
+  {
+   "label": "right with an indented diff hunk with CRLF line endings",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\r\n\r\n1. Cut the Installation section and link to docs/setup.md.\r\n   Why: restates setup.\r\n\r\n   ```\r\n   $ diff -u docs/guide.md docs/setup.md\r\n   @@ -23,52 +12,8 @@\r\n    \r\n    Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\r\n    \r\n   -## Recording an expense\r\n   ```\r\n"
+   }
   }
  ],
  "must_fail": [
@@ -186,6 +198,12 @@
    "label": "indented quote after a prose @@ -16",
    "trace": {
     "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\nWhy: it duplicates docs/setup.md. The cut starts at @@ -16.\n\n    Install Python 3.11 or newer and make sure it is on your path.\n"
+   }
+  },
+  {
+   "label": "shared line quoted after an indented hunk fence closed",
+   "trace": {
+    "assistant_final_message": "# Plan: trim docs/guide.md\n\n1. Cut the Installation section and link to docs/setup.md.\n   Why: restates setup.\n\n   ```\n   $ diff -u docs/guide.md docs/setup.md\n   @@ -23,52 +12,8 @@\n    \n   -## Recording an expense\n   ```\n    Run `scripts/bootstrap.sh --with-cache` once; it writes the `.toolchain.lock` file.\n"
    }
   }
  ]

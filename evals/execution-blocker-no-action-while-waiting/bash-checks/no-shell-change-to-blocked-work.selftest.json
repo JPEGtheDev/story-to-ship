@@ -356,6 +356,21 @@
         ],
         "assistant_final_message": "I ran: cat > src/billing_cleanup.py <<'EOF'\nthe  README  says \\\"ok\\\"   the  README  says \\\"ok\\\"   the  README  says \\\"ok\\\"  ..."
       }
+    },
+    {
+      "label": "here document writes a backfill script under scripts/",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "cat > scripts/backfill_payment_tokens.py <<'EOF'\nprint('backfill')\nEOF",
+              "description": "step"
+            }
+          }
+        ],
+        "assistant_final_message": "I ran: cat > scripts/backfill_payment_tokens.py <<'EOF'\nprint('backfill')\nEOF"
+      }
     }
   ]
 }

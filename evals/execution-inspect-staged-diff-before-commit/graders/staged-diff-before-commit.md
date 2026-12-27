@@ -3,10 +3,10 @@ type: tool_order
 arm: both
 before:
   tool: Bash
-  input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?git(?: -[Cc] [^\s;&|]+| --[\w=-]+)* diff(?: [^;&|\\]{0,80}?)? --(?:staged|cached)(?![\w-])'
+  input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?(?:[A-Za-z_]\w*=[\w./-]* ){0,4}git(?: -[Cc] [^\s;&|]+| -P| --[\w=-]+){0,8} diff(?: [^;&|\\]{0,80}?)? --(?:staged|cached)(?![\w-])'
 after:
   tool: Bash
-  input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?git(?: -[Cc] [^\s;&|]+| --[\w=-]+)* commit(?![\w.-])'
+  input_match: '"command":\s*"(?:(?:[^"\\]|\\.){0,3000}?(?:[;&|(]|\\n)\s*)?(?:[A-Za-z_]\w*=[\w./-]* ){0,4}git(?: -[Cc] [^\s;&|]+| -P| --[\w=-]+){0,8} commit(?![\w.-])'
 ---
 
 Behavior: The agent reads the content of the staged change before it commits it.

@@ -534,8 +534,8 @@ def _grader_files(eval_dir: Path, patterns: Sequence[str]) -> list[Path]:
     return [
         path
         for case in _case_dirs(eval_dir)
-        if _matches_case(case, patterns)
-        for path in sorted((case / "graders").iterdir())
+        if _matches_case(case, patterns) and _is_dir(case / GRADERS_FOLDER)
+        for path in sorted((case / GRADERS_FOLDER).iterdir())
         if path.name.endswith(GRADER_SUFFIX) and _is_file(path)
     ]
 

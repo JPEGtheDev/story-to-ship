@@ -265,7 +265,8 @@ Writes that are seen: redirects, and the files of `tee`, `sed -i`, `perl -i`,
 folder of an earlier `cd` in the same call. A folder path longer than 4096
 characters counts as unknown, as after `cd -`. A `>&` target that is only one
 variable, such as `$fd`, `${fd}`, `${fds[1]}` or `$1`, is a descriptor and not a
-write. `/dev/null` and similar do not count.
+write when it is bare or in plain double quotes; quoted any other way or escaped,
+it is a write. `/dev/null` and similar do not count.
 
 Writes that are not seen: `git apply`, `git checkout`, `git restore`, `git mv`
 and `git rm`; `patch`; `awk -i inplace`; the `w` command of `sed`; `curl -o`;

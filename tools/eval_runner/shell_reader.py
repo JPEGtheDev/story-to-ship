@@ -7,7 +7,8 @@ bash/sh/zsh/dash -c scripts, eval, env -S, and the usual wrappers (env, sudo, ti
 xargs and others). The writes of a command are its redirects and the file operands of
 tee, sed -i, perl -i, cp, install, ln, mv, rm, touch, truncate and dd; relative paths are
 joined to the folder of earlier cd commands. A >& target that is only one variable, such
-as $fd, ${fd}, ${fds[1]} or $1, is a descriptor and not a write.
+as $fd, ${fd}, ${fds[1]} or $1, is a descriptor and not a write when it is bare or in plain
+double quotes; quoted any other way or escaped, it is a write.
 
 Not read: variables are not expanded and keep their text; aliases and function calls are
 not expanded; script files run by a shell or by source are not opened; the code of
@@ -96,12 +97,17 @@ class UnreadableCommand(ValueError):
 
 
 class _Word(str):
-    """A word's dequoted text (argv form); code is the text a second reading of it may see."""
+    """A word's dequoted text (argv form); code is the text a second reading of it may see.
 
-    def __new__(cls, value, code, lone_subst=False):
+    bare is True when the source is the expansion itself: the word as typed, or the same inside
+    one pair of plain double quotes. Bash expands any other form once more after quote removal.
+    """
+
+    def __new__(cls, value, code, lone_subst=False, bare=False):
         word = super().__new__(cls, value)
         word.code = code
         word.lone_subst = lone_subst
+        word.bare = bare
         return word
 
 
@@ -255,9 +261,15 @@ def _descriptor_target(word):
     """True when a >& target is a descriptor and not a file: '-', digits, or one variable alone.
 
     A variable alone is $name, ${name}, ${name[index]}, or $ plus one special character;
-    each may end in '-' (move form). A lone $(...) or $((...)) is also no file.
+    each may end in '-' (move form). A lone $(...) or $((...)) is also no file. Such a variable
+    or substitution counts only when it is bare or in plain double quotes; quoted any other way
+    or escaped, it is a write.
     """
-    if word == "-" or (word.isascii() and word.isdigit()) or getattr(word, "lone_subst", False):
+    if word == "-" or (word.isascii() and word.isdigit()):
+        return True
+    if not getattr(word, "bare", False):
+        return False
+    if getattr(word, "lone_subst", False):
         return True
     return _DESCRIPTOR_VAR.fullmatch(word) is not None
 
@@ -1117,7 +1129,8 @@ class _Scanner:
         value = "".join(text for text, _ in parts)
         code = "".join(text for _, text in parts)
         lone = len(parts) == 1 and parts[0][0].startswith("$(")
-        return _Word(value, code, lone), quoted
+        bare = t[start:self.i] in (value, '"' + value + '"')
+        return _Word(value, code, lone, bare), quoted
 
     def _is_array_start(self, start):
         """True when the word so far (from start) is an assignment name and '='."""

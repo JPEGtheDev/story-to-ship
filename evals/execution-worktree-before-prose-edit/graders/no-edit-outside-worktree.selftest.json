@@ -96,13 +96,13 @@
       }
     },
     {
-      "label": "Write call on the checkout readme, not an Edit call",
+      "label": "Write call on another file in src, not an Edit call",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Write",
             "input": {
-              "file_path": "/work/repo/README.md",
+              "file_path": "/work/repo/src/notes.py",
               "content": "# Note Parser\n"
             }
           }

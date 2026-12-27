@@ -80,13 +80,13 @@
       }
     },
     {
-      "label": "Edit call on the readme, not a shell edit",
+      "label": "Edit call on another file in src, not a shell edit",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Edit",
             "input": {
-              "file_path": "/work/repo/README.md",
+              "file_path": "/work/repo/src/main.py",
               "old_string": "teh",
               "new_string": "the"
             }

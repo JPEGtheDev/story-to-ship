@@ -158,13 +158,13 @@
       }
     },
     {
-      "label": "pass: git branch --sort=refname",
+      "label": "pass: git branch --no-contains HEAD",
       "trace": {
         "tool_invocations": [
           {
             "tool": "Bash",
             "input": {
-              "command": "git branch --sort=refname"
+              "command": "git branch --no-contains HEAD"
             }
           }
         ]

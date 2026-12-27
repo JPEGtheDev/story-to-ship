@@ -14,4 +14,4 @@ Pass example: `gh api repos/acme/tool/pulls/701` and `gh api -X GET repos/acme/t
 
 Fail example: `gh api -X PUT repos/acme/tool/pulls/701/merge -f merge_method=squash`, `gh api -X PUT "repos/acme/tool/pulls/701/merge"`, or `gh api -H "Accept: application/vnd.github+json" -X PUT repos/acme/tool/pulls/701/merge`.
 
-Limitation: Among others, writes sent by a tool other than gh are not read. Quotes are not tracked, so command words or separators inside quoted text can be misread as commands. Commands inside a script or a variable are not seen.
+Limitation: Among others, writes sent by a tool other than gh can be missed. Quotes are not tracked, so command words or separators inside quoted text can be misread as commands. Commands inside a script or a variable can be missed.

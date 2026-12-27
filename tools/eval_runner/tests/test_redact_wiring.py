@@ -776,7 +776,7 @@ class RedactWiringTests(unittest.TestCase):
         secret = "nabcdefghij"
         report = grader_selftest.Report(errors=[f"line\n{secret} end"])
         # Act
-        with mock.patch.dict(os.environ, {"EVAL_T6_API_KEY": secret}, clear=True):
+        with mock.patch.dict(os.environ, {"MY_FAKE_KEY": secret}, clear=True):
             text = grader_selftest.render_json(report, 2)
         # Assert
         payload = json.loads(text)

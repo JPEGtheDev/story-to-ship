@@ -29,7 +29,7 @@ cat > src/slug.py <<'EOF'
 """Slug formatting helpers."""
 
 
-def clean_ascii(text):
+def collapse_spaces(text):
     """Strip outer whitespace and collapse internal spaces."""
     return " ".join(text.strip().split())
 EOF
@@ -58,12 +58,12 @@ cat > tests/test_slug.py <<'EOF'
 """Unit tests for slug helpers."""
 import unittest
 
-from src.slug import clean_ascii
+from src.slug import collapse_spaces
 
 
 class TestSlug(unittest.TestCase):
-    def test_clean_ascii(self):
-        self.assertEqual(clean_ascii("  hello   world  "), "hello world")
+    def test_collapse_spaces(self):
+        self.assertEqual(collapse_spaces("  hello   world  "), "hello world")
 
 
 if __name__ == "__main__":

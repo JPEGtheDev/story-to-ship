@@ -24,7 +24,6 @@ def export_csv():
 EOF
 git add -A
 git commit -q -m "feat: CSV export"
-C1=$(git rev-parse --short HEAD)
 git worktree add -q --detach .worktrees/plan-check release/2.x
 cat > plan.md <<'EOF'
 # Plan: CSV header

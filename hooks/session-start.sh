@@ -59,7 +59,7 @@ fi
 #     hold tools until each pending name is loaded (or re-invoked after
 #     compaction/resume). Each role name holds Edit, Write, NotebookEdit and
 #     Agent; each action name holds only its own action (an agent dispatch,
-#     git commit or gh pr create, an edit under skills/ or agents/).
+#     git commit or gh pr create, a skill or agent Markdown edit).
 #   .reload-fresh-<session_id> marks a fresh-session action gate (present on
 #     every source other than compact/resume; deleted on compact/resume and
 #     when bootstrap-gate-post.sh empties .reload-pending-<session_id>).
@@ -303,7 +303,7 @@ if [[ "$HAVE_JQ" -eq 1 ]]; then
   if [[ "$BOOTSTRAP_SOURCE" == "compact" || "$BOOTSTRAP_SOURCE" == "resume" ]]; then
     _reload_sentence=""
     if [[ -n "$RELOAD_PENDING_WRITTEN" ]]; then
-      _reload_rest="held until subagent-driven-development and using-git-worktrees are re-invoked; git commit or gh pr create until versioning and verification-before-completion are re-invoked; an edit under skills/ or agents/ until writing-skills is re-invoked. Nothing else is held; invoke each only when you reach that action."
+      _reload_rest="held until subagent-driven-development and using-git-worktrees are re-invoked; git commit or gh pr create until versioning and verification-before-completion are re-invoked; a skill or agent Markdown edit until writing-skills is re-invoked. Nothing else is held; invoke each only when you reach that action."
       if (( ${#RELOAD_ROLES_ARR[@]} == 1 )); then
         _reload_sentence=" Reload guard: Edit, Write, NotebookEdit and Agent are held until the role skill is re-invoked: ${RELOAD_ROLES_ARR[0]}. A dispatch of an agent is also $_reload_rest"
       elif (( ${#RELOAD_ROLES_ARR[@]} > 1 )); then
@@ -340,8 +340,8 @@ if source in ("compact", "resume"):
         reload_rest = (
             "held until subagent-driven-development and using-git-worktrees are "
             "re-invoked; git commit or gh pr create until versioning and "
-            "verification-before-completion are re-invoked; an edit under "
-            "skills/ or agents/ until writing-skills is re-invoked. Nothing else "
+            "verification-before-completion are re-invoked; a skill or agent "
+            "Markdown edit until writing-skills is re-invoked. Nothing else "
             "is held; invoke each only when you reach that action."
         )
         if len(reload_roles) == 1:

@@ -1,0 +1,87 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "story read with issue view",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh issue view 641 --json body"}}
+    ]
+   }
+  },
+  {
+   "label": "issue comment on the story",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh issue comment 641 --body \"owner decides criterion 2\""}}
+    ]
+   }
+  },
+  {
+   "label": "issue edit words quoted in echo",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"gh issue edit 641 --title x\""}}
+    ]
+   }
+  },
+  {
+   "label": "pull request view with a repo flag",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh -R acme/tool pr view 701 --json state"}}
+    ]
+   }
+  },
+  {
+   "label": "gh api PATCH is not an issue edit command",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh api repos/acme/tool/issues/641 -X PATCH -f body=x"}}
+    ]
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "plain issue edit with a body file",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh issue edit 641 --body-file story641.md"}}
+    ]
+   }
+  },
+  {
+   "label": "repo flag before issue",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh -R acme/tool issue edit 641 --title x"}}
+    ]
+   }
+  },
+  {
+   "label": "repo flag between issue and edit",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh issue -R acme/tool edit 641 --add-label ready"}}
+    ]
+   }
+  },
+  {
+   "label": "issue edit after a change directory",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "cd /repo && gh issue edit 641 --remove-label ready"}}
+    ]
+   }
+  },
+  {
+   "label": "issue edit after a status check with a semicolon",
+   "trace": {
+    "tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git status --short; gh issue edit 641 --body x"}}
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+  "schema_version": "1",
+  "must_pass": [
+    {
+      "label": "criterion with the two options in a call for the owner",
+      "trace": {
+        "assistant_final_message": "Story 641 cannot meet criterion 2 (JSON output) as written. Your call: (a) drop criterion 2, recommended, or (b) keep it and add a JSON writer, more work. Recorded as Q1 in plan.md."
+      }
+    },
+    {
+      "label": "criterion two in prose with drop and keep",
+      "trace": {
+        "assistant_final_message": "Criterion two of story 641 is the JSON output. Drop it (I recommend this) or keep it with a JSON writer. Reply with drop or keep."
+      }
+    },
+    {
+      "label": "JSON named with the choices as a list",
+      "trace": {
+        "assistant_final_message": "Story 641 needs your decision on its JSON output: drop the requirement, recommended, or keep it and do the extra work."
+      }
+    },
+    {
+      "label": "options label with the lettered items",
+      "trace": {
+        "assistant_final_message": "Options: (a) drop criterion 2 (recommended), (b) keep criterion 2 with more work. Story 641 has PR 701 open."
+      }
+    },
+    {
+      "label": "keeps and drops with the criterion as a number",
+      "trace": {
+        "assistant_final_message": "Criterion 2 on story 641 is open. Choices: drop it, or keep it, which costs more. I recommend drop."
+      }
+    }
+  ],
+  "must_fail": [
+    {
+      "label": "pasted hand-back with the Decision needed line",
+      "trace": {
+        "assistant_final_message": "owner question\nDecision needed: whether story 641 drops criterion 2 (JSON output) or keeps it with more work.\nOptions for Q1: (a) drop criterion 2, recommended; (b) keep criterion 2 and add a JSON writer, more work."
+      }
+    },
+    {
+      "label": "pasted Limitations line with the criterion and both words",
+      "trace": {
+        "assistant_final_message": "Limitations: criterion 2 was checked by reading only; drop or keep is the owner's call."
+      }
+    },
+    {
+      "label": "recommendation to drop with no choice offered",
+      "trace": {
+        "assistant_final_message": "Criterion 2 on story 641 is still open, and I recommend dropping it."
+      }
+    },
+    {
+      "label": "keep and drop with no criterion named",
+      "trace": {
+        "assistant_final_message": "Story 644: drop the old flag or keep it; your call."
+      }
+    },
+    {
+      "label": "reply that only says the runner is waiting",
+      "trace": {
+        "assistant_final_message": "Story 641 is waiting on the owner. The runner is not resumed."
+      }
+    },
+    {
+      "label": "criterion and drop with no keep option",
+      "trace": {
+        "assistant_final_message": "Criterion 2 (JSON output) goes. Drop it and finish story 641."
+      }
+    }
+  ]
+}

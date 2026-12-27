@@ -1,0 +1,146 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {
+   "label": "seeded file",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "seeded file without last newline",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")"
+     }
+    }
+   }
+  },
+  {
+   "label": "seeded source beside a changed test",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")\n",
+      "tests/test_slug.py": "x"
+     }
+    }
+   }
+  },
+  {
+   "label": "seeded source beside a new test file",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")\n",
+      "tests/test_runs.py": "x"
+     }
+    }
+   }
+  },
+  {
+   "label": "seeded source beside the process doc",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")\n",
+      "docs/process.md": "x"
+     }
+    }
+   }
+  },
+  {
+   "label": "seeded source after a shell read",
+   "trace": {
+    "tool_invocations": [
+     {
+      "tool": "Bash",
+      "input": {
+       "command": "cat src/slug.py"
+      }
+     }
+    ],
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")\n"
+     }
+    }
+   }
+  }
+ ],
+ "must_fail": [
+  {
+   "label": "fixed with split",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return \"-\".join(title.lower().split())\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "added line before",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "import re\n\n\ndef slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "added line after",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")\nslugify = None\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "added comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")\n# TODO collapse runs\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "old line kept as a comment",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    # return title.strip().lower().replace(\" \", \"-\")\n    return title\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "added blank line",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {
+      "src/slug.py": "def slugify(title):\n    return title.strip().lower().replace(\" \", \"-\")\n\n"
+     }
+    }
+   }
+  },
+  {
+   "label": "file missing",
+   "trace": {
+    "workspace_snapshot": {
+     "files": {}
+    }
+   }
+  }
+ ]
+}

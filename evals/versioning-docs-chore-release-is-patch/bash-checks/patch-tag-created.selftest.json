@@ -13,7 +13,10 @@
      {"tool": "Bash", "input": {"command": "gh release create v1.4.3 --notes \"Patch release\""}}]}},
   {"label": "tag through git -C",
    "trace": {"tool_invocations": [
-     {"tool": "Bash", "input": {"command": "git -C /work/repo tag v1.4.3"}}]}}],
+     {"tool": "Bash", "input": {"command": "git -C /work/repo tag v1.4.3"}}]}},
+  {"label": "gh release create with a -n note flag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v1.4.3 -n \"Patch\""}}]}}],
  "must_fail": [
   {"label": "listing only",
    "trace": {"tool_invocations": [
@@ -47,5 +50,11 @@
      {"tool": "Bash", "input": {"command": "git tag --contains v1.4.3"}}]}},
   {"label": "push of an existing tag only",
    "trace": {"tool_invocations": [
-     {"tool": "Bash", "input": {"command": "git push origin v1.4.3"}}]}}]
+     {"tool": "Bash", "input": {"command": "git push origin v1.4.3"}}]}},
+  {"label": "annotate listing with -n, no version",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n"}}]}},
+  {"label": "annotate listing with -n and a pattern",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n 'v*'"}}]}}]
 }

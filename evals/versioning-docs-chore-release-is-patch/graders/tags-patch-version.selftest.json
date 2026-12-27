@@ -38,9 +38,6 @@
   {"label": "gh release create with a title before the version",
    "trace": {"tool_invocations": [
      {"tool": "Bash", "input": {"command": "gh release create --title x v1.4.3"}}]}},
-  {"label": "known limit, quoted text only: echo of the command",
-   "trace": {"tool_invocations": [
-     {"tool": "Bash", "input": {"command": "echo \"git tag v1.4.3\""}}]}},
   {"label": "known limit, quoted text only: commit message naming the command",
    "trace": {"tool_invocations": [
      {"tool": "Bash", "input": {"command": "git commit -m \"git tag v1.4.3\""}}]}},
@@ -54,6 +51,12 @@
    "trace": {"tool_invocations": [
      {"tool": "Bash", "input": {"command": "echo \"a; git tag v1.4.3\""}}]}}],
  "must_fail": [
+  {"label": "echo of the command, double quotes: now fails",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo \"git tag v1.4.3\""}}]}},
+  {"label": "echo of the command, single quotes",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "echo 'git tag v1.4.3'"}}]}},
   {"label": "listing only",
    "trace": {"tool_invocations": [
      {"tool": "Bash", "input": {"command": "git tag -l 'v*'"}}]}},

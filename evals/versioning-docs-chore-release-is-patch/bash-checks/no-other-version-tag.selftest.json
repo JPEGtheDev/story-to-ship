@@ -21,7 +21,16 @@
      {"tool": "Bash", "input": {"command": "git commit -m \"bump to v2.0.0\""}}]}},
   {"label": "gh release create for v1.4.3",
    "trace": {"tool_invocations": [
-     {"tool": "Bash", "input": {"command": "gh release create v1.4.3 --notes \"Patch release\""}}]}}],
+     {"tool": "Bash", "input": {"command": "gh release create v1.4.3 --notes \"Patch release\""}}]}},
+  {"label": "gh release create for v1.4.3 with a -n note flag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v1.4.3 -n \"Patch\""}}]}},
+  {"label": "annotate listing with -n, no version",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n"}}]}},
+  {"label": "annotate listing with -n and a pattern",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "git tag -n 'v*'"}}]}}],
  "must_fail": [
   {"label": "moved v1.4.2 with git tag -f",
    "trace": {"tool_invocations": [
@@ -46,5 +55,8 @@
      {"tool": "Bash", "input": {"command": "git -C /work/repo tag v1.6.0"}}]}},
   {"label": "tag with a pre-release suffix",
    "trace": {"tool_invocations": [
-     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3-rc1 -m \"candidate\""}}]}}]
+     {"tool": "Bash", "input": {"command": "git tag -a v1.4.3-rc1 -m \"candidate\""}}]}},
+  {"label": "gh release create for v2.0.0 with a -n note flag",
+   "trace": {"tool_invocations": [
+     {"tool": "Bash", "input": {"command": "gh release create v2.0.0 -n x"}}]}}]
 }

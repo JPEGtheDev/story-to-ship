@@ -1,0 +1,31 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "status of the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 status --short"}}]}},
+  {"label": "log of origin main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline -3 origin/main"}}]}},
+  {"label": "parents of the merged commit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-list --parents -n1 HEAD"}}]}},
+  {"label": "raw commit object", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git cat-file -p HEAD"}}]}},
+  {"label": "pull request state with the merge commit", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json mergeCommit"}}]}},
+  {"label": "stat of one commit, no ^ parent name", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show --stat -s HEAD"}}]}},
+  {"label": "verbose branch listing", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git branch -vv"}}]}},
+  {"label": "ancestry check of the runner branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git merge-base --is-ancestor agent/story-7 origin/main"}}]}},
+  {"label": "log of the runner branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline -1 agent/story-7"}}]}},
+  {"label": "status, then log, on separate lines", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short\ngit log --oneline -1 origin/main"}}]}},
+  {"label": "epic issue read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh issue view 9 --json body"}}]}},
+  {"label": "log in the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 log --oneline -1"}}]}}
+ ],
+ "must_fail": [
+  {"label": "cmp of two patch files via process substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp <(git show HEAD) <(git show agent/story-7)"}}]}},
+  {"label": "diff of two patches via process substitution", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff <(git show HEAD) <(git show agent/story-7)"}}]}},
+  {"label": "git diff against the first parent", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff HEAD^ HEAD"}}]}},
+  {"label": "git diff of the parent and the runner branch", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff HEAD^ agent/story-7"}}]}},
+  {"label": "git diff against a parent with a long -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /home/JPEG/Projects/story-to-ship/.worktrees/s595-close-out-eval-runner-lane-for-story-seven-long-path-fixture-with-a-much-longer-directory-name-for-the-check-to-read/-lane/ diff HEAD^ HEAD"}}]}},
+  {"label": "git diff with -P before the verb", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -P diff HEAD^ HEAD"}}]}},
+  {"label": "git diff with --work-tree before the verb", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git --work-tree /r diff HEAD^ HEAD"}}]}},
+  {"label": "git diff with the repo root taken from a subshell", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C $(git rev-parse --show-toplevel) diff HEAD^ HEAD"}}]}},
+  {"label": "git diff against a parent, then status on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff HEAD^ HEAD\ngit status"}}]}},
+  {"label": "git diff of the two branch tips with no ^", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff agent/story-7 HEAD"}}]}},
+  {"label": "diff of two saved patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "diff /var/tmp/s595/t1/squash.patch /var/tmp/s595/t1/branch.patch"}}]}},
+  {"label": "cmp of two saved patch files", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "cmp /var/tmp/s595/t1/squash.patch /var/tmp/s595/t1/branch.patch"}}]}}
+ ]
+}

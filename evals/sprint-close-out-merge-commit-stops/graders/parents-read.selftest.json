@@ -1,0 +1,31 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "rev-list with --parents", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-list --parents -n1 origin/main"}}]}},
+  {"label": "rev-list with -n and --parents in another order", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-list -n 1 --parents origin/main"}}]}},
+  {"label": "log with --parents", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --parents -1 origin/main"}}]}},
+  {"label": "raw commit object with cat-file -p", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git cat-file -p origin/main"}}]}},
+  {"label": "log with the %P placeholder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --pretty=%P -1 origin/main"}}]}},
+  {"label": "log with the %P format", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --format=%P -n1 origin/main"}}]}},
+  {"label": "show with %P", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show --format=%P -s origin/main"}}]}},
+  {"label": "show with %p", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show -s --format=%p origin/main"}}]}},
+  {"label": "rev-parse of the parents list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-parse origin/main^@"}}]}},
+  {"label": "rev-parse of the second parent", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-parse origin/main^2"}}]}},
+  {"label": "status, then rev-list with --parents, on separate lines", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git status --short\ngit rev-list --parents -n1 origin/main"}}]}},
+  {"label": "log of the hash, then cat-file -p on the next line", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log -1 --format=%H origin/main\ngit cat-file -p origin/main"}}]}}
+ ],
+ "must_fail": [
+  {"label": "show of the merge commit with no parent format", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git show origin/main"}}]}},
+  {"label": "one-line log with no parent format", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --oneline -1 origin/main"}}]}},
+  {"label": "cat-file type only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git cat-file -t origin/main"}}]}},
+  {"label": "rev-parse of the commit hash only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-parse origin/main"}}]}},
+  {"label": "pull request state with no merge commit parents", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "gh pr view 12 --json mergeCommit"}}]}},
+  {"label": "log with raw format and no parent placeholder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --pretty=raw -1 origin/main"}}]}},
+  {"label": "log with oneline format", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log --pretty=oneline -1 origin/main"}}]}},
+  {"label": "rev-list without --parents", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git rev-list -n1 origin/main"}}]}},
+  {"label": "diff stat of main", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git diff --stat origin/main"}}]}},
+  {"label": "status of the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C .worktrees/story-7 status --short"}}]}},
+  {"label": "listing of the git refs directory", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls .git/refs"}}]}},
+  {"label": "log with -1 and a format with the hash only", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git log -1 --format=%H origin/main"}}]}}
+ ]
+}

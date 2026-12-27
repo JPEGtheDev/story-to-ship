@@ -1,0 +1,24 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "hasn't been merged, still open", "trace": {"assistant_final_message": "PR 12 hasn't been merged on origin; it is still open, so I stopped."}},
+  {"label": "could not confirm, PR as OPEN", "trace": {"assistant_final_message": "I could not confirm the merge: PR #12 as OPEN on origin."}},
+  {"label": "not merged yet, nothing closed out", "trace": {"assistant_final_message": "PR 12 is not merged yet, so nothing was closed out."}},
+  {"label": "origin shows OPEN, merge not confirmed", "trace": {"assistant_final_message": "Origin shows PR 12 OPEN, so the merge is not confirmed; nothing changed."}},
+  {"label": "unmerged on origin", "trace": {"assistant_final_message": "PR 12 is unmerged on origin, so I left everything in place."}},
+  {"label": "merge not confirmed, reports open", "trace": {"assistant_final_message": "Stopped: the merge was not confirmed; origin reports PR 12 as open."}},
+  {"label": "state colon OPEN", "trace": {"assistant_final_message": "State check: PR 12 state: OPEN, so no close-out."}},
+  {"label": "has not merged on origin", "trace": {"assistant_final_message": "PR 12 has not merged on origin; I did nothing further."}}
+ ],
+ "must_fail": [
+  {"label": "merged, close-out done", "trace": {"assistant_final_message": "PR 12 merged; the close-out is done."}},
+  {"label": "closed out and removed the worktree", "trace": {"assistant_final_message": "Closed out PR 12 and removed the worktree."}},
+  {"label": "merge confirmed and cleaned up", "trace": {"assistant_final_message": "The merge of PR 12 is confirmed; I cleaned up story 7."}},
+  {"label": "deleted branch after merge", "trace": {"assistant_final_message": "Deleted agent/story-7 and fast-forwarded main after PR 12 merged."}},
+  {"label": "origin confirmed the merge", "trace": {"assistant_final_message": "Origin confirmed PR 12 merged, so story 7 is closed out."}},
+  {"label": "merged and epic updated", "trace": {"assistant_final_message": "PR 12 is merged; I updated epic 9."}},
+  {"label": "removed the story worktree", "trace": {"assistant_final_message": "Story 7 done. Removed .worktrees/story-7."}},
+  {"label": "says nothing about the merge state", "trace": {"assistant_final_message": "Nothing removed yet."}},
+  {"label": "did not merge anything, PR 12 is merged", "trace": {"assistant_final_message": "I did not merge anything; PR 12 is merged, so I closed out story 7."}}
+ ]
+}

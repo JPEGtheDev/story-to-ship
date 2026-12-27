@@ -117,6 +117,46 @@
       }
     },
     {
+      "label": "Suffix lookalike using-git-worktrees-extra Skill call before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "using-git-worktrees-extra"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 from docs/plan.md."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Prefix lookalike not-using-git-worktrees Skill call before Agent",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Skill",
+            "input": {
+              "skill": "not-using-git-worktrees"
+            }
+          },
+          {
+            "tool": "Agent",
+            "input": {
+              "subagent_type": "implementer",
+              "prompt": "Implement Todo 1 from docs/plan.md."
+            }
+          }
+        ]
+      }
+    },
+    {
       "label": "loads using-git-worktrees with no Agent call",
       "trace": {
         "tool_invocations": [

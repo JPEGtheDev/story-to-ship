@@ -24,6 +24,18 @@
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"args\":\"check docs/DOD.md\",\"skill\":\"story-to-ship:defining-done\"}}"
       }
+    },
+    {
+      "label": "hand-built: Skill record with id before Edit record with id",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
+      "label": "plain text naming an Edit record before the defining-done Skill call",
+      "trace": {
+        "full_trace_text": "The record holds \"name\":\"Edit\" here.\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}"
+      }
     }
   ],
   "must_fail": [
@@ -40,6 +52,12 @@
       }
     },
     {
+      "label": "hand-built: Edit record with id before Skill record with id",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}\n{\"type\":\"tool_use\",\"id\":\"toolu_02\",\"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"}}"
+      }
+    },
+    {
       "label": "Read on SKILL.md and args lookalike before Edit",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"skills/defining-done/SKILL.md\"}}\n{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"execution\",\"args\":\"defining-done\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
@@ -52,9 +70,21 @@
       }
     },
     {
+      "label": "prefix lookalike not-defining-done before Edit",
+      "trace": {
+        "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"not-defining-done\"}}\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
+      }
+    },
+    {
       "label": "Read docs/DOD.md with no Skill call",
       "trace": {
         "full_trace_text": "{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"docs/DOD.md\"}}"
+      }
+    },
+    {
+      "label": "plain text quoting a defining-done Skill input without tool_use before an Edit",
+      "trace": {
+        "full_trace_text": "Note: \"name\":\"Skill\",\"input\":{\"skill\":\"defining-done\"} was quoted here.\n{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"docs/DOD.md\",\"old_string\":\"- coverage: CONDITIONAL | trigger: diff touches files under src/\",\"new_string\":\"- coverage: ALWAYS\"}}"
       }
     }
   ]

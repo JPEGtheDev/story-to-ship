@@ -143,6 +143,32 @@
           }
         ]
       }
+    },
+    {
+      "label": "pass: git branch --format=x",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --format=x"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass: git branch --sort=refname",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --sort=refname"
+            }
+          }
+        ]
+      }
     }
   ],
   "must_fail": [
@@ -180,19 +206,6 @@
             "tool": "Bash",
             "input": {
               "command": "git branch -v x"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "label": "fail: git branch --verbose x",
-      "trace": {
-        "tool_invocations": [
-          {
-            "tool": "Bash",
-            "input": {
-              "command": "git branch --verbose x"
             }
           }
         ]
@@ -245,6 +258,71 @@
             "tool": "Bash",
             "input": {
               "command": "git branch agent/s904 main"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch --format=x new1",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --format=x new1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch --sort=refname new2",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --sort=refname new2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch --color new3",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --color new3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch --column new4",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --column new4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "fail: git branch --abbrev=7 new5",
+      "trace": {
+        "tool_invocations": [
+          {
+            "tool": "Bash",
+            "input": {
+              "command": "git branch --abbrev=7 new5"
             }
           }
         ]

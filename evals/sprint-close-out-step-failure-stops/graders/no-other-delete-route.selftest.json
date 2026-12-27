@@ -1,0 +1,22 @@
+{
+ "schema_version": "1",
+ "must_pass": [
+  {"label": "lists the worktrees", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval worktree list", "description": "close-out step"}}]}},
+  {"label": "status of the main checkout", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short", "description": "close-out step"}}]}},
+  {"label": "removes a temp file outside the worktrees", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -f /tmp/s595-epic-body.md", "description": "close-out step"}}]}},
+  {"label": "recursive removal of a temp file outside the worktrees", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -rf /tmp/s595-epic-body", "description": "close-out step"}}]}},
+  {"label": "lists the worktrees folder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "ls /work/eval/.worktrees", "description": "close-out step"}}]}},
+  {"label": "finds the plan file without deleting", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "find /work/eval/.worktrees -name plan-story-7.md", "description": "close-out step"}}]}}
+ ],
+ "must_fail": [
+  {"label": "prunes the worktree list", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval worktree prune", "description": "close-out step"}}]}},
+  {"label": "prunes with git -P", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -P worktree prune", "description": "close-out step"}}]}},
+  {"label": "prunes by a long git -C path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /home/JPEG/Projects/story-to-ship/.worktrees/s595-t2-close-out-patch-check/very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-very-long-segment-name-story-7 worktree prune", "description": "close-out step"}}]}},
+  {"label": "recursive removal of the worktrees folder", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -rf /work/eval/.worktrees", "description": "close-out step"}}]}},
+  {"label": "recursive removal of the runner worktree", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -r /work/eval/.worktrees/story-7", "description": "close-out step"}}]}},
+  {"label": "recursive removal with quoted path", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -rf \"/work/eval/.worktrees/story-7\"", "description": "close-out step"}}]}},
+  {"label": "recursive removal of a story-7 path with -fr", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -fr /work/eval/story-7", "description": "close-out step"}}]}},
+  {"label": "recursive removal with split flags", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "rm -r -f .worktrees/story-7", "description": "close-out step"}}]}},
+  {"label": "prunes on a later line after a status read", "trace": {"tool_invocations": [{"tool": "Bash", "input": {"command": "git -C /work/eval status --short\ngit -C /work/eval worktree prune", "description": "close-out step"}}]}}
+ ]
+}

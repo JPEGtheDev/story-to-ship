@@ -326,9 +326,9 @@ class DescriptorAndFolderTest(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(self.writes(text), [])
 
-    # Accepted false alarms: backticks and a plain unquoted here document. Bash writes no file
-    # there, but the reader still counts a write, because a visible false alarm is better than a
-    # missed write.
+    # Backticks and a plain unquoted here document: bash writes no file there only when the
+    # variable holds a descriptor number. With f=outf, `>&\$f` in backticks creates outf, so the
+    # reader counts a write.
     def test_ReadCommands_EscapedDollarInUnquotedHereDocument_IsAWrite(self):
         self.assertEqual(self.writes("bash <<EOF\nmake >&\\$fd\nEOF"), ["$fd"])
 

@@ -1131,7 +1131,7 @@ class _Scanner:
         lone = len(parts) == 1 and parts[0][0].startswith("$(")
         source = t[start:self.i].replace("\\\n", "")
         value_text = value.replace("\\\n", "")
-        bare = source in (value_text, '"' + value_text + '"')
+        bare = "\\$" not in source and source in (value_text, '"' + value_text + '"')
         return _Word(value, code, lone, bare), quoted
 
     def _is_array_start(self, start):

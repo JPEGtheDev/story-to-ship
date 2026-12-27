@@ -2372,6 +2372,72 @@ class TestBootstrapAndReloadGates(
                     )
                     self.assertEqual(result, expected_result)
 
+    def test_HandleEvent_PreToolUseAgentsReadmeWithOnlyWritingSkillsPending_AllowsEditAndWrite(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, state_dir = self._create_workspace(
+            files={"agents/README.md": "old line\n"}
+        )
+        self._write_writing_skills_pending_only(state_dir)
+        tool_names = ["edit_file", "write_file"]
+        expected_result = {"decision": "allow"}
+
+        # Act and Assert
+        for tool_name in tool_names:
+            with self.subTest(tool=tool_name):
+                result = self._dispatch_file_tool(
+                    cwd=repo_dir,
+                    artifact_dir=artifact_dir,
+                    tool_name=tool_name,
+                    path="agents/README.md",
+                )
+                self.assertEqual(result, expected_result)
+
+    def test_HandleEvent_FreshSessionWritingSkillsEdit_DeniesWithFreshWording(
+        self,
+    ) -> None:
+        # Arrange
+        repo_dir, artifact_dir, _transcript, _state_dir = self._create_workspace(
+            files={
+                "skills/demo/SKILL.md": "old line\n",
+                "agents/reviewer.md": "old line\n",
+            }
+        )
+        conv_id = "conv-main-alpha"
+        self._start_session(
+            cwd=repo_dir, artifact_dir=artifact_dir, conv_id=conv_id, runner=None
+        )
+        self._clear_skills(
+            ["session-bootstrap", "honesty", "communication"],
+            cwd=repo_dir,
+            artifact_dir=artifact_dir,
+            conv_id=conv_id,
+        )
+        target_paths = ["skills/demo/SKILL.md", "agents/reviewer.md"]
+        tool_names = ["edit_file", "write_file"]
+        expected_decision = "deny"
+
+        # Act and Assert
+        for tool_name in tool_names:
+            for path in target_paths:
+                with self.subTest(tool=tool_name, path=path):
+                    result = self._dispatch_file_tool(
+                        cwd=repo_dir,
+                        artifact_dir=artifact_dir,
+                        tool_name=tool_name,
+                        path=path,
+                    )
+                    self.assertEqual(result["decision"], expected_decision)
+                    reason = result["reason"]
+                    self.assertIn("writing-skills", reason)
+                    self.assertIn("required for this action in this session", reason)
+                    self.assertIn("not loaded yet", reason)
+                    self.assertIn("read_file", reason)
+                    self.assertNotIn("compaction or resume", reason)
+                    self.assertNotIn("the Skill tool", reason)
+                    self.assertNotIn("The Skill tool", reason)
+
 
 class TestDelegatedWriteAndWorkflowGuards(
     _FastProjectDirMixin, _DispatchWorkspaceMixin, unittest.TestCase
